@@ -54,8 +54,7 @@ class SellerStart
             'car_spaces' => $estimate->car_spaces,
             'source' => 'soldly',
         ]);
-        $listing->price_estimate_id = $estimate->id;
-        $listing->save();
+        $listing->forceFill(['price_estimate_id' => $estimate->id])->save();
 
         $estimate->forceFill(['user_id' => $user->id])->save();
 
