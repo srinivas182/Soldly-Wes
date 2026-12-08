@@ -15,13 +15,13 @@ class VerifyEmailController extends Controller
      */
     public function __invoke(EmailVerificationRequest $request): RedirectResponse
     {
-        if ($request->user()->hasVerifiedEmail()) {
+        if ($this->authUser($request)->hasVerifiedEmail()) {
             return redirect()->intended(route('dashboard', absolute: false).'?verified=1');
         }
 
-        if ($request->user()->markEmailAsVerified()) {
+        if ($this->authUser($request)->markEmailAsVerified()) {
             /** @var MustVerifyEmail $user */
-            $user = $request->user();
+            $user = $this->authUser($request);
 
             event(new Verified($user));
         }
