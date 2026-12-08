@@ -10,7 +10,7 @@ review.
 | Sprint | Goal | Main deliverables | Beats the leaders by |
 | --- | --- | --- | --- |
 | 1 | Public site and seller start | Landing page (mockup 01), seller sign-up, free price estimate with suburb lookup, matched-buyer teaser, public SEO basics | Value before payment; Mantis and Buymyplace ask for money first |
-| 2 | Packages, payments and approvals | Seller packages and add-ons, Stripe checkout and GST invoices, super admin approval queue with AI pre-check, setup checklist engine, agency onboarding | Guided setup instead of warning banners |
+| 2 | Packages, payments and approvals | Seller packages and add-ons, Stripe checkout and GST invoices, super admin approval queue with AI pre-check, agency onboarding, agency subscription plans (priced against Mantis), agency-run private sale (agency's own seller packages and prices, seller sign-up links, Stripe Connect payouts to the agency, agency approval of its sellers' listings) | Guided setup instead of warning banners |
 | 3 | AI Listing Studio I | One smart listing form for every category, photo and floor plan upload, AI headline and description, Listing Score | One form, not seven menus; agent-quality copy for private sellers |
 | 4 | AI Listing Studio II and storefronts | Photo coaching and quality checks, templates v1 (listing page, brochure, social image), public listing pages, agency storefront v1 | Marketing pieces generated automatically, in the agency's brand |
 | 5 | Portal publishing and switching | REAXML exporter, realestate.com.au upload, Domain API, per-portal validation, live status per portal, portal enquiries in, "Switch to Soldly" import tool | Real-time sync with plain-English errors; switching in a day |

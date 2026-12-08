@@ -12,6 +12,21 @@ it ends with a draft listing and a clear next step. Agencies can see what Soldly
 and ask to join. Search engines and AI answer engines can find, read and quote every public
 page.
 
+## Business model (confirmed by the owner, 8 December 2026)
+
+Soldly earns from two main streams:
+
+1. **Soldly private sale.** Sellers come to Soldly directly and pay Soldly's seller
+   packages, once per property.
+2. **Agency subscriptions.** Agencies pay Soldly monthly to run their own branded
+   private-sale service: their own seller packages and prices, unlimited sellers, payments
+   straight to the agency through Stripe Connect. Priced against Mantis ($175 and $245 a
+   month including GST).
+
+Extras: seller add-ons and fees on paid agent tasks (Sprint 10). Sprint 1 presents both
+streams on the public site; agency plans, agency seller packages and payments are built in
+Sprint 2.
+
 ## What the requirement needs
 
 From the scope (sections 4 Private seller, 9 Public site and SEO, 16 Security, 17 Accessibility):
@@ -60,7 +75,12 @@ Parity items are marked **P**; items that fix a leader's weakness are marked **A
   three are approved; until then it shows a clearly labelled example card with no ratings.
   The hero's product preview is labelled "Example".
 - **P** "For agencies" section and a partner enquiry form. Enquiries reach the super admin's
-  dashboard and an email inbox, with an audit entry.
+  dashboard and an email inbox, with an audit entry. The section sells Soldly's second income
+  stream: **run your own branded private-sale service**. The agency sets its own seller
+  packages and prices, sellers sign up through the agency's storefront or link and pay the
+  agency directly, unlimited sellers for one monthly subscription (Mantis parity), plus the
+  estimate, buyer matching and AI listing that Mantis lacks. Agency plan prices are shown
+  only once approved (Sprint 2); until then the call to action is "Book a demo".
 - **P** Footer, About, Contact, Privacy policy, Terms of use, Collection notice (Privacy Act,
   APP 5), and a Help page with the most common questions.
 - **A** Plain, short copy at a reading age of about 12 (WCAG 2.2 AA and plain-English check).
