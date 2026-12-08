@@ -116,7 +116,7 @@ class StorefrontEditor
         foreach (array_filter($replaced) as $old) {
             Storage::disk('public')->delete((string) $old);
         }
-        $this->audit->log('storefront.updated', $storefront, [], array_keys($attributes), $by);
+        $this->audit->log('storefront.updated', $storefront, [], ['fields' => array_keys($attributes)], $by);
 
         // Marketing pieces carry the brand: remake them for live listings.
         if ($before !== $storefront->only(['name', 'primary_color', 'logo_path', 'brochure_layout'])) {
@@ -138,7 +138,7 @@ class StorefrontEditor
         abort_if($agency === null, 404);
         $memberIds = $agency->members()->pluck('users.id')->map(fn ($id) => (int) $id)->all();
 
-        foreach (array_values($members) as $position => $member) {
+        foreach ($members as $position => $member) {
             if (! in_array($member['user_id'], $memberIds, true)) {
                 continue;
             }
