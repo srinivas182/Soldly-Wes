@@ -1,6 +1,6 @@
 # Sprint 3: AI Listing Studio I
 
-Status: **proposed, waiting for the owner's approval.**
+Status: **approved by the owner, 8 December 2026, with all seven recommendations; hosting on DigitalOcean Sydney.**
 Backlog entry: `docs/backlog/sprints-01-15.md`, Sprint 3. Builds on Sprint 0 (listing model for
 every category, media table, outbox), Sprint 1 (seller start from the price estimate) and Sprint 2
 (packages, checkout and the approval queue).
