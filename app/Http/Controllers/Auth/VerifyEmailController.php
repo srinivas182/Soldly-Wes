@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Auth\Events\Verified;
-use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Foundation\Auth\EmailVerificationRequest;
 use Illuminate\Http\RedirectResponse;
 
@@ -19,10 +18,9 @@ class VerifyEmailController extends Controller
             return redirect()->intended(route('dashboard', absolute: false).'?verified=1');
         }
 
-        if ($this->authUser($request)->markEmailAsVerified()) {
-            /** @var MustVerifyEmail $user */
-            $user = $this->authUser($request);
+        $user = $this->authUser($request);
 
+        if ($user->markEmailAsVerified()) {
             event(new Verified($user));
         }
 
