@@ -2,7 +2,10 @@
 
 namespace App\Http\Middleware;
 
-use Illuminate\Foundation\Inspiring;
+use App\Domain\Agency\Models\Agency;
+use App\Domain\Shared\Features\FeatureManager;
+use App\Domain\Shared\Tenancy\CurrentAgency;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -36,15 +39,30 @@ class HandleInertiaRequests extends Middleware
      */
     public function share(Request $request): array
     {
-        [$message, $author] = str(Inspiring::quotes()->random())->explode('-');
+        $user = $request->user();
+        $currentAgency = app(CurrentAgency::class);
 
-        return array_merge(parent::share($request), [
+        return [
             ...parent::share($request),
             'name' => config('app.name'),
-            'quote' => ['message' => trim($message), 'author' => trim($author)],
             'auth' => [
-                'user' => $request->user(),
+                'user' => $user,
+                'isPlatformStaff' => $user instanceof User && $user->isPlatformStaff(),
+                'twoFactorEnabled' => $user instanceof User && $user->hasTwoFactorEnabled(),
             ],
-        ]);
+            'currentAgency' => fn () => $currentAgency->has() ? [
+                'id' => $currentAgency->id(),
+                'name' => $currentAgency->get()?->name,
+                'role' => $currentAgency->role()?->value,
+            ] : null,
+            'agencies' => fn () => $user instanceof User
+                ? $user->agencies()->orderBy('name')->get(['agencies.id', 'agencies.name'])
+                    ->map(fn (Agency $agency) => ['id' => $agency->id, 'name' => $agency->name])->all()
+                : [],
+            'features' => fn () => app(FeatureManager::class)->all(),
+            'flash' => [
+                'status' => fn () => $request->hasSession() ? $request->session()->get('status') : null,
+            ],
+        ];
     }
 }

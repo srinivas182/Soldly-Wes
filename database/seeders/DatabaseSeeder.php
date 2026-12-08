@@ -2,22 +2,41 @@
 
 namespace Database\Seeders;
 
+use App\Domain\Identity\Enums\PlatformRole;
+use App\Domain\Shared\Features\FeatureManager;
 use App\Models\User;
-// use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 
 class DatabaseSeeder extends Seeder
 {
     /**
      * Seed the application's database.
+     *
+     * Creates the feature flags and a first super admin. The super admin must set up
+     * two-step login on first sign-in. Demo agencies and listings arrive in sprint 0.3.
      */
-    public function run(): void
+    public function run(FeatureManager $features): void
     {
-        // User::factory(10)->create();
+        $features->sync();
 
-        User::factory()->create([
-            'name' => 'Test User',
-            'email' => 'test@example.com',
-        ]);
+        $email = (string) env('SOLDLY_ADMIN_EMAIL', 'admin@soldly.test');
+
+        if (User::query()->where('email', $email)->doesntExist()) {
+            $password = (string) env('SOLDLY_ADMIN_PASSWORD', Str::password(20));
+
+            $admin = User::query()->create([
+                'name' => 'Soldly Admin',
+                'email' => $email,
+                'password' => Hash::make($password),
+            ]);
+            $admin->forceFill([
+                'platform_role' => PlatformRole::SuperAdmin,
+                'email_verified_at' => now(),
+            ])->save();
+
+            $this->command->info("Super admin: {$email}".(env('SOLDLY_ADMIN_PASSWORD') ? '' : " / {$password}"));
+        }
     }
 }

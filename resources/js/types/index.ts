@@ -2,6 +2,16 @@ import { LucideIcon } from 'lucide-react';
 
 export interface Auth {
     user: User;
+    isPlatformStaff: boolean;
+    twoFactorEnabled: boolean;
+}
+
+export type AgencyRole = 'principal' | 'admin' | 'agent' | 'assistant';
+
+export interface CurrentAgency {
+    id: number;
+    name: string;
+    role: AgencyRole;
 }
 
 export interface BreadcrumbItem {
@@ -23,8 +33,11 @@ export interface NavItem {
 
 export interface SharedData {
     name: string;
-    quote: { message: string; author: string };
     auth: Auth;
+    currentAgency: CurrentAgency | null;
+    agencies: { id: number; name: string }[];
+    features: Record<string, boolean>;
+    flash: { status: string | null };
     [key: string]: unknown;
 }
 

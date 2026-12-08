@@ -1,0 +1,85 @@
+<?php
+
+namespace App\Http\Controllers\Auth;
+
+use App\Domain\Identity\TwoFactor\TwoFactorService;
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Auth\LoginRequest;
+use App\Models\User;
+use Illuminate\Auth\Events\Failed;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Validation\ValidationException;
+use Inertia\Inertia;
+use Inertia\Response;
+
+/**
+ * The second step of sign-in for people with two-step login turned on.
+ */
+class TwoFactorChallengeController extends Controller
+{
+    public function __construct(private readonly TwoFactorService $twoFactor) {}
+
+    public function create(Request $request): Response|RedirectResponse
+    {
+        if ($this->pendingUser($request) === null) {
+            return to_route('login');
+        }
+
+        return Inertia::render('auth/two-factor-challenge');
+    }
+
+    public function store(Request $request): RedirectResponse
+    {
+        $user = $this->pendingUser($request);
+
+        if ($user === null) {
+            return to_route('login');
+        }
+
+        $request->validate([
+            'code' => ['nullable', 'string', 'required_without:recovery_code'],
+            'recovery_code' => ['nullable', 'string', 'required_without:code'],
+        ]);
+
+        $key = 'two-factor:'.$user->id.'|'.$request->ip();
+
+        if (RateLimiter::tooManyAttempts($key, 5)) {
+            throw ValidationException::withMessages([
+                'code' => 'Too many attempts. Try again in '.RateLimiter::availableIn($key).' seconds.',
+            ]);
+        }
+
+        $valid = $request->filled('recovery_code')
+            ? $this->twoFactor->useRecoveryCode($user, (string) $request->string('recovery_code'))
+            : $this->twoFactor->verifyCode($user, (string) $request->string('code'));
+
+        if (! $valid) {
+            RateLimiter::hit($key);
+            event(new Failed('web', $user, ['email' => $user->email, 'two_factor' => true]));
+
+            throw ValidationException::withMessages([
+                $request->filled('recovery_code') ? 'recovery_code' : 'code' => 'That code is not valid.',
+            ]);
+        }
+
+        RateLimiter::clear($key);
+
+        $remember = (bool) $request->session()->pull(LoginRequest::SESSION_REMEMBER, false);
+        $request->session()->forget(LoginRequest::SESSION_USER);
+
+        Auth::login($user, $remember);
+        $request->session()->regenerate();
+
+        return redirect()->intended(route('dashboard', absolute: false));
+    }
+
+    private function pendingUser(Request $request): ?User
+    {
+        $id = $request->session()->get(LoginRequest::SESSION_USER);
+
+        return is_numeric($id) ? User::query()->find((int) $id) : null;
+    }
+}

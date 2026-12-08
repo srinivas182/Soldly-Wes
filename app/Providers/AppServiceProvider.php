@@ -2,6 +2,18 @@
 
 namespace App\Providers;
 
+use App\Domain\Shared\Audit\AuditLogger;
+use App\Domain\Shared\Features\FeatureManager;
+use App\Domain\Shared\Tenancy\CurrentAgency;
+use App\Models\User;
+use Illuminate\Auth\Events\Failed;
+use Illuminate\Auth\Events\Lockout;
+use Illuminate\Auth\Events\Login;
+use Illuminate\Auth\Events\Logout;
+use Illuminate\Auth\Events\PasswordReset;
+use Illuminate\Auth\Events\Verified;
+use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -11,7 +23,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->scoped(CurrentAgency::class);
+        $this->app->scoped(FeatureManager::class);
     }
 
     /**
@@ -19,6 +32,68 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        //
+        $this->registerSecurityAudit();
+        $this->registerGates();
+    }
+
+    /**
+     * Sign-ins, sign-outs, failed attempts and other security events go to the audit trail.
+     */
+    private function registerSecurityAudit(): void
+    {
+        Event::listen(function (Login $event): void {
+            if ($event->user instanceof User) {
+                $event->user->forceFill(['last_login_at' => now()])->saveQuietly();
+                app(AuditLogger::class)->log('auth.login', $event->user, [], [], $event->user);
+            }
+        });
+
+        Event::listen(function (Logout $event): void {
+            if ($event->user instanceof User) {
+                app(AuditLogger::class)->log('auth.logout', $event->user, [], [], $event->user);
+            }
+        });
+
+        Event::listen(function (Failed $event): void {
+            $user = $event->user instanceof User ? $event->user : null;
+            $email = $event->credentials['email'] ?? null;
+
+            app(AuditLogger::class)->log(
+                ! empty($event->credentials['two_factor']) ? 'auth.two_factor_failed' : 'auth.failed',
+                $user,
+                [],
+                ['email' => is_string($email) ? $email : null],
+                $user,
+            );
+        });
+
+        Event::listen(function (Lockout $event): void {
+            app(AuditLogger::class)->log('auth.lockout', null, [], ['email' => $event->request->string('email')->toString()]);
+        });
+
+        Event::listen(function (PasswordReset $event): void {
+            if ($event->user instanceof User) {
+                app(AuditLogger::class)->log('auth.password_reset', $event->user, [], [], $event->user);
+            }
+        });
+
+        Event::listen(function (Verified $event): void {
+            if ($event->user instanceof User) {
+                app(AuditLogger::class)->log('auth.email_verified', $event->user, [], [], $event->user);
+            }
+        });
+    }
+
+    private function registerGates(): void
+    {
+        Gate::before(fn (User $user): ?bool => $user->isSuperAdmin() ? true : null);
+
+        Gate::define('access-admin', fn (User $user): bool => $user->isPlatformStaff());
+
+        Gate::define('manage-agency-team', fn (User $user): bool => app(CurrentAgency::class)->role()?->canManageTeam() ?? false);
+
+        Gate::define('manage-agency-settings', fn (User $user): bool => app(CurrentAgency::class)->role()?->canManageSettings() ?? false);
+
+        Gate::define('manage-agency-billing', fn (User $user): bool => app(CurrentAgency::class)->role()?->canManageBilling() ?? false);
     }
 }

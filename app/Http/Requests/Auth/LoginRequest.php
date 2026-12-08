@@ -2,7 +2,10 @@
 
 namespace App\Http\Requests\Auth;
 
+use App\Models\User;
+use Illuminate\Auth\Events\Failed;
 use Illuminate\Auth\Events\Lockout;
+use Illuminate\Auth\SessionGuard;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Auth;
@@ -33,17 +36,29 @@ class LoginRequest extends FormRequest
         ];
     }
 
+    /** Session key holding the user waiting for their two-step login code. */
+    public const SESSION_USER = 'login.two_factor_user_id';
+
+    /** Session key holding the "remember me" choice until two-step login is complete. */
+    public const SESSION_REMEMBER = 'login.two_factor_remember';
+
     /**
-     * Attempt to authenticate the request's credentials.
+     * Check the email and password, then either sign in or start the two-step login challenge.
+     *
+     * @return bool True when the user still has to enter a two-step login code.
      *
      * @throws ValidationException
      */
-    public function authenticate(): void
+    public function authenticate(): bool
     {
         $this->ensureIsNotRateLimited();
 
-        if (! Auth::attempt($this->only('email', 'password'), $this->boolean('remember'))) {
+        $credentials = $this->only('email', 'password');
+        $guard = Auth::guard('web');
+
+        if (! $guard->validate($credentials)) {
             RateLimiter::hit($this->throttleKey());
+            event(new Failed('web', $guard instanceof SessionGuard ? $guard->getLastAttempted() : null, $credentials));
 
             throw ValidationException::withMessages([
                 'email' => __('auth.failed'),
@@ -51,6 +66,23 @@ class LoginRequest extends FormRequest
         }
 
         RateLimiter::clear($this->throttleKey());
+
+        $user = $guard instanceof SessionGuard ? $guard->getLastAttempted() : null;
+
+        if (! $user instanceof User) {
+            throw ValidationException::withMessages(['email' => __('auth.failed')]);
+        }
+
+        if ($user->hasTwoFactorEnabled()) {
+            $this->session()->put(self::SESSION_USER, $user->id);
+            $this->session()->put(self::SESSION_REMEMBER, $this->boolean('remember'));
+
+            return true;
+        }
+
+        Auth::login($user, $this->boolean('remember'));
+
+        return false;
     }
 
     /**
