@@ -8,6 +8,7 @@ use App\Domain\Valuation\Models\PriceEstimate;
 use App\Domain\Valuation\Models\PropertyTrack;
 use App\Domain\Valuation\Notifications\ConfirmPropertyTrack;
 use App\Http\Controllers\Controller;
+use App\Models\User;
 use App\Rules\HumanVerified;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -42,7 +43,7 @@ class TrackController extends Controller
         if ($track === null) {
             $track = PropertyTrack::query()->create([
                 'storefront_id' => $storefront->id(),
-                'user_id' => $request->user()?->getAuthIdentifier(),
+                'user_id' => $request->user() instanceof User ? $request->user()->id : null,
                 'price_estimate_id' => $estimate->id,
                 'email' => $email,
                 'address_label' => $estimate->address_label,

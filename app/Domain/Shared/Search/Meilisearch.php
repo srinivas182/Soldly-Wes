@@ -26,8 +26,16 @@ class Meilisearch
         $response->throw();
 
         $hits = $response->json('hits');
+        $documents = [];
 
-        return is_array($hits) ? array_values(array_filter($hits, 'is_array')) : [];
+        foreach (is_array($hits) ? $hits : [] as $hit) {
+            if (is_array($hit)) {
+                /** @var array<string, mixed> $hit */
+                $documents[] = $hit;
+            }
+        }
+
+        return $documents;
     }
 
     /**
@@ -42,6 +50,7 @@ class Meilisearch
         }
 
         $response->throw();
+        /** @var array<string, mixed>|null $doc */
         $doc = $response->json();
 
         return is_array($doc) ? $doc : null;

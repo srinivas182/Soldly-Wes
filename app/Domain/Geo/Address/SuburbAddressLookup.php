@@ -15,7 +15,7 @@ class SuburbAddressLookup implements AddressLookup
 
     public function suggest(string $query, int $limit = 8): array
     {
-        return $this->search->search($query, $limit)->map(fn (Suburb $s) => $this->toSuggestion($s))->values()->all();
+        return array_values($this->search->search($query, $limit)->map(fn (Suburb $s) => $this->toSuggestion($s))->all());
     }
 
     public function find(string $ref): ?AddressSuggestion

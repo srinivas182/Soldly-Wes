@@ -10,6 +10,7 @@ use App\Domain\Valuation\PropertyQuery;
 use App\Domain\Valuation\PropertyType;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Storefront\StoreEstimateRequest;
+use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -45,7 +46,7 @@ class EstimateController extends Controller
             bedrooms: $this->int($request->validated('bedrooms')),
             bathrooms: $this->int($request->validated('bathrooms')),
             carSpaces: $this->int($request->validated('car_spaces')),
-        ), $storefront->id(), $request->user()?->getAuthIdentifier());
+        ), $storefront->id(), $this->userId($request));
 
         return redirect()->route('estimate.show', $estimate);
     }
@@ -60,6 +61,13 @@ class EstimateController extends Controller
             'addressRef' => $estimate->address_ref,
             'startUrl' => '/register?estimate='.$estimate->public_id,
         ]);
+    }
+
+    private function userId(Request $request): ?int
+    {
+        $user = $request->user();
+
+        return $user instanceof User ? $user->id : null;
     }
 
     private function int(mixed $value): ?int
