@@ -6,3 +6,6 @@ use Illuminate\Support\Facades\Schedule;
 // and daily clean-up of fully delivered events past the retention window.
 Schedule::command('soldly:outbox:dispatch')->everyMinute()->withoutOverlapping()->onOneServer();
 Schedule::command('soldly:outbox:prune')->dailyAt('03:15')->onOneServer();
+
+// "Track my property": monthly estimates, sent in the morning Sydney time.
+Schedule::command('soldly:tracks:send')->dailyAt('08:15')->timezone('Australia/Sydney')->withoutOverlapping()->onOneServer();

@@ -2,11 +2,20 @@
 
 namespace App\Providers;
 
+use App\Domain\Geo\Address\AddressfinderLookup;
+use App\Domain\Geo\Address\AddressLookup;
+use App\Domain\Geo\Address\GnafAddressLookup;
+use App\Domain\Geo\Address\ResilientAddressLookup;
+use App\Domain\Geo\Address\SuburbAddressLookup;
 use App\Domain\Shared\Audit\AuditLogger;
 use App\Domain\Shared\Features\FeatureManager;
 use App\Domain\Shared\Outbox\Outbox;
+use App\Domain\Shared\Search\Meilisearch;
 use App\Domain\Shared\Tenancy\CurrentAgency;
 use App\Domain\Storefront\CurrentStorefront;
+use App\Domain\Valuation\EstimateService;
+use App\Domain\Valuation\Providers\DomainPriceEstimator;
+use App\Domain\Valuation\Providers\SuburbMedianEstimator;
 use App\Models\User;
 use Illuminate\Auth\Events\Failed;
 use Illuminate\Auth\Events\Lockout;
@@ -32,6 +41,47 @@ class AppServiceProvider extends ServiceProvider
         $this->app->scoped(CurrentStorefront::class);
         $this->app->scoped(FeatureManager::class);
         $this->app->singleton(Outbox::class);
+        $this->registerValuation();
+    }
+
+    /**
+     * Address lookup and price estimate providers, in the order set in config/valuation.php.
+     */
+    private function registerValuation(): void
+    {
+        $this->app->bind(AddressLookup::class, function ($app): AddressLookup {
+            $drivers = array_unique([(string) config('valuation.address.driver'), (string) config('valuation.address.fallback'), 'suburbs']);
+            $providers = [];
+            foreach ($drivers as $driver) {
+                $provider = match ($driver) {
+                    'gnaf' => $app->make(Meilisearch::class)->configured() ? $app->make(GnafAddressLookup::class) : null,
+                    'addressfinder' => filled(config('valuation.address.addressfinder.key')) ? $app->make(AddressfinderLookup::class) : null,
+                    'suburbs' => $app->make(SuburbAddressLookup::class),
+                    default => null,
+                };
+                if ($provider !== null) {
+                    $providers[] = $provider;
+                }
+            }
+
+            return new ResilientAddressLookup($providers);
+        });
+
+        $this->app->bind(EstimateService::class, function ($app): EstimateService {
+            $estimators = [];
+            foreach ((array) config('valuation.estimators') as $name) {
+                $estimator = match ($name) {
+                    'domain' => $app->make(DomainPriceEstimator::class),
+                    'suburb_median' => $app->make(SuburbMedianEstimator::class),
+                    default => null,
+                };
+                if ($estimator !== null) {
+                    $estimators[] = $estimator;
+                }
+            }
+
+            return new EstimateService($estimators);
+        });
     }
 
     /**
@@ -53,6 +103,15 @@ class AppServiceProvider extends ServiceProvider
             Limit::perMinute(5)->by('pf-m:'.$request->ip()),
             Limit::perDay(50)->by('pf-d:'.$request->ip()),
         ]);
+
+        // Price estimates cost money per call: a few a minute and 20 a day per IP.
+        RateLimiter::for('estimates', fn (Request $request): array => [
+            Limit::perMinute(5)->by('est-m:'.$request->ip()),
+            Limit::perDay(20)->by('est-d:'.$request->ip()),
+        ]);
+
+        // Address suggestions while typing.
+        RateLimiter::for('address-lookup', fn (Request $request): Limit => Limit::perMinute(60)->by('addr:'.$request->ip()));
     }
 
     /**

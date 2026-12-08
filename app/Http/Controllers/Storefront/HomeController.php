@@ -35,7 +35,7 @@ class HomeController extends Controller
                 'package_price_cents' => $compare?->price_cents,
             ],
             'partners' => $this->partners($storefront, $settings),
-            'startUrl' => '/register',
+            'startUrl' => '/estimate',
         ]);
     }
 
