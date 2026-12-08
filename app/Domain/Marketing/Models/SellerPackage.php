@@ -25,7 +25,7 @@ class SellerPackage extends Model
 {
     use Auditable;
 
-    protected $fillable = ['slug', 'name', 'summary', 'price_cents', 'billing_note', 'features', 'highlighted', 'sort_order', 'active'];
+    protected $fillable = ['storefront_id', 'slug', 'name', 'summary', 'price_cents', 'billing_note', 'features', 'highlighted', 'sort_order', 'active'];
 
     protected function casts(): array
     {

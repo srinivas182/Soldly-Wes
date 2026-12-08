@@ -4,7 +4,10 @@ use App\Http\Middleware\EnsureAgencyRole;
 use App\Http\Middleware\EnsureArea;
 use App\Http\Middleware\EnsurePlatformStaff;
 use App\Http\Middleware\HandleInertiaRequests;
+use App\Http\Middleware\IdentifyStorefront;
+use App\Http\Middleware\RequireSite;
 use App\Http\Middleware\SetCurrentAgency;
+use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -18,6 +21,7 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware) {
         $middleware->web(append: [
+            IdentifyStorefront::class,
             SetCurrentAgency::class,
             HandleInertiaRequests::class,
             AddLinkHeadersForPreloadedAssets::class,
@@ -27,7 +31,12 @@ return Application::configure(basePath: dirname(__DIR__))
             'agency.role' => EnsureAgencyRole::class,
             'area' => EnsureArea::class,
             'platform' => EnsurePlatformStaff::class,
+            'site' => RequireSite::class,
         ]);
+
+        // Pages of the other site answer 404 before any sign-in redirect.
+        $middleware->prependToPriorityList(before: AuthenticatesRequests::class, prepend: IdentifyStorefront::class);
+        $middleware->prependToPriorityList(before: AuthenticatesRequests::class, prepend: RequireSite::class);
     })
     ->withExceptions(function (Exceptions $exceptions) {
         //

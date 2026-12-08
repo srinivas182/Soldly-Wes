@@ -18,6 +18,7 @@ use App\Domain\Listing\Enums\ListingType;
 use App\Domain\Listing\Enums\PropertyCategory;
 use App\Domain\Listing\Enums\SaleMethod;
 use App\Domain\Listing\Models\Listing;
+use App\Domain\Storefront\Models\Storefront;
 use App\Domain\Syndication\Enums\PortalListingStatus;
 use App\Domain\Syndication\Models\ListingPortalState;
 use App\Domain\Syndication\Models\Portal;
@@ -47,6 +48,13 @@ class DemoSeeder extends Seeder
             'email' => 'hello@northbank.soldly.test',
             'phone' => '07 5555 0100',
             'status' => AgencyStatus::Active,
+        ]);
+
+        Storefront::query()->updateOrCreate(['agency_id' => $agency->id], [
+            'name' => 'Northbank Property Private Sale',
+            'slug' => 'northbank',
+            'tagline' => 'Sell privately with a local team one call away.',
+            'primary_color' => '#1E3A5F',
         ]);
 
         $office = Office::query()->updateOrCreate(

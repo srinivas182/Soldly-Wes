@@ -20,7 +20,7 @@ class DatabaseSeeder extends Seeder
     public function run(FeatureManager $features): void
     {
         $features->sync();
-        $this->call([PortalSeeder::class, AgencyPlanSeeder::class, SellerPackageSeeder::class]);
+        $this->call([PortalSeeder::class, AgencyPlanSeeder::class, SellerPackageSeeder::class, StorefrontSeeder::class]);
 
         $email = (string) config('soldly.admin.email');
 
