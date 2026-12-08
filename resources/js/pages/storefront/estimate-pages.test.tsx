@@ -129,3 +129,29 @@ describe('Estimate result', () => {
         page.props.flash.status = null;
     });
 });
+
+describe('Buyers looking', () => {
+    it('shows the number of matched buyers when there are enough', () => {
+        render(
+            <EstimateResult
+                estimate={base}
+                propertyTypes={types}
+                addressRef="gnaf:1"
+                startUrl="/register"
+                buyers={{ count: 23, threshold: 3 }}
+                alertsUrl="/buyer-alerts?suburb=1"
+            />,
+        );
+
+        expect(screen.getByText('23 buyers')).toBeInTheDocument();
+        expect(screen.getByRole('link', { name: 'Buying too? Get alerts' })).toHaveAttribute('href', '/buyer-alerts?suburb=1');
+    });
+
+    it('does not show a small number', () => {
+        render(
+            <EstimateResult estimate={base} propertyTypes={types} addressRef="gnaf:1" startUrl="/register" buyers={{ count: null, threshold: 3 }} />,
+        );
+
+        expect(screen.getByText(/Fewer than 3 buyers/)).toBeInTheDocument();
+    });
+});

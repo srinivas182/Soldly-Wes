@@ -17,6 +17,7 @@ const nav = [
     { label: 'How it works', href: '/#how' },
     { label: 'Pricing', href: '/#pricing' },
     { label: 'Questions', href: '/#questions' },
+    { label: 'Buyer alerts', href: '/buyer-alerts' },
 ];
 
 const legal = [

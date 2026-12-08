@@ -260,6 +260,19 @@ export default function StorefrontHome({ packages, savings, partners, startUrl }
                 </section>
             )}
 
+            <section aria-labelledby="buy-title" className="bg-brand-ink py-14 text-white">
+                <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-6 px-4 sm:px-6">
+                    <div>
+                        <h2 id="buy-title" className="text-2xl font-bold sm:text-3xl">
+                            Looking to buy?
+                        </h2>
+                        <p className="mt-2 text-white/80">Get an email the moment a matching home is listed here, including private sales.</p>
+                    </div>
+                    <Link href="/buyer-alerts" className="text-brand-ink inline-flex min-h-12 items-center rounded-full bg-white px-6 font-semibold">
+                        Create a home alert
+                    </Link>
+                </div>
+            </section>
             <section
                 id="questions"
                 aria-labelledby="questions-title"
