@@ -1,0 +1,82 @@
+import { type LegalInfo, LegalPage } from '@/components/soldly/legal-page';
+
+interface Props {
+    legal: LegalInfo;
+    contact: { privacy_email: string };
+}
+
+export default function Privacy({ legal, contact }: Props) {
+    return (
+        <LegalPage title="Privacy policy" description="How Soldly collects, uses, stores and shares personal information." legal={legal}>
+            <p>
+                This policy explains how {legal.entity_name} ("Soldly", "we") handles personal information under the Privacy Act 1988 (Cth) and the
+                Australian Privacy Principles. It covers the Soldly agency site, every Soldly storefront and our apps.
+            </p>
+
+            <h2>What we collect</h2>
+            <ul>
+                <li>Contact details: name, email address, phone number.</li>
+                <li>Account details: sign-in details, settings and the agency you belong to.</li>
+                <li>Property details you enter: address, features, photos, documents and prices.</li>
+                <li>Buyer preferences: suburbs, price range and property types you want alerts for.</li>
+                <li>Enquiries, messages, inspection bookings and offers made through Soldly.</li>
+                <li>Payment records. Card details are handled by our payment provider; we never see or store full card numbers.</li>
+                <li>Technical details: IP address, device and browser type, and the pages you use, recorded by our own systems.</li>
+            </ul>
+
+            <h2>How we collect it</h2>
+            <p>
+                Mostly from you, when you fill in a form, create an account or use Soldly. Some comes from agencies you deal with, from property
+                portals (for example enquiries about your listing) and from property data providers (for example price estimates).
+            </p>
+
+            <h2>Why we use it</h2>
+            <ul>
+                <li>To provide Soldly: accounts, listings, portal publishing, price estimates, buyer matching, enquiries and payments.</li>
+                <li>To keep Soldly safe: preventing fraud, spam and misuse, and keeping an audit trail of important changes.</li>
+                <li>To contact you about your account, listing or enquiry.</li>
+                <li>To send marketing, only if you agreed. Every marketing email has a one-click unsubscribe.</li>
+                <li>To improve Soldly and meet our legal obligations.</li>
+            </ul>
+
+            <h2>Who we share it with</h2>
+            <ul>
+                <li>The agency that runs the storefront you use, or that you ask for help.</li>
+                <li>Property portals, when a listing is published to them, and partners the agency approves to receive its listings.</li>
+                <li>Buyers see listing details sellers choose to publish; sellers never see buyers' details unless the buyer contacts them.</li>
+                <li>Service providers who help us run Soldly (hosting, email, SMS, payments, bot protection), under contract.</li>
+                <li>Authorities, when the law requires it.</li>
+            </ul>
+            <p>We do not sell personal information.</p>
+
+            <h2>Where it is stored</h2>
+            <p>
+                Soldly's databases and files are stored in Australia (Sydney). Some service providers, such as email delivery or bot protection, may
+                process limited information overseas; we choose providers with strong privacy protections and list them on request.
+            </p>
+
+            <h2>Security</h2>
+            <p>
+                We use encryption in transit and at rest, access controls, two-step login for staff, audit logging and regular security testing. If a
+                data breach is likely to cause serious harm, we will tell you and the Office of the Australian Information Commissioner as the law
+                requires.
+            </p>
+
+            <h2>Your choices and rights</h2>
+            <p>
+                You can ask to see or correct the personal information we hold about you, or ask us to delete your account. You can stop marketing at
+                any time. Contact{' '}
+                <a className="text-brand-green underline" href={`mailto:${contact.privacy_email}`}>
+                    {contact.privacy_email}
+                </a>
+                ; we reply within 30 days.
+            </p>
+
+            <h2>Complaints</h2>
+            <p>
+                Contact us first and we will try to resolve it within 30 days. If you are not satisfied, you can complain to the Office of the
+                Australian Information Commissioner at oaic.gov.au.
+            </p>
+        </LegalPage>
+    );
+}

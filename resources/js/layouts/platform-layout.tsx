@@ -1,0 +1,124 @@
+import { Head, Link, usePage } from '@inertiajs/react';
+import { Menu } from 'lucide-react';
+import { type ReactNode, useState } from 'react';
+
+import { Logo } from '@/components/soldly/logo';
+import { Sheet, SheetContent, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
+import { type SharedData } from '@/types';
+
+interface PlatformLayoutProps {
+    title: string;
+    description?: string;
+    children: ReactNode;
+}
+
+export const platformNav = [
+    { label: 'Features', href: '/#features' },
+    { label: 'Pricing', href: '/#pricing' },
+    { label: 'Questions', href: '/#questions' },
+    { label: 'Help', href: '/help' },
+];
+
+export const footerLinks = [
+    { label: 'About', href: '/about' },
+    { label: 'Help', href: '/help' },
+    { label: 'Contact', href: '/contact' },
+    { label: 'Privacy', href: '/privacy' },
+    { label: 'Terms', href: '/terms' },
+    { label: 'Collection notice', href: '/collection-notice' },
+];
+
+/** Header and footer for Soldly for agencies (the platform domain). */
+export default function PlatformLayout({ title, description, children }: PlatformLayoutProps) {
+    const { auth } = usePage<SharedData>().props;
+    const [open, setOpen] = useState(false);
+
+    const actions = auth.user ? (
+        <Link href="/dashboard" className="bg-brand-ink inline-flex min-h-11 items-center rounded-full px-5 text-white">
+            My account
+        </Link>
+    ) : (
+        <>
+            <Link href="/login" className="inline-flex min-h-11 items-center px-2 whitespace-nowrap">
+                Sign in
+            </Link>
+            <Link href="/demo" className="border-brand-ink hidden min-h-11 items-center rounded-full border px-5 sm:inline-flex">
+                Book a demo
+            </Link>
+            <Link
+                href="/demo?intent=trial"
+                className="bg-brand-ink inline-flex min-h-11 items-center rounded-full px-4 whitespace-nowrap text-white sm:px-5"
+            >
+                <span className="sm:hidden">Free trial</span>
+                <span className="hidden sm:inline">Start free trial</span>
+            </Link>
+        </>
+    );
+
+    return (
+        <>
+            <Head title={title}>{description ? <meta name="description" content={description} /> : null}</Head>
+            <a
+                href="#main"
+                className="focus:bg-brand-ink sr-only z-50 focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:rounded-lg focus:px-4 focus:py-2 focus:text-white"
+            >
+                Skip to main content
+            </a>
+            <div className="bg-brand-cream text-brand-ink flex min-h-screen flex-col">
+                <header className="mx-auto flex w-full max-w-6xl items-center gap-6 px-4 py-4 sm:px-6 md:py-5">
+                    <Sheet open={open} onOpenChange={setOpen}>
+                        <SheetTrigger asChild>
+                            <button
+                                type="button"
+                                className="inline-flex size-11 items-center justify-center rounded-lg md:hidden"
+                                aria-label="Open menu"
+                            >
+                                <Menu className="size-5" />
+                            </button>
+                        </SheetTrigger>
+                        <SheetContent side="left" className="bg-brand-cream w-72 p-6">
+                            <SheetTitle className="sr-only">Menu</SheetTitle>
+                            <nav aria-label="Main" className="mt-8 flex flex-col gap-1 text-lg font-medium">
+                                {platformNav.map((item) => (
+                                    <a key={item.href} href={item.href} onClick={() => setOpen(false)} className="rounded-lg px-3 py-3">
+                                        {item.label}
+                                    </a>
+                                ))}
+                                <Link href="/demo" className="rounded-lg px-3 py-3">
+                                    Book a demo
+                                </Link>
+                            </nav>
+                        </SheetContent>
+                    </Sheet>
+                    <Link href="/" aria-label="Soldly for agencies, home" className="flex items-center gap-2">
+                        <Logo />
+                        <span className="text-brand-muted hidden text-sm font-medium lg:inline">for agencies</span>
+                    </Link>
+                    <nav aria-label="Main" className="hidden flex-1 gap-6 text-sm font-medium md:flex">
+                        {platformNav.map((item) => (
+                            <a key={item.href} href={item.href} className="py-2">
+                                {item.label}
+                            </a>
+                        ))}
+                    </nav>
+                    <div className="ml-auto flex items-center gap-2 text-sm font-medium md:ml-0">{actions}</div>
+                </header>
+                <main id="main" tabIndex={-1} className="flex-1 outline-none">
+                    {children}
+                </main>
+                <footer className="border-brand-line border-t">
+                    <div className="text-brand-muted mx-auto flex max-w-6xl flex-wrap gap-x-6 gap-y-2 px-4 py-6 text-sm sm:px-6">
+                        <span>© {new Date().getFullYear()} Soldly</span>
+                        <nav aria-label="Footer" className="flex flex-wrap gap-x-6 gap-y-2">
+                            {footerLinks.map((link) => (
+                                <Link key={link.href} href={link.href} className="hover:text-brand-ink">
+                                    {link.label}
+                                </Link>
+                            ))}
+                        </nav>
+                    </div>
+                </footer>
+            </div>
+        </>
+    );
+}

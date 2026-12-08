@@ -23,6 +23,7 @@ import {
     Shield,
     Sparkles,
     Tag,
+    Tags,
     Users,
 } from 'lucide-react';
 
@@ -151,6 +152,8 @@ export const navigation: Record<AreaKey, ShellNavGroup[]> = {
         {
             title: 'Business',
             items: [
+                { title: 'Enquiries', href: '/admin/enquiries', icon: Inbox },
+                { title: 'Plans & pricing', href: '/admin/pricing', icon: Tags },
                 { title: 'Payments & payouts', href: '/admin/payments', icon: CreditCard, soon: true },
                 { title: 'Analytics', href: '/admin/analytics', icon: BarChart3, soon: true },
                 { title: 'Design system', href: '/admin/design-system', icon: Palette },

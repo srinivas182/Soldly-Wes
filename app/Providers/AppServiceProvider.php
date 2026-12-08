@@ -13,8 +13,11 @@ use Illuminate\Auth\Events\Login;
 use Illuminate\Auth\Events\Logout;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Auth\Events\Verified;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -36,6 +39,18 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->registerSecurityAudit();
         $this->registerGates();
+        $this->registerRateLimits();
+    }
+
+    /**
+     * Public forms (enquiries, estimates, sign-ups): a few a minute and a daily cap per IP.
+     */
+    private function registerRateLimits(): void
+    {
+        RateLimiter::for('public-forms', fn (Request $request): array => [
+            Limit::perMinute(5)->by('pf-m:'.$request->ip()),
+            Limit::perDay(50)->by('pf-d:'.$request->ip()),
+        ]);
     }
 
     /**

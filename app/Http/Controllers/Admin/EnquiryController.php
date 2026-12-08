@@ -1,0 +1,64 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Domain\Marketing\Enums\EnquiryStatus;
+use App\Domain\Marketing\Enums\EnquiryType;
+use App\Domain\Marketing\Models\PartnerEnquiry;
+use App\Http\Controllers\Controller;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
+use Inertia\Inertia;
+use Inertia\Response;
+
+/**
+ * Super admin inbox for demo requests and contact-page questions.
+ */
+class EnquiryController extends Controller
+{
+    public function index(Request $request): Response
+    {
+        $status = EnquiryStatus::tryFrom((string) $request->query('status', ''));
+        $type = EnquiryType::tryFrom((string) $request->query('type', ''));
+
+        $enquiries = PartnerEnquiry::query()
+            ->when($status !== null, fn ($q) => $q->where('status', $status))
+            ->when($type !== null, fn ($q) => $q->where('type', $type))
+            ->latest()
+            ->paginate(25)
+            ->withQueryString()
+            ->through(fn (PartnerEnquiry $e): array => [
+                'id' => $e->id,
+                'type' => $e->type->value,
+                'type_label' => $e->type->label(),
+                'status' => $e->status->value,
+                'name' => $e->name,
+                'email' => $e->email,
+                'phone' => $e->phone,
+                'agency_name' => $e->agency_name,
+                'offices' => $e->offices,
+                'state' => $e->state,
+                'message' => $e->message,
+                'created_at' => $e->created_at->toIso8601String(),
+            ]);
+
+        return Inertia::render('admin/enquiries', [
+            'enquiries' => $enquiries,
+            'filters' => ['status' => $status?->value, 'type' => $type?->value],
+            'counts' => [
+                'new' => PartnerEnquiry::query()->where('status', EnquiryStatus::New)->count(),
+            ],
+            'statuses' => array_map(fn (EnquiryStatus $s): array => ['value' => $s->value, 'label' => $s->label()], EnquiryStatus::cases()),
+        ]);
+    }
+
+    public function update(Request $request, PartnerEnquiry $enquiry): RedirectResponse
+    {
+        $data = $request->validate(['status' => ['required', Rule::enum(EnquiryStatus::class)]]);
+
+        $enquiry->update(['status' => $data['status']]);
+
+        return back()->with('status', 'enquiry-updated');
+    }
+}

@@ -1,16 +1,19 @@
 # Sprint 1: Public site and seller start
 
-Status: **approved by the owner, 8 December 2026.**
-Backlog entry: `docs/backlog/sprints-01-15.md`, Sprint 1. Design reference: mockup 01 (landing page).
+Status: **approved by the owner, 8 December 2026; revised the same day to the two-front-door
+structure (agency site plus storefronts), also approved.**
+Backlog entry: `docs/backlog/sprints-01-15.md`, Sprint 1. Design reference: mockup 08 (agency landing page, soldly.com.au) and mockup 01 (storefront
+template, used for Soldly's own storefront and every agency storefront).
 
 ## Goal
 
-A private seller who lands on Soldly gets real value before paying anything: what their home
-is likely worth, how many buyers are already looking for a home like it, and how much they
-would keep compared with paying commission. Starting takes one address and one account, and
-it ends with a draft listing and a clear next step. Agencies can see what Soldly offers them
-and ask to join. Search engines and AI answer engines can find, read and quote every public
-page.
+An agency principal who lands on soldly.com.au understands in a minute why Soldly beats their
+current private-sale software, sees the plans and asks for a demo or trial. A private seller
+who lands on any storefront (Soldly's own or an agency's) gets real value before paying
+anything: what their home is likely worth, how many buyers are already looking for a home
+like it, and how much they would keep compared with paying commission. Starting takes one
+address and one account and ends with a draft listing and a clear next step. Search engines
+and AI answer engines can find, read and quote every public page on both front doors.
 
 ## Business model (confirmed by the owner, 8 December 2026)
 
@@ -31,7 +34,7 @@ Sprint 2.
 
 From the scope (sections 4 Private seller, 9 Public site and SEO, 16 Security, 17 Accessibility):
 
-1. A public landing page matching mockup 01: hero with address entry, savings calculator, how
+1. An agency landing site (mockup 08) and a storefront home page matching mockup 01: hero with address entry, savings calculator, how
    it works, help from local agents, pricing, for agencies, footer.
 2. Suburb and address lookup for all of Australia.
 3. A free price estimate shown as a range, with its source, date and confidence.
@@ -55,37 +58,80 @@ From the scope (sections 4 Private seller, 9 Public site and SEO, 16 Security, 1
 **The gap Soldly fills:** nobody gives a private seller an instant, honest estimate *and* real
 buyer demand *and* a one-step start, without asking for money or a sales call first.
 
+## Structure: two front doors, one platform (owner decision, 8 December 2026)
+
+| Front door | Address | Audience | What it sells |
+| --- | --- | --- | --- |
+| **Soldly for agencies** | soldly.com.au (`SOLDLY_PLATFORM_DOMAIN`) | Agency principals | Agency subscriptions (Starter, Pro, Network) to run their own branded private-sale service |
+| **Storefronts** | Soldly's own consumer brand (domain bought during testing, `SOLDLY_HOUSE_DOMAIN`); each agency on `<slug>.<storefront base domain>` or its own domain | Private sellers and buyers | Seller packages: Soldly's own on the house storefront, each agency's own on theirs (Sprint 2) |
+
+Why: agencies will not buy from a platform that competes with them for sellers on its own
+front page (Mantis stays agency-only for this reason); one message per site converts better
+and ranks better; and building the seller tools into the storefront engine means every
+agency storefront gets the estimate, buyer count and sign-up from day one.
+
+Notes:
+
+- Soldly's own storefront is the platform's first storefront ("house storefront"); it has no
+  agency, and its seller packages are Soldly's.
+- Portal listings from the house storefront are published through a licensed partner agency,
+  which the owner is arranging.
+- Agencies connect realestate.com.au and Domain from their back office **after** subscribing
+  (Portals page, Sprint 5), not during sign-up. Soldly registers once as a listing provider
+  with each portal; an agency then enters its realestate.com.au agency ID and approves Soldly
+  in Domain. The setup checklist step "Connect a portal" (Sprint 0) prompts them.
+
 ## What Soldly builds: parity plus additions
 
-Parity items are marked **P**; items that fix a leader's weakness are marked **A**.
+Parity items are marked **P**; items that fix a leader's weakness are marked **A**. Every
+public page on both front doors meets the SEO and AEO standard in section 1.6.
 
-### 1.1 Public site and landing page
+### 1.1 Agency landing site (soldly.com.au, mockup 08)
 
-- **P** Landing page matching mockup 01, mobile first, with every section listed above.
-- **P** Commission savings calculator. The rate (default 2.5%) and the package compared
-  against are settings the super admin can change; the page always says "your agent's rate
-  may differ".
-- **P** Pricing section showing seller packages (Free, Essentials, Plus, Assisted). Packages
-  are a real table (`seller_packages`) the super admin edits; Sprint 2 adds checkout to the
-  same table.
-- **A** Value before payment: the hero's primary action is the free estimate, not "buy a
-  package". The Free plan (estimate, buyer count, draft listing) never asks for a card.
-- **A** No made-up proof. No invented reviews, sales counts or agencies. The "help from local
-  agents" section explains how it works and shows real partner agencies only once at least
-  three are approved; until then it shows a clearly labelled example card with no ratings.
-  The hero's product preview is labelled "Example".
-- **P** "For agencies" section and a partner enquiry form. Enquiries reach the super admin's
-  dashboard and an email inbox, with an audit entry. The section sells Soldly's second income
-  stream: **run your own branded private-sale service**. The agency sets its own seller
-  packages and prices, sellers sign up through the agency's storefront or link and pay the
-  agency directly, unlimited sellers for one monthly subscription (Mantis parity), plus the
-  estimate, buyer matching and AI listing that Mantis lacks. Agency plan prices are shown
-  only once approved (Sprint 2); until then the call to action is "Book a demo".
-- **P** Footer, About, Contact, Privacy policy, Terms of use, Collection notice (Privacy Act,
-  APP 5), and a Help page with the most common questions.
-- **A** Plain, short copy at a reading age of about 12 (WCAG 2.2 AA and plain-English check).
+- **P** Landing page for agencies: hero, features, comparison with typical private-sale
+  software (no competitor named; a named comparison page needs dated, verified claims and a
+  legal review first), plans, questions and answers, footer.
+- **P** Agency plans from a real table (`agency_plans`) the super admin edits. Proposed
+  defaults, GST inclusive, 14-day free trial, no lock-in, unlimited sellers on every plan,
+  yearly billing at 10 months' price:
 
-### 1.2 Address lookup and free price estimate
+  | Plan | Monthly | Includes |
+  | --- | --- | --- |
+  | Starter | $149 | 1 office, 5 team members, storefront on a Soldly address, own seller packages paid to the agency, realestate.com.au and Domain publishing, estimate and buyer matching |
+  | Pro (most popular) | $229 | Everything in Starter, 3 offices, 20 team members, own domain, AI Listing Studio and brand templates, offers room, QR check-in, weekly vendor reports |
+  | Network | $399 | Everything in Pro, unlimited offices and team, Feed API and widgets, CRM sync, group reporting, priority support |
+
+  Mantis charges $175 (Standard) and $245 (Premium). Checkout and the trial start in Sprint 2;
+  until then "Start free trial" and "Book a demo" open the demo request form.
+- **P** Demo and trial request form (`partner_enquiries`), which reaches the super admin's
+  enquiries inbox and an email address, with an audit entry; contact form on the contact page.
+- **P** Legal and help pages: About, Help, Contact, Privacy policy, Terms of use, Collection
+  notice (Privacy Act, APP 5). Legal pages show a "draft for legal review" notice until the
+  operator sets `SOLDLY_LEGAL_REVIEWED=true`.
+- **A** Super admin pages to edit agency plans, seller packages and the savings calculator,
+  and an enquiries inbox with statuses (new, contacted, converted, closed).
+- **A** Bot protection (Cloudflare Turnstile), a hidden honeypot field and rate limits on
+  every public form. `/health` lists launch warnings (bot protection not configured, legal
+  pages not reviewed) without failing.
+
+### 1.2 Storefront engine and Soldly's own storefront (mockup 01)
+
+- **A** `storefronts` table: agency (empty for the house storefront), name, slug, own domain,
+  brand colours, logo, tagline, status. Requests are routed by host name: the platform
+  domain serves the agency site; a storefront's domain or `<slug>.<base domain>` serves that
+  storefront. Unknown hosts get a 404. Pulled forward from Sprints 4 and 12 so the seller
+  journey is built once, for everyone.
+- **P** Storefront home page from mockup 01: hero with address entry, savings calculator,
+  how it works, help from local agents, seller packages, footer. Brand colours and logo come
+  from the storefront.
+- **P** Commission savings calculator; rate (default 2.5%) and compared package are settings.
+- **A** No made-up proof: no invented reviews, sales counts or agencies. The "help from local
+  agents" section shows real partner agencies only when at least three are active; until then
+  an explanation with a clearly labelled example card and no ratings.
+- Seller packages gain an optional storefront owner so Sprint 2 can add each agency's own
+  packages to the same table.
+
+### 1.3 Address lookup and free price estimate (on every storefront)
 
 - **P** Suburb lookup from the `suburbs` table built in Sprint 0 (name, state, postcode),
   ranked by population, tolerant of typos, using Meilisearch.
@@ -107,7 +153,7 @@ Parity items are marked **P**; items that fix a leader's weakness are marked **A
   estimate and every public form, estimate results cached per address for 7 days to control
   provider cost.
 
-### 1.3 Seller sign-up and start
+### 1.4 Seller sign-up and start (on every storefront)
 
 - **P** Account creation with email and password, email verification, and the "forgot
   password" flow (existing Laravel auth, restyled).
@@ -124,7 +170,10 @@ Parity items are marked **P**; items that fix a leader's weakness are marked **A
 - **A** Abandoned start recovery: if someone sees an estimate, gives an email and does not
   finish, one reminder email after 24 hours, only if they opted in.
 
-### 1.4 Matched-buyer count and buyer alerts
+The seller and
+draft listing are linked to the storefront they signed up on (and its agency, if any).
+
+### 1.5 Buyer alerts and matched-buyer count
 
 - **P** Matched-buyer count for the estimated property: active buyer alerts that match its
   suburb (or nearby suburbs), property type, bedrooms and price range.
@@ -138,101 +187,88 @@ Parity items are marked **P**; items that fix a leader's weakness are marked **A
 - Matching rules are simple and documented here; Sprint 9 replaces them with scored matching
   through the outbox, reusing the same saved-search table.
 
-### 1.5 SEO, AEO and content
+Buyer alerts can be created on any storefront; the matched-buyer count uses
+all active alerts on the platform, so agency storefronts benefit from the whole network.
 
-- **P** Server-side rendering for every public page (Inertia SSR, already in place), unique
-  title and description, canonical URL, Open Graph and social cards.
-- **P** `sitemap.xml` (generated, split by type), `robots.txt`, Search Console and Bing
-  verification by setting.
-- **P** Structured data: Organization, WebSite with SearchAction, FAQPage, BreadcrumbList.
-- **A** State guides: "Selling privately in NSW" and the same for every state and territory
-  (8 pages), covering contract and disclosure rules, cooling off, and agent-free options.
-  Written for people and for AI answer engines (clear questions and short direct answers).
-  Content is reviewed by Wes before publishing; the pages carry a "last reviewed" date.
-- **A** Suburb pages ("Sell privately in Seaview, VIC") are generated, but **indexed only when
-  they have real content** (an estimate source, listings or active buyers). Thin pages are
-  `noindex`, so Soldly does not get marked down for low-quality pages.
-- **A** Performance budget on mobile (4G): Largest Contentful Paint under 2.5 s, layout shift
-  under 0.1, interaction delay under 200 ms. Checked with Lighthouse at sprint verification.
-- **A** First-party funnel analytics: page view, estimate started, estimate shown, sign-up
-  started, sign-up done, recorded in our own database without third-party trackers, so the
-  super admin can see the funnel and no cookie banner is needed for it.
+### 1.6 SEO and AEO for both front doors
+
+Applies the approved SEO and AEO standard (server-rendered HTML, JSON-LD, answer-first
+content, entity consistency, crawl controls, speed and accessibility, freshness,
+measurement):
+
+- **P** Per-page title, description, canonical, Open Graph and social cards; per-host
+  `sitemap.xml` with `lastmod`, `robots.txt` and Search Console verification.
+- **A** `robots.txt` allows the answer-engine crawlers (GPTBot, OAI-SearchBot, PerplexityBot,
+  ClaudeBot, Google-Extended); each host serves `llms.txt` summarising the site and its key
+  pages.
+- **P** JSON-LD: Organization and WebSite on every page, SoftwareApplication with Offer for
+  agency plans, Product/Offer for seller packages, FAQPage for question blocks,
+  BreadcrumbList, Article for guides, RealEstateAgent for agency storefronts.
+- **A** Answer-first content: every guide and help answer opens with a direct 40–60 word
+  answer; prices and facts are in text, not images; visible "updated" dates and
+  `dateModified`.
+- **A** State guides on the house storefront ("Selling privately in NSW" and the other seven
+  states and territories), reviewed by Wes before publishing.
+- **A** Suburb pages indexed only when they have real content; thin pages are `noindex`.
+  Utility pages (forms, thank-you, sign-in) are `noindex`.
+- **A** Entity consistency: name, ABN and contact details come from one configuration and are
+  identical in pages and schema, with `sameAs` links when profiles exist.
+- **A** First-party funnel analytics with the traffic channel recorded (`ai_search`,
+  `organic`, `paid`, `referral`, `direct`), so AEO results are measurable.
+- **A** Mobile performance budget: LCP under 2.5 s, INP under 200 ms, CLS under 0.1.
 
 ## Data and design
 
-New tables:
+New tables: `agency_plans`, `seller_packages` (optional storefront owner), `platform_settings`,
+`partner_enquiries`, `storefronts`, `price_estimates`, `property_tracks`, `buyer_searches`,
+`consents`, `funnel_events`.
 
-- `seller_packages`: name, slug, price (cents, GST inclusive), billing note, features (JSON),
-  highlighted, sort order, active.
-- `price_estimates`: address key, normalised address, suburb, property attributes, low, mid,
-  high, confidence, provider, provider reference, fetched at, expires at. Cached per address.
-- `property_tracks`: user, address, attributes, last estimate, next send date, active.
-- `buyer_searches`: user, suburbs (JSON of suburb ids), property types, min and max price,
-  minimum bedrooms, alert frequency, active. Reused by Sprint 9.
-- `partner_enquiries`: agency name, contact, email, phone, offices, message, status.
-- `consents`: user or email, purpose (collection notice, marketing), wording version, given at,
-  withdrawn at, IP.
-- `funnel_events`: session key, event, properties, created at (kept 13 months).
-- `settings` (platform): savings calculator rate, Turnstile keys, verification codes.
+Code: `app/Domain/Marketing` (plans, packages, enquiries, SEO helpers), `app/Domain/Storefront`
+(storefront model, host resolution, current storefront), `app/Domain/Valuation`,
+`app/Domain/Geo` (address lookup), `app/Domain/Buyer`, `app/Domain/Shared/Settings` and
+`Security` (Turnstile). Agency-site pages under `resources/js/pages/platform/*`, storefront
+pages under `resources/js/pages/storefront/*`.
 
-Code:
+## Decisions (approved 8 December 2026)
 
-- `app/Domain/Valuation`: `PriceEstimator` interface, `EstimateResult`, providers, cache.
-- `app/Domain/Geo`: `AddressLookup` interface and providers, suburb search.
-- `app/Domain/Buyer`: `BuyerSearch` model and `MatchedBuyerCounter`.
-- `app/Domain/Marketing`: packages, partner enquiries, consents, funnel events, SEO helpers
-  (`Seo` value object shared to every page, sitemap builder).
-- Public pages under `resources/js/pages/public/*` using `public-layout.tsx`.
-
-## Decisions needed from the owner
-
-1. **Price estimate data.** Australian estimate data is licensed; there is no free national
-   source.
-   - (a) **Domain Price Estimate API.** Self-serve developer key, per-call cost, low / mid /
-     high with confidence. Terms must allow showing estimates to the public.
-   - (b) **Licensed AVM** from PropTrack, Cotality (CoreLogic) or Pricefinder. Strongest data,
-     priced per deal through an account manager.
-   - (c) **Open state data only** (for example published median prices by suburb). Free, but
-     a suburb median, not a property estimate, and coverage differs by state.
-
-   **Recommendation:** build the `PriceEstimator` interface with a Domain adapter (tested
-   against Domain's sandbox) and the open-data suburb median as fallback now. Wes chooses
-   the production provider before launch; switching is a setting, not a rebuild.
-2. **Address lookup.** (a) Google Places (per-lookup cost, data leaves Australia),
-   (b) Addressfinder (Australian, per-lookup cost), (c) **G-NAF**, the national address file,
-   open data, loaded into our own Meilisearch (no per-lookup cost, data stays in Australia,
-   needs about 4 GB of search memory). **Recommendation:** (c) G-NAF, with Addressfinder as
-   a drop-in fallback through the same interface.
-3. **Google sign-in at launch.** Needs a Google Cloud OAuth client owned by Wes.
-   **Recommendation:** yes. Apple sign-in arrives with the mobile apps (Sprint 15).
-4. **Package names and prices.** Mockup values: Free $0, Essentials $695, Plus $1,295,
-   Assisted $2,995 (GST inclusive). **Recommendation:** use these as editable starting
-   values; Wes confirms before launch.
-5. **Bot protection.** **Recommendation:** Cloudflare Turnstile (free, no puzzles for most
-   people, privacy-friendly).
+1. Price estimate: interface with a Domain adapter and an open-data fallback; Wes picks the
+   production provider before launch.
+2. Address lookup: G-NAF in our own search, Addressfinder fallback.
+3. Google sign-in at launch; Apple with the mobile apps.
+4. Seller packages: $0, $695, $1,295, $2,995 as editable defaults. Agency plans: $149, $229,
+   $399 a month as editable defaults.
+5. Bot protection: Cloudflare Turnstile.
+6. Consumer brand name and domain: chosen and bought during testing; configured by setting.
+7. Licensed partner agency for the house storefront's portal listings: arranged by the owner.
 
 ## Sub-sprints and branches
 
 | Sub-sprint | Branch | Delivers |
 | --- | --- | --- |
-| 1.1 | `sprint-1.1-landing` | Public layout, landing page, savings calculator, packages, partner enquiry, legal and help pages |
-| 1.2 | `sprint-1.2-estimate` | Suburb search, address lookup interface and providers, price estimate interface, providers, cache, estimate page, track my property |
-| 1.3 | `sprint-1.3-seller-start` | Address-first sign-up, draft listing, sign-in link, Google sign-in, consents, recovery email |
-| 1.4 | `sprint-1.4-buyer-alerts` | Buyer alert sign-up, saved searches, matched-buyer counter with thresholds |
-| 1.5 | `sprint-1.5-seo` | Metadata, sitemap, robots, structured data, state guides, suburb pages with index rules, funnel analytics, performance check |
+| 1.1 | `sprint-1.1-agency-site` | Agency landing (mockup 08), agency plans, demo requests, contact, legal and help pages, admin pricing and enquiries pages, bot protection |
+| 1.2 | `sprint-1.2-storefronts` | Storefront engine, host routing, house storefront home (mockup 01), savings calculator, seller packages |
+| 1.3 | `sprint-1.3-estimate` | Suburb search, address lookup, price estimate, track my property |
+| 1.4 | `sprint-1.4-seller-start` | Address-first sign-up, draft listing, sign-in link, Google sign-in, consents, reminder email |
+| 1.5 | `sprint-1.5-buyer-alerts` | Buyer alerts, saved searches, matched-buyer count |
+| 1.6 | `sprint-1.6-seo-aeo` | Metadata, sitemaps, robots, llms.txt, structured data, state guides, suburb pages, funnel analytics, performance check |
+
 
 ## Out of scope (later sprints)
 
-Payments and checkout (Sprint 2), the full listing form and AI listing (Sprint 3), public
-listing pages and storefronts (Sprint 4), the agency marketplace with real prices (Sprint 10),
+Payments, checkout, trials and agency seller packages (Sprint 2), the full listing form and AI
+listing (Sprint 3), public listing pages and the storefront branding editor (Sprint 4),
+custom-domain TLS automation (Sprint 12), the agency marketplace with real prices (Sprint 10),
 scored matching and instant alerts (Sprint 9).
 
 ## Acceptance checklist
 
-- [ ] Landing page matches mockup 01 on mobile and desktop; WCAG 2.2 AA checks pass
+- [ ] Agency landing matches mockup 08 and storefront home matches mockup 01, on mobile and
+      desktop; WCAG 2.2 AA checks pass
+- [ ] Agency plans, seller packages and calculator are editable by the super admin
+- [ ] Requests are routed by host to the agency site or the right storefront
 - [ ] Savings calculator and packages read from editable settings and tables
 - [ ] No invented reviews, statistics or agencies anywhere on public pages
-- [ ] Partner enquiry reaches the super admin and is audited
+- [ ] Demo request reaches the super admin and is audited
 - [ ] Privacy policy, terms, collection notice and help pages published
 - [ ] Suburb search returns the right suburb for typos and postcodes
 - [ ] Address lookup works through the interface with the chosen provider and a fallback
@@ -244,7 +280,7 @@ scored matching and instant alerts (Sprint 9).
 - [ ] Buyer alert sign-up creates a buyer with a saved search
 - [ ] Matched-buyer count is correct and hides counts under 3
 - [ ] Every public page has SSR, title, description, canonical, social cards and valid
-      structured data; sitemap and robots are correct
+      structured data; sitemap, robots and llms.txt are correct on each host
 - [ ] State guides published after Wes's review; thin suburb pages are `noindex`
 - [ ] Funnel events recorded and visible to the super admin
 - [ ] Mobile performance budget met on the landing and estimate pages
