@@ -8,6 +8,7 @@ import { ListingStatusControls } from '@/components/soldly/listing-status';
 import { MarketingPieces } from '@/components/soldly/marketing-pieces';
 import { type MediaItem, MediaManager, type PhotoCoachSummary } from '@/components/soldly/media-manager';
 import { PageHeader } from '@/components/soldly/page-header';
+import { type PortalRow, PortalStatusPanel } from '@/components/soldly/portal-status';
 import { listingStatusTone, StatusBadge } from '@/components/soldly/status-badge';
 import BackOfficeShell from '@/layouts/back-office-shell';
 import { type AreaKey } from '@/lib/navigation';
@@ -52,6 +53,7 @@ export interface StudioListing {
     photoCoach?: PhotoCoachSummary;
     publicUrl?: string | null;
     statusOptions?: Record<string, string>;
+    portals?: PortalRow[];
 }
 
 interface StudioProps {
@@ -493,6 +495,15 @@ export default function Studio({ area, base, listing: initial, canEdit, lockReas
                     {current.key === 'review' && (
                         <div className="space-y-4">
                             {listing.score && <ListingScorePanel result={listing.score} showParts />}
+                            {listing.portals && (
+                                <PortalStatusPanel
+                                    portals={listing.portals}
+                                    onFix={(key) => {
+                                        const i = steps.findIndex((s) => s.key === key);
+                                        if (i >= 0) go(i);
+                                    }}
+                                />
+                            )}
                             {listing.missing ? (
                                 <p className="bg-tone-orange-bg text-tone-orange-fg flex gap-2 rounded-xl p-4">
                                     <AlertTriangle className="mt-0.5 size-5 shrink-0" aria-hidden="true" />

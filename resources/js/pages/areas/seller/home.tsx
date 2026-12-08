@@ -5,6 +5,7 @@ import { EmptyState } from '@/components/soldly/empty-state';
 import { ScoreRing } from '@/components/soldly/listing-score';
 import { ListingStatusControls } from '@/components/soldly/listing-status';
 import { PageHeader } from '@/components/soldly/page-header';
+import { type PortalRow } from '@/components/soldly/portal-status';
 import { SectionCard } from '@/components/soldly/section-card';
 import { type Checklist, SetupChecklist } from '@/components/soldly/setup-checklist';
 import { listingStatusTone, StatusBadge } from '@/components/soldly/status-badge';
@@ -28,6 +29,7 @@ interface SellerListing {
     statusOptions?: Record<string, string>;
     enquiryCount?: number;
     enquiries?: SellerEnquiry[];
+    portals?: PortalRow[];
 }
 
 interface SellerEnquiry {

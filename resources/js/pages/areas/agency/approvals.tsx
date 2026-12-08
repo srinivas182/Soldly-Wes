@@ -38,6 +38,7 @@ interface PendingReview {
         seller_email: string | null;
         ai?: Record<string, 'ai' | 'edited'>;
         score?: number;
+        portal_defaults?: string[];
     };
 }
 
@@ -81,7 +82,7 @@ function Review({
         description: l.description ?? '',
         price_display: l.price_display ?? '',
         contact_agent_id: '' as string,
-        portals: portals.map((p) => p.key),
+        portals: l.portal_defaults ?? portals.map((p) => p.key),
     });
     const back = useForm({ reason: '' });
     const failed = review.checks.filter((c) => !c.passed).length;
@@ -251,7 +252,9 @@ function Review({
                     {portals.length > 0 && (
                         <fieldset>
                             <legend className="font-medium">Portals</legend>
-                            <p className="text-brand-muted text-sm">Sending to portals switches on in a later release; your choice is saved now.</p>
+                            <p className="text-brand-muted text-sm">
+                                The portals that suit this listing are ticked. It goes to them as soon as you approve.
+                            </p>
                             <div className="mt-2 flex flex-wrap gap-x-5 gap-y-2">
                                 {portals.map((p) => (
                                     <label key={p.key} className="flex items-center gap-2 text-sm">

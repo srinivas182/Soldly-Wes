@@ -40,7 +40,7 @@ class SupportingRecordsTest extends TestCase
         $this->seed(PortalSeeder::class);
         $this->seed(PortalSeeder::class);
 
-        $this->assertSame(7, Portal::query()->count());
+        $this->assertSame(8, Portal::query()->count()); // Allhomes added in Sprint 5.1
         $this->assertSame('Domain', Portal::query()->where('key', 'domain')->value('name'));
     }
 

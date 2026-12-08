@@ -1,0 +1,116 @@
+# socialrealestate.ai connection: contract for both teams
+
+Built in Sprint 5 (5.2b on the Soldly side). socialrealestate.ai (SRE) is a property portal built
+by MCS. Soldly's private-sale and agency listings feed into it, and agencies (or private sellers)
+on a paid SRE plan get a member discount on Soldly.
+
+Owner decisions (9 December 2026):
+- SRE is the first destination for every listing, ahead of realestate.com.au.
+- Only accounts on a **paid** SRE plan count as members. Members get the discount and their
+  listings are fed to SRE automatically. SRE's own listing rules and quotas apply; Soldly shows
+  SRE's reasons when it refuses a listing.
+- Without a paid SRE plan, users pay Soldly's normal price and can join a paid SRE plan from
+  Soldly at any time to start listing there and get the discount.
+- Discounts are set by the Soldly team in the admin area. Starting defaults: **20% off agency
+  subscriptions and 15% off seller packages** for paid SRE members.
+- SRE is live when Soldly goes live.
+
+## How it works
+
+```
+Agency or seller on Soldly ──"Connect socialrealestate.ai"──> SRE sign-in (OAuth 2.0)
+        │                                                          │
+        │<───────── SRE account id + plan (paid or not) ───────────┘
+        │
+Soldly applies the member price (Stripe coupon) and turns on SRE for new listings
+        │
+Listing published or changed on Soldly ──signed webhook──> SRE
+SRE fetches the full listing from Soldly's Listings API, applies its own rules
+SRE reports accepted / live / refused (with reason and ad link) ──> Soldly
+Buyer enquiries and daily statistics on SRE ──signed webhook──> Soldly
+SRE plan changes (upgraded, lapsed, cancelled) ──signed webhook──> Soldly
+```
+
+One integration surface: SRE uses the same Listings API and webhooks every Soldly partner uses
+(Sprint 5.3 and 5.4), plus a small partner API on SRE for accounts.
+
+## What Soldly provides (Sprint 5)
+
+| Item | Detail |
+| --- | --- |
+| API client for SRE | Client ID and secret (OAuth 2.0 client credentials, one-hour tokens), with scopes `listings:read`, `listings:changes`, `webhooks`, `listings:status`. SRE is pre-approved for every linked account. |
+| Webhooks to SRE | `listing.published`, `listing.updated`, `listing.under_offer`, `listing.sold`, `listing.withdrawn`. HMAC-SHA256 signature over `timestamp.body` in `Soldly-Signature: t=<unix>,v1=<hex>`; `Soldly-Event-Id` for de-duplication; retried for 24 hours. |
+| Listings API | `GET /api/v1/listings/{id}` (full public listing with photo URLs), `GET /api/v1/listings?agency=…&cursor=…`, `GET /api/v1/changes?since=<cursor>` to catch up after downtime. |
+| Status endpoint (new, for every partner) | `POST /api/v1/listings/{id}/portal-status` with `{ "status": "accepted" | "live" | "refused" | "removed", "reason": "…", "ad_url": "https://…" }`. Shows on the listing's Portals panel. |
+| Inbound webhooks from SRE | `POST /api/v1/partners/sre/events`, verified with the shared signing secret (same header format). |
+
+## What the SRE team builds
+
+### 1. Sign-in for account linking (OAuth 2.0 authorisation code with PKCE)
+
+- `GET https://socialrealestate.ai/oauth/authorize?client_id=soldly&redirect_uri=…&scope=account.link&state=…&code_challenge=…&code_challenge_method=S256`
+- `POST https://socialrealestate.ai/oauth/token` (authorisation code → access token for that
+  user, used once to read the account id).
+- `GET /api/partner/v1/me` with that token → `{ "account_id": "sre_123", "type": "agency" | "individual", "name": "…", "abn": "…" | null }`.
+
+### 2. Account and plan lookup (server to server)
+
+Authenticated with Soldly's own client credentials on SRE (`POST /oauth/token`,
+`grant_type=client_credentials`).
+
+`GET /api/partner/v1/accounts/{account_id}` →
+
+```json
+{
+  "account_id": "sre_123",
+  "type": "agency",
+  "name": "Harbour Realty",
+  "plan": { "code": "agency_pro", "name": "Agency Pro", "paid": true, "status": "active", "renews_at": "2027-01-09" },
+  "listing_quota": { "used": 14, "limit": 50 }
+}
+```
+
+`status` is one of `active`, `past_due`, `cancelled`. Soldly checks every account daily and on
+every plan webhook. A member keeps the discount for 7 days after a lapse (grace), then it ends at
+the next Soldly renewal, with an email.
+
+### 3. Joining a paid plan from Soldly
+
+`GET https://socialrealestate.ai/join?plan=<code>&partner=soldly&email=…&name=…&return_to=<soldly url>`
+pre-fills sign-up. After payment, SRE sends `account.plan_changed` and redirects to `return_to`;
+Soldly links the account through step 1 if it is not linked yet.
+
+### 4. Taking listings
+
+- Subscribe to Soldly's webhooks (Soldly sets this up for SRE).
+- On each event, fetch `GET /api/v1/listings/{id}` and apply SRE's rules (paid plan, quota,
+  content rules). Respond `2xx` to the webhook quickly; do the work in a queue.
+- Report the outcome with Soldly's status endpoint: `accepted` when stored, `live` with `ad_url`
+  when buyers can see it, `refused` with a plain-English `reason` (for example "Your Agency Basic
+  plan allows 10 live listings; you have 10"), `removed` when taken down.
+- Use Soldly's listing `id` as the external key, so re-sends update the same SRE listing and an
+  agency that also feeds SRE from another CRM is not duplicated (match on agency plus address).
+
+### 5. Sending back to Soldly
+
+Signed `POST` to `https://soldly.com.au/api/v1/partners/sre/events`:
+
+| Event | Payload |
+| --- | --- |
+| `account.plan_changed` | `account_id`, `plan` (as above) |
+| `enquiry.created` | `listing_id` (Soldly id), `name`, `email`, `phone`, `message`, `created_at` |
+| `listing.stats` (daily) | `listing_id`, `date`, `views`, `saves`, `shares`, `video_plays` |
+
+## Privacy and consent
+
+- Linking shows who gets what: listing details as buyers see them go to SRE; seller contact
+  details never do. Enquiries from SRE come to Soldly and on to the seller or agency.
+- Both privacy notices name the other service.
+- The member price is shown next to the normal price on Soldly's pricing pages, with the
+  condition (a paid SRE plan).
+
+## Testing
+
+- SRE provides a sandbox with test accounts on paid and unpaid plans.
+- Soldly's tests use recorded examples of every request and response above, so either side can
+  change without breaking the other unnoticed.

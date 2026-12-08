@@ -20,10 +20,12 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $last_sent_at
  * @property Carbon|null $last_live_at
  * @property int $attempts
+ * @property string|null $ad_url
+ * @property list<array{key: string, message: string, fix: string|null, blocks: bool}>|null $problems
  */
 class ListingPortalState extends Model
 {
-    protected $fillable = ['listing_id', 'portal_id', 'status', 'portal_listing_id', 'last_error', 'last_sent_at', 'last_live_at', 'attempts'];
+    protected $fillable = ['listing_id', 'portal_id', 'status', 'portal_listing_id', 'last_error', 'last_sent_at', 'last_live_at', 'attempts', 'ad_url', 'problems'];
 
     protected function casts(): array
     {
@@ -31,6 +33,7 @@ class ListingPortalState extends Model
             'status' => PortalListingStatus::class,
             'last_sent_at' => 'datetime',
             'last_live_at' => 'datetime',
+            'problems' => 'array',
         ];
     }
 

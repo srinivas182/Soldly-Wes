@@ -10,6 +10,7 @@ use App\Domain\Listing\Models\Listing;
 use App\Domain\Listing\Review\Notifications\ListingReviewed;
 use App\Domain\Listing\Review\Notifications\ListingSubmitted;
 use App\Domain\Shared\Audit\AuditLogger;
+use App\Domain\Syndication\PortalSelection;
 use App\Models\User;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -72,7 +73,7 @@ class ListingApprovals
 
     /**
      * @param  array{headline?: string|null, description?: string|null, price_display?: string|null}  $edits
-     * @param  list<string>  $portals  chosen now, sent in Sprint 5
+     * @param  list<string>  $portals  ticked by the approver; empty means the default portals
      */
     public function approve(ListingReview $review, User $by, array $edits = [], ?int $contactAgentId = null, array $portals = []): void
     {
@@ -89,6 +90,7 @@ class ListingApprovals
                 $listing->lead_agent_id = $contactAgentId;
             }
             $listing->moveTo(ListingStatus::Active);
+            app(PortalSelection::class)->ensure($listing, $portals);
 
             $review->forceFill([
                 'status' => ReviewStatus::Approved,
