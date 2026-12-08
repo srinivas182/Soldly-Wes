@@ -1,5 +1,6 @@
 <?php
 
+use App\Domain\Marketing\Consumers\MarketingConsumer;
 use App\Domain\Syndication\Consumers\SyndicationConsumer;
 
 return [
@@ -10,6 +11,7 @@ return [
     */
     'consumers' => [
         SyndicationConsumer::class,
+        MarketingConsumer::class,
     ],
 
     /* Attempts before a delivery is marked failed. */

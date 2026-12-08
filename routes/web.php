@@ -76,6 +76,7 @@ Route::middleware('site:storefront')->group(function () {
     Route::get('properties', [PropertyController::class, 'index'])->name('properties.index');
     Route::get('property/{slug}', [PropertyController::class, 'show'])->where('slug', '[a-z0-9-]+')->name('properties.show');
     Route::post('property/{slug}/enquiries', [PropertyController::class, 'enquire'])->where('slug', '[a-z0-9-]+')->middleware('throttle:public-forms')->name('properties.enquire');
+    Route::get('listing-share/{listing}.jpg', [ListingPhotoController::class, 'share'])->where('listing', '[0-9a-z]{26}')->name('listing-share.show');
     Route::get('listing-photos/{listing}/{media}/{file}', ListingPhotoController::class)->where(['listing' => '[0-9a-z]{26}', 'media' => '[0-9]+', 'file' => '(thumb|medium|large)\.jpg|file\.pdf'])->name('listing-photos.show');
 
     Route::get('guides', [GuideController::class, 'index'])->name('guides.index');
@@ -140,6 +141,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('listings/{listing}/ai/write', [SellerStudioController::class, 'aiWrite'])->middleware('throttle:checkout')->name('listings.ai.write');
         Route::patch('listings/{listing}', [SellerStudioController::class, 'update'])->middleware('throttle:studio')->name('listings.update');
         Route::post('listings/{listing}/status', [SellerStudioController::class, 'changeStatus'])->middleware('throttle:studio')->name('listings.status');
+        Route::get('listings/{listing}/marketing', [SellerStudioController::class, 'marketing'])->name('listings.marketing');
+        Route::post('listings/{listing}/marketing', [SellerStudioController::class, 'marketingGenerate'])->middleware('throttle:checkout')->name('listings.marketing.generate');
         Route::post('listings/{listing}/submit', SubmitListingController::class)->middleware('throttle:checkout')->name('submit');
     });
     Route::get('buyer', BuyerHomeController::class)->middleware('area:buyer')->name('buyer.home');
@@ -162,6 +165,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('listings/{listing}/ai/write', [AgencyStudioController::class, 'aiWrite'])->middleware('throttle:checkout')->name('listings.ai.write');
         Route::patch('listings/{listing}', [AgencyStudioController::class, 'update'])->middleware('throttle:studio')->name('listings.update');
         Route::post('listings/{listing}/status', [AgencyStudioController::class, 'changeStatus'])->middleware('throttle:studio')->name('listings.status');
+        Route::get('listings/{listing}/marketing', [AgencyStudioController::class, 'marketing'])->name('listings.marketing');
+        Route::post('listings/{listing}/marketing', [AgencyStudioController::class, 'marketingGenerate'])->middleware('throttle:checkout')->name('listings.marketing.generate');
 
         Route::middleware('agency.role:principal,admin')->group(function () {
             Route::put('setup/details', [SetupController::class, 'updateDetails'])->name('setup.details');
@@ -228,6 +233,8 @@ Route::middleware(['site:platform', 'auth', 'verified', 'platform'])->prefix('ad
     Route::post('listings/{listing}/ai/write', [AdminStudioController::class, 'aiWrite'])->middleware('throttle:checkout')->name('listings.ai.write');
     Route::patch('listings/{listing}', [AdminStudioController::class, 'update'])->middleware('throttle:studio')->name('listings.update');
     Route::post('listings/{listing}/status', [AdminStudioController::class, 'changeStatus'])->middleware('throttle:studio')->name('listings.status');
+    Route::get('listings/{listing}/marketing', [AdminStudioController::class, 'marketing'])->name('listings.marketing');
+    Route::post('listings/{listing}/marketing', [AdminStudioController::class, 'marketingGenerate'])->middleware('throttle:checkout')->name('listings.marketing.generate');
     Route::get('billing', [AdminBillingController::class, 'index'])->name('billing.index');
     Route::post('billing/orders/{order}/refund', [AdminBillingController::class, 'refund'])->name('billing.refund');
     Route::get('approvals', [AdminApprovalController::class, 'index'])->name('approvals.index');

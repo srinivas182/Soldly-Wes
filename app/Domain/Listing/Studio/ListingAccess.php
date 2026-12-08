@@ -27,6 +27,17 @@ class ListingAccess
         };
     }
 
+    /** Who may see the listing in the studio and download its marketing pieces. */
+    public function canView(User $user, Listing $listing, string $area): bool
+    {
+        return match ($area) {
+            'seller' => $listing->seller_id === $user->id,
+            'agency' => $listing->agency_id !== null && $user->roleIn($listing->agency_id) !== null,
+            'admin' => $user->isPlatformStaff() && $listing->agency_id === null,
+            default => false,
+        };
+    }
+
     /** Who may mark a live listing under offer, sold or withdrawn. */
     public function canChangeStatus(User $user, Listing $listing, string $area): bool
     {

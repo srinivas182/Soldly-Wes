@@ -19,6 +19,7 @@ use Illuminate\Support\Facades\Storage;
  * @property int $id
  * @property int|null $agency_id
  * @property bool $is_house
+ * @property string $brochure_layout
  * @property string $name
  * @property string $slug
  * @property string|null $domain
@@ -34,10 +35,11 @@ class Storefront extends Model
 {
     use Auditable;
 
-    protected $fillable = ['agency_id', 'is_house', 'name', 'slug', 'domain', 'tagline', 'logo_path', 'primary_color', 'status', 'refund_policy'];
+    protected $fillable = ['agency_id', 'is_house', 'name', 'slug', 'domain', 'tagline', 'logo_path', 'primary_color', 'status', 'refund_policy', 'brochure_layout'];
 
     protected $attributes = [
         'is_house' => false,
+        'brochure_layout' => 'classic',
         'primary_color' => '#1F5C4A',
         'status' => 'active',
         'refund_policy' => 'until_approved',

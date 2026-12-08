@@ -6,6 +6,7 @@ use App\Domain\Listing\Enums\MediaType;
 use App\Domain\Listing\Media\MediaStore;
 use App\Domain\Listing\Models\ListingMedia;
 use App\Domain\Listing\Public\PublicListings;
+use App\Domain\Marketing\Templates\MarketingAssets;
 use App\Domain\Storefront\CurrentStorefront;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
@@ -40,8 +41,27 @@ class ListingPhotoController extends Controller
         $bytes = $store->get($path);
         abort_if($bytes === null, 404);
 
+        return $this->send($bytes, $pdf ? 'application/pdf' : 'image/jpeg', $etag);
+    }
+
+    /** The listing's link-preview image (made with its marketing pieces). */
+    public function share(string $listing, CurrentStorefront $current, PublicListings $listings, MarketingAssets $assets, MediaStore $store): Response
+    {
+        $storefront = $current->get();
+        abort_if($storefront === null, 404);
+        $model = $listings->owned($storefront)->where('public_id', $listing)->first();
+        abort_if($model === null || ! in_array($model->status, PublicListings::VISIBLE, true), 404);
+        $path = $assets->sharePath($model);
+        $bytes = $path !== null ? $store->get($path) : null;
+        abort_if($bytes === null, 404);
+
+        return $this->send($bytes, 'image/jpeg', '"'.md5((string) $path).'"');
+    }
+
+    private function send(string $bytes, string $type, string $etag): Response
+    {
         return response($bytes, 200, [
-            'Content-Type' => $pdf ? 'application/pdf' : 'image/jpeg',
+            'Content-Type' => $type,
             'Cache-Control' => 'public, max-age=86400',
             'ETag' => $etag,
             'X-Content-Type-Options' => 'nosniff',
