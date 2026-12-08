@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\AgencyController as AdminAgencyController;
 use App\Http\Controllers\Admin\ApprovalController as AdminApprovalController;
+use App\Http\Controllers\Admin\BillingController as AdminBillingController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\EnquiryController as AdminEnquiryController;
 use App\Http\Controllers\Admin\FunnelController;
@@ -133,6 +134,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::get('packages', [PackageController::class, 'index'])->name('packages.index');
             Route::post('packages', [PackageController::class, 'store'])->name('packages.store');
             Route::post('packages/templates', [PackageController::class, 'copyTemplates'])->name('packages.templates');
+            Route::put('packages/refund-policy', [PackageController::class, 'refundPolicy'])->name('packages.refund-policy');
             Route::put('packages/{package}', [PackageController::class, 'update'])->name('packages.update');
             Route::delete('packages/{package}', [PackageController::class, 'destroy'])->name('packages.destroy');
 
@@ -175,6 +177,8 @@ Route::middleware(['site:platform', 'auth', 'verified', 'platform'])->prefix('ad
     Route::get('agencies', [AdminAgencyController::class, 'index'])->name('agencies.index');
     Route::post('agencies/{agency}/licence', [AdminAgencyController::class, 'verifyLicence'])->name('agencies.licence.verify');
     Route::delete('agencies/{agency}/licence', [AdminAgencyController::class, 'unverifyLicence'])->name('agencies.licence.unverify');
+    Route::get('billing', [AdminBillingController::class, 'index'])->name('billing.index');
+    Route::post('billing/orders/{order}/refund', [AdminBillingController::class, 'refund'])->name('billing.refund');
     Route::get('approvals', [AdminApprovalController::class, 'index'])->name('approvals.index');
     Route::post('approvals/{review}/approve', [AdminApprovalController::class, 'approve'])->name('approvals.approve');
     Route::post('approvals/{review}/send-back', [AdminApprovalController::class, 'sendBack'])->name('approvals.send-back');

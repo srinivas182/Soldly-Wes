@@ -27,6 +27,7 @@ interface PackageProps {
     seller: string | null;
     canPay: boolean;
     cancelled: boolean;
+    refundPolicy?: string;
 }
 
 interface Quote {
@@ -40,7 +41,7 @@ function csrf(): string {
 }
 
 /** Choose a package (or upgrade, paying the difference) and add-ons, then pay on Stripe. */
-export default function ChoosePackage({ listing, packages, addons, current, boughtAddons, seller, canPay, cancelled }: PackageProps) {
+export default function ChoosePackage({ listing, packages, addons, current, boughtAddons, seller, canPay, cancelled, refundPolicy }: PackageProps) {
     const { errors } = usePage<{ errors: Record<string, string> }>().props;
     const upgrades = packages.filter((p) => !current || p.price_cents > current.price_cents);
     const [chosen, setChosen] = useState<string | null>(current ? null : (packages.find((p) => p.highlighted)?.slug ?? packages[0]?.slug ?? null));
@@ -219,7 +220,8 @@ export default function ChoosePackage({ listing, packages, addons, current, boug
                 </div>
                 <InputError message={errors.package ?? errors.addons ?? errors.promo_code} className="mt-2" />
                 {!canPay && total > 0 && <p className="text-tone-orange-fg mt-2 text-sm">{seller} is not taking card payments yet.</p>}
-                <p className="text-brand-muted mt-3 text-xs">Payments are handled by Stripe. Your card details are never stored by Soldly.</p>
+                {refundPolicy && <p className="mt-3 text-sm">Refunds: {refundPolicy}</p>}
+                <p className="text-brand-muted mt-1 text-xs">Payments are handled by Stripe. Your card details are never stored by Soldly.</p>
             </div>
         </BackOfficeShell>
     );

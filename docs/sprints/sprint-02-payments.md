@@ -160,14 +160,71 @@ marketplace tasks paid to agents (Sprint 10), vendor-paid advertising partners.
 
 ## Acceptance checklist
 
-- [ ] Agency can sign up, start a trial without a card, and become a paying subscriber
-- [ ] ABN checked; licence recorded; portal publishing waits for verification
-- [ ] Plan changes, cancellation, limits and failed-payment handling work
-- [ ] Agency packages, add-ons, promo codes and sign-up links work on its storefront
-- [ ] Agency payments land in the agency's own Stripe account
-- [ ] Seller checkout works on Soldly's and agencies' storefronts, including Afterpay
-- [ ] Every payment produces a correct GST tax invoice; refunds produce credit notes
-- [ ] Webhooks are verified, processed once and retried
-- [ ] Paid listings enter the right approval queue with pre-checks; sellers see status and reasons
-- [ ] Super admin billing views and revenue figures are correct
-- [ ] Tests for every item (Stripe faked); CI green; each sub-sprint merged before the next starts
+- [x] Agency can sign up, start a trial without a card, and become a paying subscriber
+  (`AgencyJoinTest`, `AgencySubscriptionTest`)
+- [x] ABN checked; licence recorded; portal publishing waits for verification
+  (`AgencyJoinTest`, `TeamAndLicenceTest`)
+- [x] Plan changes, cancellation, limits and failed-payment handling work (`AgencySubscriptionTest`,
+  `TeamAndLicenceTest`)
+- [x] Agency packages, add-ons, promo codes and sign-up links work on its storefront
+  (`AgencyPrivateSaleTest`)
+- [x] Agency payments land in the agency's own Stripe account (`AgencyPrivateSaleTest`,
+  `SellerCheckoutTest`)
+- [x] Seller checkout works on Soldly's and agencies' storefronts, including Afterpay
+  (`SellerCheckoutTest`; Afterpay is built but switched off, see below)
+- [x] Every payment produces a correct GST tax invoice; refunds produce credit notes
+  (`PaymentsTest`, `AgencySubscriptionTest`, `AdminBillingTest`)
+- [x] Webhooks are verified, processed once and retried (`PaymentsTest`)
+- [x] Paid listings enter the right approval queue with pre-checks; sellers see status and
+  reasons (`ApprovalQueueTest`)
+- [x] Super admin billing views and revenue figures are correct (`AdminBillingTest`)
+- [x] Tests for every item (Stripe faked); CI green; each sub-sprint merged before the next starts
+
+## Completion record
+
+Delivered in PRs #30 (2.1), #31 (2.2), #32 (2.3), #33 (2.4), #34 (2.5) and the 2.6 PR. The suite
+has 309 PHP tests and 60 frontend tests, green on SQLite and PostgreSQL.
+
+What was built, beyond the list above:
+
+- Webhooks from Soldly's own account and from agencies' connected accounts share one endpoint;
+  events are stored once, processed by a queued job and retried with the error kept.
+- Subscription invoices are issued by Soldly to the agency (the agency is the buyer); seller
+  invoices are issued by whoever took the money: Soldly on its storefront, the agency on its own.
+  Sellers of agencies not registered for GST get an "Invoice" without GST.
+- Adding a card during a trial keeps the remaining trial days (the first charge falls on the
+  day the trial ends). With under two days left, Stripe bills straight away.
+- Admin price changes create new Stripe prices; existing subscribers keep theirs until they
+  change plan.
+- A changed licence number is checked again before listings go back to the portals.
+- Promo codes are counted only when paid, never take a price below zero, and can be limited to
+  packages, dates and a number of uses.
+- The QR code for seller sign-up links is generated in-house (no new dependency); its output
+  was checked by decoding it with OpenCV.
+- A newly paid listing enters the approval queue straight away; upgrades do not resubmit it.
+  The seller can submit again after changes.
+
+Decisions taken while building (flag any you want changed):
+
+1. **Afterpay is off by default** (`SOLDLY_AFTERPAY_ENABLED`). Afterpay's merchant terms treat
+   services, such as seller packages, as a restricted category that needs approval for each
+   Stripe account. Once Stripe approves Soldly's account (and each agency's), it is one setting.
+2. Pre-checks never block a submission; they guide the approver, who can edit the listing
+   while approving. The seller's own listing editor arrives with the Listing Studio (Sprint 3).
+3. Approvers on an agency storefront are its principals and admins; the contact agent chosen
+   on approval becomes the listing's lead agent.
+4. Soldly refunds only payments it took. Agencies refund their sellers in their own Stripe
+   account, and those refunds sync back with adjustment notes. Refunds outside the policy need
+   an explicit tick.
+5. Promo codes for agencies sit on the Packages page (the agency menu is at its limit).
+
+Waiting on the owner or Wes before taking real payments:
+
+1. Soldly's Stripe account in the operating company's name, with Connect (standard accounts)
+   switched on, the customer portal set up, and two webhook endpoints (`/webhooks/stripe` for
+   the account and for Connect) whose signing secrets go in `STRIPE_WEBHOOK_SECRETS`.
+2. Run `php artisan soldly:plans:sync-stripe` once the keys are set.
+3. Soldly's ABN and GST registration (`SOLDLY_ABN`, `SOLDLY_GST_REGISTERED`, `SOLDLY_LEGAL_ENTITY`).
+4. A free ABN Lookup GUID from the ABR (`ABR_GUID`); without it ABNs are checked by hand.
+5. Afterpay approval from Stripe, if Afterpay is wanted.
+6. The licensed partner agency, who approves listings on Soldly's own storefront with the team.

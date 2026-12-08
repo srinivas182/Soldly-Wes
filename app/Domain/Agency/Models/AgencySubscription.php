@@ -27,6 +27,8 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $grace_ends_at
  * @property Carbon|null $paused_at
  * @property list<int>|null $trial_reminders_sent
+ * @property Carbon|null $ended_at
+ * @property Carbon|null $converted_at first paid after the trial
  * @property-read Agency $agency
  * @property-read AgencyPlan $plan
  */
@@ -37,7 +39,7 @@ class AgencySubscription extends Model
     protected $fillable = [
         'agency_id', 'agency_plan_id', 'interval', 'status', 'trial_ends_at', 'current_period_ends_at',
         'cancel_at_period_end', 'stripe_subscription_id', 'stripe_item_id', 'grace_ends_at', 'paused_at',
-        'trial_reminders_sent',
+        'trial_reminders_sent', 'ended_at', 'converted_at',
     ];
 
     protected function casts(): array
@@ -51,6 +53,8 @@ class AgencySubscription extends Model
             'grace_ends_at' => 'datetime',
             'paused_at' => 'datetime',
             'trial_reminders_sent' => 'array',
+            'ended_at' => 'datetime',
+            'converted_at' => 'datetime',
         ];
     }
 
@@ -88,6 +92,12 @@ class AgencySubscription extends Model
     public function allowsNewListings(): bool
     {
         return $this->status->allowsNewListings();
+    }
+
+    /** Monthly recurring revenue from this subscription, in cents (yearly plans spread over 12 months). */
+    public function monthlyCents(): int
+    {
+        return $this->interval === BillingInterval::Year ? (int) round($this->plan->yearly_price_cents / 12) : $this->plan->monthly_price_cents;
     }
 
     public function priceCents(): int

@@ -42,6 +42,7 @@ class CheckoutController extends Controller
             'boughtAddons' => $this->checkout->boughtAddons($model),
             'seller' => $storefront->is_house ? null : $storefront->name,
             'canPay' => $storefront->is_house || $account?->canTakePayments() === true,
+            'refundPolicy' => $storefront->refundPolicyText(),
             'cancelled' => $request->query('checkout') === 'cancelled',
         ]);
     }

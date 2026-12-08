@@ -26,6 +26,7 @@ use Illuminate\Support\Facades\Storage;
  * @property string|null $logo_path
  * @property string $primary_color
  * @property StorefrontStatus $status
+ * @property string $refund_policy until_approved | none | any_time
  * @property-read Agency|null $agency
  * @property-read StorefrontPaymentAccount|null $paymentAccount
  */
@@ -33,12 +34,13 @@ class Storefront extends Model
 {
     use Auditable;
 
-    protected $fillable = ['agency_id', 'is_house', 'name', 'slug', 'domain', 'tagline', 'logo_path', 'primary_color', 'status'];
+    protected $fillable = ['agency_id', 'is_house', 'name', 'slug', 'domain', 'tagline', 'logo_path', 'primary_color', 'status', 'refund_policy'];
 
     protected $attributes = [
         'is_house' => false,
         'primary_color' => '#1F5C4A',
         'status' => 'active',
+        'refund_policy' => 'until_approved',
     ];
 
     protected function casts(): array
@@ -121,6 +123,16 @@ class Storefront extends Model
         $scheme = parse_url((string) config('app.url'), PHP_URL_SCHEME) ?: 'https';
 
         return $scheme.'://'.$this->host().'/'.ltrim($path, '/');
+    }
+
+    /** Plain words for sellers, shown at checkout and on receipts. */
+    public function refundPolicyText(): string
+    {
+        return match ($this->refund_policy) {
+            'none' => 'Packages are not refundable once paid.',
+            'any_time' => 'Ask for a refund at any time before your home sells.',
+            default => 'Full refund if you change your mind before your listing is approved.',
+        };
     }
 
     public function logoUrl(): ?string
