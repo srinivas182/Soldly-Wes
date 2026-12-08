@@ -32,6 +32,7 @@ vi.mock('@inertiajs/react', () => ({
     }),
 }));
 
+import Approvals from './approvals';
 import Billing from './billing';
 import Packages from './packages';
 import PromoCodes from './promo-codes';
@@ -192,5 +193,52 @@ describe('Promo codes', () => {
         expect(screen.getByText('Live')).toBeInTheDocument();
         screen.getByRole('button', { name: 'Turn off SPRING25' }).click();
         expect(router.patch).toHaveBeenCalledWith('/agency/promo-codes/4', { active: false }, expect.anything());
+    });
+});
+
+describe('Approvals', () => {
+    it('shows each listing with its automatic checks and the approve and send back actions', () => {
+        render(
+            <Approvals
+                area="agency"
+                base="/agency/approvals"
+                pending={[
+                    {
+                        id: 3,
+                        submitted_at: '2026-12-11T15:00:00+11:00',
+                        due_at: '2026-12-14T15:00:00+11:00',
+                        overdue: true,
+                        checks: [
+                            { key: 'details', label: 'Required details', passed: true, detail: null },
+                            { key: 'photos', label: 'Photos', passed: false, detail: '2 photos; at least 5 recommended' },
+                        ],
+                        listing: {
+                            id: 'l1',
+                            address: '12 Harbour St, Manly NSW 2095',
+                            property_type: 'house',
+                            bedrooms: 3,
+                            bathrooms: 2,
+                            headline: 'Family home',
+                            description: 'Lovely',
+                            price_display: 'Offers over $1.2m',
+                            photos: 2,
+                            package: 'Plus',
+                            seller: 'Kate',
+                            seller_email: 'kate@example.com',
+                        },
+                    },
+                ]}
+                recent={[]}
+                agents={[{ id: 7, name: 'Sam Agent' }]}
+                portals={[{ key: 'rea', name: 'realestate.com.au' }]}
+            />,
+        );
+
+        expect(screen.getByText('1 waiting, 1 overdue. Sellers are told to expect a reply within one business day.')).toBeInTheDocument();
+        expect(screen.getByText('Overdue')).toBeInTheDocument();
+        expect(screen.getByText('Automatic checks (1 to look at)')).toBeInTheDocument();
+        expect(screen.getByText('2 photos; at least 5 recommended')).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Review and approve 12 Harbour St, Manly NSW 2095' })).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Send 12 Harbour St, Manly NSW 2095 back to the seller' })).toBeInTheDocument();
     });
 });

@@ -16,3 +16,4 @@ Schedule::command('soldly:sellers:remind')->hourly()->withoutOverlapping()->onOn
 // Agency subscriptions: trial reminders each morning, and pausing ended trials and overdue accounts.
 Schedule::command('soldly:trials:remind')->dailyAt('09:10')->timezone('Australia/Sydney')->withoutOverlapping()->onOneServer();
 Schedule::command('soldly:subscriptions:enforce')->hourly()->withoutOverlapping()->onOneServer();
+Schedule::command('soldly:reviews:remind')->hourly()->withoutOverlapping()->onOneServer();

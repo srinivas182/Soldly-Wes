@@ -1,0 +1,176 @@
+<?php
+
+namespace App\Domain\Listing\Review;
+
+use App\Domain\Agency\Enums\AgencyRole;
+use App\Domain\Agency\Enums\MembershipStatus;
+use App\Domain\Agency\Models\AgencyMembership;
+use App\Domain\Listing\Enums\ListingStatus;
+use App\Domain\Listing\Models\Listing;
+use App\Domain\Listing\Review\Notifications\ListingReviewed;
+use App\Domain\Listing\Review\Notifications\ListingSubmitted;
+use App\Domain\Shared\Audit\AuditLogger;
+use App\Models\User;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Validation\ValidationException;
+
+/**
+ * The approval queue. A paid listing is submitted (automatically after payment, or by the
+ * seller after changes), checked automatically, and approved or sent back by the agency that
+ * runs the storefront, or by the Soldly team for Soldly's own storefront. Target: one
+ * business day, with a reminder to the approver when it is missed.
+ */
+class ListingApprovals
+{
+    public function __construct(private readonly ListingChecks $checks, private readonly AuditLogger $audit) {}
+
+    /** One business day from now (weekends skipped), in Sydney time. */
+    public static function dueFrom(Carbon $from): Carbon
+    {
+        return $from->copy()->timezone('Australia/Sydney')->addWeekdays(1)->utc();
+    }
+
+    /**
+     * @throws ValidationException
+     */
+    public function submit(Listing $listing, ?User $by): ListingReview
+    {
+        if ($listing->seller_package_id === null) {
+            throw ValidationException::withMessages(['listing' => 'Choose a package before submitting your listing.']);
+        }
+        if (! in_array($listing->status, [ListingStatus::Draft, ListingStatus::Withdrawn], true)) {
+            throw ValidationException::withMessages(['listing' => 'This listing is already '.strtolower($listing->status->label()).'.']);
+        }
+
+        $review = DB::transaction(function () use ($listing, $by): ListingReview {
+            ListingReview::query()->where('listing_id', $listing->id)->pending()->update(['status' => ReviewStatus::Withdrawn->value]);
+            if ($listing->status === ListingStatus::Withdrawn) {
+                $listing->moveTo(ListingStatus::Draft);
+            }
+            $listing->moveTo(ListingStatus::PendingApproval);
+
+            $review = ListingReview::query()->create([
+                'listing_id' => $listing->id,
+                'agency_id' => $listing->agency_id,
+                'status' => ReviewStatus::Pending,
+                'checks' => $this->checks->run($listing),
+                'submitted_by' => $by?->id,
+                'submitted_at' => now(),
+                'due_at' => self::dueFrom(now()),
+            ]);
+            $this->audit->log('listing.submitted', $listing, [], ['review' => $review->id], $by);
+
+            return $review;
+        });
+
+        $this->notifyApprovers($review, overdue: false);
+
+        return $review;
+    }
+
+    /**
+     * @param  array{headline?: string|null, description?: string|null, price_display?: string|null}  $edits
+     * @param  list<string>  $portals  chosen now, sent in Sprint 5
+     */
+    public function approve(ListingReview $review, User $by, array $edits = [], ?int $contactAgentId = null, array $portals = []): void
+    {
+        $this->assertPending($review);
+        $listing = $review->listing;
+
+        if ($contactAgentId !== null && ($listing->agency_id === null || ! $this->isAgent($listing->agency_id, $contactAgentId))) {
+            throw ValidationException::withMessages(['contact_agent_id' => 'Choose someone from the agency team.']);
+        }
+
+        DB::transaction(function () use ($review, $by, $edits, $contactAgentId, $portals, $listing): void {
+            $listing->fill(array_filter($edits, fn ($v) => $v !== null));
+            if ($contactAgentId !== null) {
+                $listing->lead_agent_id = $contactAgentId;
+            }
+            $listing->moveTo(ListingStatus::Active);
+
+            $review->forceFill([
+                'status' => ReviewStatus::Approved,
+                'contact_agent_id' => $contactAgentId,
+                'portals' => $portals,
+                'reviewed_by' => $by->id,
+                'reviewed_at' => now(),
+            ])->save();
+            $this->audit->log('listing.approved', $listing, [], ['review' => $review->id, 'edited' => array_keys(array_filter($edits, fn ($v) => $v !== null))], $by);
+        });
+
+        $this->notifySeller($review);
+    }
+
+    public function sendBack(ListingReview $review, User $by, string $reason): void
+    {
+        $this->assertPending($review);
+        $listing = $review->listing;
+
+        DB::transaction(function () use ($review, $by, $reason, $listing): void {
+            $listing->moveTo(ListingStatus::Draft);
+            $review->forceFill([
+                'status' => ReviewStatus::ChangesRequested,
+                'reason' => $reason,
+                'reviewed_by' => $by->id,
+                'reviewed_at' => now(),
+            ])->save();
+            $this->audit->log('listing.sent_back', $listing, [], ['review' => $review->id], $by);
+        });
+
+        $this->notifySeller($review);
+    }
+
+    /** Remind approvers about reviews past their one-business-day target. Returns how many. */
+    public function remindOverdue(): int
+    {
+        $count = 0;
+        ListingReview::query()->pending()->whereNull('reminded_at')->where('due_at', '<=', now())->with('listing')
+            ->each(function (ListingReview $review) use (&$count): void {
+                $review->forceFill(['reminded_at' => now()])->save();
+                $this->notifyApprovers($review, overdue: true);
+                $count++;
+            });
+
+        return $count;
+    }
+
+    private function assertPending(ListingReview $review): void
+    {
+        if ($review->status !== ReviewStatus::Pending) {
+            throw ValidationException::withMessages(['review' => 'This listing has already been reviewed.']);
+        }
+    }
+
+    private function isAgent(int $agencyId, int $userId): bool
+    {
+        return AgencyMembership::query()->where('agency_id', $agencyId)->where('user_id', $userId)->where('status', MembershipStatus::Active->value)->exists();
+    }
+
+    private function notifyApprovers(ListingReview $review, bool $overdue): void
+    {
+        $notification = new ListingSubmitted($review->loadMissing('listing'), $overdue);
+
+        if ($review->agency_id === null) {
+            Notification::route('mail', (string) config('soldly.contact.enquiries_email'))->notify($notification);
+
+            return;
+        }
+
+        $approvers = User::query()->whereIn('id', AgencyMembership::query()
+            ->where('agency_id', $review->agency_id)
+            ->where('status', MembershipStatus::Active->value)
+            ->whereIn('role', [AgencyRole::Principal->value, AgencyRole::Admin->value])
+            ->select('user_id'))->get();
+        Notification::send($approvers, $notification);
+    }
+
+    private function notifySeller(ListingReview $review): void
+    {
+        $seller = $review->listing->seller;
+        if ($seller !== null) {
+            $seller->notify(new ListingReviewed($review));
+        }
+    }
+}

@@ -1,4 +1,4 @@
-import { Link } from '@inertiajs/react';
+import { Link, router } from '@inertiajs/react';
 import { Home, Sparkles } from 'lucide-react';
 
 import { EmptyState } from '@/components/soldly/empty-state';
@@ -18,6 +18,8 @@ interface SellerListing {
     baths: number | null;
     cars: number | null;
     package: string | null;
+    review: { status: string; label: string; reason: string | null; due_at: string } | null;
+    canSubmit: boolean;
 }
 
 export default function SellerHome({ listings, checklist }: { listings: SellerListing[]; checklist: Checklist }) {
@@ -38,42 +40,70 @@ export default function SellerHome({ listings, checklist }: { listings: SellerLi
                 ) : (
                     <ul className="divide-brand-line divide-y">
                         {listings.map((listing) => (
-                            <li key={listing.id} className="flex flex-wrap items-center gap-4 py-3">
-                                <span
-                                    className="bg-brand-mint text-brand-green inline-flex size-11 items-center justify-center rounded-lg"
-                                    aria-hidden="true"
-                                >
-                                    <Home className="size-5" />
-                                </span>
-                                <div className="min-w-0 flex-1">
-                                    <p className="font-semibold">{listing.address}</p>
-                                    <p className="text-brand-muted text-sm">
-                                        {[
-                                            listing.beds && `${listing.beds} bed`,
-                                            listing.baths && `${listing.baths} bath`,
-                                            listing.cars && `${listing.cars} car`,
-                                        ]
-                                            .filter(Boolean)
-                                            .join(' · ')}
-                                    </p>
+                            <li key={listing.id} className="py-3">
+                                <div className="flex flex-wrap items-center gap-4">
+                                    <span
+                                        className="bg-brand-mint text-brand-green inline-flex size-11 items-center justify-center rounded-lg"
+                                        aria-hidden="true"
+                                    >
+                                        <Home className="size-5" />
+                                    </span>
+                                    <div className="min-w-0 flex-1">
+                                        <p className="font-semibold">{listing.address}</p>
+                                        <p className="text-brand-muted text-sm">
+                                            {[
+                                                listing.beds && `${listing.beds} bed`,
+                                                listing.baths && `${listing.baths} bath`,
+                                                listing.cars && `${listing.cars} car`,
+                                            ]
+                                                .filter(Boolean)
+                                                .join(' · ')}
+                                        </p>
+                                    </div>
+                                    {listing.price && <p className="font-semibold">{listing.price}</p>}
+                                    <StatusBadge tone={listingStatusTone[listing.status]}>{listing.statusLabel}</StatusBadge>
+                                    <Link
+                                        href={`/seller/listings/${listing.id}/package`}
+                                        className={
+                                            listing.package
+                                                ? 'text-brand-green text-sm font-medium underline'
+                                                : 'bg-brand-ink inline-flex min-h-10 items-center rounded-full px-4 text-sm font-semibold text-white'
+                                        }
+                                        aria-label={
+                                            listing.package
+                                                ? `${listing.package} package: upgrade or add extras for ${listing.address}`
+                                                : `Choose a package for ${listing.address}`
+                                        }
+                                    >
+                                        {listing.package ? `${listing.package} package: upgrade or add extras` : 'Choose a package'}
+                                    </Link>
                                 </div>
-                                {listing.price && <p className="font-semibold">{listing.price}</p>}
-                                <StatusBadge tone={listingStatusTone[listing.status]}>{listing.statusLabel}</StatusBadge>
-                                <Link
-                                    href={`/seller/listings/${listing.id}/package`}
-                                    className={
-                                        listing.package
-                                            ? 'text-brand-green text-sm font-medium underline'
-                                            : 'bg-brand-ink inline-flex min-h-10 items-center rounded-full px-4 text-sm font-semibold text-white'
-                                    }
-                                    aria-label={
-                                        listing.package
-                                            ? `${listing.package} package: upgrade or add extras for ${listing.address}`
-                                            : `Choose a package for ${listing.address}`
-                                    }
-                                >
-                                    {listing.package ? `${listing.package} package: upgrade or add extras` : 'Choose a package'}
-                                </Link>
+                                {listing.review?.status === 'pending' && (
+                                    <p className="text-brand-muted mt-2 text-sm">
+                                        Waiting for approval. We aim to reply within one business day, by{' '}
+                                        {new Date(listing.review.due_at).toLocaleString('en-AU', {
+                                            weekday: 'long',
+                                            hour: 'numeric',
+                                            minute: '2-digit',
+                                        })}
+                                        .
+                                    </p>
+                                )}
+                                {listing.review?.status === 'changes_requested' && (
+                                    <div className="bg-tone-orange-bg text-tone-orange-fg mt-2 rounded-xl p-3 text-sm">
+                                        <p className="font-semibold">Changes needed before your listing goes live</p>
+                                        <p className="mt-1 whitespace-pre-line">{listing.review.reason}</p>
+                                    </div>
+                                )}
+                                {listing.canSubmit && (
+                                    <button
+                                        type="button"
+                                        className="bg-brand-ink mt-2 inline-flex min-h-10 items-center rounded-full px-4 text-sm font-semibold text-white"
+                                        onClick={() => router.post(`/seller/listings/${listing.id}/submit`, {}, { preserveScroll: true })}
+                                    >
+                                        {listing.review ? 'Submit again for approval' : 'Submit for approval'}
+                                    </button>
+                                )}
                             </li>
                         ))}
                     </ul>
