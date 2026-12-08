@@ -5,7 +5,6 @@ namespace App\Http\Requests\Auth;
 use App\Models\User;
 use Illuminate\Auth\Events\Failed;
 use Illuminate\Auth\Events\Lockout;
-use Illuminate\Auth\SessionGuard;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Auth;
@@ -58,7 +57,7 @@ class LoginRequest extends FormRequest
 
         if (! $guard->validate($credentials)) {
             RateLimiter::hit($this->throttleKey());
-            event(new Failed('web', $guard instanceof SessionGuard ? $guard->getLastAttempted() : null, $credentials));
+            event(new Failed('web', $guard->getLastAttempted(), $credentials));
 
             throw ValidationException::withMessages([
                 'email' => __('auth.failed'),
@@ -67,7 +66,7 @@ class LoginRequest extends FormRequest
 
         RateLimiter::clear($this->throttleKey());
 
-        $user = $guard instanceof SessionGuard ? $guard->getLastAttempted() : null;
+        $user = $guard->getLastAttempted();
 
         if (! $user instanceof User) {
             throw ValidationException::withMessages(['email' => __('auth.failed')]);

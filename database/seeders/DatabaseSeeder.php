@@ -21,10 +21,11 @@ class DatabaseSeeder extends Seeder
     {
         $features->sync();
 
-        $email = (string) env('SOLDLY_ADMIN_EMAIL', 'admin@soldly.test');
+        $email = (string) config('soldly.admin.email');
 
         if (User::query()->where('email', $email)->doesntExist()) {
-            $password = (string) env('SOLDLY_ADMIN_PASSWORD', Str::password(20));
+            $configured = config('soldly.admin.password');
+            $password = is_string($configured) && $configured !== '' ? $configured : Str::password(20);
 
             $admin = User::query()->create([
                 'name' => 'Soldly Admin',
@@ -36,7 +37,7 @@ class DatabaseSeeder extends Seeder
                 'email_verified_at' => now(),
             ])->save();
 
-            $this->command->info("Super admin: {$email}".(env('SOLDLY_ADMIN_PASSWORD') ? '' : " / {$password}"));
+            $this->command->info("Super admin: {$email}".($password === $configured ? '' : " / {$password}"));
         }
     }
 }

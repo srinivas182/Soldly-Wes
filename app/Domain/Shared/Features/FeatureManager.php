@@ -24,7 +24,7 @@ class FeatureManager
 
     public function enabled(string $key, ?Agency $agency = null): bool
     {
-        $agencyId = $agency?->id ?? $this->currentAgency->id();
+        $agencyId = $agency !== null ? $agency->id : $this->currentAgency->id();
         $state = $this->state();
 
         if ($agencyId !== null && isset($state['overrides'][$key][$agencyId])) {

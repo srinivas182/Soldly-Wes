@@ -100,7 +100,7 @@ class Totp
 
         $encoded = '';
         foreach (str_split($bits, 5) as $chunk) {
-            $encoded .= self::BASE32_ALPHABET[bindec(str_pad($chunk, 5, '0'))];
+            $encoded .= self::BASE32_ALPHABET[(int) bindec(str_pad($chunk, 5, '0'))];
         }
 
         return $encoded;

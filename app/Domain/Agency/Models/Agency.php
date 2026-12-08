@@ -68,7 +68,7 @@ class Agency extends Model
     }
 
     /**
-     * @return BelongsToMany<User, $this>
+     * @return BelongsToMany<User, $this, AgencyMembership>
      */
     public function members(): BelongsToMany
     {

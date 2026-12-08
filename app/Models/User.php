@@ -101,7 +101,7 @@ class User extends Authenticatable implements MustVerifyEmail
     /**
      * Agencies this person is an active member of.
      *
-     * @return BelongsToMany<Agency, $this>
+     * @return BelongsToMany<Agency, $this, AgencyMembership>
      */
     public function agencies(): BelongsToMany
     {

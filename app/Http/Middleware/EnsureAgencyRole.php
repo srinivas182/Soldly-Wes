@@ -24,8 +24,12 @@ class EnsureAgencyRole
         abort_if($role === null, 403, 'You need to be a member of an agency to see this page.');
 
         if ($roles !== []) {
-            $allowed = array_map(fn (string $value) => AgencyRole::from($value), $roles);
-            abort_unless(in_array($role, $allowed, true), 403, 'Your role at this agency does not allow this.');
+            // AgencyRole::from() fails loudly on a mistyped role in a route definition.
+            $allowed = array_map(fn (string $value): string => AgencyRole::from($value)->value, $roles);
+
+            if (! in_array($role->value, $allowed, true)) {
+                abort(403, 'Your role at this agency does not allow this.');
+            }
         }
 
         return $next($request);
