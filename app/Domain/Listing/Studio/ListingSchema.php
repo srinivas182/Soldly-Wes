@@ -134,14 +134,16 @@ class ListingSchema
         ]];
 
         // Drop empty help text so the front end gets a clean shape.
-        return array_map(fn (array $section): array => [
-            'key' => (string) $section['key'],
-            'title' => (string) $section['title'],
-            'fields' => array_values(array_map(
-                fn (mixed $field): array => is_array($field) ? array_filter($field, fn ($value) => $value !== null) : [],
-                (array) $section['fields'],
-            )),
-        ], $sections);
+        $clean = [];
+        foreach ($sections as $section) {
+            $fields = [];
+            foreach ($section['fields'] as $f) {
+                $fields[] = array_filter($f, fn ($value) => $value !== null);
+            }
+            $clean[] = ['key' => $section['key'], 'title' => $section['title'], 'fields' => $fields];
+        }
+
+        return $clean;
     }
 
     /**
