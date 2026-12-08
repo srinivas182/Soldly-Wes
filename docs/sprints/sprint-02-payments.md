@@ -1,6 +1,6 @@
 # Sprint 2: Packages, payments and approvals
 
-Status: **proposed, awaiting owner approval** (8 December 2026).
+Status: **approved by the owner, 8 December 2026, with all eight recommendations.**
 Backlog entry: `docs/backlog/sprints-01-15.md`, Sprint 2. Builds on Sprint 1 (agency plans, seller
 packages, storefronts, seller start).
 
