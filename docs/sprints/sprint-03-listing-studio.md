@@ -79,7 +79,7 @@ Parity items are marked **P**; items that fix a leader's weakness are marked **A
 - **A** Documents with a visibility choice: private (approver only) or available on request.
   The state disclosure document (Section 32 in Victoria, contract in NSW, Form 2 in Queensland)
   is asked for by name in those states, which clears that approval pre-check.
-- Files are stored privately in Australia (Sydney), served through signed links.
+- Files are stored privately in Australia (DigitalOcean Spaces, Sydney), served through signed links.
 
 ### 3.3 AI headline and description
 
@@ -124,8 +124,12 @@ Code: `app/Domain/Listing/Studio` (form schema per category, autosave, submissio
 `app/Domain/Ai` (model client behind an interface so tests never call a real model; prompt
 templates; wording checks; usage limits), `app/Domain/Listing/Score`.
 
-As in Sprint 2, Composer packages cannot be installed in the build environment, so the AWS
-request signing for Bedrock and S3 is written in-house on Laravel's HTTP client, with tests.
+Hosting is DigitalOcean in Sydney (SYD1): app servers, managed PostgreSQL and Valkey, and Spaces
+for files. Spaces speaks the S3 protocol and Bedrock is reached over HTTPS from DigitalOcean. As in
+Sprint 2, Composer packages cannot be installed in the build environment, so the request signing
+(AWS Signature V4, used by both Spaces and Bedrock) is written in-house on Laravel's HTTP client,
+with tests. The AI client sits behind an interface, so a second provider can be added later
+without touching the studio.
 
 Fix carried from Sprint 2: the "required details" pre-check decides whether bedrooms are needed
 from the property category, not the property type.
@@ -145,8 +149,8 @@ from the property category, not the property type.
 4. **No AI photo editing in this sprint** (no virtual staging, no object removal).
    **Recommendation:** agreed; if it is ever added, every edited photo carries the
    "digitally altered" label automatically.
-5. **Storage:** private S3 bucket in Sydney with signed links (a CDN can be added at launch).
-   **Recommendation:** yes.
+5. **Storage:** a private DigitalOcean Spaces bucket in Sydney with signed links (the Spaces CDN
+   can be switched on at launch). **Recommendation:** yes.
 6. **Limits:** 50 photos (20 MB each), 5 floor plans, 10 documents per listing.
    **Recommendation:** yes, editable by the super admin.
 7. **The Listing Score guides but never blocks submission.** **Recommendation:** yes.
@@ -156,7 +160,7 @@ from the property category, not the property type.
 | Sub-sprint | Branch | Delivers |
 | --- | --- | --- |
 | 3.1 | `sprint-3.1-listing-form` | Adaptive form for every category, autosave, price rules, features checklist, editing and resubmitting, studio for agencies and approvers |
-| 3.2 | `sprint-3.2-media` | Photo, floor plan, document, video and tour upload; resizing; metadata stripping; photo checks; altered-photo label; S3 storage in Sydney |
+| 3.2 | `sprint-3.2-media` | Photo, floor plan, document, video and tour upload; resizing; metadata stripping; photo checks; altered-photo label; Spaces storage in Sydney |
 | 3.3 | `sprint-3.3-ai-copy` | Bedrock client, photo feature suggestions, headline and description, tone and quick changes, wording checks, usage limits, audit log |
 | 3.4 | `sprint-3.4-listing-score` | Score, next best fix, score in dashboard and approval queue; verification against this spec |
 
