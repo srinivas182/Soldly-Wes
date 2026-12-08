@@ -60,6 +60,7 @@ use Illuminate\Support\Carbon;
  * @property int|null $price_min
  * @property int|null $price_max
  * @property bool $show_price
+ * @property bool $show_seller_phone
  * @property int|null $rent_per_week
  * @property int|null $bond
  * @property int|null $bedrooms
@@ -118,7 +119,7 @@ class Listing extends Model
         'agency_id', 'seller_id', 'lead_agent_id', 'office_id', 'listing_type', 'category', 'property_type',
         'sale_method', 'unit_number', 'street_number', 'street_name', 'suburb_id', 'suburb_name', 'state',
         'postcode', 'display_street_address', 'latitude', 'longitude', 'headline', 'description',
-        'price_display', 'price_min', 'price_max', 'show_price', 'rent_per_week', 'bond', 'bedrooms',
+        'price_display', 'price_min', 'price_max', 'show_price', 'show_seller_phone', 'rent_per_week', 'bond', 'bedrooms',
         'bathrooms', 'ensuites', 'toilets', 'car_spaces', 'garages', 'carports', 'land_area',
         'land_area_unit', 'building_area', 'building_area_unit', 'year_built', 'energy_rating', 'features',
         'auction_at', 'available_from', 'sold_price', 'sold_price_disclosed', 'source', 'reaxml_unique_id',
@@ -142,6 +143,7 @@ class Listing extends Model
             'sale_method' => SaleMethod::class,
             'display_street_address' => 'boolean',
             'show_price' => 'boolean',
+            'show_seller_phone' => 'boolean',
             'sold_price_disclosed' => 'boolean',
             'features' => 'array',
             'external_ids' => 'array',

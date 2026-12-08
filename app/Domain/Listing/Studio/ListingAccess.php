@@ -27,6 +27,20 @@ class ListingAccess
         };
     }
 
+    /** Who may mark a live listing under offer, sold or withdrawn. */
+    public function canChangeStatus(User $user, Listing $listing, string $area): bool
+    {
+        if (! in_array($listing->status, [ListingStatus::Active, ListingStatus::UnderOffer], true)) {
+            return false;
+        }
+
+        return match ($area) {
+            'seller' => $listing->seller_id === $user->id,
+            'agency', 'admin' => $this->canEdit($user, $listing, $area),
+            default => false,
+        };
+    }
+
     /** Why a seller cannot edit right now, in plain words, or null when they can. */
     public function sellerLockReason(Listing $listing): ?string
     {

@@ -3,6 +3,7 @@
 namespace App\Domain\Marketing\Seo;
 
 use App\Domain\Geo\Models\Suburb;
+use App\Domain\Listing\Public\PublicListings;
 use App\Domain\Storefront\CurrentStorefront;
 use App\Domain\Storefront\Models\Storefront;
 use Illuminate\Http\Request;
@@ -17,6 +18,7 @@ class Sitemap
         private readonly Request $request,
         private readonly CurrentStorefront $storefront,
         private readonly SuburbPages $suburbPages,
+        private readonly PublicListings $listings,
     ) {}
 
     /**
@@ -45,6 +47,10 @@ class Sitemap
             $add('/', 'Sell your home privately', $today);
             $add('/estimate', 'Free price estimate', $today);
             $add('/buyer-alerts', 'Home alerts for buyers', $today);
+            $add('/properties', 'Properties for sale', $today);
+            foreach ($this->listings->owned($storefront)->published()->latest('listed_at')->take(5000)->get() as $listing) {
+                $add($this->listings->path($listing), (string) ($listing->headline ?? $listing->displayAddress()), $listing->updated_at?->toDateString() ?? $today);
+            }
 
             if ($storefront->is_house) {
                 $this->houseEntries($storefront, $add);

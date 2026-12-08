@@ -8,6 +8,8 @@ use App\Domain\Listing\Enums\ListingType;
 use App\Domain\Listing\Enums\MediaType;
 use App\Domain\Listing\Media\PhotoCoach;
 use App\Domain\Listing\Models\Listing;
+use App\Domain\Listing\Public\ListingStatusChanges;
+use App\Domain\Listing\Public\PublicListings;
 use App\Domain\Listing\Review\ListingChecks;
 use App\Domain\Listing\Score\ListingScore;
 use App\Domain\Shared\Audit\AuditLogger;
@@ -31,6 +33,8 @@ class ListingStudio
         private readonly ListingWriter $writer,
         private readonly ListingScore $score,
         private readonly PhotoCoach $coach,
+        private readonly PublicListings $public,
+        private readonly ListingStatusChanges $statuses,
     ) {}
 
     /**
@@ -136,6 +140,8 @@ class ListingStudio
             'missing' => $missing !== null && ! $missing['passed'] ? $missing['detail'] : null,
             'photos' => $listing->media()->where('type', MediaType::Photo->value)->count(),
             'photoCoach' => $this->coach->summary($listing),
+            'publicUrl' => in_array($listing->status, PublicListings::VISIBLE, true) ? $this->public->path($listing) : null,
+            'statusOptions' => $this->statuses->options($listing),
             'has_package' => $listing->seller_package_id !== null,
             'score' => $this->score->store($listing, $this->score->for($listing)),
             'wording' => $this->wording->check($listing->headline."\n".$listing->description, $listing),

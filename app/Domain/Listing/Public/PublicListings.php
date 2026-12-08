@@ -1,0 +1,303 @@
+<?php
+
+namespace App\Domain\Listing\Public;
+
+use App\Domain\Listing\Enums\ListingStatus;
+use App\Domain\Listing\Enums\ListingType;
+use App\Domain\Listing\Enums\MediaType;
+use App\Domain\Listing\Enums\SaleMethod;
+use App\Domain\Listing\Media\MediaLibrary;
+use App\Domain\Listing\Media\PhotoCoach;
+use App\Domain\Listing\Models\Listing;
+use App\Domain\Listing\Models\ListingMedia;
+use App\Domain\Listing\Studio\ListingSchema;
+use App\Domain\Listing\Studio\PriceRules;
+use App\Domain\Storefront\Models\Storefront;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Str;
+
+/**
+ * Listings as buyers see them on a storefront: which listings each storefront shows, their
+ * addresses (URLs never include a street number), the page and card data, search and the
+ * structured data for search engines and AI answers.
+ */
+class PublicListings
+{
+    /** Statuses with a public page. Withdrawn and off-market listings answer "no longer available". */
+    public const VISIBLE = [ListingStatus::Active, ListingStatus::UnderOffer, ListingStatus::Sold, ListingStatus::Leased];
+
+    public const GONE = [ListingStatus::Withdrawn, ListingStatus::OffMarket, ListingStatus::Archived];
+
+    /** Photo sizes served publicly, by name, with the width used in srcset. */
+    public const SIZES = ['thumb' => 400, 'medium' => 800, 'large' => 1600];
+
+    /**
+     * Listings that belong to this storefront: an agency's own listings, or private sales on
+     * Soldly's own storefront.
+     *
+     * @return Builder<Listing>
+     */
+    public function owned(Storefront $storefront): Builder
+    {
+        $query = Listing::acrossAgencies();
+
+        return $storefront->is_house || $storefront->agency_id === null
+            ? $query->whereNull('agency_id')
+            : $query->where('agency_id', $storefront->agency_id);
+    }
+
+    /** The page address: suburb, state, postcode and the listing id. Never a street number. */
+    public function path(Listing $listing): string
+    {
+        return '/property/'.Str::slug("{$listing->suburb_name} {$listing->state} {$listing->postcode}").'-'.Str::lower($listing->public_id);
+    }
+
+    /** Find a listing from its page address on this storefront (any status; callers decide). */
+    public function find(Storefront $storefront, string $slug): ?Listing
+    {
+        $id = Str::lower(Str::afterLast($slug, '-'));
+        if (strlen($id) !== 26) {
+            return null;
+        }
+
+        return $this->owned($storefront)->where('public_id', $id)->first();
+    }
+
+    /** Public photo address (stable, cacheable; only served while the listing is public). */
+    public function photoUrl(Listing $listing, ListingMedia $media, string $size): string
+    {
+        return "/listing-photos/{$listing->public_id}/{$media->id}/{$size}.jpg";
+    }
+
+    public function price(Listing $listing): string
+    {
+        if ($listing->listing_type === ListingType::Rental) {
+            return $listing->rent_per_week !== null ? '$'.number_format($listing->rent_per_week).' per week' : 'Contact for rent';
+        }
+        if ($listing->status === ListingStatus::Sold) {
+            return $listing->sold_price_disclosed && $listing->sold_price !== null ? 'Sold for $'.number_format($listing->sold_price) : 'Sold';
+        }
+
+        return PriceRules::display($listing) ?? $listing->price_display ?? 'Contact seller';
+    }
+
+    /**
+     * What a listing card shows in search and on the storefront home.
+     *
+     * @return array<string, mixed>
+     */
+    public function card(Listing $listing): array
+    {
+        /** @var ListingMedia|null $cover */
+        $cover = $listing->photos->sortBy('position')->first();
+
+        return [
+            'id' => $listing->public_id,
+            'url' => $this->path($listing),
+            'address' => $listing->displayAddress(),
+            'suburb' => $listing->suburb_name,
+            'headline' => $listing->headline,
+            'price' => $this->price($listing),
+            'status' => $listing->status->value,
+            'status_label' => $listing->status->label(),
+            'type' => $this->typeLabel($listing),
+            'beds' => $listing->bedrooms,
+            'baths' => $listing->bathrooms,
+            'cars' => $listing->car_spaces,
+            'land' => $listing->land_area !== null ? $this->area((float) $listing->land_area, $listing->land_area_unit) : null,
+            'photo' => $cover !== null && isset($cover->variant_paths['medium']) ? $this->photoUrl($listing, $cover, 'medium') : null,
+            'photo_altered' => $cover !== null && $cover->is_digitally_altered,
+        ];
+    }
+
+    /**
+     * Everything the listing page shows.
+     *
+     * @return array<string, mixed>
+     */
+    public function page(Listing $listing): array
+    {
+        $media = $listing->media()->orderBy('position')->get();
+        $photos = $media->where('type', MediaType::Photo)->filter(fn (ListingMedia $m) => isset($m->variant_paths['large']))->values();
+        $plans = $media->where('type', MediaType::FloorPlan)->values();
+        $features = [];
+        foreach ((array) config('listing.features') as $group => $items) {
+            foreach ((array) $items as $key => $label) {
+                if (in_array($key, $listing->features ?? [], true)) {
+                    $features[] = ['key' => (string) $key, 'label' => (string) $label, 'group' => (string) $group];
+                }
+            }
+        }
+
+        $video = $media->firstWhere('type', MediaType::Video);
+        $tour = $media->firstWhere('type', MediaType::VirtualTour);
+
+        return [
+            ...$this->card($listing),
+            'description' => $listing->description,
+            'listing_type' => $listing->listing_type->value,
+            'sale_method' => $listing->sale_method?->label(),
+            'auction_at' => $listing->sale_method === SaleMethod::Auction ? $listing->auction_at?->toIso8601String() : null,
+            'available_from' => $listing->available_from?->toDateString(),
+            'bond' => $listing->bond,
+            'building' => $listing->building_area !== null ? $this->area((float) $listing->building_area, $listing->building_area_unit) : null,
+            'ensuites' => $listing->ensuites,
+            'year_built' => $listing->year_built,
+            'energy_rating' => $listing->energy_rating !== null ? (float) $listing->energy_rating : null,
+            'features' => $features,
+            'highlights' => $listing->highlights ?? [],
+            'photos' => array_values($photos->map(fn (ListingMedia $m) => [
+                'id' => $m->id,
+                'src' => $this->photoUrl($listing, $m, 'large'),
+                'srcset' => implode(', ', array_map(fn (string $size, int $w) => $this->photoUrl($listing, $m, $size)." {$w}w", array_keys(self::SIZES), self::SIZES)),
+                'alt' => $m->caption ?? $this->photoAlt($listing, $m),
+                'altered' => $m->is_digitally_altered,
+            ])->all()),
+            'floor_plans' => array_values($plans->map(fn (ListingMedia $m) => [
+                'id' => $m->id,
+                'src' => $m->mime_type === 'application/pdf' ? "/listing-photos/{$listing->public_id}/{$m->id}/file.pdf" : $this->photoUrl($listing, $m, 'large'),
+                'pdf' => $m->mime_type === 'application/pdf',
+            ])->all()),
+            'video' => $video?->url !== null ? $this->embed($video->url) : null,
+            'tour' => $tour?->url,
+            'documents' => array_values($media->where('type', MediaType::Document)->where('visibility', 'on_request')
+                ->map(fn (ListingMedia $m) => MediaLibrary::DOC_KINDS[$m->doc_kind ?? 'other'] ?? 'Document')->unique()->all()),
+            'map' => $listing->display_street_address && $listing->latitude !== null && $listing->longitude !== null
+                ? 'https://www.openstreetmap.org/?mlat='.$listing->latitude.'&mlon='.$listing->longitude.'#map=17/'.$listing->latitude.'/'.$listing->longitude
+                : null,
+            'can_enquire' => in_array($listing->status, [ListingStatus::Active, ListingStatus::UnderOffer], true),
+            'seller_phone' => $listing->show_seller_phone && $listing->seller_id !== null ? $listing->seller?->phone : null,
+            'suburb_id' => $listing->suburb_id,
+            'updated_at' => $listing->updated_at?->toIso8601String(),
+        ];
+    }
+
+    /**
+     * Storefront search.
+     *
+     * @param  array{type?: string|null, suburb?: string|null, min?: int|null, max?: int|null, beds?: int|null, property_type?: string|null, sold?: bool}  $filters
+     * @return LengthAwarePaginator<int, Listing>
+     */
+    public function search(Storefront $storefront, array $filters): LengthAwarePaginator
+    {
+        $query = $this->owned($storefront)->with('photos');
+
+        if ($filters['sold'] ?? false) {
+            $query->whereIn('status', [ListingStatus::Sold->value, ListingStatus::Leased->value])->latest('sold_at');
+        } else {
+            $query->published()->latest('listed_at');
+        }
+        $type = ($filters['type'] ?? null) === 'rent' ? ListingType::Rental : ListingType::Sale;
+        $query->where('listing_type', $type->value);
+
+        if (($suburb = trim((string) ($filters['suburb'] ?? ''))) !== '') {
+            $like = '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], mb_strtolower($suburb)).'%';
+            $query->where(fn (Builder $q) => $q->whereRaw("lower(suburb_name) like ? escape '!'", [$like])->orWhere('postcode', $suburb));
+        }
+        if (($beds = $filters['beds'] ?? null) !== null && $beds > 0) {
+            $query->where('bedrooms', '>=', $beds);
+        }
+        if (($propertyType = $filters['property_type'] ?? null) !== null && $propertyType !== '') {
+            $query->where('property_type', $propertyType);
+        }
+        $min = $filters['min'] ?? null;
+        $max = $filters['max'] ?? null;
+        if ($type === ListingType::Rental) {
+            if ($min !== null) {
+                $query->where('rent_per_week', '>=', $min);
+            }
+            if ($max !== null) {
+                $query->where('rent_per_week', '<=', $max);
+            }
+        } else {
+            $query->priceBetween($min, $max);
+        }
+
+        return $query->paginate(12)->withQueryString();
+    }
+
+    /**
+     * schema.org data for search engines and AI answers. Only what buyers can already see.
+     *
+     * @return array<string, mixed>
+     */
+    public function schema(Listing $listing, string $url, ?string $image): array
+    {
+        $place = array_filter([
+            '@type' => ListingSchema::categoryFor($listing->property_type)->value === 'residential' ? 'SingleFamilyResidence' : 'Place',
+            'name' => $listing->displayAddress(),
+            'numberOfRooms' => $listing->bedrooms,
+            'numberOfBathroomsTotal' => $listing->bathrooms,
+            'floorSize' => $listing->building_area !== null ? ['@type' => 'QuantitativeValue', 'value' => (float) $listing->building_area, 'unitCode' => 'MTK'] : null,
+            'address' => array_filter([
+                '@type' => 'PostalAddress',
+                'streetAddress' => $listing->display_street_address ? Str::before($listing->displayAddress(), ',') : null,
+                'addressLocality' => $listing->suburb_name,
+                'addressRegion' => $listing->state,
+                'postalCode' => $listing->postcode,
+                'addressCountry' => 'AU',
+            ], fn ($v) => $v !== null),
+        ], fn ($v) => $v !== null);
+
+        $offer = array_filter([
+            '@type' => 'Offer',
+            'priceCurrency' => 'AUD',
+            'price' => $listing->listing_type === ListingType::Rental ? $listing->rent_per_week : ($listing->show_price && $listing->price_mode !== 'hidden' ? $listing->price_min : null),
+            'availability' => match ($listing->status) {
+                ListingStatus::Sold, ListingStatus::Leased => 'https://schema.org/SoldOut',
+                ListingStatus::UnderOffer => 'https://schema.org/LimitedAvailability',
+                default => 'https://schema.org/InStock',
+            },
+            'businessFunction' => $listing->listing_type === ListingType::Rental ? 'http://purl.org/goodrelations/v1#LeaseOut' : 'http://purl.org/goodrelations/v1#Sell',
+        ], fn ($v) => $v !== null);
+
+        return array_filter([
+            '@type' => 'RealEstateListing',
+            '@id' => $url.'#listing',
+            'url' => $url,
+            'name' => $listing->headline ?? $listing->displayAddress(),
+            'description' => $listing->description !== null ? Str::limit(Str::squish($listing->description), 500) : null,
+            'datePosted' => $listing->listed_at?->toIso8601String(),
+            'image' => $image,
+            'about' => $place,
+            'offers' => $offer,
+        ], fn ($v) => $v !== null);
+    }
+
+    public function typeLabel(Listing $listing): string
+    {
+        $category = ListingSchema::categoryFor($listing->property_type)->value;
+
+        return (string) (ListingSchema::TYPES[$category][$listing->property_type] ?? Str::headline($listing->property_type));
+    }
+
+    private function area(float $value, ?string $unit): string
+    {
+        return match ($unit) {
+            'hectare', 'ha' => rtrim(rtrim(number_format($value, 2), '0'), '.').' ha',
+            'acre' => rtrim(rtrim(number_format($value, 2), '0'), '.').' acres',
+            default => number_format($value).' m²',
+        };
+    }
+
+    private function photoAlt(Listing $listing, ListingMedia $media): string
+    {
+        $room = $media->room !== null && $media->room !== 'other' ? PhotoCoach::ROOMS[$media->room] ?? '' : '';
+
+        return trim(($room !== '' ? $room.', ' : 'Photo of ').$listing->displayAddress());
+    }
+
+    /** A privacy-friendly embed address for YouTube and Vimeo links, or null. */
+    private function embed(string $url): ?string
+    {
+        if (preg_match('~(?:youtube\.com/(?:watch\?v=|shorts/|embed/)|youtu\.be/)([A-Za-z0-9_-]{6,15})~', $url, $m) === 1) {
+            return 'https://www.youtube-nocookie.com/embed/'.$m[1];
+        }
+        if (preg_match('~vimeo\.com/(?:video/)?(\d{5,12})~', $url, $m) === 1) {
+            return 'https://player.vimeo.com/video/'.$m[1].'?dnt=1';
+        }
+
+        return null;
+    }
+}

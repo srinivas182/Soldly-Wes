@@ -39,6 +39,8 @@ use App\Http\Controllers\Storefront\AddressController;
 use App\Http\Controllers\Storefront\BuyerAlertController;
 use App\Http\Controllers\Storefront\EstimateController;
 use App\Http\Controllers\Storefront\GuideController;
+use App\Http\Controllers\Storefront\ListingPhotoController;
+use App\Http\Controllers\Storefront\PropertyController;
 use App\Http\Controllers\Storefront\SuburbPageController;
 use App\Http\Controllers\Storefront\TrackController;
 use App\Http\Controllers\StripeWebhookController;
@@ -70,6 +72,11 @@ Route::middleware('site:storefront')->group(function () {
     Route::get('buyer-alerts/{token}/confirm', [BuyerAlertController::class, 'confirm'])->name('buyer-alerts.confirm');
     Route::get('buyer-alerts/{token}/stop', [BuyerAlertController::class, 'stop'])->name('buyer-alerts.stop');
     Route::get('suburb-suggestions', [BuyerAlertController::class, 'suburbs'])->middleware('throttle:address-lookup')->name('suburbs.suggest');
+
+    Route::get('properties', [PropertyController::class, 'index'])->name('properties.index');
+    Route::get('property/{slug}', [PropertyController::class, 'show'])->where('slug', '[a-z0-9-]+')->name('properties.show');
+    Route::post('property/{slug}/enquiries', [PropertyController::class, 'enquire'])->where('slug', '[a-z0-9-]+')->middleware('throttle:public-forms')->name('properties.enquire');
+    Route::get('listing-photos/{listing}/{media}/{file}', ListingPhotoController::class)->where(['listing' => '[0-9a-z]{26}', 'media' => '[0-9]+', 'file' => '(thumb|medium|large)\.jpg|file\.pdf'])->name('listing-photos.show');
 
     Route::get('guides', [GuideController::class, 'index'])->name('guides.index');
     Route::get('guides/selling-privately-in-{state}', [GuideController::class, 'show'])->where('state', '[a-zA-Z]{2,3}')->name('guides.show');
@@ -132,6 +139,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('listings/{listing}/ai/suggestions/{suggestion}', [SellerStudioController::class, 'aiAnswer'])->middleware('throttle:studio')->name('listings.ai.answer');
         Route::post('listings/{listing}/ai/write', [SellerStudioController::class, 'aiWrite'])->middleware('throttle:checkout')->name('listings.ai.write');
         Route::patch('listings/{listing}', [SellerStudioController::class, 'update'])->middleware('throttle:studio')->name('listings.update');
+        Route::post('listings/{listing}/status', [SellerStudioController::class, 'changeStatus'])->middleware('throttle:studio')->name('listings.status');
         Route::post('listings/{listing}/submit', SubmitListingController::class)->middleware('throttle:checkout')->name('submit');
     });
     Route::get('buyer', BuyerHomeController::class)->middleware('area:buyer')->name('buyer.home');
@@ -153,6 +161,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('listings/{listing}/ai/suggestions/{suggestion}', [AgencyStudioController::class, 'aiAnswer'])->middleware('throttle:studio')->name('listings.ai.answer');
         Route::post('listings/{listing}/ai/write', [AgencyStudioController::class, 'aiWrite'])->middleware('throttle:checkout')->name('listings.ai.write');
         Route::patch('listings/{listing}', [AgencyStudioController::class, 'update'])->middleware('throttle:studio')->name('listings.update');
+        Route::post('listings/{listing}/status', [AgencyStudioController::class, 'changeStatus'])->middleware('throttle:studio')->name('listings.status');
 
         Route::middleware('agency.role:principal,admin')->group(function () {
             Route::put('setup/details', [SetupController::class, 'updateDetails'])->name('setup.details');
@@ -218,6 +227,7 @@ Route::middleware(['site:platform', 'auth', 'verified', 'platform'])->prefix('ad
     Route::post('listings/{listing}/ai/suggestions/{suggestion}', [AdminStudioController::class, 'aiAnswer'])->middleware('throttle:studio')->name('listings.ai.answer');
     Route::post('listings/{listing}/ai/write', [AdminStudioController::class, 'aiWrite'])->middleware('throttle:checkout')->name('listings.ai.write');
     Route::patch('listings/{listing}', [AdminStudioController::class, 'update'])->middleware('throttle:studio')->name('listings.update');
+    Route::post('listings/{listing}/status', [AdminStudioController::class, 'changeStatus'])->middleware('throttle:studio')->name('listings.status');
     Route::get('billing', [AdminBillingController::class, 'index'])->name('billing.index');
     Route::post('billing/orders/{order}/refund', [AdminBillingController::class, 'refund'])->name('billing.refund');
     Route::get('approvals', [AdminApprovalController::class, 'index'])->name('approvals.index');
