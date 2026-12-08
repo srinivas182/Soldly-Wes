@@ -7,6 +7,7 @@ use App\Domain\Agency\Models\Agency;
 use App\Domain\Agency\Models\Office;
 use App\Domain\Listing\Models\Listing;
 use App\Domain\Shared\Checklist\ChecklistRegistry;
+use App\Domain\Storefront\Models\Storefront;
 use App\Domain\Syndication\Models\AgencyPortalAccount;
 use App\Domain\Syndication\Models\Portal;
 use App\Models\User;
@@ -25,11 +26,13 @@ class SetupChecklistTest extends TestCase
         $checklists = app(ChecklistRegistry::class);
 
         $result = $checklists->evaluate('agency_onboarding', $agency);
-        $this->assertSame(0, $result['completed']);
-        $this->assertSame(6, $result['total']);
+        $this->assertSame(1, $result['completed']); // no subscription to pay: set up by the Soldly team
+        $this->assertSame(8, $result['total']);
         $this->assertSame('profile', $result['nextStep']);
 
         $agency->update(['phone' => '07 5555 0100', 'status' => 'active']);
+        $agency->forceFill(['licence_verified_at' => now()])->save();
+        Storefront::query()->create(['agency_id' => $agency->id, 'name' => $agency->name, 'slug' => $agency->slug, 'logo_path' => 'storefronts/logo.png']);
         Office::query()->create(['agency_id' => $agency->id, 'name' => 'Head office', 'is_head_office' => true]);
         User::factory()->memberOf($agency, AgencyRole::Principal)->create();
         User::factory()->memberOf($agency, AgencyRole::Agent)->create();
@@ -38,7 +41,7 @@ class SetupChecklistTest extends TestCase
         Listing::factory()->create(['agency_id' => $agency->id]);
 
         $result = $checklists->evaluate('agency_onboarding', $agency->refresh());
-        $this->assertSame(6, $result['completed']);
+        $this->assertSame(8, $result['completed']);
         $this->assertSame(100, $result['percent']);
         $this->assertNull($result['nextStep']);
     }
@@ -68,7 +71,7 @@ class SetupChecklistTest extends TestCase
 
         $this->actingAs($principal)->get('/agency')->assertInertia(fn (AssertableInertia $page) => $page
             ->where('checklist.name', 'agency_onboarding')
-            ->has('checklist.steps', 6));
+            ->has('checklist.steps', 8));
 
         $seller = User::factory()->create();
         Listing::factory()->create(['seller_id' => $seller->id]);

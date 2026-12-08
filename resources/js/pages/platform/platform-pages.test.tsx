@@ -52,7 +52,7 @@ describe('Soldly for agencies home page', () => {
         render(<PlatformHome plans={plans} faqs={faqs} />);
 
         expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Win the sellers');
-        expect(screen.getByRole('link', { name: 'Start 14-day free trial' })).toHaveAttribute('href', '/demo?intent=trial');
+        expect(screen.getByRole('link', { name: 'Start 14-day free trial' })).toHaveAttribute('href', '/agencies/join');
         expect(screen.getAllByRole('link', { name: 'Book a demo' })[0]).toHaveAttribute('href', '/demo');
     });
 
@@ -64,7 +64,7 @@ describe('Soldly for agencies home page', () => {
         expect(within(pricing).getByText('$229')).toBeInTheDocument();
         expect(within(pricing).getByText('Most popular')).toBeInTheDocument();
         expect(within(pricing).getByText('or $3,990 a year')).toBeInTheDocument();
-        expect(within(pricing).getByRole('link', { name: 'Start free trial of Pro' })).toHaveAttribute('href', '/demo?intent=trial&plan=pro');
+        expect(within(pricing).getByRole('link', { name: 'Start free trial of Pro' })).toHaveAttribute('href', '/agencies/join?plan=pro');
     });
 
     it('labels the product preview as an example and names no competitor', () => {

@@ -29,6 +29,7 @@ export const listingStatusTone: Record<string, Tone> = {
 /** Portal status (PortalListingStatus enum values) to colour. */
 export const portalStatusTone: Record<string, Tone> = {
     live: 'green',
+    on_hold: 'orange',
     queued: 'blue',
     sending: 'blue',
     rejected: 'red',

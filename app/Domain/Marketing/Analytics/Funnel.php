@@ -18,6 +18,7 @@ class Funnel
     public const STEPS = [
         'platform_view' => 'Agency site visit',
         'demo_requested' => 'Demo or trial requested',
+        'agency_trial_started' => 'Agency trial started',
         'storefront_view' => 'Storefront visit',
         'estimate_started' => 'Estimate started',
         'estimate_shown' => 'Estimate shown',

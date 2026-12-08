@@ -114,6 +114,7 @@ export const navigation: Record<AreaKey, ShellNavGroup[]> = {
         {
             items: [
                 { title: 'Dashboard', href: '/agency', icon: LayoutGrid },
+                { title: 'Set up', href: '/agency/setup', icon: CheckSquare },
                 { title: 'Listings', href: '/agency/listings', icon: Home, soon: true },
                 { title: 'Enquiries', href: '/agency/enquiries', icon: MessageSquare, soon: true },
                 { title: 'Private sellers', href: '/agency/sellers', icon: Users, soon: true },
@@ -132,9 +133,9 @@ export const navigation: Record<AreaKey, ShellNavGroup[]> = {
         {
             title: 'Business',
             items: [
-                { title: 'Team', href: '/agency/team', icon: Users, soon: true },
+                { title: 'Team', href: '/agency/team', icon: Users },
                 { title: 'Reports', href: '/agency/reports', icon: BarChart3, soon: true },
-                { title: 'Billing & payouts', href: '/agency/billing', icon: CreditCard, soon: true },
+                { title: 'Billing', href: '/agency/billing', icon: CreditCard },
                 { title: 'Settings', href: '/settings/profile', icon: Settings },
             ],
         },
@@ -145,7 +146,7 @@ export const navigation: Record<AreaKey, ShellNavGroup[]> = {
                 { title: 'Overview', href: '/admin', icon: LayoutGrid },
                 { title: 'Approvals', href: '/admin/approvals', icon: CheckSquare, soon: true },
                 { title: 'Listings', href: '/admin/listings', icon: Home, soon: true },
-                { title: 'Agencies & agents', href: '/admin/agencies', icon: Building2, soon: true },
+                { title: 'Agencies', href: '/admin/agencies', icon: Building2 },
                 { title: 'Portal feeds & API', href: '/admin/portals', icon: Send, soon: true },
                 { title: 'Trust & safety', href: '/admin/trust', icon: Shield, soon: true },
             ],

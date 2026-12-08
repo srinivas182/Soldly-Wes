@@ -12,3 +12,7 @@ Schedule::command('soldly:tracks:send')->dailyAt('08:15')->timezone('Australia/S
 
 // Abandoned-start recovery: one reminder a day after sign-up (opted-in sellers only).
 Schedule::command('soldly:sellers:remind')->hourly()->withoutOverlapping()->onOneServer();
+
+// Agency subscriptions: trial reminders each morning, and pausing ended trials and overdue accounts.
+Schedule::command('soldly:trials:remind')->dailyAt('09:10')->timezone('Australia/Sydney')->withoutOverlapping()->onOneServer();
+Schedule::command('soldly:subscriptions:enforce')->hourly()->withoutOverlapping()->onOneServer();

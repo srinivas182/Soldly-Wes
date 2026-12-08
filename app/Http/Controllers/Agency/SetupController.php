@@ -1,0 +1,128 @@
+<?php
+
+namespace App\Http\Controllers\Agency;
+
+use App\Domain\Agency\Enums\AgencyStatus;
+use App\Domain\Agency\Models\Agency;
+use App\Domain\Geo\Models\Suburb;
+use App\Domain\Shared\Audit\AuditLogger;
+use App\Domain\Shared\Checklist\ChecklistRegistry;
+use App\Domain\Shared\Tenancy\CurrentAgency;
+use App\Http\Controllers\Controller;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
+use Inertia\Inertia;
+use Inertia\Response;
+
+/**
+ * Agency onboarding: business details and licence, storefront brand, and the setup checklist.
+ */
+class SetupController extends Controller
+{
+    public function __construct(private readonly CurrentAgency $current) {}
+
+    public function show(ChecklistRegistry $checklists): Response
+    {
+        $agency = $this->agency()->load(['storefront', 'subscription.plan']);
+        $storefront = $agency->storefront;
+        $subscription = $agency->subscription;
+
+        return Inertia::render('areas/agency/setup', [
+            'agency' => [
+                'name' => $agency->name,
+                'legal_name' => $agency->legal_name,
+                'abn' => $agency->abn,
+                'abn_checked' => $agency->abn_verified_at !== null,
+                'gst_registered' => $agency->gst_registered,
+                'phone' => $agency->phone,
+                'licence_number' => $agency->licence_number,
+                'licence_state' => $agency->licence_state,
+                'licence_verified' => $agency->isLicenceVerified(),
+            ],
+            'storefront' => $storefront === null ? null : [
+                'name' => $storefront->name,
+                'tagline' => $storefront->tagline,
+                'primary_color' => $storefront->primary_color,
+                'logo_url' => $storefront->logoUrl(),
+                'url' => $storefront->url(),
+            ],
+            'subscription' => $subscription === null ? null : [
+                'plan' => $subscription->plan->name,
+                'status' => $subscription->status->value,
+                'status_label' => $subscription->status->label(),
+                'trial_days_left' => $subscription->trialDaysLeft(),
+                'has_card' => $subscription->hasCard(),
+            ],
+            'states' => Suburb::STATES,
+            'canEdit' => $this->current->role()?->canManageSettings() === true,
+            'checklist' => $checklists->evaluate('agency_onboarding', $agency),
+        ]);
+    }
+
+    public function updateDetails(Request $request, AuditLogger $audit): RedirectResponse
+    {
+        $agency = $this->agency();
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:120'],
+            'phone' => ['required', 'string', 'max:32', 'regex:/^[0-9 +()\-]{8,}$/'],
+            'licence_number' => ['required', 'string', 'max:64', 'regex:/^[A-Za-z0-9\-\/ ]+$/'],
+            'licence_state' => ['required', Rule::in(Suburb::STATES)],
+        ]);
+        $data['licence_number'] = strtoupper(trim($data['licence_number']));
+
+        $old = $agency->only(array_keys($data));
+        $agency->fill($data);
+
+        // A changed licence has to be checked again before listings go to the portals.
+        if ($agency->isDirty(['licence_number', 'licence_state']) && $agency->isLicenceVerified()) {
+            $agency->forceFill(['licence_verified_at' => null, 'licence_verified_by' => null, 'status' => AgencyStatus::Pending]);
+        }
+        $agency->save();
+        $audit->log('agency.details_updated', $agency, $old, $data, $request->user());
+
+        return back()->with('status', 'details-saved');
+    }
+
+    public function updateBrand(Request $request, AuditLogger $audit): RedirectResponse
+    {
+        $storefront = $this->agency()->storefront;
+        abort_if($storefront === null, 404);
+
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:80'],
+            'tagline' => ['nullable', 'string', 'max:140'],
+            'primary_color' => ['required', 'regex:/^#[0-9A-Fa-f]{6}$/'],
+            // No SVG: it can carry scripts.
+            'logo' => ['nullable', 'image', 'mimes:png,jpg,jpeg,webp', 'max:2048', 'dimensions:min_width=64,min_height=64,max_width=4000,max_height=4000'],
+            'remove_logo' => ['boolean'],
+        ]);
+
+        $attributes = ['name' => $data['name'], 'tagline' => $data['tagline'] ?? null, 'primary_color' => strtoupper($data['primary_color'])];
+        $old = $storefront->logo_path;
+        $logo = $request->file('logo');
+        if ($logo instanceof UploadedFile) {
+            $attributes['logo_path'] = $logo->store('storefronts/'.$storefront->id, 'public') ?: null;
+        } elseif ($request->boolean('remove_logo')) {
+            $attributes['logo_path'] = null;
+        }
+        if (array_key_exists('logo_path', $attributes) && $old !== null) {
+            Storage::disk('public')->delete($old);
+        }
+
+        $storefront->update($attributes);
+        $audit->log('storefront.brand_updated', $storefront, [], array_diff_key($attributes, ['logo_path' => 1]), $request->user());
+
+        return back()->with('status', 'brand-saved');
+    }
+
+    private function agency(): Agency
+    {
+        $agency = $this->current->get();
+        abort_if($agency === null, 403);
+
+        return $agency;
+    }
+}

@@ -1,0 +1,22 @@
+<?php
+
+namespace App\Domain\Billing\Stripe\Handlers;
+
+use App\Domain\Agency\Subscriptions\AgencyBilling;
+use App\Domain\Billing\Models\StripeEvent;
+use App\Domain\Billing\Stripe\StripeEventHandler;
+
+/** Agency subscription events on Soldly's own Stripe account. Events from connected accounts are ignored. */
+class SubscriptionChanged implements StripeEventHandler
+{
+    public function __construct(private readonly AgencyBilling $billing) {}
+
+    public function handle(StripeEvent $event): void
+    {
+        if ($event->account !== null) {
+            return;
+        }
+
+        $this->billing->sync($event->object());
+    }
+}

@@ -8,6 +8,8 @@ namespace App\Domain\Syndication\Enums;
 enum PortalListingStatus: string
 {
     case NotSelected = 'not_selected';
+    /** Waiting for the agency's licence to be verified. */
+    case OnHold = 'on_hold';
     case Queued = 'queued';
     case Sending = 'sending';
     case Live = 'live';
@@ -18,6 +20,7 @@ enum PortalListingStatus: string
     {
         return match ($this) {
             self::NotSelected => 'Not selected',
+            self::OnHold => 'Waiting for licence check',
             self::Queued => 'Queued',
             self::Sending => 'Sending',
             self::Live => 'Live',

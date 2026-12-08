@@ -1,0 +1,83 @@
+<?php
+
+namespace App\Domain\Agency\Subscriptions;
+
+use App\Domain\Agency\Enums\BillingInterval;
+use App\Domain\Billing\Stripe\StripeClient;
+use App\Domain\Marketing\Models\AgencyPlan;
+
+/**
+ * Keeps a Stripe product and a monthly and yearly price for each agency plan. Stripe prices
+ * cannot be edited, so when the admin changes a plan's price a new Stripe price is made and
+ * the old one archived. Existing subscribers stay on their price until they change plan.
+ */
+class StripePlanSync
+{
+    public function __construct(private readonly StripeClient $stripe) {}
+
+    public function sync(AgencyPlan $plan): void
+    {
+        if ($plan->stripe_product_id === null) {
+            $product = $this->stripe->post('/v1/products', [
+                'name' => 'Soldly '.$plan->name,
+                'metadata' => ['plan' => $plan->slug],
+            ], idempotencyKey: 'soldly-plan-product-'.$plan->id);
+            $plan->forceFill(['stripe_product_id' => (string) $product['id']])->save();
+        }
+
+        foreach (BillingInterval::cases() as $interval) {
+            $this->price($plan, $interval);
+        }
+    }
+
+    /** The Stripe price id for a plan and interval, making one if needed. */
+    public function price(AgencyPlan $plan, BillingInterval $interval): string
+    {
+        $prefix = $interval === BillingInterval::Year ? 'stripe_yearly_price' : 'stripe_monthly_price';
+        $cents = $interval === BillingInterval::Year ? $plan->yearly_price_cents : $plan->monthly_price_cents;
+        $current = $plan->getAttribute($prefix.'_id');
+
+        if (is_string($current) && (int) $plan->getAttribute($prefix.'_cents') === $cents) {
+            return $current;
+        }
+
+        if ($plan->stripe_product_id === null) {
+            $this->sync($plan);
+
+            return (string) $plan->getAttribute($prefix.'_id');
+        }
+
+        $price = $this->stripe->post('/v1/prices', [
+            'product' => $plan->stripe_product_id,
+            'currency' => 'aud',
+            'unit_amount' => $cents,
+            'tax_behavior' => 'inclusive',
+            'recurring' => ['interval' => $interval->value],
+            'metadata' => ['plan' => $plan->slug],
+        ], idempotencyKey: "soldly-plan-price-{$plan->id}-{$interval->value}-{$cents}");
+
+        if (is_string($current)) {
+            $this->stripe->post('/v1/prices/'.$current, ['active' => 'false']);
+        }
+
+        $plan->forceFill([$prefix.'_id' => (string) $price['id'], $prefix.'_cents' => $cents])->save();
+
+        return (string) $price['id'];
+    }
+
+    /**
+     * Find a plan and interval from a Stripe price id.
+     *
+     * @return array{0: AgencyPlan, 1: BillingInterval}|null
+     */
+    public function fromPrice(string $priceId): ?array
+    {
+        $plan = AgencyPlan::query()->where('stripe_monthly_price_id', $priceId)->first();
+        if ($plan !== null) {
+            return [$plan, BillingInterval::Month];
+        }
+        $plan = AgencyPlan::query()->where('stripe_yearly_price_id', $priceId)->first();
+
+        return $plan !== null ? [$plan, BillingInterval::Year] : null;
+    }
+}

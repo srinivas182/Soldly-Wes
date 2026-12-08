@@ -26,7 +26,7 @@ class InvoiceIssuer
         }
 
         $order->loadMissing(['items', 'agency']);
-        $issuer = Issuer::for($order->agency);
+        $issuer = Issuer::for($order->issuerAgency());
 
         $lines = $order->items->map(fn (OrderItem $item) => [
             'description' => $item->description,
@@ -72,7 +72,7 @@ class InvoiceIssuer
 
         $order = $refund->order;
         $original = $this->forOrder($order);
-        $issuer = Issuer::for($order->agency);
+        $issuer = Issuer::for($order->issuerAgency());
 
         $invoice = $this->issue($issuer, [
             'type' => InvoiceType::CreditNote,

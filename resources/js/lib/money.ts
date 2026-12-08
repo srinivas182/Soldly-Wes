@@ -6,3 +6,8 @@ export function formatDollars(dollars: number): string {
 export function formatCents(cents: number): string {
     return formatDollars(cents / 100);
 }
+
+/** Cents as dollars and cents, for invoices and payments. */
+export function formatCentsExact(cents: number): string {
+    return new Intl.NumberFormat('en-AU', { style: 'currency', currency: 'AUD', minimumFractionDigits: 2 }).format(cents / 100);
+}

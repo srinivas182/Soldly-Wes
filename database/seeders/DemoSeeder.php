@@ -50,6 +50,7 @@ class DemoSeeder extends Seeder
             'phone' => '07 5555 0100',
             'status' => AgencyStatus::Active,
         ]);
+        $agency->forceFill(['licence_verified_at' => $agency->licence_verified_at ?? now()])->save();
 
         Storefront::query()->updateOrCreate(['agency_id' => $agency->id], [
             'name' => 'Northbank Property Private Sale',

@@ -1,0 +1,240 @@
+import { router, usePage } from '@inertiajs/react';
+import { FileText } from 'lucide-react';
+import { useState } from 'react';
+
+import InputError from '@/components/input-error';
+import { EmptyState } from '@/components/soldly/empty-state';
+import { PageHeader } from '@/components/soldly/page-header';
+import { SectionCard } from '@/components/soldly/section-card';
+import { type Tone, StatusBadge } from '@/components/soldly/status-badge';
+import BackOfficeShell from '@/layouts/back-office-shell';
+import { formatCents, formatCentsExact } from '@/lib/money';
+import { type SharedData } from '@/types';
+
+interface Plan {
+    slug: string;
+    name: string;
+    summary: string;
+    monthly_price_cents: number;
+    yearly_price_cents: number;
+    max_offices: number | null;
+    max_members: number | null;
+}
+
+interface Subscription {
+    plan: string;
+    plan_name: string;
+    interval: 'month' | 'year';
+    price_cents: number;
+    status: string;
+    status_label: string;
+    trial_ends_at: string | null;
+    trial_days_left: number | null;
+    current_period_ends_at: string | null;
+    cancel_at_period_end: boolean;
+    grace_ends_at: string | null;
+    has_card: boolean;
+}
+
+interface BillingProps {
+    subscription: Subscription | null;
+    plans: Plan[];
+    usage: { members: number; offices: number };
+    invoices: { id: string; number: string; title: string; total_cents: number; issued_at: string }[];
+    returned: string | null;
+}
+
+const statusTone: Record<string, Tone> = { trialing: 'blue', active: 'green', past_due: 'orange', paused: 'red', cancelled: 'gray' };
+const date = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString('en-AU', { day: 'numeric', month: 'long', year: 'numeric' }) : '');
+const primary = 'bg-brand-ink inline-flex min-h-11 items-center rounded-full px-5 text-sm font-semibold text-white disabled:opacity-60';
+const secondary = 'border-brand-line inline-flex min-h-11 items-center rounded-full border bg-white px-5 text-sm font-semibold';
+
+/** The agency's Soldly subscription. Card details stay with Stripe; we never see them. */
+export default function Billing({ subscription: s, plans, usage, invoices, returned }: BillingProps) {
+    const { errors, flash } = usePage<SharedData & { errors: Record<string, string> }>().props;
+    const [interval, setInterval] = useState<'month' | 'year'>(s?.interval ?? 'month');
+    const [busy, setBusy] = useState(false);
+    const post = (url: string) => router.post(url, {}, { preserveScroll: true, onStart: () => setBusy(true), onFinish: () => setBusy(false) });
+
+    if (!s) {
+        return (
+            <BackOfficeShell area="agency" title="Billing">
+                <PageHeader title="Billing" />
+                <p>Your agency was set up by the Soldly team and has no subscription to manage here. Contact us with any billing questions.</p>
+            </BackOfficeShell>
+        );
+    }
+
+    const needsCard = !s.has_card || s.status === 'cancelled';
+
+    return (
+        <BackOfficeShell area="agency" title="Billing">
+            <PageHeader title="Billing" description="Your Soldly plan, card and invoices. Prices include GST." />
+            {returned === 'done' && (
+                <p role="status" className="bg-tone-green-bg text-tone-green-fg mb-5 rounded-2xl px-5 py-4 font-medium">
+                    Thanks, your card is saved. It can take a minute for your plan to update here.
+                </p>
+            )}
+            {flash.status === 'plan-changed' && (
+                <p role="status" className="bg-tone-green-bg text-tone-green-fg mb-5 rounded-2xl px-5 py-4 font-medium">
+                    Plan changed. Any difference is added to or taken off your next invoice.
+                </p>
+            )}
+
+            <div className="grid gap-5 xl:grid-cols-[1fr_1.2fr]">
+                <SectionCard title="Your plan">
+                    <div className="flex flex-wrap items-center gap-3">
+                        <p className="text-2xl font-bold">{s.plan_name}</p>
+                        <StatusBadge tone={statusTone[s.status]}>{s.status_label}</StatusBadge>
+                    </div>
+                    <p className="mt-1">
+                        {formatCents(s.price_cents)} a {s.interval === 'year' ? 'year' : 'month'}
+                    </p>
+                    <div className="text-brand-muted mt-3 space-y-1 text-sm">
+                        {s.status === 'trialing' && (
+                            <p>
+                                Free trial ends {date(s.trial_ends_at)} ({s.trial_days_left} days left).{' '}
+                                {s.has_card ? 'Your first payment is taken then.' : 'Add a card to keep going; no charge until then.'}
+                            </p>
+                        )}
+                        {s.status === 'active' && s.current_period_ends_at && (
+                            <p>
+                                {s.cancel_at_period_end ? 'Ends' : 'Renews'} {date(s.current_period_ends_at)}.
+                            </p>
+                        )}
+                        {s.status === 'past_due' && (
+                            <p className="text-tone-orange-fg">Payment overdue. Please update your card by {date(s.grace_ends_at)}.</p>
+                        )}
+                        {s.status === 'paused' && (
+                            <p className="text-tone-red-fg">Paused. Live listings stay live; new listings wait until you subscribe.</p>
+                        )}
+                        {s.cancel_at_period_end && s.status !== 'cancelled' && <p>Your subscription stops at the end of this period.</p>}
+                        <p>
+                            Using {usage.members} team member{usage.members === 1 ? '' : 's'} and {usage.offices} office
+                            {usage.offices === 1 ? '' : 's'}.
+                        </p>
+                    </div>
+                    <InputError message={errors.plan} className="mt-3" />
+                    <div className="mt-5 flex flex-wrap gap-3">
+                        {needsCard ? (
+                            <button type="button" className={primary} disabled={busy} onClick={() => post('/agency/billing/checkout')}>
+                                {s.status === 'trialing' ? 'Add a card' : 'Subscribe'}
+                            </button>
+                        ) : (
+                            <button type="button" className={secondary} disabled={busy} onClick={() => post('/agency/billing/portal')}>
+                                Manage card
+                            </button>
+                        )}
+                        {s.status !== 'cancelled' &&
+                            (s.cancel_at_period_end ? (
+                                <button type="button" className={secondary} disabled={busy} onClick={() => post('/agency/billing/resume')}>
+                                    Keep my subscription
+                                </button>
+                            ) : (
+                                <button
+                                    type="button"
+                                    className="text-brand-muted min-h-11 px-2 text-sm underline"
+                                    disabled={busy}
+                                    onClick={() => {
+                                        if (window.confirm('Cancel at the end of this period? Your storefront keeps working until then.')) {
+                                            post('/agency/billing/cancel');
+                                        }
+                                    }}
+                                >
+                                    Cancel subscription
+                                </button>
+                            ))}
+                    </div>
+                    <p className="text-brand-muted mt-4 text-xs">Payments are handled by Stripe. Soldly never sees or stores your card number.</p>
+                </SectionCard>
+
+                <SectionCard title="Change plan">
+                    <div className="mb-4 inline-flex rounded-full border p-1" role="radiogroup" aria-label="Billing period">
+                        {(['month', 'year'] as const).map((i) => (
+                            <button
+                                key={i}
+                                type="button"
+                                role="radio"
+                                aria-checked={interval === i}
+                                onClick={() => setInterval(i)}
+                                className={`min-h-10 rounded-full px-4 text-sm font-medium ${interval === i ? 'bg-brand-ink text-white' : ''}`}
+                            >
+                                {i === 'month' ? 'Monthly' : 'Yearly (2 months free)'}
+                            </button>
+                        ))}
+                    </div>
+                    <ul className="space-y-3">
+                        {plans.map((p) => {
+                            const current = p.slug === s.plan && interval === s.interval;
+                            return (
+                                <li
+                                    key={p.slug}
+                                    className="border-brand-line flex flex-wrap items-center justify-between gap-3 rounded-2xl border p-4"
+                                >
+                                    <span>
+                                        <span className="block font-semibold">
+                                            {p.name} · {formatCents(interval === 'year' ? p.yearly_price_cents : p.monthly_price_cents)}
+                                            <span className="text-brand-muted text-sm font-normal"> / {interval === 'year' ? 'year' : 'month'}</span>
+                                        </span>
+                                        <span className="text-brand-muted text-sm">
+                                            {p.max_offices === null
+                                                ? 'Unlimited offices'
+                                                : `${p.max_offices} office${p.max_offices === 1 ? '' : 's'}`}{' '}
+                                            · {p.max_members === null ? 'unlimited team' : `${p.max_members} team members`}
+                                        </span>
+                                    </span>
+                                    {current ? (
+                                        <span className="text-brand-green text-sm font-semibold">Current plan</span>
+                                    ) : (
+                                        <button
+                                            type="button"
+                                            className={secondary}
+                                            disabled={busy}
+                                            onClick={() =>
+                                                router.put(
+                                                    '/agency/billing/plan',
+                                                    { plan: p.slug, interval },
+                                                    { preserveScroll: true, onStart: () => setBusy(true), onFinish: () => setBusy(false) },
+                                                )
+                                            }
+                                        >
+                                            Switch to {p.name}
+                                        </button>
+                                    )}
+                                </li>
+                            );
+                        })}
+                    </ul>
+                </SectionCard>
+            </div>
+
+            <SectionCard title="Invoices" className="mt-5">
+                {invoices.length === 0 ? (
+                    <EmptyState icon={FileText} title="No invoices yet">
+                        Your tax invoices appear here after each payment.
+                    </EmptyState>
+                ) : (
+                    <ul className="divide-brand-line divide-y">
+                        {invoices.map((i) => (
+                            <li key={i.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
+                                <span>
+                                    {i.title} {i.number} · {date(i.issued_at)}
+                                </span>
+                                <span className="flex items-center gap-4">
+                                    <span className="font-semibold">{formatCentsExact(i.total_cents)}</span>
+                                    <a
+                                        aria-label={`Download PDF for ${i.number}`}
+                                        href={`/invoices/${i.id}/pdf`}
+                                        className="text-brand-green text-sm font-medium underline"
+                                    >
+                                        Download PDF
+                                    </a>
+                                </span>
+                            </li>
+                        ))}
+                    </ul>
+                )}
+            </SectionCard>
+        </BackOfficeShell>
+    );
+}

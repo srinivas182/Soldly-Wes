@@ -25,7 +25,7 @@ class TeamInvitedStep implements ChecklistStep
 
     public function actionUrl(): ?string
     {
-        return null;
+        return '/agency/team';
     }
 
     public function isComplete(Model $subject): bool
