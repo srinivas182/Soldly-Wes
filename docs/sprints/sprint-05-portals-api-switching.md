@@ -1,8 +1,8 @@
 # Sprint 5: Portal publishing, private Listings API and switching
 
-Status: **approved by the owner, 9 December 2026, with all ten decisions** (decisions 9 and 10
-added at the owner's request: a 60+ portal directory, social media first, and every package able to
-send everywhere).
+Status: **approved by the owner, 9 December 2026, with all eleven decisions** (decisions 9 to 11
+added at the owner's request: a 60+ portal directory, socialrealestate.ai first, and every package
+able to send everywhere).
 Backlog entry: `docs/backlog/sprints-01-15.md`, Sprint 5 (the private Listings API and the extra
 connectors were moved into this sprint by the owner on 8 December 2026). Builds on Sprint 0.5
 (outbox, portal tables), Sprint 2 (licence verification and the portal hold), Sprint 3 (listing
@@ -94,17 +94,34 @@ Parity items are marked **P**; items that fix a leader's weakness are marked **A
   developer. Each one shows as "available" until that portal confirms Soldly's feed, then
   "ready". Agencies can request one that is missing.
 - **A** Every package, including the cheapest, can send to every destination. A new listing goes
-  by default to social media and to the main portals that suit it (realestate.com.au first, then
-  Domain, Homely, view.com.au and Allhomes for homes and land; realcommercial.com.au and
-  commercialrealestate.com.au for commercial; REIWA in Western Australia). The storefront or
+  by default to socialrealestate.ai (for paid SRE members) and to the main portals that suit it:
+  realestate.com.au first, then Domain, Allhomes, Homely and view.com.au for homes and land;
+  realcommercial.com.au and commercialrealestate.com.au for commercial; REIWA in Western
+  Australia. The storefront or
   agency turns on and connects any other destination, and can untick any for a listing.
 
-### 5.2b Social media publishing
+### 5.2b socialrealestate.ai
 
-- **A** "Just listed", "Under offer" and "Sold" posts go to the agency's (or Soldly's) Facebook
-  Page, Instagram business account and LinkedIn page, using the Sprint 4 social images, the
-  listing's headline and a link to its page. Posts can be previewed, edited and scheduled, or
-  sent automatically. X (Twitter) is added when its paid API is worth it.
+socialrealestate.ai (SRE) is a property portal built by MCS; Soldly feeds it. The contract both
+teams build to is `docs/integrations/socialrealestate-ai.md`.
+
+- **A** SRE is the first destination for every listing, connected live through Soldly's own
+  Listings API and webhooks (5.3 and 5.4), not a nightly file. SRE reports each listing as
+  accepted, live (with its ad link) or refused (with SRE's reason), shown on the Portals panel.
+- **A** "Connect socialrealestate.ai" for agencies (join page and settings) and private sellers:
+  sign in to SRE, and Soldly reads the account and plan.
+- **A** Members on a paid SRE plan get the member price automatically (defaults: 20% off agency
+  subscriptions, 15% off seller packages; the Soldly team changes them in the admin area). Soldly
+  checks the plan daily and on SRE's plan webhooks; a lapsed plan keeps the discount for 7 days,
+  then it ends at the next renewal, with an email.
+- **A** Members' listings go to SRE automatically, under SRE's own rules and quotas.
+- **A** Without a paid SRE plan, users pay the normal price, and Soldly offers "Join
+  socialrealestate.ai and save 20%" with a pre-filled sign-up; the discount starts once SRE
+  confirms the paid plan.
+- **A** Enquiries and daily statistics (views, saves, shares, video plays) from SRE come back to
+  Soldly, into the enquiries table, the seller's dashboard and the Listing Score.
+- **A** Pricing pages show both prices; a super admin report shows linked accounts, discounts
+  given, listings sent and enquiries delivered.
 
 ### 5.3 Private Listings API v1 (pull)
 
@@ -180,8 +197,7 @@ documentation, with HTTP faked.
 
 ## Decisions needed from the owner
 
-1. **Soldly applies now to become a listing provider** (and registers a Meta app for Facebook
-   and Instagram posting, which also needs Meta's review) with realestate.com.au (partner platform)
+1. **Soldly applies now to become a listing provider** with realestate.com.au (partner platform)
    and Domain (Listing Management API, provider ID). Both need a commercial or testing sign-off
    that takes weeks. We build and test against their sandboxes and recorded examples meanwhile.
    **Recommendation:** Wes starts both applications this week; this is the longest lead time
@@ -208,11 +224,15 @@ documentation, with HTTP faked.
    nothing goes to the portals until the agency confirms. **Recommendation:** yes.
 9. **Portal directory of 60+ destinations**, managed by the Soldly team without code, each marked
    available until the portal confirms Soldly's feed. **Approved.**
-10. **Defaults and packages:** every package can send to every destination; social media and the
-    main portals for the listing type are on by default, realestate.com.au first; storefronts and
-    agencies turn on and connect any others. **Approved.** Note for pricing: realestate.com.au and
+10. **Defaults and packages:** every package can send to every destination; socialrealestate.ai
+    and the main portals for the listing type are on by default; storefronts and agencies turn on
+    and connect any others. **Approved.** Note for pricing: realestate.com.au and
     Domain charge for each listing, so the cheaper packages' prices (or a pass-through fee) must
     cover those charges on Soldly's own storefront.
+11. **socialrealestate.ai:** built by MCS, live at Soldly's launch; paid SRE plan members get the
+    member price (defaults 20% subscriptions, 15% seller packages, adjustable by the Soldly team)
+    and automatic listing under SRE's rules; others pay the normal price and can join SRE from
+    Soldly. **Approved.**
 
 ## Sub-sprints and branches
 
@@ -220,7 +240,7 @@ documentation, with HTTP faked.
 | --- | --- | --- |
 | 5.1 | `sprint-5.1-reaxml-checks` | REAXML exporter (all categories), per-portal checks with one-click fixes, live status per portal in the studio and dashboards, pull feed address |
 | 5.2 | `sprint-5.2-portal-connections` | Agency Portals page, connectors for realestate.com.au, Domain, Homely, view.com.au and REIWA, the 60+ portal directory and defaults, sending engine with retries and delivery history, enquiries back in |
-| 5.2b | `sprint-5.2b-social-publishing` | Facebook Page, Instagram and LinkedIn posting with the Sprint 4 social images: connect, preview, edit, schedule or send automatically |
+| 5.2b | `sprint-5.2b-socialrealestate` | socialrealestate.ai: account linking, member discounts, default listing under SRE's rules, status, enquiries and statistics back, admin settings and report (after 5.4, since it uses the API and webhooks) |
 | 5.3 | `sprint-5.3-listings-api` | API clients approved by the agency, OAuth client credentials, scopes, listings and change-feed endpoints, rate limits and call log, OpenAPI document and developer page |
 | 5.4 | `sprint-5.4-webhooks` | Webhook endpoints, signed deliveries, retries and pausing, delivery log, replay, one-click off |
 | 5.5 | `sprint-5.5-switch-to-soldly` | REAXML import with dry run, agent matching, background import with image copying, re-import updates, undo; verification against this spec |
@@ -241,8 +261,9 @@ and the website widget (Sprint 13); listing statistics from the portals in selle
 - [ ] realestate.com.au, Domain, Homely, view.com.au and REIWA connectors send, update and remove
       listings, retry failures and bring enquiries back (tested with recorded examples)
 - [ ] Agencies connect portals on a Portals page and see each connection's health; the directory
-      lists 60+ destinations; defaults send to social media and the main portals for every package
-- [ ] Listings post to Facebook, Instagram and LinkedIn with the social images
+      lists 60+ destinations; defaults send to socialrealestate.ai and the main portals for every package
+- [ ] socialrealestate.ai members link their account, get the member price, and their listings go
+      to SRE live with its status, enquiries and statistics back
 - [ ] Partners, approved by the agency, pull listings and the change feed with client-credential
       tokens and scopes; hidden data never leaves
 - [ ] Webhooks are signed, retried, paused after repeated failure, logged and replayable; one
