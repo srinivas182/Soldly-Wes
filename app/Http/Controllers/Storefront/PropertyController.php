@@ -54,7 +54,7 @@ class PropertyController extends Controller
             'title' => $title,
             'filters' => [...$filters, 'type' => $rent ? 'rent' : 'buy'],
             'results' => [
-                'data' => array_values($page->getCollection()->map(fn (Listing $l) => $this->listings->card($l))->all()),
+                'data' => array_map(fn (Listing $l) => $this->listings->card($l), array_values($page->items())),
                 'total' => $page->total(),
                 'current' => $page->currentPage(),
                 'last' => $page->lastPage(),
@@ -91,7 +91,7 @@ class PropertyController extends Controller
             'description' => Str::limit(trim($this->listings->typeLabel($listing).' in '.$listing->suburb_name.'. '.$this->listings->price($listing).'. '.Str::squish((string) $listing->description)), 300),
             'indexable' => true,
             'canonical' => $path,
-            'modified' => $listing->updated_at?->toIso8601String(),
+            'modified' => ($listing->updated_at ?? now())->toIso8601String(),
             'image' => $image,
         ])->addSchema($this->listings->schema($listing, $seo->url($path), $image))
             ->addBreadcrumbs([
@@ -117,7 +117,13 @@ class PropertyController extends Controller
             'website' => ['nullable', 'max:0'], // honeypot: people never fill it in
         ], ['phone.regex' => 'Enter a phone number, or leave it empty.', 'website.max' => 'Something went wrong. Please try again.']);
 
-        $enquiries->receive($listing, $data);
+        $enquiries->receive($listing, [
+            'name' => (string) $data['name'],
+            'email' => (string) $data['email'],
+            'phone' => isset($data['phone']) ? (string) $data['phone'] : null,
+            'message' => isset($data['message']) ? (string) $data['message'] : null,
+            'documents' => (bool) ($data['documents'] ?? false),
+        ]);
 
         return back()->with('status', 'Thanks, your enquiry has been sent. You will hear back by email.');
     }

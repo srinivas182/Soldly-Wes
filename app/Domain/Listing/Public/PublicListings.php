@@ -107,7 +107,7 @@ class PublicListings
             'cars' => $listing->car_spaces,
             'land' => $listing->land_area !== null ? $this->area((float) $listing->land_area, $listing->land_area_unit) : null,
             'photo' => $cover !== null && isset($cover->variant_paths['medium']) ? $this->photoUrl($listing, $cover, 'medium') : null,
-            'photo_altered' => $cover?->is_digitally_altered ?? false,
+            'photo_altered' => $cover !== null && $cover->is_digitally_altered,
         ];
     }
 
