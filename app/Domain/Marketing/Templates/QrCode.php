@@ -17,10 +17,10 @@ class QrCode
 
     private const MAX_VERSION = 26;
 
-    /** @var list<list<bool>> */
+    /** @var array<int, array<int, bool>> */
     private array $modules = [];
 
-    /** @var list<list<bool>> */
+    /** @var array<int, array<int, bool>> */
     private array $fixed = [];
 
     private int $size = 0;
@@ -28,7 +28,7 @@ class QrCode
     /**
      * The module grid, rows of dark (true) and light (false), without the quiet zone.
      *
-     * @return list<list<bool>>
+     * @return array<int, array<int, bool>>
      */
     public function matrix(string $text): array
     {
@@ -323,7 +323,7 @@ class QrCode
     /**
      * Rules 1, 2, 3 and 4 of the standard's mask penalty.
      *
-     * @param  list<list<bool>>  $m
+     * @param  array<int, array<int, bool>>  $m
      */
     private static function penalty(array $m): int
     {

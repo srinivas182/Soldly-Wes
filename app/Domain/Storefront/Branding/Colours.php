@@ -56,7 +56,7 @@ class Colours
     }
 
     /**
-     * @return array{0: int, 1: int, 2: int}
+     * @return array{0: int<0, 255>, 1: int<0, 255>, 2: int<0, 255>}
      */
     public static function rgb(string $hex): array
     {
@@ -65,6 +65,14 @@ class Colours
             return [0, 0, 0];
         }
 
-        return [(int) hexdec(substr($hex, 0, 2)), (int) hexdec(substr($hex, 2, 2)), (int) hexdec(substr($hex, 4, 2))];
+        return [self::byte(substr($hex, 0, 2)), self::byte(substr($hex, 2, 2)), self::byte(substr($hex, 4, 2))];
+    }
+
+    /**
+     * @return int<0, 255>
+     */
+    private static function byte(string $pair): int
+    {
+        return max(0, min(255, (int) hexdec($pair)));
     }
 }

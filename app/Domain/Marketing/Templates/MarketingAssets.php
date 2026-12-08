@@ -112,8 +112,9 @@ class MarketingAssets
         $default = $this->data->storefrontFor($listing)->brochure_layout ?? 'classic';
         $rows = DB::table('listing_marketing_assets')->where('listing_id', $listing->id)->get();
         $order = ['brochure' => 0, 'sign' => 1, 'social' => 2];
+        $sorted = $rows->sortBy(fn ($row) => sprintf('%d%d%s', $order[$row->kind] ?? 3, $row->variant === $default ? 0 : 1, $row->variant))->values();
         $items = [];
-        foreach ($rows as $row) {
+        foreach ($sorted as $row) {
             $items[] = [
                 'kind' => (string) $row->kind,
                 'variant' => (string) $row->variant,
@@ -121,12 +122,10 @@ class MarketingAssets
                 'url' => $this->store->url((string) $row->path, 60),
                 'size' => (int) $row->size_bytes,
                 'generated_at' => (string) $row->generated_at,
-                'sort' => [$order[$row->kind] ?? 3, $row->variant === $default ? 0 : 1, (string) $row->variant],
             ];
         }
-        usort($items, fn (array $a, array $b) => $a['sort'] <=> $b['sort']);
 
-        return array_map(fn (array $i) => array_diff_key($i, ['sort' => true]), $items);
+        return $items;
     }
 
     /** The link-preview image for the listing's current moment, if made. */

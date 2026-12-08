@@ -162,7 +162,7 @@ class PdfDocument
     /**
      * A QR code drawn as vector squares on a white square with a quiet zone.
      *
-     * @param  list<list<bool>>  $matrix
+     * @param  array<int, array<int, bool>>  $matrix
      */
     public function qr(array $matrix, float $x, float $y, float $size): self
     {
