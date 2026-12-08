@@ -7,7 +7,6 @@ use App\Domain\Billing\Events\OrderPaid;
 use App\Domain\Billing\Events\OrderRefunded;
 use App\Domain\Billing\Invoices\InvoiceIssuer;
 use App\Domain\Billing\Models\Order;
-use App\Domain\Billing\Models\OrderItem;
 use App\Domain\Billing\Models\Refund;
 use App\Domain\Billing\Stripe\StripeClient;
 use App\Domain\Shared\Audit\AuditLogger;
@@ -173,14 +172,19 @@ class Payments
      */
     private function lineItems(Order $order): array
     {
-        return $order->items->map(fn (OrderItem $item) => [
-            'quantity' => $item->quantity,
-            'price_data' => [
-                'currency' => 'aud',
-                'unit_amount' => $item->unit_price_cents,
-                'tax_behavior' => 'inclusive',
-                'product_data' => ['name' => $item->description],
-            ],
-        ])->values()->all();
+        $lines = [];
+        foreach ($order->items as $item) {
+            $lines[] = [
+                'quantity' => $item->quantity,
+                'price_data' => [
+                    'currency' => 'aud',
+                    'unit_amount' => $item->unit_price_cents,
+                    'tax_behavior' => 'inclusive',
+                    'product_data' => ['name' => $item->description],
+                ],
+            ];
+        }
+
+        return $lines;
     }
 }
