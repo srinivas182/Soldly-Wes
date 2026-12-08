@@ -90,6 +90,8 @@ use Illuminate\Support\Carbon;
  * @property string|null $zoning
  * @property array<string, mixed>|null $lease_details
  * @property array<string, mixed>|null $business_details
+ * @property list<string>|null $highlights
+ * @property array<string, string>|null $ai_assisted field => fingerprint of the AI-written text used
  * @property-read SellerPackage|null $package
  * @property Carbon|null $package_paid_at
  * @property string|null $reaxml_unique_id
@@ -119,7 +121,7 @@ class Listing extends Model
         'bathrooms', 'ensuites', 'toilets', 'car_spaces', 'garages', 'carports', 'land_area',
         'land_area_unit', 'building_area', 'building_area_unit', 'year_built', 'energy_rating', 'features',
         'auction_at', 'available_from', 'sold_price', 'sold_price_disclosed', 'source', 'reaxml_unique_id',
-        'external_ids', 'price_mode', 'zoning', 'lease_details', 'business_details',
+        'external_ids', 'price_mode', 'zoning', 'lease_details', 'business_details', 'highlights',
     ];
 
     protected $attributes = [
@@ -144,6 +146,8 @@ class Listing extends Model
             'external_ids' => 'array',
             'lease_details' => 'array',
             'business_details' => 'array',
+            'highlights' => 'array',
+            'ai_assisted' => 'array',
             'auction_at' => 'datetime',
             'available_from' => 'date',
             'listed_at' => 'datetime',

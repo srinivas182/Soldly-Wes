@@ -1,0 +1,29 @@
+<?php
+
+/*
+| AI for the Listing Studio. Claude on Amazon Bedrock with the Australian cross-region
+| inference profiles, so requests are processed only in Sydney and Melbourne. "none" switches
+| AI off (the studio says so); tests use a fake.
+*/
+return [
+    'driver' => env('AI_DRIVER', 'none'), // bedrock | none
+
+    'bedrock' => [
+        'region' => env('BEDROCK_REGION', 'ap-southeast-2'),
+        'key' => env('BEDROCK_ACCESS_KEY_ID'),
+        'secret' => env('BEDROCK_SECRET_ACCESS_KEY'),
+    ],
+
+    // Australian inference profile ids. Writing uses a Sonnet-class model; photo features and
+    // checks use a Haiku-class model to keep the cost per listing to cents.
+    'models' => [
+        'writer' => env('AI_MODEL_WRITER', 'au.anthropic.claude-sonnet-4-5-20250929-v1:0'),
+        'checker' => env('AI_MODEL_CHECKER', 'au.anthropic.claude-haiku-4-5-20251001-v1:0'),
+    ],
+
+    // Fair use: AI writing requests per listing (photo feature checks count too).
+    'per_listing_limit' => (int) env('AI_PER_LISTING_LIMIT', 30),
+
+    // Photos sent for feature suggestions (medium size, about 800 pixels).
+    'max_photos_for_features' => 10,
+];

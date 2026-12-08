@@ -2,6 +2,8 @@
 
 namespace App\Domain\Listing\Studio;
 
+use App\Domain\Ai\ListingWriter;
+use App\Domain\Ai\WordingChecks;
 use App\Domain\Listing\Enums\ListingType;
 use App\Domain\Listing\Enums\MediaType;
 use App\Domain\Listing\Models\Listing;
@@ -19,7 +21,13 @@ use Illuminate\Validation\ValidationException;
  */
 class ListingStudio
 {
-    public function __construct(private readonly ListingSchema $schema, private readonly ListingChecks $checks, private readonly AuditLogger $audit) {}
+    public function __construct(
+        private readonly ListingSchema $schema,
+        private readonly ListingChecks $checks,
+        private readonly AuditLogger $audit,
+        private readonly WordingChecks $wording,
+        private readonly ListingWriter $writer,
+    ) {}
 
     /**
      * @param  array<string, mixed>  $input
@@ -70,6 +78,20 @@ class ListingStudio
             $listing->price_display = PriceRules::display($listing);
         }
 
+        // Text the seller took from the AI writer is fingerprinted, so the approver can see what
+        // was AI-written and whether the seller changed it afterwards.
+        $assisted = $listing->ai_assisted ?? [];
+        foreach (['headline', 'description'] as $field) {
+            if (array_key_exists($field, $validated)) {
+                if (in_array($field, (array) ($input['ai_fields'] ?? []), true)) {
+                    $assisted[$field] = sha1((string) $validated[$field]);
+                } elseif (blank($validated[$field])) {
+                    unset($assisted[$field]);
+                }
+            }
+        }
+        $listing->ai_assisted = $assisted === [] ? null : $assisted;
+
         $changed = array_keys($listing->getDirty());
         $listing->save();
         if ($changed !== []) {
@@ -110,6 +132,31 @@ class ListingStudio
             'missing' => $missing !== null && ! $missing['passed'] ? $missing['detail'] : null,
             'photos' => $listing->media()->where('type', MediaType::Photo->value)->count(),
             'has_package' => $listing->seller_package_id !== null,
+            'wording' => $this->wording->check($listing->headline."\n".$listing->description, $listing),
+            'ai' => [
+                'available' => $this->writer->available(),
+                'used' => $this->writer->used($listing),
+                'limit' => $this->writer->limit(),
+                'suggestions' => $this->writer->suggestions($listing),
+                'assisted' => self::assisted($listing),
+                'tones' => ListingWriter::TONES,
+                'changes' => ListingWriter::CHANGES,
+            ],
         ];
+    }
+
+    /**
+     * Which text the AI wrote: "ai" (used as written) or "edited" (changed by a person since).
+     *
+     * @return array<string, string>
+     */
+    public static function assisted(Listing $listing): array
+    {
+        $out = [];
+        foreach ($listing->ai_assisted ?? [] as $field => $hash) {
+            $out[$field] = sha1((string) $listing->getAttribute($field)) === $hash ? 'ai' : 'edited';
+        }
+
+        return $out;
     }
 }

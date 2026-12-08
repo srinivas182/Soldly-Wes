@@ -129,7 +129,7 @@ class ApprovalQueueTest extends BillingTestCase
             ->where('area', 'admin')
             ->has('pending', 1)
             ->where('pending.0.listing.package', 'Plus')
-            ->has('pending.0.checks', 6));
+            ->has('pending.0.checks', 7));
 
         $this->actingAs($admin)->post("/admin/approvals/{$review->id}/approve", ['headline' => 'Edited headline', 'portals' => ['rea']])->assertSessionHasNoErrors();
 

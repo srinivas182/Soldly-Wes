@@ -2,6 +2,7 @@
 
 namespace App\Domain\Listing\Review;
 
+use App\Domain\Ai\WordingChecks;
 use App\Domain\Listing\Enums\ListingStatus;
 use App\Domain\Listing\Enums\ListingType;
 use App\Domain\Listing\Enums\MediaType;
@@ -16,6 +17,8 @@ use App\Domain\Valuation\Models\PriceEstimate;
  */
 class ListingChecks
 {
+    public function __construct(private readonly WordingChecks $wording) {}
+
     public const MIN_PHOTOS = 5;
 
     /** How far the asking price may sit from the estimate before it is flagged. */
@@ -41,6 +44,7 @@ class ListingChecks
             $this->duplicate($listing),
             $this->disclosure($listing),
             $this->contactDetails($listing),
+            $this->wording($listing),
         ];
     }
 
@@ -138,12 +142,28 @@ class ListingChecks
     {
         $text = $listing->headline.' '.$listing->description;
         $found = array_keys(array_filter([
-            'phone number' => preg_match('/(?:\+?61|0)[\s\-]?[2-478](?:[\s\-]?\d){8}/', $text) === 1,
+            'phone number' => preg_match('/(?:\+?61|\b0)[\s\-]?[2-478](?:[\s\-]?\d){8}\b/', $text) === 1,
             'email address' => preg_match('/[\w.+\-]+@[\w\-]+\.[\w.\-]+/', $text) === 1,
             'web link' => preg_match('/\b(?:https?:\/\/|www\.)\S+/i', $text) === 1,
         ]));
 
         return $this->result('contact', 'No contact details in the text', $found === [], $found === [] ? null : 'Found: '.implode(', ', $found));
+    }
+
+    /**
+     * Claims buyers cannot check, wording about who should live there, and price wording.
+     *
+     * @return array{key: string, label: string, passed: bool, detail: string|null}
+     */
+    private function wording(Listing $listing): array
+    {
+        $issues = array_filter(
+            $this->wording->check($listing->headline.' '.$listing->description, $listing),
+            fn (array $i) => $i['key'] !== 'contact', // reported by its own check
+        );
+        $found = array_map(fn (array $i) => '"'.$i['found'].'"', $issues);
+
+        return $this->result('wording', 'Fair, factual wording', $issues === [], $issues === [] ? null : 'Check: '.implode(', ', $found));
     }
 
     /**

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Concerns;
 
+use App\Domain\Ai\ListingWriter;
 use App\Domain\Listing\Enums\MediaType;
 use App\Domain\Listing\Media\MediaLibrary;
 use App\Domain\Listing\Models\Listing;
@@ -138,6 +139,36 @@ trait EditsListings
         $library->remove($model->media()->findOrFail($media), $this->editor($request));
 
         return $this->mediaResponse($model, $library, $studio);
+    }
+
+    public function aiPhotos(Request $request, string $listing, ListingWriter $writer, ListingAccess $access, ListingStudio $studio): JsonResponse
+    {
+        $model = $this->editable($request, $listing, $access);
+        $new = $writer->suggestFromPhotos($model, $this->editor($request));
+
+        return response()->json(['new' => $new, 'listing' => $studio->state($model->refresh())]);
+    }
+
+    public function aiAnswer(Request $request, string $listing, int $suggestion, ListingWriter $writer, ListingAccess $access, ListingStudio $studio): JsonResponse
+    {
+        $model = $this->editable($request, $listing, $access);
+        $data = $request->validate(['confirmed' => ['required', 'boolean']]);
+        $writer->answer($model, $suggestion, (bool) $data['confirmed']);
+        $state = $studio->state($model->refresh());
+
+        return response()->json(['listing' => $state, 'values' => $state['values']]);
+    }
+
+    public function aiWrite(Request $request, string $listing, ListingWriter $writer, ListingAccess $access, ListingStudio $studio): JsonResponse
+    {
+        $model = $this->editable($request, $listing, $access);
+        $data = $request->validate([
+            'tone' => ['required', Rule::in(array_keys(ListingWriter::TONES))],
+            'change' => ['nullable', Rule::in(array_keys(ListingWriter::CHANGES))],
+        ]);
+        $draft = $writer->write($model, $this->editor($request), $data['tone'], $data['change'] ?? null);
+
+        return response()->json(['draft' => $draft, 'listing' => $studio->state($model->refresh())]);
     }
 
     private function editable(Request $request, string $listing, ListingAccess $access): Listing

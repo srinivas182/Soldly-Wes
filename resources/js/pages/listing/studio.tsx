@@ -2,6 +2,7 @@ import { Link, router } from '@inertiajs/react';
 import { AlertTriangle, Check, CheckCircle2, ChevronLeft, ChevronRight, Lock } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
+import { type AiState, AiWriter } from '@/components/soldly/ai-writer';
 import { type MediaItem, MediaManager } from '@/components/soldly/media-manager';
 import { PageHeader } from '@/components/soldly/page-header';
 import { listingStatusTone, StatusBadge } from '@/components/soldly/status-badge';
@@ -42,6 +43,8 @@ export interface StudioListing {
     missing: string | null;
     photos: number;
     has_package: boolean;
+    wording?: { key: string; message: string; found: string }[];
+    ai?: AiState;
 }
 
 interface StudioProps {
@@ -246,6 +249,7 @@ export default function Studio({ area, base, listing: initial, canEdit, lockReas
     const [status, setStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
     const [step, setStep] = useState(0);
     const pending = useRef<Record<string, Value>>({});
+    const aiFields = useRef<Set<string>>(new Set());
     const timer = useRef<number | undefined>(undefined);
 
     const steps = [
@@ -256,8 +260,12 @@ export default function Studio({ area, base, listing: initial, canEdit, lockReas
     const current = steps[Math.min(step, steps.length - 1)];
 
     const flush = useCallback(async () => {
-        const body = pending.current;
+        const body: Record<string, unknown> = { ...pending.current };
         pending.current = {};
+        if (aiFields.current.size > 0) {
+            body.ai_fields = Array.from(aiFields.current);
+            aiFields.current = new Set();
+        }
         if (Object.keys(body).length === 0) {
             return;
         }
@@ -294,12 +302,17 @@ export default function Studio({ area, base, listing: initial, canEdit, lockReas
 
     useEffect(() => () => window.clearTimeout(timer.current), []);
 
-    const change = (key: string, value: Value) => {
+    const change = (key: string, value: Value, fromAi = false) => {
+        if (fromAi) {
+            aiFields.current.add(key);
+        } else {
+            aiFields.current.delete(key);
+        }
         setValues((v) => ({ ...v, [key]: value }));
         pending.current[key] = value;
         window.clearTimeout(timer.current);
         // Choices that change the form save straight away; typing waits for a pause.
-        const instant = ['property_type', 'sale_method', 'price_mode'].includes(key) || typeof value === 'boolean' || Array.isArray(value);
+        const instant = fromAi || ['property_type', 'sale_method', 'price_mode'].includes(key) || typeof value === 'boolean' || Array.isArray(value);
         timer.current = window.setTimeout(() => void flush(), instant ? 0 : 700);
     };
 
@@ -358,6 +371,22 @@ export default function Studio({ area, base, listing: initial, canEdit, lockReas
                         </p>
                     </div>
 
+                    {current.key === 'words' && listing.ai && (
+                        <AiWriter
+                            base={base}
+                            ai={listing.ai}
+                            photos={media.filter((m) => m.type === 'photo').length}
+                            hasDescription={Boolean(values.description)}
+                            disabled={!canEdit}
+                            onListing={(updated) => {
+                                const next = updated as StudioListing;
+                                setListing(next);
+                                setValues((v) => ({ ...v, features: next.values.features }));
+                            }}
+                            onUse={(fieldKey, text) => change(fieldKey, text, true)}
+                        />
+                    )}
+
                     {section && (
                         <div className="grid gap-5 sm:grid-cols-2">
                             {section.fields.map((f) => (
@@ -379,6 +408,30 @@ export default function Studio({ area, base, listing: initial, canEdit, lockReas
                                 </div>
                             ))}
                         </div>
+                    )}
+
+                    {current.key === 'words' && (listing.wording?.length ?? 0) > 0 && (
+                        <ul className="mt-5 space-y-2">
+                            {listing.wording?.map((w) => (
+                                <li key={w.key + w.found} className="bg-tone-orange-bg text-tone-orange-fg flex gap-2 rounded-xl p-3 text-sm">
+                                    <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+                                    <span>
+                                        “{w.found}”: {w.message}
+                                    </span>
+                                </li>
+                            ))}
+                        </ul>
+                    )}
+                    {current.key === 'words' && listing.ai && Object.keys(listing.ai.assisted).length > 0 && (
+                        <p className="text-brand-muted mt-3 text-sm">
+                            {Object.entries(listing.ai.assisted)
+                                .map(
+                                    ([f, how]) =>
+                                        `${f === 'headline' ? 'Headline' : 'Description'}: ${how === 'ai' ? 'written by the AI' : 'written by the AI, then edited'}`,
+                                )
+                                .join(' · ')}
+                            . The approver sees this.
+                        </p>
                     )}
 
                     {current.key === 'price' && listing.listing_type === 'sale' && (
