@@ -31,6 +31,16 @@ export interface NavItem {
     isActive?: boolean;
 }
 
+export interface StorefrontInfo {
+    id: number;
+    name: string;
+    tagline: string | null;
+    logo_url: string | null;
+    primary_color: string;
+    is_house: boolean;
+    agency_name: string | null;
+}
+
 export interface SharedData {
     name: string;
     auth: Auth;
@@ -38,6 +48,7 @@ export interface SharedData {
     agencies: { id: number; name: string }[];
     features: Record<string, boolean>;
     areas: { key: 'admin' | 'agency' | 'agent' | 'seller' | 'buyer'; label: string; path: string }[];
+    storefront: StorefrontInfo | null;
     turnstileSiteKey: string | null;
     flash: { status: string | null };
     [key: string]: unknown;

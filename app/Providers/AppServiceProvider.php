@@ -6,6 +6,7 @@ use App\Domain\Shared\Audit\AuditLogger;
 use App\Domain\Shared\Features\FeatureManager;
 use App\Domain\Shared\Outbox\Outbox;
 use App\Domain\Shared\Tenancy\CurrentAgency;
+use App\Domain\Storefront\CurrentStorefront;
 use App\Models\User;
 use Illuminate\Auth\Events\Failed;
 use Illuminate\Auth\Events\Lockout;
@@ -28,6 +29,7 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->scoped(CurrentAgency::class);
+        $this->app->scoped(CurrentStorefront::class);
         $this->app->scoped(FeatureManager::class);
         $this->app->singleton(Outbox::class);
     }

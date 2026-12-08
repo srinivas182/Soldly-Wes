@@ -37,4 +37,24 @@ return [
         'updated' => '9 December 2026',
     ],
 
+    /*
+    | Host names. The platform domain serves Soldly for agencies and the back offices. The
+    | house domain serves Soldly's own storefront (consumer brand, chosen during testing).
+    | Agency storefronts are served on <slug>.<storefront base> or their own domain.
+    */
+    'domains' => [
+        'platform' => env('SOLDLY_PLATFORM_DOMAIN', parse_url((string) env('APP_URL', 'http://localhost'), PHP_URL_HOST) ?: 'localhost'),
+        'platform_aliases' => array_values(array_filter(explode(',', (string) env('SOLDLY_PLATFORM_ALIASES', '127.0.0.1')))),
+        'house' => env('SOLDLY_HOUSE_DOMAIN', 'homes.soldly.test'),
+        'storefront_base' => env('SOLDLY_STOREFRONT_BASE_DOMAIN', 'stores.soldly.test'),
+    ],
+
+    /*
+    | Soldly's own storefront. The consumer brand name is a placeholder until it is chosen.
+    */
+    'house' => [
+        'name' => env('SOLDLY_HOUSE_NAME', 'Soldly Homes'),
+        'tagline' => env('SOLDLY_HOUSE_TAGLINE', 'Sell your home yourself. Never sell it alone.'),
+    ],
+
 ];

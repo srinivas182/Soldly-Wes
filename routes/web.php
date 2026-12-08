@@ -11,23 +11,30 @@ use App\Http\Controllers\Areas\HomeController;
 use App\Http\Controllers\Areas\SellerHomeController;
 use App\Http\Controllers\HealthController;
 use App\Http\Controllers\Platform\EnquiryController as PlatformEnquiryController;
-use App\Http\Controllers\Platform\HomeController as PlatformHomeController;
 use App\Http\Controllers\Platform\PageController;
+use App\Http\Controllers\SiteHomeController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
-// Soldly for agencies (platform domain). Storefront routing by host arrives in Sprint 1.2.
-Route::get('/', PlatformHomeController::class)->name('home');
+// "/" is the agency landing page on the platform domain and the storefront home page on a
+// storefront's domain (see IdentifyStorefront). Legal pages are served on both.
+Route::get('/', SiteHomeController::class)->name('home');
 Route::controller(PageController::class)->group(function () {
-    Route::get('about', 'about')->name('about');
-    Route::get('help', 'help')->name('help');
-    Route::get('contact', 'contact')->name('contact');
     Route::get('privacy', 'privacy')->name('legal.privacy');
     Route::get('terms', 'terms')->name('legal.terms');
     Route::get('collection-notice', 'collectionNotice')->name('legal.collection');
 });
-Route::get('demo', [PlatformEnquiryController::class, 'demo'])->name('demo');
-Route::post('enquiries', [PlatformEnquiryController::class, 'store'])->middleware('throttle:public-forms')->name('enquiries.store');
+
+// Soldly for agencies only.
+Route::middleware('site:platform')->group(function () {
+    Route::controller(PageController::class)->group(function () {
+        Route::get('about', 'about')->name('about');
+        Route::get('help', 'help')->name('help');
+        Route::get('contact', 'contact')->name('contact');
+    });
+    Route::get('demo', [PlatformEnquiryController::class, 'demo'])->name('demo');
+    Route::post('enquiries', [PlatformEnquiryController::class, 'store'])->middleware('throttle:public-forms')->name('enquiries.store');
+});
 
 Route::get('health', HealthController::class)->name('health');
 
@@ -44,7 +51,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('agency', AgencyHomeController::class)->middleware('area:agency')->name('agency.home');
 });
 
-Route::middleware(['auth', 'verified', 'platform'])->prefix('admin')->name('admin.')->group(function () {
+Route::middleware(['site:platform', 'auth', 'verified', 'platform'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('/', AdminDashboardController::class)->name('dashboard');
     Route::get('design-system', fn () => Inertia::render('admin/design-system'))->name('design-system');
     Route::get('pricing', [PricingController::class, 'index'])->name('pricing.index');

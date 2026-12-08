@@ -6,7 +6,7 @@ use App\Domain\Marketing\Models\SellerPackage;
 use Illuminate\Database\Seeder;
 
 /**
- * Starting seller packages from the approved landing page mockup. Prices are GST inclusive
+ * Soldly's own seller packages (house storefront) from the approved landing page mockup. Prices are GST inclusive
  * and editable by the super admin; Wes confirms them before launch. Existing packages are
  * left alone so admin edits survive re-seeding.
  */
@@ -58,7 +58,7 @@ class SellerPackageSeeder extends Seeder
         ];
 
         foreach ($packages as $package) {
-            SellerPackage::query()->firstOrCreate(['slug' => $package['slug']], $package);
+            SellerPackage::query()->firstOrCreate(['storefront_id' => null, 'slug' => $package['slug']], $package);
         }
     }
 }

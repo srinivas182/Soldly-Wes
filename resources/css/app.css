@@ -190,3 +190,21 @@
         outline-offset: 2px;
     }
 }
+
+/* Storefront brand colour (set per storefront by StorefrontLayout). */
+.sf-bg {
+    background-color: var(--sf, var(--color-brand-green));
+    color: var(--sf-text, #ffffff);
+}
+
+.sf-text {
+    color: var(--sf, var(--color-brand-green));
+}
+
+.sf-ring {
+    --tw-ring-color: var(--sf, var(--color-brand-green));
+}
+
+.sf-accent {
+    accent-color: var(--sf, var(--color-brand-green));
+}

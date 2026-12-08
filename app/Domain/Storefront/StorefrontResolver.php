@@ -1,0 +1,62 @@
+<?php
+
+namespace App\Domain\Storefront;
+
+use App\Domain\Storefront\Models\Storefront;
+use Illuminate\Support\Str;
+
+/**
+ * Works out which site a host name belongs to.
+ *
+ * - The platform domain (and its www.) is Soldly for agencies.
+ * - The house domain is Soldly's own storefront.
+ * - <slug>.<storefront base domain> is that storefront.
+ * - Any other host is matched against storefronts' own domains.
+ */
+class StorefrontResolver
+{
+    public const PLATFORM = 'platform';
+
+    /**
+     * @return Storefront|self::PLATFORM|null null when the host is unknown
+     */
+    public function resolve(string $host): Storefront|string|null
+    {
+        $host = Str::lower(rtrim($host, '.'));
+        $bare = Str::startsWith($host, 'www.') ? Str::after($host, 'www.') : $host;
+
+        if (in_array($bare, $this->platformHosts(), true)) {
+            return self::PLATFORM;
+        }
+
+        $house = Str::lower((string) config('soldly.domains.house'));
+        if ($house !== '' && $bare === $house) {
+            return Storefront::query()->where('is_house', true)->first();
+        }
+
+        $base = Str::lower((string) config('soldly.domains.storefront_base'));
+        if ($base !== '' && Str::endsWith($bare, '.'.$base)) {
+            $slug = Str::beforeLast($bare, '.'.$base);
+            if (! str_contains($slug, '.')) {
+                return Storefront::query()->where('slug', $slug)->first();
+            }
+        }
+
+        return Storefront::query()->where('domain', $bare)->first();
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function platformHosts(): array
+    {
+        $hosts = [Str::lower((string) config('soldly.domains.platform'))];
+
+        $extra = config('soldly.domains.platform_aliases', []);
+        foreach (is_array($extra) ? $extra : [] as $alias) {
+            $hosts[] = Str::lower((string) $alias);
+        }
+
+        return array_values(array_filter($hosts));
+    }
+}
