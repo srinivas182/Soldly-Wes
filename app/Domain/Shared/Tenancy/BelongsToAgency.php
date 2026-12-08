@@ -45,6 +45,6 @@ trait BelongsToAgency
      */
     public static function acrossAgencies(): Builder
     {
-        return static::withoutGlobalScope(AgencyScope::class);
+        return static::query()->withoutGlobalScope(AgencyScope::class);
     }
 }

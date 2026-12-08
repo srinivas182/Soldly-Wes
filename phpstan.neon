@@ -9,9 +9,3 @@ parameters:
         - database
         - routes
     tmpDir: storage/phpstan
-    ignoreErrors:
-        -
-            # Used by agency-owned models from sprint 0.3 onwards; covered by TenancyTest.
-            identifier: trait.unused
-            path: app/Domain/Shared/Tenancy/BelongsToAgency.php
-            reportUnmatched: false

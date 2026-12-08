@@ -61,7 +61,6 @@ class DemoSeeder extends Seeder
             ['Tom Lee', 'tom@northbank.soldly.test', AgencyRole::Assistant, 'Sales associate'],
         ];
 
-        $members = [];
         foreach ($team as [$name, $email, $role, $title]) {
             $user = $this->user($name, $email);
             $user->memberships()->updateOrCreate(['agency_id' => $agency->id], ['role' => $role, 'status' => MembershipStatus::Active, 'joined_at' => now()]);
@@ -69,10 +68,9 @@ class DemoSeeder extends Seeder
                 ['agency_id' => $agency->id, 'user_id' => $user->id],
                 ['office_id' => $office->id, 'slug' => Str::slug($name), 'title' => $title, 'licence_state' => 'QLD'],
             );
-            $members[$email] = $user;
         }
 
-        $sam = $members['sam@northbank.soldly.test'];
+        $sam = User::query()->where('email', 'sam@northbank.soldly.test')->firstOrFail();
         $sellers = $this->user('Kate Wilson', 'kate@seller.soldly.test');
         $ridgeSeller = $this->user('Raj Menon', 'raj@seller.soldly.test');
         $harbourSeller = $this->user('Grace Ho', 'grace@seller.soldly.test');
