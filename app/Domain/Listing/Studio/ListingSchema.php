@@ -12,9 +12,6 @@ use Illuminate\Validation\Rule;
  * The one listing form. Which sections and fields apply depends on the property type (and so
  * the category) and whether it is for sale or rent. The front end renders whatever this
  * returns, so every category uses the same form.
- *
- * @phpstan-type Field array{key: string, label: string, type: string, options?: array<string, string>, groups?: array<string, array<string, string>>, help?: string, suffix?: string, required?: bool}
- * @phpstan-type Section array{key: string, title: string, fields: list<Field>}
  */
 class ListingSchema
 {
@@ -62,7 +59,10 @@ class ListingSchema
     }
 
     /**
-     * @return list<Section>
+     * Sections of the form, each with its fields (key, label, type and optional options, groups,
+     * help, suffix and required).
+     *
+     * @return list<array{key: string, title: string, fields: list<array<string, mixed>>}>
      */
     public function sections(Listing $listing): array
     {
@@ -133,17 +133,15 @@ class ListingSchema
             ['key' => 'description', 'label' => 'Description', 'type' => 'textarea', 'required' => true],
         ]];
 
-        // Remove empty help text so the front end gets a clean shape.
-        foreach ($sections as &$section) {
-            foreach ($section['fields'] as &$field) {
-                if (array_key_exists('help', $field) && $field['help'] === null) {
-                    unset($field['help']);
-                }
-            }
-        }
-
-        /** @var list<Section> $sections */
-        return $sections;
+        // Drop empty help text so the front end gets a clean shape.
+        return array_map(fn (array $section): array => [
+            'key' => (string) $section['key'],
+            'title' => (string) $section['title'],
+            'fields' => array_values(array_map(
+                fn (mixed $field): array => is_array($field) ? array_filter($field, fn ($value) => $value !== null) : [],
+                (array) $section['fields'],
+            )),
+        ], $sections);
     }
 
     /**
@@ -156,7 +154,7 @@ class ListingSchema
         $keys = [];
         foreach ($this->sections($listing) as $section) {
             foreach ($section['fields'] as $field) {
-                $keys[] = $field['key'];
+                $keys[] = (string) $field['key'];
             }
         }
 
