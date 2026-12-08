@@ -8,9 +8,11 @@ use App\Domain\Agency\Models\Agency;
 use App\Domain\Agency\Models\AgencyMembership;
 use App\Domain\Identity\Enums\PlatformRole;
 use App\Domain\Shared\Audit\Auditable;
+use App\Domain\Storefront\Models\Storefront;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
@@ -32,6 +34,9 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $two_factor_confirmed_at
  * @property int|null $two_factor_last_used_step
  * @property Carbon|null $last_login_at
+ * @property int|null $storefront_id Storefront the account signed up on
+ * @property string|null $google_id
+ * @property Carbon|null $listing_reminder_sent_at
  */
 class User extends Authenticatable implements MustVerifyEmail
 {
@@ -79,6 +84,7 @@ class User extends Authenticatable implements MustVerifyEmail
             'two_factor_confirmed_at' => 'datetime',
             'two_factor_last_used_step' => 'integer',
             'last_login_at' => 'datetime',
+            'listing_reminder_sent_at' => 'datetime',
         ];
     }
 
@@ -136,6 +142,16 @@ class User extends Authenticatable implements MustVerifyEmail
     public function isPlatformStaff(): bool
     {
         return $this->platform_role !== null;
+    }
+
+    /**
+     * The storefront this account signed up on.
+     *
+     * @return BelongsTo<Storefront, $this>
+     */
+    public function signupStorefront(): BelongsTo
+    {
+        return $this->belongsTo(Storefront::class, 'storefront_id');
     }
 
     public function hasTwoFactorEnabled(): bool

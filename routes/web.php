@@ -16,6 +16,7 @@ use App\Http\Controllers\SiteHomeController;
 use App\Http\Controllers\Storefront\AddressController;
 use App\Http\Controllers\Storefront\EstimateController;
 use App\Http\Controllers\Storefront\TrackController;
+use App\Http\Controllers\UnsubscribeController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -51,6 +52,7 @@ Route::middleware('site:platform')->group(function () {
 });
 
 Route::get('health', HealthController::class)->name('health');
+Route::get('email/unsubscribe/{user}', UnsubscribeController::class)->middleware('signed')->name('email.unsubscribe');
 
 Route::middleware(['auth'])->group(function () {
     Route::get('dashboard', HomeController::class)->name('dashboard');
