@@ -1,0 +1,151 @@
+<?php
+
+namespace App\Domain\Listing\Review;
+
+use App\Domain\Listing\Enums\ListingStatus;
+use App\Domain\Listing\Enums\MediaType;
+use App\Domain\Listing\Models\Listing;
+use App\Domain\Valuation\Models\PriceEstimate;
+
+/**
+ * Automatic pre-checks shown to the approver next to each listing. None of them blocks a
+ * submission; they point the approver at what to look at. AI wording checks join these with the
+ * AI Listing Studio (Sprint 3).
+ */
+class ListingChecks
+{
+    public const MIN_PHOTOS = 5;
+
+    /** How far the asking price may sit from the estimate before it is flagged. */
+    public const PRICE_GAP = 0.25;
+
+    /** States where a disclosure document must be ready before marketing starts. */
+    private const DISCLOSURE = [
+        'VIC' => 'Vendor statement (Section 32)',
+        'NSW' => 'Contract of sale',
+        'QLD' => 'Seller disclosure statement (Form 2)',
+        'ACT' => 'Required documents (building and pest, energy rating)',
+    ];
+
+    /**
+     * @return list<array{key: string, label: string, passed: bool, detail: string|null}>
+     */
+    public function run(Listing $listing): array
+    {
+        return [
+            $this->details($listing),
+            $this->photos($listing),
+            $this->price($listing),
+            $this->duplicate($listing),
+            $this->disclosure($listing),
+            $this->contactDetails($listing),
+        ];
+    }
+
+    /**
+     * @return array{key: string, label: string, passed: bool, detail: string|null}
+     */
+    private function details(Listing $listing): array
+    {
+        $missing = array_keys(array_filter([
+            'headline' => blank($listing->headline),
+            'description' => mb_strlen(trim((string) $listing->description)) < 80,
+            'street address' => blank($listing->street_name),
+            'price guide' => blank($listing->price_display) && $listing->price_min === null,
+            'bedrooms' => $listing->bedrooms === null && ! in_array($listing->property_type, ['land', 'commercial'], true),
+        ]));
+
+        return $this->result('details', 'Required details', $missing === [], $missing === [] ? null : 'Missing: '.implode(', ', $missing));
+    }
+
+    /**
+     * @return array{key: string, label: string, passed: bool, detail: string|null}
+     */
+    private function photos(Listing $listing): array
+    {
+        $count = $listing->media()->where('type', MediaType::Photo->value)->count();
+
+        return $this->result('photos', 'Photos', $count >= self::MIN_PHOTOS, $count >= self::MIN_PHOTOS ? null : "{$count} photos; at least ".self::MIN_PHOTOS.' recommended');
+    }
+
+    /**
+     * @return array{key: string, label: string, passed: bool, detail: string|null}
+     */
+    private function price(Listing $listing): array
+    {
+        $estimate = $listing->getAttribute('price_estimate_id') !== null ? PriceEstimate::query()->find($listing->getAttribute('price_estimate_id')) : null;
+        $asking = $listing->price_min !== null ? ($listing->price_min + ($listing->price_max ?? $listing->price_min)) / 2 : null;
+
+        if ($estimate === null || $estimate->low === null || $estimate->high === null || $asking === null) {
+            return $this->result('price', 'Price guide against estimate', true, 'No estimate to compare with');
+        }
+
+        $mid = ($estimate->low + $estimate->high) / 2;
+        $gap = $mid > 0 ? abs($asking - $mid) / $mid : 0;
+
+        return $this->result('price', 'Price guide against estimate', $gap <= self::PRICE_GAP, $gap <= self::PRICE_GAP
+            ? null
+            : sprintf('Asking about $%s; estimate $%s to $%s (%d%% apart)', number_format($asking), number_format($estimate->low), number_format($estimate->high), (int) round($gap * 100)));
+    }
+
+    /**
+     * @return array{key: string, label: string, passed: bool, detail: string|null}
+     */
+    private function duplicate(Listing $listing): array
+    {
+        if (blank($listing->street_name)) {
+            return $this->result('duplicate', 'Address not already listed', true, null);
+        }
+
+        $other = Listing::acrossAgencies()
+            ->whereKeyNot($listing->id)
+            ->whereIn('status', [ListingStatus::Active->value, ListingStatus::UnderOffer->value, ListingStatus::PendingApproval->value])
+            ->where('street_number', $listing->street_number)
+            ->whereRaw('lower(street_name) = ?', [mb_strtolower((string) $listing->street_name)])
+            ->where('postcode', $listing->postcode)
+            ->when($listing->unit_number !== null, fn ($q) => $q->where('unit_number', $listing->unit_number), fn ($q) => $q->whereNull('unit_number'))
+            ->first();
+
+        return $this->result('duplicate', 'Address not already listed', $other === null, $other === null ? null : 'Also listed: '.$other->displayAddress().' ('.$other->status->label().')');
+    }
+
+    /**
+     * @return array{key: string, label: string, passed: bool, detail: string|null}
+     */
+    private function disclosure(Listing $listing): array
+    {
+        $needed = self::DISCLOSURE[strtoupper($listing->state)] ?? null;
+        if ($needed === null) {
+            return $this->result('disclosure', 'Disclosure document', true, null);
+        }
+
+        $has = $listing->media()->where('type', MediaType::Document->value)->exists();
+
+        return $this->result('disclosure', 'Disclosure document', $has, $has ? null : "{$needed} not uploaded ({$listing->state})");
+    }
+
+    /**
+     * Private sale listings must keep enquiries on the platform: no phone numbers, emails or links in the text.
+     *
+     * @return array{key: string, label: string, passed: bool, detail: string|null}
+     */
+    private function contactDetails(Listing $listing): array
+    {
+        $text = $listing->headline.' '.$listing->description;
+        $found = array_keys(array_filter([
+            'phone number' => preg_match('/(?:\+?61|0)[\s\-]?[2-478](?:[\s\-]?\d){8}/', $text) === 1,
+            'email address' => preg_match('/[\w.+\-]+@[\w\-]+\.[\w.\-]+/', $text) === 1,
+            'web link' => preg_match('/\b(?:https?:\/\/|www\.)\S+/i', $text) === 1,
+        ]));
+
+        return $this->result('contact', 'No contact details in the text', $found === [], $found === [] ? null : 'Found: '.implode(', ', $found));
+    }
+
+    /**
+     * @return array{key: string, label: string, passed: bool, detail: string|null}
+     */
+    private function result(string $key, string $label, bool $passed, ?string $detail): array
+    {
+        return ['key' => $key, 'label' => $label, 'passed' => $passed, 'detail' => $detail];
+    }
+}

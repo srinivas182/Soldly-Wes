@@ -1,11 +1,13 @@
 <?php
 
 use App\Http\Controllers\Admin\AgencyController as AdminAgencyController;
+use App\Http\Controllers\Admin\ApprovalController as AdminApprovalController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\EnquiryController as AdminEnquiryController;
 use App\Http\Controllers\Admin\FunnelController;
 use App\Http\Controllers\Admin\PricingController;
 use App\Http\Controllers\Admin\PromoCodeController as AdminPromoCodeController;
+use App\Http\Controllers\Agency\ApprovalController as AgencyApprovalController;
 use App\Http\Controllers\Agency\BillingController;
 use App\Http\Controllers\Agency\PackageController;
 use App\Http\Controllers\Agency\PaymentsController;
@@ -25,6 +27,7 @@ use App\Http\Controllers\Platform\EnquiryController as PlatformEnquiryController
 use App\Http\Controllers\Platform\JoinController;
 use App\Http\Controllers\Platform\PageController;
 use App\Http\Controllers\Seller\CheckoutController as SellerCheckoutController;
+use App\Http\Controllers\Seller\SubmitListingController;
 use App\Http\Controllers\SiteFilesController;
 use App\Http\Controllers\SiteHomeController;
 use App\Http\Controllers\Storefront\AddressController;
@@ -111,6 +114,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('listings/{listing}/quote', [SellerCheckoutController::class, 'quote'])->middleware('throttle:checkout')->name('quote');
         Route::get('orders/{order}', [SellerCheckoutController::class, 'order'])->name('order');
         Route::get('receipts', [SellerCheckoutController::class, 'receipts'])->name('receipts');
+        Route::post('listings/{listing}/submit', SubmitListingController::class)->middleware('throttle:checkout')->name('submit');
     });
     Route::get('buyer', BuyerHomeController::class)->middleware('area:buyer')->name('buyer.home');
     Route::get('agent', AgentHomeController::class)->middleware('area:agent')->name('agent.home');
@@ -131,6 +135,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::post('packages/templates', [PackageController::class, 'copyTemplates'])->name('packages.templates');
             Route::put('packages/{package}', [PackageController::class, 'update'])->name('packages.update');
             Route::delete('packages/{package}', [PackageController::class, 'destroy'])->name('packages.destroy');
+
+            Route::get('approvals', [AgencyApprovalController::class, 'index'])->name('approvals.index');
+            Route::post('approvals/{review}/approve', [AgencyApprovalController::class, 'approve'])->name('approvals.approve');
+            Route::post('approvals/{review}/send-back', [AgencyApprovalController::class, 'sendBack'])->name('approvals.send-back');
 
             Route::get('promo-codes', [AgencyPromoCodeController::class, 'index'])->name('promo-codes.index');
             Route::post('promo-codes', [AgencyPromoCodeController::class, 'store'])->name('promo-codes.store');
@@ -167,6 +175,9 @@ Route::middleware(['site:platform', 'auth', 'verified', 'platform'])->prefix('ad
     Route::get('agencies', [AdminAgencyController::class, 'index'])->name('agencies.index');
     Route::post('agencies/{agency}/licence', [AdminAgencyController::class, 'verifyLicence'])->name('agencies.licence.verify');
     Route::delete('agencies/{agency}/licence', [AdminAgencyController::class, 'unverifyLicence'])->name('agencies.licence.unverify');
+    Route::get('approvals', [AdminApprovalController::class, 'index'])->name('approvals.index');
+    Route::post('approvals/{review}/approve', [AdminApprovalController::class, 'approve'])->name('approvals.approve');
+    Route::post('approvals/{review}/send-back', [AdminApprovalController::class, 'sendBack'])->name('approvals.send-back');
     Route::get('promo-codes', [AdminPromoCodeController::class, 'index'])->name('promo-codes.index');
     Route::post('promo-codes', [AdminPromoCodeController::class, 'store'])->name('promo-codes.store');
     Route::patch('promo-codes/{code}', [AdminPromoCodeController::class, 'update'])->name('promo-codes.update');

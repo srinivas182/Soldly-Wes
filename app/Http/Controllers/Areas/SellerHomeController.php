@@ -2,7 +2,10 @@
 
 namespace App\Http\Controllers\Areas;
 
+use App\Domain\Listing\Enums\ListingStatus;
 use App\Domain\Listing\Models\Listing;
+use App\Domain\Listing\Review\ListingReview;
+use App\Domain\Listing\Review\ReviewStatus;
 use App\Domain\Shared\Checklist\ChecklistRegistry;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
@@ -18,11 +21,14 @@ class SellerHomeController extends Controller
     {
         $user = $this->authUser($request);
 
-        $listings = Listing::acrossAgencies()
+        $models = Listing::acrossAgencies()
             ->with('package')
             ->where('seller_id', $user->id)
             ->latest('id')
-            ->get()
+            ->get();
+        $reviews = ListingReview::query()->whereIn('listing_id', $models->pluck('id'))->orderBy('id')->get()->keyBy('listing_id');
+
+        $listings = $models
             ->map(fn (Listing $listing) => [
                 'id' => $listing->public_id,
                 'address' => $listing->displayAddress(),
@@ -33,6 +39,13 @@ class SellerHomeController extends Controller
                 'baths' => $listing->bathrooms,
                 'cars' => $listing->car_spaces,
                 'package' => $listing->package?->name,
+                'review' => ($review = $reviews->get($listing->id)) === null ? null : [
+                    'status' => $review->status->value,
+                    'label' => $review->status->label(),
+                    'reason' => $review->status === ReviewStatus::ChangesRequested ? $review->reason : null,
+                    'due_at' => $review->due_at->toIso8601String(),
+                ],
+                'canSubmit' => $listing->seller_package_id !== null && $listing->status === ListingStatus::Draft,
             ]);
 
         return Inertia::render('areas/seller/home', [

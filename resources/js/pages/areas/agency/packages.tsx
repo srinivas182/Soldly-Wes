@@ -1,4 +1,4 @@
-import { router, useForm, usePage } from '@inertiajs/react';
+import { Link, router, useForm, usePage } from '@inertiajs/react';
 import { Copy, Download, Package } from 'lucide-react';
 import { type FormEventHandler, useMemo, useState } from 'react';
 
@@ -201,9 +201,14 @@ export default function Packages({ packages, missingTemplates, signupUrl, storef
                 title="Packages and pricing"
                 description="What sellers can buy on your storefront. Prices include GST; payments go straight to your Stripe account."
                 actions={
-                    <button type="button" className={primary} onClick={() => setEditing('new')}>
-                        Add a package or add-on
-                    </button>
+                    <div className="flex flex-wrap gap-3">
+                        <Link href="/agency/promo-codes" className={secondary}>
+                            Promo codes
+                        </Link>
+                        <button type="button" className={primary} onClick={() => setEditing('new')}>
+                            Add a package or add-on
+                        </button>
+                    </div>
                 }
             />
             {flash.status === 'templates-copied' && (
