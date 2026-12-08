@@ -21,7 +21,8 @@ class ReaxmlFeedController extends Controller
     public function __invoke(string $token, ReaxmlExporter $exporter, PortalChecks $checks): Response
     {
         $account = AgencyPortalAccount::query()->withoutGlobalScopes()->with('portal')->where('feed_token', $token)->first();
-        abort_if($account === null || $account->portal === null, 404);
+        $portal = $account?->portal;
+        abort_if($account === null || $portal === null, 404);
 
         $houseAgency = config('syndication.house_agency_id');
         $tail = now()->subDays((int) config('syndication.feed_tail_days', 30));
@@ -35,7 +36,7 @@ class ReaxmlFeedController extends Controller
             ->where(fn ($q) => $q->whereIn('status', ['active', 'under_offer'])->orWhere('updated_at', '>=', $tail))
             ->with('media')
             ->get()
-            ->filter(fn (Listing $l) => ! in_array($l->status->value, ['active', 'under_offer'], true) || ! PortalChecks::blocks($checks->for($l, $account->portal)));
+            ->filter(fn (Listing $l) => ! in_array($l->status->value, ['active', 'under_offer'], true) || ! PortalChecks::blocks($checks->for($l, $portal)));
 
         $sent = $listings->pluck('id')->all();
         ListingPortalState::query()->where('portal_id', $account->portal_id)->whereIn('listing_id', $sent)
