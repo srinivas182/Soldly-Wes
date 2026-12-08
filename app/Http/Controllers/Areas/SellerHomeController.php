@@ -11,6 +11,7 @@ use App\Domain\Listing\Review\ListingReview;
 use App\Domain\Listing\Review\ReviewStatus;
 use App\Domain\Listing\Score\ListingScore;
 use App\Domain\Shared\Checklist\ChecklistRegistry;
+use App\Domain\Syndication\PortalStatus;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -21,7 +22,7 @@ use Inertia\Response;
  */
 class SellerHomeController extends Controller
 {
-    public function __invoke(Request $request, ChecklistRegistry $checklists, ListingScore $scores, PublicListings $public, ListingStatusChanges $statuses): Response
+    public function __invoke(Request $request, ChecklistRegistry $checklists, ListingScore $scores, PublicListings $public, ListingStatusChanges $statuses, PortalStatus $portals): Response
     {
         $user = $this->authUser($request);
 
@@ -55,6 +56,7 @@ class SellerHomeController extends Controller
                 'nextFix' => $listing->status === ListingStatus::Draft ? $score['next'] : null,
                 'url' => in_array($listing->status, PublicListings::VISIBLE, true) ? $public->path($listing) : null,
                 'statusOptions' => $statuses->options($listing),
+                'portals' => array_map(fn (array $p) => ['name' => $p['name'], 'status' => $p['status'], 'label' => $p['label'], 'ad_url' => $p['ad_url']], $portals->for($listing)),
                 'enquiryCount' => ($forListing = $enquiries->get($listing->id, collect()))->count(),
                 'enquiries' => array_values($forListing->take(5)->map(fn (Enquiry $e) => [
                     'id' => $e->id,

@@ -1,0 +1,78 @@
+<?php
+
+namespace App\Domain\Syndication;
+
+use App\Domain\Listing\Enums\ListingStatus;
+use App\Domain\Listing\Models\Listing;
+use App\Domain\Syndication\Enums\PortalListingStatus;
+use App\Domain\Syndication\Models\ListingPortalState;
+use App\Domain\Syndication\Models\Portal;
+use App\Domain\Syndication\Reaxml\PortalChecks;
+
+/**
+ * Where a listing stands on each portal, for the studio and dashboards: the portals it is
+ * selected for (or would go to by default), the live status in plain words, the ad link and
+ * anything that needs fixing first.
+ */
+class PortalStatus
+{
+    public const LABELS = [
+        'not_selected' => 'Not sending',
+        'on_hold' => 'Waiting for the licence check',
+        'queued' => 'Queued',
+        'sending' => 'Sending',
+        'live' => 'Live',
+        'rejected' => 'Needs a fix',
+        'removed' => 'Removed',
+    ];
+
+    public function __construct(private readonly PortalChecks $checks) {}
+
+    /**
+     * The portals a new listing goes to unless someone unticks them.
+     *
+     * @return list<Portal>
+     */
+    public function defaults(Listing $listing): array
+    {
+        return array_values(Portal::query()->where('is_active', true)->where('default_on', true)->orderBy('sort_order')->get()
+            ->filter(fn (Portal $p) => $p->suits($listing))->all());
+    }
+
+    /**
+     * @return list<array{key: string, name: string, status: string, label: string, ad_url: string|null, last_sent_at: string|null, problems: list<array{key: string, message: string, fix: string|null, blocks: bool}>}>
+     */
+    public function for(Listing $listing): array
+    {
+        $states = ListingPortalState::query()->with('portal')->where('listing_id', $listing->id)->get()->keyBy('portal_id');
+        $portals = $states->isNotEmpty()
+            ? $states->map(fn (ListingPortalState $s) => $s->portal)->filter()->sortBy('sort_order')->values()->all()
+            : $this->defaults($listing);
+        $draft = in_array($listing->status, [ListingStatus::Draft, ListingStatus::PendingApproval], true);
+
+        $rows = [];
+        foreach ($portals as $portal) {
+            /** @var Portal $portal */
+            $state = $states->get($portal->id);
+            $problems = $this->checks->for($listing, $portal);
+            if ($state !== null && $state->status === PortalListingStatus::Rejected && $state->last_error !== null) {
+                $problems[] = ['key' => 'portal_error', 'message' => "{$portal->name} said: {$state->last_error}", 'fix' => null, 'blocks' => true];
+            }
+            $status = $state !== null ? $state->status->value : ($draft ? 'queued' : PortalListingStatus::Queued->value);
+            if ($status !== 'not_selected' && $status !== 'removed' && PortalChecks::blocks($problems)) {
+                $status = 'rejected';
+            }
+            $rows[] = [
+                'key' => $portal->key,
+                'name' => $portal->name,
+                'status' => $status,
+                'label' => $draft && $state === null && $status === 'queued' ? 'Goes live after approval' : self::LABELS[$status],
+                'ad_url' => $state?->ad_url,
+                'last_sent_at' => $state?->last_sent_at?->toIso8601String(),
+                'problems' => $problems,
+            ];
+        }
+
+        return $rows;
+    }
+}

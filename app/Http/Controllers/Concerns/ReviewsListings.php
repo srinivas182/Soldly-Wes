@@ -11,6 +11,7 @@ use App\Domain\Listing\Review\ReviewStatus;
 use App\Domain\Listing\Score\ListingScore;
 use App\Domain\Listing\Studio\ListingStudio;
 use App\Domain\Syndication\Models\Portal;
+use App\Domain\Syndication\PortalStatus;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -63,6 +64,7 @@ trait ReviewsListings
                     'seller_email' => $r->listing->seller?->email,
                     'ai' => ListingStudio::assisted($r->listing),
                     'score' => app(ListingScore::class)->refresh($r->listing),
+                    'portal_defaults' => array_map(fn (Portal $p) => $p->key, app(PortalStatus::class)->defaults($r->listing)),
                 ],
             ])->values(),
             'recent' => $recent->map(fn (ListingReview $r) => [
