@@ -67,7 +67,7 @@ class SellerPackage extends Model
             'summary' => $this->summary,
             'price_cents' => $this->price_cents,
             'billing_note' => $this->billing_note,
-            'features' => array_values($this->features),
+            'features' => $this->features,
             'highlighted' => $this->highlighted,
         ];
     }

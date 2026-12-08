@@ -78,7 +78,7 @@ class AgencyPlan extends Model
             'trial_days' => $this->trial_days,
             'max_offices' => $this->max_offices,
             'max_members' => $this->max_members,
-            'features' => array_values($this->features),
+            'features' => $this->features,
             'highlighted' => $this->highlighted,
         ];
     }
