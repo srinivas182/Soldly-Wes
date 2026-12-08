@@ -11,6 +11,7 @@ use App\Http\Controllers\Areas\BuyerHomeController;
 use App\Http\Controllers\Areas\HomeController;
 use App\Http\Controllers\Areas\SellerHomeController;
 use App\Http\Controllers\HealthController;
+use App\Http\Controllers\InvoiceController;
 use App\Http\Controllers\Platform\EnquiryController as PlatformEnquiryController;
 use App\Http\Controllers\Platform\PageController;
 use App\Http\Controllers\SiteFilesController;
@@ -21,6 +22,7 @@ use App\Http\Controllers\Storefront\EstimateController;
 use App\Http\Controllers\Storefront\GuideController;
 use App\Http\Controllers\Storefront\SuburbPageController;
 use App\Http\Controllers\Storefront\TrackController;
+use App\Http\Controllers\StripeWebhookController;
 use App\Http\Controllers\UnsubscribeController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -70,12 +72,14 @@ Route::get('health', HealthController::class)->name('health');
 Route::get('robots.txt', [SiteFilesController::class, 'robots'])->name('robots');
 Route::get('sitemap.xml', [SiteFilesController::class, 'sitemap'])->name('sitemap');
 Route::get('llms.txt', [SiteFilesController::class, 'llms'])->name('llms');
+Route::post('webhooks/stripe', StripeWebhookController::class)->middleware('site:platform')->name('webhooks.stripe');
 Route::get('email/unsubscribe/{user}', UnsubscribeController::class)->middleware('signed')->name('email.unsubscribe');
 
 Route::middleware(['auth'])->group(function () {
     Route::get('dashboard', HomeController::class)->name('dashboard');
 
     Route::post('agencies/{agency}/switch', SwitchAgencyController::class)->name('agencies.switch');
+    Route::get('invoices/{invoice}/pdf', InvoiceController::class)->name('invoices.pdf');
 });
 
 Route::middleware(['auth', 'verified'])->group(function () {

@@ -18,6 +18,15 @@ return [
         'token' => env('POSTMARK_TOKEN'),
     ],
 
+    'stripe' => [
+        'key' => env('STRIPE_KEY'),
+        'secret' => env('STRIPE_SECRET'),
+        /** Signing secrets of the platform and Connect webhook endpoints, comma separated. */
+        'webhook_secrets' => array_values(array_filter(explode(',', (string) env('STRIPE_WEBHOOK_SECRETS', '')))),
+        /** Fee per seller payment on agency storefronts, in basis points (0 at launch). */
+        'application_fee_bps' => (int) env('STRIPE_APPLICATION_FEE_BPS', 0),
+    ],
+
     'google' => [
         'client_id' => env('GOOGLE_CLIENT_ID'),
         'client_secret' => env('GOOGLE_CLIENT_SECRET'),
