@@ -163,6 +163,10 @@ class ApprovalQueueTest extends BillingTestCase
             ->where('listings.0.review.reason', 'Please add five photos and a floor plan.')
             ->where('listings.0.canSubmit', true));
 
+        // The seller fixes the listing in the studio, then sends it again.
+        $this->actingAs($this->seller)->patchJson('/seller/listings/'.$listing->public_id, ['headline' => 'Updated after feedback'])->assertOk();
+        $this->assertSame('Updated after feedback', $listing->refresh()->headline);
+
         $this->actingAs($this->seller)->post('/seller/listings/'.$listing->public_id.'/submit')->assertSessionHasNoErrors();
         $this->assertSame(ListingStatus::PendingApproval, $listing->refresh()->status);
         $this->assertSame(1, ListingReview::query()->pending()->count());

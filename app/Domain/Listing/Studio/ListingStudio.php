@@ -8,6 +8,7 @@ use App\Domain\Listing\Enums\ListingType;
 use App\Domain\Listing\Enums\MediaType;
 use App\Domain\Listing\Models\Listing;
 use App\Domain\Listing\Review\ListingChecks;
+use App\Domain\Listing\Score\ListingScore;
 use App\Domain\Shared\Audit\AuditLogger;
 use App\Models\User;
 use Illuminate\Support\Arr;
@@ -27,6 +28,7 @@ class ListingStudio
         private readonly AuditLogger $audit,
         private readonly WordingChecks $wording,
         private readonly ListingWriter $writer,
+        private readonly ListingScore $score,
     ) {}
 
     /**
@@ -132,6 +134,7 @@ class ListingStudio
             'missing' => $missing !== null && ! $missing['passed'] ? $missing['detail'] : null,
             'photos' => $listing->media()->where('type', MediaType::Photo->value)->count(),
             'has_package' => $listing->seller_package_id !== null,
+            'score' => $this->score->store($listing, $this->score->for($listing)),
             'wording' => $this->wording->check($listing->headline."\n".$listing->description, $listing),
             'ai' => [
                 'available' => $this->writer->available(),

@@ -91,6 +91,7 @@ use Illuminate\Support\Carbon;
  * @property array<string, mixed>|null $lease_details
  * @property array<string, mixed>|null $business_details
  * @property list<string>|null $highlights
+ * @property int|null $listing_score
  * @property array<string, string>|null $ai_assisted field => fingerprint of the AI-written text used
  * @property-read SellerPackage|null $package
  * @property Carbon|null $package_paid_at
@@ -147,6 +148,7 @@ class Listing extends Model
             'lease_details' => 'array',
             'business_details' => 'array',
             'highlights' => 'array',
+            'listing_score' => 'integer',
             'ai_assisted' => 'array',
             'auction_at' => 'datetime',
             'available_from' => 'date',

@@ -6,6 +6,7 @@ use App\Domain\Listing\Enums\ListingStatus;
 use App\Domain\Listing\Models\Listing;
 use App\Domain\Listing\Review\ListingReview;
 use App\Domain\Listing\Review\ReviewStatus;
+use App\Domain\Listing\Score\ListingScore;
 use App\Domain\Shared\Checklist\ChecklistRegistry;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
@@ -17,7 +18,7 @@ use Inertia\Response;
  */
 class SellerHomeController extends Controller
 {
-    public function __invoke(Request $request, ChecklistRegistry $checklists): Response
+    public function __invoke(Request $request, ChecklistRegistry $checklists, ListingScore $scores): Response
     {
         $user = $this->authUser($request);
 
@@ -46,6 +47,8 @@ class SellerHomeController extends Controller
                     'due_at' => $review->due_at->toIso8601String(),
                 ],
                 'canSubmit' => $listing->seller_package_id !== null && $listing->status === ListingStatus::Draft,
+                'score' => ($score = $scores->store($listing, $scores->for($listing)))['score'],
+                'nextFix' => $listing->status === ListingStatus::Draft ? $score['next'] : null,
             ]);
 
         return Inertia::render('areas/seller/home', [

@@ -3,6 +3,7 @@ import { AlertTriangle, Check, CheckCircle2, ChevronLeft, ChevronRight, Lock } f
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { type AiState, AiWriter } from '@/components/soldly/ai-writer';
+import { ListingScorePanel, type ScoreResult } from '@/components/soldly/listing-score';
 import { type MediaItem, MediaManager } from '@/components/soldly/media-manager';
 import { PageHeader } from '@/components/soldly/page-header';
 import { listingStatusTone, StatusBadge } from '@/components/soldly/status-badge';
@@ -45,6 +46,7 @@ export interface StudioListing {
     has_package: boolean;
     wording?: { key: string; message: string; found: string }[];
     ai?: AiState;
+    score?: ScoreResult;
 }
 
 interface StudioProps {
@@ -339,26 +341,29 @@ export default function Studio({ area, base, listing: initial, canEdit, lockReas
             )}
 
             <div className="grid gap-6 lg:grid-cols-[15rem_1fr]">
-                <nav aria-label="Listing steps">
-                    <p className="text-brand-muted mb-2 text-sm lg:hidden">
-                        Step {step + 1} of {steps.length}
-                    </p>
-                    <ol className="flex gap-2 overflow-x-auto pb-2 lg:flex-col lg:overflow-visible">
-                        {steps.map((s, i) => (
-                            <li key={s.key} className="shrink-0">
-                                <button
-                                    type="button"
-                                    onClick={() => go(i)}
-                                    aria-current={i === step ? 'step' : undefined}
-                                    className={`flex min-h-11 w-full items-center gap-2 rounded-xl px-3 text-left text-sm font-medium ${i === step ? 'bg-brand-ink text-white' : 'bg-white'}`}
-                                >
-                                    <span className="inline-flex size-6 items-center justify-center rounded-full border text-xs">{i + 1}</span>
-                                    {s.title}
-                                </button>
-                            </li>
-                        ))}
-                    </ol>
-                </nav>
+                <div className="space-y-4">
+                    {listing.score && <ListingScorePanel result={listing.score} />}
+                    <nav aria-label="Listing steps">
+                        <p className="text-brand-muted mb-2 text-sm lg:hidden">
+                            Step {step + 1} of {steps.length}
+                        </p>
+                        <ol className="flex gap-2 overflow-x-auto pb-2 lg:flex-col lg:overflow-visible">
+                            {steps.map((s, i) => (
+                                <li key={s.key} className="shrink-0">
+                                    <button
+                                        type="button"
+                                        onClick={() => go(i)}
+                                        aria-current={i === step ? 'step' : undefined}
+                                        className={`flex min-h-11 w-full items-center gap-2 rounded-xl px-3 text-left text-sm font-medium ${i === step ? 'bg-brand-ink text-white' : 'bg-white'}`}
+                                    >
+                                        <span className="inline-flex size-6 items-center justify-center rounded-full border text-xs">{i + 1}</span>
+                                        {s.title}
+                                    </button>
+                                </li>
+                            ))}
+                        </ol>
+                    </nav>
+                </div>
 
                 <section aria-labelledby="step-title" className="border-brand-line min-w-0 rounded-2xl border bg-white p-5 sm:p-6">
                     <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
@@ -466,6 +471,7 @@ export default function Studio({ area, base, listing: initial, canEdit, lockReas
 
                     {current.key === 'review' && (
                         <div className="space-y-4">
+                            {listing.score && <ListingScorePanel result={listing.score} showParts />}
                             {listing.missing ? (
                                 <p className="bg-tone-orange-bg text-tone-orange-fg flex gap-2 rounded-xl p-4">
                                     <AlertTriangle className="mt-0.5 size-5 shrink-0" aria-hidden="true" />

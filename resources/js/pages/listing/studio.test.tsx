@@ -13,6 +13,7 @@ vi.mock('@inertiajs/react', () => ({
 }));
 
 import { type AiState, AiWriter } from '@/components/soldly/ai-writer';
+import { ListingScorePanel } from '@/components/soldly/listing-score';
 import { type MediaItem, MediaManager } from '@/components/soldly/media-manager';
 
 import Studio, { type StudioListing } from './studio';
@@ -249,5 +250,27 @@ describe('AI writer', () => {
             />,
         );
         expect(screen.getByText(/The AI writer is being switched on/)).toBeInTheDocument();
+    });
+});
+
+describe('Listing Score', () => {
+    it('shows the score, the next best fix and the breakdown', () => {
+        render(
+            <ListingScorePanel
+                showParts
+                result={{
+                    score: 62,
+                    parts: [
+                        { key: 'photos', label: 'Photos', points: 15, max: 25, tip: 'Add 5 more photos' },
+                        { key: 'floor_plan', label: 'Floor plan', points: 0, max: 10, tip: 'Add a floor plan' },
+                    ],
+                    next: { tip: 'Add 5 more photos', gain: 10 },
+                }}
+            />,
+        );
+
+        expect(screen.getByRole('img', { name: 'Listing Score 62 out of 100' })).toBeInTheDocument();
+        expect(screen.getByText(/Next: Add 5 more photos/)).toHaveTextContent('+10');
+        expect(screen.getByText('15 of 25')).toBeInTheDocument();
     });
 });

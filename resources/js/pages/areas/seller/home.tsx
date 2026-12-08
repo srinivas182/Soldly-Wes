@@ -2,6 +2,7 @@ import { Link, router } from '@inertiajs/react';
 import { Home, Sparkles } from 'lucide-react';
 
 import { EmptyState } from '@/components/soldly/empty-state';
+import { ScoreRing } from '@/components/soldly/listing-score';
 import { PageHeader } from '@/components/soldly/page-header';
 import { SectionCard } from '@/components/soldly/section-card';
 import { type Checklist, SetupChecklist } from '@/components/soldly/setup-checklist';
@@ -20,6 +21,8 @@ interface SellerListing {
     package: string | null;
     review: { status: string; label: string; reason: string | null; due_at: string } | null;
     canSubmit: boolean;
+    score?: number;
+    nextFix?: { tip: string; gain: number } | null;
 }
 
 export default function SellerHome({ listings, checklist }: { listings: SellerListing[]; checklist: Checklist }) {
@@ -83,6 +86,18 @@ export default function SellerHome({ listings, checklist }: { listings: SellerLi
                                         {listing.package ? `${listing.package} package: upgrade or add extras` : 'Choose a package'}
                                     </Link>
                                 </div>
+                                {listing.score !== undefined && (
+                                    <p className="mt-2 flex items-center gap-2 text-sm">
+                                        <ScoreRing score={listing.score} size="sm" />
+                                        {listing.nextFix ? (
+                                            <Link href={`/seller/listings/${listing.id}/edit`} className="underline">
+                                                Next: {listing.nextFix.tip} (+{listing.nextFix.gain})
+                                            </Link>
+                                        ) : (
+                                            <span>Listing Score {listing.score} of 100</span>
+                                        )}
+                                    </p>
+                                )}
                                 {listing.review?.status === 'pending' && (
                                     <p className="text-brand-muted mt-2 text-sm">
                                         Waiting for approval. We aim to reply within one business day, by{' '}

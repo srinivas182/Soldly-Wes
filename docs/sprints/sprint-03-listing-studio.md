@@ -171,13 +171,49 @@ portals (Sprint 5); inspections and enquiries (Sprint 6); AI photo editing (not 
 
 ## Acceptance checklist
 
-- [ ] Sellers complete a listing for any category on a phone, with autosave
-- [ ] The form starts from the price estimate and shows only the fields that apply
-- [ ] Photos, floor plans, documents, video and tour links upload, reorder and display; location
+- [x] Sellers complete a listing for any category on a phone, with autosave
+- [x] The form starts from the price estimate and shows only the fields that apply
+- [x] Photos, floor plans, documents, video and tour links upload, reorder and display; location
       data is stripped; files stay in Australia
-- [ ] AI headline and description use only confirmed facts; seller confirms photo features
-- [ ] Wording checks run on AI and seller text and appear in the approval pre-checks
-- [ ] Listing Score and next best fix shown to sellers and approvers
-- [ ] Sent-back listings can be edited and resubmitted; agencies and approvers use the studio
-- [ ] Accessible (WCAG 2.2 AA) and mobile-first; tests for every item (AI and storage faked);
+- [x] AI headline and description use only confirmed facts; seller confirms photo features
+- [x] Wording checks run on AI and seller text and appear in the approval pre-checks
+- [x] Listing Score and next best fix shown to sellers and approvers
+- [x] Sent-back listings can be edited and resubmitted; agencies and approvers use the studio
+- [x] Accessible (WCAG 2.2 AA) and mobile-first; tests for every item (AI and storage faked);
       CI green; each sub-sprint merged before the next starts
+
+## Completion record
+
+Delivered in PRs #37 (3.1 studio form), #38 (3.2 media), #39 (3.3 AI writer) and the 3.4 PR
+(Listing Score). The suite has 344 PHP tests and 67 frontend tests, green on SQLite and PostgreSQL.
+
+How each checklist item was verified:
+
+- **Studio form**: `ListingStudioTest` covers autosave, the form changing with the category, price
+  modes, state price rules and who may edit. The studio opens from the draft that the price
+  estimate created (`SellerStart`).
+- **Media**: `ListingMediaTest` covers resizing, upright rotation, metadata removal (photos are
+  re-encoded, so GPS data is dropped), photo checks, limits, order, cover, floor plans,
+  documents, links, signed links only, and Spaces signing for the Sydney region.
+- **AI writer**: `ListingAiTest` covers confirmed facts only, seller-confirmed photo features, the
+  30-request limit, no seller details sent to the model, and the AI-written badge for approvers.
+- **Wording checks**: run on AI and seller text, and shown as the seventh approval pre-check.
+- **Listing Score**: `ListingScoreTest` covers every part, the next best fix, land and businesses,
+  rentals, the stored score, seller home and the approval queue.
+- **Send-back loop**: `ApprovalQueueTest` sends a listing back, edits it in the studio and resubmits.
+
+Decisions taken during the build:
+
+- Pre-checks and the Listing Score inform the approver and the seller; they never block submission.
+- No new packages: AWS Signature V4, the Spaces client and the Bedrock client are written in-house
+  and tested against Amazon's published examples.
+- With `AI_DRIVER=none` the writer is hidden and sellers write their own text; with
+  `SOLDLY_MEDIA_STORE=local` files stay on the server's disk behind signed links.
+
+Waiting on the owner before launch (in addition to the Sprint 2 list):
+
+1. AWS account with Bedrock access in Sydney, model access for Claude Sonnet and Haiku, and keys
+   (`AI_DRIVER=bedrock`, `BEDROCK_ACCESS_KEY_ID`, `BEDROCK_SECRET_ACCESS_KEY`). Confirm the model IDs in
+   `config/ai.php` against the Bedrock console.
+2. A DigitalOcean Spaces bucket in SYD1 and its keys (`SOLDLY_MEDIA_STORE=spaces`, `SPACES_KEY`,
+   `SPACES_SECRET`, `SPACES_BUCKET`).
