@@ -73,7 +73,8 @@ class ListingChecks
      */
     private function price(Listing $listing): array
     {
-        $estimate = $listing->getAttribute('price_estimate_id') !== null ? PriceEstimate::query()->find($listing->getAttribute('price_estimate_id')) : null;
+        $estimateId = $listing->getAttribute('price_estimate_id');
+        $estimate = is_numeric($estimateId) ? PriceEstimate::query()->whereKey((int) $estimateId)->first() : null;
         $asking = $listing->price_min !== null ? ($listing->price_min + ($listing->price_max ?? $listing->price_min)) / 2 : null;
 
         if ($estimate === null || $estimate->low === null || $estimate->high === null || $asking === null) {
