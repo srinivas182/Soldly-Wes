@@ -9,6 +9,7 @@ use App\Domain\Listing\Public\PublicListings;
 use App\Domain\Listing\Studio\ListingSchema;
 use App\Domain\Marketing\Analytics\Funnel;
 use App\Domain\Marketing\Seo\Seo;
+use App\Domain\Marketing\Templates\MarketingAssets;
 use App\Domain\Storefront\CurrentStorefront;
 use App\Domain\Storefront\Models\Storefront;
 use App\Http\Controllers\Controller;
@@ -65,7 +66,7 @@ class PropertyController extends Controller
         ])->toResponse($request);
     }
 
-    public function show(Request $request, string $slug, Seo $seo, Funnel $funnel): Response|RedirectResponse
+    public function show(Request $request, string $slug, Seo $seo, Funnel $funnel, MarketingAssets $assets): Response|RedirectResponse
     {
         $storefront = $this->storefront();
         $listing = $this->listings->find($storefront, $slug);
@@ -85,7 +86,10 @@ class PropertyController extends Controller
         }
 
         $page = $this->listings->page($listing);
-        $image = isset($page['photos'][0]) ? $seo->url($page['photos'][0]['src']) : null;
+        // Link previews use the branded social image when it has been made, else the cover photo.
+        $image = $assets->sharePath($listing) !== null
+            ? $seo->url("/listing-share/{$listing->public_id}.jpg")
+            : (isset($page['photos'][0]) ? $seo->url($page['photos'][0]['src']) : null);
         $seo->set([
             'title' => ($listing->headline ?? $this->listings->typeLabel($listing)).', '.$listing->displayAddress(),
             'description' => Str::limit(trim($this->listings->typeLabel($listing).' in '.$listing->suburb_name.'. '.$this->listings->price($listing).'. '.Str::squish((string) $listing->description)), 300),

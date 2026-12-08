@@ -141,6 +141,13 @@ export default function SellerHome({ listings, checklist }: { listings: SellerLi
                                             View the listing page <ExternalLink className="size-3.5" aria-hidden="true" />
                                             <span className="sr-only">(opens in a new tab)</span>
                                         </a>
+                                        {' · '}
+                                        <Link
+                                            href={`/seller/listings/${listing.id}/edit#marketing`}
+                                            className="text-brand-green font-medium underline"
+                                        >
+                                            Brochure, sign and social images
+                                        </Link>
                                     </p>
                                 )}
                                 {listing.statusOptions && (

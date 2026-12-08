@@ -11,12 +11,14 @@ use App\Domain\Listing\Models\Listing;
 use App\Domain\Listing\Public\ListingStatusChanges;
 use App\Domain\Listing\Studio\ListingAccess;
 use App\Domain\Listing\Studio\ListingStudio;
+use App\Domain\Marketing\Templates\MarketingAssets;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -192,6 +194,27 @@ trait EditsListings
         $draft = $writer->write($model, $this->editor($request), $data['tone'], $data['change'] ?? null);
 
         return response()->json(['draft' => $draft, 'listing' => $studio->state($model->refresh())]);
+    }
+
+    /** Brochures, signboard artwork and social images, with download links. */
+    public function marketing(Request $request, string $listing, MarketingAssets $assets, ListingAccess $access): JsonResponse
+    {
+        $model = $this->find($request, $listing);
+        abort_unless($access->canView($this->editor($request), $model, $this->area()), 403);
+
+        return response()->json(['assets' => $assets->present($model)]);
+    }
+
+    /** Make the pieces now (they are also remade automatically when a live listing changes). */
+    public function marketingGenerate(Request $request, string $listing, MarketingAssets $assets, ListingAccess $access): JsonResponse
+    {
+        $model = $this->find($request, $listing);
+        abort_unless($access->canView($this->editor($request), $model, $this->area()), 403);
+        if (! $assets->generate($model)) {
+            throw ValidationException::withMessages(['marketing' => 'Add at least one photo first.']);
+        }
+
+        return response()->json(['assets' => $assets->present($model)]);
     }
 
     /** Under offer, back on the market, sold or leased, or withdrawn. */

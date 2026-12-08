@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { type AiState, AiWriter } from '@/components/soldly/ai-writer';
 import { ListingScorePanel, type ScoreResult } from '@/components/soldly/listing-score';
 import { ListingStatusControls } from '@/components/soldly/listing-status';
+import { MarketingPieces } from '@/components/soldly/marketing-pieces';
 import { type MediaItem, MediaManager, type PhotoCoachSummary } from '@/components/soldly/media-manager';
 import { PageHeader } from '@/components/soldly/page-header';
 import { listingStatusTone, StatusBadge } from '@/components/soldly/status-badge';
@@ -356,6 +357,8 @@ export default function Studio({ area, base, listing: initial, canEdit, lockReas
                     )}
                 </div>
             )}
+
+            {listing.photos > 0 && <MarketingPieces base={base} hasPhotos={listing.photos > 0} />}
 
             <div className="grid gap-6 lg:grid-cols-[15rem_1fr]">
                 <div className="space-y-4">
