@@ -201,7 +201,8 @@
 }
 
 .sf-text {
-    color: var(--sf, var(--color-brand-green));
+    /* The accessible shade: light brand colours are darkened for text (Colours::accessible). */
+    color: var(--sf-accent, var(--sf, var(--color-brand-green)));
 }
 
 .sf-ring {

@@ -3,7 +3,9 @@ import { Check, DollarSign, MapPin, Sparkles } from 'lucide-react';
 import { type FormEventHandler, useState } from 'react';
 
 import { type FaqItem, FaqList } from '@/components/soldly/faq';
+import { PropertyCard, type PropertyCardData } from '@/components/soldly/property-card';
 import { SavingsCalculator } from '@/components/soldly/savings-calculator';
+import { TeamGrid, type TeamMember } from '@/components/soldly/team-grid';
 import StorefrontLayout from '@/layouts/storefront-layout';
 import { formatCents } from '@/lib/money';
 import { type SharedData } from '@/types';
@@ -24,6 +26,11 @@ interface StorefrontHomeProps {
     partners: { name: string; url: string }[];
     startUrl: string;
     faqs: FaqItem[];
+    hero_url?: string | null;
+    about?: string | null;
+    listings?: PropertyCardData[];
+    sold?: PropertyCardData[];
+    team?: TeamMember[];
 }
 
 const steps = [
@@ -34,7 +41,18 @@ const steps = [
 ];
 
 /** Storefront home page (mockup 01), used by Soldly's own storefront and every agency storefront. */
-export default function StorefrontHome({ packages, savings, partners, startUrl, faqs }: StorefrontHomeProps) {
+export default function StorefrontHome({
+    packages,
+    savings,
+    partners,
+    startUrl,
+    faqs,
+    hero_url = null,
+    about = null,
+    listings = [],
+    sold = [],
+    team = [],
+}: StorefrontHomeProps) {
     const { storefront } = usePage<SharedData>().props;
     const [address, setAddress] = useState('');
 
@@ -97,43 +115,47 @@ export default function StorefrontHome({ packages, savings, partners, startUrl, 
                     </p>
                 </div>
 
-                <figure
-                    aria-label="Example of a seller's dashboard"
-                    className="border-brand-line overflow-hidden rounded-3xl border bg-white shadow-sm"
-                >
-                    <div className="bg-brand-mint relative flex h-44 items-end p-4">
-                        <span className="absolute top-3 right-3 rounded bg-black/70 px-2 py-0.5 text-[11px] font-bold tracking-wider text-white uppercase">
-                            Example
-                        </span>
-                        <span className="rounded-full bg-white px-3 py-1 text-xs font-semibold">Private sale</span>
-                    </div>
-                    <div className="space-y-4 p-5">
-                        <div>
-                            <p className="text-lg font-bold">7 Elm Court, Seaview</p>
-                            <p className="text-brand-muted text-sm">4 bed · 2 bath · 2 car · $1.15m – $1.25m</p>
+                {hero_url ? (
+                    <img src={hero_url} alt="" className="aspect-[4/3] w-full rounded-3xl object-cover shadow-sm" fetchPriority="high" />
+                ) : (
+                    <figure
+                        aria-label="Example of a seller's dashboard"
+                        className="border-brand-line overflow-hidden rounded-3xl border bg-white shadow-sm"
+                    >
+                        <div className="bg-brand-mint relative flex h-44 items-end p-4">
+                            <span className="absolute top-3 right-3 rounded bg-black/70 px-2 py-0.5 text-[11px] font-bold tracking-wider text-white uppercase">
+                                Example
+                            </span>
+                            <span className="rounded-full bg-white px-3 py-1 text-xs font-semibold">Private sale</span>
                         </div>
-                        <div className="grid grid-cols-3 gap-2 text-center">
-                            {[
-                                ['Listing Score', '92'],
-                                ['Matched buyers', '23'],
-                                ['Offers', '3'],
-                            ].map(([label, value]) => (
-                                <div key={label} className="bg-brand-cream rounded-xl p-3">
-                                    <p className="text-2xl font-bold">{value}</p>
-                                    <p className="text-brand-muted text-xs">{label}</p>
-                                </div>
-                            ))}
+                        <div className="space-y-4 p-5">
+                            <div>
+                                <p className="text-lg font-bold">7 Elm Court, Seaview</p>
+                                <p className="text-brand-muted text-sm">4 bed · 2 bath · 2 car · $1.15m – $1.25m</p>
+                            </div>
+                            <div className="grid grid-cols-3 gap-2 text-center">
+                                {[
+                                    ['Listing Score', '92'],
+                                    ['Matched buyers', '23'],
+                                    ['Offers', '3'],
+                                ].map(([label, value]) => (
+                                    <div key={label} className="bg-brand-cream rounded-xl p-3">
+                                        <p className="text-2xl font-bold">{value}</p>
+                                        <p className="text-brand-muted text-xs">{label}</p>
+                                    </div>
+                                ))}
+                            </div>
+                            <p className="bg-tone-blue-bg text-tone-blue-fg flex gap-2 rounded-xl p-3 text-sm">
+                                <Sparkles className="size-4 shrink-0" aria-hidden="true" />
+                                AI tip: move the kitchen photo first. Similar homes get more enquiries with it.
+                            </p>
+                            <p className="bg-tone-green-bg text-tone-green-fg flex gap-2 rounded-xl p-3 text-sm">
+                                <DollarSign className="size-4 shrink-0" aria-hidden="true" />
+                                New offer: $1,212,000 · finance pre-approved
+                            </p>
                         </div>
-                        <p className="bg-tone-blue-bg text-tone-blue-fg flex gap-2 rounded-xl p-3 text-sm">
-                            <Sparkles className="size-4 shrink-0" aria-hidden="true" />
-                            AI tip: move the kitchen photo first. Similar homes get more enquiries with it.
-                        </p>
-                        <p className="bg-tone-green-bg text-tone-green-fg flex gap-2 rounded-xl p-3 text-sm">
-                            <DollarSign className="size-4 shrink-0" aria-hidden="true" />
-                            New offer: $1,212,000 · finance pre-approved
-                        </p>
-                    </div>
-                </figure>
+                    </figure>
+                )}
             </section>
 
             <section aria-label="Savings" className="mx-auto max-w-3xl px-4 pb-16 sm:px-6">
@@ -144,6 +166,36 @@ export default function StorefrontHome({ packages, savings, partners, startUrl, 
                     packagePriceCents={savings.package_price_cents}
                 />
             </section>
+
+            {listings.length > 0 && (
+                <section aria-labelledby="listings-title" className="mx-auto max-w-6xl px-4 pb-16 sm:px-6">
+                    <div className="flex flex-wrap items-end justify-between gap-3">
+                        <h2 id="listings-title" className="text-3xl font-bold tracking-tight">
+                            For sale now
+                        </h2>
+                        <a href="/properties" className="sf-text font-semibold underline">
+                            See all properties
+                        </a>
+                    </div>
+                    <div className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                        {listings.map((property) => (
+                            <PropertyCard key={property.id} property={property} />
+                        ))}
+                    </div>
+                </section>
+            )}
+            {sold.length > 0 && (
+                <section aria-labelledby="sold-title" className="mx-auto max-w-6xl px-4 pb-16 sm:px-6">
+                    <h2 id="sold-title" className="text-3xl font-bold tracking-tight">
+                        Recently sold
+                    </h2>
+                    <div className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                        {sold.map((property) => (
+                            <PropertyCard key={property.id} property={property} />
+                        ))}
+                    </div>
+                </section>
+            )}
 
             <section id="how" aria-labelledby="how-title" className="scroll-mt-6 bg-white py-16">
                 <div className="mx-auto max-w-6xl px-4 sm:px-6">
@@ -257,6 +309,30 @@ export default function StorefrontHome({ packages, savings, partners, startUrl, 
                             ))}
                         </div>
                     </div>
+                </section>
+            )}
+
+            {(team.length > 0 || about) && (
+                <section aria-labelledby="team-title" className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
+                    <h2 id="team-title" className="text-3xl font-bold tracking-tight">
+                        {team.length > 0 ? 'Meet the team' : `About ${storefront.name}`}
+                    </h2>
+                    {about && (
+                        <p className="text-brand-muted mt-3 max-w-3xl text-lg">
+                            {about}{' '}
+                            <a href="/about-us" className="sf-text font-semibold underline">
+                                More about us
+                            </a>
+                        </p>
+                    )}
+                    {team.length > 0 && (
+                        <>
+                            <TeamGrid team={team} />
+                            <a href="/our-team" className="sf-text mt-6 inline-block font-semibold underline">
+                                See the whole team
+                            </a>
+                        </>
+                    )}
                 </section>
             )}
 

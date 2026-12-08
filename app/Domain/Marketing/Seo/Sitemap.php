@@ -48,6 +48,13 @@ class Sitemap
             $add('/estimate', 'Free price estimate', $today);
             $add('/buyer-alerts', 'Home alerts for buyers', $today);
             $add('/properties', 'Properties for sale', $today);
+            $add('/contact-us', 'Contact us', $today);
+            if ($storefront->about !== null && $storefront->about !== '') {
+                $add('/about-us', 'About us', $today);
+            }
+            if ($storefront->toPublicArray()['has_team']) {
+                $add('/our-team', 'Our team', $today);
+            }
             foreach ($this->listings->owned($storefront)->published()->latest('listed_at')->take(5000)->get() as $listing) {
                 $add($this->listings->path($listing), (string) ($listing->headline ?? $listing->displayAddress()), $listing->updated_at?->toDateString() ?? $today);
             }

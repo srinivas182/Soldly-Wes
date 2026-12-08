@@ -26,7 +26,7 @@ class StorefrontBrandStep implements ChecklistStep
 
     public function actionUrl(): ?string
     {
-        return '/agency/setup#brand';
+        return '/agency/storefront';
     }
 
     public function isComplete(Model $subject): bool

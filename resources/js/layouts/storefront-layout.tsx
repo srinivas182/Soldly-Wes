@@ -1,5 +1,5 @@
 import { Head, Link, usePage } from '@inertiajs/react';
-import { Home, Menu } from 'lucide-react';
+import { Home, Mail, MapPin, Menu, Phone } from 'lucide-react';
 import { type CSSProperties, type ReactNode, useState } from 'react';
 
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
@@ -14,13 +14,17 @@ interface StorefrontLayoutProps {
     children: ReactNode;
 }
 
-const nav = [
-    { label: 'Properties', href: '/properties' },
-    { label: 'How it works', href: '/#how' },
-    { label: 'Pricing', href: '/#pricing' },
-    { label: 'Questions', href: '/#questions' },
-    { label: 'Buyer alerts', href: '/buyer-alerts' },
-];
+function navFor(storefront: StorefrontInfo) {
+    return [
+        { label: 'Properties', href: '/properties' },
+        { label: 'Sell privately', href: '/#how' },
+        { label: 'Pricing', href: '/#pricing' },
+        ...(storefront.has_team ? [{ label: 'Our team', href: '/our-team' }] : []),
+        ...(storefront.is_house ? [{ label: 'Buyer alerts', href: '/buyer-alerts' }] : [{ label: 'Contact', href: '/contact-us' }]),
+    ];
+}
+
+const socialLabels: Record<string, string> = { facebook: 'Facebook', instagram: 'Instagram', linkedin: 'LinkedIn', youtube: 'YouTube' };
 
 const legal = [
     { label: 'Privacy', href: '/privacy' },
@@ -55,7 +59,10 @@ export default function StorefrontLayout({ title, startUrl = '/estimate', childr
     const brand = {
         '--sf': storefront.primary_color,
         '--sf-text': readableTextOn(storefront.primary_color),
+        '--sf-accent': storefront.accent_color ?? storefront.primary_color,
     } as CSSProperties;
+    const nav = navFor(storefront);
+    const contact = storefront.contact ?? {};
 
     return (
         <div style={brand}>
@@ -120,6 +127,46 @@ export default function StorefrontLayout({ title, startUrl = '/estimate', childr
                     {children}
                 </main>
                 <footer className="border-brand-line border-t">
+                    {(Object.keys(contact).length > 0 || storefront.licence || Object.keys(storefront.social_links ?? {}).length > 0) && (
+                        <div className="mx-auto grid max-w-6xl gap-4 px-4 pt-8 text-sm sm:grid-cols-3 sm:px-6">
+                            <div>
+                                <p className="font-semibold">{storefront.agency_name ?? storefront.name}</p>
+                                {storefront.licence && <p className="text-brand-muted">{storefront.licence}</p>}
+                                {contact.hours && <p className="text-brand-muted">{contact.hours}</p>}
+                            </div>
+                            <ul className="space-y-1">
+                                {contact.address && (
+                                    <li className="flex gap-1.5">
+                                        <MapPin className="mt-0.5 size-4 shrink-0" aria-hidden="true" /> {contact.address}
+                                    </li>
+                                )}
+                                {contact.phone && (
+                                    <li>
+                                        <a href={`tel:${contact.phone.replace(/\s/g, '')}`} className="inline-flex gap-1.5 underline">
+                                            <Phone className="mt-0.5 size-4" aria-hidden="true" /> {contact.phone}
+                                        </a>
+                                    </li>
+                                )}
+                                {contact.email && (
+                                    <li>
+                                        <a href={`mailto:${contact.email}`} className="inline-flex gap-1.5 underline">
+                                            <Mail className="mt-0.5 size-4" aria-hidden="true" /> {contact.email}
+                                        </a>
+                                    </li>
+                                )}
+                            </ul>
+                            <ul className="flex flex-wrap gap-x-4 gap-y-1" aria-label="Social media">
+                                {Object.entries(storefront.social_links ?? {}).map(([key, url]) => (
+                                    <li key={key}>
+                                        <a href={url} rel="noreferrer me" target="_blank" className="underline">
+                                            {socialLabels[key] ?? key}
+                                            <span className="sr-only"> (opens in a new tab)</span>
+                                        </a>
+                                    </li>
+                                ))}
+                            </ul>
+                        </div>
+                    )}
                     <div className="text-brand-muted mx-auto flex max-w-6xl flex-wrap gap-x-6 gap-y-2 px-4 py-6 text-sm sm:px-6">
                         <span>
                             © {new Date().getFullYear()} {storefront.agency_name ?? storefront.name}
@@ -130,6 +177,14 @@ export default function StorefrontLayout({ title, startUrl = '/estimate', childr
                                     Selling guides
                                 </Link>
                             )}
+                            {storefront.has_about && (
+                                <Link href="/about-us" className="hover:text-brand-ink">
+                                    About us
+                                </Link>
+                            )}
+                            <Link href="/contact-us" className="hover:text-brand-ink">
+                                Contact
+                            </Link>
                             {legal.map((link) => (
                                 <Link key={link.href} href={link.href} className="hover:text-brand-ink">
                                     {link.label}
