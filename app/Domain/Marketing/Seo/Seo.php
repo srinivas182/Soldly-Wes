@@ -2,7 +2,6 @@
 
 namespace App\Domain\Marketing\Seo;
 
-use App\Domain\Storefront\CurrentStorefront;
 use Illuminate\Http\Request;
 use Illuminate\Support\HtmlString;
 
@@ -33,7 +32,6 @@ class Seo
 
     public function __construct(
         private readonly Request $request,
-        private readonly CurrentStorefront $storefront,
         private readonly SiteIdentity $identity,
     ) {}
 
@@ -117,7 +115,7 @@ class Seo
 
         $tags = [];
         if ($this->description !== null) {
-            $tags[] = '<meta name="description" content="'.$e($this->description).'">';
+            $tags[] = '<meta name="description" content="'.e($this->description).'">';
         }
         $tags[] = '<meta name="robots" content="'.($this->indexable ? 'index, follow, max-image-preview:large' : 'noindex, nofollow').'">';
 
@@ -130,16 +128,18 @@ class Seo
             $tags[] = '<meta property="og:locale" content="en_AU">';
             $tags[] = '<meta name="twitter:card" content="summary">';
             $tags[] = '<meta name="twitter:title" content="'.$e($title).'">';
-            if ($this->description !== null) {
-                $tags[] = '<meta property="og:description" content="'.$e($this->description).'">';
-                $tags[] = '<meta name="twitter:description" content="'.$e($this->description).'">';
+            $description = $this->description;
+            if ($description !== null) {
+                $tags[] = '<meta property="og:description" content="'.$e($description).'">';
+                $tags[] = '<meta name="twitter:description" content="'.$e($description).'">';
             }
-            if ($this->modified !== null) {
-                $tags[] = '<meta property="article:modified_time" content="'.$e($this->modified).'">';
+            $modified = $this->modified;
+            if ($modified !== null) {
+                $tags[] = '<meta property="article:modified_time" content="'.$e($modified).'">';
             }
 
             $graph = [...$this->identity->schema($this->url('/')), ...$this->graph];
-            $json = json_encode(['@context' => 'https://schema.org', '@graph' => $graph], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP);
+            $json = json_encode(['@context' => 'https://schema.org', '@graph' => $graph], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) ?: '{}';
             $tags[] = '<script type="application/ld+json">'.$json.'</script>';
         }
 

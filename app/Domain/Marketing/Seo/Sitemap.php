@@ -27,7 +27,8 @@ class Sitemap
         $base = $this->request->getSchemeAndHttpHost();
         $updated = (string) config('soldly.legal.updated');
         $today = now()->toDateString();
-        $legal = date('Y-m-d', (int) strtotime($updated)) ?: $today;
+        $time = strtotime($updated);
+        $legal = $time !== false ? date('Y-m-d', $time) : $today;
         $entries = [];
         $add = function (string $path, string $title, string $lastmod) use ($base, &$entries): void {
             $entries[] = ['loc' => $base.$path, 'lastmod' => $lastmod, 'title' => $title];
