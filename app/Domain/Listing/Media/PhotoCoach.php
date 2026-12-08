@@ -142,10 +142,9 @@ TXT;
         return match ($listing->category) {
             PropertyCategory::Land => ['land'],
             PropertyCategory::Commercial, PropertyCategory::Business => ['exterior', 'interior'],
-            default => array_values(array_filter(
-                ['exterior', 'living', 'kitchen', 'bathroom', 'bedroom'],
-                fn (string $room) => $room !== 'bedroom' || (int) $listing->bedrooms > 0,
-            )),
+            default => (int) $listing->bedrooms > 0
+                ? ['exterior', 'living', 'kitchen', 'bathroom', 'bedroom']
+                : ['exterior', 'living', 'kitchen', 'bathroom'],
         };
     }
 
