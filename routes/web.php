@@ -5,7 +5,11 @@ use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\EnquiryController as AdminEnquiryController;
 use App\Http\Controllers\Admin\FunnelController;
 use App\Http\Controllers\Admin\PricingController;
+use App\Http\Controllers\Admin\PromoCodeController as AdminPromoCodeController;
 use App\Http\Controllers\Agency\BillingController;
+use App\Http\Controllers\Agency\PackageController;
+use App\Http\Controllers\Agency\PaymentsController;
+use App\Http\Controllers\Agency\PromoCodeController as AgencyPromoCodeController;
 use App\Http\Controllers\Agency\SetupController;
 use App\Http\Controllers\Agency\SwitchAgencyController;
 use App\Http\Controllers\Agency\TeamController;
@@ -113,6 +117,23 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::post('setup/brand', [SetupController::class, 'updateBrand'])->name('setup.brand');
             Route::post('team/invitations', [TeamController::class, 'invite'])->middleware('throttle:public-forms')->name('team.invite');
             Route::delete('team/invitations/{invitation}', [TeamController::class, 'revoke'])->name('team.revoke');
+
+            Route::get('packages', [PackageController::class, 'index'])->name('packages.index');
+            Route::post('packages', [PackageController::class, 'store'])->name('packages.store');
+            Route::post('packages/templates', [PackageController::class, 'copyTemplates'])->name('packages.templates');
+            Route::put('packages/{package}', [PackageController::class, 'update'])->name('packages.update');
+            Route::delete('packages/{package}', [PackageController::class, 'destroy'])->name('packages.destroy');
+
+            Route::get('promo-codes', [AgencyPromoCodeController::class, 'index'])->name('promo-codes.index');
+            Route::post('promo-codes', [AgencyPromoCodeController::class, 'store'])->name('promo-codes.store');
+            Route::patch('promo-codes/{code}', [AgencyPromoCodeController::class, 'update'])->name('promo-codes.update');
+        });
+
+        Route::middleware('agency.role:principal')->prefix('payments')->name('payments.')->group(function () {
+            Route::get('/', [PaymentsController::class, 'show'])->name('show');
+            Route::post('connect', [PaymentsController::class, 'connect'])->name('connect');
+            Route::get('return', [PaymentsController::class, 'returned'])->name('return');
+            Route::get('refresh', [PaymentsController::class, 'refresh'])->name('refresh');
         });
 
         Route::middleware('agency.role:principal')->prefix('billing')->name('billing.')->group(function () {
@@ -138,6 +159,9 @@ Route::middleware(['site:platform', 'auth', 'verified', 'platform'])->prefix('ad
     Route::get('agencies', [AdminAgencyController::class, 'index'])->name('agencies.index');
     Route::post('agencies/{agency}/licence', [AdminAgencyController::class, 'verifyLicence'])->name('agencies.licence.verify');
     Route::delete('agencies/{agency}/licence', [AdminAgencyController::class, 'unverifyLicence'])->name('agencies.licence.unverify');
+    Route::get('promo-codes', [AdminPromoCodeController::class, 'index'])->name('promo-codes.index');
+    Route::post('promo-codes', [AdminPromoCodeController::class, 'store'])->name('promo-codes.store');
+    Route::patch('promo-codes/{code}', [AdminPromoCodeController::class, 'update'])->name('promo-codes.update');
     Route::patch('enquiries/{enquiry}', [AdminEnquiryController::class, 'update'])->name('enquiries.update');
 });
 

@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Domain\Billing\Stripe\Handlers\ChargeRefunded;
 use App\Domain\Billing\Stripe\Handlers\CheckoutCompleted;
+use App\Domain\Billing\Stripe\Handlers\ConnectAccountChanged;
 use App\Domain\Billing\Stripe\Handlers\InvoicePaid;
 use App\Domain\Billing\Stripe\Handlers\InvoicePaymentFailed;
 use App\Domain\Billing\Stripe\Handlers\SubscriptionChanged;
@@ -57,6 +58,7 @@ class AppServiceProvider extends ServiceProvider
             $router->on(['customer.subscription.created', 'customer.subscription.updated', 'customer.subscription.deleted'], SubscriptionChanged::class);
             $router->on(['invoice.paid'], InvoicePaid::class);
             $router->on(['invoice.payment_failed'], InvoicePaymentFailed::class);
+            $router->on(['account.updated', 'account.application.deauthorized'], ConnectAccountChanged::class);
 
             return $router;
         });

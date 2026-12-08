@@ -14,7 +14,9 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $slug
  * @property string $name
  * @property string $summary
+ * @property int|null $storefront_id
  * @property int $price_cents GST inclusive
+ * @property bool $is_addon an extra bought on top of a package
  * @property string $billing_note
  * @property list<string> $features
  * @property bool $highlighted
@@ -25,7 +27,7 @@ class SellerPackage extends Model
 {
     use Auditable;
 
-    protected $fillable = ['storefront_id', 'slug', 'name', 'summary', 'price_cents', 'billing_note', 'features', 'highlighted', 'sort_order', 'active'];
+    protected $fillable = ['storefront_id', 'slug', 'name', 'summary', 'price_cents', 'is_addon', 'billing_note', 'features', 'highlighted', 'sort_order', 'active'];
 
     protected function casts(): array
     {
@@ -33,6 +35,7 @@ class SellerPackage extends Model
             'price_cents' => 'integer',
             'features' => 'array',
             'highlighted' => 'boolean',
+            'is_addon' => 'boolean',
             'sort_order' => 'integer',
             'active' => 'boolean',
         ];
@@ -55,9 +58,25 @@ class SellerPackage extends Model
     }
 
     /**
+     * @param  Builder<SellerPackage>  $query
+     */
+    public function scopePackages(Builder $query): void
+    {
+        $query->where('is_addon', false);
+    }
+
+    /**
+     * @param  Builder<SellerPackage>  $query
+     */
+    public function scopeAddons(Builder $query): void
+    {
+        $query->where('is_addon', true);
+    }
+
+    /**
      * Shape sent to public pages.
      *
-     * @return array{slug: string, name: string, summary: string, price_cents: int, billing_note: string, features: list<string>, highlighted: bool}
+     * @return array{slug: string, name: string, summary: string, price_cents: int, is_addon: bool, billing_note: string, features: list<string>, highlighted: bool}
      */
     public function toPublicArray(): array
     {
@@ -66,6 +85,7 @@ class SellerPackage extends Model
             'name' => $this->name,
             'summary' => $this->summary,
             'price_cents' => $this->price_cents,
+            'is_addon' => $this->is_addon,
             'billing_note' => $this->billing_note,
             'features' => $this->features,
             'highlighted' => $this->highlighted,

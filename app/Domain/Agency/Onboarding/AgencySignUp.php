@@ -12,6 +12,7 @@ use App\Domain\Agency\Subscriptions\AgencyBilling;
 use App\Domain\Marketing\Models\AgencyPlan;
 use App\Domain\Shared\Audit\AuditLogger;
 use App\Domain\Storefront\Models\Storefront;
+use App\Domain\Storefront\PackageTemplates;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
@@ -26,7 +27,7 @@ class AgencySignUp
     /** Sub-domains that must never be given to an agency storefront. */
     private const RESERVED = ['www', 'app', 'admin', 'api', 'mail', 'help', 'support', 'stores', 'soldly', 'static', 'cdn', 'status'];
 
-    public function __construct(private readonly AgencyBilling $billing, private readonly AuditLogger $audit) {}
+    public function __construct(private readonly AgencyBilling $billing, private readonly PackageTemplates $templates, private readonly AuditLogger $audit) {}
 
     /**
      * @param  array{name: string, phone?: string|null, abn: string, legal_name?: string|null, gst_registered?: bool, licence_number: string, licence_state: string}  $details
@@ -58,11 +59,12 @@ class AgencySignUp
                 'joined_at' => now(),
             ]);
 
-            Storefront::query()->create([
+            $storefront = Storefront::query()->create([
                 'agency_id' => $agency->id,
                 'name' => $agency->name,
                 'slug' => $slug,
             ]);
+            $this->templates->copyTo($storefront);
 
             $this->billing->startTrial($agency, $plan, $interval);
             $this->audit->log('agency.signed_up', $agency, [], ['plan' => $plan->slug, 'interval' => $interval->value], $user);

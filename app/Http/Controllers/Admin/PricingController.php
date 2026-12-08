@@ -26,7 +26,7 @@ class PricingController extends Controller
                 'active' => $plan->active,
                 ...$plan->toPublicArray(),
             ]),
-            'packages' => SellerPackage::query()->ordered()->get()->map(fn (SellerPackage $package): array => [
+            'packages' => SellerPackage::query()->whereNull('storefront_id')->ordered()->get()->map(fn (SellerPackage $package): array => [
                 'id' => $package->id,
                 'active' => $package->active,
                 ...$package->toPublicArray(),

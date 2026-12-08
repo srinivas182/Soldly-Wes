@@ -1,0 +1,35 @@
+<?php
+
+namespace App\Domain\Storefront;
+
+use App\Domain\Marketing\Models\SellerPackage;
+use App\Domain\Storefront\Models\Storefront;
+
+/**
+ * Soldly's own packages and add-ons serve as templates: a new agency storefront starts with an
+ * editable copy, so it can take sellers within minutes.
+ */
+class PackageTemplates
+{
+    /** Copy any template the storefront does not have yet. Returns how many were added. */
+    public function copyTo(Storefront $storefront): int
+    {
+        if ($storefront->is_house) {
+            return 0;
+        }
+
+        $existing = $storefront->ownPackages()->pluck('slug')->all();
+        $added = 0;
+
+        SellerPackage::query()->whereNull('storefront_id')->active()->ordered()->get()
+            ->reject(fn (SellerPackage $template) => in_array($template->slug, $existing, true))
+            ->each(function (SellerPackage $template) use ($storefront, &$added): void {
+                $copy = $template->replicate(['storefront_id']);
+                $copy->storefront_id = $storefront->id;
+                $copy->save();
+                $added++;
+            });
+
+        return $added;
+    }
+}

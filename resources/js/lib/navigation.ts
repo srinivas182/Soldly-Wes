@@ -24,8 +24,10 @@ import {
     Sparkles,
     Tag,
     Tags,
+    Ticket,
     TrendingUp,
     Users,
+    Wallet,
 } from 'lucide-react';
 
 export type AreaKey = 'admin' | 'agency' | 'agent' | 'seller' | 'buyer';
@@ -114,7 +116,6 @@ export const navigation: Record<AreaKey, ShellNavGroup[]> = {
         {
             items: [
                 { title: 'Dashboard', href: '/agency', icon: LayoutGrid },
-                { title: 'Set up', href: '/agency/setup', icon: CheckSquare },
                 { title: 'Listings', href: '/agency/listings', icon: Home, soon: true },
                 { title: 'Enquiries', href: '/agency/enquiries', icon: MessageSquare, soon: true },
                 { title: 'Private sellers', href: '/agency/sellers', icon: Users, soon: true },
@@ -125,7 +126,9 @@ export const navigation: Record<AreaKey, ShellNavGroup[]> = {
         {
             title: 'Marketing',
             items: [
-                { title: 'Storefront', href: '/agency/storefront', icon: Globe, soon: true },
+                { title: 'Storefront & setup', href: '/agency/setup', icon: Globe },
+                { title: 'Packages & pricing', href: '/agency/packages', icon: Tag },
+                { title: 'Promo codes', href: '/agency/promo-codes', icon: Ticket },
                 { title: 'Templates & brand kit', href: '/agency/templates', icon: Layers, soon: true },
                 { title: 'Portals & feeds', href: '/agency/portals', icon: Send, soon: true },
             ],
@@ -135,6 +138,7 @@ export const navigation: Record<AreaKey, ShellNavGroup[]> = {
             items: [
                 { title: 'Team', href: '/agency/team', icon: Users },
                 { title: 'Reports', href: '/agency/reports', icon: BarChart3, soon: true },
+                { title: 'Payments', href: '/agency/payments', icon: Wallet },
                 { title: 'Billing', href: '/agency/billing', icon: CreditCard },
                 { title: 'Settings', href: '/settings/profile', icon: Settings },
             ],
@@ -157,6 +161,7 @@ export const navigation: Record<AreaKey, ShellNavGroup[]> = {
                 { title: 'Enquiries', href: '/admin/enquiries', icon: Inbox },
                 { title: 'Public site funnel', href: '/admin/funnel', icon: TrendingUp },
                 { title: 'Plans & pricing', href: '/admin/pricing', icon: Tags },
+                { title: 'Promo codes', href: '/admin/promo-codes', icon: Ticket },
                 { title: 'Payments & payouts', href: '/admin/payments', icon: CreditCard, soon: true },
                 { title: 'Analytics', href: '/admin/analytics', icon: BarChart3, soon: true },
                 { title: 'Design system', href: '/admin/design-system', icon: Palette },
