@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\EnquiryController as AdminEnquiryController;
+use App\Http\Controllers\Admin\FunnelController;
 use App\Http\Controllers\Admin\PricingController;
 use App\Http\Controllers\Agency\SwitchAgencyController;
 use App\Http\Controllers\Areas\AgencyHomeController;
@@ -12,10 +13,13 @@ use App\Http\Controllers\Areas\SellerHomeController;
 use App\Http\Controllers\HealthController;
 use App\Http\Controllers\Platform\EnquiryController as PlatformEnquiryController;
 use App\Http\Controllers\Platform\PageController;
+use App\Http\Controllers\SiteFilesController;
 use App\Http\Controllers\SiteHomeController;
 use App\Http\Controllers\Storefront\AddressController;
 use App\Http\Controllers\Storefront\BuyerAlertController;
 use App\Http\Controllers\Storefront\EstimateController;
+use App\Http\Controllers\Storefront\GuideController;
+use App\Http\Controllers\Storefront\SuburbPageController;
 use App\Http\Controllers\Storefront\TrackController;
 use App\Http\Controllers\UnsubscribeController;
 use Illuminate\Support\Facades\Route;
@@ -45,6 +49,10 @@ Route::middleware('site:storefront')->group(function () {
     Route::get('buyer-alerts/{token}/confirm', [BuyerAlertController::class, 'confirm'])->name('buyer-alerts.confirm');
     Route::get('buyer-alerts/{token}/stop', [BuyerAlertController::class, 'stop'])->name('buyer-alerts.stop');
     Route::get('suburb-suggestions', [BuyerAlertController::class, 'suburbs'])->middleware('throttle:address-lookup')->name('suburbs.suggest');
+
+    Route::get('guides', [GuideController::class, 'index'])->name('guides.index');
+    Route::get('guides/selling-privately-in-{state}', [GuideController::class, 'show'])->where('state', '[a-zA-Z]{2,3}')->name('guides.show');
+    Route::get('sell-privately/{state}/{slug}', SuburbPageController::class)->where(['state' => '[a-z]{2,3}', 'slug' => '[a-z0-9-]+'])->name('suburbs.page');
 });
 
 // Soldly for agencies only.
@@ -59,6 +67,9 @@ Route::middleware('site:platform')->group(function () {
 });
 
 Route::get('health', HealthController::class)->name('health');
+Route::get('robots.txt', [SiteFilesController::class, 'robots'])->name('robots');
+Route::get('sitemap.xml', [SiteFilesController::class, 'sitemap'])->name('sitemap');
+Route::get('llms.txt', [SiteFilesController::class, 'llms'])->name('llms');
 Route::get('email/unsubscribe/{user}', UnsubscribeController::class)->middleware('signed')->name('email.unsubscribe');
 
 Route::middleware(['auth'])->group(function () {
@@ -77,6 +88,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 Route::middleware(['site:platform', 'auth', 'verified', 'platform'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('/', AdminDashboardController::class)->name('dashboard');
     Route::get('design-system', fn () => Inertia::render('admin/design-system'))->name('design-system');
+    Route::get('funnel', FunnelController::class)->name('funnel');
     Route::get('pricing', [PricingController::class, 'index'])->name('pricing.index');
     Route::put('pricing/plans/{plan}', [PricingController::class, 'updatePlan'])->name('pricing.plans.update');
     Route::put('pricing/packages/{package}', [PricingController::class, 'updatePackage'])->name('pricing.packages.update');

@@ -49,6 +49,7 @@ const props = {
     savings: { commission_rate: 0.025, default_price: 850000, package_name: 'Plus', package_price_cents: 129500 },
     partners: [],
     startUrl: '/register',
+    faqs: [{ question: 'Can I sell my home without a real estate agent in Australia?', answer: 'Yes. Owners can sell their own home.' }],
 };
 
 describe('savings maths', () => {
@@ -92,6 +93,7 @@ describe('Storefront home page', () => {
 
         expect(screen.getAllByText('Example')).toHaveLength(2);
         expect(container.textContent).not.toMatch(/rating|reviews|★/i);
+        expect(screen.getByRole('heading', { name: 'Can I sell my home without a real estate agent in Australia?' })).toBeInTheDocument();
     });
 
     it('lists real partner agencies when there are enough', () => {

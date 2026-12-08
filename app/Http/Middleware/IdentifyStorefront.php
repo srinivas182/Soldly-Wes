@@ -24,7 +24,7 @@ class IdentifyStorefront
     {
         $this->current->set(null);
 
-        if ($request->is('health')) {
+        if ($request->is('health', 'up')) {
             return $next($request);
         }
 

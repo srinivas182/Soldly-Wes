@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Platform;
 
+use App\Domain\Marketing\Seo\Seo;
 use App\Http\Controllers\Controller;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -11,34 +12,60 @@ use Inertia\Response;
  */
 class PageController extends Controller
 {
+    public function __construct(private readonly Seo $seo) {}
+
     public function about(): Response
     {
+        $this->seo->set(['title' => 'About Soldly', 'description' => 'Soldly is Australian private-sale software that lets agencies run their own branded private-sale service and helps owners sell with confidence.', 'indexable' => true]);
+
         return Inertia::render('platform/about');
     }
 
     public function help(): Response
     {
-        return Inertia::render('platform/help');
+        /** @var list<array{question: string, answer: string}> $agency */
+        $agency = (array) config('content.faqs.agency');
+        /** @var list<array{question: string, answer: string}> $account */
+        $account = (array) config('content.faqs.account');
+
+        $this->seo->set(['title' => 'Help centre', 'description' => 'Answers about Soldly plans, publishing to realestate.com.au and Domain, payments and your account.', 'indexable' => true])
+            ->addFaqs([...$agency, ...$account]);
+
+        return Inertia::render('platform/help', ['faqs' => ['agency' => $agency, 'account' => $account]]);
     }
 
     public function contact(): Response
     {
+        $this->seo->set(['title' => 'Contact', 'description' => 'Contact Soldly about plans, your account or privacy. We reply within one business day.', 'indexable' => true]);
+
         return Inertia::render('platform/contact', ['contact' => $this->contactDetails()]);
     }
 
     public function privacy(): Response
     {
+        $this->legalSeo('Privacy policy', 'How Soldly collects, uses, stores and shares personal information.');
+
         return Inertia::render('legal/privacy', ['legal' => $this->legal(), 'contact' => $this->contactDetails()]);
     }
 
     public function terms(): Response
     {
+        $this->legalSeo('Terms of use', 'The terms that apply when you use Soldly.');
+
         return Inertia::render('legal/terms', ['legal' => $this->legal(), 'contact' => $this->contactDetails()]);
     }
 
     public function collectionNotice(): Response
     {
+        $this->legalSeo('Collection notice', 'What we do with the details you give us in Soldly forms.');
+
         return Inertia::render('legal/collection-notice', ['legal' => $this->legal(), 'contact' => $this->contactDetails()]);
+    }
+
+    private function legalSeo(string $title, string $description): void
+    {
+        // Drafts are kept out of search results until a lawyer has approved them.
+        $this->seo->set(['title' => $title, 'description' => $description, 'indexable' => (bool) config('soldly.legal.reviewed')]);
     }
 
     /**

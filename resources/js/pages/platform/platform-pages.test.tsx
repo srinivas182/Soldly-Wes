@@ -39,6 +39,8 @@ const plan = (slug: string, name: string, cents: number, extra: Partial<AgencyPl
     ...extra,
 });
 
+const faqs = [{ question: 'Do sellers pay Soldly or my agency?', answer: 'Your agency. Sellers pay by card straight into your own Stripe account.' }];
+
 describe('Soldly for agencies home page', () => {
     const plans = [
         plan('starter', 'Starter', 14900),
@@ -47,7 +49,7 @@ describe('Soldly for agencies home page', () => {
     ];
 
     it('has one main heading aimed at agencies and the main calls to action', () => {
-        render(<PlatformHome plans={plans} />);
+        render(<PlatformHome plans={plans} faqs={faqs} />);
 
         expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Win the sellers');
         expect(screen.getByRole('link', { name: 'Start 14-day free trial' })).toHaveAttribute('href', '/demo?intent=trial');
@@ -55,7 +57,7 @@ describe('Soldly for agencies home page', () => {
     });
 
     it('shows every plan with its price, limits and a trial link', () => {
-        render(<PlatformHome plans={plans} />);
+        render(<PlatformHome plans={plans} faqs={faqs} />);
         const pricing = screen.getByRole('heading', { name: 'Simple plans. Unlimited sellers.' }).closest('section')!;
 
         expect(within(pricing).getByText('$149')).toBeInTheDocument();
@@ -66,7 +68,7 @@ describe('Soldly for agencies home page', () => {
     });
 
     it('labels the product preview as an example and names no competitor', () => {
-        const { container } = render(<PlatformHome plans={plans} />);
+        const { container } = render(<PlatformHome plans={plans} faqs={faqs} />);
 
         expect(screen.getByText('Example')).toBeInTheDocument();
         expect(container.textContent).not.toMatch(/mantis/i);
@@ -74,7 +76,7 @@ describe('Soldly for agencies home page', () => {
     });
 
     it('shows the questions agencies ask with their answers visible', () => {
-        render(<PlatformHome plans={plans} />);
+        render(<PlatformHome plans={plans} faqs={faqs} />);
 
         expect(screen.getByRole('heading', { name: 'Do sellers pay Soldly or my agency?' })).toBeInTheDocument();
         expect(screen.getByText(/payments? .*straight into your own Stripe account|straight into your own Stripe account/)).toBeInTheDocument();

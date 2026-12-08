@@ -8,6 +8,7 @@ import { type SharedData, type StorefrontInfo } from '@/types';
 
 interface StorefrontLayoutProps {
     title: string;
+    /** Page description for search engines is set by the server (Seo); kept for callers. */
     description?: string;
     startUrl?: string;
     children: ReactNode;
@@ -42,8 +43,8 @@ export function StorefrontBrand({ storefront }: { storefront: StorefrontInfo }) 
 }
 
 /** Header and footer for storefronts, in the storefront's brand colour. */
-export default function StorefrontLayout({ title, description, startUrl = '/estimate', children }: StorefrontLayoutProps) {
-    const { auth, storefront } = usePage<SharedData>().props;
+export default function StorefrontLayout({ title, startUrl = '/estimate', children }: StorefrontLayoutProps) {
+    const { auth, storefront, gnafCredit } = usePage<SharedData>().props;
     const [open, setOpen] = useState(false);
 
     if (!storefront) {
@@ -57,7 +58,7 @@ export default function StorefrontLayout({ title, description, startUrl = '/esti
 
     return (
         <div style={brand}>
-            <Head title={`${title} · ${storefront.name}`}>{description ? <meta name="description" content={description} /> : null}</Head>
+            <Head title={`${title} · ${storefront.name}`} />
             <a
                 href="#main"
                 className="focus:bg-brand-ink sr-only z-50 focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:rounded-lg focus:px-4 focus:py-2 focus:text-white"
@@ -123,6 +124,11 @@ export default function StorefrontLayout({ title, description, startUrl = '/esti
                             © {new Date().getFullYear()} {storefront.agency_name ?? storefront.name}
                         </span>
                         <nav aria-label="Footer" className="flex flex-wrap gap-x-6 gap-y-2">
+                            {storefront.is_house && (
+                                <Link href="/guides" className="hover:text-brand-ink">
+                                    Selling guides
+                                </Link>
+                            )}
                             {legal.map((link) => (
                                 <Link key={link.href} href={link.href} className="hover:text-brand-ink">
                                     {link.label}
@@ -134,6 +140,11 @@ export default function StorefrontLayout({ title, description, startUrl = '/esti
                                 ? 'Portal listings are published through a licensed partner agency.'
                                 : `Private sale service by ${storefront.agency_name ?? storefront.name}. Powered by Soldly.`}
                         </span>
+                        {gnafCredit && (
+                            <span className="w-full text-xs">
+                                Incorporates or developed using G-NAF © Geoscape Australia, licensed by the Commonwealth of Australia.
+                            </span>
+                        )}
                     </div>
                 </footer>
             </div>

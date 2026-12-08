@@ -6,6 +6,8 @@ use App\Domain\Buyer\Models\BuyerSearch;
 use App\Domain\Buyer\Notifications\ConfirmBuyerAlert;
 use App\Domain\Geo\Models\Suburb;
 use App\Domain\Geo\SuburbSearch;
+use App\Domain\Marketing\Analytics\Funnel;
+use App\Domain\Marketing\Seo\Seo;
 use App\Domain\Shared\Consent\ConsentRecorder;
 use App\Domain\Storefront\CurrentStorefront;
 use App\Domain\Valuation\PropertyType;
@@ -28,8 +30,15 @@ use Inertia\Response;
  */
 class BuyerAlertController extends Controller
 {
-    public function create(Request $request): Response
+    public function create(Request $request, Seo $seo): Response
     {
+        $seo->set([
+            'title' => 'Home alerts',
+            'description' => 'Hear first about homes for sale in the suburbs you want, including private sales. Free, and you can stop at any time.',
+            'indexable' => true,
+            'canonical' => '/buyer-alerts',
+        ]);
+
         $suburbId = $request->integer('suburb');
         $suburb = $suburbId > 0 ? Suburb::query()->find($suburbId) : null;
 
@@ -50,7 +59,7 @@ class BuyerAlertController extends Controller
         ]);
     }
 
-    public function store(Request $request, CurrentStorefront $storefront, ConsentRecorder $consents): RedirectResponse
+    public function store(Request $request, CurrentStorefront $storefront, ConsentRecorder $consents, Funnel $funnel): RedirectResponse
     {
         $data = $request->validate([
             'name' => ['required', 'string', 'max:120'],
@@ -93,6 +102,7 @@ class BuyerAlertController extends Controller
             'token' => Str::random(48),
         ]);
         $search->suburbs()->sync($data['suburb_ids']);
+        $funnel->record($request, 'alert_created');
 
         // A signed-in buyer adding an alert to their own verified account needs no second step.
         $signedIn = $request->user();

@@ -12,6 +12,7 @@ use App\Domain\Storefront\CurrentStorefront;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
+use Tighten\Ziggy\Ziggy;
 
 class HandleInertiaRequests extends Middleware
 {
@@ -68,6 +69,9 @@ class HandleInertiaRequests extends Middleware
                 ? array_map(fn (Area $area) => ['key' => $area->value, 'label' => $area->label(), 'path' => $area->path()], app(AreaResolver::class)->available($user))
                 : [],
             'storefront' => fn () => app(CurrentStorefront::class)->get()?->toPublicArray(),
+            // Route list for server-side rendering (the browser gets it from @routes).
+            'ziggy' => fn (): array => [...(new Ziggy)->toArray(), 'location' => $request->url()],
+            'gnafCredit' => config('valuation.address.driver') === 'gnaf',
             'turnstileSiteKey' => fn () => app(Turnstile::class)->siteKey(),
             'flash' => [
                 'status' => fn () => $request->hasSession() ? $request->session()->get('status') : null,

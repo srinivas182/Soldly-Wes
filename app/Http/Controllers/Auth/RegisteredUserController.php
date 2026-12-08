@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Domain\Identity\SignIn\GoogleSignIn;
+use App\Domain\Marketing\Analytics\Funnel;
 use App\Domain\Seller\SellerStart;
 use App\Domain\Shared\Consent\ConsentRecorder;
 use App\Domain\Storefront\CurrentStorefront;
@@ -28,13 +29,14 @@ class RegisteredUserController extends Controller
 {
     public function __construct(private readonly CurrentStorefront $storefront) {}
 
-    public function create(Request $request, GoogleSignIn $google): Response
+    public function create(Request $request, GoogleSignIn $google, Funnel $funnel): Response
     {
         if (! $this->storefront->has()) {
             return Inertia::render('auth/register');
         }
 
         $estimate = $this->estimate($request->query('estimate'));
+        $funnel->record($request, 'signup_started');
 
         return Inertia::render('storefront/start', [
             'estimate' => $estimate?->load('suburb')->toPublicArray(),
@@ -49,7 +51,7 @@ class RegisteredUserController extends Controller
     /**
      * @throws ValidationException
      */
-    public function store(Request $request, ConsentRecorder $consents, SellerStart $start): RedirectResponse
+    public function store(Request $request, ConsentRecorder $consents, SellerStart $start, Funnel $funnel): RedirectResponse
     {
         $onStorefront = $this->storefront->has();
 
@@ -79,6 +81,7 @@ class RegisteredUserController extends Controller
                 $consents->record('marketing', 'seller_sign_up', $request, $user->id, $user->email);
             }
             $listing = $start->begin($user, $this->estimate($request->input('estimate')), $this->storefront->get());
+            $funnel->record($request, 'signup_done');
         }
 
         Auth::login($user);

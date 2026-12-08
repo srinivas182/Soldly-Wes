@@ -68,7 +68,6 @@ describe('Estimate result', () => {
         expect(screen.getByText(/Source: Domain price estimate, November 2026/)).toBeInTheDocument();
         expect(screen.getByRole('link', { name: 'Start my free draft listing' })).toHaveAttribute('href', '/register?estimate=01JTEST');
         expect(screen.queryByText('Want a more accurate price?')).toBeNull();
-        expect(document.querySelector('meta[name="robots"]')).toHaveAttribute('content', 'noindex');
     });
 
     it('says plainly when the figure is only a suburb median', () => {

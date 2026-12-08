@@ -8,6 +8,7 @@ import { type SharedData } from '@/types';
 
 interface PlatformLayoutProps {
     title: string;
+    /** Page description for search engines is set by the server (Seo); kept for callers. */
     description?: string;
     children: ReactNode;
 }
@@ -29,7 +30,7 @@ export const footerLinks = [
 ];
 
 /** Header and footer for Soldly for agencies (the platform domain). */
-export default function PlatformLayout({ title, description, children }: PlatformLayoutProps) {
+export default function PlatformLayout({ title, children }: PlatformLayoutProps) {
     const { auth } = usePage<SharedData>().props;
     const [open, setOpen] = useState(false);
 
@@ -57,7 +58,7 @@ export default function PlatformLayout({ title, description, children }: Platfor
 
     return (
         <>
-            <Head title={title}>{description ? <meta name="description" content={description} /> : null}</Head>
+            <Head title={title} />
             <a
                 href="#main"
                 className="focus:bg-brand-ink sr-only z-50 focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:rounded-lg focus:px-4 focus:py-2 focus:text-white"

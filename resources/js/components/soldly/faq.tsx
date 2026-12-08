@@ -10,7 +10,8 @@ interface FaqListProps {
 
 /**
  * Questions and answers, always visible (not collapsed) so people, search engines and AI
- * answer engines can read every answer. FAQPage structured data is added in Sprint 1.6.
+ * answer engines can read every answer. The same questions are sent as FAQPage structured
+ * data by the server (config/content.php).
  */
 export function FaqList({ items, headingLevel = 'h3' }: FaqListProps) {
     const Heading = headingLevel;

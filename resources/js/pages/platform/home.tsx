@@ -2,8 +2,7 @@ import { Link } from '@inertiajs/react';
 import { BarChart3, Check, DollarSign, Globe, MapPin, Send, Sparkles, Users, X } from 'lucide-react';
 import { type ReactNode } from 'react';
 
-import { FaqList } from '@/components/soldly/faq';
-import { agencyFaqs } from '@/content/agency-faqs';
+import { type FaqItem, FaqList } from '@/components/soldly/faq';
 import PlatformLayout from '@/layouts/platform-layout';
 import { formatCents } from '@/lib/money';
 
@@ -22,6 +21,7 @@ export interface AgencyPlan {
 
 interface PlatformHomeProps {
     plans: AgencyPlan[];
+    faqs: FaqItem[];
 }
 
 const features: { icon: ReactNode; title: string; body: string }[] = [
@@ -90,7 +90,7 @@ function Cell({ value }: { value: string | boolean }) {
 }
 
 /** Soldly for agencies: landing page on the platform domain (mockup 08). */
-export default function PlatformHome({ plans }: PlatformHomeProps) {
+export default function PlatformHome({ plans, faqs }: PlatformHomeProps) {
     return (
         <PlatformLayout
             title="Private-sale software for Australian agencies"
@@ -291,7 +291,7 @@ export default function PlatformHome({ plans }: PlatformHomeProps) {
                         .
                     </p>
                 </div>
-                <FaqList items={agencyFaqs} />
+                <FaqList items={faqs} />
             </section>
         </PlatformLayout>
     );

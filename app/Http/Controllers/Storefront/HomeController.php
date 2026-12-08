@@ -3,11 +3,14 @@
 namespace App\Http\Controllers\Storefront;
 
 use App\Domain\Agency\Enums\AgencyStatus;
+use App\Domain\Marketing\Analytics\Funnel;
 use App\Domain\Marketing\Models\SellerPackage;
+use App\Domain\Marketing\Seo\Seo;
 use App\Domain\Shared\Settings\Settings;
 use App\Domain\Storefront\CurrentStorefront;
 use App\Domain\Storefront\Models\Storefront;
 use App\Http\Controllers\Controller;
+use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -16,7 +19,7 @@ use Inertia\Response;
  */
 class HomeController extends Controller
 {
-    public function __invoke(CurrentStorefront $current, Settings $settings): Response
+    public function __invoke(Request $request, CurrentStorefront $current, Settings $settings, Seo $seo, Funnel $funnel): Response
     {
         $storefront = $current->get();
         abort_if($storefront === null, 404);
@@ -26,7 +29,38 @@ class HomeController extends Controller
         $compare = $packages->firstWhere('slug', $compareSlug)
             ?? $packages->first(fn (SellerPackage $p): bool => $p->price_cents > 0);
 
+        /** @var list<array{question: string, answer: string}> $faqs */
+        $faqs = (array) config('content.faqs.seller');
+        $who = $storefront->is_house ? 'local agents' : ($storefront->agency->name ?? $storefront->name);
+
+        $seo->set([
+            'title' => 'Sell your home privately',
+            'description' => "Sell your home yourself with {$storefront->name}. Free price estimate, buyers already looking, listing on realestate.com.au and Domain, and help from {$who} when you want it. No commission.",
+            'indexable' => true,
+            'canonical' => '/',
+        ])->addFaqs($faqs);
+
+        if ($packages->isNotEmpty()) {
+            $seo->addSchema([
+                '@type' => 'Service',
+                'name' => 'Private sale packages',
+                'serviceType' => 'Private property sale',
+                'areaServed' => 'AU',
+                'provider' => ['@id' => $seo->url('/').'#organization'],
+                'offers' => $packages->map(fn (SellerPackage $p) => [
+                    '@type' => 'Offer',
+                    'name' => $p->name,
+                    'description' => $p->summary,
+                    'price' => number_format($p->price_cents / 100, 2, '.', ''),
+                    'priceCurrency' => 'AUD',
+                ])->values()->all(),
+            ]);
+        }
+
+        $funnel->record($request, 'storefront_view');
+
         return Inertia::render('storefront/home', [
+            'faqs' => $faqs,
             'packages' => $packages->map->toPublicArray()->values(),
             'savings' => [
                 'commission_rate' => $settings->float('savings.commission_rate'),
