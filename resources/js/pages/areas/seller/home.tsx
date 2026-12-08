@@ -4,6 +4,7 @@ import { Home, Sparkles } from 'lucide-react';
 import { EmptyState } from '@/components/soldly/empty-state';
 import { PageHeader } from '@/components/soldly/page-header';
 import { SectionCard } from '@/components/soldly/section-card';
+import { type Checklist, SetupChecklist } from '@/components/soldly/setup-checklist';
 import { listingStatusTone, StatusBadge } from '@/components/soldly/status-badge';
 import BackOfficeShell from '@/layouts/back-office-shell';
 
@@ -18,10 +19,11 @@ interface SellerListing {
     cars: number | null;
 }
 
-export default function SellerHome({ listings }: { listings: SellerListing[] }) {
+export default function SellerHome({ listings, checklist }: { listings: SellerListing[]; checklist: Checklist }) {
     return (
         <BackOfficeShell area="seller" title="My sale">
             <PageHeader title="My sale" description="Everything about selling your home, in one place." />
+            <SetupChecklist checklist={checklist} title="Get ready to sell" />
 
             <SectionCard title="Your listings">
                 {listings.length === 0 ? (

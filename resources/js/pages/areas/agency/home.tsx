@@ -4,6 +4,7 @@ import { EmptyState } from '@/components/soldly/empty-state';
 import { KpiTile } from '@/components/soldly/kpi-tile';
 import { PageHeader } from '@/components/soldly/page-header';
 import { SectionCard } from '@/components/soldly/section-card';
+import { type Checklist, SetupChecklist } from '@/components/soldly/setup-checklist';
 import { listingStatusTone, portalStatusTone, StatusBadge } from '@/components/soldly/status-badge';
 import BackOfficeShell from '@/layouts/back-office-shell';
 
@@ -19,12 +20,14 @@ interface AgencyHomeProps {
     agencyName: string;
     stats: { activeListings: number; drafts: number; newEnquiries: number; team: number };
     portalRows: PortalRow[];
+    checklist: Checklist;
 }
 
-export default function AgencyHome({ agencyName, stats, portalRows }: AgencyHomeProps) {
+export default function AgencyHome({ agencyName, stats, portalRows, checklist }: AgencyHomeProps) {
     return (
         <BackOfficeShell area="agency" title="Agency dashboard">
             <PageHeader title={agencyName} description="Your agency at a glance." />
+            <SetupChecklist checklist={checklist} />
 
             <div className="mb-5 grid grid-cols-2 gap-3 md:gap-4 xl:grid-cols-4">
                 <KpiTile label="Active listings" value={stats.activeListings} />

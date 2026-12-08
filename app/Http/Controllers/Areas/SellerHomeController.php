@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Areas;
 
 use App\Domain\Listing\Models\Listing;
+use App\Domain\Shared\Checklist\ChecklistRegistry;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -13,7 +14,7 @@ use Inertia\Response;
  */
 class SellerHomeController extends Controller
 {
-    public function __invoke(Request $request): Response
+    public function __invoke(Request $request, ChecklistRegistry $checklists): Response
     {
         $user = $this->authUser($request);
 
@@ -32,6 +33,9 @@ class SellerHomeController extends Controller
                 'cars' => $listing->car_spaces,
             ]);
 
-        return Inertia::render('areas/seller/home', ['listings' => $listings]);
+        return Inertia::render('areas/seller/home', [
+            'listings' => $listings,
+            'checklist' => $checklists->evaluate('seller_onboarding', $user),
+        ]);
     }
 }
