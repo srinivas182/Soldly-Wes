@@ -27,6 +27,9 @@ return Application::configure(basePath: dirname(__DIR__))
             AddLinkHeadersForPreloadedAssets::class,
         ]);
 
+        // Stripe signs its webhooks; they carry no CSRF token.
+        $middleware->validateCsrfTokens(except: ['webhooks/stripe']);
+
         $middleware->alias([
             'agency.role' => EnsureAgencyRole::class,
             'area' => EnsureArea::class,

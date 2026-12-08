@@ -1,0 +1,36 @@
+<?php
+
+namespace App\Domain\Billing\Models;
+
+use App\Domain\Marketing\Models\SellerPackage;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+/**
+ * @property int $id
+ * @property int $order_id
+ * @property int|null $seller_package_id
+ * @property string $description
+ * @property int $quantity
+ * @property int $unit_price_cents
+ * @property int $total_cents
+ * @property bool $is_addon
+ * @property-read SellerPackage|null $package
+ */
+class OrderItem extends Model
+{
+    protected $guarded = ['id'];
+
+    protected function casts(): array
+    {
+        return ['quantity' => 'integer', 'unit_price_cents' => 'integer', 'total_cents' => 'integer', 'is_addon' => 'boolean'];
+    }
+
+    /**
+     * @return BelongsTo<SellerPackage, $this>
+     */
+    public function package(): BelongsTo
+    {
+        return $this->belongsTo(SellerPackage::class, 'seller_package_id');
+    }
+}

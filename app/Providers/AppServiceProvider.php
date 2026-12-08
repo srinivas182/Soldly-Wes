@@ -2,6 +2,9 @@
 
 namespace App\Providers;
 
+use App\Domain\Billing\Stripe\Handlers\ChargeRefunded;
+use App\Domain\Billing\Stripe\Handlers\CheckoutCompleted;
+use App\Domain\Billing\Stripe\StripeEventRouter;
 use App\Domain\Geo\Address\AddressfinderLookup;
 use App\Domain\Geo\Address\AddressLookup;
 use App\Domain\Geo\Address\GnafAddressLookup;
@@ -44,6 +47,13 @@ class AppServiceProvider extends ServiceProvider
         $this->app->scoped(FeatureManager::class);
         $this->app->singleton(Outbox::class);
         $this->registerValuation();
+        $this->app->singleton(StripeEventRouter::class, function (): StripeEventRouter {
+            $router = new StripeEventRouter;
+            $router->on(['checkout.session.completed', 'checkout.session.async_payment_succeeded'], CheckoutCompleted::class);
+            $router->on(['charge.refunded'], ChargeRefunded::class);
+
+            return $router;
+        });
     }
 
     /**

@@ -34,6 +34,8 @@ return [
         'entity_name' => env('SOLDLY_LEGAL_ENTITY', 'the operator of Soldly'),
         'abn' => env('SOLDLY_ABN'),
         'reviewed' => (bool) env('SOLDLY_LEGAL_REVIEWED', false),
+        /** Registered for GST: invoices are tax invoices showing GST. */
+        'gst_registered' => (bool) env('SOLDLY_GST_REGISTERED', true),
         'updated' => '9 December 2026',
     ],
 
