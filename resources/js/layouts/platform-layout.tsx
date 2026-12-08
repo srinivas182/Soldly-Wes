@@ -47,7 +47,7 @@ export default function PlatformLayout({ title, children }: PlatformLayoutProps)
                 Book a demo
             </Link>
             <Link
-                href="/demo?intent=trial"
+                href="/agencies/join"
                 className="bg-brand-ink inline-flex min-h-11 items-center rounded-full px-4 whitespace-nowrap text-white sm:px-5"
             >
                 <span className="sm:hidden">Free trial</span>

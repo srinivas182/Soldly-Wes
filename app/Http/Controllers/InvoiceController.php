@@ -32,10 +32,12 @@ class InvoiceController extends Controller
             return true;
         }
 
-        if ($invoice->agency_id === null) {
+        // The issuing agency, or the agency that bought (a Soldly subscription invoice).
+        $agencyId = $invoice->agency_id ?? $invoice->order?->agency_id;
+        if ($agencyId === null) {
             return false;
         }
 
-        return $user->roleIn($invoice->agency_id)?->canManageBilling() === true;
+        return $user->roleIn($agencyId)?->canManageBilling() === true;
     }
 }

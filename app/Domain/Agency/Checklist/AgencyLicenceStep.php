@@ -25,7 +25,7 @@ class AgencyLicenceStep implements ChecklistStep
 
     public function actionUrl(): ?string
     {
-        return null;
+        return '/agency/setup#licence';
     }
 
     public function isComplete(Model $subject): bool
@@ -34,6 +34,6 @@ class AgencyLicenceStep implements ChecklistStep
             return false;
         }
 
-        return $subject->licence_number !== null && $subject->licence_state !== null && $subject->isActive();
+        return $subject->licence_number !== null && $subject->licence_state !== null && $subject->isLicenceVerified();
     }
 }

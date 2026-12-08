@@ -4,6 +4,9 @@ namespace App\Providers;
 
 use App\Domain\Billing\Stripe\Handlers\ChargeRefunded;
 use App\Domain\Billing\Stripe\Handlers\CheckoutCompleted;
+use App\Domain\Billing\Stripe\Handlers\InvoicePaid;
+use App\Domain\Billing\Stripe\Handlers\InvoicePaymentFailed;
+use App\Domain\Billing\Stripe\Handlers\SubscriptionChanged;
 use App\Domain\Billing\Stripe\StripeEventRouter;
 use App\Domain\Geo\Address\AddressfinderLookup;
 use App\Domain\Geo\Address\AddressLookup;
@@ -51,6 +54,9 @@ class AppServiceProvider extends ServiceProvider
             $router = new StripeEventRouter;
             $router->on(['checkout.session.completed', 'checkout.session.async_payment_succeeded'], CheckoutCompleted::class);
             $router->on(['charge.refunded'], ChargeRefunded::class);
+            $router->on(['customer.subscription.created', 'customer.subscription.updated', 'customer.subscription.deleted'], SubscriptionChanged::class);
+            $router->on(['invoice.paid'], InvoicePaid::class);
+            $router->on(['invoice.payment_failed'], InvoicePaymentFailed::class);
 
             return $router;
         });

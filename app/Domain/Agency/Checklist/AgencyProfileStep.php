@@ -25,7 +25,7 @@ class AgencyProfileStep implements ChecklistStep
 
     public function actionUrl(): ?string
     {
-        return null;
+        return '/agency/setup';
     }
 
     public function isComplete(Model $subject): bool

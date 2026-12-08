@@ -32,6 +32,11 @@ return [
         'client_secret' => env('GOOGLE_CLIENT_SECRET'),
     ],
 
+    // ABN Lookup web service (Australian Business Register). Free GUID from abr.business.gov.au.
+    'abr' => [
+        'guid' => env('ABR_GUID'),
+    ],
+
     'turnstile' => [
         'site_key' => env('TURNSTILE_SITE_KEY'),
         'secret_key' => env('TURNSTILE_SECRET_KEY'),

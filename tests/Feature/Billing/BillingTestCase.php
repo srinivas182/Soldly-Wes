@@ -8,6 +8,7 @@ use App\Domain\Billing\Models\Order;
 use App\Domain\Billing\Stripe\WebhookSignature;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
 
@@ -20,7 +21,9 @@ abstract class BillingTestCase extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        Http::preventStrayRequests();
         config([
+            'inertia.ssr.enabled' => false,
             'services.stripe.secret' => 'sk_test_123',
             'services.stripe.webhook_secrets' => [self::SECRET],
             'soldly.legal.entity_name' => 'Soldly Pty Ltd',

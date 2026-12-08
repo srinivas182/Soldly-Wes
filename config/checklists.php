@@ -5,6 +5,8 @@ use App\Domain\Agency\Checklist\AgencyProfileStep;
 use App\Domain\Agency\Checklist\FirstListingStep;
 use App\Domain\Agency\Checklist\HeadOfficeStep;
 use App\Domain\Agency\Checklist\PortalConnectedStep;
+use App\Domain\Agency\Checklist\StorefrontBrandStep;
+use App\Domain\Agency\Checklist\SubscriptionStep;
 use App\Domain\Agency\Checklist\TeamInvitedStep;
 use App\Domain\Identity\Checklist\EmailVerifiedStep;
 use App\Domain\Identity\Checklist\PhoneAddedStep;
@@ -20,10 +22,12 @@ return [
     'agency_onboarding' => [
         AgencyProfileStep::class,
         AgencyLicenceStep::class,
+        StorefrontBrandStep::class,
         HeadOfficeStep::class,
         TeamInvitedStep::class,
         PortalConnectedStep::class,
         FirstListingStep::class,
+        SubscriptionStep::class,
     ],
 
     'seller_onboarding' => [

@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\Areas;
 
+use App\Domain\Agency\Enums\SubscriptionStatus;
+use App\Domain\Agency\Models\Agency;
 use App\Domain\Enquiry\Models\Enquiry;
 use App\Domain\Listing\Enums\ListingStatus;
 use App\Domain\Listing\Models\Listing;
@@ -47,6 +49,26 @@ class AgencyHomeController extends Controller
             ],
             'portalRows' => $portalRows,
             'checklist' => $checklists->evaluate('agency_onboarding', $agency),
+            'notice' => $this->notice($agency->loadMissing('subscription')),
         ]);
+    }
+
+    /**
+     * The one banner that matters most right now: paused, overdue, trial ending, or licence check.
+     *
+     * @return array{tone: string, text: string, action: string|null, href: string|null}|null
+     */
+    private function notice(Agency $agency): ?array
+    {
+        $subscription = $agency->subscription;
+        $status = $subscription?->status;
+
+        return match (true) {
+            $status === SubscriptionStatus::Paused => ['tone' => 'red', 'text' => 'Your storefront is paused. Live listings stay live; new listings wait until you subscribe.', 'action' => 'Restart subscription', 'href' => '/agency/billing'],
+            $status === SubscriptionStatus::PastDue => ['tone' => 'orange', 'text' => 'Your last payment did not go through. Please update your card'.($subscription?->grace_ends_at !== null ? ' by '.$subscription->grace_ends_at->timezone('Australia/Sydney')->format('j M') : '').'.', 'action' => 'Update card', 'href' => '/agency/billing'],
+            $status === SubscriptionStatus::Trialing && ! $subscription?->hasCard() => ['tone' => 'blue', 'text' => 'Free trial: '.$subscription?->trialDaysLeft().' days left. Add a card to keep going after your trial; no charge until it ends.', 'action' => 'Add a card', 'href' => '/agency/billing'],
+            ! $agency->isLicenceVerified() => ['tone' => 'gray', 'text' => 'We are checking your licence. Listings go to the portals once it is verified, usually within one business day.', 'action' => null, 'href' => null],
+            default => null,
+        };
     }
 }

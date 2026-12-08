@@ -2,16 +2,20 @@
 
 namespace App\Domain\Agency\Models;
 
+use App\Domain\Agency\Enums\AgencyRole;
 use App\Domain\Agency\Enums\AgencyStatus;
 use App\Domain\Agency\Enums\MembershipStatus;
 use App\Domain\Listing\Models\Listing;
 use App\Domain\Shared\Audit\Auditable;
+use App\Domain\Storefront\Models\Storefront;
 use App\Models\User;
 use Database\Factories\AgencyFactory;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
 
@@ -28,6 +32,13 @@ use Illuminate\Support\Carbon;
  * @property string|null $email
  * @property string|null $phone
  * @property AgencyStatus $status
+ * @property bool $gst_registered
+ * @property Carbon|null $abn_verified_at
+ * @property Carbon|null $licence_verified_at
+ * @property int|null $licence_verified_by
+ * @property string|null $stripe_customer_id
+ * @property-read AgencySubscription|null $subscription
+ * @property-read Storefront|null $storefront
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
@@ -46,12 +57,17 @@ class Agency extends Model
         'email',
         'phone',
         'status',
+        'gst_registered',
+        'abn_verified_at',
     ];
 
     protected function casts(): array
     {
         return [
             'status' => AgencyStatus::class,
+            'gst_registered' => 'boolean',
+            'abn_verified_at' => 'datetime',
+            'licence_verified_at' => 'datetime',
         ];
     }
 
@@ -107,5 +123,58 @@ class Agency extends Model
     public function isActive(): bool
     {
         return $this->status === AgencyStatus::Active;
+    }
+
+    /**
+     * @return HasOne<AgencySubscription, $this>
+     */
+    public function subscription(): HasOne
+    {
+        return $this->hasOne(AgencySubscription::class);
+    }
+
+    /**
+     * The agency's own branded private-sale storefront.
+     *
+     * @return HasOne<Storefront, $this>
+     */
+    public function storefront(): HasOne
+    {
+        return $this->hasOne(Storefront::class);
+    }
+
+    /**
+     * @return HasMany<AgencyInvitation, $this>
+     */
+    public function invitations(): HasMany
+    {
+        return $this->hasMany(AgencyInvitation::class);
+    }
+
+    /**
+     * Active principals: who billing and verification emails go to.
+     *
+     * @return Collection<int, User>
+     */
+    public function principals(): Collection
+    {
+        return $this->members()->wherePivot('role', AgencyRole::Principal->value)->get();
+    }
+
+    public function isLicenceVerified(): bool
+    {
+        return $this->licence_verified_at !== null;
+    }
+
+    /** Listings go to the portals only once the Soldly team has checked the licence. */
+    public function canPublishToPortals(): bool
+    {
+        return $this->isLicenceVerified() && $this->status !== AgencyStatus::Suspended;
+    }
+
+    /** New listings wait while the subscription is paused or cancelled. Agencies without a subscription (set up by Soldly) are not limited. */
+    public function canStartNewListings(): bool
+    {
+        return $this->subscription === null || $this->subscription->allowsNewListings();
     }
 }

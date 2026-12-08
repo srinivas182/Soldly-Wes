@@ -1,18 +1,24 @@
 <?php
 
+use App\Http\Controllers\Admin\AgencyController as AdminAgencyController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\EnquiryController as AdminEnquiryController;
 use App\Http\Controllers\Admin\FunnelController;
 use App\Http\Controllers\Admin\PricingController;
+use App\Http\Controllers\Agency\BillingController;
+use App\Http\Controllers\Agency\SetupController;
 use App\Http\Controllers\Agency\SwitchAgencyController;
+use App\Http\Controllers\Agency\TeamController;
 use App\Http\Controllers\Areas\AgencyHomeController;
 use App\Http\Controllers\Areas\AgentHomeController;
 use App\Http\Controllers\Areas\BuyerHomeController;
 use App\Http\Controllers\Areas\HomeController;
 use App\Http\Controllers\Areas\SellerHomeController;
 use App\Http\Controllers\HealthController;
+use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\InvoiceController;
 use App\Http\Controllers\Platform\EnquiryController as PlatformEnquiryController;
+use App\Http\Controllers\Platform\JoinController;
 use App\Http\Controllers\Platform\PageController;
 use App\Http\Controllers\SiteFilesController;
 use App\Http\Controllers\SiteHomeController;
@@ -66,6 +72,16 @@ Route::middleware('site:platform')->group(function () {
     });
     Route::get('demo', [PlatformEnquiryController::class, 'demo'])->name('demo');
     Route::post('enquiries', [PlatformEnquiryController::class, 'store'])->middleware('throttle:public-forms')->name('enquiries.store');
+
+    // Agency sign-up: free trial, no card.
+    Route::get('agencies/join', [JoinController::class, 'create'])->name('agencies.join');
+    Route::post('agencies/join', [JoinController::class, 'store'])->middleware('throttle:public-forms')->name('agencies.join.store');
+    Route::get('agencies/abn', [JoinController::class, 'abn'])->middleware('throttle:address-lookup')->name('agencies.abn');
+
+    // Team invitations.
+    Route::get('invitations/{token}', [InvitationController::class, 'show'])->name('invitations.show');
+    Route::post('invitations/{token}/accept', [InvitationController::class, 'accept'])->middleware('auth')->name('invitations.accept');
+    Route::post('invitations/{token}/register', [InvitationController::class, 'register'])->middleware(['guest', 'throttle:public-forms'])->name('invitations.register');
 });
 
 Route::get('health', HealthController::class)->name('health');
@@ -87,6 +103,27 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('buyer', BuyerHomeController::class)->middleware('area:buyer')->name('buyer.home');
     Route::get('agent', AgentHomeController::class)->middleware('area:agent')->name('agent.home');
     Route::get('agency', AgencyHomeController::class)->middleware('area:agency')->name('agency.home');
+
+    Route::middleware('area:agency')->prefix('agency')->name('agency.')->group(function () {
+        Route::get('setup', [SetupController::class, 'show'])->name('setup');
+        Route::get('team', [TeamController::class, 'index'])->name('team');
+
+        Route::middleware('agency.role:principal,admin')->group(function () {
+            Route::put('setup/details', [SetupController::class, 'updateDetails'])->name('setup.details');
+            Route::post('setup/brand', [SetupController::class, 'updateBrand'])->name('setup.brand');
+            Route::post('team/invitations', [TeamController::class, 'invite'])->middleware('throttle:public-forms')->name('team.invite');
+            Route::delete('team/invitations/{invitation}', [TeamController::class, 'revoke'])->name('team.revoke');
+        });
+
+        Route::middleware('agency.role:principal')->prefix('billing')->name('billing.')->group(function () {
+            Route::get('/', [BillingController::class, 'show'])->name('show');
+            Route::post('checkout', [BillingController::class, 'checkout'])->name('checkout');
+            Route::post('portal', [BillingController::class, 'portal'])->name('portal');
+            Route::put('plan', [BillingController::class, 'changePlan'])->name('plan');
+            Route::post('cancel', [BillingController::class, 'cancel'])->name('cancel');
+            Route::post('resume', [BillingController::class, 'resume'])->name('resume');
+        });
+    });
 });
 
 Route::middleware(['site:platform', 'auth', 'verified', 'platform'])->prefix('admin')->name('admin.')->group(function () {
@@ -98,6 +135,9 @@ Route::middleware(['site:platform', 'auth', 'verified', 'platform'])->prefix('ad
     Route::put('pricing/packages/{package}', [PricingController::class, 'updatePackage'])->name('pricing.packages.update');
     Route::put('pricing/savings', [PricingController::class, 'updateSavings'])->name('pricing.savings.update');
     Route::get('enquiries', [AdminEnquiryController::class, 'index'])->name('enquiries.index');
+    Route::get('agencies', [AdminAgencyController::class, 'index'])->name('agencies.index');
+    Route::post('agencies/{agency}/licence', [AdminAgencyController::class, 'verifyLicence'])->name('agencies.licence.verify');
+    Route::delete('agencies/{agency}/licence', [AdminAgencyController::class, 'unverifyLicence'])->name('agencies.licence.unverify');
     Route::patch('enquiries/{enquiry}', [AdminEnquiryController::class, 'update'])->name('enquiries.update');
 });
 

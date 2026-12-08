@@ -2,6 +2,7 @@ import { Send } from 'lucide-react';
 
 import { EmptyState } from '@/components/soldly/empty-state';
 import { KpiTile } from '@/components/soldly/kpi-tile';
+import { type Notice, NoticeBanner } from '@/components/soldly/notice-banner';
 import { PageHeader } from '@/components/soldly/page-header';
 import { SectionCard } from '@/components/soldly/section-card';
 import { type Checklist, SetupChecklist } from '@/components/soldly/setup-checklist';
@@ -21,12 +22,14 @@ interface AgencyHomeProps {
     stats: { activeListings: number; drafts: number; newEnquiries: number; team: number };
     portalRows: PortalRow[];
     checklist: Checklist;
+    notice: Notice | null;
 }
 
-export default function AgencyHome({ agencyName, stats, portalRows, checklist }: AgencyHomeProps) {
+export default function AgencyHome({ agencyName, stats, portalRows, checklist, notice }: AgencyHomeProps) {
     return (
         <BackOfficeShell area="agency" title="Agency dashboard">
             <PageHeader title={agencyName} description="Your agency at a glance." />
+            <NoticeBanner notice={notice} />
             <SetupChecklist checklist={checklist} />
 
             <div className="mb-5 grid grid-cols-2 gap-3 md:gap-4 xl:grid-cols-4">

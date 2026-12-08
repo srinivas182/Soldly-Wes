@@ -141,4 +141,13 @@ class Order extends Model
     {
         return max(0, $this->total_cents - $this->refunded_cents);
     }
+
+    /**
+     * Who issues the invoice: the agency for its own storefront sales, Soldly for everything
+     * else, including agencies' Soldly subscriptions (the agency is then the buyer).
+     */
+    public function issuerAgency(): ?Agency
+    {
+        return $this->kind === OrderKind::Subscription ? null : $this->agency;
+    }
 }

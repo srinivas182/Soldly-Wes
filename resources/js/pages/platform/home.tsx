@@ -110,7 +110,7 @@ export default function PlatformHome({ plans, faqs }: PlatformHomeProps) {
                     </p>
                     <div className="mt-7 flex flex-wrap gap-3">
                         <Link
-                            href="/demo?intent=trial"
+                            href="/agencies/join"
                             className="bg-brand-ink inline-flex min-h-12 items-center rounded-full px-6 font-semibold text-white"
                         >
                             Start 14-day free trial
@@ -262,7 +262,7 @@ export default function PlatformHome({ plans, faqs }: PlatformHomeProps) {
                                     ))}
                                 </ul>
                                 <Link
-                                    href={`/demo?intent=trial&plan=${plan.slug}`}
+                                    href={`/agencies/join?plan=${plan.slug}`}
                                     aria-label={`Start free trial of ${plan.name}`}
                                     className={`mt-6 inline-flex min-h-11 items-center justify-center rounded-full px-5 font-semibold ${plan.highlighted ? 'bg-brand-ink text-white' : 'border-brand-ink border'}`}
                                 >

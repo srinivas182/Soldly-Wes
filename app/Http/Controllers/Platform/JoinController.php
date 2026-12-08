@@ -1,0 +1,123 @@
+<?php
+
+namespace App\Http\Controllers\Platform;
+
+use App\Domain\Agency\Enums\BillingInterval;
+use App\Domain\Agency\Onboarding\AbnLookup;
+use App\Domain\Agency\Onboarding\AgencySignUp;
+use App\Domain\Geo\Models\Suburb;
+use App\Domain\Marketing\Analytics\Funnel;
+use App\Domain\Marketing\Models\AgencyPlan;
+use App\Http\Controllers\Controller;
+use App\Http\Middleware\SetCurrentAgency;
+use App\Models\User;
+use App\Rules\HumanVerified;
+use App\Rules\ValidAbn;
+use Illuminate\Auth\Events\Registered;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Password;
+use Inertia\Inertia;
+use Inertia\Response;
+
+/**
+ * "Start free trial" for agencies: choose a plan, check the ABN, record the licence, and land
+ * in the back office on a card-free trial.
+ */
+class JoinController extends Controller
+{
+    public function create(Request $request, AbnLookup $abn): Response
+    {
+        $plans = AgencyPlan::query()->active()->ordered()->get();
+        $selected = $plans->firstWhere('slug', $request->query('plan')) ?? $plans->firstWhere('highlighted', true) ?? $plans->first();
+
+        return Inertia::render('platform/join', [
+            'plans' => $plans->map->toPublicArray()->values(),
+            'selectedPlan' => $selected?->slug,
+            'interval' => $request->query('interval') === 'year' ? 'year' : 'month',
+            'states' => Suburb::STATES,
+            'abnLookup' => $abn->configured(),
+            'signedIn' => $request->user() !== null,
+        ]);
+    }
+
+    /** Live ABN check while the form is being filled in. */
+    public function abn(Request $request, AbnLookup $lookup): JsonResponse
+    {
+        $value = (string) $request->query('abn', '');
+        $valid = AbnLookup::normalise($value) !== null;
+
+        return response()->json([
+            'valid' => $valid,
+            'details' => $valid ? $lookup->lookup($value)?->toArray() : null,
+        ]);
+    }
+
+    public function store(Request $request, AbnLookup $lookup, AgencySignUp $signUp, Funnel $funnel): RedirectResponse
+    {
+        if ($request->filled('website')) {
+            return back(); // honeypot
+        }
+
+        $guest = $request->user() === null;
+        $data = $request->validate([
+            'plan' => ['required', Rule::exists('agency_plans', 'slug')->where('active', true)],
+            'interval' => ['required', Rule::enum(BillingInterval::class)],
+            'agency_name' => ['required', 'string', 'max:120'],
+            'abn' => ['required', new ValidAbn],
+            'legal_name' => ['nullable', 'string', 'max:160'],
+            'gst_registered' => ['boolean'],
+            'licence_number' => ['required', 'string', 'max:64', 'regex:/^[A-Za-z0-9\-\/ ]+$/'],
+            'licence_state' => ['required', Rule::in(Suburb::STATES)],
+            'phone' => ['required', 'string', 'max:32', 'regex:/^[0-9 +()\-]{8,}$/'],
+            'terms' => ['accepted'],
+            ...($guest ? [
+                'name' => ['required', 'string', 'max:255'],
+                'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:'.User::class],
+                'password' => ['required', 'confirmed', Password::defaults()],
+                'cf-turnstile-response' => [new HumanVerified($request->ip())],
+            ] : []),
+        ], [
+            'terms.accepted' => 'Please accept the terms to start your trial.',
+            'licence_number.regex' => 'Use letters, numbers, spaces, dashes or slashes only.',
+            'phone.regex' => 'Please enter a valid phone number.',
+        ]);
+
+        $details = $lookup->lookup($data['abn']);
+        if ($details !== null && ! $details->active) {
+            return back()->withErrors(['abn' => 'The Australian Business Register shows this ABN as cancelled. Please check it.'])->withInput();
+        }
+
+        if ($guest) {
+            $user = User::query()->create([
+                'name' => $data['name'],
+                'email' => $data['email'],
+                'password' => Hash::make($data['password']),
+            ]);
+            event(new Registered($user));
+            Auth::login($user);
+        } else {
+            $user = $request->user();
+            abort_unless($user instanceof User, 403);
+        }
+
+        $agency = $signUp->handle($user, [
+            'name' => $data['agency_name'],
+            'phone' => $data['phone'],
+            'abn' => $data['abn'],
+            'legal_name' => $data['legal_name'] ?? null,
+            'gst_registered' => (bool) ($data['gst_registered'] ?? false),
+            'licence_number' => $data['licence_number'],
+            'licence_state' => $data['licence_state'],
+        ], AgencyPlan::query()->where('slug', $data['plan'])->firstOrFail(), BillingInterval::from($data['interval']), $details);
+
+        $request->session()->put(SetCurrentAgency::SESSION_KEY, $agency->id);
+        $funnel->record($request, 'agency_trial_started');
+
+        return to_route('agency.setup')->with('status', 'trial-started');
+    }
+}

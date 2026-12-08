@@ -31,11 +31,12 @@ class AgencyFactory extends Factory
             'email' => fake()->unique()->companyEmail(),
             'phone' => '07 '.fake()->numerify('#### ####'),
             'status' => AgencyStatus::Active,
+            'licence_verified_at' => now(),
         ];
     }
 
     public function pending(): static
     {
-        return $this->state(fn (array $attributes) => ['status' => AgencyStatus::Pending]);
+        return $this->state(fn (array $attributes) => ['status' => AgencyStatus::Pending, 'licence_verified_at' => null]);
     }
 }
