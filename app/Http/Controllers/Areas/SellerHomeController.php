@@ -19,6 +19,7 @@ class SellerHomeController extends Controller
         $user = $this->authUser($request);
 
         $listings = Listing::acrossAgencies()
+            ->with('package')
             ->where('seller_id', $user->id)
             ->latest('id')
             ->get()
@@ -31,6 +32,7 @@ class SellerHomeController extends Controller
                 'beds' => $listing->bedrooms,
                 'baths' => $listing->bathrooms,
                 'cars' => $listing->car_spaces,
+                'package' => $listing->package?->name,
             ]);
 
         return Inertia::render('areas/seller/home', [

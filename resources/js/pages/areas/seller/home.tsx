@@ -17,6 +17,7 @@ interface SellerListing {
     beds: number | null;
     baths: number | null;
     cars: number | null;
+    package: string | null;
 }
 
 export default function SellerHome({ listings, checklist }: { listings: SellerListing[]; checklist: Checklist }) {
@@ -58,11 +59,32 @@ export default function SellerHome({ listings, checklist }: { listings: SellerLi
                                 </div>
                                 {listing.price && <p className="font-semibold">{listing.price}</p>}
                                 <StatusBadge tone={listingStatusTone[listing.status]}>{listing.statusLabel}</StatusBadge>
+                                <Link
+                                    href={`/seller/listings/${listing.id}/package`}
+                                    className={
+                                        listing.package
+                                            ? 'text-brand-green text-sm font-medium underline'
+                                            : 'bg-brand-ink inline-flex min-h-10 items-center rounded-full px-4 text-sm font-semibold text-white'
+                                    }
+                                    aria-label={
+                                        listing.package
+                                            ? `${listing.package} package: upgrade or add extras for ${listing.address}`
+                                            : `Choose a package for ${listing.address}`
+                                    }
+                                >
+                                    {listing.package ? `${listing.package} package: upgrade or add extras` : 'Choose a package'}
+                                </Link>
                             </li>
                         ))}
                     </ul>
                 )}
             </SectionCard>
+
+            <p className="mt-4 text-sm">
+                <Link href="/seller/receipts" className="text-brand-green font-medium underline">
+                    Receipts and tax invoices
+                </Link>
+            </p>
 
             <p className="text-brand-muted mt-6 text-sm">
                 Need a hand? Local agents can help with a price review, an open home or negotiating offers.{' '}

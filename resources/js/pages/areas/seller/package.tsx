@@ -1,0 +1,226 @@
+import { router, usePage } from '@inertiajs/react';
+import { Check } from 'lucide-react';
+import { useMemo, useState } from 'react';
+
+import InputError from '@/components/input-error';
+import { PageHeader } from '@/components/soldly/page-header';
+import { SectionCard } from '@/components/soldly/section-card';
+import BackOfficeShell from '@/layouts/back-office-shell';
+import { formatCentsExact } from '@/lib/money';
+
+interface Pkg {
+    slug: string;
+    name: string;
+    summary: string;
+    price_cents: number;
+    billing_note: string;
+    features: string[];
+    highlighted: boolean;
+}
+
+interface PackageProps {
+    listing: { id: string; address: string };
+    packages: Pkg[];
+    addons: Pkg[];
+    current: { slug: string; name: string; price_cents: number } | null;
+    boughtAddons: string[];
+    seller: string | null;
+    canPay: boolean;
+    cancelled: boolean;
+}
+
+interface Quote {
+    label: string;
+    discount_cents: number;
+    total_cents: number;
+}
+
+function csrf(): string {
+    return decodeURIComponent(document.cookie.match(/XSRF-TOKEN=([^;]+)/)?.[1] ?? '');
+}
+
+/** Choose a package (or upgrade, paying the difference) and add-ons, then pay on Stripe. */
+export default function ChoosePackage({ listing, packages, addons, current, boughtAddons, seller, canPay, cancelled }: PackageProps) {
+    const { errors } = usePage<{ errors: Record<string, string> }>().props;
+    const upgrades = packages.filter((p) => !current || p.price_cents > current.price_cents);
+    const [chosen, setChosen] = useState<string | null>(current ? null : (packages.find((p) => p.highlighted)?.slug ?? packages[0]?.slug ?? null));
+    const [extras, setExtras] = useState<string[]>([]);
+    const [promo, setPromo] = useState('');
+    const [quote, setQuote] = useState<Quote | null>(null);
+    const [promoError, setPromoError] = useState<string | null>(null);
+    const [busy, setBusy] = useState(false);
+
+    const subtotal = useMemo(() => {
+        const pkg = packages.find((p) => p.slug === chosen);
+        const packagePart = pkg ? pkg.price_cents - (current?.price_cents ?? 0) : 0;
+        return packagePart + addons.filter((a) => extras.includes(a.slug)).reduce((sum, a) => sum + a.price_cents, 0);
+    }, [chosen, extras, packages, addons, current]);
+    const total = quote ? quote.total_cents : subtotal;
+    const choice = { package: chosen, addons: extras };
+
+    const applyPromo = async () => {
+        setPromoError(null);
+        setQuote(null);
+        const response = await fetch(`/seller/listings/${listing.id}/quote`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-XSRF-TOKEN': csrf() },
+            body: JSON.stringify({ ...choice, promo_code: promo }),
+        });
+        const json = await response.json();
+        if (response.ok) {
+            setQuote(json as Quote);
+        } else {
+            setPromoError((json.errors?.promo_code ?? json.errors?.package ?? ['That promo code is not valid.'])[0]);
+        }
+    };
+
+    const pay = () =>
+        router.post(
+            `/seller/listings/${listing.id}/checkout`,
+            { ...choice, promo_code: quote ? promo : null },
+            { onStart: () => setBusy(true), onFinish: () => setBusy(false) },
+        );
+
+    const changeChoice = (fn: () => void) => {
+        fn();
+        setQuote(null);
+    };
+
+    return (
+        <BackOfficeShell area="seller" title="Choose your package">
+            <PageHeader
+                title={current ? 'Upgrade or add extras' : 'Choose your package'}
+                description={`${listing.address}. Prices include GST. No surcharges.${seller ? ` Paid to ${seller}.` : ''}`}
+            />
+            {cancelled && (
+                <p role="status" className="bg-tone-blue-bg text-tone-blue-fg mb-5 rounded-2xl px-5 py-4 font-medium">
+                    Payment cancelled. Nothing was charged; choose again whenever you are ready.
+                </p>
+            )}
+            {current && <p className="mb-4">You are on the {current.name} package. Moving to a bigger package costs only the difference.</p>}
+
+            {upgrades.length > 0 && (
+                <fieldset className="mb-6">
+                    <legend className="mb-3 text-lg font-semibold">{current ? 'Bigger packages' : 'Packages'}</legend>
+                    <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+                        {upgrades.map((p) => {
+                            const price = p.price_cents - (current?.price_cents ?? 0);
+                            return (
+                                <label
+                                    key={p.slug}
+                                    className={`flex cursor-pointer flex-col rounded-2xl border bg-white p-5 ${chosen === p.slug ? 'border-brand-green ring-brand-green ring-2' : 'border-brand-line'}`}
+                                >
+                                    <span className="flex items-center justify-between gap-2">
+                                        <span className="font-semibold">{p.name}</span>
+                                        <input
+                                            type="radio"
+                                            name="package"
+                                            className="size-4"
+                                            checked={chosen === p.slug}
+                                            onChange={() => changeChoice(() => setChosen(p.slug))}
+                                        />
+                                    </span>
+                                    {p.highlighted && <span className="text-brand-green text-xs font-semibold">Most popular</span>}
+                                    <span className="mt-2 text-2xl font-bold">{price === 0 ? 'Free' : formatCentsExact(price)}</span>
+                                    <span className="text-brand-muted text-sm">{current ? 'to upgrade' : p.billing_note}</span>
+                                    <span className="text-brand-muted mt-2 text-sm">{p.summary}</span>
+                                    <ul className="mt-3 space-y-1 text-sm">
+                                        {p.features.map((f) => (
+                                            <li key={f} className="flex gap-1.5">
+                                                <Check className="text-brand-green mt-0.5 size-4 shrink-0" aria-hidden="true" />
+                                                {f}
+                                            </li>
+                                        ))}
+                                    </ul>
+                                </label>
+                            );
+                        })}
+                    </div>
+                    {current && (
+                        <button type="button" className="mt-3 text-sm underline" onClick={() => changeChoice(() => setChosen(null))}>
+                            Stay on {current.name}
+                        </button>
+                    )}
+                </fieldset>
+            )}
+
+            {addons.length > 0 && (
+                <SectionCard title="Add-ons">
+                    <ul className="space-y-3">
+                        {addons.map((a) => {
+                            const owned = boughtAddons.includes(a.slug);
+                            return (
+                                <li key={a.slug}>
+                                    <label className={`flex items-start gap-3 ${owned ? 'opacity-60' : 'cursor-pointer'}`}>
+                                        <input
+                                            type="checkbox"
+                                            className="mt-1 size-4"
+                                            disabled={owned}
+                                            checked={owned || extras.includes(a.slug)}
+                                            onChange={(e) =>
+                                                changeChoice(() =>
+                                                    setExtras(e.target.checked ? [...extras, a.slug] : extras.filter((s) => s !== a.slug)),
+                                                )
+                                            }
+                                        />
+                                        <span className="flex-1">
+                                            <span className="font-medium">{a.name}</span> · {formatCentsExact(a.price_cents)}
+                                            {owned && <span className="text-brand-green text-sm"> · already yours</span>}
+                                            <span className="text-brand-muted block text-sm">{a.summary}</span>
+                                        </span>
+                                    </label>
+                                </li>
+                            );
+                        })}
+                    </ul>
+                </SectionCard>
+            )}
+
+            <div className="border-brand-line mt-6 rounded-2xl border bg-white p-5">
+                <div className="flex flex-wrap items-end gap-3">
+                    <div className="flex-1">
+                        <label htmlFor="promo" className="font-medium">
+                            Promo code
+                        </label>
+                        <input
+                            id="promo"
+                            className="border-brand-line mt-1.5 block w-full rounded-xl border px-4 py-2.5 font-mono uppercase"
+                            value={promo}
+                            onChange={(e) => changeChoice(() => setPromo(e.target.value))}
+                        />
+                    </div>
+                    <button
+                        type="button"
+                        className="border-brand-line min-h-11 rounded-full border px-5 text-sm font-semibold"
+                        disabled={promo.trim() === '' || subtotal === 0}
+                        onClick={applyPromo}
+                    >
+                        Apply
+                    </button>
+                </div>
+                <InputError message={promoError ?? undefined} className="mt-1" />
+                {quote && (
+                    <p role="status" className="text-tone-green-fg mt-2 text-sm">
+                        {quote.label}: you save {formatCentsExact(quote.discount_cents)}.
+                    </p>
+                )}
+                <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+                    <p className="text-xl font-bold">
+                        Total {formatCentsExact(total)} <span className="text-brand-muted text-sm font-normal">inc GST</span>
+                    </p>
+                    <button
+                        type="button"
+                        onClick={pay}
+                        disabled={busy || (chosen === null && extras.length === 0) || (!canPay && total > 0)}
+                        className="bg-brand-ink min-h-12 rounded-full px-6 font-semibold text-white disabled:opacity-60"
+                    >
+                        {total === 0 ? 'Confirm' : 'Pay securely'}
+                    </button>
+                </div>
+                <InputError message={errors.package ?? errors.addons ?? errors.promo_code} className="mt-2" />
+                {!canPay && total > 0 && <p className="text-tone-orange-fg mt-2 text-sm">{seller} is not taking card payments yet.</p>}
+                <p className="text-brand-muted mt-3 text-xs">Payments are handled by Stripe. Your card details are never stored by Soldly.</p>
+            </div>
+        </BackOfficeShell>
+    );
+}

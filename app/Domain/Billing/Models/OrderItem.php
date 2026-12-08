@@ -16,6 +16,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int $total_cents
  * @property bool $is_addon
  * @property-read SellerPackage|null $package
+ * @property-read Order $order
  */
 class OrderItem extends Model
 {
@@ -32,5 +33,13 @@ class OrderItem extends Model
     public function package(): BelongsTo
     {
         return $this->belongsTo(SellerPackage::class, 'seller_package_id');
+    }
+
+    /**
+     * @return BelongsTo<Order, $this>
+     */
+    public function order(): BelongsTo
+    {
+        return $this->belongsTo(Order::class);
     }
 }
