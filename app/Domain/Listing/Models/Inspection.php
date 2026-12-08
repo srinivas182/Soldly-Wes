@@ -3,6 +3,8 @@
 namespace App\Domain\Listing\Models;
 
 use App\Domain\Listing\Enums\InspectionType;
+use App\Domain\Shared\Outbox\Outbox;
+use App\Domain\Shared\Outbox\SavesInTransaction;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -24,6 +26,8 @@ use Illuminate\Support\Carbon;
  */
 class Inspection extends Model
 {
+    use SavesInTransaction;
+
     protected $fillable = ['listing_id', 'type', 'starts_at', 'ends_at', 'capacity', 'host_user_id', 'notes', 'cancelled_at'];
 
     protected function casts(): array
@@ -38,6 +42,8 @@ class Inspection extends Model
 
     protected static function booted(): void
     {
+        static::saved(fn (Inspection $model) => $model->recordListingEvent('saved'));
+        static::deleted(fn (Inspection $model) => $model->recordListingEvent('deleted'));
         static::saving(function (Inspection $inspection): void {
             if ($inspection->ends_at->lte($inspection->starts_at)) {
                 throw new \InvalidArgumentException('An inspection must end after it starts.');
@@ -67,5 +73,12 @@ class Inspection extends Model
     public function scopeUpcoming(Builder $query): void
     {
         $query->whereNull('cancelled_at')->where('ends_at', '>', now())->orderBy('starts_at');
+    }
+
+    private function recordListingEvent(string $action): void
+    {
+        $listing = Listing::acrossAgencies()->withTrashed()->find($this->listing_id);
+
+        app(Outbox::class)->record('listing', $this->listing_id, 'listing.inspections_changed', ['inspection_id' => $this->id, 'action' => $action], $listing?->agency_id);
     }
 }

@@ -1,0 +1,27 @@
+<?php
+
+use App\Domain\Syndication\Consumers\SyndicationConsumer;
+
+return [
+
+    /*
+    | Consumers of outbox events. Each gets its own delivery for every event it is
+    | interested in, retried independently. Consumers must be idempotent.
+    */
+    'consumers' => [
+        SyndicationConsumer::class,
+    ],
+
+    /* Attempts before a delivery is marked failed. */
+    'max_attempts' => 8,
+
+    /* Minutes to wait before each retry (the last value repeats). */
+    'backoff_minutes' => [1, 5, 15, 60, 180, 360, 720],
+
+    /* Deliveries handled per dispatcher run. */
+    'batch_size' => 200,
+
+    /* Days to keep fully delivered events (the Feed API change window). */
+    'retention_days' => 30,
+
+];

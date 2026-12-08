@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Domain\Shared\Audit\AuditLogger;
 use App\Domain\Shared\Features\FeatureManager;
+use App\Domain\Shared\Outbox\Outbox;
 use App\Domain\Shared\Tenancy\CurrentAgency;
 use App\Models\User;
 use Illuminate\Auth\Events\Failed;
@@ -25,6 +26,7 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->app->scoped(CurrentAgency::class);
         $this->app->scoped(FeatureManager::class);
+        $this->app->singleton(Outbox::class);
     }
 
     /**
