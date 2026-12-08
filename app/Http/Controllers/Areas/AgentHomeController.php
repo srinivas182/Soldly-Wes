@@ -1,0 +1,60 @@
+<?php
+
+namespace App\Http\Controllers\Areas;
+
+use App\Domain\Enquiry\Enums\EnquiryStatus;
+use App\Domain\Enquiry\Models\Enquiry;
+use App\Domain\Listing\Models\Inspection;
+use App\Domain\Listing\Models\Listing;
+use App\Http\Controllers\Controller;
+use Illuminate\Http\Request;
+use Inertia\Inertia;
+use Inertia\Response;
+
+/**
+ * Agent back office home ("My day"). Inbox, pipeline and copilot (mockup 04) come in later sprints.
+ */
+class AgentHomeController extends Controller
+{
+    public function __invoke(Request $request): Response
+    {
+        $user = $this->authUser($request);
+
+        $enquiries = Enquiry::query()
+            ->with('listing')
+            ->where('status', EnquiryStatus::New->value)
+            ->where(fn ($q) => $q->where('assigned_to', $user->id)->orWhereNull('assigned_to'))
+            ->latest('received_at')
+            ->limit(5)
+            ->get()
+            ->map(fn (Enquiry $enquiry) => [
+                'id' => $enquiry->id,
+                'name' => $enquiry->name,
+                'source' => $enquiry->source->label(),
+                'message' => $enquiry->message,
+                'listing' => $enquiry->listing?->displayAddress(),
+                'receivedAt' => $enquiry->received_at->toIso8601String(),
+            ]);
+
+        $listingIds = Listing::query()->pluck('id');
+
+        $inspections = Inspection::query()
+            ->with('listing')
+            ->whereIn('listing_id', $listingIds)
+            ->upcoming()
+            ->limit(5)
+            ->get()
+            ->map(fn (Inspection $inspection) => [
+                'id' => $inspection->id,
+                'startsAt' => $inspection->starts_at->toIso8601String(),
+                'endsAt' => $inspection->ends_at->toIso8601String(),
+                'listing' => $inspection->listing?->displayAddress(),
+                'type' => $inspection->type->value,
+            ]);
+
+        return Inertia::render('areas/agent/home', [
+            'enquiries' => $enquiries,
+            'inspections' => $inspections,
+        ]);
+    }
+}

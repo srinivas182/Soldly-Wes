@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\EnsureAgencyRole;
+use App\Http\Middleware\EnsureArea;
 use App\Http\Middleware\EnsurePlatformStaff;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\SetCurrentAgency;
@@ -24,6 +25,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->alias([
             'agency.role' => EnsureAgencyRole::class,
+            'area' => EnsureArea::class,
             'platform' => EnsurePlatformStaff::class,
         ]);
     })
