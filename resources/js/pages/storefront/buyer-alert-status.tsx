@@ -1,4 +1,4 @@
-import { Head, Link } from '@inertiajs/react';
+import { Link } from '@inertiajs/react';
 
 import StorefrontLayout from '@/layouts/storefront-layout';
 
@@ -7,9 +7,6 @@ export default function BuyerAlertStatus({ state }: { state: 'confirmed' | 'stop
 
     return (
         <StorefrontLayout title={confirmed ? 'Alerts confirmed' : 'Alerts stopped'}>
-            <Head>
-                <meta name="robots" content="noindex" />
-            </Head>
             <section className="mx-auto max-w-xl px-4 py-16 text-center sm:px-6">
                 <h1 className="text-3xl font-bold tracking-tight">{confirmed ? "You're on the list" : 'Alerts stopped'}</h1>
                 <p className="text-brand-muted mt-4 text-lg">

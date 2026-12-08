@@ -1,4 +1,6 @@
 @import 'tailwindcss';
+/* Inter served from our own domain: no third-party font requests (privacy and speed). */
+@import '@fontsource-variable/inter';
 
 @plugin 'tailwindcss-animate';
 
@@ -7,7 +9,8 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme {
-    --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+    --font-sans:
+        'Inter Variable', 'Inter', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
 
     /* Soldly brand (approved mockups) */
     --color-brand-ink: #10241f;

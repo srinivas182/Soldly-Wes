@@ -24,6 +24,7 @@ import {
     Sparkles,
     Tag,
     Tags,
+    TrendingUp,
     Users,
 } from 'lucide-react';
 
@@ -153,6 +154,7 @@ export const navigation: Record<AreaKey, ShellNavGroup[]> = {
             title: 'Business',
             items: [
                 { title: 'Enquiries', href: '/admin/enquiries', icon: Inbox },
+                { title: 'Public site funnel', href: '/admin/funnel', icon: TrendingUp },
                 { title: 'Plans & pricing', href: '/admin/pricing', icon: Tags },
                 { title: 'Payments & payouts', href: '/admin/payments', icon: CreditCard, soon: true },
                 { title: 'Analytics', href: '/admin/analytics', icon: BarChart3, soon: true },

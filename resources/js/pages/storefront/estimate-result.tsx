@@ -1,4 +1,4 @@
-import { Head, Link, useForm, usePage } from '@inertiajs/react';
+import { Link, useForm, usePage } from '@inertiajs/react';
 import { Info } from 'lucide-react';
 import { type FormEventHandler, useCallback } from 'react';
 
@@ -213,9 +213,6 @@ export default function EstimateResult({
 
     return (
         <StorefrontLayout title={`Estimate for ${estimate.address}`} startUrl={startUrl}>
-            <Head>
-                <meta name="robots" content="noindex" />
-            </Head>
             <section className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
                 <p className="text-brand-muted">{details.join(' · ')}</p>
                 <h1 className="mt-1 text-3xl font-bold tracking-tight sm:text-4xl">{estimate.address}</h1>

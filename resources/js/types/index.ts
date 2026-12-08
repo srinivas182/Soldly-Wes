@@ -50,6 +50,7 @@ export interface SharedData {
     areas: { key: 'admin' | 'agency' | 'agent' | 'seller' | 'buyer'; label: string; path: string }[];
     storefront: StorefrontInfo | null;
     turnstileSiteKey: string | null;
+    gnafCredit?: boolean;
     flash: { status: string | null };
     [key: string]: unknown;
 }

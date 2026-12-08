@@ -2,9 +2,8 @@ import { Link, router, usePage } from '@inertiajs/react';
 import { Check, DollarSign, MapPin, Sparkles } from 'lucide-react';
 import { type FormEventHandler, useState } from 'react';
 
-import { FaqList } from '@/components/soldly/faq';
+import { type FaqItem, FaqList } from '@/components/soldly/faq';
 import { SavingsCalculator } from '@/components/soldly/savings-calculator';
-import { sellerFaqs } from '@/content/seller-faqs';
 import StorefrontLayout from '@/layouts/storefront-layout';
 import { formatCents } from '@/lib/money';
 import { type SharedData } from '@/types';
@@ -24,6 +23,7 @@ interface StorefrontHomeProps {
     savings: { commission_rate: number; default_price: number; package_name: string | null; package_price_cents: number | null };
     partners: { name: string; url: string }[];
     startUrl: string;
+    faqs: FaqItem[];
 }
 
 const steps = [
@@ -34,7 +34,7 @@ const steps = [
 ];
 
 /** Storefront home page (mockup 01), used by Soldly's own storefront and every agency storefront. */
-export default function StorefrontHome({ packages, savings, partners, startUrl }: StorefrontHomeProps) {
+export default function StorefrontHome({ packages, savings, partners, startUrl, faqs }: StorefrontHomeProps) {
     const { storefront } = usePage<SharedData>().props;
     const [address, setAddress] = useState('');
 
@@ -284,7 +284,7 @@ export default function StorefrontHome({ packages, savings, partners, startUrl }
                     </h2>
                     <p className="text-brand-muted mt-3 text-lg">Straight answers about selling privately.</p>
                 </div>
-                <FaqList items={sellerFaqs} />
+                <FaqList items={faqs} />
             </section>
         </StorefrontLayout>
     );

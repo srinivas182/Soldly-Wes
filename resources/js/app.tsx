@@ -3,19 +3,25 @@ import '../css/app.css';
 import { createInertiaApp } from '@inertiajs/react';
 import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers';
 import { createRoot } from 'react-dom/client';
-import type { route as routeFn } from 'ziggy-js';
+import { type Config, route as routeFn } from 'ziggy-js';
 import { initializeTheme } from './hooks/use-appearance';
+import { pageTitle } from './lib/page-title';
 
 declare global {
     const route: typeof routeFn;
 }
 
-const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
+const appName = import.meta.env.VITE_APP_NAME || 'Soldly';
 
 createInertiaApp({
-    title: (title) => `${title} - ${appName}`,
+    title: (title) => pageTitle(title, appName),
     resolve: (name) => resolvePageComponent(`./pages/${name}.tsx`, import.meta.glob(['./pages/**/*.tsx', '!./pages/**/*.test.tsx'])),
     setup({ el, App, props }) {
+        // The route list comes with the page (shared by the server), so no inline script is needed.
+        const ziggy = props.initialPage.props.ziggy as Config;
+        (globalThis as unknown as { route: typeof routeFn }).route = ((name?: string, params?: never, absolute?: boolean) =>
+            routeFn(name as string, params, absolute, { ...ziggy, location: new URL(window.location.href) })) as typeof routeFn;
+
         const root = createRoot(el);
 
         root.render(<App {...props} />);

@@ -2,8 +2,11 @@
 
 namespace App\Http\Controllers\Platform;
 
+use App\Domain\Marketing\Analytics\Funnel;
 use App\Domain\Marketing\Models\AgencyPlan;
+use App\Domain\Marketing\Seo\Seo;
 use App\Http\Controllers\Controller;
+use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -12,10 +15,37 @@ use Inertia\Response;
  */
 class HomeController extends Controller
 {
-    public function __invoke(): Response
+    public function __invoke(Request $request, Seo $seo, Funnel $funnel): Response
     {
+        $plans = AgencyPlan::query()->active()->ordered()->get();
+        /** @var list<array{question: string, answer: string}> $faqs */
+        $faqs = (array) config('content.faqs.agency');
+
+        $seo->set([
+            'title' => 'Private-sale software for Australian agencies',
+            'description' => 'Run your own branded private-sale service. Free price estimates, buyer matching and one-click publishing to realestate.com.au and Domain. Unlimited sellers, no lock-in.',
+            'indexable' => true,
+            'canonical' => '/',
+        ])->addSchema([
+            '@type' => 'SoftwareApplication',
+            'name' => 'Soldly',
+            'applicationCategory' => 'BusinessApplication',
+            'operatingSystem' => 'Web',
+            'description' => 'Private-sale portal software for Australian real estate agencies.',
+            'offers' => $plans->map(fn (AgencyPlan $p) => [
+                '@type' => 'Offer',
+                'name' => $p->name,
+                'price' => number_format($p->monthly_price_cents / 100, 2, '.', ''),
+                'priceCurrency' => 'AUD',
+                'priceSpecification' => ['@type' => 'UnitPriceSpecification', 'price' => number_format($p->monthly_price_cents / 100, 2, '.', ''), 'priceCurrency' => 'AUD', 'unitCode' => 'MON', 'valueAddedTaxIncluded' => true],
+            ])->values()->all(),
+        ])->addFaqs($faqs);
+
+        $funnel->record($request, 'platform_view');
+
         return Inertia::render('platform/home', [
-            'plans' => AgencyPlan::query()->active()->ordered()->get()->map->toPublicArray()->values(),
+            'plans' => $plans->map->toPublicArray()->values(),
+            'faqs' => $faqs,
         ]);
     }
 }

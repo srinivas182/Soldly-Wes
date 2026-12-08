@@ -7,6 +7,7 @@ use App\Domain\Geo\Address\AddressLookup;
 use App\Domain\Geo\Address\GnafAddressLookup;
 use App\Domain\Geo\Address\ResilientAddressLookup;
 use App\Domain\Geo\Address\SuburbAddressLookup;
+use App\Domain\Marketing\Seo\Seo;
 use App\Domain\Shared\Audit\AuditLogger;
 use App\Domain\Shared\Features\FeatureManager;
 use App\Domain\Shared\Outbox\Outbox;
@@ -39,6 +40,7 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->app->scoped(CurrentAgency::class);
         $this->app->scoped(CurrentStorefront::class);
+        $this->app->scoped(Seo::class);
         $this->app->scoped(FeatureManager::class);
         $this->app->singleton(Outbox::class);
         $this->registerValuation();

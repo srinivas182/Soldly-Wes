@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Platform;
 
+use App\Domain\Marketing\Analytics\Funnel;
 use App\Domain\Marketing\Models\PartnerEnquiry;
 use App\Domain\Marketing\Notifications\NewEnquiryReceived;
 use App\Http\Controllers\Controller;
@@ -28,7 +29,7 @@ class EnquiryController extends Controller
         ]);
     }
 
-    public function store(StoreEnquiryRequest $request): RedirectResponse
+    public function store(StoreEnquiryRequest $request, Funnel $funnel): RedirectResponse
     {
         // Bots that fill the hidden field get the same answer as people, but nothing is saved.
         if ($request->boolean('honeypot_hit')) {
@@ -42,6 +43,10 @@ class EnquiryController extends Controller
 
         Notification::route('mail', (string) config('soldly.contact.enquiries_email'))
             ->notify(new NewEnquiryReceived($enquiry));
+
+        if ($request->input('type') === 'partner') {
+            $funnel->record($request, 'demo_requested');
+        }
 
         return back()->with('status', 'enquiry-sent');
     }

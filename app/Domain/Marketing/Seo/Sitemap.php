@@ -1,0 +1,84 @@
+<?php
+
+namespace App\Domain\Marketing\Seo;
+
+use App\Domain\Geo\Models\Suburb;
+use App\Domain\Storefront\CurrentStorefront;
+use App\Domain\Storefront\Models\Storefront;
+use Illuminate\Http\Request;
+
+/**
+ * The indexable pages of the current site. Only pages that pass their index rules are listed
+ * (published guides, suburb pages with real content).
+ */
+class Sitemap
+{
+    public function __construct(
+        private readonly Request $request,
+        private readonly CurrentStorefront $storefront,
+        private readonly SuburbPages $suburbPages,
+    ) {}
+
+    /**
+     * @return list<array{loc: string, lastmod: string, title: string}>
+     */
+    public function entries(): array
+    {
+        $base = $this->request->getSchemeAndHttpHost();
+        $updated = (string) config('soldly.legal.updated');
+        $today = now()->toDateString();
+        $legal = date('Y-m-d', (int) strtotime($updated)) ?: $today;
+        $entries = [];
+        $add = function (string $path, string $title, string $lastmod) use ($base, &$entries): void {
+            $entries[] = ['loc' => $base.$path, 'lastmod' => $lastmod, 'title' => $title];
+        };
+
+        $storefront = $this->storefront->get();
+
+        if ($storefront === null) {
+            $add('/', 'Soldly for agencies: private-sale software and plans', $today);
+            $add('/help', 'Help centre', $today);
+            $add('/about', 'About Soldly', $today);
+            $add('/contact', 'Contact', $today);
+        } else {
+            $add('/', 'Sell your home privately', $today);
+            $add('/estimate', 'Free price estimate', $today);
+            $add('/buyer-alerts', 'Home alerts for buyers', $today);
+
+            if ($storefront->is_house) {
+                $this->houseEntries($storefront, $add);
+            }
+        }
+
+        foreach (['/privacy' => 'Privacy policy', '/terms' => 'Terms of use', '/collection-notice' => 'Collection notice'] as $path => $title) {
+            $add($path, $title, $legal);
+        }
+
+        return $entries;
+    }
+
+    /**
+     * @param  callable(string, string, string): void  $add
+     */
+    private function houseEntries(Storefront $storefront, callable $add): void
+    {
+        $published = (array) config('content.guides_published');
+        $reviewed = date('Y-m-d', (int) strtotime((string) config('content.guides_reviewed')));
+        /** @var array<string, array{name: string}> $guides */
+        $guides = (array) config('content.guides');
+
+        if ($published !== []) {
+            $add('/guides', 'Selling privately: state guides', $reviewed);
+        }
+        foreach ($guides as $state => $guide) {
+            if (in_array($state, $published, true)) {
+                $add('/guides/selling-privately-in-'.strtolower($state), "Selling privately in {$guide['name']}", $reviewed);
+            }
+        }
+
+        foreach ($this->suburbPages->indexable()->take(5000) as $suburb) {
+            /** @var Suburb $suburb */
+            $add($this->suburbPages->path($suburb), "Sell privately in {$suburb->name} {$suburb->state}", now()->toDateString());
+        }
+    }
+}

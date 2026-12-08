@@ -57,4 +57,9 @@ return [
         'tagline' => env('SOLDLY_HOUSE_TAGLINE', 'Sell your home yourself. Never sell it alone.'),
     ],
 
+    /*
+    | Official profiles for structured data (sameAs), comma separated, e.g. LinkedIn, Facebook.
+    */
+    'same_as' => array_values(array_filter(explode(',', (string) env('SOLDLY_SAME_AS', '')))),
+
 ];

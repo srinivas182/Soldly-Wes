@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Storefront;
 
 use App\Domain\Buyer\MatchedBuyerCounter;
 use App\Domain\Geo\Address\AddressLookup;
+use App\Domain\Marketing\Analytics\Funnel;
+use App\Domain\Marketing\Seo\Seo;
 use App\Domain\Storefront\CurrentStorefront;
 use App\Domain\Valuation\EstimateService;
 use App\Domain\Valuation\Models\PriceEstimate;
@@ -23,8 +25,16 @@ use Inertia\Response;
  */
 class EstimateController extends Controller
 {
-    public function create(Request $request): Response
+    public function create(Request $request, Seo $seo, Funnel $funnel): Response
     {
+        $seo->set([
+            'title' => 'Free price estimate',
+            'description' => 'What could your home sell for? Get a free, instant price estimate with its source and confidence. No email or card needed.',
+            'indexable' => true,
+            'canonical' => '/estimate',
+        ]);
+        $funnel->record($request, 'estimate_started');
+
         $address = $request->query('address');
 
         return Inertia::render('storefront/estimate', [
@@ -33,7 +43,7 @@ class EstimateController extends Controller
         ]);
     }
 
-    public function store(StoreEstimateRequest $request, AddressLookup $lookup, EstimateService $service, CurrentStorefront $storefront): RedirectResponse
+    public function store(StoreEstimateRequest $request, AddressLookup $lookup, EstimateService $service, CurrentStorefront $storefront, Funnel $funnel): RedirectResponse
     {
         $address = $lookup->find((string) $request->validated('address_ref'));
 
@@ -48,6 +58,8 @@ class EstimateController extends Controller
             bathrooms: $this->int($request->validated('bathrooms')),
             carSpaces: $this->int($request->validated('car_spaces')),
         ), $storefront->id(), $this->userId($request));
+
+        $funnel->record($request, 'estimate_shown');
 
         return redirect()->route('estimate.show', $estimate);
     }
