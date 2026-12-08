@@ -31,6 +31,8 @@ interface PackagesProps {
     missingTemplates: number;
     signupUrl: string;
     storefrontUrl: string;
+    refundPolicy?: string;
+    refundPolicies?: Record<string, string>;
 }
 
 const field =
@@ -175,7 +177,7 @@ function PackageForm({ initial, onDone }: { initial: PackageRow | null; onDone: 
 }
 
 /** The agency's own seller packages and add-ons, and the link and QR code that bring sellers in. */
-export default function Packages({ packages, missingTemplates, signupUrl, storefrontUrl }: PackagesProps) {
+export default function Packages({ packages, missingTemplates, signupUrl, storefrontUrl, refundPolicy, refundPolicies }: PackagesProps) {
     const { flash } = usePage<SharedData>().props;
     const [editing, setEditing] = useState<number | 'new' | null>(null);
     const [copied, setCopied] = useState(false);
@@ -296,38 +298,61 @@ export default function Packages({ packages, missingTemplates, signupUrl, storef
                     )}
                 </div>
 
-                <SectionCard title="Seller sign-up link" className="h-fit">
-                    <p className="text-sm">
-                        Share this link, or print the QR code on flyers and signboards. It opens your storefront's sign-up page.
-                    </p>
-                    <div className="mt-3 flex gap-2">
-                        <input readOnly aria-label="Link to share" className={`${field} mt-0`} value={signupUrl} />
-                        <button
-                            type="button"
-                            className={secondary}
-                            onClick={() => {
-                                void navigator.clipboard?.writeText(signupUrl);
-                                setCopied(true);
-                            }}
-                        >
-                            <Copy className="size-4" aria-hidden="true" /> {copied ? 'Copied' : 'Copy'}
-                        </button>
-                    </div>
-                    <div className="mx-auto mt-5 w-48" dangerouslySetInnerHTML={{ __html: svg }} />
-                    <div className="mt-4 flex flex-wrap justify-center gap-3">
-                        <button type="button" className={secondary} onClick={download}>
-                            <Download className="size-4" aria-hidden="true" /> Download QR code
-                        </button>
-                        <a
-                            href={storefrontUrl}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="text-brand-green inline-flex min-h-11 items-center text-sm font-medium underline"
-                        >
-                            View storefront
-                        </a>
-                    </div>
-                </SectionCard>
+                <div className="space-y-5">
+                    {refundPolicies && (
+                        <SectionCard title="Refund policy">
+                            <label htmlFor="refund-policy" className="text-sm">
+                                Shown to sellers at checkout. You refund sellers in your own Stripe account.
+                            </label>
+                            <select
+                                id="refund-policy"
+                                className={field}
+                                value={refundPolicy}
+                                onChange={(e) =>
+                                    router.put('/agency/packages/refund-policy', { refund_policy: e.target.value }, { preserveScroll: true })
+                                }
+                            >
+                                {Object.entries(refundPolicies).map(([value, label]) => (
+                                    <option key={value} value={value}>
+                                        {label}
+                                    </option>
+                                ))}
+                            </select>
+                        </SectionCard>
+                    )}
+                    <SectionCard title="Seller sign-up link" className="h-fit">
+                        <p className="text-sm">
+                            Share this link, or print the QR code on flyers and signboards. It opens your storefront's sign-up page.
+                        </p>
+                        <div className="mt-3 flex gap-2">
+                            <input readOnly aria-label="Link to share" className={`${field} mt-0`} value={signupUrl} />
+                            <button
+                                type="button"
+                                className={secondary}
+                                onClick={() => {
+                                    void navigator.clipboard?.writeText(signupUrl);
+                                    setCopied(true);
+                                }}
+                            >
+                                <Copy className="size-4" aria-hidden="true" /> {copied ? 'Copied' : 'Copy'}
+                            </button>
+                        </div>
+                        <div className="mx-auto mt-5 w-48" dangerouslySetInnerHTML={{ __html: svg }} />
+                        <div className="mt-4 flex flex-wrap justify-center gap-3">
+                            <button type="button" className={secondary} onClick={download}>
+                                <Download className="size-4" aria-hidden="true" /> Download QR code
+                            </button>
+                            <a
+                                href={storefrontUrl}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="text-brand-green inline-flex min-h-11 items-center text-sm font-medium underline"
+                            >
+                                View storefront
+                            </a>
+                        </div>
+                    </SectionCard>
+                </div>
             </div>
         </BackOfficeShell>
     );

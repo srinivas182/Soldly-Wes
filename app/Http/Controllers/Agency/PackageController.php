@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Agency;
 
 use App\Domain\Billing\Models\OrderItem;
+use App\Domain\Billing\RefundPolicy;
 use App\Domain\Marketing\Models\SellerPackage;
 use App\Domain\Shared\Audit\AuditLogger;
 use App\Domain\Storefront\PackageTemplates;
@@ -11,6 +12,7 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -32,6 +34,8 @@ class PackageController extends Controller
             'packages' => $packages->map(fn (SellerPackage $p) => ['id' => $p->id, 'active' => $p->active, 'sort_order' => $p->sort_order, ...$p->toPublicArray()])->values(),
             'missingTemplates' => $templates->diff($packages->pluck('slug'))->count(),
             'signupUrl' => $storefront->url('/register'),
+            'refundPolicy' => $storefront->refund_policy,
+            'refundPolicies' => RefundPolicy::POLICIES,
             'storefrontUrl' => $storefront->url(),
         ]);
     }
@@ -77,6 +81,17 @@ class PackageController extends Controller
         $audit->log('package.removed', $model, ['name' => $model->name], [], $this->actor($request));
 
         return back()->with('status', 'package-removed');
+    }
+
+    public function refundPolicy(Request $request, AuditLogger $audit): RedirectResponse
+    {
+        $storefront = $this->storefront();
+        $data = $request->validate(['refund_policy' => ['required', Rule::in(array_keys(RefundPolicy::POLICIES))]]);
+        $old = $storefront->refund_policy;
+        $storefront->update($data);
+        $audit->log('storefront.refund_policy_changed', $storefront, ['refund_policy' => $old], $data, $this->actor($request));
+
+        return back()->with('status', 'refund-policy-saved');
     }
 
     public function copyTemplates(Request $request, PackageTemplates $templates, AuditLogger $audit): RedirectResponse

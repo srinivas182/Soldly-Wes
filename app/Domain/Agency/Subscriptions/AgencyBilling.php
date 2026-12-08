@@ -189,9 +189,17 @@ class AgencyBilling
             $attributes['interval'] = $found[1];
         }
 
+        if ($status === SubscriptionStatus::Active && $subscription->converted_at === null) {
+            $attributes['converted_at'] = now();
+        }
+        if ($status === SubscriptionStatus::Cancelled) {
+            $attributes['ended_at'] = $subscription->ended_at ?? now();
+        }
+
         if (in_array($status, [SubscriptionStatus::Active, SubscriptionStatus::Trialing], true)) {
             $attributes['grace_ends_at'] = null;
             $attributes['paused_at'] = null;
+            $attributes['ended_at'] = null;
         } elseif ($status === SubscriptionStatus::PastDue) {
             $attributes['grace_ends_at'] = $subscription->grace_ends_at ?? now()->addDays(self::GRACE_DAYS);
         }
@@ -304,6 +312,7 @@ class AgencyBilling
             $subscription->forceFill([
                 'status' => $cancelled ? SubscriptionStatus::Cancelled : SubscriptionStatus::Paused,
                 'paused_at' => now(),
+                'ended_at' => $cancelled ? now() : null,
             ])->save();
             $this->audit->log($cancelled ? 'subscription.cancelled' : 'subscription.paused', $subscription, [], ['reason' => 'trial_ended']);
             if (! $cancelled) {

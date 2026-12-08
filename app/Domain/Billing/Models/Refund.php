@@ -2,8 +2,10 @@
 
 namespace App\Domain\Billing\Models;
 
+use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
 
 /**
  * @property int $id
@@ -13,7 +15,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string $status pending, succeeded or failed
  * @property string|null $stripe_refund_id
  * @property int|null $refunded_by
+ * @property Carbon|null $created_at
  * @property-read Order $order
+ * @property-read User|null $requester
  */
 class Refund extends Model
 {
@@ -30,5 +34,13 @@ class Refund extends Model
     public function order(): BelongsTo
     {
         return $this->belongsTo(Order::class);
+    }
+
+    /**
+     * @return BelongsTo<User, $this>
+     */
+    public function requester(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'refunded_by');
     }
 }

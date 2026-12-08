@@ -164,7 +164,7 @@ export const navigation: Record<AreaKey, ShellNavGroup[]> = {
                 { title: 'Public site funnel', href: '/admin/funnel', icon: TrendingUp },
                 { title: 'Plans & pricing', href: '/admin/pricing', icon: Tags },
                 { title: 'Promo codes', href: '/admin/promo-codes', icon: Ticket },
-                { title: 'Payments & payouts', href: '/admin/payments', icon: CreditCard, soon: true },
+                { title: 'Billing', href: '/admin/billing', icon: CreditCard },
                 { title: 'Analytics', href: '/admin/analytics', icon: BarChart3, soon: true },
                 { title: 'Design system', href: '/admin/design-system', icon: Palette },
                 { title: 'Settings', href: '/settings/profile', icon: Settings },
