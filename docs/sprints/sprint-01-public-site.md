@@ -1,6 +1,6 @@
 # Sprint 1: Public site and seller start
 
-Status: **proposed, awaiting owner approval** (8 December 2026).
+Status: **approved by the owner, 8 December 2026.**
 Backlog entry: `docs/backlog/sprints-01-15.md`, Sprint 1. Design reference: mockup 01 (landing page).
 
 ## Goal
