@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
-const { router } = vi.hoisted(() => ({ router: { post: vi.fn(), put: vi.fn(), delete: vi.fn() } }));
+const { router } = vi.hoisted(() => ({ router: { post: vi.fn(), put: vi.fn(), delete: vi.fn(), patch: vi.fn() } }));
 
 vi.mock('@inertiajs/react', () => ({
     Head: () => null,
@@ -33,6 +33,8 @@ vi.mock('@inertiajs/react', () => ({
 }));
 
 import Billing from './billing';
+import Packages from './packages';
+import PromoCodes from './promo-codes';
 import Team from './team';
 
 const plans = [
@@ -110,5 +112,85 @@ describe('Agency team', () => {
         expect(screen.queryByRole('button', { name: 'Send invitation' })).not.toBeInTheDocument();
         screen.getByRole('button', { name: 'Cancel invitation for sam@example.com' }).click();
         expect(router.delete).toHaveBeenCalledWith('/agency/team/invitations/9', expect.anything());
+    });
+});
+
+describe('Agency packages', () => {
+    it('groups packages and add-ons and offers the sign-up link with a QR code', () => {
+        render(
+            <Packages
+                packages={[
+                    {
+                        id: 1,
+                        slug: 'plus',
+                        name: 'Plus',
+                        summary: 'Most sellers',
+                        price_cents: 129500,
+                        is_addon: false,
+                        billing_note: 'Until sold',
+                        features: ['A'],
+                        highlighted: true,
+                        active: true,
+                        sort_order: 30,
+                    },
+                    {
+                        id: 2,
+                        slug: 'floor-plan',
+                        name: 'Floor plan',
+                        summary: 'Measured',
+                        price_cents: 14900,
+                        is_addon: true,
+                        billing_note: 'One-off',
+                        features: ['B'],
+                        highlighted: false,
+                        active: false,
+                        sort_order: 120,
+                    },
+                ]}
+                missingTemplates={5}
+                signupUrl="https://harbour.stores.soldly.com.au/register"
+                storefrontUrl="https://harbour.stores.soldly.com.au"
+            />,
+        );
+
+        expect(screen.getByRole('region', { name: 'Packages' })).toHaveTextContent('Plus · $1,295.00');
+        expect(screen.getByRole('region', { name: 'Add-ons' })).toHaveTextContent('Floor plan · $149.00');
+        expect(screen.getByText('Hidden')).toBeInTheDocument();
+        expect(screen.getByText(/5 of Soldly's packages and add-ons are not on your storefront/)).toBeInTheDocument();
+        expect(screen.getByRole('textbox', { name: 'Link to share' })).toHaveValue('https://harbour.stores.soldly.com.au/register');
+        expect(screen.getByRole('img', { name: 'QR code for your seller sign-up page' })).toBeInTheDocument();
+        screen.getByRole('button', { name: 'Add them' }).click();
+        expect(router.post).toHaveBeenCalledWith('/agency/packages/templates', {}, expect.anything());
+    });
+});
+
+describe('Promo codes', () => {
+    it('lists codes with their limits and lets them be switched off', () => {
+        render(
+            <PromoCodes
+                codes={[
+                    {
+                        id: 4,
+                        code: 'SPRING25',
+                        description: null,
+                        label: '25% off',
+                        package_slugs: ['plus'],
+                        max_uses: 10,
+                        uses: 3,
+                        expires_at: null,
+                        active: true,
+                        usable: true,
+                    },
+                ]}
+                packages={[{ slug: 'plus', name: 'Plus' }]}
+                area="agency"
+                base="/agency/promo-codes"
+            />,
+        );
+
+        expect(screen.getByText(/Plus · used 3 of 10 times/)).toBeInTheDocument();
+        expect(screen.getByText('Live')).toBeInTheDocument();
+        screen.getByRole('button', { name: 'Turn off SPRING25' }).click();
+        expect(router.patch).toHaveBeenCalledWith('/agency/promo-codes/4', { active: false }, expect.anything());
     });
 });

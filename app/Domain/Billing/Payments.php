@@ -8,6 +8,8 @@ use App\Domain\Billing\Events\OrderRefunded;
 use App\Domain\Billing\Invoices\InvoiceIssuer;
 use App\Domain\Billing\Models\Order;
 use App\Domain\Billing\Models\Refund;
+use App\Domain\Billing\Promo\PromoCode;
+use App\Domain\Billing\Promo\PromoCodes;
 use App\Domain\Billing\Stripe\StripeClient;
 use App\Domain\Shared\Audit\AuditLogger;
 use App\Models\User;
@@ -27,6 +29,7 @@ class Payments
         private readonly StripeClient $stripe,
         private readonly InvoiceIssuer $invoices,
         private readonly AuditLogger $audit,
+        private readonly PromoCodes $promoCodes,
     ) {}
 
     /**
@@ -107,6 +110,9 @@ class Payments
         });
 
         if ($paid) {
+            if ($order->promo_code_id !== null && ($promo = PromoCode::query()->find($order->promo_code_id)) !== null) {
+                $this->promoCodes->redeem($promo);
+            }
             $this->audit->log('order.paid', $order, [], ['total_cents' => $order->total_cents, 'method' => $method]);
             // Listeners that do slow work are queued, so this cannot fail half way.
             OrderPaid::dispatch($order);

@@ -1,0 +1,329 @@
+import { router, useForm, usePage } from '@inertiajs/react';
+import { Copy, Download, Package } from 'lucide-react';
+import { type FormEventHandler, useMemo, useState } from 'react';
+
+import InputError from '@/components/input-error';
+import { EmptyState } from '@/components/soldly/empty-state';
+import { PageHeader } from '@/components/soldly/page-header';
+import { SectionCard } from '@/components/soldly/section-card';
+import { StatusBadge } from '@/components/soldly/status-badge';
+import BackOfficeShell from '@/layouts/back-office-shell';
+import { formatCentsExact } from '@/lib/money';
+import { qrSvg } from '@/lib/qr';
+import { type SharedData } from '@/types';
+
+export interface PackageRow {
+    id: number;
+    slug: string;
+    name: string;
+    summary: string;
+    price_cents: number;
+    is_addon: boolean;
+    billing_note: string;
+    features: string[];
+    highlighted: boolean;
+    active: boolean;
+    sort_order: number;
+}
+
+interface PackagesProps {
+    packages: PackageRow[];
+    missingTemplates: number;
+    signupUrl: string;
+    storefrontUrl: string;
+}
+
+const field =
+    'border-brand-line focus-visible:ring-brand-green mt-1.5 block w-full rounded-xl border bg-white px-4 py-2.5 outline-none focus-visible:ring-2';
+const primary = 'bg-brand-ink inline-flex min-h-11 items-center gap-2 rounded-full px-5 text-sm font-semibold text-white disabled:opacity-60';
+const secondary = 'border-brand-line inline-flex min-h-11 items-center gap-2 rounded-full border bg-white px-5 text-sm font-semibold';
+
+function PackageForm({ initial, onDone }: { initial: PackageRow | null; onDone: () => void }) {
+    const form = useForm({
+        name: initial?.name ?? '',
+        summary: initial?.summary ?? '',
+        price: initial ? String(initial.price_cents / 100) : '',
+        is_addon: initial?.is_addon ?? false,
+        billing_note: initial?.billing_note ?? 'Until sold',
+        features: (initial?.features ?? ['']).join('\n'),
+        highlighted: initial?.highlighted ?? false,
+        active: initial?.active ?? true,
+        sort_order: initial?.sort_order ?? 50,
+    });
+    form.transform((d) => ({ ...d, features: d.features.split('\n').filter((f) => f.trim() !== '') }));
+
+    const submit: FormEventHandler = (e) => {
+        e.preventDefault();
+        const options = { preserveScroll: true, onSuccess: onDone };
+        if (initial) {
+            form.put(`/agency/packages/${initial.id}`, options);
+        } else {
+            form.post('/agency/packages', options);
+        }
+    };
+    const id = initial ? `p${initial.id}` : 'new';
+    const errors = form.errors as Record<string, string | undefined>;
+
+    return (
+        <form onSubmit={submit} className="space-y-4" noValidate>
+            <div className="grid gap-4 sm:grid-cols-[1fr_10rem]">
+                <div>
+                    <label htmlFor={`${id}-name`} className="font-medium">
+                        Name
+                    </label>
+                    <input id={`${id}-name`} className={field} value={form.data.name} onChange={(e) => form.setData('name', e.target.value)} />
+                    <InputError message={form.errors.name} className="mt-1" />
+                </div>
+                <div>
+                    <label htmlFor={`${id}-price`} className="font-medium">
+                        Price inc GST ($)
+                    </label>
+                    <input
+                        id={`${id}-price`}
+                        inputMode="decimal"
+                        className={field}
+                        value={form.data.price}
+                        onChange={(e) => form.setData('price', e.target.value)}
+                    />
+                    <InputError message={form.errors.price} className="mt-1" />
+                </div>
+            </div>
+            <div>
+                <label htmlFor={`${id}-summary`} className="font-medium">
+                    Short description
+                </label>
+                <input id={`${id}-summary`} className={field} value={form.data.summary} onChange={(e) => form.setData('summary', e.target.value)} />
+                <InputError message={form.errors.summary} className="mt-1" />
+            </div>
+            <div>
+                <label htmlFor={`${id}-features`} className="font-medium">
+                    What's included <span className="text-brand-muted font-normal">(one per line)</span>
+                </label>
+                <textarea
+                    id={`${id}-features`}
+                    rows={4}
+                    className={field}
+                    value={form.data.features}
+                    onChange={(e) => form.setData('features', e.target.value)}
+                />
+                <InputError message={errors.features ?? errors['features.0']} className="mt-1" />
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2">
+                <div>
+                    <label htmlFor={`${id}-note`} className="font-medium">
+                        Price note
+                    </label>
+                    <input
+                        id={`${id}-note`}
+                        className={field}
+                        value={form.data.billing_note}
+                        onChange={(e) => form.setData('billing_note', e.target.value)}
+                    />
+                    <InputError message={form.errors.billing_note} className="mt-1" />
+                </div>
+                <div>
+                    <label htmlFor={`${id}-order`} className="font-medium">
+                        Order on the page
+                    </label>
+                    <input
+                        id={`${id}-order`}
+                        type="number"
+                        min={0}
+                        max={999}
+                        className={field}
+                        value={form.data.sort_order}
+                        onChange={(e) => form.setData('sort_order', Number(e.target.value))}
+                    />
+                </div>
+            </div>
+            <div className="flex flex-wrap gap-x-6 gap-y-2">
+                <label className="flex items-center gap-2">
+                    <input
+                        type="checkbox"
+                        className="size-4"
+                        checked={form.data.is_addon}
+                        onChange={(e) => form.setData('is_addon', e.target.checked)}
+                    />
+                    Add-on (bought on top of a package)
+                </label>
+                {!form.data.is_addon && (
+                    <label className="flex items-center gap-2">
+                        <input
+                            type="checkbox"
+                            className="size-4"
+                            checked={form.data.highlighted}
+                            onChange={(e) => form.setData('highlighted', e.target.checked)}
+                        />
+                        Most popular
+                    </label>
+                )}
+                <label className="flex items-center gap-2">
+                    <input type="checkbox" className="size-4" checked={form.data.active} onChange={(e) => form.setData('active', e.target.checked)} />
+                    Shown to sellers
+                </label>
+            </div>
+            <div className="flex gap-3">
+                <button type="submit" disabled={form.processing} className={primary}>
+                    {initial ? 'Save changes' : 'Add'}
+                </button>
+                <button type="button" className={secondary} onClick={onDone}>
+                    Cancel
+                </button>
+            </div>
+        </form>
+    );
+}
+
+/** The agency's own seller packages and add-ons, and the link and QR code that bring sellers in. */
+export default function Packages({ packages, missingTemplates, signupUrl, storefrontUrl }: PackagesProps) {
+    const { flash } = usePage<SharedData>().props;
+    const [editing, setEditing] = useState<number | 'new' | null>(null);
+    const [copied, setCopied] = useState(false);
+    const qrLink = `${signupUrl}?utm_source=qr&utm_medium=print`;
+    const svg = useMemo(() => qrSvg(qrLink, 'QR code for your seller sign-up page'), [qrLink]);
+    const groups: [string, PackageRow[]][] = [
+        ['Packages', packages.filter((p) => !p.is_addon)],
+        ['Add-ons', packages.filter((p) => p.is_addon)],
+    ];
+
+    const download = () => {
+        const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'seller-sign-up-qr.svg';
+        a.click();
+        URL.revokeObjectURL(url);
+    };
+
+    return (
+        <BackOfficeShell area="agency" title="Packages and pricing">
+            <PageHeader
+                title="Packages and pricing"
+                description="What sellers can buy on your storefront. Prices include GST; payments go straight to your Stripe account."
+                actions={
+                    <button type="button" className={primary} onClick={() => setEditing('new')}>
+                        Add a package or add-on
+                    </button>
+                }
+            />
+            {flash.status === 'templates-copied' && (
+                <p role="status" className="bg-tone-green-bg text-tone-green-fg mb-5 rounded-2xl px-5 py-4 font-medium">
+                    Soldly's packages were added. Edit them to suit your agency.
+                </p>
+            )}
+
+            <div className="grid gap-5 xl:grid-cols-[1.6fr_1fr]">
+                <div className="space-y-5">
+                    {editing === 'new' && (
+                        <SectionCard title="New package or add-on">
+                            <PackageForm initial={null} onDone={() => setEditing(null)} />
+                        </SectionCard>
+                    )}
+                    {packages.length === 0 && (
+                        <EmptyState icon={Package} title="No packages yet">
+                            Start from Soldly's packages and change them to suit you.
+                        </EmptyState>
+                    )}
+                    {missingTemplates > 0 && (
+                        <div className="border-brand-line flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-dashed bg-white p-4">
+                            <p>
+                                {missingTemplates} of Soldly's packages and add-ons {missingTemplates === 1 ? 'is' : 'are'} not on your storefront.
+                            </p>
+                            <button
+                                type="button"
+                                className={secondary}
+                                onClick={() => router.post('/agency/packages/templates', {}, { preserveScroll: true })}
+                            >
+                                Add them
+                            </button>
+                        </div>
+                    )}
+                    {groups.map(([title, rows]) =>
+                        rows.length === 0 ? null : (
+                            <SectionCard key={title} title={title}>
+                                <ul className="divide-brand-line divide-y">
+                                    {rows.map((p) => (
+                                        <li key={p.id} className="py-4">
+                                            {editing === p.id ? (
+                                                <PackageForm initial={p} onDone={() => setEditing(null)} />
+                                            ) : (
+                                                <div className="flex flex-wrap items-start justify-between gap-3">
+                                                    <div>
+                                                        <p className="font-semibold">
+                                                            {p.name} · {formatCentsExact(p.price_cents)}
+                                                            <span className="text-brand-muted text-sm font-normal"> {p.billing_note}</span>
+                                                        </p>
+                                                        <p className="text-brand-muted text-sm">{p.summary}</p>
+                                                        <div className="mt-1 flex gap-2">
+                                                            {p.highlighted && <StatusBadge tone="purple">Most popular</StatusBadge>}
+                                                            {!p.active && <StatusBadge tone="gray">Hidden</StatusBadge>}
+                                                        </div>
+                                                    </div>
+                                                    <div className="flex gap-3">
+                                                        <button
+                                                            type="button"
+                                                            className="text-brand-green min-h-10 text-sm font-medium underline"
+                                                            aria-label={`Edit ${p.name}`}
+                                                            onClick={() => setEditing(p.id)}
+                                                        >
+                                                            Edit
+                                                        </button>
+                                                        <button
+                                                            type="button"
+                                                            className="text-tone-red-fg min-h-10 text-sm font-medium underline"
+                                                            aria-label={`Remove ${p.name}`}
+                                                            onClick={() => {
+                                                                if (window.confirm(`Remove ${p.name} from your storefront?`)) {
+                                                                    router.delete(`/agency/packages/${p.id}`, { preserveScroll: true });
+                                                                }
+                                                            }}
+                                                        >
+                                                            Remove
+                                                        </button>
+                                                    </div>
+                                                </div>
+                                            )}
+                                        </li>
+                                    ))}
+                                </ul>
+                            </SectionCard>
+                        ),
+                    )}
+                </div>
+
+                <SectionCard title="Seller sign-up link" className="h-fit">
+                    <p className="text-sm">
+                        Share this link, or print the QR code on flyers and signboards. It opens your storefront's sign-up page.
+                    </p>
+                    <div className="mt-3 flex gap-2">
+                        <input readOnly aria-label="Link to share" className={`${field} mt-0`} value={signupUrl} />
+                        <button
+                            type="button"
+                            className={secondary}
+                            onClick={() => {
+                                void navigator.clipboard?.writeText(signupUrl);
+                                setCopied(true);
+                            }}
+                        >
+                            <Copy className="size-4" aria-hidden="true" /> {copied ? 'Copied' : 'Copy'}
+                        </button>
+                    </div>
+                    <div className="mx-auto mt-5 w-48" dangerouslySetInnerHTML={{ __html: svg }} />
+                    <div className="mt-4 flex flex-wrap justify-center gap-3">
+                        <button type="button" className={secondary} onClick={download}>
+                            <Download className="size-4" aria-hidden="true" /> Download QR code
+                        </button>
+                        <a
+                            href={storefrontUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="text-brand-green inline-flex min-h-11 items-center text-sm font-medium underline"
+                        >
+                            View storefront
+                        </a>
+                    </div>
+                </SectionCard>
+            </div>
+        </BackOfficeShell>
+    );
+}

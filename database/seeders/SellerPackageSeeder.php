@@ -55,6 +55,40 @@ class SellerPackageSeeder extends Seeder
                 'highlighted' => false,
                 'sort_order' => 40,
             ],
+            // Add-ons: bought on top of any package, at checkout or later.
+            [
+                'slug' => 'photography',
+                'name' => 'Professional photos',
+                'summary' => 'A local photographer shoots up to 20 edited photos.',
+                'price_cents' => 34900,
+                'is_addon' => true,
+                'billing_note' => 'One-off',
+                'features' => ['Up to 20 edited photos', 'Twilight shot on request'],
+                'highlighted' => false,
+                'sort_order' => 110,
+            ],
+            [
+                'slug' => 'floor-plan',
+                'name' => 'Floor plan',
+                'summary' => 'A measured 2D floor plan for your listing.',
+                'price_cents' => 14900,
+                'is_addon' => true,
+                'billing_note' => 'One-off',
+                'features' => ['Measured on site', '2D plan with room sizes'],
+                'highlighted' => false,
+                'sort_order' => 120,
+            ],
+            [
+                'slug' => 'signboard',
+                'name' => 'For sale signboard',
+                'summary' => 'A printed signboard installed at your property.',
+                'price_cents' => 19900,
+                'is_addon' => true,
+                'billing_note' => 'One-off',
+                'features' => ['Printed with your photos and contact', 'Installed and removed for you'],
+                'highlighted' => false,
+                'sort_order' => 130,
+            ],
         ];
 
         foreach ($packages as $package) {

@@ -27,6 +27,7 @@ use Illuminate\Support\Carbon;
  * @property int|null $agency_id
  * @property int|null $user_id
  * @property int|null $listing_id
+ * @property int|null $promo_code_id
  * @property string $buyer_name
  * @property string $buyer_email
  * @property string|null $buyer_abn

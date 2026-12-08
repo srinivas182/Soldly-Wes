@@ -24,7 +24,7 @@ class HomeController extends Controller
         $storefront = $current->get();
         abort_if($storefront === null, 404);
 
-        $packages = $storefront->sellerPackages()->active()->ordered()->get();
+        $packages = $storefront->sellerPackages()->packages()->active()->ordered()->get();
         $compareSlug = $settings->string('savings.compare_package');
         $compare = $packages->firstWhere('slug', $compareSlug)
             ?? $packages->first(fn (SellerPackage $p): bool => $p->price_cents > 0);

@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Facades\Storage;
 
 /**
@@ -26,6 +27,7 @@ use Illuminate\Support\Facades\Storage;
  * @property string $primary_color
  * @property StorefrontStatus $status
  * @property-read Agency|null $agency
+ * @property-read StorefrontPaymentAccount|null $paymentAccount
  */
 class Storefront extends Model
 {
@@ -68,6 +70,14 @@ class Storefront extends Model
             fn (Builder $q) => $q->whereNull('storefront_id'),
             fn (Builder $q) => $q->where('storefront_id', $this->id),
         );
+    }
+
+    /**
+     * @return HasOne<StorefrontPaymentAccount, $this>
+     */
+    public function paymentAccount(): HasOne
+    {
+        return $this->hasOne(StorefrontPaymentAccount::class);
     }
 
     /**

@@ -1,0 +1,26 @@
+<?php
+
+namespace App\Domain\Billing\Stripe\Handlers;
+
+use App\Domain\Billing\Models\StripeEvent;
+use App\Domain\Billing\Stripe\StripeEventHandler;
+use App\Domain\Storefront\Payments\StripeConnect;
+
+/** account.updated and account.application.deauthorized from agencies' connected accounts. */
+class ConnectAccountChanged implements StripeEventHandler
+{
+    public function __construct(private readonly StripeConnect $connect) {}
+
+    public function handle(StripeEvent $event): void
+    {
+        if ($event->type === 'account.application.deauthorized') {
+            if ($event->account !== null) {
+                $this->connect->disconnected($event->account);
+            }
+
+            return;
+        }
+
+        $this->connect->sync($event->object());
+    }
+}

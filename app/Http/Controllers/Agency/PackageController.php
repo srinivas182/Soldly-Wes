@@ -1,0 +1,124 @@
+<?php
+
+namespace App\Http\Controllers\Agency;
+
+use App\Domain\Billing\Models\OrderItem;
+use App\Domain\Marketing\Models\SellerPackage;
+use App\Domain\Shared\Audit\AuditLogger;
+use App\Domain\Storefront\PackageTemplates;
+use App\Http\Controllers\Agency\Concerns\AgencyStorefront;
+use App\Http\Controllers\Controller;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Str;
+use Inertia\Inertia;
+use Inertia\Response;
+
+/**
+ * The agency's own seller packages and add-ons, shown on its storefront instead of Soldly's,
+ * plus the seller sign-up link and QR code.
+ */
+class PackageController extends Controller
+{
+    use AgencyStorefront;
+
+    public function index(): Response
+    {
+        $storefront = $this->storefront();
+        $packages = $storefront->ownPackages()->ordered()->get();
+        $templates = SellerPackage::query()->whereNull('storefront_id')->active()->pluck('slug');
+
+        return Inertia::render('areas/agency/packages', [
+            'packages' => $packages->map(fn (SellerPackage $p) => ['id' => $p->id, 'active' => $p->active, 'sort_order' => $p->sort_order, ...$p->toPublicArray()])->values(),
+            'missingTemplates' => $templates->diff($packages->pluck('slug'))->count(),
+            'signupUrl' => $storefront->url('/register'),
+            'storefrontUrl' => $storefront->url(),
+        ]);
+    }
+
+    public function store(Request $request, AuditLogger $audit): RedirectResponse
+    {
+        $storefront = $this->storefront();
+        $data = $this->validated($request);
+
+        $base = Str::limit(Str::slug($data['name']), 36, '') ?: 'package';
+        $slug = $base;
+        for ($n = 2; $storefront->ownPackages()->where('slug', $slug)->exists(); $n++) {
+            $slug = $base.'-'.$n;
+        }
+
+        $package = $storefront->ownPackages()->create([...$data, 'slug' => $slug]);
+        $audit->log('package.created', $package, [], ['name' => $package->name, 'price_cents' => $package->price_cents], $this->actor($request));
+
+        return back()->with('status', 'package-saved');
+    }
+
+    public function update(Request $request, int $package, AuditLogger $audit): RedirectResponse
+    {
+        $model = $this->storefront()->ownPackages()->findOrFail($package);
+        $data = $this->validated($request);
+        $old = $model->only(['name', 'price_cents', 'active']);
+        $model->update($data);
+        $audit->log('package.updated', $model, $old, $model->only(['name', 'price_cents', 'active']), $this->actor($request));
+
+        return back()->with('status', 'package-saved');
+    }
+
+    public function destroy(Request $request, int $package, AuditLogger $audit): RedirectResponse
+    {
+        $model = $this->storefront()->ownPackages()->findOrFail($package);
+
+        // Packages sellers have bought stay on record (invoices refer to them); they are hidden instead.
+        if (OrderItem::query()->where('seller_package_id', $model->id)->exists()) {
+            $model->update(['active' => false]);
+        } else {
+            $model->delete();
+        }
+        $audit->log('package.removed', $model, ['name' => $model->name], [], $this->actor($request));
+
+        return back()->with('status', 'package-removed');
+    }
+
+    public function copyTemplates(Request $request, PackageTemplates $templates, AuditLogger $audit): RedirectResponse
+    {
+        $storefront = $this->storefront();
+        $added = $templates->copyTo($storefront);
+        $audit->log('package.templates_copied', $storefront, [], ['added' => $added], $this->actor($request));
+
+        return back()->with('status', 'templates-copied');
+    }
+
+    /**
+     * @return array{name: string, summary: string, price_cents: int, is_addon: bool, billing_note: string, features: list<string>, highlighted: bool, active: bool, sort_order: int}
+     */
+    private function validated(Request $request): array
+    {
+        // Blank lines in "what's included" are ignored.
+        $request->merge(['features' => array_values(array_filter((array) $request->input('features', []), fn ($f) => is_string($f) && trim($f) !== ''))]);
+
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:60'],
+            'summary' => ['required', 'string', 'max:200'],
+            'price' => ['required', 'numeric', 'min:0', 'max:100000'],
+            'is_addon' => ['boolean'],
+            'billing_note' => ['required', 'string', 'max:60'],
+            'features' => ['required', 'array', 'min:1', 'max:12'],
+            'features.*' => ['required', 'string', 'max:120'],
+            'highlighted' => ['boolean'],
+            'active' => ['boolean'],
+            'sort_order' => ['nullable', 'integer', 'min:0', 'max:999'],
+        ]);
+
+        return [
+            'name' => $data['name'],
+            'summary' => $data['summary'],
+            'price_cents' => (int) round((float) $data['price'] * 100),
+            'is_addon' => (bool) ($data['is_addon'] ?? false),
+            'billing_note' => $data['billing_note'],
+            'features' => array_values(array_filter(array_map('trim', $data['features']), fn (string $f) => $f !== '')),
+            'highlighted' => (bool) ($data['highlighted'] ?? false) && ! ($data['is_addon'] ?? false),
+            'active' => (bool) ($data['active'] ?? true),
+            'sort_order' => (int) ($data['sort_order'] ?? 50),
+        ];
+    }
+}

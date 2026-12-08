@@ -4,6 +4,7 @@ use App\Domain\Agency\Checklist\AgencyLicenceStep;
 use App\Domain\Agency\Checklist\AgencyProfileStep;
 use App\Domain\Agency\Checklist\FirstListingStep;
 use App\Domain\Agency\Checklist\HeadOfficeStep;
+use App\Domain\Agency\Checklist\PaymentsConnectedStep;
 use App\Domain\Agency\Checklist\PortalConnectedStep;
 use App\Domain\Agency\Checklist\StorefrontBrandStep;
 use App\Domain\Agency\Checklist\SubscriptionStep;
@@ -23,6 +24,7 @@ return [
         AgencyProfileStep::class,
         AgencyLicenceStep::class,
         StorefrontBrandStep::class,
+        PaymentsConnectedStep::class,
         HeadOfficeStep::class,
         TeamInvitedStep::class,
         PortalConnectedStep::class,
