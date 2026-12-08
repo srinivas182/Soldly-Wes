@@ -1,0 +1,147 @@
+<?php
+
+namespace App\Http\Controllers\Seller;
+
+use App\Domain\Billing\Enums\InvoiceType;
+use App\Domain\Billing\Enums\OrderKind;
+use App\Domain\Billing\Models\Invoice;
+use App\Domain\Billing\Models\Order;
+use App\Domain\Billing\Payments;
+use App\Domain\Listing\Models\Listing;
+use App\Domain\Marketing\Models\SellerPackage;
+use App\Domain\Seller\Checkout\SellerCheckout;
+use App\Http\Controllers\Controller;
+use App\Models\User;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Inertia\Inertia;
+use Inertia\Response;
+use Symfony\Component\HttpFoundation\Response as HttpResponse;
+
+/**
+ * Sellers choose a package and add-ons for a listing, pay on Stripe Checkout, and come back to
+ * a "what happens next" page. Receipts and tax invoices are listed in their dashboard.
+ */
+class CheckoutController extends Controller
+{
+    public function __construct(private readonly SellerCheckout $checkout) {}
+
+    public function show(Request $request, string $listing): Response
+    {
+        $model = $this->listing($request, $listing);
+        $storefront = $this->checkout->storefrontFor($model);
+        $catalog = $storefront->sellerPackages()->active()->ordered()->get();
+        $current = $model->seller_package_id !== null ? SellerPackage::query()->find($model->seller_package_id) : null;
+        $account = $storefront->is_house ? null : $storefront->paymentAccount;
+
+        return Inertia::render('areas/seller/package', [
+            'listing' => ['id' => $model->public_id, 'address' => $model->displayAddress()],
+            'packages' => $catalog->where('is_addon', false)->map->toPublicArray()->values(),
+            'addons' => $catalog->where('is_addon', true)->map->toPublicArray()->values(),
+            'current' => $current === null ? null : ['slug' => $current->slug, 'name' => $current->name, 'price_cents' => $current->price_cents],
+            'boughtAddons' => $this->checkout->boughtAddons($model),
+            'seller' => $storefront->is_house ? null : $storefront->name,
+            'canPay' => $storefront->is_house || $account?->canTakePayments() === true,
+            'cancelled' => $request->query('checkout') === 'cancelled',
+        ]);
+    }
+
+    public function store(Request $request, string $listing, Payments $payments): HttpResponse
+    {
+        $model = $this->listing($request, $listing);
+        $data = $request->validate([
+            'package' => ['nullable', 'string', 'max:40'],
+            'addons' => ['array', 'max:20'],
+            'addons.*' => ['string', 'max:40'],
+            'promo_code' => ['nullable', 'string', 'max:40'],
+        ]);
+
+        $order = $this->checkout->createOrder($model, $this->seller($request), $data['package'] ?? null, array_values($data['addons'] ?? []), $data['promo_code'] ?? null);
+
+        $done = url('/seller/orders/'.$order->public_id);
+        $url = $payments->checkout($order, $done, url('/seller/listings/'.$model->public_id.'/package?checkout=cancelled'), $this->checkout->methods($order));
+
+        return $url === $done ? redirect($done) : Inertia::location($url);
+    }
+
+    /** Promo code check while the seller is still choosing. */
+    public function quote(Request $request, string $listing): JsonResponse
+    {
+        $model = $this->listing($request, $listing);
+        $data = $request->validate([
+            'package' => ['nullable', 'string', 'max:40'],
+            'addons' => ['array', 'max:20'],
+            'addons.*' => ['string', 'max:40'],
+            'promo_code' => ['required', 'string', 'max:40'],
+        ]);
+
+        $quote = $this->checkout->quote($model, $data['package'] ?? null, array_values($data['addons'] ?? []), $data['promo_code']);
+
+        return response()->json([
+            'code' => $quote['promo']?->code,
+            'label' => $quote['promo']?->label(),
+            'discount_cents' => $quote['discount'],
+            'total_cents' => $quote['total'],
+        ]);
+    }
+
+    public function order(Request $request, string $order): Response
+    {
+        $model = Order::query()->where('public_id', $order)->where('user_id', $this->seller($request)->id)->with(['items', 'listing'])->firstOrFail();
+        $invoice = Invoice::query()->where('order_id', $model->id)->where('type', '!=', InvoiceType::CreditNote)->first();
+
+        return Inertia::render('areas/seller/order', [
+            'order' => [
+                'id' => $model->public_id,
+                'status' => $model->status->value,
+                'settled' => $model->status->isSettled(),
+                'items' => $model->items->map(fn ($i) => ['description' => $i->description, 'total_cents' => $i->total_cents])->values(),
+                'discount_cents' => $model->discount_cents,
+                'total_cents' => $model->total_cents,
+                'gst_cents' => $model->gst_cents,
+                'listing' => $model->listing?->displayAddress(),
+                'listing_id' => $model->listing?->public_id,
+            ],
+            'invoice' => $invoice === null ? null : ['id' => $invoice->public_id, 'number' => $invoice->number, 'title' => $invoice->type->title()],
+        ]);
+    }
+
+    /** All of the seller's receipts, tax invoices and adjustment notes. */
+    public function receipts(Request $request): Response
+    {
+        $seller = $this->seller($request);
+
+        return Inertia::render('areas/seller/receipts', [
+            'orders' => Order::query()
+                ->where('user_id', $seller->id)
+                ->where('kind', OrderKind::SellerPackage)
+                ->whereNotIn('status', ['pending', 'cancelled'])
+                ->with(['items', 'listing', 'invoices'])
+                ->latest('paid_at')
+                ->get()
+                ->map(fn (Order $o) => [
+                    'id' => $o->public_id,
+                    'paid_at' => $o->paid_at?->toIso8601String(),
+                    'status' => $o->status->value,
+                    'listing' => $o->listing?->displayAddress(),
+                    'description' => $o->items->pluck('description')->join(', '),
+                    'total_cents' => $o->total_cents,
+                    'refunded_cents' => $o->refunded_cents,
+                    'documents' => $o->invoices->map(fn (Invoice $i) => ['id' => $i->public_id, 'number' => $i->number, 'title' => $i->type->title()])->values(),
+                ])->values(),
+        ]);
+    }
+
+    private function listing(Request $request, string $publicId): Listing
+    {
+        return Listing::acrossAgencies()->where('public_id', $publicId)->where('seller_id', $this->seller($request)->id)->firstOrFail();
+    }
+
+    private function seller(Request $request): User
+    {
+        $user = $request->user();
+        abort_unless($user instanceof User, 403);
+
+        return $user;
+    }
+}

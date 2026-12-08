@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Domain\Billing\Events\OrderPaid;
 use App\Domain\Billing\Stripe\Handlers\ChargeRefunded;
 use App\Domain\Billing\Stripe\Handlers\CheckoutCompleted;
 use App\Domain\Billing\Stripe\Handlers\ConnectAccountChanged;
@@ -15,6 +16,7 @@ use App\Domain\Geo\Address\GnafAddressLookup;
 use App\Domain\Geo\Address\ResilientAddressLookup;
 use App\Domain\Geo\Address\SuburbAddressLookup;
 use App\Domain\Marketing\Seo\Seo;
+use App\Domain\Seller\Checkout\ApplyPaidPackage;
 use App\Domain\Shared\Audit\AuditLogger;
 use App\Domain\Shared\Features\FeatureManager;
 use App\Domain\Shared\Outbox\Outbox;
@@ -132,6 +134,12 @@ class AppServiceProvider extends ServiceProvider
 
         // Address suggestions while typing.
         RateLimiter::for('address-lookup', fn (Request $request): Limit => Limit::perMinute(60)->by('addr:'.$request->ip()));
+
+        // Seller checkout and promo code checks: enough to change one's mind, not to guess codes.
+        RateLimiter::for('checkout', fn (Request $request): array => [
+            Limit::perMinute(20)->by('co-m:'.($request->user()?->getAuthIdentifier() ?? $request->ip())),
+            Limit::perHour(100)->by('co-h:'.($request->user()?->getAuthIdentifier() ?? $request->ip())),
+        ]);
     }
 
     /**
@@ -139,6 +147,8 @@ class AppServiceProvider extends ServiceProvider
      */
     private function registerSecurityAudit(): void
     {
+        Event::listen(OrderPaid::class, ApplyPaidPackage::class);
+
         Event::listen(function (Login $event): void {
             if ($event->user instanceof User) {
                 $event->user->forceFill(['last_login_at' => now()])->saveQuietly();

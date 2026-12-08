@@ -17,6 +17,7 @@ import {
     type LucideIcon,
     MessageSquare,
     Palette,
+    Receipt,
     Search,
     Send,
     Settings,
@@ -69,6 +70,7 @@ export const navigation: Record<AreaKey, ShellNavGroup[]> = {
         {
             title: 'Help',
             items: [
+                { title: 'Receipts', href: '/seller/receipts', icon: Receipt },
                 { title: 'Get help from an agent', href: '/seller/help', icon: Users, soon: true },
                 { title: 'Settings', href: '/settings/profile', icon: Settings },
             ],

@@ -11,6 +11,7 @@ use App\Domain\Listing\Enums\MediaType;
 use App\Domain\Listing\Enums\PropertyCategory;
 use App\Domain\Listing\Enums\SaleMethod;
 use App\Domain\Listing\Exceptions\InvalidListingStatusChange;
+use App\Domain\Marketing\Models\SellerPackage;
 use App\Domain\Shared\Audit\Auditable;
 use App\Domain\Shared\Outbox\Outbox;
 use App\Domain\Shared\Outbox\SavesInTransaction;
@@ -84,6 +85,9 @@ use Illuminate\Support\Carbon;
  * @property bool $sold_price_disclosed
  * @property Carbon|null $withdrawn_at
  * @property string $source
+ * @property int|null $seller_package_id
+ * @property-read SellerPackage|null $package
+ * @property Carbon|null $package_paid_at
  * @property string|null $reaxml_unique_id
  * @property array<string, string>|null $external_ids
  * @property Carbon|null $created_at
@@ -140,6 +144,7 @@ class Listing extends Model
             'under_offer_at' => 'datetime',
             'sold_at' => 'datetime',
             'withdrawn_at' => 'datetime',
+            'package_paid_at' => 'datetime',
         ];
     }
 
@@ -232,6 +237,16 @@ class Listing extends Model
         }
 
         $this->recordEvent('listing.updated', ['fields' => $fields]);
+    }
+
+    /**
+     * The seller package this listing is on.
+     *
+     * @return BelongsTo<SellerPackage, $this>
+     */
+    public function package(): BelongsTo
+    {
+        return $this->belongsTo(SellerPackage::class, 'seller_package_id');
     }
 
     /**

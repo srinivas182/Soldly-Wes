@@ -24,6 +24,7 @@ use App\Http\Controllers\InvoiceController;
 use App\Http\Controllers\Platform\EnquiryController as PlatformEnquiryController;
 use App\Http\Controllers\Platform\JoinController;
 use App\Http\Controllers\Platform\PageController;
+use App\Http\Controllers\Seller\CheckoutController as SellerCheckoutController;
 use App\Http\Controllers\SiteFilesController;
 use App\Http\Controllers\SiteHomeController;
 use App\Http\Controllers\Storefront\AddressController;
@@ -104,6 +105,13 @@ Route::middleware(['auth'])->group(function () {
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('seller', SellerHomeController::class)->middleware('area:seller')->name('seller.home');
+    Route::middleware('area:seller')->prefix('seller')->name('seller.')->group(function () {
+        Route::get('listings/{listing}/package', [SellerCheckoutController::class, 'show'])->name('package');
+        Route::post('listings/{listing}/checkout', [SellerCheckoutController::class, 'store'])->middleware('throttle:checkout')->name('checkout');
+        Route::post('listings/{listing}/quote', [SellerCheckoutController::class, 'quote'])->middleware('throttle:checkout')->name('quote');
+        Route::get('orders/{order}', [SellerCheckoutController::class, 'order'])->name('order');
+        Route::get('receipts', [SellerCheckoutController::class, 'receipts'])->name('receipts');
+    });
     Route::get('buyer', BuyerHomeController::class)->middleware('area:buyer')->name('buyer.home');
     Route::get('agent', AgentHomeController::class)->middleware('area:agent')->name('agent.home');
     Route::get('agency', AgencyHomeController::class)->middleware('area:agency')->name('agency.home');

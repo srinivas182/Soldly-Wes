@@ -40,6 +40,14 @@ return [
     ],
 
     /*
+    | Seller payments. Afterpay lists services as a restricted category: switch it on only
+    | once Stripe has approved Afterpay for the account(s) taking payments.
+    */
+    'payments' => [
+        'afterpay' => (bool) env('SOLDLY_AFTERPAY_ENABLED', false),
+    ],
+
+    /*
     | Host names. The platform domain serves Soldly for agencies and the back offices. The
     | house domain serves Soldly's own storefront (consumer brand, chosen during testing).
     | Agency storefronts are served on <slug>.<storefront base> or their own domain.
