@@ -2,6 +2,7 @@ import { Link, router } from '@inertiajs/react';
 import { AlertTriangle, Check, CheckCircle2, ChevronLeft, ChevronRight, Lock } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
+import { type MediaItem, MediaManager } from '@/components/soldly/media-manager';
 import { PageHeader } from '@/components/soldly/page-header';
 import { listingStatusTone, StatusBadge } from '@/components/soldly/status-badge';
 import BackOfficeShell from '@/layouts/back-office-shell';
@@ -49,6 +50,9 @@ interface StudioProps {
     listing: StudioListing;
     canEdit: boolean;
     lockReason: string | null;
+    media: MediaItem[];
+    mediaLimits: { max_photos: number; max_floor_plans: number; max_documents: number; max_upload_kb: number };
+    docKinds: Record<string, string>;
 }
 
 const field =
@@ -234,7 +238,8 @@ function FieldInput({
  * The Listing Studio: one form for every kind of property, in short steps, saved as you go.
  * Sellers, agency staff and the Soldly team all use it.
  */
-export default function Studio({ area, base, listing: initial, canEdit, lockReason }: StudioProps) {
+export default function Studio({ area, base, listing: initial, canEdit, lockReason, media: initialMedia, mediaLimits, docKinds }: StudioProps) {
+    const [media, setMedia] = useState(initialMedia);
     const [listing, setListing] = useState(initial);
     const [values, setValues] = useState(initial.values);
     const [errors, setErrors] = useState<Record<string, string>>({});
@@ -245,7 +250,7 @@ export default function Studio({ area, base, listing: initial, canEdit, lockReas
 
     const steps = [
         ...listing.sections.map((s) => ({ key: s.key, title: s.title })),
-        { key: 'photos', title: 'Photos' },
+        { key: 'photos', title: 'Photos and documents' },
         { key: 'review', title: 'Review' },
     ];
     const current = steps[Math.min(step, steps.length - 1)];
@@ -392,13 +397,18 @@ export default function Studio({ area, base, listing: initial, canEdit, lockReas
                     )}
 
                     {current.key === 'photos' && (
-                        <div className="space-y-3">
-                            <p>
-                                {listing.photos} photo{listing.photos === 1 ? '' : 's'} so far. Listings with at least 5 good photos get far more
-                                enquiries.
-                            </p>
-                            <p className="text-brand-muted text-sm">Uploading photos, floor plans and documents opens here in the next update.</p>
-                        </div>
+                        <MediaManager
+                            base={base}
+                            media={media}
+                            limits={mediaLimits}
+                            docKinds={docKinds}
+                            state={listing.state}
+                            disabled={!canEdit}
+                            onChange={(next, updated) => {
+                                setMedia(next);
+                                setListing(updated as StudioListing);
+                            }}
+                        />
                     )}
 
                     {current.key === 'review' && (

@@ -2,12 +2,16 @@
 
 namespace App\Http\Controllers\Concerns;
 
+use App\Domain\Listing\Enums\MediaType;
+use App\Domain\Listing\Media\MediaLibrary;
 use App\Domain\Listing\Models\Listing;
 use App\Domain\Listing\Studio\ListingAccess;
 use App\Domain\Listing\Studio\ListingStudio;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -21,7 +25,7 @@ trait EditsListings
 
     abstract protected function area(): string;
 
-    public function edit(Request $request, string $listing, ListingStudio $studio, ListingAccess $access): Response
+    public function edit(Request $request, string $listing, ListingStudio $studio, ListingAccess $access, MediaLibrary $library): Response
     {
         $model = $this->find($request, $listing);
         $user = $this->editor($request);
@@ -34,6 +38,9 @@ trait EditsListings
             'listing' => $studio->state($model),
             'canEdit' => $canEdit,
             'lockReason' => $canEdit ? null : $access->sellerLockReason($model),
+            'media' => $library->present($model),
+            'mediaLimits' => config('listing.media'),
+            'docKinds' => MediaLibrary::DOC_KINDS,
         ]);
     }
 
@@ -61,5 +68,90 @@ trait EditsListings
         abort_unless($user instanceof User, 403);
 
         return $user;
+    }
+
+    public function mediaStore(Request $request, string $listing, MediaLibrary $library, ListingAccess $access, ListingStudio $studio): JsonResponse
+    {
+        $model = $this->editable($request, $listing, $access);
+        $data = $request->validate([
+            'type' => ['required', Rule::in(['photo', 'floor_plan', 'document'])],
+            'file' => ['required', 'file', 'max:'.(int) config('listing.media.max_upload_kb'),
+                match ($request->input('type')) {
+                    'photo' => 'mimes:jpg,jpeg,png,webp',
+                    'floor_plan' => 'mimes:jpg,jpeg,png,webp,pdf',
+                    default => 'mimes:pdf,jpg,jpeg,png,docx',
+                }],
+            'visibility' => ['nullable', Rule::in(['private', 'on_request'])],
+            'doc_kind' => ['nullable', Rule::in(array_keys(MediaLibrary::DOC_KINDS))],
+        ], ['file.mimes' => 'Photos must be JPEG, PNG or WebP; floor plans can also be PDF; documents PDF, Word or an image.']);
+
+        $file = $request->file('file');
+        abort_unless($file instanceof UploadedFile, 422);
+        $library->add($model, $file, MediaType::from($data['type']), $this->editor($request), $data['visibility'] ?? null, $data['doc_kind'] ?? null);
+
+        return $this->mediaResponse($model, $library, $studio);
+    }
+
+    public function mediaLink(Request $request, string $listing, MediaLibrary $library, ListingAccess $access, ListingStudio $studio): JsonResponse
+    {
+        $model = $this->editable($request, $listing, $access);
+        $data = $request->validate([
+            'type' => ['required', Rule::in(['video', 'virtual_tour'])],
+            'url' => ['required', 'url', 'max:2048'],
+        ]);
+        $library->addLink($model, MediaType::from($data['type']), $data['url'], $this->editor($request));
+
+        return $this->mediaResponse($model, $library, $studio);
+    }
+
+    public function mediaOrder(Request $request, string $listing, MediaLibrary $library, ListingAccess $access, ListingStudio $studio): JsonResponse
+    {
+        $model = $this->editable($request, $listing, $access);
+        $data = $request->validate([
+            'type' => ['required', Rule::in(['photo', 'floor_plan'])],
+            'ids' => ['required', 'array', 'max:100'],
+            'ids.*' => ['integer'],
+        ]);
+        $library->reorder($model, MediaType::from($data['type']), array_values(array_map('intval', $data['ids'])));
+
+        return $this->mediaResponse($model, $library, $studio);
+    }
+
+    public function mediaUpdate(Request $request, string $listing, int $media, MediaLibrary $library, ListingAccess $access, ListingStudio $studio): JsonResponse
+    {
+        $model = $this->editable($request, $listing, $access);
+        $item = $model->media()->findOrFail($media);
+        $data = $request->validate([
+            'caption' => ['sometimes', 'nullable', 'string', 'max:120'],
+            'is_digitally_altered' => ['sometimes', 'boolean'],
+            'visibility' => ['sometimes', Rule::in(['private', 'on_request'])],
+            'doc_kind' => ['sometimes', Rule::in(array_keys(MediaLibrary::DOC_KINDS))],
+        ]);
+        $library->update($item, $data, $this->editor($request));
+
+        return $this->mediaResponse($model, $library, $studio);
+    }
+
+    public function mediaDestroy(Request $request, string $listing, int $media, MediaLibrary $library, ListingAccess $access, ListingStudio $studio): JsonResponse
+    {
+        $model = $this->editable($request, $listing, $access);
+        $library->remove($model->media()->findOrFail($media), $this->editor($request));
+
+        return $this->mediaResponse($model, $library, $studio);
+    }
+
+    private function editable(Request $request, string $listing, ListingAccess $access): Listing
+    {
+        $model = $this->find($request, $listing);
+        abort_unless($access->canEdit($this->editor($request), $model, $this->area()), 403, 'This listing cannot be changed right now.');
+
+        return $model;
+    }
+
+    private function mediaResponse(Listing $listing, MediaLibrary $library, ListingStudio $studio): JsonResponse
+    {
+        $listing->refresh();
+
+        return response()->json(['media' => $library->present($listing), 'listing' => $studio->state($listing)]);
     }
 }

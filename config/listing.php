@@ -53,6 +53,19 @@ return [
         ],
     ],
 
+    /*
+    | Where files are kept: "local" (private disk, for development) or "spaces" (DigitalOcean
+    | Spaces in Sydney, for staging and production).
+    */
+    'store' => env('SOLDLY_MEDIA_STORE', 'local'),
+    'spaces' => [
+        'bucket' => env('SPACES_BUCKET'),
+        'region' => env('SPACES_REGION', 'syd1'),
+        'key' => env('SPACES_KEY'),
+        'secret' => env('SPACES_SECRET'),
+        'endpoint' => env('SPACES_ENDPOINT', ''),
+    ],
+
     'media' => [
         'max_photos' => (int) env('SOLDLY_MAX_PHOTOS', 50),
         'max_floor_plans' => (int) env('SOLDLY_MAX_FLOOR_PLANS', 5),
