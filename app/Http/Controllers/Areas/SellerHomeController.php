@@ -1,0 +1,37 @@
+<?php
+
+namespace App\Http\Controllers\Areas;
+
+use App\Domain\Listing\Models\Listing;
+use App\Http\Controllers\Controller;
+use Illuminate\Http\Request;
+use Inertia\Inertia;
+use Inertia\Response;
+
+/**
+ * Private seller back office home. The full "My sale" dashboard (mockup 06) comes in Sprint 1.
+ */
+class SellerHomeController extends Controller
+{
+    public function __invoke(Request $request): Response
+    {
+        $user = $this->authUser($request);
+
+        $listings = Listing::acrossAgencies()
+            ->where('seller_id', $user->id)
+            ->latest('id')
+            ->get()
+            ->map(fn (Listing $listing) => [
+                'id' => $listing->public_id,
+                'address' => $listing->displayAddress(),
+                'status' => $listing->status->value,
+                'statusLabel' => $listing->status->label(),
+                'price' => $listing->price_display,
+                'beds' => $listing->bedrooms,
+                'baths' => $listing->bathrooms,
+                'cars' => $listing->car_spaces,
+            ]);
+
+        return Inertia::render('areas/seller/home', ['listings' => $listings]);
+    }
+}

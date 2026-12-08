@@ -59,7 +59,7 @@ class FeatureFlagTest extends TestCase
         $features->sync();
         $features->setForAgency('ai_listing_studio', $agency, true);
 
-        $this->actingAs($user)->get('/dashboard')->assertInertia(fn (AssertableInertia $page) => $page
+        $this->actingAs($user)->get('/agent')->assertInertia(fn (AssertableInertia $page) => $page
             ->where('features.ai_listing_studio', true)
             ->where('features.feed_api', false)
             ->where('currentAgency.id', $agency->id)

@@ -1,29 +1,20 @@
-import { Head } from '@inertiajs/react';
-
-import AppLayout from '@/layouts/app-layout';
-import { type BreadcrumbItem } from '@/types';
-
-const breadcrumbs: BreadcrumbItem[] = [{ title: 'Platform overview', href: '/admin' }];
+import { KpiTile } from '@/components/soldly/kpi-tile';
+import { PageHeader } from '@/components/soldly/page-header';
+import BackOfficeShell from '@/layouts/back-office-shell';
 
 interface AdminDashboardProps {
     stats: { agencies: number; users: number };
 }
 
-/** Placeholder until the super admin back office (mockup 07) is built. */
+/** Platform overview. Revenue, approvals and feed health (mockup 07) arrive in later sprints. */
 export default function AdminDashboard({ stats }: AdminDashboardProps) {
     return (
-        <AppLayout breadcrumbs={breadcrumbs}>
-            <Head title="Platform overview" />
-            <div className="grid gap-4 p-4 sm:grid-cols-2">
-                <div className="rounded-xl border p-5">
-                    <p className="text-muted-foreground text-sm">Agencies</p>
-                    <p className="text-3xl font-bold">{stats.agencies}</p>
-                </div>
-                <div className="rounded-xl border p-5">
-                    <p className="text-muted-foreground text-sm">Accounts</p>
-                    <p className="text-3xl font-bold">{stats.users}</p>
-                </div>
+        <BackOfficeShell area="admin" title="Platform overview">
+            <PageHeader title="Platform overview" description="All agencies, all states." />
+            <div className="grid grid-cols-2 gap-3 md:gap-4 xl:grid-cols-4">
+                <KpiTile label="Partner agencies" value={stats.agencies} />
+                <KpiTile label="Accounts" value={stats.users} />
             </div>
-        </AppLayout>
+        </BackOfficeShell>
     );
 }
