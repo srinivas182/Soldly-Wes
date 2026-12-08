@@ -1,0 +1,219 @@
+<?php
+
+namespace Tests\Feature\Listing;
+
+use App\Domain\Agency\Enums\AgencyRole;
+use App\Domain\Agency\Models\Agency;
+use App\Domain\Enquiry\Models\Enquiry;
+use App\Domain\Listing\Enums\ListingStatus;
+use App\Domain\Listing\Enums\ListingType;
+use App\Domain\Listing\Enums\MediaType;
+use App\Domain\Listing\Enums\PropertyCategory;
+use App\Domain\Listing\Enums\SaleMethod;
+use App\Domain\Listing\Media\MediaStore;
+use App\Domain\Listing\Models\Listing;
+use App\Domain\Listing\Models\ListingMedia;
+use App\Domain\Listing\Notifications\ListingEnquiryReceived;
+use App\Domain\Listing\Public\PublicListings;
+use App\Domain\Storefront\Models\Storefront;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Storage;
+use Inertia\Testing\AssertableInertia;
+use Tests\TestCase;
+
+class PublicListingTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private const HOUSE = 'http://homes.soldly.test';
+
+    private const AGENCY = 'http://harbour.stores.soldly.test';
+
+    private User $seller;
+
+    private Agency $agency;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        config(['inertia.ssr.enabled' => false, 'soldly.domains.house' => 'homes.soldly.test', 'soldly.domains.storefront_base' => 'stores.soldly.test', 'soldly.domains.platform' => 'localhost']);
+        Storage::fake('local');
+        Notification::fake();
+        Storefront::query()->create(['is_house' => true, 'name' => 'Soldly Homes', 'slug' => 'house']);
+        $this->agency = Agency::factory()->create();
+        Storefront::query()->create(['agency_id' => $this->agency->id, 'name' => 'Harbour Private Sale', 'slug' => 'harbour']);
+        $this->seller = User::factory()->create(['phone' => '0412 345 678']);
+    }
+
+    /**
+     * @param  array<string, mixed>  $attributes
+     */
+    private function listing(array $attributes = []): Listing
+    {
+        return Listing::factory()->create([
+            'agency_id' => null, 'seller_id' => $this->seller->id, 'status' => ListingStatus::Active, 'listing_type' => ListingType::Sale,
+            'category' => PropertyCategory::Residential, 'property_type' => 'house', 'street_number' => '12', 'street_name' => 'Harbour St',
+            'suburb_name' => 'Manly', 'state' => 'NSW', 'postcode' => '2095', 'display_street_address' => true,
+            'headline' => 'Sunny home near the beach', 'description' => "First paragraph.\n\nSecond paragraph.",
+            'bedrooms' => 3, 'bathrooms' => 2, 'car_spaces' => 1, 'price_mode' => 'exact', 'price_min' => 1500000, 'price_max' => null, 'show_price' => true,
+            'sale_method' => SaleMethod::PrivateTreaty, 'features' => ['dishwasher'], 'listed_at' => now(), ...$attributes,
+        ]);
+    }
+
+    private function photo(Listing $listing): ListingMedia
+    {
+        $store = app(MediaStore::class);
+        $paths = [];
+        foreach (['original', 'large', 'medium', 'thumb'] as $size) {
+            $paths[$size] = "listings/{$listing->public_id}/x/{$size}.jpg";
+            $store->put($paths[$size], "jpeg-{$size}", 'image/jpeg');
+        }
+
+        return ListingMedia::query()->create(['listing_id' => $listing->id, 'type' => MediaType::Photo, 'path' => $paths['original'], 'variant_paths' => $paths, 'position' => 1, 'is_hero' => true, 'room' => 'exterior', 'checks' => []]);
+    }
+
+    public function test_a_live_listing_has_a_public_page_with_structured_data(): void
+    {
+        $listing = $this->listing();
+        $photo = $this->photo($listing);
+        $path = app(PublicListings::class)->path($listing);
+
+        $this->assertSame('/property/manly-nsw-2095-'.strtolower($listing->public_id), $path);
+        $response = $this->get(self::HOUSE.$path)->assertOk();
+        $response->assertInertia(fn (AssertableInertia $page) => $page->component('storefront/property')
+            ->where('listing.address', '12 Harbour St, Manly NSW 2095')
+            ->where('listing.price', '$1,500,000')
+            ->where('listing.features.0.label', 'Dishwasher')
+            ->where('listing.photos.0.src', "/listing-photos/{$listing->public_id}/{$photo->id}/large.jpg")
+            ->where('listing.photos.0.alt', 'Front of the property, 12 Harbour St, Manly NSW 2095')
+            ->where('listing.can_enquire', true)
+            ->where('listing.seller_phone', null));
+
+        $html = (string) $response->getContent();
+        $this->assertStringContainsString('<link rel="canonical" href="'.self::HOUSE.$path.'">', $html);
+        $this->assertStringContainsString('<meta property="og:image" content="'.self::HOUSE."/listing-photos/{$listing->public_id}/{$photo->id}/large.jpg\">", $html);
+        $this->assertStringContainsString('"@type":"RealEstateListing"', $html);
+        $this->assertStringContainsString('"price":1500000', $html);
+        $this->assertStringNotContainsString('0412', $html);
+
+        // Photos are served at stable addresses while the listing is public.
+        $this->get(self::HOUSE."/listing-photos/{$listing->public_id}/{$photo->id}/large.jpg")->assertOk()
+            ->assertHeader('Content-Type', 'image/jpeg')->assertHeader('Cache-Control', 'max-age=86400, public');
+        $this->get(self::HOUSE."/listing-photos/{$listing->public_id}/{$photo->id}/original.jpg")->assertNotFound();
+    }
+
+    public function test_hidden_addresses_never_appear_and_old_addresses_redirect(): void
+    {
+        $listing = $this->listing(['display_street_address' => false, 'latitude' => -33.79, 'longitude' => 151.28]);
+        $path = app(PublicListings::class)->path($listing);
+
+        $this->get(self::HOUSE.$path)->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('listing.address', 'Manly NSW 2095')
+            ->where('listing.map', null));
+        $this->assertStringNotContainsString('Harbour St', (string) $this->get(self::HOUSE.$path)->getContent());
+
+        $this->get(self::HOUSE.'/property/old-suburb-nsw-2000-'.strtolower($listing->public_id))->assertRedirect($path)->assertStatus(301);
+    }
+
+    public function test_only_public_listings_on_their_own_storefront_are_shown(): void
+    {
+        $draft = $this->listing(['status' => ListingStatus::Draft]);
+        $agencyListing = $this->listing(['agency_id' => $this->agency->id, 'seller_id' => null]);
+        $withdrawn = $this->listing(['status' => ListingStatus::Withdrawn]);
+        $pages = app(PublicListings::class);
+
+        $this->get(self::HOUSE.$pages->path($draft))->assertNotFound();
+        $this->get(self::HOUSE.$pages->path($agencyListing))->assertNotFound();
+        $this->get(self::AGENCY.$pages->path($agencyListing))->assertOk();
+        $this->get(self::HOUSE.$pages->path($withdrawn))->assertStatus(410)
+            ->assertInertia(fn (AssertableInertia $page) => $page->component('storefront/property-gone'))
+            ->assertSee('<meta name="robots" content="noindex, nofollow">', false);
+        $this->get(self::HOUSE.'/property/not-a-listing')->assertNotFound();
+    }
+
+    public function test_search_filters_and_sold_listings(): void
+    {
+        $this->listing(['bedrooms' => 2, 'price_min' => 800000]);
+        $this->listing(['bedrooms' => 4, 'suburb_name' => 'Dee Why', 'postcode' => '2099']);
+        $this->listing(['status' => ListingStatus::Sold, 'sold_at' => now(), 'sold_price' => 1400000, 'sold_price_disclosed' => true]);
+        $this->listing(['listing_type' => ListingType::Rental, 'rent_per_week' => 900]);
+        $this->listing(['agency_id' => $this->agency->id]);
+
+        $this->get(self::HOUSE.'/properties')->assertInertia(fn (AssertableInertia $page) => $page->component('storefront/properties')->where('results.total', 2));
+        $this->get(self::HOUSE.'/properties?beds=3')->assertInertia(fn (AssertableInertia $page) => $page->where('results.total', 1)->where('results.data.0.suburb', 'Dee Why'));
+        $this->get(self::HOUSE.'/properties?suburb=dee')->assertInertia(fn (AssertableInertia $page) => $page->where('results.total', 1));
+        $this->get(self::HOUSE.'/properties?max=1000000')->assertInertia(fn (AssertableInertia $page) => $page->where('results.total', 1));
+        $this->get(self::HOUSE.'/properties?type=rent')->assertInertia(fn (AssertableInertia $page) => $page->where('results.data.0.price', '$900 per week'));
+        $this->get(self::HOUSE.'/properties?sold=1')->assertInertia(fn (AssertableInertia $page) => $page->where('results.data.0.price', 'Sold for $1,400,000'));
+        $this->get(self::AGENCY.'/properties')->assertInertia(fn (AssertableInertia $page) => $page->where('results.total', 1));
+
+        $sitemap = (string) $this->get(self::HOUSE.'/sitemap.xml')->getContent();
+        $this->assertSame(3, substr_count($sitemap, '/property/')); // two for sale and the rental
+    }
+
+    public function test_buyers_enquire_and_the_seller_is_told(): void
+    {
+        $listing = $this->listing();
+        $path = app(PublicListings::class)->path($listing);
+
+        $this->post(self::HOUSE.$path.'/enquiries', ['name' => 'Bea Buyer', 'email' => 'bea@example.test', 'phone' => '0400 111 222', 'message' => 'Is it north facing?', 'documents' => true])
+            ->assertSessionHasNoErrors()->assertSessionHas('status');
+
+        $enquiry = Enquiry::acrossAgencies()->sole();
+        $this->assertSame($listing->id, $enquiry->listing_id);
+        $this->assertTrue($enquiry->meta['documents']);
+        Notification::assertSentTo($this->seller, ListingEnquiryReceived::class, function (ListingEnquiryReceived $n) {
+            $mail = $n->toMail($this->seller);
+
+            return $mail->replyTo[0][0] === 'bea@example.test' && str_contains(implode(' ', $mail->introLines), 'contract or disclosure');
+        });
+
+        // Bots that fill the hidden field are refused.
+        $this->post(self::HOUSE.$path.'/enquiries', ['name' => 'Bot', 'email' => 'bot@example.test', 'website' => 'spam'])->assertSessionHasErrors('website');
+        $this->assertSame(1, Enquiry::acrossAgencies()->count());
+
+        $this->actingAs($this->seller)->get('/seller')->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('listings.0.enquiryCount', 1)
+            ->where('listings.0.enquiries.0.name', 'Bea Buyer')
+            ->where('listings.0.url', $path));
+    }
+
+    public function test_agency_listing_enquiries_go_to_the_principals(): void
+    {
+        $principal = User::factory()->memberOf($this->agency, AgencyRole::Principal)->create();
+        $listing = $this->listing(['agency_id' => $this->agency->id, 'seller_id' => null]);
+
+        $this->post(self::AGENCY.app(PublicListings::class)->path($listing).'/enquiries', ['name' => 'Bea', 'email' => 'bea@example.test'])->assertSessionHasNoErrors();
+        Notification::assertSentTo($principal, ListingEnquiryReceived::class);
+    }
+
+    public function test_sellers_and_agencies_mark_listings_under_offer_sold_or_withdrawn(): void
+    {
+        $listing = $this->listing();
+        $base = "/seller/listings/{$listing->public_id}/status";
+
+        $this->actingAs($this->seller)->post($base, ['status' => 'under_offer'])->assertSessionHasNoErrors();
+        $this->assertSame(ListingStatus::UnderOffer, $listing->refresh()->status);
+        $this->actingAs($this->seller)->post($base, ['status' => 'sold', 'sold_price' => 1450000, 'disclose_price' => true])->assertSessionHasNoErrors();
+        $listing->refresh();
+        $this->assertSame(ListingStatus::Sold, $listing->status);
+        $this->assertTrue($listing->sold_price_disclosed);
+        $this->get(self::HOUSE.app(PublicListings::class)->path($listing))->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('listing.price', 'Sold for $1,450,000')->where('listing.can_enquire', false));
+        $this->actingAs($this->seller)->post($base, ['status' => 'active'])->assertForbidden(); // sold is final
+
+        $other = User::factory()->create();
+        $this->listing(['seller_id' => $other->id]); // a seller in their own right
+        $this->actingAs($other)->post("/seller/listings/{$this->listing()->public_id}/status", ['status' => 'withdrawn'])->assertNotFound();
+
+        $principal = User::factory()->memberOf($this->agency, AgencyRole::Principal)->create();
+        $rental = $this->listing(['agency_id' => $this->agency->id, 'seller_id' => null, 'listing_type' => ListingType::Rental, 'rent_per_week' => 700]);
+        $this->actingAs($principal)->post("/agency/listings/{$rental->public_id}/status", ['status' => 'sold'])->assertSessionHasNoErrors();
+        $this->assertSame(ListingStatus::Leased, $rental->refresh()->status);
+
+        $active = $this->listing(['agency_id' => $this->agency->id, 'seller_id' => null]);
+        $this->actingAs($principal)->post("/agency/listings/{$active->public_id}/status", ['status' => 'draft'])->assertSessionHasErrors('status');
+    }
+}

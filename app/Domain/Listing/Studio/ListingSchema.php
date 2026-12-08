@@ -76,6 +76,7 @@ class ListingSchema
             'fields' => array_values(array_filter([
                 ['key' => 'property_type', 'label' => 'Property type', 'type' => 'select', 'groups' => self::TYPES, 'required' => true],
                 ['key' => 'display_street_address', 'label' => 'Show the street address to buyers', 'type' => 'checkbox', 'help' => 'Untick to show only the suburb until a buyer enquires.'],
+                $listing->seller_id !== null ? ['key' => 'show_seller_phone', 'label' => 'Show my phone number on the listing page', 'type' => 'checkbox', 'help' => 'Off by default: buyers enquire through the page and you reply by email.'] : null,
                 $home ? ['key' => 'bedrooms', 'label' => 'Bedrooms', 'type' => 'number', 'required' => $category === PropertyCategory::Residential] : null,
                 $home ? ['key' => 'bathrooms', 'label' => 'Bathrooms', 'type' => 'number', 'required' => $category === PropertyCategory::Residential] : null,
                 $home ? ['key' => 'ensuites', 'label' => 'Ensuites', 'type' => 'number'] : null,
@@ -180,6 +181,7 @@ class ListingSchema
         return [
             'property_type' => ['sometimes', 'required', Rule::in($types)],
             'display_street_address' => ['boolean'],
+            'show_seller_phone' => ['boolean'],
             'bedrooms' => $count, 'bathrooms' => $count, 'ensuites' => $count, 'toilets' => $count,
             'car_spaces' => $count, 'garages' => $count, 'carports' => $count,
             'land_area' => $area,

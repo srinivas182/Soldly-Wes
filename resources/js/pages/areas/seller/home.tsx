@@ -1,8 +1,9 @@
 import { Link, router } from '@inertiajs/react';
-import { Home, Sparkles } from 'lucide-react';
+import { ExternalLink, Home, Mail, Sparkles } from 'lucide-react';
 
 import { EmptyState } from '@/components/soldly/empty-state';
 import { ScoreRing } from '@/components/soldly/listing-score';
+import { ListingStatusControls } from '@/components/soldly/listing-status';
 import { PageHeader } from '@/components/soldly/page-header';
 import { SectionCard } from '@/components/soldly/section-card';
 import { type Checklist, SetupChecklist } from '@/components/soldly/setup-checklist';
@@ -23,6 +24,20 @@ interface SellerListing {
     canSubmit: boolean;
     score?: number;
     nextFix?: { tip: string; gain: number } | null;
+    url?: string | null;
+    statusOptions?: Record<string, string>;
+    enquiryCount?: number;
+    enquiries?: SellerEnquiry[];
+}
+
+interface SellerEnquiry {
+    id: number;
+    name: string;
+    email: string;
+    phone: string | null;
+    message: string | null;
+    documents: boolean;
+    received_at: string;
 }
 
 export default function SellerHome({ listings, checklist }: { listings: SellerListing[]; checklist: Checklist }) {
@@ -114,6 +129,68 @@ export default function SellerHome({ listings, checklist }: { listings: SellerLi
                                         <p className="font-semibold">Changes needed before your listing goes live</p>
                                         <p className="mt-1 whitespace-pre-line">{listing.review.reason}</p>
                                     </div>
+                                )}
+                                {listing.url && (
+                                    <p className="mt-2 text-sm">
+                                        <a
+                                            href={listing.url}
+                                            target="_blank"
+                                            rel="noreferrer"
+                                            className="text-brand-green inline-flex items-center gap-1 font-medium underline"
+                                        >
+                                            View the listing page <ExternalLink className="size-3.5" aria-hidden="true" />
+                                            <span className="sr-only">(opens in a new tab)</span>
+                                        </a>
+                                    </p>
+                                )}
+                                {listing.statusOptions && (
+                                    <ListingStatusControls
+                                        base={`/seller/listings/${listing.id}`}
+                                        options={listing.statusOptions}
+                                        address={listing.address}
+                                    />
+                                )}
+                                {(listing.enquiryCount ?? 0) > 0 && (
+                                    <details className="border-brand-line mt-3 rounded-xl border bg-white p-3">
+                                        <summary className="flex cursor-pointer items-center gap-2 text-sm font-semibold">
+                                            <Mail className="size-4" aria-hidden="true" /> {listing.enquiryCount}{' '}
+                                            {listing.enquiryCount === 1 ? 'enquiry' : 'enquiries'}
+                                        </summary>
+                                        <ul className="divide-brand-line mt-2 divide-y text-sm">
+                                            {listing.enquiries?.map((e) => (
+                                                <li key={e.id} className="py-2">
+                                                    <p className="font-medium">
+                                                        {e.name}{' '}
+                                                        <span className="text-brand-muted font-normal">
+                                                            {new Date(e.received_at).toLocaleString('en-AU', {
+                                                                day: 'numeric',
+                                                                month: 'short',
+                                                                hour: 'numeric',
+                                                                minute: '2-digit',
+                                                            })}
+                                                        </span>
+                                                    </p>
+                                                    <p>
+                                                        <a href={`mailto:${e.email}`} className="underline">
+                                                            {e.email}
+                                                        </a>
+                                                        {e.phone && (
+                                                            <>
+                                                                {' · '}
+                                                                <a href={`tel:${e.phone.replace(/\s/g, '')}`} className="underline">
+                                                                    {e.phone}
+                                                                </a>
+                                                            </>
+                                                        )}
+                                                    </p>
+                                                    {e.documents && (
+                                                        <p className="text-brand-muted">Would like the contract or disclosure documents.</p>
+                                                    )}
+                                                    {e.message && <p className="mt-1 whitespace-pre-line">{e.message}</p>}
+                                                </li>
+                                            ))}
+                                        </ul>
+                                    </details>
                                 )}
                                 {listing.canSubmit && (
                                     <button

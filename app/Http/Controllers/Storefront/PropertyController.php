@@ -1,0 +1,132 @@
+<?php
+
+namespace App\Http\Controllers\Storefront;
+
+use App\Domain\Listing\Enums\ListingStatus;
+use App\Domain\Listing\Models\Listing;
+use App\Domain\Listing\Public\ListingEnquiries;
+use App\Domain\Listing\Public\PublicListings;
+use App\Domain\Listing\Studio\ListingSchema;
+use App\Domain\Marketing\Analytics\Funnel;
+use App\Domain\Marketing\Seo\Seo;
+use App\Domain\Storefront\CurrentStorefront;
+use App\Domain\Storefront\Models\Storefront;
+use App\Http\Controllers\Controller;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Str;
+use Inertia\Inertia;
+use Symfony\Component\HttpFoundation\Response;
+
+/**
+ * Public listing pages and search on a storefront, and buyer enquiries from them.
+ */
+class PropertyController extends Controller
+{
+    public function __construct(private readonly PublicListings $listings, private readonly CurrentStorefront $current) {}
+
+    public function index(Request $request, Seo $seo): Response
+    {
+        $storefront = $this->storefront();
+        $filters = $request->validate([
+            'type' => ['nullable', 'in:buy,rent'],
+            'suburb' => ['nullable', 'string', 'max:60'],
+            'min' => ['nullable', 'integer', 'min:0', 'max:100000000'],
+            'max' => ['nullable', 'integer', 'min:0', 'max:100000000'],
+            'beds' => ['nullable', 'integer', 'min:0', 'max:10'],
+            'property_type' => ['nullable', 'string', 'max:40'],
+            'sold' => ['nullable', 'boolean'],
+        ]);
+        $filters['sold'] = $request->boolean('sold');
+        $page = $this->listings->search($storefront, $filters);
+
+        $rent = ($filters['type'] ?? null) === 'rent';
+        $title = $filters['sold'] ? 'Recently sold' : ($rent ? 'Homes for rent' : 'Properties for sale');
+        $filtered = collect($filters)->except(['type'])->filter(fn ($v) => $v !== null && $v !== false && $v !== '')->isNotEmpty();
+        $seo->set([
+            'title' => $title,
+            'description' => "{$title} with {$storefront->name}. Private sales listed by their owners, with photos, floor plans and prices.",
+            'indexable' => ! $filtered && $request->integer('page', 1) === 1,
+            'canonical' => '/properties'.($rent ? '?type=rent' : ''),
+        ]);
+
+        return Inertia::render('storefront/properties', [
+            'title' => $title,
+            'filters' => [...$filters, 'type' => $rent ? 'rent' : 'buy'],
+            'results' => [
+                'data' => array_values($page->getCollection()->map(fn (Listing $l) => $this->listings->card($l))->all()),
+                'total' => $page->total(),
+                'current' => $page->currentPage(),
+                'last' => $page->lastPage(),
+                'prev' => $page->previousPageUrl(),
+                'next' => $page->nextPageUrl(),
+            ],
+            'propertyTypes' => ListingSchema::TYPES['residential'],
+        ])->toResponse($request);
+    }
+
+    public function show(Request $request, string $slug, Seo $seo, Funnel $funnel): Response|RedirectResponse
+    {
+        $storefront = $this->storefront();
+        $listing = $this->listings->find($storefront, $slug);
+        abort_if($listing === null, 404);
+
+        if (in_array($listing->status, PublicListings::GONE, true)) {
+            $seo->set(['title' => 'No longer available', 'indexable' => false]);
+
+            return Inertia::render('storefront/property-gone', ['suburb' => $listing->suburb_name, 'searchUrl' => '/properties?suburb='.urlencode($listing->suburb_name)])
+                ->toResponse($request)->setStatusCode(410);
+        }
+        abort_unless(in_array($listing->status, PublicListings::VISIBLE, true), 404);
+
+        $path = $this->listings->path($listing);
+        if ('/property/'.$slug !== $path) {
+            return redirect($path, 301); // the suburb changed, or an old address was used
+        }
+
+        $page = $this->listings->page($listing);
+        $image = isset($page['photos'][0]) ? $seo->url($page['photos'][0]['src']) : null;
+        $seo->set([
+            'title' => ($listing->headline ?? $this->listings->typeLabel($listing)).', '.$listing->displayAddress(),
+            'description' => Str::limit(trim($this->listings->typeLabel($listing).' in '.$listing->suburb_name.'. '.$this->listings->price($listing).'. '.Str::squish((string) $listing->description)), 300),
+            'indexable' => true,
+            'canonical' => $path,
+            'modified' => $listing->updated_at?->toIso8601String(),
+            'image' => $image,
+        ])->addSchema($this->listings->schema($listing, $seo->url($path), $image))
+            ->addBreadcrumbs([
+                ['name' => 'Properties', 'path' => '/properties'],
+                ['name' => $listing->displayAddress(), 'path' => $path],
+            ]);
+        $funnel->record($request, 'listing_view');
+
+        return Inertia::render('storefront/property', ['listing' => $page])->toResponse($request);
+    }
+
+    public function enquire(Request $request, string $slug, ListingEnquiries $enquiries): RedirectResponse
+    {
+        $listing = $this->listings->find($this->storefront(), $slug);
+        abort_if($listing === null || ! in_array($listing->status, [ListingStatus::Active, ListingStatus::UnderOffer], true), 404);
+
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:120'],
+            'email' => ['required', 'email', 'max:190'],
+            'phone' => ['nullable', 'string', 'max:32', 'regex:/^[0-9 +()-]{8,}$/'],
+            'message' => ['nullable', 'string', 'max:2000'],
+            'documents' => ['boolean'],
+            'website' => ['nullable', 'max:0'], // honeypot: people never fill it in
+        ], ['phone.regex' => 'Enter a phone number, or leave it empty.', 'website.max' => 'Something went wrong. Please try again.']);
+
+        $enquiries->receive($listing, $data);
+
+        return back()->with('status', 'Thanks, your enquiry has been sent. You will hear back by email.');
+    }
+
+    private function storefront(): Storefront
+    {
+        $storefront = $this->current->get();
+        abort_if($storefront === null, 404);
+
+        return $storefront;
+    }
+}

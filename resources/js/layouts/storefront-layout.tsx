@@ -15,6 +15,7 @@ interface StorefrontLayoutProps {
 }
 
 const nav = [
+    { label: 'Properties', href: '/properties' },
     { label: 'How it works', href: '/#how' },
     { label: 'Pricing', href: '/#pricing' },
     { label: 'Questions', href: '/#questions' },

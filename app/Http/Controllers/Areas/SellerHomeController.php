@@ -2,8 +2,11 @@
 
 namespace App\Http\Controllers\Areas;
 
+use App\Domain\Enquiry\Models\Enquiry;
 use App\Domain\Listing\Enums\ListingStatus;
 use App\Domain\Listing\Models\Listing;
+use App\Domain\Listing\Public\ListingStatusChanges;
+use App\Domain\Listing\Public\PublicListings;
 use App\Domain\Listing\Review\ListingReview;
 use App\Domain\Listing\Review\ReviewStatus;
 use App\Domain\Listing\Score\ListingScore;
@@ -18,7 +21,7 @@ use Inertia\Response;
  */
 class SellerHomeController extends Controller
 {
-    public function __invoke(Request $request, ChecklistRegistry $checklists, ListingScore $scores): Response
+    public function __invoke(Request $request, ChecklistRegistry $checklists, ListingScore $scores, PublicListings $public, ListingStatusChanges $statuses): Response
     {
         $user = $this->authUser($request);
 
@@ -27,6 +30,7 @@ class SellerHomeController extends Controller
             ->where('seller_id', $user->id)
             ->latest('id')
             ->get();
+        $enquiries = Enquiry::acrossAgencies()->whereIn('listing_id', $models->pluck('id'))->latest('received_at')->get()->groupBy('listing_id');
         $reviews = ListingReview::query()->whereIn('listing_id', $models->pluck('id'))->orderBy('id')->get()->keyBy('listing_id');
 
         $listings = $models
@@ -49,6 +53,18 @@ class SellerHomeController extends Controller
                 'canSubmit' => $listing->seller_package_id !== null && $listing->status === ListingStatus::Draft,
                 'score' => ($score = $scores->store($listing, $scores->for($listing)))['score'],
                 'nextFix' => $listing->status === ListingStatus::Draft ? $score['next'] : null,
+                'url' => in_array($listing->status, PublicListings::VISIBLE, true) ? $public->path($listing) : null,
+                'statusOptions' => $statuses->options($listing),
+                'enquiryCount' => ($forListing = $enquiries->get($listing->id, collect()))->count(),
+                'enquiries' => array_values($forListing->take(5)->map(fn (Enquiry $e) => [
+                    'id' => $e->id,
+                    'name' => $e->name,
+                    'email' => $e->email,
+                    'phone' => $e->phone,
+                    'message' => $e->message,
+                    'documents' => (bool) ($e->meta['documents'] ?? false),
+                    'received_at' => $e->received_at->toIso8601String(),
+                ])->all()),
             ]);
 
         return Inertia::render('areas/seller/home', [

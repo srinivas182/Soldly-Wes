@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { type AiState, AiWriter } from '@/components/soldly/ai-writer';
 import { ListingScorePanel, type ScoreResult } from '@/components/soldly/listing-score';
+import { ListingStatusControls } from '@/components/soldly/listing-status';
 import { type MediaItem, MediaManager, type PhotoCoachSummary } from '@/components/soldly/media-manager';
 import { PageHeader } from '@/components/soldly/page-header';
 import { listingStatusTone, StatusBadge } from '@/components/soldly/status-badge';
@@ -48,6 +49,8 @@ export interface StudioListing {
     ai?: AiState;
     score?: ScoreResult;
     photoCoach?: PhotoCoachSummary;
+    publicUrl?: string | null;
+    statusOptions?: Record<string, string>;
 }
 
 interface StudioProps {
@@ -339,6 +342,19 @@ export default function Studio({ area, base, listing: initial, canEdit, lockReas
                 <p role="status" className="bg-tone-blue-bg text-tone-blue-fg mb-5 flex items-start gap-2 rounded-2xl px-5 py-4">
                     <Lock className="mt-0.5 size-5 shrink-0" aria-hidden="true" /> {lockReason}
                 </p>
+            )}
+
+            {(listing.publicUrl || (area !== 'seller' && listing.statusOptions && Object.keys(listing.statusOptions).length > 0)) && (
+                <div className="border-brand-line mb-5 rounded-2xl border bg-white px-5 py-4">
+                    {listing.publicUrl && (
+                        <a href={listing.publicUrl} target="_blank" rel="noreferrer" className="text-brand-green font-medium underline">
+                            View the listing page<span className="sr-only"> (opens in a new tab)</span>
+                        </a>
+                    )}
+                    {area !== 'seller' && listing.statusOptions && (
+                        <ListingStatusControls base={base} options={listing.statusOptions} address={listing.address} />
+                    )}
+                </div>
             )}
 
             <div className="grid gap-6 lg:grid-cols-[15rem_1fr]">

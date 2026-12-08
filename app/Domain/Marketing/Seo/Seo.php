@@ -30,13 +30,16 @@ class Seo
     /** @var list<array<string, mixed>> */
     private array $graph = [];
 
+    /** Share image (absolute URL), shown large in link previews. */
+    private ?string $image = null;
+
     public function __construct(
         private readonly Request $request,
         private readonly SiteIdentity $identity,
     ) {}
 
     /**
-     * @param  array{title?: string, description?: string, indexable?: bool, canonical?: string, type?: string, modified?: string}  $meta
+     * @param  array{title?: string, description?: string, indexable?: bool, canonical?: string, type?: string, modified?: string, image?: string|null}  $meta
      */
     public function set(array $meta): self
     {
@@ -46,6 +49,7 @@ class Seo
         $this->canonicalPath = $meta['canonical'] ?? $this->canonicalPath;
         $this->type = $meta['type'] ?? $this->type;
         $this->modified = $meta['modified'] ?? $this->modified;
+        $this->image = $meta['image'] ?? $this->image;
 
         return $this;
     }
@@ -126,7 +130,11 @@ class Seo
             $tags[] = '<meta property="og:title" content="'.$e($title).'">';
             $tags[] = '<meta property="og:url" content="'.$e($canonical).'">';
             $tags[] = '<meta property="og:locale" content="en_AU">';
-            $tags[] = '<meta name="twitter:card" content="summary">';
+            $image = $this->image;
+            $tags[] = '<meta name="twitter:card" content="'.($image !== null ? 'summary_large_image' : 'summary').'">';
+            if ($image !== null) {
+                $tags[] = '<meta property="og:image" content="'.$e($image).'">';
+            }
             $tags[] = '<meta name="twitter:title" content="'.$e($title).'">';
             $description = $this->description;
             if ($description !== null) {

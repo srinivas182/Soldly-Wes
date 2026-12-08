@@ -8,10 +8,12 @@ use App\Domain\Listing\Jobs\CoachPhoto;
 use App\Domain\Listing\Media\MediaLibrary;
 use App\Domain\Listing\Media\PhotoCoach;
 use App\Domain\Listing\Models\Listing;
+use App\Domain\Listing\Public\ListingStatusChanges;
 use App\Domain\Listing\Studio\ListingAccess;
 use App\Domain\Listing\Studio\ListingStudio;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Validation\Rule;
@@ -190,6 +192,21 @@ trait EditsListings
         $draft = $writer->write($model, $this->editor($request), $data['tone'], $data['change'] ?? null);
 
         return response()->json(['draft' => $draft, 'listing' => $studio->state($model->refresh())]);
+    }
+
+    /** Under offer, back on the market, sold or leased, or withdrawn. */
+    public function changeStatus(Request $request, string $listing, ListingStatusChanges $changes, ListingAccess $access): RedirectResponse
+    {
+        $model = $this->find($request, $listing);
+        abort_unless($access->canChangeStatus($this->editor($request), $model, $this->area()), 403, 'This listing cannot be changed right now.');
+        $data = $request->validate([
+            'status' => ['required', 'string'],
+            'sold_price' => ['nullable', 'integer', 'min:1000', 'max:1000000000'],
+            'disclose_price' => ['boolean'],
+        ]);
+        $changes->change($model, $data['status'], $this->editor($request), isset($data['sold_price']) ? (int) $data['sold_price'] : null, (bool) ($data['disclose_price'] ?? false));
+
+        return back()->with('status', 'Listing updated: '.$model->status->label().'.');
     }
 
     private function editable(Request $request, string $listing, ListingAccess $access): Listing
