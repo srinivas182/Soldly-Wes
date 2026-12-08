@@ -8,17 +8,22 @@ use InvalidArgumentException;
 /**
  * Turns an uploaded photo into the sizes the storefront and portals use. Re-encoding drops all
  * metadata (location, camera, owner), after the EXIF orientation has been applied. Also runs
- * quick quality checks: too small, portrait, very dark, blurry.
+ * quick quality checks: too small for the portals, small, portrait, far from 4:3, very dark,
+ * blurry. Also returns a perceptual hash, used to spot the same shot uploaded twice.
  */
 class ImageProcessor
 {
     /** Longest edge for each stored size. */
     public const SIZES = ['original' => 2400, 'large' => 1600, 'medium' => 800, 'thumb' => 400];
 
-    public const MIN_EDGE = 1024;
+    /** The portals refuse photos smaller than this (realestate.com.au and Domain: 800 × 600). */
+    public const PORTAL_MIN = [800, 600];
+
+    /** Below this the portals show the photo, but soft (their recommended minimum is 1600 × 1200). */
+    public const PORTAL_GOOD = [1600, 1200];
 
     /**
-     * @return array{width: int, height: int, variants: array<string, string>, checks: list<array{key: string, message: string}>}
+     * @return array{width: int, height: int, variants: array<string, string>, checks: list<array{key: string, message: string}>, phash: string}
      */
     public function process(string $bytes, bool $runChecks = true): array
     {
@@ -41,6 +46,7 @@ class ImageProcessor
             'height' => $height,
             'variants' => $variants,
             'checks' => $runChecks ? $this->checks($image, $width, $height) : [],
+            'phash' => $this->hash($image),
         ];
     }
 
@@ -101,11 +107,18 @@ class ImageProcessor
     private function checks(GdImage $image, int $width, int $height): array
     {
         $checks = [];
-        if (max($width, $height) < self::MIN_EDGE) {
-            $checks[] = ['key' => 'small', 'message' => "Too small for the portals ({$width}×{$height}). Use a photo at least ".self::MIN_EDGE.' pixels wide.'];
+        // Compare the long and short edges, so a portrait photo is judged the same way.
+        $long = max($width, $height);
+        $short = min($width, $height);
+        if ($long < self::PORTAL_MIN[0] || $short < self::PORTAL_MIN[1]) {
+            $checks[] = ['key' => 'too_small', 'message' => "Too small for realestate.com.au and Domain ({$width}×{$height}); they need at least 800×600. Use the original photo from your phone or camera."];
+        } elseif ($long < self::PORTAL_GOOD[0] || $short < self::PORTAL_GOOD[1]) {
+            $checks[] = ['key' => 'small', 'message' => "Small ({$width}×{$height}). The portals recommend at least 1600×1200, so this one may look soft."];
         }
         if ($height > $width) {
             $checks[] = ['key' => 'portrait', 'message' => 'Portrait photo. Landscape photos fill the portal galleries better.'];
+        } elseif ($height > 0 && ($width / $height < 1.2 || $width / $height > 1.8)) {
+            $checks[] = ['key' => 'ratio', 'message' => 'Unusual shape. The portals show photos at 4:3, so the edges of this one will be cropped.'];
         }
 
         // Small greyscale sample for brightness and sharpness.
@@ -144,5 +157,44 @@ class ImageProcessor
         }
 
         return $checks;
+    }
+
+    /**
+     * Difference hash: shrink to 9×8 greys and record whether each pixel is brighter than the one
+     * to its right. Near-identical photos differ in only a few of the 64 bits.
+     */
+    public function hash(GdImage $image): string
+    {
+        $small = imagecreatetruecolor(9, 8);
+        imagecopyresampled($small, $image, 0, 0, 0, 0, 9, 8, imagesx($image), imagesy($image));
+        $bits = '';
+        for ($y = 0; $y < 8; $y++) {
+            $row = [];
+            for ($x = 0; $x < 9; $x++) {
+                $rgb = (int) imagecolorat($small, $x, $y);
+                $row[] = 0.299 * (($rgb >> 16) & 0xFF) + 0.587 * (($rgb >> 8) & 0xFF) + 0.114 * ($rgb & 0xFF);
+            }
+            for ($x = 0; $x < 8; $x++) {
+                $bits .= $row[$x] > $row[$x + 1] ? '1' : '0';
+            }
+        }
+
+        $hex = '';
+        foreach (str_split($bits, 4) as $nibble) {
+            $hex .= dechex((int) bindec($nibble));
+        }
+
+        return $hex;
+    }
+
+    /** How many of the 64 bits differ between two hashes. */
+    public static function distance(string $a, string $b): int
+    {
+        $distance = 0;
+        for ($i = 0; $i < 16; $i++) {
+            $distance += substr_count(decbin((int) hexdec($a[$i] ?? '0') ^ (int) hexdec($b[$i] ?? '0')), '1');
+        }
+
+        return $distance;
     }
 }

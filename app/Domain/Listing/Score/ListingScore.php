@@ -6,6 +6,7 @@ use App\Domain\Ai\WordingChecks;
 use App\Domain\Listing\Enums\ListingType;
 use App\Domain\Listing\Enums\MediaType;
 use App\Domain\Listing\Enums\PropertyCategory;
+use App\Domain\Listing\Media\PhotoCoach;
 use App\Domain\Listing\Models\Listing;
 use App\Domain\Listing\Models\ListingMedia;
 
@@ -17,7 +18,7 @@ use App\Domain\Listing\Models\ListingMedia;
  */
 class ListingScore
 {
-    public function __construct(private readonly WordingChecks $wording) {}
+    public function __construct(private readonly WordingChecks $wording, private readonly PhotoCoach $coach) {}
 
     /**
      * @return array{score: int, parts: list<array{key: string, label: string, points: int, max: int, tip: string|null}>, next: array{tip: string, gain: int}|null}
@@ -103,14 +104,23 @@ class ListingScore
         $good = $photos->filter(fn (ListingMedia $p) => ($p->checks ?? []) === [])->count();
         $hasCover = $photos->contains(fn (ListingMedia $p) => $p->is_hero);
 
-        $points = (int) round(min($count, 10) / 10 * 15) // number of photos, up to 10
+        // The rooms buyers expect. Until photos are labelled (coaching off or still running), the
+        // number of photos stands in for variety.
+        $expected = $this->coach->expected($listing);
+        $have = $photos->pluck('room')->filter()->unique()->all();
+        $missing = array_values(array_diff($expected, $have));
+        $variety = $have === [] ? min($count, 5) / 5 : (count($expected) - count($missing)) / max(1, count($expected));
+
+        $points = (int) round(min($count, 10) / 10 * 12) // number of photos, up to 10
             + ($hasCover ? 3 : 0)
-            + (int) round(min($good, 5) / 5 * 7);        // photos without quality warnings
+            + (int) round(min($good, 5) / 5 * 5)          // photos without warnings
+            + (int) round($variety * 5);                  // the rooms buyers expect
 
         $tip = match (true) {
             $count === 0 => 'Add photos: listings with photos get far more enquiries',
+            $have !== [] && $missing !== [] => 'Add a photo of '.(PhotoCoach::SHOT_NAMES[$missing[0]] ?? 'each main room').': buyers expect one',
             $count < 10 => 'Add '.(10 - $count).' more photo'.(10 - $count === 1 ? '' : 's').': living areas, kitchen, bedrooms, bathroom and outside',
-            $good < 5 => 'Replace the photos with warnings (small, dark or blurry)',
+            $good < 5 => 'Replace or fix the photos with warnings',
             default => null,
         };
 

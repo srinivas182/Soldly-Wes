@@ -6,6 +6,7 @@ use App\Domain\Ai\ListingWriter;
 use App\Domain\Ai\WordingChecks;
 use App\Domain\Listing\Enums\ListingType;
 use App\Domain\Listing\Enums\MediaType;
+use App\Domain\Listing\Media\PhotoCoach;
 use App\Domain\Listing\Models\Listing;
 use App\Domain\Listing\Review\ListingChecks;
 use App\Domain\Listing\Score\ListingScore;
@@ -29,6 +30,7 @@ class ListingStudio
         private readonly WordingChecks $wording,
         private readonly ListingWriter $writer,
         private readonly ListingScore $score,
+        private readonly PhotoCoach $coach,
     ) {}
 
     /**
@@ -133,6 +135,7 @@ class ListingStudio
             'warnings' => PriceRules::warnings($listing),
             'missing' => $missing !== null && ! $missing['passed'] ? $missing['detail'] : null,
             'photos' => $listing->media()->where('type', MediaType::Photo->value)->count(),
+            'photoCoach' => $this->coach->summary($listing),
             'has_package' => $listing->seller_package_id !== null,
             'score' => $this->score->store($listing, $this->score->for($listing)),
             'wording' => $this->wording->check($listing->headline."\n".$listing->description, $listing),

@@ -21,6 +21,9 @@ class MediaLibrary
 {
     public const DOC_KINDS = ['disclosure' => 'Disclosure document', 'building_report' => 'Building and pest report', 'strata_report' => 'Strata report', 'other' => 'Other'];
 
+    /** Hashes this close (out of 64 bits) are the same shot, give or take a little cropping or light. */
+    private const DUPLICATE_DISTANCE = 6;
+
     public function __construct(private readonly MediaStore $store, private readonly ImageProcessor $images, private readonly AuditLogger $audit) {}
 
     /**
@@ -61,8 +64,12 @@ class MediaLibrary
                 $paths[$name] = "{$folder}/{$name}.jpg";
                 $this->store->put($paths[$name], $jpeg, 'image/jpeg');
             }
+            $checks = $processed['checks'];
+            if ($type === MediaType::Photo && ($twin = $this->twinOf($listing, $processed['phash'])) !== null) {
+                $checks[] = ['key' => 'duplicate', 'message' => "Looks the same as photo {$twin}. Buyers notice repeats; remove one or choose a different angle."];
+            }
             $attributes += ['path' => $paths['original'], 'mime_type' => 'image/jpeg', 'width' => $processed['width'], 'height' => $processed['height'],
-                'variant_paths' => $paths, 'checks' => $processed['checks'],
+                'variant_paths' => $paths, 'checks' => $checks, 'phash' => $type === MediaType::Photo ? $processed['phash'] : null,
                 'is_hero' => $type === MediaType::Photo && ! $listing->media()->where('type', MediaType::Photo->value)->exists()];
         }
 
@@ -118,10 +125,13 @@ class MediaLibrary
     }
 
     /**
-     * @param  array{caption?: string|null, is_digitally_altered?: bool, visibility?: string, doc_kind?: string}  $changes
+     * @param  array{caption?: string|null, is_digitally_altered?: bool, visibility?: string, doc_kind?: string, room?: string|null}  $changes
      */
     public function update(ListingMedia $media, array $changes, User $by): void
     {
+        if (array_key_exists('room', $changes)) {
+            $changes['room_confidence'] = null; // a person chose it
+        }
         $media->fill($changes)->save();
         $this->audit->log('listing.media_updated', $media->listing, [], ['media' => $media->id, 'fields' => array_keys($changes)], $by);
     }
@@ -163,7 +173,23 @@ class MediaLibrary
             'name' => $m->original_name,
             'visibility' => $m->visibility,
             'doc_kind' => $m->doc_kind,
+            'room' => $m->room,
+            'room_guessed' => $m->room !== null && $m->room_confidence !== null,
+            'coached' => $m->coached_at !== null,
         ])->all());
+    }
+
+    /** The position of a photo already on the listing that looks the same, if any. */
+    private function twinOf(Listing $listing, string $hash): ?int
+    {
+        $photos = $listing->media()->where('type', MediaType::Photo->value)->whereNotNull('phash')->orderBy('position')->get(['position', 'phash']);
+        foreach ($photos as $photo) {
+            if (ImageProcessor::distance((string) $photo->phash, $hash) <= self::DUPLICATE_DISTANCE) {
+                return $photo->position;
+            }
+        }
+
+        return null;
     }
 
     /**

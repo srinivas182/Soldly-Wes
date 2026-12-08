@@ -4,7 +4,9 @@ namespace App\Http\Controllers\Concerns;
 
 use App\Domain\Ai\ListingWriter;
 use App\Domain\Listing\Enums\MediaType;
+use App\Domain\Listing\Jobs\CoachPhoto;
 use App\Domain\Listing\Media\MediaLibrary;
+use App\Domain\Listing\Media\PhotoCoach;
 use App\Domain\Listing\Models\Listing;
 use App\Domain\Listing\Studio\ListingAccess;
 use App\Domain\Listing\Studio\ListingStudio;
@@ -88,7 +90,25 @@ trait EditsListings
 
         $file = $request->file('file');
         abort_unless($file instanceof UploadedFile, 422);
-        $library->add($model, $file, MediaType::from($data['type']), $this->editor($request), $data['visibility'] ?? null, $data['doc_kind'] ?? null);
+        $media = $library->add($model, $file, MediaType::from($data['type']), $this->editor($request), $data['visibility'] ?? null, $data['doc_kind'] ?? null);
+        if ($media->type === MediaType::Photo) {
+            CoachPhoto::dispatch($media->id);
+        }
+
+        return $this->mediaResponse($model, $library, $studio);
+    }
+
+    /** Media and coaching, for the studio to refresh while photo coaching finishes. */
+    public function mediaIndex(Request $request, string $listing, MediaLibrary $library, ListingAccess $access, ListingStudio $studio): JsonResponse
+    {
+        return $this->mediaResponse($this->editable($request, $listing, $access), $library, $studio);
+    }
+
+    /** Put the photos in the order the coach recommends. */
+    public function mediaRecommendedOrder(Request $request, string $listing, MediaLibrary $library, PhotoCoach $coach, ListingAccess $access, ListingStudio $studio): JsonResponse
+    {
+        $model = $this->editable($request, $listing, $access);
+        $library->reorder($model, MediaType::Photo, $coach->recommendedOrder($model));
 
         return $this->mediaResponse($model, $library, $studio);
     }
@@ -127,6 +147,7 @@ trait EditsListings
             'is_digitally_altered' => ['sometimes', 'boolean'],
             'visibility' => ['sometimes', Rule::in(['private', 'on_request'])],
             'doc_kind' => ['sometimes', Rule::in(array_keys(MediaLibrary::DOC_KINDS))],
+            'room' => ['sometimes', 'nullable', Rule::in(array_keys(PhotoCoach::ROOMS))],
         ]);
         $library->update($item, $data, $this->editor($request));
 
