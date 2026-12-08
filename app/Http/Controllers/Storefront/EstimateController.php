@@ -1,0 +1,77 @@
+<?php
+
+namespace App\Http\Controllers\Storefront;
+
+use App\Domain\Geo\Address\AddressLookup;
+use App\Domain\Storefront\CurrentStorefront;
+use App\Domain\Valuation\EstimateService;
+use App\Domain\Valuation\Models\PriceEstimate;
+use App\Domain\Valuation\PropertyQuery;
+use App\Domain\Valuation\PropertyType;
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Storefront\StoreEstimateRequest;
+use App\Models\User;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
+use Inertia\Inertia;
+use Inertia\Response;
+
+/**
+ * Free price estimate on a storefront: the form, the result page and corrections.
+ */
+class EstimateController extends Controller
+{
+    public function create(Request $request): Response
+    {
+        $address = $request->query('address');
+
+        return Inertia::render('storefront/estimate', [
+            'initialAddress' => is_string($address) ? mb_substr(trim($address), 0, 120) : '',
+            'propertyTypes' => array_map(fn (PropertyType $t) => ['value' => $t->value, 'label' => $t->label()], PropertyType::cases()),
+        ]);
+    }
+
+    public function store(StoreEstimateRequest $request, AddressLookup $lookup, EstimateService $service, CurrentStorefront $storefront): RedirectResponse
+    {
+        $address = $lookup->find((string) $request->validated('address_ref'));
+
+        if ($address === null) {
+            throw ValidationException::withMessages(['address_ref' => "We couldn't find that address. Start typing and choose it from the list."]);
+        }
+
+        $estimate = $service->estimate(new PropertyQuery(
+            address: $address,
+            type: PropertyType::from((string) $request->validated('property_type')),
+            bedrooms: $this->int($request->validated('bedrooms')),
+            bathrooms: $this->int($request->validated('bathrooms')),
+            carSpaces: $this->int($request->validated('car_spaces')),
+        ), $storefront->id(), $this->userId($request));
+
+        return redirect()->route('estimate.show', $estimate);
+    }
+
+    public function show(PriceEstimate $estimate, CurrentStorefront $storefront): Response
+    {
+        abort_unless($estimate->storefront_id === $storefront->id(), 404);
+
+        return Inertia::render('storefront/estimate-result', [
+            'estimate' => $estimate->load('suburb')->toPublicArray(),
+            'propertyTypes' => array_map(fn (PropertyType $t) => ['value' => $t->value, 'label' => $t->label()], PropertyType::cases()),
+            'addressRef' => $estimate->address_ref,
+            'startUrl' => '/register?estimate='.$estimate->public_id,
+        ]);
+    }
+
+    private function userId(Request $request): ?int
+    {
+        $user = $request->user();
+
+        return $user instanceof User ? $user->id : null;
+    }
+
+    private function int(mixed $value): ?int
+    {
+        return is_numeric($value) ? (int) $value : null;
+    }
+}

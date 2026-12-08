@@ -22,6 +22,7 @@ use App\Domain\Storefront\Models\Storefront;
 use App\Domain\Syndication\Enums\PortalListingStatus;
 use App\Domain\Syndication\Models\ListingPortalState;
 use App\Domain\Syndication\Models\Portal;
+use App\Domain\Valuation\Models\SuburbMedian;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
@@ -147,11 +148,20 @@ class DemoSeeder extends Seeder
         ];
 
         $suburbs = [];
-        foreach ($rows as [$name, $postcode, $lat, $lng]) {
+        foreach ($rows as $i => [$name, $postcode, $lat, $lng]) {
             $suburbs[$name] = Suburb::query()->updateOrCreate(
                 ['name' => $name, 'postcode' => $postcode, 'state' => 'QLD'],
                 ['latitude' => (string) $lat, 'longitude' => (string) $lng],
             );
+
+            // Demo suburb medians so the free estimate has something to show. Labelled as demo
+            // data on every estimate; real medians come from `soldly:medians:import`.
+            foreach (['house' => 1_050_000, 'unit' => 640_000] as $type => $price) {
+                SuburbMedian::query()->firstOrCreate(
+                    ['suburb_id' => $suburbs[$name]->id, 'property_type' => $type],
+                    ['median_price' => $price + $i * 35_000, 'sales_count' => 30 + $i, 'period_end' => now()->subMonth()->endOfMonth()->toDateString(), 'source' => 'Demo data, not real prices'],
+                );
+            }
         }
 
         return $suburbs;

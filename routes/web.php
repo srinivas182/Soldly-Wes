@@ -13,6 +13,9 @@ use App\Http\Controllers\HealthController;
 use App\Http\Controllers\Platform\EnquiryController as PlatformEnquiryController;
 use App\Http\Controllers\Platform\PageController;
 use App\Http\Controllers\SiteHomeController;
+use App\Http\Controllers\Storefront\AddressController;
+use App\Http\Controllers\Storefront\EstimateController;
+use App\Http\Controllers\Storefront\TrackController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -23,6 +26,17 @@ Route::controller(PageController::class)->group(function () {
     Route::get('privacy', 'privacy')->name('legal.privacy');
     Route::get('terms', 'terms')->name('legal.terms');
     Route::get('collection-notice', 'collectionNotice')->name('legal.collection');
+});
+
+// Storefronts only: free price estimate and "track my property".
+Route::middleware('site:storefront')->group(function () {
+    Route::get('address-suggestions', AddressController::class)->middleware('throttle:address-lookup')->name('address.suggest');
+    Route::get('estimate', [EstimateController::class, 'create'])->name('estimate.create');
+    Route::post('estimate', [EstimateController::class, 'store'])->middleware('throttle:estimates')->name('estimate.store');
+    Route::get('estimate/{estimate}', [EstimateController::class, 'show'])->name('estimate.show');
+    Route::post('estimate/{estimate}/track', [TrackController::class, 'store'])->middleware('throttle:public-forms')->name('track.store');
+    Route::get('track/{token}/confirm', [TrackController::class, 'confirm'])->name('track.confirm');
+    Route::get('track/{token}/stop', [TrackController::class, 'stop'])->name('track.stop');
 });
 
 // Soldly for agencies only.

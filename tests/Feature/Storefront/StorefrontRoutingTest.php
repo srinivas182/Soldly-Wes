@@ -68,7 +68,7 @@ class StorefrontRoutingTest extends TestCase
             ->where('savings.package_name', 'Plus')
             ->where('savings.package_price_cents', 129500)
             ->where('partners', [])
-            ->where('startUrl', '/register'));
+            ->where('startUrl', '/estimate'));
     }
 
     public function test_agency_storefront_is_served_on_its_subdomain_and_own_domain(): void
