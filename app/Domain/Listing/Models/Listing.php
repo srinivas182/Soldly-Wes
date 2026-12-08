@@ -86,6 +86,10 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $withdrawn_at
  * @property string $source
  * @property int|null $seller_package_id
+ * @property string|null $price_mode exact | range | offers_over | hidden
+ * @property string|null $zoning
+ * @property array<string, mixed>|null $lease_details
+ * @property array<string, mixed>|null $business_details
  * @property-read SellerPackage|null $package
  * @property Carbon|null $package_paid_at
  * @property string|null $reaxml_unique_id
@@ -115,7 +119,7 @@ class Listing extends Model
         'bathrooms', 'ensuites', 'toilets', 'car_spaces', 'garages', 'carports', 'land_area',
         'land_area_unit', 'building_area', 'building_area_unit', 'year_built', 'energy_rating', 'features',
         'auction_at', 'available_from', 'sold_price', 'sold_price_disclosed', 'source', 'reaxml_unique_id',
-        'external_ids',
+        'external_ids', 'price_mode', 'zoning', 'lease_details', 'business_details',
     ];
 
     protected $attributes = [
@@ -138,6 +142,8 @@ class Listing extends Model
             'sold_price_disclosed' => 'boolean',
             'features' => 'array',
             'external_ids' => 'array',
+            'lease_details' => 'array',
+            'business_details' => 'array',
             'auction_at' => 'datetime',
             'available_from' => 'date',
             'listed_at' => 'datetime',

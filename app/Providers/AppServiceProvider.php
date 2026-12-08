@@ -135,6 +135,9 @@ class AppServiceProvider extends ServiceProvider
         // Address suggestions while typing.
         RateLimiter::for('address-lookup', fn (Request $request): Limit => Limit::perMinute(60)->by('addr:'.$request->ip()));
 
+        // Listing Studio autosave: generous, since every change saves.
+        RateLimiter::for('studio', fn (Request $request): Limit => Limit::perMinute(120)->by('studio:'.($request->user()?->getAuthIdentifier() ?? $request->ip())));
+
         // Seller checkout and promo code checks: enough to change one's mind, not to guess codes.
         RateLimiter::for('checkout', fn (Request $request): array => [
             Limit::perMinute(20)->by('co-m:'.($request->user()?->getAuthIdentifier() ?? $request->ip())),

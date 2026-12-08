@@ -1,0 +1,62 @@
+<?php
+
+/*
+| The listing form. Feature names follow the portals' feature lists so they show as icons on
+| realestate.com.au and Domain. Limits for media are used from Sprint 3.2.
+*/
+return [
+
+    'features' => [
+        'indoor' => [
+            'air_conditioning' => 'Air conditioning',
+            'ducted_heating' => 'Ducted heating',
+            'heating' => 'Heating',
+            'built_in_wardrobes' => 'Built-in wardrobes',
+            'dishwasher' => 'Dishwasher',
+            'study' => 'Study',
+            'floorboards' => 'Floorboards',
+            'open_fireplace' => 'Fireplace',
+            'gym' => 'Gym',
+            'alarm_system' => 'Alarm system',
+            'intercom' => 'Intercom',
+            'broadband' => 'Broadband internet',
+            'pay_tv' => 'Pay TV access',
+            'rumpus_room' => 'Rumpus room',
+        ],
+        'outdoor' => [
+            'swimming_pool' => 'Swimming pool',
+            'spa' => 'Spa',
+            'balcony' => 'Balcony',
+            'deck' => 'Deck',
+            'courtyard' => 'Courtyard',
+            'outdoor_entertaining' => 'Outdoor entertaining area',
+            'fully_fenced' => 'Fully fenced',
+            'garden' => 'Garden',
+            'remote_garage' => 'Remote garage',
+            'secure_parking' => 'Secure parking',
+            'shed' => 'Shed',
+            'tennis_court' => 'Tennis court',
+        ],
+        'eco' => [
+            'solar_panels' => 'Solar panels',
+            'solar_hot_water' => 'Solar hot water',
+            'water_tank' => 'Water tank',
+            'greywater_system' => 'Greywater system',
+            'high_energy_efficiency' => 'High energy efficiency',
+            'heat_pump' => 'Heat pump hot water',
+        ],
+        'accessibility' => [
+            'step_free_entry' => 'Step-free entry',
+            'wide_doorways' => 'Wide doorways',
+            'accessible_bathroom' => 'Accessible bathroom',
+            'lift' => 'Lift',
+        ],
+    ],
+
+    'media' => [
+        'max_photos' => (int) env('SOLDLY_MAX_PHOTOS', 50),
+        'max_floor_plans' => (int) env('SOLDLY_MAX_FLOOR_PLANS', 5),
+        'max_documents' => (int) env('SOLDLY_MAX_DOCUMENTS', 10),
+        'max_upload_kb' => 20480,
+    ],
+];

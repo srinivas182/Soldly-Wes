@@ -159,6 +159,13 @@ function Review({
                     >
                         Review and approve
                     </button>
+                    <a
+                        href={`${base.replace('/approvals', '/listings')}/${l.id}/edit`}
+                        className="border-brand-line inline-flex min-h-11 items-center rounded-full border bg-white px-5 text-sm font-semibold"
+                        aria-label={`Open ${l.address} in the Listing Studio`}
+                    >
+                        Open in Listing Studio
+                    </a>
                     <button
                         type="button"
                         className="border-brand-line inline-flex min-h-11 items-center rounded-full border bg-white px-5 text-sm font-semibold"

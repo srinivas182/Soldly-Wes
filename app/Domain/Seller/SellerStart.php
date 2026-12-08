@@ -39,7 +39,7 @@ class SellerStart
             'seller_id' => $user->id,
             'listing_type' => ListingType::Sale,
             'category' => $type === PropertyType::Land ? PropertyCategory::Land : PropertyCategory::Residential,
-            'property_type' => $type->value,
+            'property_type' => $type === PropertyType::Land ? 'residential_land' : $type->value,
             'unit_number' => $unit,
             'street_number' => $number,
             'street_name' => $street,

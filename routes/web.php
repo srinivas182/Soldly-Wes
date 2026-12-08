@@ -8,12 +8,14 @@ use App\Http\Controllers\Admin\EnquiryController as AdminEnquiryController;
 use App\Http\Controllers\Admin\FunnelController;
 use App\Http\Controllers\Admin\PricingController;
 use App\Http\Controllers\Admin\PromoCodeController as AdminPromoCodeController;
+use App\Http\Controllers\Admin\StudioController as AdminStudioController;
 use App\Http\Controllers\Agency\ApprovalController as AgencyApprovalController;
 use App\Http\Controllers\Agency\BillingController;
 use App\Http\Controllers\Agency\PackageController;
 use App\Http\Controllers\Agency\PaymentsController;
 use App\Http\Controllers\Agency\PromoCodeController as AgencyPromoCodeController;
 use App\Http\Controllers\Agency\SetupController;
+use App\Http\Controllers\Agency\StudioController as AgencyStudioController;
 use App\Http\Controllers\Agency\SwitchAgencyController;
 use App\Http\Controllers\Agency\TeamController;
 use App\Http\Controllers\Areas\AgencyHomeController;
@@ -28,6 +30,7 @@ use App\Http\Controllers\Platform\EnquiryController as PlatformEnquiryController
 use App\Http\Controllers\Platform\JoinController;
 use App\Http\Controllers\Platform\PageController;
 use App\Http\Controllers\Seller\CheckoutController as SellerCheckoutController;
+use App\Http\Controllers\Seller\StudioController as SellerStudioController;
 use App\Http\Controllers\Seller\SubmitListingController;
 use App\Http\Controllers\SiteFilesController;
 use App\Http\Controllers\SiteHomeController;
@@ -115,6 +118,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('listings/{listing}/quote', [SellerCheckoutController::class, 'quote'])->middleware('throttle:checkout')->name('quote');
         Route::get('orders/{order}', [SellerCheckoutController::class, 'order'])->name('order');
         Route::get('receipts', [SellerCheckoutController::class, 'receipts'])->name('receipts');
+        Route::get('listings/{listing}/edit', [SellerStudioController::class, 'edit'])->name('listings.edit');
+        Route::patch('listings/{listing}', [SellerStudioController::class, 'update'])->middleware('throttle:studio')->name('listings.update');
         Route::post('listings/{listing}/submit', SubmitListingController::class)->middleware('throttle:checkout')->name('submit');
     });
     Route::get('buyer', BuyerHomeController::class)->middleware('area:buyer')->name('buyer.home');
@@ -124,6 +129,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::middleware('area:agency')->prefix('agency')->name('agency.')->group(function () {
         Route::get('setup', [SetupController::class, 'show'])->name('setup');
         Route::get('team', [TeamController::class, 'index'])->name('team');
+        Route::get('listings/{listing}/edit', [AgencyStudioController::class, 'edit'])->name('listings.edit');
+        Route::patch('listings/{listing}', [AgencyStudioController::class, 'update'])->middleware('throttle:studio')->name('listings.update');
 
         Route::middleware('agency.role:principal,admin')->group(function () {
             Route::put('setup/details', [SetupController::class, 'updateDetails'])->name('setup.details');
@@ -177,6 +184,8 @@ Route::middleware(['site:platform', 'auth', 'verified', 'platform'])->prefix('ad
     Route::get('agencies', [AdminAgencyController::class, 'index'])->name('agencies.index');
     Route::post('agencies/{agency}/licence', [AdminAgencyController::class, 'verifyLicence'])->name('agencies.licence.verify');
     Route::delete('agencies/{agency}/licence', [AdminAgencyController::class, 'unverifyLicence'])->name('agencies.licence.unverify');
+    Route::get('listings/{listing}/edit', [AdminStudioController::class, 'edit'])->name('listings.edit');
+    Route::patch('listings/{listing}', [AdminStudioController::class, 'update'])->middleware('throttle:studio')->name('listings.update');
     Route::get('billing', [AdminBillingController::class, 'index'])->name('billing.index');
     Route::post('billing/orders/{order}/refund', [AdminBillingController::class, 'refund'])->name('billing.refund');
     Route::get('approvals', [AdminApprovalController::class, 'index'])->name('approvals.index');
