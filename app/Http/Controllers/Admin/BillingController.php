@@ -88,7 +88,7 @@ class BillingController extends Controller
                     'amount_cents' => $r->amount_cents,
                     'reason' => $r->reason,
                     'status' => $r->status,
-                    'by' => $r->requester?->name ?? 'Stripe',
+                    'by' => $r->requester->name ?? 'Stripe',
                     'created_at' => $r->created_at?->toIso8601String(),
                 ]),
         };
