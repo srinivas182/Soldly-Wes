@@ -30,8 +30,8 @@ class TeamController extends Controller
             'members' => $agency->memberships()->with('user')->where('status', 'active')->orderBy('joined_at')->get()
                 ->map(fn (AgencyMembership $m) => [
                     'id' => $m->id,
-                    'name' => $m->user?->name ?? '',
-                    'email' => $m->user?->email ?? '',
+                    'name' => (string) $m->user?->name,
+                    'email' => (string) $m->user?->email,
                     'role' => $m->role->value,
                     'role_label' => $m->role->label(),
                 ])->values(),
