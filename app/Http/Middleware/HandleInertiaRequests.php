@@ -6,6 +6,7 @@ use App\Domain\Agency\Models\Agency;
 use App\Domain\Identity\Area;
 use App\Domain\Identity\AreaResolver;
 use App\Domain\Shared\Features\FeatureManager;
+use App\Domain\Shared\Security\Turnstile;
 use App\Domain\Shared\Tenancy\CurrentAgency;
 use App\Models\User;
 use Illuminate\Http\Request;
@@ -65,6 +66,7 @@ class HandleInertiaRequests extends Middleware
             'areas' => fn () => $user instanceof User
                 ? array_map(fn (Area $area) => ['key' => $area->value, 'label' => $area->label(), 'path' => $area->path()], app(AreaResolver::class)->available($user))
                 : [],
+            'turnstileSiteKey' => fn () => app(Turnstile::class)->siteKey(),
             'flash' => [
                 'status' => fn () => $request->hasSession() ? $request->session()->get('status') : null,
             ],

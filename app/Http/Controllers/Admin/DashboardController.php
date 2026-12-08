@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Domain\Agency\Models\Agency;
+use App\Domain\Marketing\Enums\EnquiryStatus;
+use App\Domain\Marketing\Models\PartnerEnquiry;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use Inertia\Inertia;
@@ -19,6 +21,7 @@ class DashboardController extends Controller
             'stats' => [
                 'agencies' => Agency::query()->count(),
                 'users' => User::query()->count(),
+                'new_enquiries' => PartnerEnquiry::query()->where('status', EnquiryStatus::New)->count(),
             ],
         ]);
     }

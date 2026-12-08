@@ -1,0 +1,298 @@
+import { Link } from '@inertiajs/react';
+import { BarChart3, Check, DollarSign, Globe, MapPin, Send, Sparkles, Users, X } from 'lucide-react';
+import { type ReactNode } from 'react';
+
+import { FaqList } from '@/components/soldly/faq';
+import { agencyFaqs } from '@/content/agency-faqs';
+import PlatformLayout from '@/layouts/platform-layout';
+import { formatCents } from '@/lib/money';
+
+export interface AgencyPlan {
+    slug: string;
+    name: string;
+    summary: string;
+    monthly_price_cents: number;
+    yearly_price_cents: number;
+    trial_days: number;
+    max_offices: number | null;
+    max_members: number | null;
+    features: string[];
+    highlighted: boolean;
+}
+
+interface PlatformHomeProps {
+    plans: AgencyPlan[];
+}
+
+const features: { icon: ReactNode; title: string; body: string }[] = [
+    {
+        icon: <Globe className="size-5" />,
+        title: 'Your branded storefront',
+        body: 'A private-sale site in your colours, on our address or your own domain. Sellers sign up, pay you and start in minutes.',
+    },
+    {
+        icon: <DollarSign className="size-5" />,
+        title: 'Your prices, paid to you',
+        body: 'Set your own packages and add-ons. Sellers pay by card and the money goes straight to your Stripe account.',
+    },
+    {
+        icon: <Send className="size-5" />,
+        title: 'Publish to every portal',
+        body: 'realestate.com.au, Domain and more, with live status for each and plain-English fixes when a portal rejects something.',
+    },
+    {
+        icon: <BarChart3 className="size-5" />,
+        title: 'Free price estimate',
+        body: 'Owners see a value range on your storefront before they pay. More owners start, and you get the lead.',
+    },
+    {
+        icon: <Users className="size-5" />,
+        title: 'Buyer matching',
+        body: 'Sellers see how many buyers are already looking. Matched buyers are alerted the moment a listing goes live.',
+    },
+    {
+        icon: <Sparkles className="size-5" />,
+        title: 'AI Listing Studio',
+        body: "Agent-quality headline, description and photo tips from the seller's phone photos. You approve before it goes live.",
+    },
+];
+
+/** [feature, typical private-sale software, Soldly]; true and false show a tick or a cross. */
+const comparison: [string, string | boolean, string | boolean][] = [
+    ['Branded seller sign-up and your own prices', true, true],
+    ['Publish to realestate.com.au and Domain', 'On a schedule', 'In real time, with live status'],
+    ['Free price estimate for owners before they pay', false, true],
+    ['Matched buyers shown to sellers', false, true],
+    ['Seller dashboard with clear next steps', 'Basic', true],
+    ['Partners can pull your listings or get changes instantly', 'Limited', true],
+    ['Switch in a day with an import tool', false, true],
+];
+
+function Cell({ value }: { value: string | boolean }) {
+    if (value === true) {
+        return (
+            <span className="text-brand-green inline-flex items-center gap-1 font-semibold">
+                <Check className="size-4" aria-hidden="true" />
+                Yes
+            </span>
+        );
+    }
+    if (value === false) {
+        return (
+            <span className="text-brand-muted inline-flex items-center gap-1">
+                <X className="size-4" aria-hidden="true" />
+                No
+            </span>
+        );
+    }
+
+    return <span>{value}</span>;
+}
+
+/** Soldly for agencies: landing page on the platform domain (mockup 08). */
+export default function PlatformHome({ plans }: PlatformHomeProps) {
+    return (
+        <PlatformLayout
+            title="Private-sale software for Australian agencies"
+            description="Run your own branded private-sale service. Free price estimates, buyer matching and one-click publishing to realestate.com.au and Domain. Unlimited sellers from $149 a month."
+        >
+            <section className="mx-auto grid max-w-6xl items-center gap-12 px-4 pt-6 pb-16 sm:px-6 md:pt-10 lg:grid-cols-[1.05fr_.95fr]">
+                <div>
+                    <p className="bg-brand-mint text-brand-green inline-block rounded-full px-4 py-1.5 text-sm font-semibold">
+                        Private-sale software for Australian agencies
+                    </p>
+                    <h1 className="mt-5 text-4xl leading-[1.05] font-bold tracking-tight sm:text-5xl lg:text-6xl">
+                        Win the sellers who were never going to pay full commission.
+                    </h1>
+                    <p className="text-brand-muted mt-6 max-w-xl text-lg">
+                        Run your own branded private-sale service. Sellers get a free price estimate, an AI-written listing and real buyer matches.
+                        You set the prices, keep the fees and publish to realestate.com.au and Domain in one click.
+                    </p>
+                    <div className="mt-7 flex flex-wrap gap-3">
+                        <Link
+                            href="/demo?intent=trial"
+                            className="bg-brand-ink inline-flex min-h-12 items-center rounded-full px-6 font-semibold text-white"
+                        >
+                            Start 14-day free trial
+                        </Link>
+                        <Link href="/demo" className="border-brand-ink inline-flex min-h-12 items-center rounded-full border px-6 font-semibold">
+                            Book a demo
+                        </Link>
+                    </div>
+                    <p className="text-brand-muted mt-4 text-sm">No setup fee · No lock-in contract · Unlimited sellers on every plan</p>
+                </div>
+
+                <figure
+                    aria-label="Example of an agency's private-sale storefront and back office"
+                    className="border-brand-line overflow-hidden rounded-3xl border bg-white shadow-sm"
+                >
+                    <div className="flex items-center justify-between bg-[#1E3A5F] px-5 py-3.5 text-white">
+                        <span className="font-semibold">Northbank Property · Private Sale</span>
+                        <span className="rounded bg-black/40 px-2 py-0.5 text-[11px] font-bold tracking-wider uppercase">Example</span>
+                    </div>
+                    <div className="space-y-4 p-5">
+                        <div className="bg-brand-cream text-brand-muted flex items-center gap-2 rounded-xl px-4 py-3 text-sm">
+                            <MapPin className="size-4" aria-hidden="true" /> Enter your property address
+                        </div>
+                        <div className="grid grid-cols-2 gap-3">
+                            <div className="bg-tone-green-bg rounded-xl p-4">
+                                <p className="text-brand-muted text-sm">Your sellers this month</p>
+                                <p className="text-3xl font-bold">18</p>
+                            </div>
+                            <div className="bg-tone-orange-bg rounded-xl p-4">
+                                <p className="text-brand-muted text-sm">Package fees paid to you</p>
+                                <p className="text-3xl font-bold">$14,310</p>
+                            </div>
+                        </div>
+                        <ul className="space-y-2 text-sm">
+                            <li className="flex justify-between gap-3">
+                                <span>12 Ocean Pde · realestate.com.au</span>
+                                <span className="text-brand-green font-semibold">Live</span>
+                            </li>
+                            <li className="flex justify-between gap-3">
+                                <span>12 Ocean Pde · Domain</span>
+                                <span className="text-brand-green font-semibold">Live</span>
+                            </li>
+                            <li className="flex justify-between gap-3">
+                                <span>4/9 Bay St · Domain</span>
+                                <span className="text-brand-orange text-right font-semibold">Fix: floor plan must be an image</span>
+                            </li>
+                        </ul>
+                    </div>
+                </figure>
+            </section>
+
+            <section id="features" aria-labelledby="features-title" className="scroll-mt-6 bg-white py-16">
+                <div className="mx-auto max-w-6xl px-4 sm:px-6">
+                    <h2 id="features-title" className="text-3xl font-bold tracking-tight sm:text-4xl">
+                        Everything your private-sale service needs
+                    </h2>
+                    <p className="text-brand-muted mt-3 text-lg">One subscription. Your brand on every page, email and brochure.</p>
+                    <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                        {features.map((feature) => (
+                            <div key={feature.title} className="border-brand-line rounded-2xl border p-6">
+                                <span
+                                    className="bg-brand-mint text-brand-green inline-flex size-10 items-center justify-center rounded-xl"
+                                    aria-hidden="true"
+                                >
+                                    {feature.icon}
+                                </span>
+                                <h3 className="mt-3 text-lg font-semibold">{feature.title}</h3>
+                                <p className="text-brand-muted mt-1.5 leading-relaxed">{feature.body}</p>
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            </section>
+
+            <section aria-labelledby="compare-title" className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
+                <h2 id="compare-title" className="text-3xl font-bold tracking-tight sm:text-4xl">
+                    Why agencies choose Soldly
+                </h2>
+                <p className="text-brand-muted mt-3 text-lg">Compared with typical private-sale portal software.</p>
+                <div className="border-brand-line mt-8 overflow-x-auto rounded-2xl border bg-white">
+                    <table className="w-full min-w-[560px] text-left">
+                        <caption className="sr-only">Soldly compared with typical private-sale software</caption>
+                        <thead className="bg-brand-cream text-brand-muted text-xs tracking-wider uppercase">
+                            <tr>
+                                <th scope="col" className="px-5 py-3">
+                                    Feature
+                                </th>
+                                <th scope="col" className="px-5 py-3">
+                                    Typical private-sale software
+                                </th>
+                                <th scope="col" className="px-5 py-3">
+                                    Soldly
+                                </th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {comparison.map(([label, typical, soldly]) => (
+                                <tr key={label} className="border-brand-line border-t">
+                                    <th scope="row" className="px-5 py-3.5 font-normal">
+                                        {label}
+                                    </th>
+                                    <td className="px-5 py-3.5">
+                                        <Cell value={typical} />
+                                    </td>
+                                    <td className="px-5 py-3.5">
+                                        <Cell value={soldly} />
+                                    </td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section id="pricing" aria-labelledby="pricing-title" className="bg-brand-ink scroll-mt-6 py-16 text-white">
+                <div className="mx-auto max-w-6xl px-4 sm:px-6">
+                    <h2 id="pricing-title" className="text-3xl font-bold tracking-tight sm:text-4xl">
+                        Simple plans. Unlimited sellers.
+                    </h2>
+                    <p className="mt-3 text-lg text-white/75">
+                        Prices include GST. {plans[0]?.trial_days ?? 14}-day free trial, no lock-in. Pay yearly and get 12 months for the price of 10.
+                    </p>
+                    <div className="text-brand-ink mt-8 grid gap-4 md:grid-cols-3">
+                        {plans.map((plan) => (
+                            <div
+                                key={plan.slug}
+                                className={`flex flex-col rounded-3xl bg-white p-7 ${plan.highlighted ? 'ring-brand-green ring-2' : ''}`}
+                            >
+                                <div className="flex items-center justify-between gap-2">
+                                    <h3 className="text-xl font-bold">{plan.name}</h3>
+                                    {plan.highlighted && (
+                                        <span className="bg-brand-mint text-brand-green rounded-full px-3 py-1 text-xs font-semibold">
+                                            Most popular
+                                        </span>
+                                    )}
+                                </div>
+                                <p className="text-brand-muted mt-1">{plan.summary}</p>
+                                <p className="mt-5">
+                                    <span className="text-4xl font-extrabold tracking-tight">{formatCents(plan.monthly_price_cents)}</span>
+                                    <span className="text-brand-muted"> /month</span>
+                                </p>
+                                <p className="text-brand-muted text-sm">or {formatCents(plan.yearly_price_cents)} a year</p>
+                                <ul className="mt-5 flex-1 space-y-2">
+                                    {plan.features.map((feature) => (
+                                        <li key={feature} className="flex gap-2">
+                                            <Check className="text-brand-green mt-0.5 size-4 shrink-0" aria-hidden="true" />
+                                            <span>{feature}</span>
+                                        </li>
+                                    ))}
+                                </ul>
+                                <Link
+                                    href={`/demo?intent=trial&plan=${plan.slug}`}
+                                    aria-label={`Start free trial of ${plan.name}`}
+                                    className={`mt-6 inline-flex min-h-11 items-center justify-center rounded-full px-5 font-semibold ${plan.highlighted ? 'bg-brand-ink text-white' : 'border-brand-ink border'}`}
+                                >
+                                    Start free trial
+                                </Link>
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            </section>
+
+            <section
+                id="questions"
+                aria-labelledby="questions-title"
+                className="mx-auto grid max-w-6xl scroll-mt-6 gap-10 px-4 py-16 sm:px-6 lg:grid-cols-[.8fr_1.2fr]"
+            >
+                <div>
+                    <h2 id="questions-title" className="text-3xl font-bold tracking-tight sm:text-4xl">
+                        Questions agencies ask
+                    </h2>
+                    <p className="text-brand-muted mt-3 text-lg">
+                        Short answers. More in the{' '}
+                        <Link href="/help" className="text-brand-green underline">
+                            help centre
+                        </Link>
+                        .
+                    </p>
+                </div>
+                <FaqList items={agencyFaqs} />
+            </section>
+        </PlatformLayout>
+    );
+}

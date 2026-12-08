@@ -38,6 +38,7 @@ export interface SharedData {
     agencies: { id: number; name: string }[];
     features: Record<string, boolean>;
     areas: { key: 'admin' | 'agency' | 'agent' | 'seller' | 'buyer'; label: string; path: string }[];
+    turnstileSiteKey: string | null;
     flash: { status: string | null };
     [key: string]: unknown;
 }

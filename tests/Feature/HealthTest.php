@@ -24,6 +24,15 @@ class HealthTest extends TestCase
             ->assertJsonPath('checks.storage', 'ok');
     }
 
+    public function test_readiness_endpoint_lists_launch_warnings_without_failing(): void
+    {
+        config(['services.turnstile.secret_key' => null, 'soldly.legal.reviewed' => false]);
+        $this->get('/health')->assertOk()->assertJsonPath('warnings', ['bot_protection_not_configured', 'legal_pages_not_reviewed']);
+
+        config(['services.turnstile.secret_key' => 'secret', 'soldly.legal.reviewed' => true]);
+        $this->get('/health')->assertOk()->assertJsonPath('warnings', []);
+    }
+
     public function test_home_page_renders(): void
     {
         $this->get('/')->assertOk();
