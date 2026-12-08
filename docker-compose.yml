@@ -1,0 +1,45 @@
+# Local services for Soldly development. Run the app itself with `composer dev`.
+# Start everything with: docker compose up -d
+services:
+  pgsql:
+    image: postgis/postgis:16-3.4
+    ports: ['5432:5432']
+    environment:
+      POSTGRES_DB: soldly
+      POSTGRES_USER: soldly
+      POSTGRES_PASSWORD: secret
+    volumes: ['pgsql:/var/lib/postgresql/data']
+    healthcheck:
+      test: ['CMD', 'pg_isready', '-U', 'soldly']
+      interval: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    ports: ['6379:6379']
+
+  meilisearch:
+    image: getmeili/meilisearch:v1.11
+    ports: ['7700:7700']
+    environment:
+      MEILI_MASTER_KEY: soldly-local-key
+      MEILI_NO_ANALYTICS: 'true'
+    volumes: ['meilisearch:/meili_data']
+
+  mailpit:
+    image: axllent/mailpit:latest
+    ports: ['1025:1025', '8025:8025']
+
+  minio:
+    image: minio/minio:latest
+    command: server /data --console-address ":9001"
+    ports: ['9000:9000', '9001:9001']
+    environment:
+      MINIO_ROOT_USER: soldly
+      MINIO_ROOT_PASSWORD: soldly-secret
+    volumes: ['minio:/data']
+
+volumes:
+  pgsql:
+  meilisearch:
+  minio:
