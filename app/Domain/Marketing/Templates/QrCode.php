@@ -276,7 +276,7 @@ class QrCode
     }
 
     /**
-     * @return list<int>
+     * @return array<int, int>
      */
     private static function rsDivisor(int $degree): array
     {
@@ -297,9 +297,9 @@ class QrCode
     }
 
     /**
-     * @param  list<int>  $data
-     * @param  list<int>  $divisor
-     * @return list<int>
+     * @param  array<int, int>  $data
+     * @param  array<int, int>  $divisor
+     * @return array<int, int>
      */
     private static function rsRemainder(array $data, array $divisor): array
     {
