@@ -37,6 +37,7 @@ interface PendingReview {
         seller: string | null;
         seller_email: string | null;
         ai?: Record<string, 'ai' | 'edited'>;
+        score?: number;
     };
 }
 
@@ -127,7 +128,7 @@ function Review({
                     <p className="font-semibold">{l.headline ?? <span className="text-brand-muted italic">No headline yet</span>}</p>
                     <p className="text-brand-muted mt-1 line-clamp-4 text-sm whitespace-pre-line">{l.description ?? 'No description yet.'}</p>
                     <p className="mt-2 text-sm">
-                        {l.price_display ?? 'No price guide'} · {l.photos} photos
+                        {l.price_display ?? 'No price guide'} · {l.photos} photos{l.score !== undefined ? ` · Listing Score ${l.score} of 100` : ''}
                     </p>
                     {l.ai && Object.keys(l.ai).length > 0 && (
                         <p className="mt-1 flex flex-wrap gap-1.5">

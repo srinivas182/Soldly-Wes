@@ -8,6 +8,7 @@ use App\Domain\Listing\Enums\MediaType;
 use App\Domain\Listing\Review\ListingApprovals;
 use App\Domain\Listing\Review\ListingReview;
 use App\Domain\Listing\Review\ReviewStatus;
+use App\Domain\Listing\Score\ListingScore;
 use App\Domain\Listing\Studio\ListingStudio;
 use App\Domain\Syndication\Models\Portal;
 use App\Models\User;
@@ -61,6 +62,7 @@ trait ReviewsListings
                     'seller' => $r->listing->seller?->name,
                     'seller_email' => $r->listing->seller?->email,
                     'ai' => ListingStudio::assisted($r->listing),
+                    'score' => app(ListingScore::class)->refresh($r->listing),
                 ],
             ])->values(),
             'recent' => $recent->map(fn (ListingReview $r) => [
