@@ -190,14 +190,65 @@ just-listed campaigns and own-domain certificates (Sprint 12); printing and inst
 
 ## Acceptance checklist
 
-- [ ] Photos are labelled by room, coached against a shot list, ordered in one tap, checked for
+- [x] Photos are labelled by room, coached against a shot list, ordered in one tap, checked for
       portal size, duplicates and privacy; coaching feeds the Listing Score
-- [ ] Approved listings have fast, accessible public pages with structured data, and a listings
+- [x] Approved listings have fast, accessible public pages with structured data, and a listings
       search page on every storefront
-- [ ] Buyers can enquire from a listing page; the seller or agency is emailed and sees it
-- [ ] Sellers and agencies can mark listings under offer, sold or withdrawn, and pages follow
-- [ ] Brochures, social images and sign artwork are generated in the storefront's brand and
+- [x] Buyers can enquire from a listing page; the seller or agency is emailed and sees it
+- [x] Sellers and agencies can mark listings under offer, sold or withdrawn, and pages follow
+- [x] Brochures, social images and sign artwork are generated in the storefront's brand and
       regenerate when the listing changes
-- [ ] Agencies brand their storefront with a live preview; colours stay WCAG 2.2 AA
-- [ ] Accessible (WCAG 2.2 AA) and mobile-first; tests for every item (AI faked); CI green;
+- [x] Agencies brand their storefront with a live preview; colours stay WCAG 2.2 AA
+- [x] Accessible (WCAG 2.2 AA) and mobile-first; tests for every item (AI faked); CI green;
       each sub-sprint merged before the next starts
+
+## Completion record
+
+Delivered in PRs #41 (4.1 photo coaching), #42 (4.2 listing pages), #43 (4.3 marketing templates)
+and the 4.4 PR (agency storefront and branding editor). The suite has 371 PHP tests and 75
+frontend tests, green on SQLite and PostgreSQL.
+
+How each checklist item was verified:
+
+- **Photo coaching**: `PhotoCoachTest` covers room labels from the checker model (and rooms set
+  by a person, never overwritten), privacy warnings (a house number only when the address is
+  hidden), portal sizes and 4:3, duplicates by perceptual hash, the shot list, the recommended
+  order and cover, coaching outside the 30 AI requests, and the Listing Score tip.
+- **Listing pages and search**: `PublicListingTest` covers the page and its address (no street
+  number; old addresses redirect), hidden addresses, structured data, share image, sitemap,
+  410 for withdrawn listings, only the owning storefront showing a listing, and search filters.
+- **Enquiries**: stored, emailed to the seller, listing agent or principals (reply goes to the
+  buyer), honeypot and rate limit, and shown on the seller's dashboard.
+- **Status changes**: under offer, back on the market, sold with an optional disclosed price,
+  leased for rentals, withdrawn; sold is final from the dashboard.
+- **Marketing pieces**: `MarketingTemplatesTest` covers the QR encoder matching the browser one,
+  a valid PDF (cross-references, text, links, JPEG), brochures in three layouts, signboard size
+  with bleed, social image sizes, no seller contact details, remaking only on change, moments
+  following the status, the outbox consumer, the share image and downloads.
+- **Storefront and editor**: `StorefrontEditorTest` covers branding with a hero photo, checks on
+  links, photo size, layout, colour and SVG logos, remaking live listings' pieces after a brand
+  change, the team page, about and contact pages, Soldly's own storefront, and the home page's
+  listings and sold homes. The live preview and the colour note have frontend tests; the PHP and
+  browser colour darkening give the same shades.
+
+Decisions taken during the build:
+
+- Listing page addresses are worked out from the suburb, state, postcode and listing id rather
+  than stored, so a changed suburb simply redirects.
+- Team details use the existing agent profiles (`agent_profiles`) rather than new columns on the
+  membership table.
+- Storefront pages are `/our-team`, `/about-us` and `/contact-us`, because `/about` and
+  `/contact` belong to the agency site on soldly.com.au.
+- Public listing photos are served by the app at stable, cacheable addresses. At launch, put the
+  Spaces CDN (or Cloudflare) in front of `/listing-photos` and `/listing-share`.
+- The marketing panel in the studio loads only when opened, so editing never waits on it.
+- Signboard photos come from the 2400-pixel originals. That is fine for boards seen from the
+  street, but sellers ordering a large board should use professional photos.
+
+Still to come in later sprints:
+
+- The agency's enquiries inbox (Sprint 6). Until then agencies get each enquiry by email.
+- Inspection times on listing pages (Sprint 6). The listing-page performance budget will be
+  measured again in the release hardening week.
+- Marketing downloads for agents who are not principals or admins come with the agent area
+  (Sprint 11).

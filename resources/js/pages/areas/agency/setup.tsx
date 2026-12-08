@@ -192,6 +192,10 @@ export default function Setup({ agency, storefront, subscription, states, canEdi
                                 <a href={storefront.url} className="text-brand-green font-medium underline" target="_blank" rel="noreferrer">
                                     {storefront.url.replace(/^https?:\/\//, '')}
                                 </a>
+                                {' · '}
+                                <a href="/agency/storefront" className="text-brand-green font-medium underline">
+                                    Hero photo, about, team and contact
+                                </a>
                             </p>
                             <div>
                                 <label htmlFor="sf-name" className="font-medium">

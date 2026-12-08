@@ -39,6 +39,12 @@ export interface StorefrontInfo {
     primary_color: string;
     is_house: boolean;
     agency_name: string | null;
+    accent_color?: string;
+    licence?: string | null;
+    contact?: { address?: string; phone?: string; email?: string; hours?: string };
+    social_links?: Record<string, string>;
+    has_team?: boolean;
+    has_about?: boolean;
 }
 
 export interface SharedData {

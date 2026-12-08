@@ -3,14 +3,19 @@
 namespace App\Http\Controllers\Storefront;
 
 use App\Domain\Agency\Enums\AgencyStatus;
+use App\Domain\Listing\Enums\ListingStatus;
+use App\Domain\Listing\Models\Listing;
+use App\Domain\Listing\Public\PublicListings;
 use App\Domain\Marketing\Analytics\Funnel;
 use App\Domain\Marketing\Models\SellerPackage;
 use App\Domain\Marketing\Seo\Seo;
 use App\Domain\Shared\Settings\Settings;
+use App\Domain\Storefront\Branding\StorefrontEditor;
 use App\Domain\Storefront\CurrentStorefront;
 use App\Domain\Storefront\Models\Storefront;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -19,7 +24,7 @@ use Inertia\Response;
  */
 class HomeController extends Controller
 {
-    public function __invoke(Request $request, CurrentStorefront $current, Settings $settings, Seo $seo, Funnel $funnel): Response
+    public function __invoke(Request $request, CurrentStorefront $current, Settings $settings, Seo $seo, Funnel $funnel, PublicListings $listings, StorefrontEditor $editor): Response
     {
         $storefront = $current->get();
         abort_if($storefront === null, 404);
@@ -70,6 +75,11 @@ class HomeController extends Controller
             ],
             'partners' => $this->partners($storefront, $settings),
             'startUrl' => '/estimate',
+            'hero_url' => $storefront->heroUrl(),
+            'about' => $storefront->about !== null ? Str::limit(Str::squish($storefront->about), 320) : null,
+            'listings' => array_map(fn (Listing $l) => $listings->card($l), array_values($listings->owned($storefront)->with('photos')->published()->latest('listed_at')->take(6)->get()->all())),
+            'sold' => array_map(fn (Listing $l) => $listings->card($l), array_values($listings->owned($storefront)->with('photos')->whereIn('status', [ListingStatus::Sold->value, ListingStatus::Leased->value])->latest('sold_at')->take(3)->get()->all())),
+            'team' => array_slice($editor->team($storefront, true), 0, 4),
         ]);
     }
 

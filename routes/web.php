@@ -41,8 +41,10 @@ use App\Http\Controllers\Storefront\EstimateController;
 use App\Http\Controllers\Storefront\GuideController;
 use App\Http\Controllers\Storefront\ListingPhotoController;
 use App\Http\Controllers\Storefront\PropertyController;
+use App\Http\Controllers\Storefront\StorefrontPageController;
 use App\Http\Controllers\Storefront\SuburbPageController;
 use App\Http\Controllers\Storefront\TrackController;
+use App\Http\Controllers\StorefrontEditorController;
 use App\Http\Controllers\StripeWebhookController;
 use App\Http\Controllers\UnsubscribeController;
 use Illuminate\Support\Facades\Route;
@@ -73,6 +75,10 @@ Route::middleware('site:storefront')->group(function () {
     Route::get('buyer-alerts/{token}/stop', [BuyerAlertController::class, 'stop'])->name('buyer-alerts.stop');
     Route::get('suburb-suggestions', [BuyerAlertController::class, 'suburbs'])->middleware('throttle:address-lookup')->name('suburbs.suggest');
 
+    Route::get('our-team', [StorefrontPageController::class, 'team'])->name('storefront.team');
+    Route::get('about-us', [StorefrontPageController::class, 'about'])->name('storefront.about');
+    Route::get('contact-us', [StorefrontPageController::class, 'contact'])->name('storefront.contact');
+    Route::post('contact-us', [StorefrontPageController::class, 'contactStore'])->middleware('throttle:public-forms')->name('storefront.contact.store');
     Route::get('properties', [PropertyController::class, 'index'])->name('properties.index');
     Route::get('property/{slug}', [PropertyController::class, 'show'])->where('slug', '[a-z0-9-]+')->name('properties.show');
     Route::post('property/{slug}/enquiries', [PropertyController::class, 'enquire'])->where('slug', '[a-z0-9-]+')->middleware('throttle:public-forms')->name('properties.enquire');
@@ -170,6 +176,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
         Route::middleware('agency.role:principal,admin')->group(function () {
             Route::put('setup/details', [SetupController::class, 'updateDetails'])->name('setup.details');
+            Route::get('storefront', [StorefrontEditorController::class, 'agencyShow'])->name('storefront.edit');
+            Route::post('storefront', [StorefrontEditorController::class, 'agencyUpdate'])->name('storefront.update');
+            Route::put('storefront/team', [StorefrontEditorController::class, 'agencyTeam'])->name('storefront.team');
             Route::post('setup/brand', [SetupController::class, 'updateBrand'])->name('setup.brand');
             Route::post('team/invitations', [TeamController::class, 'invite'])->middleware('throttle:public-forms')->name('team.invite');
             Route::delete('team/invitations/{invitation}', [TeamController::class, 'revoke'])->name('team.revoke');
@@ -211,6 +220,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
 Route::middleware(['site:platform', 'auth', 'verified', 'platform'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('/', AdminDashboardController::class)->name('dashboard');
     Route::get('design-system', fn () => Inertia::render('admin/design-system'))->name('design-system');
+    Route::get('storefront', [StorefrontEditorController::class, 'adminShow'])->name('storefront.edit');
+    Route::post('storefront', [StorefrontEditorController::class, 'adminUpdate'])->name('storefront.update');
     Route::get('funnel', FunnelController::class)->name('funnel');
     Route::get('pricing', [PricingController::class, 'index'])->name('pricing.index');
     Route::put('pricing/plans/{plan}', [PricingController::class, 'updatePlan'])->name('pricing.plans.update');

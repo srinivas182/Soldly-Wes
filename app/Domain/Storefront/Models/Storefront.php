@@ -3,8 +3,10 @@
 namespace App\Domain\Storefront\Models;
 
 use App\Domain\Agency\Models\Agency;
+use App\Domain\Agency\Models\AgentProfile;
 use App\Domain\Marketing\Models\SellerPackage;
 use App\Domain\Shared\Audit\Auditable;
+use App\Domain\Storefront\Branding\Colours;
 use App\Domain\Storefront\Enums\StorefrontStatus;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -20,6 +22,10 @@ use Illuminate\Support\Facades\Storage;
  * @property int|null $agency_id
  * @property bool $is_house
  * @property string $brochure_layout
+ * @property string|null $hero_path
+ * @property string|null $about
+ * @property array{address?: string|null, phone?: string|null, email?: string|null, hours?: string|null}|null $contact
+ * @property array<string, string>|null $social_links
  * @property string $name
  * @property string $slug
  * @property string|null $domain
@@ -35,7 +41,7 @@ class Storefront extends Model
 {
     use Auditable;
 
-    protected $fillable = ['agency_id', 'is_house', 'name', 'slug', 'domain', 'tagline', 'logo_path', 'primary_color', 'status', 'refund_policy', 'brochure_layout'];
+    protected $fillable = ['agency_id', 'is_house', 'name', 'slug', 'domain', 'tagline', 'logo_path', 'primary_color', 'status', 'refund_policy', 'brochure_layout', 'hero_path', 'about', 'contact', 'social_links'];
 
     protected $attributes = [
         'is_house' => false,
@@ -49,6 +55,8 @@ class Storefront extends Model
     {
         return [
             'is_house' => 'boolean',
+            'contact' => 'array',
+            'social_links' => 'array',
             'status' => StorefrontStatus::class,
         ];
     }
@@ -142,13 +150,20 @@ class Storefront extends Model
         return $this->logo_path !== null ? Storage::disk('public')->url($this->logo_path) : null;
     }
 
+    public function heroUrl(): ?string
+    {
+        return $this->hero_path !== null ? Storage::disk('public')->url($this->hero_path) : null;
+    }
+
     /**
      * Brand details shared with every storefront page.
      *
-     * @return array{id: int, name: string, tagline: string|null, logo_url: string|null, primary_color: string, is_house: bool, agency_name: string|null}
+     * @return array{id: int, name: string, tagline: string|null, logo_url: string|null, primary_color: string, accent_color: string, is_house: bool, agency_name: string|null, licence: string|null, contact: array<string, string|null>, social_links: array<string, string>, has_team: bool, has_about: bool}
      */
     public function toPublicArray(): array
     {
+        $agency = $this->agency;
+
         return [
             'id' => $this->id,
             'name' => $this->name,
@@ -156,7 +171,18 @@ class Storefront extends Model
             'logo_url' => $this->logoUrl(),
             'primary_color' => $this->primary_color,
             'is_house' => $this->is_house,
-            'agency_name' => $this->agency?->name,
+            'agency_name' => $agency?->name,
+            'accent_color' => Colours::accessible($this->primary_color),
+            'licence' => $agency?->licence_number !== null ? 'Licence '.$agency->licence_number.($agency->licence_state !== null ? ' ('.$agency->licence_state.')' : '') : null,
+            'contact' => array_filter([
+                'address' => $this->contact['address'] ?? null,
+                'phone' => $this->contact['phone'] ?? $agency?->phone,
+                'email' => $this->contact['email'] ?? $agency?->email,
+                'hours' => $this->contact['hours'] ?? null,
+            ], fn ($v) => $v !== null && $v !== ''),
+            'social_links' => $this->social_links ?? [],
+            'has_team' => $agency !== null && AgentProfile::query()->withoutGlobalScopes()->where('agency_id', $agency->id)->where('show_on_storefront', true)->exists(),
+            'has_about' => $this->about !== null && $this->about !== '',
         ];
     }
 }

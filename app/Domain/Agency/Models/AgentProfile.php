@@ -26,6 +26,8 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $licence_expires_at
  * @property string|null $rea_agent_id
  * @property string|null $domain_agent_id
+ * @property bool $show_on_storefront
+ * @property int $position
  */
 class AgentProfile extends Model
 {
@@ -34,11 +36,12 @@ class AgentProfile extends Model
     protected $fillable = [
         'agency_id', 'user_id', 'office_id', 'slug', 'title', 'bio', 'phone', 'photo_path',
         'licence_number', 'licence_state', 'licence_expires_at', 'rea_agent_id', 'domain_agent_id',
+        'show_on_storefront', 'position',
     ];
 
     protected function casts(): array
     {
-        return ['licence_expires_at' => 'date'];
+        return ['licence_expires_at' => 'date', 'show_on_storefront' => 'boolean', 'position' => 'integer'];
     }
 
     /**
