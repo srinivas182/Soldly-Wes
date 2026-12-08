@@ -2,8 +2,14 @@
 
 namespace App\Http\Controllers\Auth;
 
+use App\Domain\Identity\SignIn\GoogleSignIn;
+use App\Domain\Seller\SellerStart;
+use App\Domain\Shared\Consent\ConsentRecorder;
+use App\Domain\Storefront\CurrentStorefront;
+use App\Domain\Valuation\Models\PriceEstimate;
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Rules\HumanVerified;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -14,28 +20,50 @@ use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
+/**
+ * Sign-up. On a storefront it is the seller start: the estimate the person just saw carries
+ * straight into the account and becomes their draft listing.
+ */
 class RegisteredUserController extends Controller
 {
-    /**
-     * Show the registration page.
-     */
-    public function create(): Response
+    public function __construct(private readonly CurrentStorefront $storefront) {}
+
+    public function create(Request $request, GoogleSignIn $google): Response
     {
-        return Inertia::render('auth/register');
+        if (! $this->storefront->has()) {
+            return Inertia::render('auth/register');
+        }
+
+        $estimate = $this->estimate($request->query('estimate'));
+
+        return Inertia::render('storefront/start', [
+            'estimate' => $estimate?->load('suburb')->toPublicArray(),
+            'googleEnabled' => $google->configured(),
+            'consentText' => [
+                'collection' => config('consent.collection_notice.text'),
+                'marketing' => config('consent.marketing.text'),
+            ],
+        ]);
     }
 
     /**
-     * Handle an incoming registration request.
-     *
      * @throws ValidationException
      */
-    public function store(Request $request): RedirectResponse
+    public function store(Request $request, ConsentRecorder $consents, SellerStart $start): RedirectResponse
     {
+        $onStorefront = $this->storefront->has();
+
         $request->validate([
             'name' => 'required|string|max:255',
             'email' => 'required|string|lowercase|email|max:255|unique:'.User::class,
             'password' => ['required', 'confirmed', Rules\Password::defaults()],
-        ]);
+            ...($onStorefront ? [
+                'collection_notice' => ['accepted'],
+                'marketing' => ['boolean'],
+                'estimate' => ['nullable', 'string', 'size:26'],
+                'cf-turnstile-response' => [new HumanVerified($request->ip())],
+            ] : []),
+        ], ['collection_notice.accepted' => 'Please confirm you have read the collection notice.']);
 
         $user = User::create([
             'name' => $request->name,
@@ -45,8 +73,29 @@ class RegisteredUserController extends Controller
 
         event(new Registered($user));
 
+        if ($onStorefront) {
+            $consents->record('collection_notice', 'seller_sign_up', $request, $user->id, $user->email);
+            if ($request->boolean('marketing')) {
+                $consents->record('marketing', 'seller_sign_up', $request, $user->id, $user->email);
+            }
+            $listing = $start->begin($user, $this->estimate($request->input('estimate')), $this->storefront->get());
+        }
+
         Auth::login($user);
 
-        return to_route('dashboard');
+        return isset($listing) ? to_route('seller.home') : to_route('dashboard');
+    }
+
+    /** An estimate made on this storefront, by its public id. */
+    private function estimate(mixed $publicId): ?PriceEstimate
+    {
+        if (! is_string($publicId) || strlen($publicId) !== 26) {
+            return null;
+        }
+
+        return PriceEstimate::query()
+            ->where('public_id', strtolower($publicId))
+            ->where('storefront_id', $this->storefront->id())
+            ->first();
     }
 }

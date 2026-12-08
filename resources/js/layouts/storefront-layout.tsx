@@ -41,7 +41,7 @@ export function StorefrontBrand({ storefront }: { storefront: StorefrontInfo }) 
 }
 
 /** Header and footer for storefronts, in the storefront's brand colour. */
-export default function StorefrontLayout({ title, description, startUrl = '/register', children }: StorefrontLayoutProps) {
+export default function StorefrontLayout({ title, description, startUrl = '/estimate', children }: StorefrontLayoutProps) {
     const { auth, storefront } = usePage<SharedData>().props;
     const [open, setOpen] = useState(false);
 

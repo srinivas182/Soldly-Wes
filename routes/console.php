@@ -9,3 +9,6 @@ Schedule::command('soldly:outbox:prune')->dailyAt('03:15')->onOneServer();
 
 // "Track my property": monthly estimates, sent in the morning Sydney time.
 Schedule::command('soldly:tracks:send')->dailyAt('08:15')->timezone('Australia/Sydney')->withoutOverlapping()->onOneServer();
+
+// Abandoned-start recovery: one reminder a day after sign-up (opted-in sellers only).
+Schedule::command('soldly:sellers:remind')->hourly()->withoutOverlapping()->onOneServer();
