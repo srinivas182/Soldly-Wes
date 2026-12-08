@@ -30,10 +30,10 @@ class StripeConnect
             $created = $this->stripe->post('/v1/accounts', [
                 'type' => 'standard',
                 'country' => 'AU',
-                'email' => $agency?->email ?? $by->email,
+                'email' => $agency->email ?? $by->email,
                 'business_profile' => ['name' => $storefront->name, 'url' => $storefront->url()],
                 'metadata' => ['storefront_id' => (string) $storefront->id, 'agency_id' => (string) $storefront->agency_id],
-            ], idempotencyKey: 'soldly-connect-'.$storefront->id.'-'.($account?->id ?? 0));
+            ], idempotencyKey: 'soldly-connect-'.$storefront->id.'-'.($account->id ?? 0));
 
             $account = StorefrontPaymentAccount::query()->updateOrCreate(['storefront_id' => $storefront->id], [
                 'stripe_account_id' => (string) $created['id'],
