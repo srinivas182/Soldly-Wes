@@ -1,0 +1,65 @@
+<?php
+
+namespace App\Domain\Agency\Models;
+
+use App\Domain\Shared\Audit\Auditable;
+use App\Domain\Shared\Tenancy\BelongsToAgency;
+use App\Models\User;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
+
+/**
+ * An agent's public profile at one agency (shown on the storefront and on listings).
+ *
+ * @property int $id
+ * @property int $agency_id
+ * @property int $user_id
+ * @property int|null $office_id
+ * @property string $slug
+ * @property string|null $title
+ * @property string|null $bio
+ * @property string|null $phone
+ * @property string|null $photo_path
+ * @property string|null $licence_number
+ * @property string|null $licence_state
+ * @property Carbon|null $licence_expires_at
+ * @property string|null $rea_agent_id
+ * @property string|null $domain_agent_id
+ */
+class AgentProfile extends Model
+{
+    use Auditable, BelongsToAgency;
+
+    protected $fillable = [
+        'agency_id', 'user_id', 'office_id', 'slug', 'title', 'bio', 'phone', 'photo_path',
+        'licence_number', 'licence_state', 'licence_expires_at', 'rea_agent_id', 'domain_agent_id',
+    ];
+
+    protected function casts(): array
+    {
+        return ['licence_expires_at' => 'date'];
+    }
+
+    /**
+     * @return BelongsTo<User, $this>
+     */
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    /**
+     * @return BelongsTo<Office, $this>
+     */
+    public function office(): BelongsTo
+    {
+        return $this->belongsTo(Office::class);
+    }
+
+    /** Licence expires within the given number of days (or has already expired). */
+    public function licenceExpiresWithin(int $days): bool
+    {
+        return $this->licence_expires_at !== null && $this->licence_expires_at->lte(now()->addDays($days));
+    }
+}

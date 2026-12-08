@@ -1,0 +1,82 @@
+<?php
+
+namespace App\Domain\Enquiry\Models;
+
+use App\Domain\Enquiry\Enums\EnquirySource;
+use App\Domain\Enquiry\Enums\EnquiryStatus;
+use App\Domain\Listing\Models\Listing;
+use App\Domain\Shared\Tenancy\BelongsToAgency;
+use App\Models\User;
+use Database\Factories\EnquiryFactory;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
+
+/**
+ * A buyer or tenant enquiry from any channel.
+ *
+ * @property int $id
+ * @property int|null $listing_id
+ * @property int|null $agency_id
+ * @property int|null $buyer_id
+ * @property int|null $assigned_to
+ * @property EnquirySource $source
+ * @property EnquiryStatus $status
+ * @property string|null $name
+ * @property string|null $email
+ * @property string|null $phone
+ * @property string|null $message
+ * @property string|null $external_id
+ * @property array<string, mixed>|null $meta
+ * @property Carbon $received_at
+ * @property Carbon|null $first_replied_at
+ */
+class Enquiry extends Model
+{
+    /** @use HasFactory<EnquiryFactory> */
+    use BelongsToAgency, HasFactory;
+
+    protected $fillable = [
+        'listing_id', 'agency_id', 'buyer_id', 'assigned_to', 'source', 'status', 'name', 'email', 'phone',
+        'message', 'external_id', 'meta', 'received_at', 'first_replied_at',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'source' => EnquirySource::class,
+            'status' => EnquiryStatus::class,
+            'meta' => 'array',
+            'received_at' => 'datetime',
+            'first_replied_at' => 'datetime',
+        ];
+    }
+
+    protected static function newFactory(): EnquiryFactory
+    {
+        return EnquiryFactory::new();
+    }
+
+    /**
+     * @return BelongsTo<Listing, $this>
+     */
+    public function listing(): BelongsTo
+    {
+        return $this->belongsTo(Listing::class);
+    }
+
+    /**
+     * @return BelongsTo<User, $this>
+     */
+    public function assignee(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'assigned_to');
+    }
+
+    /** Minutes from receiving the enquiry to the first reply, if replied. */
+    public function responseMinutes(): ?int
+    {
+        return $this->first_replied_at === null ? null : (int) $this->received_at->diffInMinutes($this->first_replied_at);
+    }
+}
