@@ -11,6 +11,7 @@ use App\Domain\Shared\Tenancy\CurrentAgency;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
@@ -101,8 +102,9 @@ class SetupController extends Controller
 
         $attributes = ['name' => $data['name'], 'tagline' => $data['tagline'] ?? null, 'primary_color' => strtoupper($data['primary_color'])];
         $old = $storefront->logo_path;
-        if ($request->hasFile('logo')) {
-            $attributes['logo_path'] = $request->file('logo')?->store('storefronts/'.$storefront->id, 'public');
+        $logo = $request->file('logo');
+        if ($logo instanceof UploadedFile) {
+            $attributes['logo_path'] = $logo->store('storefronts/'.$storefront->id, 'public') ?: null;
         } elseif ($request->boolean('remove_logo')) {
             $attributes['logo_path'] = null;
         }

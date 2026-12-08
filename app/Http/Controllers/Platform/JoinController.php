@@ -102,7 +102,6 @@ class JoinController extends Controller
             Auth::login($user);
         } else {
             $user = $request->user();
-            abort_unless($user instanceof User, 403);
         }
 
         $agency = $signUp->handle($user, [
