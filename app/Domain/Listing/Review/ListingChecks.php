@@ -124,7 +124,7 @@ class ListingChecks
             return $this->result('disclosure', 'Disclosure document', true, null);
         }
 
-        $has = $listing->media()->where('type', MediaType::Document->value)->exists();
+        $has = $listing->media()->where('type', MediaType::Document->value)->where('doc_kind', 'disclosure')->exists();
 
         return $this->result('disclosure', 'Disclosure document', $has, $has ? null : "{$needed} not uploaded ({$listing->state})");
     }

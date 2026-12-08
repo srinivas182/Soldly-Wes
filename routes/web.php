@@ -26,6 +26,7 @@ use App\Http\Controllers\Areas\SellerHomeController;
 use App\Http\Controllers\HealthController;
 use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\InvoiceController;
+use App\Http\Controllers\MediaController;
 use App\Http\Controllers\Platform\EnquiryController as PlatformEnquiryController;
 use App\Http\Controllers\Platform\JoinController;
 use App\Http\Controllers\Platform\PageController;
@@ -101,6 +102,7 @@ Route::get('robots.txt', [SiteFilesController::class, 'robots'])->name('robots')
 Route::get('sitemap.xml', [SiteFilesController::class, 'sitemap'])->name('sitemap');
 Route::get('llms.txt', [SiteFilesController::class, 'llms'])->name('llms');
 Route::post('webhooks/stripe', StripeWebhookController::class)->middleware('site:platform')->name('webhooks.stripe');
+Route::get('media/{path}', MediaController::class)->where('path', '.*')->middleware('signed')->name('media.show');
 Route::get('email/unsubscribe/{user}', UnsubscribeController::class)->middleware('signed')->name('email.unsubscribe');
 
 Route::middleware(['auth'])->group(function () {
@@ -119,6 +121,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('orders/{order}', [SellerCheckoutController::class, 'order'])->name('order');
         Route::get('receipts', [SellerCheckoutController::class, 'receipts'])->name('receipts');
         Route::get('listings/{listing}/edit', [SellerStudioController::class, 'edit'])->name('listings.edit');
+        Route::post('listings/{listing}/media', [SellerStudioController::class, 'mediaStore'])->middleware('throttle:studio')->name('listings.media.store');
+        Route::post('listings/{listing}/media/links', [SellerStudioController::class, 'mediaLink'])->middleware('throttle:studio')->name('listings.media.link');
+        Route::put('listings/{listing}/media/order', [SellerStudioController::class, 'mediaOrder'])->middleware('throttle:studio')->name('listings.media.order');
+        Route::patch('listings/{listing}/media/{media}', [SellerStudioController::class, 'mediaUpdate'])->middleware('throttle:studio')->name('listings.media.update');
+        Route::delete('listings/{listing}/media/{media}', [SellerStudioController::class, 'mediaDestroy'])->middleware('throttle:studio')->name('listings.media.destroy');
         Route::patch('listings/{listing}', [SellerStudioController::class, 'update'])->middleware('throttle:studio')->name('listings.update');
         Route::post('listings/{listing}/submit', SubmitListingController::class)->middleware('throttle:checkout')->name('submit');
     });
@@ -130,6 +137,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('setup', [SetupController::class, 'show'])->name('setup');
         Route::get('team', [TeamController::class, 'index'])->name('team');
         Route::get('listings/{listing}/edit', [AgencyStudioController::class, 'edit'])->name('listings.edit');
+        Route::post('listings/{listing}/media', [AgencyStudioController::class, 'mediaStore'])->middleware('throttle:studio')->name('listings.media.store');
+        Route::post('listings/{listing}/media/links', [AgencyStudioController::class, 'mediaLink'])->middleware('throttle:studio')->name('listings.media.link');
+        Route::put('listings/{listing}/media/order', [AgencyStudioController::class, 'mediaOrder'])->middleware('throttle:studio')->name('listings.media.order');
+        Route::patch('listings/{listing}/media/{media}', [AgencyStudioController::class, 'mediaUpdate'])->middleware('throttle:studio')->name('listings.media.update');
+        Route::delete('listings/{listing}/media/{media}', [AgencyStudioController::class, 'mediaDestroy'])->middleware('throttle:studio')->name('listings.media.destroy');
         Route::patch('listings/{listing}', [AgencyStudioController::class, 'update'])->middleware('throttle:studio')->name('listings.update');
 
         Route::middleware('agency.role:principal,admin')->group(function () {
@@ -185,6 +197,11 @@ Route::middleware(['site:platform', 'auth', 'verified', 'platform'])->prefix('ad
     Route::post('agencies/{agency}/licence', [AdminAgencyController::class, 'verifyLicence'])->name('agencies.licence.verify');
     Route::delete('agencies/{agency}/licence', [AdminAgencyController::class, 'unverifyLicence'])->name('agencies.licence.unverify');
     Route::get('listings/{listing}/edit', [AdminStudioController::class, 'edit'])->name('listings.edit');
+    Route::post('listings/{listing}/media', [AdminStudioController::class, 'mediaStore'])->middleware('throttle:studio')->name('listings.media.store');
+    Route::post('listings/{listing}/media/links', [AdminStudioController::class, 'mediaLink'])->middleware('throttle:studio')->name('listings.media.link');
+    Route::put('listings/{listing}/media/order', [AdminStudioController::class, 'mediaOrder'])->middleware('throttle:studio')->name('listings.media.order');
+    Route::patch('listings/{listing}/media/{media}', [AdminStudioController::class, 'mediaUpdate'])->middleware('throttle:studio')->name('listings.media.update');
+    Route::delete('listings/{listing}/media/{media}', [AdminStudioController::class, 'mediaDestroy'])->middleware('throttle:studio')->name('listings.media.destroy');
     Route::patch('listings/{listing}', [AdminStudioController::class, 'update'])->middleware('throttle:studio')->name('listings.update');
     Route::get('billing', [AdminBillingController::class, 'index'])->name('billing.index');
     Route::post('billing/orders/{order}/refund', [AdminBillingController::class, 'refund'])->name('billing.refund');

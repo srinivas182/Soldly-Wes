@@ -3,6 +3,7 @@
 namespace App\Domain\Listing\Models;
 
 use App\Domain\Listing\Enums\MediaType;
+use App\Domain\Listing\Media\MediaStore;
 use App\Domain\Shared\Outbox\Outbox;
 use App\Domain\Shared\Outbox\SavesInTransaction;
 use Illuminate\Database\Eloquent\Model;
@@ -26,6 +27,11 @@ use Illuminate\Support\Facades\Storage;
  * @property int|null $size_bytes
  * @property bool $is_hero
  * @property bool $is_digitally_altered
+ * @property array<string, string>|null $variant_paths
+ * @property list<array{key: string, message: string}>|null $checks
+ * @property string|null $visibility
+ * @property string|null $doc_kind
+ * @property string|null $original_name
  */
 class ListingMedia extends Model
 {
@@ -35,7 +41,8 @@ class ListingMedia extends Model
 
     protected $fillable = [
         'listing_id', 'type', 'disk', 'path', 'url', 'position', 'caption', 'width', 'height',
-        'mime_type', 'size_bytes', 'is_hero', 'is_digitally_altered',
+        'mime_type', 'size_bytes', 'is_hero', 'is_digitally_altered', 'variant_paths', 'checks', 'visibility',
+        'doc_kind', 'original_name',
     ];
 
     protected function casts(): array
@@ -44,6 +51,8 @@ class ListingMedia extends Model
             'type' => MediaType::class,
             'is_hero' => 'boolean',
             'is_digitally_altered' => 'boolean',
+            'variant_paths' => 'array',
+            'checks' => 'array',
         ];
     }
 
@@ -70,6 +79,10 @@ class ListingMedia extends Model
 
         if ($this->path === null) {
             return null;
+        }
+
+        if (in_array($this->disk, ['local', 'spaces'], true) && $this->variant_paths !== null) {
+            return app(MediaStore::class)->url($this->variant_paths['large'] ?? $this->path);
         }
 
         return Storage::disk($this->disk)->url($this->path);

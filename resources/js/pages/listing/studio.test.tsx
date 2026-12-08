@@ -12,6 +12,8 @@ vi.mock('@inertiajs/react', () => ({
     usePage: () => ({ url: '/seller', props: { auth: { user: { name: 'Kate', email: 'kate@example.com' } }, currentAgency: null, areas: [] } }),
 }));
 
+import { type MediaItem, MediaManager } from '@/components/soldly/media-manager';
+
 import Studio, { type StudioListing } from './studio';
 
 const listing: StudioListing = {
@@ -59,6 +61,8 @@ const listing: StudioListing = {
     has_package: true,
 };
 
+const limits = { max_photos: 50, max_floor_plans: 5, max_documents: 10, max_upload_kb: 20480 };
+
 describe('Listing Studio', () => {
     beforeEach(() => {
         vi.useFakeTimers();
@@ -71,7 +75,18 @@ describe('Listing Studio', () => {
     afterEach(() => vi.useRealTimers());
 
     it('saves typed changes after a pause, in one request', async () => {
-        render(<Studio area="seller" base="/seller/listings/l1" listing={listing} canEdit lockReason={null} />);
+        render(
+            <Studio
+                area="seller"
+                base="/seller/listings/l1"
+                listing={listing}
+                canEdit
+                lockReason={null}
+                media={[]}
+                mediaLimits={limits}
+                docKinds={{ disclosure: 'Disclosure document' }}
+            />,
+        );
 
         const bedrooms = screen.getByLabelText(/Bedrooms/);
         fireEvent.change(bedrooms, { target: { value: '4' } });
@@ -88,7 +103,18 @@ describe('Listing Studio', () => {
     });
 
     it('moves through the steps and ends with what is still missing', () => {
-        render(<Studio area="seller" base="/seller/listings/l1" listing={listing} canEdit lockReason={null} />);
+        render(
+            <Studio
+                area="seller"
+                base="/seller/listings/l1"
+                listing={listing}
+                canEdit
+                lockReason={null}
+                media={[]}
+                mediaLimits={limits}
+                docKinds={{ disclosure: 'Disclosure document' }}
+            />,
+        );
 
         expect(screen.getByRole('heading', { name: 'Property' })).toBeInTheDocument();
         fireEvent.click(screen.getByRole('button', { name: /Next: Features/ }));
@@ -106,10 +132,66 @@ describe('Listing Studio', () => {
                 listing={{ ...listing, status: 'pending_approval' }}
                 canEdit={false}
                 lockReason="Your listing is waiting for approval."
+                media={[]}
+                mediaLimits={limits}
+                docKinds={{}}
             />,
         );
 
         expect(screen.getByText('Your listing is waiting for approval.')).toBeInTheDocument();
         expect(screen.getByLabelText(/Bedrooms/)).toBeDisabled();
+    });
+});
+
+describe('Photos and documents', () => {
+    const photo = (id: number, position: number, extra: Partial<MediaItem> = {}): MediaItem => ({
+        id,
+        type: 'photo',
+        position,
+        url: `/m/${id}.jpg`,
+        thumb: `/m/${id}-t.jpg`,
+        caption: null,
+        is_hero: position === 1,
+        is_digitally_altered: false,
+        checks: [],
+        width: 2000,
+        height: 1500,
+        name: `p${id}.jpg`,
+        visibility: null,
+        doc_kind: null,
+        ...extra,
+    });
+
+    beforeEach(() => {
+        globalThis.fetch = vi.fn().mockResolvedValue({ ok: true, status: 200, json: async () => ({ media: [], listing }) });
+    });
+
+    it('shows the cover, photo checks, and reorders with buttons', async () => {
+        const onChange = vi.fn();
+        render(
+            <MediaManager
+                base="/seller/listings/l1"
+                media={[photo(1, 1), photo(2, 2, { checks: [{ key: 'dark', message: 'Very dark.' }], is_digitally_altered: true })]}
+                limits={limits}
+                docKinds={{ disclosure: 'Disclosure document' }}
+                state="VIC"
+                disabled={false}
+                onChange={onChange}
+            />,
+        );
+
+        expect(screen.getByText('Photos (2 of 50)')).toBeInTheDocument();
+        expect(screen.getByText('Cover')).toBeInTheDocument();
+        expect(screen.getByText('Very dark.')).toBeInTheDocument();
+        expect(screen.getByText('Digitally altered')).toBeInTheDocument();
+        expect(screen.getByText(/Section 32/)).toBeInTheDocument();
+
+        await act(async () => {
+            fireEvent.click(screen.getByRole('button', { name: 'Make photo 2 the cover' }));
+        });
+        const [url, init] = vi.mocked(globalThis.fetch).mock.calls[0];
+        expect(url).toBe('/seller/listings/l1/media/order');
+        expect(JSON.parse(String(init?.body))).toEqual({ type: 'photo', ids: [2, 1] });
+        expect(onChange).toHaveBeenCalled();
     });
 });

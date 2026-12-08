@@ -15,6 +15,9 @@ use App\Domain\Geo\Address\AddressLookup;
 use App\Domain\Geo\Address\GnafAddressLookup;
 use App\Domain\Geo\Address\ResilientAddressLookup;
 use App\Domain\Geo\Address\SuburbAddressLookup;
+use App\Domain\Listing\Media\LocalMediaStore;
+use App\Domain\Listing\Media\MediaStore;
+use App\Domain\Listing\Media\SpacesMediaStore;
 use App\Domain\Marketing\Seo\Seo;
 use App\Domain\Seller\Checkout\ApplyPaidPackage;
 use App\Domain\Shared\Audit\AuditLogger;
@@ -53,6 +56,15 @@ class AppServiceProvider extends ServiceProvider
         $this->app->scoped(FeatureManager::class);
         $this->app->singleton(Outbox::class);
         $this->registerValuation();
+        $this->app->singleton(MediaStore::class, fn (): MediaStore => config('listing.store') === 'spaces'
+            ? new SpacesMediaStore(
+                (string) config('listing.spaces.bucket'),
+                (string) config('listing.spaces.region'),
+                (string) config('listing.spaces.key'),
+                (string) config('listing.spaces.secret'),
+                (string) config('listing.spaces.endpoint'),
+            )
+            : new LocalMediaStore);
         $this->app->singleton(StripeEventRouter::class, function (): StripeEventRouter {
             $router = new StripeEventRouter;
             $router->on(['checkout.session.completed', 'checkout.session.async_payment_succeeded'], CheckoutCompleted::class);
