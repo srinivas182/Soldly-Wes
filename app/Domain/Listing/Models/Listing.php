@@ -12,6 +12,8 @@ use App\Domain\Listing\Enums\PropertyCategory;
 use App\Domain\Listing\Enums\SaleMethod;
 use App\Domain\Listing\Exceptions\InvalidListingStatusChange;
 use App\Domain\Shared\Audit\Auditable;
+use App\Domain\Shared\Outbox\Outbox;
+use App\Domain\Shared\Outbox\SavesInTransaction;
 use App\Domain\Shared\Tenancy\BelongsToAgency;
 use App\Domain\Syndication\Models\ListingPortalState;
 use App\Models\User;
@@ -90,7 +92,7 @@ use Illuminate\Support\Carbon;
 class Listing extends Model
 {
     /** @use HasFactory<ListingFactory> */
-    use Auditable, BelongsToAgency, HasFactory, HasUlids, SoftDeletes;
+    use Auditable, BelongsToAgency, HasFactory, HasUlids, SavesInTransaction, SoftDeletes;
 
     /** Property types used across categories (REAXML category names where they exist). */
     public const PROPERTY_TYPES = [
@@ -179,7 +181,57 @@ class Listing extends Model
             if ($listing->wasChanged(['latitude', 'longitude']) || $listing->wasRecentlyCreated) {
                 Location::sync($listing->getTable(), $listing->id, $listing->latitude, $listing->longitude);
             }
+
         });
+
+        static::created(function (Listing $listing): void {
+            $listing->recordEvent('listing.created', ['status' => $listing->status->value]);
+        });
+
+        static::updated(function (Listing $listing): void {
+            $listing->recordChangeEvent();
+        });
+
+        static::deleted(function (Listing $listing): void {
+            $listing->recordEvent('listing.deleted', ['force' => $listing->isForceDeleting()]);
+        });
+
+        static::restored(function (Listing $listing): void {
+            $listing->recordEvent('listing.restored');
+        });
+    }
+
+    /**
+     * Write an outbox event for this listing. Runs inside the save/delete transaction.
+     *
+     * @param  array<string, mixed>  $payload
+     */
+    public function recordEvent(string $type, array $payload = []): void
+    {
+        app(Outbox::class)->record('listing', $this->id, $type, $payload, $this->agency_id);
+    }
+
+    private function recordChangeEvent(): void
+    {
+        // restore() saves with deleted_at = null; the restored event covers that.
+        $fields = array_values(array_diff(array_keys($this->getChanges()), ['updated_at', 'deleted_at']));
+
+        if ($fields === []) {
+            return;
+        }
+
+        if (in_array('status', $fields, true)) {
+            $from = $this->getOriginal('status');
+            $this->recordEvent('listing.status_changed', [
+                'from' => $from instanceof ListingStatus ? $from->value : $from,
+                'to' => $this->status->value,
+                'fields' => $fields,
+            ]);
+
+            return;
+        }
+
+        $this->recordEvent('listing.updated', ['fields' => $fields]);
     }
 
     /**

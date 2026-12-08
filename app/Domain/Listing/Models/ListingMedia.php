@@ -3,6 +3,8 @@
 namespace App\Domain\Listing\Models;
 
 use App\Domain\Listing\Enums\MediaType;
+use App\Domain\Shared\Outbox\Outbox;
+use App\Domain\Shared\Outbox\SavesInTransaction;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\Storage;
@@ -27,6 +29,8 @@ use Illuminate\Support\Facades\Storage;
  */
 class ListingMedia extends Model
 {
+    use SavesInTransaction;
+
     protected $table = 'listing_media';
 
     protected $fillable = [
@@ -41,6 +45,12 @@ class ListingMedia extends Model
             'is_hero' => 'boolean',
             'is_digitally_altered' => 'boolean',
         ];
+    }
+
+    protected static function booted(): void
+    {
+        static::saved(fn (ListingMedia $model) => $model->recordListingEvent('saved'));
+        static::deleted(fn (ListingMedia $model) => $model->recordListingEvent('deleted'));
     }
 
     /**
@@ -63,5 +73,12 @@ class ListingMedia extends Model
         }
 
         return Storage::disk($this->disk)->url($this->path);
+    }
+
+    private function recordListingEvent(string $action): void
+    {
+        $listing = Listing::acrossAgencies()->withTrashed()->find($this->listing_id);
+
+        app(Outbox::class)->record('listing', $this->listing_id, 'listing.media_changed', ['media_id' => $this->id, 'action' => $action], $listing?->agency_id);
     }
 }
