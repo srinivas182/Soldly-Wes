@@ -36,6 +36,7 @@ interface PendingReview {
         package: string | null;
         seller: string | null;
         seller_email: string | null;
+        ai?: Record<string, 'ai' | 'edited'>;
     };
 }
 
@@ -128,6 +129,15 @@ function Review({
                     <p className="mt-2 text-sm">
                         {l.price_display ?? 'No price guide'} · {l.photos} photos
                     </p>
+                    {l.ai && Object.keys(l.ai).length > 0 && (
+                        <p className="mt-1 flex flex-wrap gap-1.5">
+                            {Object.entries(l.ai).map(([f, how]) => (
+                                <StatusBadge key={f} tone="purple">
+                                    {f === 'headline' ? 'Headline' : 'Description'}: {how === 'ai' ? 'AI-written' : 'AI-written, edited by seller'}
+                                </StatusBadge>
+                            ))}
+                        </p>
+                    )}
                 </div>
                 <div>
                     <p className="mb-2 text-sm font-semibold">Automatic checks {failed === 0 ? '(all passed)' : `(${failed} to look at)`}</p>

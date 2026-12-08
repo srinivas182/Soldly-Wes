@@ -12,6 +12,7 @@ vi.mock('@inertiajs/react', () => ({
     usePage: () => ({ url: '/seller', props: { auth: { user: { name: 'Kate', email: 'kate@example.com' } }, currentAgency: null, areas: [] } }),
 }));
 
+import { type AiState, AiWriter } from '@/components/soldly/ai-writer';
 import { type MediaItem, MediaManager } from '@/components/soldly/media-manager';
 
 import Studio, { type StudioListing } from './studio';
@@ -193,5 +194,60 @@ describe('Photos and documents', () => {
         expect(url).toBe('/seller/listings/l1/media/order');
         expect(JSON.parse(String(init?.body))).toEqual({ type: 'photo', ids: [2, 1] });
         expect(onChange).toHaveBeenCalled();
+    });
+});
+
+describe('AI writer', () => {
+    const ai: AiState = {
+        available: true,
+        used: 2,
+        limit: 30,
+        suggestions: [{ id: 7, label: 'stone benchtops', confirmed: null }],
+        assisted: {},
+        tones: { warm: 'Warm', premium: 'Premium' },
+        changes: { shorter: 'Shorter' },
+    };
+
+    it('asks the seller to confirm features and offers drafts to use', async () => {
+        globalThis.fetch = vi
+            .fn()
+            .mockResolvedValueOnce({ ok: true, status: 200, json: async () => ({ listing }) })
+            .mockResolvedValueOnce({
+                ok: true,
+                status: 200,
+                json: async () => ({ listing, draft: { headlines: ['Sunny home near the beach'], description: 'A bright house.', issues: [] } }),
+            });
+        const onUse = vi.fn();
+        render(<AiWriter base="/seller/listings/l1" ai={ai} photos={3} hasDescription disabled={false} onListing={vi.fn()} onUse={onUse} />);
+
+        expect(screen.getByText('28 of 30 AI requests left')).toBeInTheDocument();
+        await act(async () => {
+            fireEvent.click(screen.getByRole('button', { name: 'Yes, it has stone benchtops' }));
+        });
+        expect(vi.mocked(globalThis.fetch).mock.calls[0][0]).toBe('/seller/listings/l1/ai/suggestions/7');
+        expect(JSON.parse(String(vi.mocked(globalThis.fetch).mock.calls[0][1]?.body))).toEqual({ confirmed: true });
+
+        await act(async () => {
+            fireEvent.click(screen.getByRole('button', { name: /Write it for me/ }));
+        });
+        fireEvent.click(screen.getByRole('button', { name: 'Use headline: Sunny home near the beach' }));
+        expect(onUse).toHaveBeenCalledWith('headline', 'Sunny home near the beach');
+        fireEvent.click(screen.getByRole('button', { name: 'Use this description' }));
+        expect(onUse).toHaveBeenCalledWith('description', 'A bright house.');
+    });
+
+    it('says when the AI is not switched on', () => {
+        render(
+            <AiWriter
+                base="/x"
+                ai={{ ...ai, available: false }}
+                photos={0}
+                hasDescription={false}
+                disabled={false}
+                onListing={vi.fn()}
+                onUse={vi.fn()}
+            />,
+        );
+        expect(screen.getByText(/The AI writer is being switched on/)).toBeInTheDocument();
     });
 });

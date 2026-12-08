@@ -2,6 +2,9 @@
 
 namespace App\Providers;
 
+use App\Domain\Ai\AiClient;
+use App\Domain\Ai\BedrockClient;
+use App\Domain\Ai\NoAiClient;
 use App\Domain\Billing\Events\OrderPaid;
 use App\Domain\Billing\Stripe\Handlers\ChargeRefunded;
 use App\Domain\Billing\Stripe\Handlers\CheckoutCompleted;
@@ -56,6 +59,9 @@ class AppServiceProvider extends ServiceProvider
         $this->app->scoped(FeatureManager::class);
         $this->app->singleton(Outbox::class);
         $this->registerValuation();
+        $this->app->singleton(AiClient::class, fn (): AiClient => config('ai.driver') === 'bedrock'
+            ? new BedrockClient((string) config('ai.bedrock.region'), (string) config('ai.bedrock.key'), (string) config('ai.bedrock.secret'))
+            : new NoAiClient);
         $this->app->singleton(MediaStore::class, fn (): MediaStore => config('listing.store') === 'spaces'
             ? new SpacesMediaStore(
                 (string) config('listing.spaces.bucket'),

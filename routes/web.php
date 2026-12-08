@@ -126,6 +126,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::put('listings/{listing}/media/order', [SellerStudioController::class, 'mediaOrder'])->middleware('throttle:studio')->name('listings.media.order');
         Route::patch('listings/{listing}/media/{media}', [SellerStudioController::class, 'mediaUpdate'])->middleware('throttle:studio')->name('listings.media.update');
         Route::delete('listings/{listing}/media/{media}', [SellerStudioController::class, 'mediaDestroy'])->middleware('throttle:studio')->name('listings.media.destroy');
+        Route::post('listings/{listing}/ai/photos', [SellerStudioController::class, 'aiPhotos'])->middleware('throttle:checkout')->name('listings.ai.photos');
+        Route::post('listings/{listing}/ai/suggestions/{suggestion}', [SellerStudioController::class, 'aiAnswer'])->middleware('throttle:studio')->name('listings.ai.answer');
+        Route::post('listings/{listing}/ai/write', [SellerStudioController::class, 'aiWrite'])->middleware('throttle:checkout')->name('listings.ai.write');
         Route::patch('listings/{listing}', [SellerStudioController::class, 'update'])->middleware('throttle:studio')->name('listings.update');
         Route::post('listings/{listing}/submit', SubmitListingController::class)->middleware('throttle:checkout')->name('submit');
     });
@@ -142,6 +145,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::put('listings/{listing}/media/order', [AgencyStudioController::class, 'mediaOrder'])->middleware('throttle:studio')->name('listings.media.order');
         Route::patch('listings/{listing}/media/{media}', [AgencyStudioController::class, 'mediaUpdate'])->middleware('throttle:studio')->name('listings.media.update');
         Route::delete('listings/{listing}/media/{media}', [AgencyStudioController::class, 'mediaDestroy'])->middleware('throttle:studio')->name('listings.media.destroy');
+        Route::post('listings/{listing}/ai/photos', [AgencyStudioController::class, 'aiPhotos'])->middleware('throttle:checkout')->name('listings.ai.photos');
+        Route::post('listings/{listing}/ai/suggestions/{suggestion}', [AgencyStudioController::class, 'aiAnswer'])->middleware('throttle:studio')->name('listings.ai.answer');
+        Route::post('listings/{listing}/ai/write', [AgencyStudioController::class, 'aiWrite'])->middleware('throttle:checkout')->name('listings.ai.write');
         Route::patch('listings/{listing}', [AgencyStudioController::class, 'update'])->middleware('throttle:studio')->name('listings.update');
 
         Route::middleware('agency.role:principal,admin')->group(function () {
@@ -202,6 +208,9 @@ Route::middleware(['site:platform', 'auth', 'verified', 'platform'])->prefix('ad
     Route::put('listings/{listing}/media/order', [AdminStudioController::class, 'mediaOrder'])->middleware('throttle:studio')->name('listings.media.order');
     Route::patch('listings/{listing}/media/{media}', [AdminStudioController::class, 'mediaUpdate'])->middleware('throttle:studio')->name('listings.media.update');
     Route::delete('listings/{listing}/media/{media}', [AdminStudioController::class, 'mediaDestroy'])->middleware('throttle:studio')->name('listings.media.destroy');
+    Route::post('listings/{listing}/ai/photos', [AdminStudioController::class, 'aiPhotos'])->middleware('throttle:checkout')->name('listings.ai.photos');
+    Route::post('listings/{listing}/ai/suggestions/{suggestion}', [AdminStudioController::class, 'aiAnswer'])->middleware('throttle:studio')->name('listings.ai.answer');
+    Route::post('listings/{listing}/ai/write', [AdminStudioController::class, 'aiWrite'])->middleware('throttle:checkout')->name('listings.ai.write');
     Route::patch('listings/{listing}', [AdminStudioController::class, 'update'])->middleware('throttle:studio')->name('listings.update');
     Route::get('billing', [AdminBillingController::class, 'index'])->name('billing.index');
     Route::post('billing/orders/{order}/refund', [AdminBillingController::class, 'refund'])->name('billing.refund');

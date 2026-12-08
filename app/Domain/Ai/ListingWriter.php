@@ -1,0 +1,263 @@
+<?php
+
+namespace App\Domain\Ai;
+
+use App\Domain\Listing\Enums\MediaType;
+use App\Domain\Listing\Media\MediaStore;
+use App\Domain\Listing\Models\Listing;
+use App\Domain\Listing\Models\ListingMedia;
+use App\Models\User;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
+
+/**
+ * The AI writer in the Listing Studio. It suggests features it can see in the photos (the
+ * seller confirms each one) and writes headlines and a description from confirmed facts only.
+ * Nothing it writes is saved until the seller chooses to use it.
+ */
+class ListingWriter
+{
+    public const TONES = ['warm' => 'Warm', 'straightforward' => 'Straightforward', 'premium' => 'Premium'];
+
+    public const CHANGES = ['shorter' => 'Shorter', 'longer' => 'Longer', 'location' => 'More about the location', 'plainer' => 'Plainer words'];
+
+    private const WRITER_RULES = <<<'TXT'
+You write Australian property listings for private sellers on Soldly.
+
+Rules you must follow:
+1. Use only the facts given. Never add features, finishes, views, distances, schools, transport, shops, suburb claims or condition that are not in the facts. If something is not in the facts, leave it out.
+2. Australian English spelling.
+3. No phone numbers, email addresses, links or names of people.
+4. No claims buyers cannot check: no "best", "perfect", "won't last", "once in a lifetime", "must see", "dream home".
+5. Describe the property, never who should live there: no "perfect for families", "ideal for couples", "suits retirees".
+6. Mention a price only if the facts include "price shown to buyers", and then exactly as given.
+7. Headlines: at most 80 characters, no full stop, no exclamation mark, no address number.
+8. Description: plain text paragraphs separated by a blank line, no headings, no bullet points, no emojis. Structure: an opening sentence; the key facts; the home room by room; outdoor areas and the location; a closing line inviting buyers to enquire or book an inspection through the listing. Unless asked otherwise, 150 to 300 words.
+
+Reply with JSON only: {"headlines": ["...", "...", "..."], "description": "..."}
+TXT;
+
+    private const PHOTO_RULES = <<<'TXT'
+You look at photos of a property for sale and list only what is clearly visible in them.
+
+Return JSON only: {"features": [...], "highlights": [...]}
+- "features": keys from the allowed list that you can clearly see in at least one photo.
+- "highlights": up to 10 short phrases (2 to 5 words) naming visible finishes or fixtures, for example "stone benchtops", "timber floors", "high ceilings", "built-in barbecue".
+Never guess what you cannot see: no views unless a view is in the photo, no location, size, age, brands, condition judgements or features hidden from view.
+TXT;
+
+    public function __construct(
+        private readonly AiClient $ai,
+        private readonly ListingFacts $facts,
+        private readonly WordingChecks $wording,
+        private readonly MediaStore $store,
+    ) {}
+
+    public function available(): bool
+    {
+        return $this->ai->available();
+    }
+
+    public function used(Listing $listing): int
+    {
+        return (int) DB::table('listing_ai_generations')->where('listing_id', $listing->id)->count();
+    }
+
+    public function limit(): int
+    {
+        return (int) config('ai.per_listing_limit');
+    }
+
+    /**
+     * Ask the AI what it can see in the photos. Returns the new suggestions.
+     *
+     * @return list<string>
+     *
+     * @throws ValidationException
+     */
+    public function suggestFromPhotos(Listing $listing, User $by): array
+    {
+        $this->assertAllowance($listing);
+        $photos = $listing->media()->where('type', MediaType::Photo->value)->orderBy('position')->limit((int) config('ai.max_photos_for_features'))->get();
+        if ($photos->isEmpty()) {
+            throw ValidationException::withMessages(['ai' => 'Add some photos first, then the AI can look for features in them.']);
+        }
+
+        $allowed = array_merge(...array_values((array) config('listing.features')));
+        $content = [];
+        foreach ($photos as $photo) {
+            /** @var ListingMedia $photo */
+            $bytes = $this->store->get($photo->variant_paths['medium'] ?? (string) $photo->path);
+            if ($bytes !== null) {
+                $content[] = ['type' => 'image', 'media_type' => 'image/jpeg', 'data' => base64_encode($bytes)];
+            }
+        }
+        $content[] = ['type' => 'text', 'text' => "Allowed feature keys and names:\n".json_encode($allowed, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES)];
+
+        $result = $this->run(fn () => $this->ai->complete((string) config('ai.models.checker'), self::PHOTO_RULES, $content, 800));
+        $json = $result->json();
+
+        $have = $listing->features ?? [];
+        $features = array_values(array_filter((array) ($json['features'] ?? []), fn ($f) => is_string($f) && isset($allowed[$f]) && ! in_array($f, $have, true)));
+        $highlights = array_values(array_unique(array_filter(array_map(
+            fn ($h) => is_string($h) ? Str::of($h)->squish()->lower()->limit(60, '')->toString() : '',
+            array_slice((array) ($json['highlights'] ?? []), 0, 10),
+        ))));
+
+        $new = [];
+        foreach ($features as $slug) {
+            $new[] = $this->suggest($listing, $slug, $allowed[$slug]);
+        }
+        foreach ($highlights as $label) {
+            if (! in_array($label, $listing->highlights ?? [], true)) {
+                $new[] = $this->suggest($listing, null, $label);
+            }
+        }
+
+        $this->log($listing, $by, 'photo_features', $result, ['photos' => $photos->pluck('id')->all()], ['features' => $features, 'highlights' => $highlights]);
+
+        return array_values(array_filter($new));
+    }
+
+    /** The seller says whether a suggested feature is really there. */
+    public function answer(Listing $listing, int $suggestionId, bool $confirmed): void
+    {
+        $suggestion = DB::table('listing_photo_suggestions')->where('listing_id', $listing->id)->where('id', $suggestionId)->first();
+        abort_if($suggestion === null, 404);
+
+        DB::table('listing_photo_suggestions')->where('id', $suggestionId)->update(['confirmed' => $confirmed, 'updated_at' => now()]);
+
+        $features = $listing->features ?? [];
+        $highlights = $listing->highlights ?? [];
+        $feature = is_string($suggestion->feature ?? null) ? $suggestion->feature : null;
+        $label = (string) $suggestion->label;
+
+        if ($feature !== null) {
+            $features = $confirmed ? array_values(array_unique([...$features, $feature])) : array_values(array_diff($features, [$feature]));
+        } else {
+            $highlights = $confirmed ? array_values(array_unique([...$highlights, $label])) : array_values(array_diff($highlights, [$label]));
+        }
+
+        $listing->forceFill(['features' => $features, 'highlights' => $highlights])->save();
+    }
+
+    /**
+     * Headline options and a description, not saved until the seller uses them.
+     *
+     * @return array{headlines: list<string>, description: string, issues: list<array{key: string, message: string, found: string}>}
+     *
+     * @throws ValidationException
+     */
+    public function write(Listing $listing, User $by, string $tone, ?string $change = null): array
+    {
+        $this->assertAllowance($listing);
+        $facts = $this->facts->for($listing);
+
+        $ask = "Facts (JSON):\n".json_encode($facts, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)
+            ."\n\nTone: ".match ($tone) {
+                'premium' => 'premium: polished and calm, never flowery',
+                'straightforward' => 'straightforward: short sentences, just the facts',
+                default => 'warm: friendly and inviting, still factual',
+            };
+        if ($change !== null && filled($listing->description)) {
+            $ask .= "\n\nRewrite this current description. ".match ($change) {
+                'shorter' => 'Make it shorter: 100 to 150 words.',
+                'longer' => 'Make it longer: 300 to 400 words, using only the facts.',
+                'location' => 'Say more about the location, using only location facts given. If there are none, keep it as it is.',
+                default => 'Use plainer, everyday words.',
+            }."\nCurrent description:\n".$listing->description;
+        }
+
+        $result = $this->run(fn () => $this->ai->complete((string) config('ai.models.writer'), self::WRITER_RULES, [['type' => 'text', 'text' => $ask]], 1500));
+        $json = $result->json();
+
+        $headlines = array_values(array_filter(array_map(
+            fn ($h) => is_string($h) ? rtrim(Str::of($h)->squish()->toString(), '.!') : '',
+            (array) ($json['headlines'] ?? []),
+        ), fn (string $h) => $h !== '' && mb_strlen($h) <= 80));
+        $description = trim(preg_replace("/\n{3,}/", "\n\n", (string) ($json['description'] ?? '')) ?? '');
+        if ($headlines === [] || $description === '') {
+            throw ValidationException::withMessages(['ai' => 'The AI did not return a usable draft. Please try again.']);
+        }
+
+        $issues = $this->wording->check(implode("\n", $headlines)."\n".$description, $listing);
+        $this->log($listing, $by, 'write', $result, ['facts' => $facts, 'tone' => $tone, 'change' => $change], ['headlines' => $headlines, 'description' => $description, 'issues' => $issues]);
+
+        return ['headlines' => array_slice($headlines, 0, 3), 'description' => $description, 'issues' => $issues];
+    }
+
+    /**
+     * @return list<array{id: int, label: string, confirmed: bool|null}>
+     */
+    public function suggestions(Listing $listing): array
+    {
+        $out = [];
+        foreach (DB::table('listing_photo_suggestions')->where('listing_id', $listing->id)->orderBy('id')->get() as $s) {
+            $out[] = ['id' => (int) $s->id, 'label' => (string) $s->label, 'confirmed' => $s->confirmed === null ? null : (bool) $s->confirmed];
+        }
+
+        return $out;
+    }
+
+    private function suggest(Listing $listing, ?string $feature, string $label): ?string
+    {
+        $exists = DB::table('listing_photo_suggestions')->where('listing_id', $listing->id)->where('label', $label)->exists();
+        if ($exists) {
+            return null;
+        }
+        DB::table('listing_photo_suggestions')->insert(['listing_id' => $listing->id, 'feature' => $feature, 'label' => $label, 'created_at' => now(), 'updated_at' => now()]);
+
+        return $label;
+    }
+
+    /**
+     * @throws ValidationException
+     */
+    private function assertAllowance(Listing $listing): void
+    {
+        if (! $this->ai->available()) {
+            throw ValidationException::withMessages(['ai' => 'The AI writer is not switched on yet. You can write the listing yourself in the meantime.']);
+        }
+        if ($this->used($listing) >= $this->limit()) {
+            throw ValidationException::withMessages(['ai' => "You have used all {$this->limit()} AI requests for this listing. You can still edit the text yourself."]);
+        }
+    }
+
+    /**
+     * @param  callable(): AiResult  $call
+     *
+     * @throws ValidationException
+     */
+    private function run(callable $call): AiResult
+    {
+        try {
+            $result = $call();
+            $result->json(); // fail early on an unreadable reply
+
+            return $result;
+        } catch (AiException $e) {
+            throw ValidationException::withMessages(['ai' => $e->getMessage()]);
+        }
+    }
+
+    /**
+     * @param  array<string, mixed>  $input
+     * @param  array<string, mixed>  $output
+     */
+    private function log(Listing $listing, User $by, string $kind, AiResult $result, array $input, array $output): void
+    {
+        DB::table('listing_ai_generations')->insert([
+            'listing_id' => $listing->id,
+            'user_id' => $by->id,
+            'kind' => $kind,
+            'model' => $result->model,
+            'input' => json_encode($input, JSON_UNESCAPED_UNICODE),
+            'output' => json_encode($output, JSON_UNESCAPED_UNICODE),
+            'input_tokens' => $result->inputTokens,
+            'output_tokens' => $result->outputTokens,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+    }
+}
