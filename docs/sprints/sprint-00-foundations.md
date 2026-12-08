@@ -47,11 +47,23 @@ the five back-office shells, an event backbone for portal sync, and the plan for
 - Staging hosting: Wes's AWS account in Sydney, or an MCS staging server for now.
 - Soldly logo and brand guidelines.
 
-## 0.1 acceptance checklist
+## Completion record (verified 8 December 2026)
 
-- [ ] Laravel 12 app named Soldly boots; `/up` and home page return 200
-- [ ] Pint, PHPStan level 8, ESLint, Prettier and TypeScript checks pass
-- [ ] Pest and Vitest suites pass; production and SSR builds succeed
-- [ ] CI: drafts run lint only; ready PRs run full suite; path filters; cancellation; 12-minute cap
-- [ ] docker-compose provides PostgreSQL + PostGIS, Redis, Meilisearch, Mailpit, MinIO
-- [ ] README, CLAUDE.md and ADR 0001 committed
+| Item | Status | Evidence |
+| --- | --- | --- |
+| 0.1 Repo and CI | Done | PR #1; `.github/workflows/ci.yml`, `phpstan.neon`, `vitest.config.ts`, `docker-compose.yml`, ADR 0001 |
+| 0.2 Architecture skeleton | Done | PR #2; `app/Domain/{Agency,Identity,Shared}`, ADR 0002, ADR 0003; tests in `tests/Feature/{Agency,Identity,Shared}` |
+| 0.3 Core data model | Done | PR #3; listing, media, inspection, enquiry, portal and suburb models; `soldly:suburbs:import`; `docs/integrations/reaxml-mapping.md`; CI on PostGIS |
+| 0.4 Design system and shells | Done | PR #4; `resources/js/components/soldly`, `layouts/back-office-shell.tsx`, `/admin/design-system` |
+| 0.5 Event and sync backbone | Done | PR #5; `app/Domain/Shared/Outbox`, ADR 0004 |
+| 0.6 Import plan and backlog | Done | `docs/integrations/switch-to-soldly-import.md`, `docs/backlog/sprints-01-15.md`, GitHub milestones 1–15 and issues #6–#20 |
+| Addition 1: demo data | Done | `DemoSeeder` (Northbank Property, team, sellers, buyer, listings, portal states, enquiries) |
+| Addition 2: feature flags per agency | Done | `FeatureManager`, `features`, `feature_overrides` |
+| Addition 3: setup checklist engine | Done | `ChecklistRegistry`, `config/checklists.php`, agency and seller checklists shown on their homes |
+| Addition 4: Australian data residency | Ready, hosting pending | Sydney region (ap-southeast-2) set as the default in config and ADR 0001; applies when Wes's hosting is chosen |
+
+## Still needed from Wes
+
+- A sample Mantis export (listings XML, members CSV) for import testing in Sprint 5.
+- Staging hosting decision (Wes's AWS account in Sydney, or an MCS staging server).
+- Soldly logo and brand guidelines.

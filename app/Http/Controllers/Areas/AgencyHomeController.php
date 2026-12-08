@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Areas;
 use App\Domain\Enquiry\Models\Enquiry;
 use App\Domain\Listing\Enums\ListingStatus;
 use App\Domain\Listing\Models\Listing;
+use App\Domain\Shared\Checklist\ChecklistRegistry;
 use App\Domain\Shared\Tenancy\CurrentAgency;
 use App\Domain\Syndication\Models\ListingPortalState;
 use App\Http\Controllers\Controller;
@@ -16,7 +17,7 @@ use Inertia\Response;
  */
 class AgencyHomeController extends Controller
 {
-    public function __invoke(CurrentAgency $currentAgency): Response
+    public function __invoke(CurrentAgency $currentAgency, ChecklistRegistry $checklists): Response
     {
         $agency = $currentAgency->get();
         abort_if($agency === null, 403);
@@ -45,6 +46,7 @@ class AgencyHomeController extends Controller
                 'team' => $agency->members()->count(),
             ],
             'portalRows' => $portalRows,
+            'checklist' => $checklists->evaluate('agency_onboarding', $agency),
         ]);
     }
 }
