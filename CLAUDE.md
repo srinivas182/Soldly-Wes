@@ -29,6 +29,6 @@ Services (MCS) for the client Wes. The market leader we benchmark against is Man
 - Agencies are tenants: agency-owned data is always scoped by `agency_id`.
 - Every listing change is written to the outbox; syndication, Feed API, matching and
   notifications consume it (sprint 0.5).
-- Australian data residency (ap-southeast-2). Security and accessibility (WCAG 2.2 AA) are
+- Australian data residency (Sydney: DigitalOcean SYD1; AI on Amazon Bedrock with Australian routing). Security and accessibility (WCAG 2.2 AA) are
   required, not optional.
 - Frontend: Inertia + React + TypeScript + Tailwind. Mobile-first. Plain, clear UI copy.
