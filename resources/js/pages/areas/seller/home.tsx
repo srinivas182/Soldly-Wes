@@ -49,7 +49,12 @@ export default function SellerHome({ listings, checklist }: { listings: SellerLi
                                         <Home className="size-5" />
                                     </span>
                                     <div className="min-w-0 flex-1">
-                                        <p className="font-semibold">{listing.address}</p>
+                                        <Link
+                                            href={`/seller/listings/${listing.id}/edit`}
+                                            className="font-semibold underline-offset-2 hover:underline"
+                                        >
+                                            {listing.address}
+                                        </Link>
                                         <p className="text-brand-muted text-sm">
                                             {[
                                                 listing.beds && `${listing.beds} bed`,

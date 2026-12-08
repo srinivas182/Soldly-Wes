@@ -1,0 +1,468 @@
+import { Link, router } from '@inertiajs/react';
+import { AlertTriangle, Check, CheckCircle2, ChevronLeft, ChevronRight, Lock } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+
+import { PageHeader } from '@/components/soldly/page-header';
+import { listingStatusTone, StatusBadge } from '@/components/soldly/status-badge';
+import BackOfficeShell from '@/layouts/back-office-shell';
+import { type AreaKey } from '@/lib/navigation';
+
+export interface StudioField {
+    key: string;
+    label: string;
+    type: 'select' | 'number' | 'decimal' | 'money' | 'text' | 'textarea' | 'checkbox' | 'date' | 'datetime' | 'features';
+    options?: Record<string, string>;
+    groups?: Record<string, Record<string, string>>;
+    help?: string;
+    suffix?: string;
+    required?: boolean;
+}
+
+export interface StudioSection {
+    key: string;
+    title: string;
+    fields: StudioField[];
+}
+
+type Value = string | number | boolean | string[] | null;
+
+export interface StudioListing {
+    id: string;
+    address: string;
+    category: string;
+    listing_type: string;
+    status: string;
+    status_label: string;
+    state: string;
+    sections: StudioSection[];
+    values: Record<string, Value>;
+    price_display: string | null;
+    warnings: string[];
+    missing: string | null;
+    photos: number;
+    has_package: boolean;
+}
+
+interface StudioProps {
+    area: Extract<AreaKey, 'seller' | 'agency' | 'admin'>;
+    base: string;
+    listing: StudioListing;
+    canEdit: boolean;
+    lockReason: string | null;
+}
+
+const field =
+    'border-brand-line focus-visible:ring-brand-green mt-1.5 block w-full rounded-xl border bg-white px-4 py-3 outline-none focus-visible:ring-2 disabled:bg-gray-50';
+const groupLabels: Record<string, string> = { indoor: 'Indoor', outdoor: 'Outdoor', eco: 'Energy and water', accessibility: 'Accessibility' };
+
+function csrf(): string {
+    return decodeURIComponent(document.cookie.match(/XSRF-TOKEN=([^;]+)/)?.[1] ?? '');
+}
+
+function FieldInput({
+    f,
+    value,
+    disabled,
+    error,
+    onChange,
+}: {
+    f: StudioField;
+    value: Value;
+    disabled: boolean;
+    error?: string;
+    onChange: (v: Value) => void;
+}) {
+    const id = `f-${f.key.replace(/\./g, '-')}`;
+    const describedBy = [f.help ? `${id}-help` : null, error ? `${id}-error` : null].filter(Boolean).join(' ') || undefined;
+    const label = (
+        <label htmlFor={id} className="font-medium">
+            {f.label}
+            {f.required && <span className="text-brand-muted font-normal"> (needed before it goes live)</span>}
+        </label>
+    );
+    const help = f.help && (
+        <p id={`${id}-help`} className="text-brand-muted mt-1 text-sm">
+            {f.help}
+        </p>
+    );
+    const err = error && (
+        <p id={`${id}-error`} className="text-tone-red-fg mt-1 text-sm" role="alert">
+            {error}
+        </p>
+    );
+
+    if (f.type === 'checkbox') {
+        return (
+            <div>
+                <label htmlFor={id} className="flex items-start gap-3">
+                    <input
+                        id={id}
+                        type="checkbox"
+                        className="mt-1 size-5"
+                        disabled={disabled}
+                        checked={Boolean(value)}
+                        aria-describedby={describedBy}
+                        onChange={(e) => onChange(e.target.checked)}
+                    />
+                    <span className="font-medium">{f.label}</span>
+                </label>
+                {help}
+                {err}
+            </div>
+        );
+    }
+
+    if (f.type === 'features') {
+        const chosen = Array.isArray(value) ? value : [];
+        return (
+            <fieldset aria-describedby={describedBy}>
+                <legend className="sr-only">{f.label}</legend>
+                <div className="space-y-5">
+                    {Object.entries(f.groups ?? {}).map(([group, items]) => (
+                        <div key={group}>
+                            <p className="mb-2 font-semibold">{groupLabels[group] ?? group}</p>
+                            <div className="grid gap-2 sm:grid-cols-2">
+                                {Object.entries(items).map(([slug, name]) => (
+                                    <label
+                                        key={slug}
+                                        className={`flex min-h-11 cursor-pointer items-center gap-3 rounded-xl border px-3 ${chosen.includes(slug) ? 'border-brand-green bg-brand-mint/40' : 'border-brand-line bg-white'}`}
+                                    >
+                                        <input
+                                            type="checkbox"
+                                            className="size-5"
+                                            disabled={disabled}
+                                            checked={chosen.includes(slug)}
+                                            onChange={(e) => onChange(e.target.checked ? [...chosen, slug] : chosen.filter((s) => s !== slug))}
+                                        />
+                                        {name}
+                                    </label>
+                                ))}
+                            </div>
+                        </div>
+                    ))}
+                </div>
+                {err}
+            </fieldset>
+        );
+    }
+
+    if (f.type === 'select') {
+        return (
+            <div>
+                {label}
+                <select
+                    id={id}
+                    className={field}
+                    disabled={disabled}
+                    value={value === null ? '' : String(value)}
+                    aria-describedby={describedBy}
+                    aria-invalid={error ? true : undefined}
+                    onChange={(e) => onChange(e.target.value === '' ? null : e.target.value)}
+                >
+                    <option value="">Choose</option>
+                    {f.groups
+                        ? Object.entries(f.groups).map(([group, items]) => (
+                              <optgroup key={group} label={group.charAt(0).toUpperCase() + group.slice(1)}>
+                                  {Object.entries(items).map(([v, l]) => (
+                                      <option key={v} value={v}>
+                                          {l}
+                                      </option>
+                                  ))}
+                              </optgroup>
+                          ))
+                        : Object.entries(f.options ?? {}).map(([v, l]) => (
+                              <option key={v} value={v}>
+                                  {l}
+                              </option>
+                          ))}
+                </select>
+                {help}
+                {err}
+            </div>
+        );
+    }
+
+    if (f.type === 'textarea') {
+        const text = typeof value === 'string' ? value : '';
+        return (
+            <div>
+                {label}
+                <textarea
+                    id={id}
+                    rows={10}
+                    className={field}
+                    disabled={disabled}
+                    value={text}
+                    aria-describedby={describedBy}
+                    onChange={(e) => onChange(e.target.value)}
+                />
+                <p className="text-brand-muted mt-1 text-sm">{text.trim() === '' ? 0 : text.trim().split(/\s+/).length} words</p>
+                {help}
+                {err}
+            </div>
+        );
+    }
+
+    const numeric = f.type === 'number' || f.type === 'decimal' || f.type === 'money';
+    const inputType = f.type === 'date' ? 'date' : f.type === 'datetime' ? 'datetime-local' : 'text';
+    return (
+        <div>
+            {label}
+            <input
+                id={id}
+                type={inputType}
+                inputMode={f.type === 'decimal' ? 'decimal' : numeric ? 'numeric' : undefined}
+                className={field}
+                disabled={disabled}
+                maxLength={f.key === 'headline' ? 80 : undefined}
+                value={value === null || value === undefined ? '' : String(value)}
+                aria-describedby={describedBy}
+                aria-invalid={error ? true : undefined}
+                onChange={(e) => {
+                    const raw = f.type === 'money' ? e.target.value.replace(/[$,\s]/g, '') : e.target.value;
+                    onChange(raw === '' ? null : numeric && f.type !== 'decimal' && /^\d+$/.test(raw) ? Number(raw) : raw);
+                }}
+            />
+            {f.key === 'headline' && <p className="text-brand-muted mt-1 text-sm">{String(value ?? '').length} of 80 characters</p>}
+            {help}
+            {err}
+        </div>
+    );
+}
+
+/**
+ * The Listing Studio: one form for every kind of property, in short steps, saved as you go.
+ * Sellers, agency staff and the Soldly team all use it.
+ */
+export default function Studio({ area, base, listing: initial, canEdit, lockReason }: StudioProps) {
+    const [listing, setListing] = useState(initial);
+    const [values, setValues] = useState(initial.values);
+    const [errors, setErrors] = useState<Record<string, string>>({});
+    const [status, setStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
+    const [step, setStep] = useState(0);
+    const pending = useRef<Record<string, Value>>({});
+    const timer = useRef<number | undefined>(undefined);
+
+    const steps = [
+        ...listing.sections.map((s) => ({ key: s.key, title: s.title })),
+        { key: 'photos', title: 'Photos' },
+        { key: 'review', title: 'Review' },
+    ];
+    const current = steps[Math.min(step, steps.length - 1)];
+
+    const flush = useCallback(async () => {
+        const body = pending.current;
+        pending.current = {};
+        if (Object.keys(body).length === 0) {
+            return;
+        }
+        setStatus('saving');
+        try {
+            const response = await fetch(base, {
+                method: 'PATCH',
+                headers: {
+                    'Content-Type': 'application/json',
+                    Accept: 'application/json',
+                    'X-XSRF-TOKEN': csrf(),
+                    'X-Requested-With': 'XMLHttpRequest',
+                },
+                body: JSON.stringify(body),
+            });
+            const json = await response.json();
+            if (response.ok) {
+                setListing(json.listing as StudioListing);
+                setErrors((e) => Object.fromEntries(Object.entries(e).filter(([k]) => !(k in body))));
+                setStatus('saved');
+            } else if (response.status === 422) {
+                setErrors((e) => ({
+                    ...e,
+                    ...Object.fromEntries(Object.entries(json.errors as Record<string, string[]>).map(([k, v]) => [k, v[0]])),
+                }));
+                setStatus('error');
+            } else {
+                setStatus('error');
+            }
+        } catch {
+            setStatus('error');
+        }
+    }, [base]);
+
+    useEffect(() => () => window.clearTimeout(timer.current), []);
+
+    const change = (key: string, value: Value) => {
+        setValues((v) => ({ ...v, [key]: value }));
+        pending.current[key] = value;
+        window.clearTimeout(timer.current);
+        // Choices that change the form save straight away; typing waits for a pause.
+        const instant = ['property_type', 'sale_method', 'price_mode'].includes(key) || typeof value === 'boolean' || Array.isArray(value);
+        timer.current = window.setTimeout(() => void flush(), instant ? 0 : 700);
+    };
+
+    const go = (i: number) => {
+        void flush();
+        setStep(i);
+        window.scrollTo({ top: 0 });
+    };
+
+    const section = listing.sections.find((s) => s.key === current.key);
+    const saveText = { idle: '', saving: 'Saving…', saved: 'All changes saved', error: 'Could not save. Check the highlighted fields.' }[status];
+
+    return (
+        <BackOfficeShell area={area} title={`Edit ${listing.address}`}>
+            <PageHeader
+                title={listing.address}
+                description={area === 'seller' ? 'Your listing. Changes save as you go.' : 'Editing as the approver. Changes save as you go.'}
+                actions={<StatusBadge tone={listingStatusTone[listing.status]}>{listing.status_label}</StatusBadge>}
+            />
+            {!canEdit && lockReason && (
+                <p role="status" className="bg-tone-blue-bg text-tone-blue-fg mb-5 flex items-start gap-2 rounded-2xl px-5 py-4">
+                    <Lock className="mt-0.5 size-5 shrink-0" aria-hidden="true" /> {lockReason}
+                </p>
+            )}
+
+            <div className="grid gap-6 lg:grid-cols-[15rem_1fr]">
+                <nav aria-label="Listing steps">
+                    <p className="text-brand-muted mb-2 text-sm lg:hidden">
+                        Step {step + 1} of {steps.length}
+                    </p>
+                    <ol className="flex gap-2 overflow-x-auto pb-2 lg:flex-col lg:overflow-visible">
+                        {steps.map((s, i) => (
+                            <li key={s.key} className="shrink-0">
+                                <button
+                                    type="button"
+                                    onClick={() => go(i)}
+                                    aria-current={i === step ? 'step' : undefined}
+                                    className={`flex min-h-11 w-full items-center gap-2 rounded-xl px-3 text-left text-sm font-medium ${i === step ? 'bg-brand-ink text-white' : 'bg-white'}`}
+                                >
+                                    <span className="inline-flex size-6 items-center justify-center rounded-full border text-xs">{i + 1}</span>
+                                    {s.title}
+                                </button>
+                            </li>
+                        ))}
+                    </ol>
+                </nav>
+
+                <section aria-labelledby="step-title" className="border-brand-line min-w-0 rounded-2xl border bg-white p-5 sm:p-6">
+                    <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
+                        <h2 id="step-title" className="text-xl font-semibold">
+                            {current.title}
+                        </h2>
+                        <p className={`text-sm ${status === 'error' ? 'text-tone-red-fg' : 'text-brand-muted'}`} role="status" aria-live="polite">
+                            {status === 'saved' && <Check className="mr-1 inline size-4" aria-hidden="true" />}
+                            {saveText}
+                        </p>
+                    </div>
+
+                    {section && (
+                        <div className="grid gap-5 sm:grid-cols-2">
+                            {section.fields.map((f) => (
+                                <div
+                                    key={f.key}
+                                    className={
+                                        ['textarea', 'features', 'checkbox'].includes(f.type) || f.key === 'headline' || f.key === 'property_type'
+                                            ? 'sm:col-span-2'
+                                            : ''
+                                    }
+                                >
+                                    <FieldInput
+                                        f={f}
+                                        value={values[f.key] ?? null}
+                                        disabled={!canEdit}
+                                        error={errors[f.key]}
+                                        onChange={(v) => change(f.key, v)}
+                                    />
+                                </div>
+                            ))}
+                        </div>
+                    )}
+
+                    {current.key === 'price' && listing.listing_type === 'sale' && (
+                        <div className="mt-5 space-y-2">
+                            {listing.price_display && (
+                                <p>
+                                    Buyers will see: <strong>{listing.price_display}</strong>
+                                </p>
+                            )}
+                            {listing.warnings.map((w) => (
+                                <p key={w} className="bg-tone-orange-bg text-tone-orange-fg flex gap-2 rounded-xl p-3 text-sm">
+                                    <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden="true" /> {w}
+                                </p>
+                            ))}
+                        </div>
+                    )}
+
+                    {current.key === 'photos' && (
+                        <div className="space-y-3">
+                            <p>
+                                {listing.photos} photo{listing.photos === 1 ? '' : 's'} so far. Listings with at least 5 good photos get far more
+                                enquiries.
+                            </p>
+                            <p className="text-brand-muted text-sm">Uploading photos, floor plans and documents opens here in the next update.</p>
+                        </div>
+                    )}
+
+                    {current.key === 'review' && (
+                        <div className="space-y-4">
+                            {listing.missing ? (
+                                <p className="bg-tone-orange-bg text-tone-orange-fg flex gap-2 rounded-xl p-4">
+                                    <AlertTriangle className="mt-0.5 size-5 shrink-0" aria-hidden="true" />
+                                    <span>
+                                        Still to add before it goes live: <strong>{listing.missing.replace(/^Missing: /, '')}</strong>
+                                    </span>
+                                </p>
+                            ) : (
+                                <p className="bg-tone-green-bg text-tone-green-fg flex gap-2 rounded-xl p-4">
+                                    <CheckCircle2 className="mt-0.5 size-5 shrink-0" aria-hidden="true" /> All the details buyers need are in.
+                                </p>
+                            )}
+                            {listing.warnings.map((w) => (
+                                <p key={w} className="text-tone-orange-fg text-sm">
+                                    {w}
+                                </p>
+                            ))}
+                            {area === 'seller' &&
+                                listing.status === 'draft' &&
+                                (listing.has_package ? (
+                                    <button
+                                        type="button"
+                                        disabled={!canEdit}
+                                        onClick={() => router.post(`/seller/listings/${listing.id}/submit`)}
+                                        className="bg-brand-ink inline-flex min-h-12 items-center rounded-full px-6 font-semibold text-white disabled:opacity-60"
+                                    >
+                                        Submit for approval
+                                    </button>
+                                ) : (
+                                    <Link
+                                        href={`/seller/listings/${listing.id}/package`}
+                                        className="bg-brand-ink inline-flex min-h-12 items-center rounded-full px-6 font-semibold text-white"
+                                    >
+                                        Choose a package to publish
+                                    </Link>
+                                ))}
+                        </div>
+                    )}
+
+                    <div className="border-brand-line mt-8 flex justify-between gap-3 border-t pt-5">
+                        <button
+                            type="button"
+                            className="inline-flex min-h-11 items-center gap-1 rounded-full px-4 text-sm font-semibold disabled:opacity-40"
+                            disabled={step === 0}
+                            onClick={() => go(step - 1)}
+                        >
+                            <ChevronLeft className="size-4" aria-hidden="true" /> Back
+                        </button>
+                        {step < steps.length - 1 && (
+                            <button
+                                type="button"
+                                className="bg-brand-ink inline-flex min-h-11 items-center gap-1 rounded-full px-5 text-sm font-semibold text-white"
+                                onClick={() => go(step + 1)}
+                            >
+                                Next: {steps[step + 1].title} <ChevronRight className="size-4" aria-hidden="true" />
+                            </button>
+                        )}
+                    </div>
+                </section>
+            </div>
+        </BackOfficeShell>
+    );
+}

@@ -5,6 +5,7 @@ namespace Tests\Feature\Seller;
 use App\Domain\Agency\Enums\AgencyStatus;
 use App\Domain\Agency\Models\Agency;
 use App\Domain\Geo\Models\Suburb;
+use App\Domain\Listing\Enums\PropertyCategory;
 use App\Domain\Listing\Models\Listing;
 use App\Domain\Seller\SellerStart;
 use App\Domain\Shared\Consent\Consent;
@@ -145,5 +146,17 @@ class SellerStartTest extends TestCase
         app(SellerStart::class)->begin($user, $estimate, $house);
 
         $this->assertSame(1, Listing::acrossAgencies()->count());
+    }
+
+    public function test_a_land_estimate_becomes_a_residential_land_listing(): void
+    {
+        $estimate = $this->estimate();
+        $estimate->forceFill(['property_type' => 'land'])->save();
+
+        $listing = app(SellerStart::class)->begin(User::factory()->create(), $estimate->refresh(), null);
+
+        $this->assertNotNull($listing);
+        $this->assertSame('residential_land', $listing->property_type);
+        $this->assertSame(PropertyCategory::Land, $listing->category);
     }
 }

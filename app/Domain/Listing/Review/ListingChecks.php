@@ -3,7 +3,9 @@
 namespace App\Domain\Listing\Review;
 
 use App\Domain\Listing\Enums\ListingStatus;
+use App\Domain\Listing\Enums\ListingType;
 use App\Domain\Listing\Enums\MediaType;
+use App\Domain\Listing\Enums\PropertyCategory;
 use App\Domain\Listing\Models\Listing;
 use App\Domain\Valuation\Models\PriceEstimate;
 
@@ -51,8 +53,10 @@ class ListingChecks
             'headline' => blank($listing->headline),
             'description' => mb_strlen(trim((string) $listing->description)) < 80,
             'street address' => blank($listing->street_name),
-            'price guide' => blank($listing->price_display) && $listing->price_min === null,
-            'bedrooms' => $listing->bedrooms === null && ! in_array($listing->property_type, ['land', 'commercial'], true),
+            'price guide' => $listing->listing_type === ListingType::Rental ? $listing->rent_per_week === null : (blank($listing->price_display) && $listing->price_min === null),
+            'bedrooms' => $listing->bedrooms === null && $listing->category === PropertyCategory::Residential,
+            'business type' => $listing->category === PropertyCategory::Business && blank($listing->business_details['business_type'] ?? null),
+            'land size' => in_array($listing->category, [PropertyCategory::Land, PropertyCategory::Rural], true) && $listing->land_area === null,
         ]));
 
         return $this->result('details', 'Required details', $missing === [], $missing === [] ? null : 'Missing: '.implode(', ', $missing));
