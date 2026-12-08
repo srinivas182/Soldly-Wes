@@ -43,7 +43,7 @@ class HomeController extends Controller
      * Real partner agencies, shown on the house storefront only once enough are active, so the
      * page never looks empty or relies on made-up agencies.
      *
-     * @return list<array{name: string, url: string}>
+     * @return array<int, array{name: string, url: string}>
      */
     private function partners(Storefront $storefront, Settings $settings): array
     {
