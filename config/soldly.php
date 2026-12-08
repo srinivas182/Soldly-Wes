@@ -11,4 +11,9 @@ return [
         'password' => env('SOLDLY_ADMIN_PASSWORD'),
     ],
 
+    /*
+    | Seed the demo agency, team, sellers, buyer and listings from the approved mockups.
+    */
+    'demo_data' => (bool) env('SOLDLY_DEMO_DATA', false),
+
 ];

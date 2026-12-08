@@ -104,11 +104,31 @@ jobs:
       - run: npm run types
 
   backend-tests:
-    name: Backend tests (Pest)
+    name: Backend tests (Pest on PostgreSQL + PostGIS)
     needs: [changes, backend-lint]
     if: github.event.pull_request.draft == false && needs.changes.outputs.backend == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 12
+    services:
+      postgres:
+        image: postgis/postgis:16-3.4
+        env:
+          POSTGRES_DB: soldly_test
+          POSTGRES_USER: soldly
+          POSTGRES_PASSWORD: secret
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U soldly"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DB_CONNECTION: pgsql
+      DB_HOST: 127.0.0.1
+      DB_PORT: 5432
+      DB_DATABASE: soldly_test
+      DB_USERNAME: soldly
+      DB_PASSWORD: secret
     steps:
       - uses: actions/checkout@v4
       - uses: shivammathur/setup-php@v2
@@ -116,6 +136,7 @@ jobs:
           php-version: '8.3'
           tools: composer:v2
           coverage: none
+          extensions: pdo_pgsql
       - name: Cache Composer
         uses: actions/cache@v4
         with:

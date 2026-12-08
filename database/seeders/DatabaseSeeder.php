@@ -15,11 +15,12 @@ class DatabaseSeeder extends Seeder
      * Seed the application's database.
      *
      * Creates the feature flags and a first super admin. The super admin must set up
-     * two-step login on first sign-in. Demo agencies and listings arrive in sprint 0.3.
+     * two-step login on first sign-in. Demo data (DemoSeeder) is added when SOLDLY_DEMO_DATA=true.
      */
     public function run(FeatureManager $features): void
     {
         $features->sync();
+        $this->call(PortalSeeder::class);
 
         $email = (string) config('soldly.admin.email');
 
@@ -38,6 +39,10 @@ class DatabaseSeeder extends Seeder
             ])->save();
 
             $this->command->info("Super admin: {$email}".($password === $configured ? '' : " / {$password}"));
+        }
+
+        if (config('soldly.demo_data')) {
+            $this->call(DemoSeeder::class);
         }
     }
 }

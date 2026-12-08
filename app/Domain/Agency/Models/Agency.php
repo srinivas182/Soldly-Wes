@@ -4,6 +4,7 @@ namespace App\Domain\Agency\Models;
 
 use App\Domain\Agency\Enums\AgencyStatus;
 use App\Domain\Agency\Enums\MembershipStatus;
+use App\Domain\Listing\Models\Listing;
 use App\Domain\Shared\Audit\Auditable;
 use App\Models\User;
 use Database\Factories\AgencyFactory;
@@ -77,6 +78,30 @@ class Agency extends Model
             ->withPivot(['id', 'role', 'status', 'joined_at'])
             ->wherePivot('status', MembershipStatus::Active->value)
             ->withTimestamps();
+    }
+
+    /**
+     * @return HasMany<Office, $this>
+     */
+    public function offices(): HasMany
+    {
+        return $this->hasMany(Office::class);
+    }
+
+    /**
+     * @return HasMany<AgentProfile, $this>
+     */
+    public function agentProfiles(): HasMany
+    {
+        return $this->hasMany(AgentProfile::class);
+    }
+
+    /**
+     * @return HasMany<Listing, $this>
+     */
+    public function listings(): HasMany
+    {
+        return $this->hasMany(Listing::class);
     }
 
     public function isActive(): bool
