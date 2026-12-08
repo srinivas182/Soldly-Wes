@@ -135,7 +135,7 @@ class MediaLibrary
         $wasHero = $media->is_hero;
         $media->delete();
 
-        if ($wasHero) {
+        if ($wasHero && $listing !== null) {
             $listing->media()->where('type', MediaType::Photo->value)->orderBy('position')->first()?->forceFill(['is_hero' => true])->save();
         }
         $this->audit->log('listing.media_removed', $listing, ['media' => $media->id], [], $by);
@@ -148,7 +148,7 @@ class MediaLibrary
      */
     public function present(Listing $listing): array
     {
-        return $listing->media()->get()->map(fn (ListingMedia $m) => [
+        return array_values($listing->media()->get()->map(fn (ListingMedia $m) => [
             'id' => $m->id,
             'type' => $m->type->value,
             'position' => $m->position,
@@ -163,7 +163,7 @@ class MediaLibrary
             'name' => $m->original_name,
             'visibility' => $m->visibility,
             'doc_kind' => $m->doc_kind,
-        ])->values()->all();
+        ])->all());
     }
 
     /**
