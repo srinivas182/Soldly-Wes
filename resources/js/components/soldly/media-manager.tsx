@@ -1,5 +1,5 @@
-import { AlertTriangle, ArrowLeft, ArrowRight, FileText, ImagePlus, Star, Trash2 } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { AlertTriangle, ArrowLeft, ArrowRight, Check, Circle, FileText, ImagePlus, Sparkles, Star, Trash2 } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 
 export interface MediaItem {
     id: number;
@@ -16,6 +16,20 @@ export interface MediaItem {
     name: string | null;
     visibility: string | null;
     doc_kind: string | null;
+    room?: string | null;
+    room_guessed?: boolean;
+    coached?: boolean;
+}
+
+/** Photo coaching from the server (PhotoCoach::summary). */
+export interface PhotoCoachSummary {
+    rooms: Record<string, string>;
+    shots: { room: string; label: string; done: boolean }[];
+    missing: string[];
+    recommended: number[];
+    reorder: boolean;
+    cover: number | null;
+    pending: boolean;
 }
 
 interface MediaManagerProps {
@@ -25,6 +39,7 @@ interface MediaManagerProps {
     docKinds: Record<string, string>;
     state: string;
     disabled: boolean;
+    coach?: PhotoCoachSummary;
     onChange: (media: MediaItem[], listing: unknown) => void;
 }
 
@@ -43,7 +58,7 @@ function csrf(): string {
 }
 
 /** Photos, floor plans, video, virtual tour and documents for a listing. */
-export function MediaManager({ base, media, limits, docKinds, state, disabled, onChange }: MediaManagerProps) {
+export function MediaManager({ base, media, limits, docKinds, state, disabled, coach, onChange }: MediaManagerProps) {
     const [busy, setBusy] = useState<string | null>(null);
     const [error, setError] = useState<string | null>(null);
     const [docKind, setDocKind] = useState('disclosure');
@@ -76,6 +91,22 @@ export function MediaManager({ base, media, limits, docKinds, state, disabled, o
         }
         onChange(json.media as MediaItem[], json.listing);
     };
+
+    // While new photos are being coached, check back a few times for the room labels.
+    const polls = useRef(0);
+    const pending = coach?.pending ?? false;
+    useEffect(() => {
+        if (!pending || polls.current >= 10) {
+            return;
+        }
+        const timer = setTimeout(() => {
+            polls.current += 1;
+            void send('', 'GET').catch(() => undefined);
+        }, 4000);
+        return () => clearTimeout(timer);
+        // send is recreated each render; the media list is what should restart the timer
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [pending, media]);
 
     const run = async (label: string, task: () => Promise<void>) => {
         setBusy(label);
@@ -152,8 +183,51 @@ export function MediaManager({ base, media, limits, docKinds, state, disabled, o
                     </button>
                 </div>
                 <p className="text-brand-muted mb-3 text-sm">
-                    Landscape photos at least 1024 pixels wide look best. The first photo is the cover. Location data is removed from every photo.
+                    Landscape photos at least 1600 × 1200 pixels look best on the portals. The first photo is the cover. Location data is removed from
+                    every photo, and photos are never changed.
                 </p>
+                {coach && photos.length > 0 && (
+                    <div className="border-brand-line mb-4 space-y-3 rounded-xl border bg-white p-4" aria-labelledby="coach-title">
+                        <h4 id="coach-title" className="flex items-center gap-1.5 text-sm font-semibold">
+                            <Sparkles className="size-4" aria-hidden="true" /> Photo coach
+                        </h4>
+                        {coach.pending && <p className="text-brand-muted text-sm">Checking your photos…</p>}
+                        {coach.shots.length > 0 && (
+                            <ul className="flex flex-wrap gap-2 text-sm" aria-label="Photos buyers expect">
+                                {coach.shots.map((shot) => (
+                                    <li
+                                        key={shot.room}
+                                        className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 ${shot.done ? 'bg-tone-green-bg text-tone-green-fg' : 'bg-tone-orange-bg text-tone-orange-fg'}`}
+                                    >
+                                        {shot.done ? (
+                                            <Check className="size-3.5" aria-hidden="true" />
+                                        ) : (
+                                            <Circle className="size-3.5" aria-hidden="true" />
+                                        )}
+                                        {shot.label}
+                                        <span className="sr-only">{shot.done ? ': done' : ': still needed'}</span>
+                                    </li>
+                                ))}
+                            </ul>
+                        )}
+                        {coach.missing.length > 0 && <p className="text-sm">Buyers expect a photo of {coach.missing.join(', ')}.</p>}
+                        {coach.reorder && (
+                            <div className="flex flex-wrap items-center gap-3">
+                                <p className="text-sm">
+                                    A better order: the best photo first, then living areas, kitchen, bathroom, bedrooms and outside.
+                                </p>
+                                <button
+                                    type="button"
+                                    className={button}
+                                    disabled={disabled || busy !== null}
+                                    onClick={() => void run('Reordering…', () => send('/recommended-order', 'POST'))}
+                                >
+                                    Use the recommended order
+                                </button>
+                            </div>
+                        )}
+                    </div>
+                )}
                 <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
                     {photos.map((p, i) => (
                         <li key={p.id} className="border-brand-line overflow-hidden rounded-xl border bg-white">
@@ -162,6 +236,11 @@ export function MediaManager({ base, media, limits, docKinds, state, disabled, o
                                 {p.is_hero && (
                                     <span className="bg-brand-ink absolute top-2 left-2 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold text-white">
                                         <Star className="size-3" aria-hidden="true" /> Cover
+                                    </span>
+                                )}
+                                {coach?.cover === p.id && !p.is_hero && (
+                                    <span className="bg-brand-green absolute bottom-2 left-2 rounded-full px-2 py-0.5 text-xs font-semibold text-white">
+                                        Suggested cover
                                     </span>
                                 )}
                                 {p.is_digitally_altered && (
@@ -176,6 +255,25 @@ export function MediaManager({ base, media, limits, docKinds, state, disabled, o
                                         <AlertTriangle className="size-3.5 shrink-0" aria-hidden="true" /> {c.message}
                                     </p>
                                 ))}
+                                {coach && (
+                                    <label className="flex items-center gap-2 text-sm">
+                                        <span className="shrink-0">Room</span>
+                                        <select
+                                            className="border-brand-line w-full rounded-lg border bg-white px-2 py-1.5 text-sm"
+                                            value={p.room ?? ''}
+                                            disabled={disabled}
+                                            aria-label={`Room shown in photo ${i + 1}`}
+                                            onChange={(e) => void run('Saving…', () => send(`/${p.id}`, 'PATCH', { room: e.target.value || null }))}
+                                        >
+                                            <option value="">{p.coached === false && coach.pending ? 'Checking…' : 'Not set'}</option>
+                                            {Object.entries(coach.rooms).map(([key, label]) => (
+                                                <option key={key} value={key}>
+                                                    {label}
+                                                </option>
+                                            ))}
+                                        </select>
+                                    </label>
+                                )}
                                 <label className="block text-sm">
                                     <span className="sr-only">Caption for photo {i + 1}</span>
                                     <input

@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { type AiState, AiWriter } from '@/components/soldly/ai-writer';
 import { ListingScorePanel, type ScoreResult } from '@/components/soldly/listing-score';
-import { type MediaItem, MediaManager } from '@/components/soldly/media-manager';
+import { type MediaItem, MediaManager, type PhotoCoachSummary } from '@/components/soldly/media-manager';
 import { PageHeader } from '@/components/soldly/page-header';
 import { listingStatusTone, StatusBadge } from '@/components/soldly/status-badge';
 import BackOfficeShell from '@/layouts/back-office-shell';
@@ -47,6 +47,7 @@ export interface StudioListing {
     wording?: { key: string; message: string; found: string }[];
     ai?: AiState;
     score?: ScoreResult;
+    photoCoach?: PhotoCoachSummary;
 }
 
 interface StudioProps {
@@ -462,6 +463,7 @@ export default function Studio({ area, base, listing: initial, canEdit, lockReas
                             docKinds={docKinds}
                             state={listing.state}
                             disabled={!canEdit}
+                            coach={listing.photoCoach}
                             onChange={(next, updated) => {
                                 setMedia(next);
                                 setListing(updated as StudioListing);

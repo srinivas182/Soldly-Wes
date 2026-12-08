@@ -8,6 +8,7 @@ use App\Domain\Shared\Outbox\Outbox;
 use App\Domain\Shared\Outbox\SavesInTransaction;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
 
 /**
@@ -32,6 +33,10 @@ use Illuminate\Support\Facades\Storage;
  * @property string|null $visibility
  * @property string|null $doc_kind
  * @property string|null $original_name
+ * @property string|null $room
+ * @property int|null $room_confidence
+ * @property string|null $phash
+ * @property Carbon|null $coached_at
  */
 class ListingMedia extends Model
 {
@@ -42,7 +47,7 @@ class ListingMedia extends Model
     protected $fillable = [
         'listing_id', 'type', 'disk', 'path', 'url', 'position', 'caption', 'width', 'height',
         'mime_type', 'size_bytes', 'is_hero', 'is_digitally_altered', 'variant_paths', 'checks', 'visibility',
-        'doc_kind', 'original_name',
+        'doc_kind', 'original_name', 'room', 'room_confidence', 'phash', 'coached_at',
     ];
 
     protected function casts(): array
@@ -53,6 +58,8 @@ class ListingMedia extends Model
             'is_digitally_altered' => 'boolean',
             'variant_paths' => 'array',
             'checks' => 'array',
+            'room_confidence' => 'integer',
+            'coached_at' => 'datetime',
         ];
     }
 

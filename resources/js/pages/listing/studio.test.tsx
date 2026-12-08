@@ -196,6 +196,47 @@ describe('Photos and documents', () => {
         expect(JSON.parse(String(init?.body))).toEqual({ type: 'photo', ids: [2, 1] });
         expect(onChange).toHaveBeenCalled();
     });
+
+    it('coaches the photos: rooms, the shot list, the suggested cover and the recommended order', async () => {
+        render(
+            <MediaManager
+                base="/seller/listings/l1"
+                media={[photo(1, 1, { room: 'bedroom', coached: true }), photo(2, 2, { room: 'exterior', coached: true })]}
+                limits={limits}
+                docKinds={{}}
+                state="NSW"
+                disabled={false}
+                coach={{
+                    rooms: { exterior: 'Front of the property', bedroom: 'Bedroom', kitchen: 'Kitchen' },
+                    shots: [
+                        { room: 'exterior', label: 'Front of the property', done: true },
+                        { room: 'kitchen', label: 'Kitchen', done: false },
+                    ],
+                    missing: ['the kitchen'],
+                    recommended: [2, 1],
+                    reorder: true,
+                    cover: 2,
+                    pending: false,
+                }}
+                onChange={vi.fn()}
+            />,
+        );
+
+        expect(screen.getByRole('list', { name: 'Photos buyers expect' })).toHaveTextContent('Kitchen: still needed');
+        expect(screen.getByText('Buyers expect a photo of the kitchen.')).toBeInTheDocument();
+        expect(screen.getByText('Suggested cover')).toBeInTheDocument();
+        expect(screen.getByRole('combobox', { name: 'Room shown in photo 2' })).toHaveValue('exterior');
+
+        await act(async () => {
+            fireEvent.click(screen.getByRole('button', { name: 'Use the recommended order' }));
+        });
+        expect(vi.mocked(globalThis.fetch).mock.calls[0][0]).toBe('/seller/listings/l1/media/recommended-order');
+
+        await act(async () => {
+            fireEvent.change(screen.getByRole('combobox', { name: 'Room shown in photo 1' }), { target: { value: 'kitchen' } });
+        });
+        expect(JSON.parse(String(vi.mocked(globalThis.fetch).mock.calls[1][1]?.body))).toEqual({ room: 'kitchen' });
+    });
 });
 
 describe('AI writer', () => {

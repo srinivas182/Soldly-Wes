@@ -1,6 +1,6 @@
 # Sprint 4: AI Listing Studio II and storefronts
 
-Status: **draft for the owner's approval.**
+Status: **approved by the owner, 8 December 2026, with all eight recommendations.**
 Backlog entry: `docs/backlog/sprints-01-15.md`, Sprint 4. Builds on Sprint 1 (storefront engine,
 host routing, SEO and AEO), Sprint 2 (agency onboarding, brand step, approvals) and Sprint 3
 (listing studio, media, AI client, Listing Score).

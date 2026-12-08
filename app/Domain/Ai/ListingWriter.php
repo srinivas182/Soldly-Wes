@@ -4,6 +4,7 @@ namespace App\Domain\Ai;
 
 use App\Domain\Listing\Enums\MediaType;
 use App\Domain\Listing\Media\MediaStore;
+use App\Domain\Listing\Media\PhotoCoach;
 use App\Domain\Listing\Models\Listing;
 use App\Domain\Listing\Models\ListingMedia;
 use App\Models\User;
@@ -61,7 +62,7 @@ TXT;
 
     public function used(Listing $listing): int
     {
-        return (int) DB::table('listing_ai_generations')->where('listing_id', $listing->id)->count();
+        return (int) DB::table('listing_ai_generations')->where('listing_id', $listing->id)->where('kind', '!=', PhotoCoach::KIND)->count();
     }
 
     public function limit(): int

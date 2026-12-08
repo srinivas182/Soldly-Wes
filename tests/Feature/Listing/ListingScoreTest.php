@@ -82,8 +82,9 @@ class ListingScoreTest extends TestCase
             $this->photo($listing, $i, $i <= 2 ? [['key' => 'dark', 'message' => 'Very dark.']] : []);
         }
 
-        // 5 of 10 photos (8 of 15), a cover (3), 3 of 5 without warnings (4 of 7).
-        $this->assertSame(15, $this->parts($listing)['photos']);
+        // 5 of 10 photos (6 of 12), a cover (3), 3 of 5 without warnings (3 of 5), and with no rooms
+        // labelled yet, 5 photos stand in for variety (5 of 5).
+        $this->assertSame(17, $this->parts($listing)['photos']);
     }
 
     public function test_wording_issues_and_short_text_cost_points(): void
