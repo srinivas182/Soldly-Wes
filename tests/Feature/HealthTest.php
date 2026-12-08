@@ -2,13 +2,26 @@
 
 namespace Tests\Feature;
 
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 class HealthTest extends TestCase
 {
-    public function test_health_endpoint_reports_the_app_is_up(): void
+    use RefreshDatabase;
+
+    public function test_framework_health_endpoint_reports_the_app_is_up(): void
     {
         $this->get('/up')->assertOk();
+    }
+
+    public function test_readiness_endpoint_checks_dependencies(): void
+    {
+        $this->get('/health')
+            ->assertOk()
+            ->assertJsonPath('status', 'ok')
+            ->assertJsonPath('checks.database', 'ok')
+            ->assertJsonPath('checks.cache', 'ok')
+            ->assertJsonPath('checks.storage', 'ok');
     }
 
     public function test_home_page_renders(): void
