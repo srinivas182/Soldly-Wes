@@ -17,6 +17,11 @@ return [
         'text' => 'Send me tips and news about selling my home. I can unsubscribe at any time.',
     ],
 
+    'buyer_alerts' => [
+        'version' => '2026-12-09',
+        'text' => 'Email me when homes that match my search come up for sale. I can stop at any time.',
+    ],
+
     'property_tracking' => [
         'version' => '2026-12-09',
         'text' => 'Email me an updated price estimate for this property once a month. I can stop at any time.',

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Storefront;
 
+use App\Domain\Buyer\MatchedBuyerCounter;
 use App\Domain\Geo\Address\AddressLookup;
 use App\Domain\Storefront\CurrentStorefront;
 use App\Domain\Valuation\EstimateService;
@@ -51,15 +52,21 @@ class EstimateController extends Controller
         return redirect()->route('estimate.show', $estimate);
     }
 
-    public function show(PriceEstimate $estimate, CurrentStorefront $storefront): Response
+    public function show(PriceEstimate $estimate, CurrentStorefront $storefront, MatchedBuyerCounter $buyers): Response
     {
         abort_unless($estimate->storefront_id === $storefront->id(), 404);
+
+        $suburb = $estimate->suburb;
 
         return Inertia::render('storefront/estimate-result', [
             'estimate' => $estimate->load('suburb')->toPublicArray(),
             'propertyTypes' => array_map(fn (PropertyType $t) => ['value' => $t->value, 'label' => $t->label()], PropertyType::cases()),
             'addressRef' => $estimate->address_ref,
             'startUrl' => '/register?estimate='.$estimate->public_id,
+            'buyers' => $suburb !== null
+                ? $buyers->forDisplay($suburb, $estimate->property_type, $estimate->bedrooms, $estimate->mid)
+                : null,
+            'alertsUrl' => '/buyer-alerts'.($suburb !== null ? '?suburb='.$suburb->id : ''),
         ]);
     }
 

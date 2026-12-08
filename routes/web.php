@@ -14,6 +14,7 @@ use App\Http\Controllers\Platform\EnquiryController as PlatformEnquiryController
 use App\Http\Controllers\Platform\PageController;
 use App\Http\Controllers\SiteHomeController;
 use App\Http\Controllers\Storefront\AddressController;
+use App\Http\Controllers\Storefront\BuyerAlertController;
 use App\Http\Controllers\Storefront\EstimateController;
 use App\Http\Controllers\Storefront\TrackController;
 use App\Http\Controllers\UnsubscribeController;
@@ -38,6 +39,12 @@ Route::middleware('site:storefront')->group(function () {
     Route::post('estimate/{estimate}/track', [TrackController::class, 'store'])->middleware('throttle:public-forms')->name('track.store');
     Route::get('track/{token}/confirm', [TrackController::class, 'confirm'])->name('track.confirm');
     Route::get('track/{token}/stop', [TrackController::class, 'stop'])->name('track.stop');
+
+    Route::get('buyer-alerts', [BuyerAlertController::class, 'create'])->name('buyer-alerts.create');
+    Route::post('buyer-alerts', [BuyerAlertController::class, 'store'])->middleware('throttle:public-forms')->name('buyer-alerts.store');
+    Route::get('buyer-alerts/{token}/confirm', [BuyerAlertController::class, 'confirm'])->name('buyer-alerts.confirm');
+    Route::get('buyer-alerts/{token}/stop', [BuyerAlertController::class, 'stop'])->name('buyer-alerts.stop');
+    Route::get('suburb-suggestions', [BuyerAlertController::class, 'suburbs'])->middleware('throttle:address-lookup')->name('suburbs.suggest');
 });
 
 // Soldly for agencies only.

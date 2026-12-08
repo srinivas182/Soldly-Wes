@@ -36,6 +36,8 @@ interface EstimateResultProps {
     propertyTypes: { value: string; label: string }[];
     addressRef: string | null;
     startUrl: string;
+    buyers?: { count: number | null; threshold: number } | null;
+    alertsUrl?: string;
 }
 
 const confidenceTone: Record<string, string> = {
@@ -193,7 +195,14 @@ function TrackForm({ estimateId }: { estimateId: string }) {
 }
 
 /** The estimate: an honest range, where it came from, and the next step. */
-export default function EstimateResult({ estimate, propertyTypes, addressRef, startUrl }: EstimateResultProps) {
+export default function EstimateResult({
+    estimate,
+    propertyTypes,
+    addressRef,
+    startUrl,
+    buyers = null,
+    alertsUrl = '/buyer-alerts',
+}: EstimateResultProps) {
     const hasFigure = estimate.low !== null && estimate.high !== null;
     const details = [
         estimate.property_type_label,
@@ -252,6 +261,27 @@ export default function EstimateResult({ estimate, propertyTypes, addressRef, st
                         </>
                     )}
                 </div>
+
+                {buyers && (
+                    <div
+                        className="border-brand-line mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border bg-white p-5"
+                        aria-label="Buyers looking"
+                    >
+                        {buyers.count !== null ? (
+                            <p>
+                                <span className="text-2xl font-bold">{buyers.count} buyers</span> are looking for a home like this nearby.
+                            </p>
+                        ) : (
+                            <p>
+                                Fewer than {buyers.threshold} buyers have alerts for a home like this nearby so far. We're gathering more, and they'll
+                                be alerted when you list.
+                            </p>
+                        )}
+                        <Link href={alertsUrl} className="sf-text text-sm font-semibold underline">
+                            Buying too? Get alerts
+                        </Link>
+                    </div>
+                )}
 
                 {estimate.needs_review && (
                     <div className="bg-tone-orange-bg text-tone-orange-fg mt-4 rounded-2xl p-5">
