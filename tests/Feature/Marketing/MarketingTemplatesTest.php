@@ -134,7 +134,7 @@ class MarketingTemplatesTest extends TestCase
         $this->assertSame(1, preg_match_all('#/Type /Page /#', app(BrochureRenderer::class)->render($data, 'compact')));
         $text = $this->pdfText($classic);
         $this->assertStringContainsString('($1,500,000) Tj', $text);
-        $this->assertStringContainsString('(Scan for every photo and to enquire) Tj', $text);
+        $this->assertStringContainsString('(Scan for every photo, to enquire or to make an offer) Tj', $text);
         $this->assertStringContainsString('/URI ('.$data['listing']['url'].')', $classic);
         foreach (['kate.seller', '0412'] as $private) {
             $this->assertStringNotContainsString($private, $text.$classic);

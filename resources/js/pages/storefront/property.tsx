@@ -1,5 +1,5 @@
-import { useForm, usePage } from '@inertiajs/react';
-import { ChevronLeft, ChevronRight, ExternalLink, FileText, MapPin } from 'lucide-react';
+import { Link, useForm, usePage } from '@inertiajs/react';
+import { ChevronLeft, ChevronRight, ExternalLink, FileText, HandCoins, MapPin } from 'lucide-react';
 import { type FormEventHandler, type KeyboardEvent, useRef, useState } from 'react';
 
 import InputError from '@/components/input-error';
@@ -39,6 +39,7 @@ export interface PropertyPageData extends PropertyCardData {
     can_enquire: boolean;
     inspections?: PublicInspection[];
     private_seller?: boolean;
+    offers_open?: boolean;
     assistant?: boolean;
     seller_phone: string | null;
     suburb_id: number | null;
@@ -347,6 +348,14 @@ export default function Property({ listing }: { listing: PropertyPageData }) {
                         </div>
                     </div>
                     <aside className="space-y-4 px-4 pb-10 sm:px-0">
+                        {listing.can_enquire && listing.offers_open && (
+                            <Link
+                                href={`${listing.url}/offer`}
+                                className="bg-brand-green flex min-h-12 w-full items-center justify-center gap-2 rounded-full px-6 font-semibold text-white"
+                            >
+                                <HandCoins className="size-5" aria-hidden /> Make an offer
+                            </Link>
+                        )}
                         {listing.can_enquire && <ListingChat url={listing.url} assistant={listing.assistant ?? false} />}
                         {listing.can_enquire && <InspectionBooking url={listing.url} inspections={listing.inspections ?? []} />}
                         {listing.can_enquire ? (

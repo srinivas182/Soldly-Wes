@@ -17,6 +17,7 @@ use App\Domain\Listing\Models\Listing;
 use App\Domain\Listing\Models\ListingMedia;
 use App\Domain\Listing\Studio\ListingSchema;
 use App\Domain\Listing\Studio\PriceRules;
+use App\Domain\Offer\Offers;
 use App\Domain\Storefront\Models\Storefront;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
@@ -187,6 +188,7 @@ class PublicListings
                     ->map(fn (Inspection $i) => ['id' => $i->id, 'label' => InspectionTimes::label($i), 'starts_at' => $i->starts_at->toIso8601String(), 'places_left' => $i->placesLeft(), 'registration_required' => $i->registration_required, 'running_late' => $i->running_late_minutes])->all())
                 : [],
             'private_seller' => $listing->seller_id !== null,
+            'offers_open' => Offers::closedReason($listing) === null,
             'assistant' => BuyerAssistant::enabledFor($listing) && app(AiClient::class)->available(),
             'seller_phone' => $listing->show_seller_phone && $listing->seller_id !== null ? $listing->seller?->phone : null,
             'suburb_id' => $listing->suburb_id,

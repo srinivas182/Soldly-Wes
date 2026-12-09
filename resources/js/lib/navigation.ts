@@ -8,6 +8,7 @@ import {
     CreditCard,
     FileText,
     Globe,
+    HandCoins,
     Heart,
     Home,
     Inbox,
@@ -61,7 +62,7 @@ export const navigation: Record<AreaKey, ShellNavGroup[]> = {
                 { title: 'Listing Studio', href: '/seller/studio', icon: Sparkles, soon: true },
                 { title: 'Inbox', href: '/seller/inbox', icon: Inbox },
                 { title: 'Inspections', href: '/seller/inspections', icon: Calendar },
-                { title: 'Offers', href: '/seller/offers', icon: Tag, soon: true },
+                { title: 'Offers', href: '/seller/offers', icon: Tag },
                 { title: 'Documents', href: '/seller/documents', icon: FileText, soon: true },
                 { title: 'Compliance', href: '/seller/compliance', icon: Shield, soon: true },
             ],
@@ -103,6 +104,7 @@ export const navigation: Record<AreaKey, ShellNavGroup[]> = {
                 { title: 'My listings', href: '/agent/listings', icon: Home, soon: true },
                 { title: 'Job requests', href: '/agent/jobs', icon: Briefcase, soon: true },
                 { title: 'Inspections', href: '/agent/inspections', icon: Calendar },
+                { title: 'Offers', href: '/agent/offers', icon: Tag },
             ],
         },
         {
@@ -122,7 +124,7 @@ export const navigation: Record<AreaKey, ShellNavGroup[]> = {
                 { title: 'Inbox', href: '/agency/inbox', icon: Inbox },
                 { title: 'Contacts', href: '/agency/contacts', icon: Users },
                 { title: 'Inspections', href: '/agency/inspections', icon: Calendar },
-                { title: 'Pipeline', href: '/agency/pipeline', icon: KanbanSquare, soon: true },
+                { title: 'Offers', href: '/agency/offers', icon: HandCoins },
             ],
         },
         {

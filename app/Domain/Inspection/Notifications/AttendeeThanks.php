@@ -3,6 +3,7 @@
 namespace App\Domain\Inspection\Notifications;
 
 use App\Domain\Inspection\Models\InspectionAttendance;
+use App\Domain\Offer\Offers;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -31,6 +32,14 @@ class AttendeeThanks extends Notification implements ShouldQueue
             ->line('What did you think? Two quick questions help the seller, and you can ask for the contract there too.')
             ->action('Share your thoughts', url('/inspection-feedback/'.$this->attendance->feedback_token));
 
-        return $this->listingUrl !== null ? $mail->line('Photos and details: '.$this->listingUrl) : $mail;
+        if ($this->listingUrl === null) {
+            return $mail;
+        }
+        $mail->line('Photos and details: '.$this->listingUrl);
+        $listing = $this->attendance->listing;
+
+        return $listing !== null && Offers::closedReason($listing) === null
+            ? $mail->line('Ready to make an offer? Put it in writing in two minutes: '.$this->listingUrl.'/offer?a='.$this->attendance->feedback_token)
+            : $mail;
     }
 }
