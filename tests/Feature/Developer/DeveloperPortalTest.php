@@ -198,6 +198,13 @@ class DeveloperPortalTest extends TestCase
         $this->assertTrue(hash_equals(hash_hmac('sha256', $m[1].'.'.$requests[0]['body'], $app->webhook_secret), $m[2]));
         $this->actingAs($this->dev)->getJson(self::PORTAL."/apps/{$app->id}/inbox")->assertOk()->assertJsonCount(1, 'requests');
 
+        // v2 events too (Sprint 13.2): an enquiry in the sandbox reaches the app's webhooks.
+        $this->actingAs($this->dev)->put(self::PORTAL."/apps/{$app->id}/webhook", ['webhook_url' => $inbox, 'webhook_events' => ['listing.sold', 'enquiry.received', 'inspection.booked']])->assertSessionHasNoErrors();
+        $this->actingAs($this->dev)->post(self::PORTAL."/apps/{$app->id}/sandbox/simulate", ['event' => 'enquiry.received'])->assertSessionHasNoErrors();
+        $this->assertSame('enquiry.received', app(WebhookTester::class)->inbox($app)[0]['headers']['soldly-event-type']);
+        $this->assertStringContainsString('"enquiry"', app(WebhookTester::class)->inbox($app)[0]['body']);
+        DB::table('developer_inbox_requests')->where('developer_app_id', $app->id)->orderByDesc('id')->limit(1)->delete();
+
         // Anyone with the inbox address can post to it; it keeps the last 50 for a day.
         $this->post($inbox, ['hello' => 'world'])->assertOk();
         $this->assertCount(2, app(WebhookTester::class)->inbox($app));

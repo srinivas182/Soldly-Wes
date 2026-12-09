@@ -266,6 +266,13 @@ const ok = Math.abs(Date.now() / 1000 - t) < 300 &&
                     <h2 className={h2}>January 2027</h2>
                     <ul className="mt-2 list-disc pl-5">
                         <li>
+                            Listings API v2: sold results, enquiries (read and send), inspections and bookings, agents and offices, contact consent
+                            and one change feed for every resource. ETags, ?fields=, Idempotency-Key on creates and RFC 9457 problem details. Webhooks
+                            gain enquiry, inspection, booking, price-change and agent events.
+                        </li>
+                        <li>Rate limits by the agency's plan: Starter 60, Pro 300, Network 1,000 calls a minute.</li>
+                        <li>v1 keeps working unchanged until 31 January 2028. v1 answers carry Deprecation and Sunset headers.</li>
+                        <li>
                             The developer portal: self-serve sign-up, apps with sandbox and live keys, the sandbox and its event simulator, the
                             webhook tester and inbox.
                         </li>
@@ -292,7 +299,7 @@ const ok = Math.abs(Date.now() / 1000 - t) < 300 &&
                         <li>Get a sandbox token and read the sample listings:</li>
                     </ol>
                     <pre className={code}>{`curl -u SANDBOX_CLIENT_ID:SECRET -d grant_type=client_credentials ${urls.token}
-curl -H "Authorization: Bearer TOKEN" ${urls.api}/v1/listings`}</pre>
+curl -H "Authorization: Bearer TOKEN" ${urls.api}/v2/listings`}</pre>
                     <ol start={4} className="mt-4 list-decimal space-y-2 pl-5">
                         <li>Set a webhook address (or use your test inbox) and make events happen in the sandbox.</li>
                         <li>Add your redirect address and send agencies your Connect to Soldly link.</li>

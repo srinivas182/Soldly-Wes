@@ -69,6 +69,7 @@ class Inspections
             'safety_token' => $listing->seller_id !== null ? Str::random(40) : null,
         ]);
         $this->audit->log('inspection.scheduled', $listing, [], ['inspection' => $inspection->id], $by);
+        $this->changed($inspection, 'scheduled');
 
         return $inspection;
     }
@@ -147,6 +148,10 @@ class Inspections
     public function cancelBooking(InspectionBooking $booking): void
     {
         $booking->forceFill(['status' => 'cancelled'])->save();
+        $inspection = $booking->inspection;
+        if ($inspection !== null) {
+            $this->outbox->record('inspection', $inspection->id, 'inspection.booking_cancelled', ['listing_id' => $inspection->listing_id, 'booking_id' => $booking->id], $inspection->listing?->agency_id);
+        }
         $conversation = $booking->conversation_id !== null ? Conversation::query()->find($booking->conversation_id) : null;
         if ($conversation !== null && $booking->inspection !== null) {
             $conversation->messages()->create(['direction' => 'in', 'channel' => 'web', 'sender_kind' => 'system', 'status' => 'received',

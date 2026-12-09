@@ -28,6 +28,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $phone
  * @property string|null $message
  * @property string|null $external_id
+ * @property string|null $source_detail the partner's or widget's name (Sprint 13.2)
  * @property array<string, mixed>|null $meta
  * @property Carbon $received_at
  * @property Carbon|null $first_replied_at

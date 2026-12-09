@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Agency;
 use App\Domain\Api\ApiClients;
 use App\Domain\Api\ApiScopes;
 use App\Domain\Api\Models\ApiClient;
+use App\Domain\Api\V2\V2Events;
 use App\Domain\Api\Webhooks\WebhookDelivery;
 use App\Domain\Api\Webhooks\WebhookEndpoint;
 use App\Domain\Api\Webhooks\Webhooks;
@@ -45,6 +46,8 @@ class ApiPartnersController extends Controller
                 'active' => $c->isActive(),
                 'last_used_at' => $c->last_used_at?->toIso8601String(),
                 'calls_this_month' => (int) ($month[$c->id] ?? 0),
+                'api_version' => $c->api_version,
+                'events_available' => Webhooks::eventsFor($c),
                 // Apps from the developer portal (Sprint 13.1): who made it and where they are.
                 'app' => ($app = $c->developerApp) !== null ? [
                     'developer' => $app->developer->business_name ?? '', 'country' => $app->developer->country ?? '', 'overseas' => $app->developer?->isOverseas() ?? false,
@@ -66,8 +69,8 @@ class ApiPartnersController extends Controller
                     'method' => $l->method, 'path' => $l->path, 'status' => (int) $l->status, 'duration_ms' => (int) $l->duration_ms, 'at' => now()->parse((string) $l->created_at)->toIso8601String(),
                 ])->values(),
             ])->values(),
-            'scopes' => ApiClients::SCOPES,
-            'events' => Webhooks::EVENTS,
+            'scopes' => ApiScopes::LABELS,
+            'events' => array_keys(V2Events::TYPES),
             'newWebhookSecret' => $request->session()->get('webhook_secret'),
             'tokenUrl' => url('/api/v1/oauth/token'),
             'docsUrl' => url('/developers'),
@@ -82,7 +85,7 @@ class ApiPartnersController extends Controller
         $data = $request->validate([
             'name' => ['required', 'string', 'max:80'],
             'scopes' => ['required', 'array', 'min:1'],
-            'scopes.*' => [Rule::in(array_keys(ApiClients::SCOPES))],
+            'scopes.*' => [Rule::in(array_keys(ApiScopes::LABELS))],
         ]);
         ['client' => $client, 'secret' => $secret] = $this->clients->create($agency, $data['name'], array_values($data['scopes']), $this->authUser($request));
 
@@ -121,7 +124,7 @@ class ApiPartnersController extends Controller
         $data = $request->validate([
             'url' => ['required', 'string', 'max:300'],
             'events' => ['required', 'array', 'min:1'],
-            'events.*' => [Rule::in(Webhooks::EVENTS)],
+            'events.*' => [Rule::in(array_keys(V2Events::TYPES))],
         ]);
         ['endpoint' => $endpoint, 'secret' => $secret] = $this->webhooks->create($model, $data['url'], array_values($data['events']), $this->authUser($request));
 

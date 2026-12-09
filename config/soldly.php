@@ -52,6 +52,15 @@ return [
     | house domain serves Soldly's own storefront (consumer brand, chosen during testing).
     | Agency storefronts are served on <slug>.<storefront base> or their own domain.
     */
+    /*
+    | Listings API versions (Sprint 13.2): v1 stays unchanged and supported for 12 months after
+    | v2 goes live, with Deprecation and Sunset headers and monthly reminders to partners.
+    */
+    'api' => [
+        'v2_launched' => env('SOLDLY_API_V2_LAUNCHED', '2027-01-31'),
+        'v1_sunset' => env('SOLDLY_API_V1_SUNSET', '2028-01-31'),
+    ],
+
     'domains' => [
         'platform' => env('SOLDLY_PLATFORM_DOMAIN', parse_url((string) env('APP_URL', 'http://localhost'), PHP_URL_HOST) ?: 'localhost'),
         'platform_aliases' => array_values(array_filter(explode(',', (string) env('SOLDLY_PLATFORM_ALIASES', '127.0.0.1')))),

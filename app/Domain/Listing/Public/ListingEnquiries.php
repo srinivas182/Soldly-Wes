@@ -9,6 +9,7 @@ use App\Domain\Enquiry\Models\Enquiry;
 use App\Domain\Inbox\Inbox;
 use App\Domain\Listing\Models\Listing;
 use App\Domain\Listing\Notifications\ListingEnquiryReceived;
+use App\Domain\Shared\Outbox\Outbox;
 use App\Domain\Vault\Disclosure;
 use App\Models\User;
 use Illuminate\Support\Collection;
@@ -24,8 +25,9 @@ class ListingEnquiries
     /**
      * @param  array{name: string, email: string, phone?: string|null, message?: string|null, documents?: bool}  $data
      * @param  string|null  $externalId  the portal's id for the enquiry; the same enquiry is never stored twice
+     * @param  string|null  $sourceDetail  the partner's or widget's name (Sprint 13.2)
      */
-    public function receive(Listing $listing, array $data, EnquirySource $source = EnquirySource::Storefront, ?string $externalId = null): Enquiry
+    public function receive(Listing $listing, array $data, EnquirySource $source = EnquirySource::Storefront, ?string $externalId = null, ?string $sourceDetail = null): Enquiry
     {
         if ($externalId !== null) {
             $existing = Enquiry::acrossAgencies()->where('listing_id', $listing->id)->where('source', $source->value)->where('meta->external_id', $externalId)->first();
@@ -46,6 +48,11 @@ class ListingEnquiries
             'meta' => array_filter(['documents' => (bool) ($data['documents'] ?? false), 'external_id' => $externalId], fn ($v) => $v !== null),
             'received_at' => now(),
         ]);
+        if ($sourceDetail !== null) {
+            $enquiry->forceFill(['source_detail' => mb_substr($sourceDetail, 0, 120)])->saveQuietly();
+        }
+        // Partners' webhooks hear about it (Sprint 13.2).
+        app(Outbox::class)->record('enquiry', $enquiry->id, 'enquiry.received', ['listing_id' => $listing->id], $listing->agency_id);
 
         // Every enquiry starts or joins a conversation in the inbox (Sprint 6.1).
         $conversation = app(Inbox::class)->fromEnquiry($enquiry, $listing);

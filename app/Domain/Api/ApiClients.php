@@ -35,7 +35,7 @@ class ApiClients
      */
     public function create(?Agency $agency, string $name, array $scopes, ?User $by, ?int $portalId = null): array
     {
-        $scopes = array_values(array_intersect(array_keys(self::SCOPES), $scopes));
+        $scopes = ApiScopes::valid($scopes);
         if ($scopes === []) {
             throw ValidationException::withMessages(['scopes' => 'Choose at least one thing the partner can do.']);
         }
@@ -48,6 +48,7 @@ class ApiClients
             'secret_hash' => Hash::make($secret),
             'scopes' => $scopes,
             'created_by' => $by?->id,
+            'api_version' => 'v2', // clients made from Sprint 13.2 get v2 webhook payloads
         ]);
         $this->audit->log('api_client.created', $client, [], ['name' => $name, 'scopes' => $scopes], $by);
 

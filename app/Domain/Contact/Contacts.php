@@ -55,10 +55,13 @@ class Contacts
         return $contact;
     }
 
-    public function giveConsent(Contact $contact, string $source, ?string $channel = null, ?string $noticeVersion = null): void
+    public function giveConsent(Contact $contact, string $source, ?string $channel = null, ?string $noticeVersion = null, ?string $wording = null): void
     {
         if (! $contact->consents()->where('purpose', 'marketing')->whereNull('withdrawn_at')->where('channel', $channel)->exists()) {
-            ContactConsent::query()->create(['contact_id' => $contact->id, 'purpose' => 'marketing', 'channel' => $channel, 'source' => $source, 'notice_version' => $noticeVersion, 'given_at' => now()]);
+            $consent = ContactConsent::query()->create(['contact_id' => $contact->id, 'purpose' => 'marketing', 'channel' => $channel, 'source' => $source, 'notice_version' => $noticeVersion, 'given_at' => now()]);
+            if ($wording !== null) {
+                $consent->forceFill(['wording' => $wording])->save();
+            }
         }
     }
 

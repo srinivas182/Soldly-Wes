@@ -1,5 +1,8 @@
 <?php
 
+use App\Domain\Api\V2\Problem;
+use App\Http\Middleware\ApiEtag;
+use App\Http\Middleware\ApiIdempotency;
 use App\Http\Middleware\AuthenticateApiClient;
 use App\Http\Middleware\EnsureAgencyRole;
 use App\Http\Middleware\EnsureArea;
@@ -10,10 +13,14 @@ use App\Http\Middleware\IdentifyStorefront;
 use App\Http\Middleware\RequireSite;
 use App\Http\Middleware\SetCurrentAgency;
 use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets;
+use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -40,6 +47,8 @@ return Application::configure(basePath: dirname(__DIR__))
             'platform' => EnsurePlatformStaff::class,
             'site' => RequireSite::class,
             'developer' => EnsureDeveloper::class,
+            'api.etag' => ApiEtag::class,
+            'api.idempotent' => ApiIdempotency::class,
         ]);
 
         // Pages of the other site answer 404 before any sign-in redirect.
@@ -47,5 +56,24 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->prependToPriorityList(before: AuthenticatesRequests::class, prepend: RequireSite::class);
     })
     ->withExceptions(function (Exceptions $exceptions) {
-        //
+        // API v2 answers every error as problem details (Sprint 13.2).
+        $exceptions->render(function (ValidationException $e, Request $request) {
+            if ($request->is('api/v2/*')) {
+                return Problem::response(422, 'invalid', collect($e->errors())->flatten()->first() ?? 'Check the details.', ['errors' => $e->errors()]);
+            }
+
+            return null;
+        });
+        $exceptions->render(function (ModelNotFoundException $e, Request $request) {
+            return $request->is('api/v2/*') ? Problem::response(404, 'not_found', 'Nothing with that id for this partner.') : null;
+        });
+        $exceptions->render(function (HttpExceptionInterface $e, Request $request) {
+            if ($request->is('api/v2/*')) {
+                $status = $e->getStatusCode();
+
+                return Problem::response($status, $status === 404 ? 'not_found' : 'error', $status === 404 ? 'Nothing with that id for this partner.' : ($e->getMessage() !== '' ? $e->getMessage() : 'That didn’t work.'));
+            }
+
+            return null;
+        });
     })->create();

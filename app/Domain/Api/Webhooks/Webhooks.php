@@ -2,14 +2,18 @@
 
 namespace App\Domain\Api\Webhooks;
 
+use App\Domain\Agency\Models\AgentProfile;
 use App\Domain\Api\ApiListings;
 use App\Domain\Api\Models\ApiClient;
 use App\Domain\Api\PartnerEvents;
+use App\Domain\Api\V2\ApiV2;
+use App\Domain\Api\V2\V2Events;
 use App\Domain\Listing\Models\Listing;
 use App\Domain\Shared\Audit\AuditLogger;
 use App\Domain\Shared\Http\SafeUrl;
 use App\Domain\Shared\Outbox\OutboxEvent;
 use App\Models\User;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
@@ -39,7 +43,7 @@ class Webhooks
         if (($problem = $this->safeUrl->problem($url)) !== null) {
             throw ValidationException::withMessages(['url' => $problem]);
         }
-        $events = array_values(array_intersect(self::EVENTS, $events));
+        $events = array_values(array_intersect(self::eventsFor($client), $events));
         if ($events === []) {
             throw ValidationException::withMessages(['events' => 'Choose at least one event.']);
         }
@@ -86,15 +90,18 @@ class Webhooks
         return $delivery->refresh();
     }
 
-    /** Called by the outbox consumer for every listing event. */
+    /**
+     * Called by the outbox consumer for listing, enquiry, inspection and agent events. v1
+     * clients get v1's listing events and payloads; v2 clients get every event their scopes
+     * allow, in v2's shape (Sprint 13.2).
+     */
     public function queue(OutboxEvent $event): void
     {
-        $listing = Listing::acrossAgencies()->withTrashed()->with('agency')->whereKey($event->aggregate_id)->first();
-        if ($listing === null) {
-            return;
-        }
-        $type = PartnerEvents::map($event->event_type, $event->payload ?? [], $listing);
-        if ($type === null) {
+        $payload = $event->payload ?? [];
+        $v2 = V2Events::describe($event->aggregate_type, (int) $event->aggregate_id, $event->event_type, $payload);
+        $listing = $event->aggregate_type === 'listing' ? ($v2['listing'] ?? Listing::acrossAgencies()->withTrashed()->whereKey($event->aggregate_id)->first()) : null;
+        $v1Type = $listing !== null ? PartnerEvents::map($event->event_type, $payload, $listing) : null;
+        if ($v2 === null && $v1Type === null) {
             return;
         }
 
@@ -102,22 +109,27 @@ class Webhooks
         $endpoints = WebhookEndpoint::query()->whereIn('status', ['active', 'paused'])->with('client')->get();
         foreach ($endpoints as $endpoint) {
             $client = $endpoint->client;
-            if ($client === null || ! $client->isActive() || ! in_array('webhooks', $client->scopes, true) || ! in_array($type, $endpoint->events, true)) {
+            if ($client === null || ! $client->isActive() || ! in_array('webhooks', $client->scopes, true)) {
                 continue;
             }
-            if (! $this->listings->scope($client)->withTrashed()->whereKey($listing->id)->exists()) {
-                continue;
+            if ($client->api_version === 'v1') {
+                if ($v1Type === null || $listing === null || ! in_array($v1Type, $endpoint->events, true) || ! $this->listings->scope($client)->withTrashed()->whereKey($listing->id)->exists()) {
+                    continue;
+                }
+                $type = $v1Type;
+                $data = ['listing' => $this->listings->present($listing, $client->scopes)];
+            } else {
+                if ($v2 === null || ! V2Events::allowed($v2['type'], $client->scopes) || ! in_array($v2['type'], $endpoint->events, true) || ! $this->sees($client, $v2)) {
+                    continue;
+                }
+                $type = $v2['type'];
+                $data = V2Events::data($v2, $client, app(ApiV2::class));
             }
             $delivery = WebhookDelivery::query()->firstOrCreate(
                 ['webhook_endpoint_id' => $endpoint->id, 'event_id' => $event->uuid],
                 [
                     'event_type' => $type,
-                    'payload' => [
-                        'id' => $event->uuid,
-                        'type' => $type,
-                        'created_at' => $event->occurred_at->toIso8601String(),
-                        'data' => ['listing' => $this->listings->present($listing, $client->scopes)],
-                    ],
+                    'payload' => ['id' => $event->uuid, 'type' => $type, 'api_version' => $client->api_version, 'created_at' => $event->occurred_at->toIso8601String(), 'data' => $data],
                     'next_attempt_at' => now(),
                 ],
             );
@@ -125,6 +137,32 @@ class Webhooks
                 DeliverWebhook::dispatch($delivery->id);
             }
         }
+    }
+
+    /**
+     * The event is about this partner's agency (or an agency or seller linked to it).
+     *
+     * @param  array{type: string, resource: string, id: string, listing: Listing|null, model: mixed}  $event
+     */
+    private function sees(ApiClient $client, array $event): bool
+    {
+        if ($event['listing'] !== null) {
+            return $this->listings->scope($client)->withTrashed()->whereKey($event['listing']->id)->exists();
+        }
+        $agencyId = $event['model'] instanceof AgentProfile ? $event['model']->agency_id : null;
+
+        return $agencyId !== null && ($client->agency_id === $agencyId
+            || ($client->agency_id === null && DB::table('api_client_grants')->where('api_client_id', $client->id)->where('agency_id', $agencyId)->exists()));
+    }
+
+    /**
+     * The events a client can choose from.
+     *
+     * @return list<string>
+     */
+    public static function eventsFor(ApiClient $client): array
+    {
+        return $client->api_version === 'v1' ? self::EVENTS : array_keys(V2Events::TYPES);
     }
 
     /** The Soldly-Signature header value: HMAC-SHA256 over "timestamp.body". */

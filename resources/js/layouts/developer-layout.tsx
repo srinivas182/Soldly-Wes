@@ -25,7 +25,7 @@ export default function DeveloperLayout({ title, children, wide = false }: { tit
                         <Link href="/docs" className="inline-flex min-h-11 items-center px-3">
                             Docs
                         </Link>
-                        <Link href="/docs/reference-v1" className="inline-flex min-h-11 items-center px-3">
+                        <Link href="/docs/reference-v2" className="inline-flex min-h-11 items-center px-3">
                             API reference
                         </Link>
                         {auth.user ? (

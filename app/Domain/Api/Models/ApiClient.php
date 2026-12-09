@@ -18,6 +18,7 @@ use Illuminate\Support\Carbon;
  * @property int|null $portal_id
  * @property int|null $developer_app_id
  * @property int|null $granted_by
+ * @property string $api_version the webhook payloads it gets: v1 or v2 (Sprint 13.2)
  * @property Carbon|null $granted_at
  * @property string $name
  * @property string $client_id
@@ -32,7 +33,7 @@ use Illuminate\Support\Carbon;
  */
 class ApiClient extends Model
 {
-    protected $fillable = ['agency_id', 'portal_id', 'developer_app_id', 'name', 'client_id', 'secret_hash', 'scopes', 'status', 'created_by', 'last_used_at'];
+    protected $fillable = ['agency_id', 'portal_id', 'developer_app_id', 'name', 'client_id', 'secret_hash', 'scopes', 'status', 'created_by', 'last_used_at', 'api_version'];
 
     protected $hidden = ['secret_hash'];
 
