@@ -70,6 +70,7 @@ class ApiClients
         $client->forceFill(['status' => $active ? 'active' : 'disabled'])->save();
         if (! $active) {
             DB::table('api_tokens')->where('api_client_id', $client->id)->delete();
+            DB::table('webhook_endpoints')->where('api_client_id', $client->id)->where('status', 'active')->update(['status' => 'off', 'updated_at' => now()]);
         }
         $this->audit->log($active ? 'api_client.enabled' : 'api_client.disabled', $client, [], [], $by);
     }

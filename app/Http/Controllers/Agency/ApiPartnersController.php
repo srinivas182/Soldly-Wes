@@ -4,6 +4,9 @@ namespace App\Http\Controllers\Agency;
 
 use App\Domain\Api\ApiClients;
 use App\Domain\Api\Models\ApiClient;
+use App\Domain\Api\Webhooks\WebhookDelivery;
+use App\Domain\Api\Webhooks\WebhookEndpoint;
+use App\Domain\Api\Webhooks\Webhooks;
 use App\Domain\Shared\Tenancy\CurrentAgency;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\RedirectResponse;
@@ -19,13 +22,15 @@ use Inertia\Response;
  */
 class ApiPartnersController extends Controller
 {
-    public function __construct(private readonly ApiClients $clients, private readonly CurrentAgency $current) {}
+    public function __construct(private readonly ApiClients $clients, private readonly Webhooks $webhooks, private readonly CurrentAgency $current) {}
 
     public function index(Request $request): Response
     {
         $agency = $this->current->get();
         abort_if($agency === null, 404);
         $clients = ApiClient::query()->where('agency_id', $agency->id)->orderBy('name')->get();
+        $endpoints = WebhookEndpoint::query()->whereIn('api_client_id', $clients->pluck('id'))->orderBy('id')->get()->groupBy('api_client_id');
+        $deliveries = WebhookDelivery::query()->whereIn('webhook_endpoint_id', $endpoints->flatten()->pluck('id'))->orderByDesc('id')->limit(200)->get()->groupBy('webhook_endpoint_id');
         $logs = DB::table('api_request_logs')->whereIn('api_client_id', $clients->pluck('id'))->orderByDesc('id')->limit(100)->get()->groupBy('api_client_id');
 
         return Inertia::render('areas/agency/api-partners', [
@@ -36,11 +41,25 @@ class ApiPartnersController extends Controller
                 'scopes' => $c->scopes,
                 'active' => $c->isActive(),
                 'last_used_at' => $c->last_used_at?->toIso8601String(),
+                'webhooks' => collect($endpoints->get($c->id, []))->map(fn (WebhookEndpoint $e) => [
+                    'id' => $e->id,
+                    'url' => $e->url,
+                    'events' => $e->events,
+                    'status' => $e->status,
+                    'failing_since' => $e->failing_since?->toIso8601String(),
+                    'last_success_at' => $e->last_success_at?->toIso8601String(),
+                    'deliveries' => collect($deliveries->get($e->id, []))->take(15)->map(fn (WebhookDelivery $d) => [
+                        'id' => $d->id, 'type' => $d->event_type, 'status' => $d->status, 'attempts' => $d->attempts,
+                        'response_status' => $d->response_status, 'error' => $d->last_error, 'at' => $d->created_at->toIso8601String(),
+                    ])->values(),
+                ])->values(),
                 'calls' => collect($logs->get($c->id, []))->take(20)->map(fn ($l) => [
                     'method' => $l->method, 'path' => $l->path, 'status' => (int) $l->status, 'duration_ms' => (int) $l->duration_ms, 'at' => now()->parse((string) $l->created_at)->toIso8601String(),
                 ])->values(),
             ])->values(),
             'scopes' => ApiClients::SCOPES,
+            'events' => Webhooks::EVENTS,
+            'newWebhookSecret' => $request->session()->get('webhook_secret'),
             'tokenUrl' => url('/api/v1/oauth/token'),
             'docsUrl' => url('/developers'),
             'newSecret' => $request->session()->get('api_secret'),
@@ -84,6 +103,61 @@ class ApiPartnersController extends Controller
         $model->delete();
 
         return back()->with('status', $model->name.' removed.');
+    }
+
+    public function storeWebhook(Request $request, int $client): RedirectResponse
+    {
+        $model = $this->find($client);
+        $data = $request->validate([
+            'url' => ['required', 'string', 'max:300'],
+            'events' => ['required', 'array', 'min:1'],
+            'events.*' => [Rule::in(Webhooks::EVENTS)],
+        ]);
+        ['endpoint' => $endpoint, 'secret' => $secret] = $this->webhooks->create($model, $data['url'], array_values($data['events']), $this->authUser($request));
+
+        return back()->with('webhook_secret', ['url' => $endpoint->url, 'secret' => $secret]);
+    }
+
+    public function toggleWebhook(Request $request, int $endpoint): RedirectResponse
+    {
+        $model = $this->endpoint($endpoint);
+        $on = $model->status !== 'active';
+        $this->webhooks->setActive($model, $on, $this->authUser($request));
+
+        return back()->with('status', $on ? 'Webhook switched on. Anything it missed is on its way.' : 'Webhook switched off.');
+    }
+
+    public function pingWebhook(int $endpoint): RedirectResponse
+    {
+        $delivery = $this->webhooks->ping($this->endpoint($endpoint));
+
+        return back()->with('status', $delivery->status === 'delivered' ? 'Test sent. The partner accepted it.' : 'Test failed: '.$delivery->last_error);
+    }
+
+    public function destroyWebhook(Request $request, int $endpoint): RedirectResponse
+    {
+        $model = $this->endpoint($endpoint);
+        $this->webhooks->setActive($model, false, $this->authUser($request));
+        $model->delete();
+
+        return back()->with('status', 'Webhook removed.');
+    }
+
+    public function replay(int $delivery): RedirectResponse
+    {
+        $model = WebhookDelivery::query()->findOrFail($delivery);
+        $this->endpoint($model->webhook_endpoint_id);
+        $this->webhooks->replay($model);
+
+        return back()->with('status', 'Sent again.');
+    }
+
+    private function endpoint(int $id): WebhookEndpoint
+    {
+        $model = WebhookEndpoint::query()->findOrFail($id);
+        $this->find($model->api_client_id);
+
+        return $model;
     }
 
     private function find(int $id): ApiClient

@@ -24,3 +24,4 @@ Schedule::command('soldly:portals:leads')->everyFiveMinutes()->withoutOverlappin
 
 // Listings API housekeeping (Sprint 5.3).
 Schedule::command('soldly:api:prune')->dailyAt('03:40')->onOneServer();
+Schedule::command('soldly:webhooks:retry')->everyMinute()->withoutOverlapping()->onOneServer();

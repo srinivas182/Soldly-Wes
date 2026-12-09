@@ -62,6 +62,28 @@ Authorization: Bearer TOKEN`}
                     ))}
                 </ul>
 
+                <h2 className="mt-10 text-2xl font-semibold">4. Or let us tell you: webhooks</h2>
+                <p className="mt-3 leading-relaxed">
+                    The agency can add a webhook address for you on its Partners and API page. We send each event as a JSON POST, with headers{' '}
+                    <code>Soldly-Event-Id</code>, <code>Soldly-Event-Type</code> and <code>Soldly-Signature: t=TIMESTAMP,v1=HMAC</code>.
+                </p>
+                <p className="mt-3 leading-relaxed">
+                    Check the signature: compute HMAC-SHA256 of <code>TIMESTAMP.BODY</code> with your signing secret and compare it with{' '}
+                    <code>v1</code>. Reject timestamps more than 5 minutes old, and ignore an event id you have already handled.
+                </p>
+                <pre className={code}>
+                    {`{
+  "id": "6f1c…",
+  "type": "listing.published",
+  "created_at": "2026-12-09T01:00:00+00:00",
+  "data": { "listing": { "id": "01j…", "status": "active", … } }
+}`}
+                </pre>
+                <p className="mt-3 leading-relaxed">
+                    Answer with any 2xx within 10 seconds. If you don’t, we try again after 1, 5, 15, 60 minutes and then every few hours for 24
+                    hours. After 3 days of failures we pause your webhook and tell the agency; once it is switched back on, you get what you missed.
+                </p>
+
                 <h2 className="mt-10 text-2xl font-semibold">What a partner can be allowed to do</h2>
                 <dl className="mt-3 grid gap-2">
                     {Object.entries(scopes).map(([key, label]) => (

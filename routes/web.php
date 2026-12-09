@@ -197,6 +197,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::post('api/{client}/secret', [ApiPartnersController::class, 'rotate'])->middleware('throttle:10,1')->name('api.rotate');
             Route::post('api/{client}/toggle', [ApiPartnersController::class, 'toggle'])->name('api.toggle');
             Route::delete('api/{client}', [ApiPartnersController::class, 'destroy'])->name('api.destroy');
+            Route::post('api/{client}/webhooks', [ApiPartnersController::class, 'storeWebhook'])->middleware('throttle:10,1')->name('api.webhooks.store');
+            Route::post('webhooks/{endpoint}/toggle', [ApiPartnersController::class, 'toggleWebhook'])->name('api.webhooks.toggle');
+            Route::post('webhooks/{endpoint}/test', [ApiPartnersController::class, 'pingWebhook'])->middleware('throttle:10,1')->name('api.webhooks.test');
+            Route::delete('webhooks/{endpoint}', [ApiPartnersController::class, 'destroyWebhook'])->name('api.webhooks.destroy');
+            Route::post('webhook-deliveries/{delivery}/replay', [ApiPartnersController::class, 'replay'])->middleware('throttle:30,1')->name('api.webhooks.replay');
             Route::post('setup/brand', [SetupController::class, 'updateBrand'])->name('setup.brand');
             Route::post('team/invitations', [TeamController::class, 'invite'])->middleware('throttle:public-forms')->name('team.invite');
             Route::delete('team/invitations/{invitation}', [TeamController::class, 'revoke'])->name('team.revoke');
