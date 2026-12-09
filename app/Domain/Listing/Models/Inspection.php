@@ -51,7 +51,7 @@ class Inspection extends Model
 
     protected static function booted(): void
     {
-        static::saved(fn (Inspection $model) => $model->recordListingEvent('saved'));
+        static::saved(fn (Inspection $model) => $model->recordListingEvent($model->wasRecentlyCreated ? 'created' : 'saved'));
         static::deleted(fn (Inspection $model) => $model->recordListingEvent('deleted'));
         static::saving(function (Inspection $inspection): void {
             if ($inspection->ends_at->lte($inspection->starts_at)) {

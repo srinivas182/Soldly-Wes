@@ -2,6 +2,7 @@
 
 use App\Domain\Api\Webhooks\WebhookConsumer;
 use App\Domain\Assistant\AssistantConsumer;
+use App\Domain\Buyer\AlertsConsumer;
 use App\Domain\Marketing\Consumers\MarketingConsumer;
 use App\Domain\Offer\OfferConsumer;
 use App\Domain\Sale\SaleConsumer;
@@ -22,6 +23,7 @@ return [
         OfferConsumer::class,
         DisclosureConsumer::class,
         SaleConsumer::class,
+        AlertsConsumer::class,
     ],
 
     /* Attempts before a delivery is marked failed. */

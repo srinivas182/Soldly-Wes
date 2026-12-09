@@ -1,5 +1,5 @@
-import { Link, useForm, usePage } from '@inertiajs/react';
-import { ChevronLeft, ChevronRight, ExternalLink, FileText, HandCoins, MapPin } from 'lucide-react';
+import { Link, router, useForm, usePage } from '@inertiajs/react';
+import { ChevronLeft, ChevronRight, ExternalLink, FileText, HandCoins, Heart, MapPin } from 'lucide-react';
 import { type FormEventHandler, type KeyboardEvent, useRef, useState } from 'react';
 
 import InputError from '@/components/input-error';
@@ -193,7 +193,31 @@ function Enquiry({ listing }: { listing: PropertyPageData }) {
 }
 
 /** The public page for one listing. */
-export default function Property({ listing }: { listing: PropertyPageData }) {
+/** Save this home: signed-in buyers toggle it; others sign in first and come back saved. */
+function SaveHome({ id, saved }: { id: string; saved: boolean | null }) {
+    const label = saved ? 'Saved' : 'Save this home';
+    const className = 'border-brand-line flex min-h-12 w-full items-center justify-center gap-2 rounded-full border bg-white px-6 font-semibold';
+    if (saved === null) {
+        return (
+            <a href={`/saved-homes/${id}/save`} className={className}>
+                <Heart className="size-5" aria-hidden /> {label}
+            </a>
+        );
+    }
+
+    return (
+        <button
+            type="button"
+            aria-pressed={saved}
+            onClick={() => router.post('/saved-homes', { listing: id }, { preserveScroll: true })}
+            className={className}
+        >
+            <Heart className={saved ? 'fill-tone-red-fg text-tone-red-fg size-5' : 'size-5'} aria-hidden /> {label}
+        </button>
+    );
+}
+
+export default function Property({ listing, saved = null }: { listing: PropertyPageData; saved?: boolean | null }) {
     const facts = [
         listing.building && ['Building', listing.building],
         listing.ensuites ? ['Ensuites', String(listing.ensuites)] : null,
@@ -348,6 +372,7 @@ export default function Property({ listing }: { listing: PropertyPageData }) {
                         </div>
                     </div>
                     <aside className="space-y-4 px-4 pb-10 sm:px-0">
+                        {listing.can_enquire && <SaveHome id={listing.id} saved={saved} />}
                         {listing.can_enquire && listing.offers_open && (
                             <Link
                                 href={`${listing.url}/offer`}

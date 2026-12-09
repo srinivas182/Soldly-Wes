@@ -2,6 +2,10 @@
 
 namespace App\Http\Controllers\Storefront;
 
+use App\Domain\Buyer\Alerts;
+use App\Domain\Buyer\BuyerProfiles;
+use App\Domain\Buyer\BuyerSearches;
+use App\Domain\Buyer\Models\BuyerProfile;
 use App\Domain\Buyer\Models\BuyerSearch;
 use App\Domain\Buyer\Notifications\ConfirmBuyerAlert;
 use App\Domain\Geo\Models\Suburb;
@@ -15,9 +19,11 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Rules\HumanVerified;
 use Illuminate\Auth\Events\Registered;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response as HttpResponse;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -40,10 +46,23 @@ class BuyerAlertController extends Controller
         ]);
 
         $suburbId = $request->integer('suburb');
-        $suburb = $suburbId > 0 ? Suburb::query()->find($suburbId) : null;
+        $suburbs = $suburbId > 0 ? Suburb::query()->whereKey($suburbId)->get() : new Collection;
+        // "Get alerts for this search" from the results page passes its filters (Sprint 9.2).
+        $name = trim((string) $request->query('suburb_name', ''));
+        if ($suburbs->isEmpty() && $name !== '' && mb_strlen($name) <= 60) {
+            $suburbs = Suburb::query()->whereRaw('lower(name) = ?', [mb_strtolower($name)])->orWhere('postcode', $name)->orderBy('name')->limit(3)->get();
+        }
+        $group = collect((array) config('buyers.type_groups'))->search(fn ($types) => in_array((string) $request->query('property_type', ''), (array) $types, true));
+        $int = fn (string $key) => is_numeric($request->query($key)) ? max(0, (int) $request->query($key)) : null;
 
         return Inertia::render('storefront/buyer-alerts', [
-            'initialSuburbs' => $suburb !== null ? [['id' => $suburb->id, 'label' => $suburb->label()]] : [],
+            'initialSuburbs' => $suburbs->map(fn (Suburb $s) => ['id' => $s->id, 'label' => $s->label()])->values(),
+            'initial' => [
+                'property_types' => is_string($group) ? [$group] : [],
+                'min_price' => $int('min'),
+                'max_price' => $int('max'),
+                'min_bedrooms' => $int('beds'),
+            ],
             'propertyTypes' => array_map(fn (PropertyType $t) => ['value' => $t->value, 'label' => $t->label()], PropertyType::cases()),
             'consentText' => config('consent.buyer_alerts.text'),
         ]);
@@ -145,6 +164,71 @@ class BuyerAlertController extends Controller
         }
 
         return Inertia::render('storefront/buyer-alert-status', ['state' => 'stopped']);
+    }
+
+    /** The page every alert email links to: how often, stop this alert, or stop every email. */
+    public function manage(string $token, Request $request, Alerts $alerts): Response
+    {
+        $search = $this->search($token);
+        $search->load('suburbs');
+        $alerts->opened($search);
+
+        return Inertia::render('storefront/buyer-alert-manage', [
+            'token' => $search->token,
+            'label' => $search->label(),
+            'summary' => $search->summary(),
+            'frequency' => $search->frequency,
+            'live' => $search->isLive(),
+            'emails_stopped' => BuyerProfile::query()->where('user_id', $search->user_id)->whereNotNull('emails_stopped_at')->exists(),
+            'focus_all' => $request->boolean('all'),
+        ]);
+    }
+
+    public function frequency(string $token, Request $request): RedirectResponse
+    {
+        $search = $this->search($token);
+        $data = $request->validate(['frequency' => ['required', Rule::in(BuyerSearches::FREQUENCIES)]]);
+        $search->forceFill(['frequency' => $data['frequency']])->save();
+
+        return back()->with('status', match ($data['frequency']) {
+            'instant' => 'You will hear about new homes straight away.',
+            'daily' => 'You will get one email a day with new homes.',
+            'weekly' => 'You will get one email a week with new homes.',
+            default => 'This alert is paused. Nothing is sent until you turn it back on.',
+        });
+    }
+
+    /** One-click unsubscribe from the mail app (RFC 8058): no page, no questions. */
+    public function unsubscribe(string $token, ConsentRecorder $consents): HttpResponse
+    {
+        $search = $this->search($token);
+        if ($search->stopped_at === null) {
+            $search->forceFill(['stopped_at' => now()])->save();
+            if (! BuyerSearch::query()->where('user_id', $search->user_id)->live()->exists()) {
+                $consents->withdraw('buyer_alerts', $search->user_id, $search->user->email);
+            }
+        }
+
+        return response('Unsubscribed.', 200, ['Content-Type' => 'text/plain']);
+    }
+
+    /** "Stop all alert emails" from any alert email. */
+    public function stopAll(string $token, BuyerProfiles $profiles, ConsentRecorder $consents): Response
+    {
+        $search = $this->search($token);
+        $profiles->stopEmails($search->user);
+        $consents->withdraw('buyer_alerts', $search->user_id, $search->user->email);
+
+        return Inertia::render('storefront/buyer-alert-status', ['state' => 'all_stopped']);
+    }
+
+    /** "Keep my alert" from the yearly "still looking?" email. */
+    public function keep(string $token, Alerts $alerts): Response
+    {
+        $search = $this->search($token);
+        $alerts->opened($search);
+
+        return Inertia::render('storefront/buyer-alert-status', ['state' => $search->isLive() ? 'kept' : 'stopped']);
     }
 
     private function search(string $token): BuyerSearch

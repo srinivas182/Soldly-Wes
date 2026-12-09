@@ -1,0 +1,13 @@
+{
+    "name": "Soldly",
+    "short_name": "Soldly",
+    "description": "Buy and sell homes privately, with instant alerts for new homes.",
+    "start_url": "/buyer",
+    "scope": "/",
+    "display": "standalone",
+    "background_color": "#f7f4ee",
+    "theme_color": "#10241f",
+    "icons": [
+        { "src": "/logo.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+    ]
+}
