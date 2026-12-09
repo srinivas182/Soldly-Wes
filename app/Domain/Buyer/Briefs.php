@@ -153,6 +153,7 @@ class Briefs
     /**
      * Briefs a seller or agency can see, newest first.
      *
+     * @param  list<int>  $suburbIds
      * @return Collection<int, BuyerBrief>
      */
     public function visibleIn(array $suburbIds, int $exceptUserId): Collection

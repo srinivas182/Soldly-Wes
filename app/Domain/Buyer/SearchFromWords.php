@@ -3,7 +3,6 @@
 namespace App\Domain\Buyer;
 
 use App\Domain\Ai\AiClient;
-use App\Domain\Ai\AiException;
 use App\Domain\Geo\Models\Suburb;
 use App\Domain\Valuation\PropertyType;
 use Throwable;
@@ -46,7 +45,7 @@ class SearchFromWords
                 [['type' => 'text', 'text' => 'Feature keys: '.implode(', ', $features)."\n\nThe buyer wrote:\n".mb_substr(trim($words), 0, 600)]],
                 400,
             )->json();
-        } catch (AiException|Throwable) {
+        } catch (Throwable) { // the AI is unavailable or answered badly: the buyer fills the form in
             $data = [];
         }
 

@@ -71,7 +71,11 @@ class BriefAnswersController extends Controller
             'listing' => ['nullable', 'string', 'size:26'],
             'text' => ['nullable', 'string', 'max:1000'],
         ]);
-        $this->briefs->reply($brief, $this->authUser($request), $data, $area === 'seller' ? null : $this->agency->id());
+        $this->briefs->reply($brief, $this->authUser($request), [
+            'kind' => (string) $data['kind'],
+            'listing' => isset($data['listing']) ? (string) $data['listing'] : null,
+            'text' => isset($data['text']) ? (string) $data['text'] : null,
+        ], $area === 'seller' ? null : $this->agency->id());
 
         return back()->with('status', 'Sent through Soldly. If the buyer is interested, you will get their name and email.');
     }
