@@ -12,6 +12,7 @@ use App\Domain\Verification\BuyerIdentity;
 use App\Domain\Verification\Models\BuyerVerification;
 use App\Domain\Verification\Models\FinanceProof;
 use App\Models\User;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -96,6 +97,21 @@ class BuyerProfiles
             'id' => $id === null ? null : ['label' => $id->label(), 'until' => $id->expires_at?->setTimezone('Australia/Sydney')->format('j F Y')],
             'finance' => $proof?->badge(null),
         ];
+    }
+
+    /** When the buyer's current pre-approval expires, if they have one. */
+    public function financeExpiry(User $user): ?Carbon
+    {
+        $keys = $this->keys($user, $this->for($user));
+        if ($keys['mobile_hash'] === null && $keys['email_hash'] === null) {
+            return null;
+        }
+        $proof = FinanceProof::query()->where('status', 'read')->where('kind', 'preapproval')->whereNotNull('expires_on')
+            ->where(fn ($q) => $q->when($keys['mobile_hash'] !== null, fn ($q) => $q->orWhere('mobile_hash', $keys['mobile_hash']))
+                ->when($keys['email_hash'] !== null, fn ($q) => $q->orWhere('email_hash', $keys['email_hash'])))
+            ->latest('id')->get()->first(fn (FinanceProof $p) => $p->current());
+
+        return $proof?->expires_on;
     }
 
     /**

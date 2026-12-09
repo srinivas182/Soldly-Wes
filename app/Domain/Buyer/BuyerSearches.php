@@ -19,9 +19,10 @@ class BuyerSearches
     public const FREQUENCIES = ['instant', 'daily', 'weekly', 'off'];
 
     /**
+     * @param  array<string, mixed>  $input  the request input: the top price is only compared with a lowest price that was given
      * @return array<string, mixed>
      */
-    public static function rules(): array
+    public static function rules(array $input = []): array
     {
         $features = array_keys(array_merge(...array_values((array) config('listing.features'))));
 
@@ -33,7 +34,7 @@ class BuyerSearches
             'property_types' => ['array', 'max:4'],
             'property_types.*' => [Rule::enum(PropertyType::class)],
             'min_price' => ['nullable', 'integer', 'min:0', 'max:100000000'],
-            'max_price' => ['nullable', 'integer', 'min:0', 'max:100000000', 'gte:min_price'],
+            'max_price' => ['nullable', 'integer', 'min:0', 'max:100000000', ...(is_numeric($input['min_price'] ?? null) ? ['gte:min_price'] : [])],
             'min_bedrooms' => ['nullable', 'integer', 'min:0', 'max:10'],
             'min_bathrooms' => ['nullable', 'integer', 'min:0', 'max:10'],
             'min_car_spaces' => ['nullable', 'integer', 'min:0', 'max:10'],
