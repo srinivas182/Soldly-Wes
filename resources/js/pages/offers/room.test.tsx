@@ -36,7 +36,7 @@ vi.mock('@inertiajs/react', async () => {
 });
 
 import VendorOffers from '../offer/vendor';
-import OfferRoom, { type RoomProps } from './room';
+import OfferRoom, { type RoomProps, timeLeft } from './room';
 
 const terms = (price: number, conditions: { type: string; days?: number }[] = []) => ({
     number: 1,
@@ -156,6 +156,16 @@ describe('Offers room', () => {
             expect.anything(),
             expect.objectContaining({ name: 'Vic Vendor', mode: 'vendor_responds' }),
         );
+    });
+});
+
+describe('Offer countdown', () => {
+    it('says how long an offer stays open', () => {
+        const now = Date.parse('2026-12-10T00:00:00Z');
+        expect(timeLeft('2026-12-10T00:30:00Z', now)).toBe('Open for 30 more minutes');
+        expect(timeLeft('2026-12-10T05:00:00Z', now)).toBe('Open for 5 more hours');
+        expect(timeLeft('2026-12-14T00:00:00Z', now)).toBe('Open for 4 more days');
+        expect(timeLeft('2026-12-09T00:00:00Z', now)).toBe('Expired');
     });
 });
 

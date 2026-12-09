@@ -10,7 +10,14 @@ import { type SharedData } from '@/types';
 interface MakeOfferProps {
     listing: { address: string; url: string; price: string; sale_method: string | null; photo: string | null };
     closed: string | null;
-    notices: { general: string; state: string | null; transparency: string; sealed: string | null; require_id: 'offer' | 'accept' | null };
+    notices: {
+        general: string;
+        state: string | null;
+        transparency: string;
+        sealed: string | null;
+        require_id: 'offer' | 'accept' | null;
+        vendor_instruction?: string | null;
+    };
     conditions: Record<string, string>;
     prefill: { name: string; email: string; phone: string };
 }
@@ -154,6 +161,7 @@ export default function MakeOffer({ listing, closed, notices, conditions, prefil
                         {notices.state && <p>{notices.state}</p>}
                         <p>{notices.transparency}</p>
                         {notices.sealed && <p>{notices.sealed}</p>}
+                        {notices.vendor_instruction && <p className="font-medium">{notices.vendor_instruction}</p>}
                         {notices.require_id === 'offer' && (
                             <p>
                                 The seller asks buyers to verify their ID before an offer is sent. After you send it, verify with your bank in about a

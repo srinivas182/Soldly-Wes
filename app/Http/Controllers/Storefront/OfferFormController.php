@@ -52,6 +52,9 @@ class OfferFormController extends Controller
                     default => 'Other buyers will not see your offer.',
                 },
                 'sealed' => $sealed !== null ? 'Offers are sealed until '.$sealed->copy()->setTimezone('Australia/Sydney')->format('l j F, g:ia').'. The seller sees them after that.' : null,
+                'vendor_instruction' => $listing->sale_method?->value === 'auction' && ($settings->vendor_instructions['not_pre_auction'] ?? false)
+                    ? 'The seller has asked in writing not to be told about offers before the auction. Your offer is recorded, and the agent will contact you.'
+                    : null,
                 'require_id' => $settings->require_id_to_offer ? 'offer' : ($settings->require_id ? 'accept' : null),
             ],
             'conditions' => OfferVersion::CONDITIONS,

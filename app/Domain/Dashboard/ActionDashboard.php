@@ -14,6 +14,11 @@ use App\Domain\Listing\Models\Inspection;
 use App\Domain\Listing\Models\Listing;
 use App\Domain\Listing\Review\ListingReview;
 use App\Domain\Listing\Review\ReviewStatus;
+use App\Domain\Offer\Models\ListingOfferSettings;
+use App\Domain\Offer\Models\Offer;
+use App\Domain\Offer\Models\OfferRound;
+use App\Domain\Offer\OfferPlans;
+use App\Domain\Offer\OfferRoom;
 use App\Domain\Shared\Tenancy\CurrentAgency;
 use App\Domain\Syndication\Enums\PortalListingStatus;
 use App\Domain\Syndication\Models\ListingPortalState;
@@ -63,7 +68,10 @@ class ActionDashboard
             ];
         }
 
-        // 2. Private inspection requests to confirm.
+        // 2. Offers: to answer, expiring today, best-and-final deadlines, counters out, Victorian price updates.
+        array_push($actions, ...$this->offerActions($area, $listingIds));
+
+        // 3. Private inspection requests to confirm.
         $requests = InspectionRequest::query()->with(['contact', 'listing'])->whereIn('listing_id', $listingIds)->where('status', 'requested')->oldest('id')->get();
         if ($requests->isNotEmpty()) {
             $r = $requests->firstOrFail();
@@ -77,7 +85,7 @@ class ActionDashboard
             ];
         }
 
-        // 3. Open homes in the next two days: check who is coming.
+        // 4. Open homes in the next two days: check who is coming.
         $soon = Inspection::query()->with('listing')->whereIn('listing_id', $listingIds)->upcoming()->where('starts_at', '<', now()->addHours(48))->get();
         $booked = $soon->isEmpty() ? collect() : InspectionBooking::query()->whereIn('inspection_id', $soon->pluck('id'))->where('status', 'booked')
             ->selectRaw('inspection_id, sum(people) as people')->groupBy('inspection_id')->pluck('people', 'inspection_id');
@@ -93,7 +101,7 @@ class ActionDashboard
             ];
         }
 
-        // 4. Interested buyers from recent inspections who have not heard back from a person.
+        // 5. Interested buyers from recent inspections who have not heard back from a person.
         $followUps = $this->followUps($listingIds);
         if ($followUps->isNotEmpty()) {
             $names = $followUps->map(fn (InspectionAttendance $a) => $a->share_with_seller || $area !== 'seller' ? ($a->contact?->displayName() ?? 'A buyer') : 'A buyer')->unique()->take(3)->implode(', ');
@@ -108,7 +116,7 @@ class ActionDashboard
             ];
         }
 
-        // 5. Listings that need a fix: portal rejections and changes asked for in review.
+        // 6. Listings that need a fix: portal rejections and changes asked for in review.
         if ($area !== 'agent') {
             $rejected = ListingPortalState::query()->with(['portal', 'listing'])->whereIn('listing_id', $listingIds)->where('status', PortalListingStatus::Rejected->value)->limit(5)->get();
             foreach ($rejected as $state) {
@@ -145,6 +153,81 @@ class ActionDashboard
                     'label' => 'Review',
                 ];
             }
+        }
+
+        return $actions;
+    }
+
+    /**
+     * @param  Collection<int, int>  $listingIds
+     * @return list<Action>
+     */
+    private function offerActions(string $area, Collection $listingIds): array
+    {
+        $actions = [];
+        $listings = Listing::acrossAgencies()->with('package')->whereIn('id', $listingIds)->get()->keyBy('id');
+        $room = fn (int $listingId) => ($l = $listings->get($listingId)) !== null && app(OfferPlans::class)->hasRoom($l) ? "/{$area}/offers/{$l->public_id}" : "/{$area}/offers";
+        $open = Offer::query()->visible()->with(['contact', 'current'])->whereIn('listing_id', $listingIds)->whereIn('status', Offer::OPEN)->orderBy('id')->get()
+            ->filter(fn (Offer $o) => ($l = $listings->get($o->listing_id)) !== null && OfferRoom::sealed($l) === null);
+
+        $toAnswer = $open->filter(fn (Offer $o) => $o->status === 'submitted' && $o->awaiting === 'seller' && $o->deferred_at === null)->values();
+        if ($toAnswer->isNotEmpty()) {
+            $first = $toAnswer->first();
+            $actions[] = [
+                'key' => 'offers',
+                'tone' => 'red',
+                'title' => $toAnswer->count() === 1 ? 'Answer '.($first->contact?->displayName() ?? 'a buyer')."'s offer: ".$first->current?->priceText() : 'Answer '.$toAnswer->count().' offers',
+                'detail' => $toAnswer->count() === 1 ? $listings->get($first->listing_id)?->displayAddress() : 'Highest: '.$toAnswer->sortByDesc(fn (Offer $o) => $o->current->price_cents ?? 0)->first()?->current?->priceText(),
+                'href' => $room($first->listing_id),
+                'label' => 'Open offers',
+            ];
+        }
+        $endOfDay = now('Australia/Sydney')->endOfDay()->utc();
+        $expiring = $open->filter(fn (Offer $o) => $o->open_until !== null && $o->open_until->lte($endOfDay))->values();
+        if ($expiring->isNotEmpty()) {
+            $actions[] = [
+                'key' => 'offers-expiring',
+                'tone' => 'orange',
+                'title' => $expiring->count() === 1 ? '1 offer expires today' : $expiring->count().' offers expire today',
+                'detail' => $expiring->map(fn (Offer $o) => ($o->contact?->displayName() ?? 'Buyer').' at '.$o->open_until?->copy()->setTimezone('Australia/Sydney')->format('g:ia'))->implode(', '),
+                'href' => $room($expiring->first()->listing_id),
+                'label' => 'Open offers',
+            ];
+        }
+        foreach (OfferRound::query()->whereIn('listing_id', $listingIds)->whereNull('closed_at')->where('deadline', '<=', now()->addHours(48))->where('deadline', '>', now())->get() as $round) {
+            $actions[] = [
+                'key' => 'round-'.$round->id,
+                'tone' => 'blue',
+                'title' => 'Best and final closes '.$round->deadline->copy()->setTimezone('Australia/Sydney')->format('D j M, g:ia'),
+                'detail' => $listings->get($round->listing_id)?->displayAddress(),
+                'href' => $room($round->listing_id),
+                'label' => 'See offers',
+            ];
+        }
+        $countered = $open->filter(fn (Offer $o) => $o->status === 'countered')->values();
+        if ($countered->isNotEmpty()) {
+            $actions[] = [
+                'key' => 'counters',
+                'tone' => 'gray',
+                'title' => $countered->count() === 1 ? '1 counter-offer waiting on the buyer' : $countered->count().' counter-offers waiting on buyers',
+                'detail' => $countered->map(fn (Offer $o) => $o->contact?->displayName() ?? 'Buyer')->implode(', '),
+                'href' => $room($countered->first()->listing_id),
+                'label' => 'See offers',
+            ];
+        }
+        foreach (ListingOfferSettings::query()->whereIn('listing_id', $listingIds)->whereNotNull('price_update_due_at')->get() as $settings) {
+            $listing = $listings->get($settings->listing_id);
+            if ($listing === null) {
+                continue;
+            }
+            $actions[] = [
+                'key' => 'price-'.$listing->id,
+                'tone' => $listing->agency_id !== null ? 'red' : 'orange',
+                'title' => 'Update the price of '.$listing->displayAddress().' to at least $'.number_format(intdiv((int) $settings->price_update_cents, 100)),
+                'detail' => 'Victoria: a written offer above the advertised price was rejected. Due '.$settings->price_update_due_at?->copy()->setTimezone('Australia/Sydney')->format('D j M').'.',
+                'href' => $room($listing->id),
+                'label' => 'Update price',
+            ];
         }
 
         return $actions;

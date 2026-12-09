@@ -1,10 +1,11 @@
 export interface InspectionReportData {
     address: string;
-    weeks: { week: string; enquiries: number; inspections: number; attendees: number; feedback: number }[];
+    weeks: { week: string; enquiries: number; inspections: number; attendees: number; feedback: number; offers?: number }[];
     totals: { enquiries: number; inspections: number; attendees: number; repeat: number };
     opinions: Record<string, number>;
     prices: Record<string, number>;
     comments: string[];
+    offers?: { count: number; open: number; highest: string | null; status: string };
 }
 
 /** Buyer interest week by week, and what buyers said. */
@@ -36,6 +37,7 @@ export function InspectionReportView({ report }: { report: InspectionReportData 
                             <th className="py-1 font-medium">Inspections</th>
                             <th className="py-1 font-medium">People</th>
                             <th className="py-1 font-medium">Feedback</th>
+                            {report.offers && <th className="py-1 font-medium">Offers</th>}
                         </tr>
                     </thead>
                     <tbody>
@@ -46,11 +48,22 @@ export function InspectionReportView({ report }: { report: InspectionReportData 
                                 <td className="py-1.5">{w.inspections}</td>
                                 <td className="py-1.5">{w.attendees}</td>
                                 <td className="py-1.5">{w.feedback}</td>
+                                {report.offers && <td className="py-1.5">{w.offers ?? 0}</td>}
                             </tr>
                         ))}
                     </tbody>
                 </table>
             </div>
+            {report.offers && (
+                <div className="border-brand-line rounded-2xl border bg-white p-4 text-sm" aria-label="Offers">
+                    <h3 className="font-semibold">Offers</h3>
+                    <p className="mt-1">
+                        {report.offers.count === 1 ? '1 offer' : `${report.offers.count} offers`} received, {report.offers.open} still open.
+                        {report.offers.highest && ` Highest: ${report.offers.highest}.`}
+                    </p>
+                    <p className="text-brand-muted mt-1">{report.offers.status}</p>
+                </div>
+            )}
             <div className="grid gap-3 sm:grid-cols-2">
                 {[
                     ['What buyers thought', report.opinions],
