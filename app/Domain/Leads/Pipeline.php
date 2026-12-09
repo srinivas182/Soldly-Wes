@@ -42,6 +42,7 @@ class Pipeline
             $this->leads->contacted($deal, $by);
         }
         $this->outbox->record('deal', $deal->id, 'deal.stage_changed', ['from' => $from, 'to' => $stage], $deal->agency_id);
+        $this->audit->log('deal.stage_changed', $deal, ['stage' => $from], ['stage' => $stage], $by);
     }
 
     public function activity(PipelineDeal $deal, ?User $by, string $kind, string $body, ?Carbon $at = null): PipelineActivity
