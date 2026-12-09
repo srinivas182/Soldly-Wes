@@ -9,6 +9,7 @@ import { type SharedData } from '@/types';
 
 interface BuyerAlertsProps {
     initialSuburbs: SuburbOption[];
+    initial?: { property_types: string[]; min_price: number | null; max_price: number | null; min_bedrooms: number | null };
     propertyTypes: { value: string; label: string }[];
     consentText: string;
 }
@@ -27,17 +28,17 @@ function priceLabel(value: string, empty: string): string {
 }
 
 /** Buyers save a search and hear first about homes that match. */
-export default function BuyerAlerts({ initialSuburbs, propertyTypes, consentText }: BuyerAlertsProps) {
+export default function BuyerAlerts({ initialSuburbs, initial, propertyTypes, consentText }: BuyerAlertsProps) {
     const { flash, auth } = usePage<SharedData>().props;
     const [suburbs, setSuburbs] = useState<SuburbOption[]>(initialSuburbs);
     const { data, setData, post, processing, errors } = useForm({
         name: auth.user?.name ?? '',
         email: auth.user?.email ?? '',
         suburb_ids: initialSuburbs.map((s) => s.id),
-        property_types: [] as string[],
-        min_price: '',
-        max_price: '',
-        min_bedrooms: '',
+        property_types: initial?.property_types ?? ([] as string[]),
+        min_price: initial?.min_price != null ? String(initial.min_price) : '',
+        max_price: initial?.max_price != null ? String(initial.max_price) : '',
+        min_bedrooms: initial?.min_bedrooms != null ? String(initial.min_bedrooms) : '',
         consent: false as boolean,
         'cf-turnstile-response': '',
     });

@@ -44,3 +44,8 @@ Schedule::command('soldly:offers:expire')->everyFiveMinutes()->withoutOverlappin
 Schedule::command('soldly:esign:remind')->dailyAt('10:05')->timezone('Australia/Sydney')->withoutOverlapping()->onOneServer();
 Schedule::command('soldly:sales:remind')->dailyAt('08:40')->timezone('Australia/Sydney')->withoutOverlapping()->onOneServer();
 Schedule::command('soldly:vault:retention')->weeklyOn(0, '03:40')->timezone('Australia/Sydney')->withoutOverlapping()->onOneServer();
+
+// Buyer alerts (Sprint 9.2): digests for daily and weekly searches, and the yearly "still looking?".
+Schedule::command('soldly:alerts:digest daily')->dailyAt('07:25')->timezone('Australia/Sydney')->withoutOverlapping()->onOneServer();
+Schedule::command('soldly:alerts:digest weekly')->weeklyOn(6, '07:35')->timezone('Australia/Sydney')->withoutOverlapping()->onOneServer();
+Schedule::command('soldly:alerts:hygiene')->dailyAt('11:15')->timezone('Australia/Sydney')->withoutOverlapping()->onOneServer();

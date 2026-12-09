@@ -80,8 +80,8 @@ export const navigation: Record<AreaKey, ShellNavGroup[]> = {
             items: [
                 { title: 'My home search', href: '/buyer', icon: LayoutGrid },
                 { title: 'Search homes', href: '/buyer/search', icon: Search, soon: true },
-                { title: 'Saved homes', href: '/buyer/saved', icon: Heart, soon: true },
-                { title: 'Alerts', href: '/buyer/alerts', icon: Bell, soon: true },
+                { title: 'Saved homes', href: '/buyer/saved', icon: Heart },
+                { title: 'Alerts', href: '/buyer/alerts', icon: Bell },
                 { title: 'Inspections', href: '/buyer/inspections', icon: Calendar },
                 { title: 'My offers', href: '/buyer/offers', icon: Tag },
             ],

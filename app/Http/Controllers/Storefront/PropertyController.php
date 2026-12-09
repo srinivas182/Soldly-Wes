@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Storefront;
 
+use App\Domain\Buyer\Models\SavedHome;
 use App\Domain\Dashboard\ListingViews;
 use App\Domain\Inspection\Inspections;
 use App\Domain\Inspection\MobileVerification;
@@ -17,6 +18,7 @@ use App\Domain\Marketing\Templates\MarketingAssets;
 use App\Domain\Storefront\CurrentStorefront;
 use App\Domain\Storefront\Models\Storefront;
 use App\Http\Controllers\Controller;
+use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -110,7 +112,13 @@ class PropertyController extends Controller
             ]);
         $funnel->record($request, 'listing_view');
 
-        return Inertia::render('storefront/property', ['listing' => $page])->toResponse($request);
+        $user = $request->user();
+
+        return Inertia::render('storefront/property', [
+            'listing' => $page,
+            // Saved homes (Sprint 9.2): null for guests, who sign in first.
+            'saved' => $user instanceof User ? SavedHome::query()->where('user_id', $user->id)->where('listing_id', $listing->id)->exists() : null,
+        ])->toResponse($request);
     }
 
     public function enquire(Request $request, string $slug, ListingEnquiries $enquiries): RedirectResponse

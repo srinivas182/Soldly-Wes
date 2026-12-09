@@ -24,13 +24,16 @@ use App\Http\Controllers\Agency\SetupController;
 use App\Http\Controllers\Agency\StudioController as AgencyStudioController;
 use App\Http\Controllers\Agency\SwitchAgencyController;
 use App\Http\Controllers\Agency\TeamController;
+use App\Http\Controllers\AlertClickController;
 use App\Http\Controllers\Areas\AgencyHomeController;
 use App\Http\Controllers\Areas\AgentHomeController;
 use App\Http\Controllers\Areas\BuyerHomeController;
 use App\Http\Controllers\Areas\HomeController;
 use App\Http\Controllers\Areas\SellerDocumentsController;
 use App\Http\Controllers\Areas\SellerHomeController;
+use App\Http\Controllers\Buyer\AlertsController;
 use App\Http\Controllers\Buyer\BuyerAccountController;
+use App\Http\Controllers\Buyer\SavedHomesController;
 use App\Http\Controllers\ConveyancerWorkspaceController;
 use App\Http\Controllers\DisclosurePublicController;
 use App\Http\Controllers\Feeds\ReaxmlFeedController;
@@ -101,6 +104,11 @@ Route::middleware('site:storefront')->group(function () {
     Route::post('buyer-alerts', [BuyerAlertController::class, 'store'])->middleware('throttle:public-forms')->name('buyer-alerts.store');
     Route::get('buyer-alerts/{token}/confirm', [BuyerAlertController::class, 'confirm'])->name('buyer-alerts.confirm');
     Route::get('buyer-alerts/{token}/stop', [BuyerAlertController::class, 'stop'])->name('buyer-alerts.stop');
+    Route::get('buyer-alerts/{token}', [BuyerAlertController::class, 'manage'])->where('token', '[A-Za-z0-9]{48}')->name('buyer-alerts.manage');
+    Route::post('buyer-alerts/{token}/frequency', [BuyerAlertController::class, 'frequency'])->where('token', '[A-Za-z0-9]{48}')->middleware('throttle:public-forms')->name('buyer-alerts.frequency');
+    Route::post('buyer-alerts/{token}/unsubscribe', [BuyerAlertController::class, 'unsubscribe'])->where('token', '[A-Za-z0-9]{48}')->middleware('throttle:public-forms')->name('buyer-alerts.unsubscribe');
+    Route::post('buyer-alerts/{token}/stop-all', [BuyerAlertController::class, 'stopAll'])->where('token', '[A-Za-z0-9]{48}')->middleware('throttle:public-forms')->name('buyer-alerts.stop-all');
+    Route::get('buyer-alerts/{token}/keep', [BuyerAlertController::class, 'keep'])->where('token', '[A-Za-z0-9]{48}')->name('buyer-alerts.keep');
     Route::get('suburb-suggestions', [BuyerAlertController::class, 'suburbs'])->middleware('throttle:address-lookup')->name('suburbs.suggest');
 
     Route::get('our-team', [StorefrontPageController::class, 'team'])->name('storefront.team');
@@ -170,6 +178,7 @@ Route::controller(InspectionPublicController::class)->middleware('throttle:publi
 DisclosurePublicController::routes();
 ConveyancerWorkspaceController::routes();
 SigningController::routes();
+Route::get('alerts/go/{token}', AlertClickController::class)->where('token', '[A-Za-z0-9]{32}')->middleware('throttle:60,1')->name('alerts.go');
 Route::get('offers/{token}', [OfferPublicController::class, 'show'])->where('token', '[A-Za-z0-9]{40}')->middleware('throttle:60,1')->name('offers.public.show');
 Route::get('vendor-offers/{token}', [VendorOffersController::class, 'show'])->where('token', '[A-Za-z0-9]{40}')->middleware('throttle:60,1')->name('offers.vendor.show');
 Route::post('vendor-offers/{token}/offers/{offer}', [VendorOffersController::class, 'respond'])->where('token', '[A-Za-z0-9]{40}')->whereNumber('offer')->middleware('throttle:30,1')->name('offers.vendor.respond');
@@ -267,6 +276,22 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('listings/{listing}/submit', SubmitListingController::class)->middleware('throttle:checkout')->name('submit');
     });
     Route::get('buyer', BuyerHomeController::class)->middleware('area:buyer')->name('buyer.home');
+    Route::post('saved-homes', [SavedHomesController::class, 'toggle'])->middleware('throttle:60,1')->name('saved-homes.toggle');
+    Route::get('saved-homes/{listing}/save', [SavedHomesController::class, 'saveAndReturn'])->where('listing', '[0-9a-z]{26}')->name('saved-homes.save');
+    Route::middleware('area:buyer')->prefix('buyer')->name('buyer.')->group(function () {
+        Route::get('saved', [SavedHomesController::class, 'index'])->name('saved');
+        Route::get('suburb-suggestions', [BuyerAlertController::class, 'suburbs'])->middleware('throttle:address-lookup')->name('suburbs');
+        Route::put('saved/{saved}', [SavedHomesController::class, 'update'])->whereNumber('saved')->name('saved.update');
+        Route::delete('saved/{saved}', [SavedHomesController::class, 'destroy'])->whereNumber('saved')->name('saved.destroy');
+        Route::get('alerts', [AlertsController::class, 'index'])->name('alerts');
+        Route::post('alerts', [AlertsController::class, 'store'])->middleware('throttle:30,1')->name('alerts.store');
+        Route::put('alerts/{search}', [AlertsController::class, 'update'])->whereNumber('search')->name('alerts.update');
+        Route::post('alerts/{search}/stop', [AlertsController::class, 'stop'])->whereNumber('search')->name('alerts.stop');
+        Route::post('alerts/{search}/restart', [AlertsController::class, 'restart'])->whereNumber('search')->name('alerts.restart');
+        Route::delete('alerts/{search}', [AlertsController::class, 'destroy'])->whereNumber('search')->name('alerts.destroy');
+        Route::post('push-subscriptions', [AlertsController::class, 'subscribe'])->middleware('throttle:10,1')->name('push.subscribe');
+        Route::delete('push-subscriptions', [AlertsController::class, 'unsubscribe'])->name('push.unsubscribe');
+    });
     Route::middleware('area:buyer')->prefix('buyer')->name('buyer.')->controller(BuyerAccountController::class)->group(function () {
         Route::get('offers', 'offers')->name('offers');
         Route::get('inspections', 'inspections')->name('inspections');

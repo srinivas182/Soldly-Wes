@@ -38,6 +38,18 @@ export default function Properties({ title, filters, results, propertyTypes }: P
         property_type: filters.property_type ?? '',
     });
     const rent = filters.type === 'rent';
+    // "Save this search" opens the alert form with these filters filled in (Sprint 9.2).
+    const alertsUrl =
+        '/buyer-alerts?' +
+        new URLSearchParams(
+            Object.entries({
+                suburb_name: filters.suburb ?? '',
+                min: filters.min ? String(filters.min) : '',
+                max: filters.max ? String(filters.max) : '',
+                beds: filters.beds ? String(filters.beds) : '',
+                property_type: filters.property_type ?? '',
+            }).filter(([, v]) => v !== ''),
+        ).toString();
     const prices = rent ? rents : salePrices;
 
     const go = (extra: Record<string, string> = {}) => {
@@ -135,10 +147,10 @@ export default function Properties({ title, filters, results, propertyTypes }: P
                 <p role="status" className="text-brand-muted mt-6 text-sm">
                     {results.total === 0 ? 'No properties match yet.' : `${results.total} ${results.total === 1 ? 'property' : 'properties'}`}
                 </p>
-                {results.total === 0 && (
+                {!rent && !filters.sold && (
                     <p className="mt-2">
-                        <a href="/buyer-alerts" className="text-brand-green font-medium underline">
-                            Get an email when a matching home is listed
+                        <a href={alertsUrl} className="text-brand-green inline-flex min-h-11 items-center font-medium underline">
+                            {results.total === 0 ? 'Get an email when a matching home is listed' : 'Save this search and get alerts'}
                         </a>
                     </p>
                 )}

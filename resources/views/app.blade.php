@@ -12,6 +12,10 @@
             <link rel="preload" href="{{ $font }}" as="font" type="font/woff2" crossorigin>
         @endif
 
+        {{-- Installable web app, so buyers can get instant alerts on their phone (Sprint 9.2). --}}
+        <link rel="manifest" href="/manifest.webmanifest">
+        <meta name="theme-color" content="#10241f">
+
         @viteReactRefresh
         @vite(['resources/js/app.tsx', "resources/js/pages/{$page['component']}.tsx"])
         @inertiaHead

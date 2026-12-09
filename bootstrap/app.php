@@ -30,7 +30,7 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
 
         // Stripe signs its webhooks; they carry no CSRF token.
-        $middleware->validateCsrfTokens(except: ['webhooks/stripe', 'webhooks/portals/*', 'webhooks/inbound/*', 'webhooks/twilio/*', 'webhooks/verification/*']);
+        $middleware->validateCsrfTokens(except: ['webhooks/stripe', 'webhooks/portals/*', 'webhooks/inbound/*', 'webhooks/twilio/*', 'webhooks/verification/*', 'buyer-alerts/*/unsubscribe']);
 
         $middleware->alias([
             'agency.role' => EnsureAgencyRole::class,
