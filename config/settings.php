@@ -23,6 +23,15 @@ return [
         'seller_discount_percent' => 15,
     ],
 
+    'messaging' => [
+        /** SMS and WhatsApp messages included each month, by agency plan. */
+        'allowance' => ['starter' => 500, 'pro' => 2000, 'network' => 5000],
+        /** Price per message (each SMS part) beyond the allowance, in cents including GST. */
+        'overage_cents' => ['sms' => 8, 'whatsapp' => 10],
+        /** Fair-use cap on messages for one private sale (included in the seller's package). */
+        'seller_cap' => 300,
+    ],
+
     'agencies' => [
         /** Real partner agencies are shown on the home page once at least this many are active. */
         'min_to_show' => 3,

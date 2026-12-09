@@ -42,7 +42,16 @@ export interface CurrentConversation {
     channel: string;
     assigned_to: number | null;
     waiting_minutes: number | null;
-    contact: { id: number; name: string; email: string | null; mobile: string | null; opted_out: boolean; can_market: boolean } | null;
+    contact: {
+        id: number;
+        name: string;
+        email: string | null;
+        mobile: string | null;
+        opted_out: boolean;
+        can_market: boolean;
+        can_text?: boolean;
+        texts_stopped?: boolean;
+    } | null;
     listing: { id: string; address: string; status: string } | null;
     messages: InboxMessage[];
 }
@@ -204,7 +213,7 @@ function ConversationPane({
     statuses,
     base,
 }: InboxProps & { current: CurrentConversation; base: string }) {
-    const usable = channels.filter((c) => (c === 'email' ? current.contact?.email : current.contact?.mobile));
+    const usable = channels.filter((c) => (c === 'email' ? Boolean(current.contact?.email) : Boolean(current.contact?.can_text)));
     const start = usable.includes(current.channel) ? current.channel : (usable[0] ?? 'email');
     const form = useForm({ body: '', channel: start });
     const [mode, setMode] = useState<'reply' | 'note'>('reply');
@@ -229,6 +238,7 @@ function ConversationPane({
                     <p className="text-brand-muted text-sm">
                         {[current.contact?.email, current.contact?.mobile].filter(Boolean).join(' · ')}
                         {current.contact?.opted_out && ' · opted out of marketing'}
+                        {current.contact?.texts_stopped && ' · replied STOP to texts'}
                     </p>
                     {current.listing && <p className="text-sm">About {current.listing.address}</p>}
                 </div>

@@ -6,6 +6,7 @@ use App\Domain\Inbox\Channels\ChannelRegistry;
 use App\Domain\Inbox\Models\Message;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
+use Illuminate\Validation\ValidationException;
 use Throwable;
 
 /** Sends one outgoing message; retried a few times, then shown as failed in the conversation. */
@@ -26,8 +27,18 @@ class SendConversationMessage implements ShouldQueue
         if ($message === null || $message->status !== 'queued') {
             return;
         }
-        $id = $channels->for($message->channel)->send($message);
-        $message->forceFill(['status' => 'sent', 'provider_id' => $id, 'error' => null])->save();
+        try {
+            $id = $channels->for($message->channel)->send($message);
+        } catch (ValidationException $e) {
+            // A rule refused it (STOP, no mobile, the seller's message cap): tell the sender, don't retry.
+            $message->forceFill(['status' => 'failed', 'error' => mb_substr((string) collect($e->errors())->flatten()->first(), 0, 300)])->save();
+
+            return;
+        }
+        $message->refresh();
+        if ($message->status === 'queued') {
+            $message->forceFill(['status' => 'sent', 'provider_id' => $id, 'error' => null])->save();
+        }
     }
 
     public function failed(Throwable $e): void

@@ -241,4 +241,20 @@ describe('Approvals', () => {
         expect(screen.getByRole('button', { name: 'Review and approve 12 Harbour St, Manly NSW 2095' })).toBeInTheDocument();
         expect(screen.getByRole('button', { name: 'Send 12 Harbour St, Manly NSW 2095 back to the seller' })).toBeInTheDocument();
     });
+
+    it('shows SMS and WhatsApp used against the plan allowance', () => {
+        render(
+            <Billing
+                subscription={trial}
+                plans={plans}
+                usage={{ members: 2, offices: 1 }}
+                invoices={[]}
+                messages={{ period: '2026-12', allowance: 500, used: 620, sms: 600, whatsapp: 20, over: 120, prices: { sms: 8, whatsapp: 10 } }}
+                returned={null}
+            />,
+        );
+        expect(screen.getByText(/620 of 500 messages included/)).toBeInTheDocument();
+        expect(screen.getByText(/120 beyond your allowance will be added to your next invoice/)).toBeInTheDocument();
+        expect(screen.getByRole('progressbar', { name: 'Messages used' })).toHaveAttribute('aria-valuenow', '620');
+    });
 });
