@@ -31,6 +31,7 @@ Schedule::command('soldly:sre:check')->dailyAt('04:20')->timezone('Australia/Syd
 
 // Inbox: remind people about buyers waiting past the response target (Sprint 6.1).
 Schedule::command('soldly:inbox:nudge')->everyFiveMinutes()->withoutOverlapping()->onOneServer();
+Schedule::command('soldly:inbox:retention')->dailyAt('03:50')->onOneServer();
 
 // SMS and WhatsApp beyond each agency's allowance go on the next invoice (Sprint 6.2).
 Schedule::command('soldly:messaging:bill')->monthlyOn(1, '02:10')->timezone('Australia/Sydney')->onOneServer();

@@ -26,6 +26,9 @@ return [
     /* Business hours for nudges, in the agency's (or Sydney) time. */
     'business_hours' => ['start' => 8, 'end' => 18, 'days' => [1, 2, 3, 4, 5, 6]],
 
+    /* Message bodies are deleted this many years after the listing is sold or withdrawn (or, without a listing, after the last message). Counts stay for reports. */
+    'retention_years' => 2,
+
     /* A new enquiry from the same buyer about the same listing joins the open conversation for this long. */
     'thread_days' => 30,
 ];

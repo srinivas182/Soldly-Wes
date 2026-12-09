@@ -2,6 +2,7 @@
 
 namespace App\Domain\Contact\Models;
 
+use App\Domain\Inbox\Models\Conversation;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -57,6 +58,14 @@ class Contact extends Model
 
         return $this->consents()->where('purpose', 'marketing')->whereNull('withdrawn_at')
             ->where(fn ($q) => $q->whereNull('channel')->when($channel !== null, fn ($q) => $q->orWhere('channel', $channel)))->exists();
+    }
+
+    /**
+     * @return HasMany<Conversation, $this>
+     */
+    public function conversations(): HasMany
+    {
+        return $this->hasMany(Conversation::class);
     }
 
     public function displayName(): string

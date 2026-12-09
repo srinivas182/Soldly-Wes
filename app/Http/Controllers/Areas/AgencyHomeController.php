@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Areas;
 
 use App\Domain\Agency\Enums\SubscriptionStatus;
 use App\Domain\Agency\Models\Agency;
+use App\Domain\Dashboard\ActionDashboard;
 use App\Domain\Enquiry\Models\Enquiry;
 use App\Domain\Listing\Enums\ListingStatus;
 use App\Domain\Listing\Models\Listing;
@@ -11,15 +12,17 @@ use App\Domain\Shared\Checklist\ChecklistRegistry;
 use App\Domain\Shared\Tenancy\CurrentAgency;
 use App\Domain\Syndication\Models\ListingPortalState;
 use App\Http\Controllers\Controller;
+use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * Agency back office home. Today's actions, revenue and team (mockup 03) grow over later sprints.
+ * Agency back office home (mockup 03): today's actions first (buyers waiting longest, today's
+ * inspections by agent, follow-ups, fixes and approvals), then the week's numbers.
  */
 class AgencyHomeController extends Controller
 {
-    public function __invoke(CurrentAgency $currentAgency, ChecklistRegistry $checklists): Response
+    public function __invoke(Request $request, CurrentAgency $currentAgency, ChecklistRegistry $checklists, ActionDashboard $dashboard): Response
     {
         $agency = $currentAgency->get();
         abort_if($agency === null, 403);
@@ -39,8 +42,14 @@ class AgencyHomeController extends Controller
             ])->values(),
         ])->values();
 
+        $user = $this->authUser($request);
+
         return Inertia::render('areas/agency/home', [
             'agencyName' => $agency->name,
+            'actions' => $dashboard->actions($user, 'agency'),
+            'waiting' => $dashboard->waiting($user, 'agency'),
+            'today' => $dashboard->today($user, 'agency'),
+            'week' => $dashboard->week($dashboard->listingIds($user, 'agency')),
             'stats' => [
                 'activeListings' => $listings->filter(fn (Listing $l) => $l->status->isPublic())->count(),
                 'drafts' => $listings->where('status', ListingStatus::Draft)->count(),

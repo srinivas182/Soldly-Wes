@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Areas;
 
+use App\Domain\Dashboard\ActionDashboard;
 use App\Domain\Enquiry\Models\Enquiry;
 use App\Domain\Listing\Enums\ListingStatus;
 use App\Domain\Listing\Models\Listing;
@@ -19,11 +20,12 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * Private seller back office home. The full "My sale" dashboard (mockup 06) comes in Sprint 1.
+ * Private seller back office home ("My sale", mockup 06): today's actions first, then the week,
+ * the next inspection, buyer feedback and each listing with its portals.
  */
 class SellerHomeController extends Controller
 {
-    public function __invoke(Request $request, ChecklistRegistry $checklists, ListingScore $scores, PublicListings $public, ListingStatusChanges $statuses, PortalStatus $portals): Response
+    public function __invoke(Request $request, ActionDashboard $dashboard, ChecklistRegistry $checklists, ListingScore $scores, PublicListings $public, ListingStatusChanges $statuses, PortalStatus $portals): Response
     {
         $user = $this->authUser($request);
 
@@ -70,7 +72,13 @@ class SellerHomeController extends Controller
                 ])->all()),
             ]);
 
+        $ids = $models->pluck('id');
+
         return Inertia::render('areas/seller/home', [
+            'actions' => $dashboard->actions($user, 'seller'),
+            'week' => $models->isEmpty() ? null : $dashboard->week($ids),
+            'nextInspection' => $dashboard->next($ids, 'seller'),
+            'feedback' => $dashboard->feedback($ids),
             'listings' => $listings,
             'checklist' => $checklists->evaluate('seller_onboarding', $user),
             'sre' => app(SreMemberships::class)->panel(app(SreMemberships::class)->forUser($user->id)),

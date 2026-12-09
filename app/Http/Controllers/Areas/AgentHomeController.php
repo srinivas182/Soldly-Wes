@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Areas;
 
+use App\Domain\Dashboard\ActionDashboard;
 use App\Domain\Enquiry\Enums\EnquiryStatus;
 use App\Domain\Enquiry\Models\Enquiry;
 use App\Domain\Listing\Models\Inspection;
@@ -12,11 +13,12 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * Agent back office home ("My day"). Inbox, pipeline and copilot (mockup 04) come in later sprints.
+ * Agent back office home ("My day"): the agency action dashboard limited to the agent's own
+ * listings and conversations. Pipeline and copilot (mockup 04) come in later sprints.
  */
 class AgentHomeController extends Controller
 {
-    public function __invoke(Request $request): Response
+    public function __invoke(Request $request, ActionDashboard $dashboard): Response
     {
         $user = $this->authUser($request);
 
@@ -53,6 +55,10 @@ class AgentHomeController extends Controller
             ]);
 
         return Inertia::render('areas/agent/home', [
+            'actions' => $dashboard->actions($user, 'agent'),
+            'waiting' => $dashboard->waiting($user, 'agent'),
+            'today' => $dashboard->today($user, 'agent'),
+            'week' => $dashboard->week($dashboard->listingIds($user, 'agent')),
             'enquiries' => $enquiries,
             'inspections' => $inspections,
         ]);

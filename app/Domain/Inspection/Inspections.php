@@ -19,6 +19,7 @@ use App\Domain\Listing\Models\Inspection;
 use App\Domain\Listing\Models\Listing;
 use App\Domain\Listing\Public\PublicListings;
 use App\Domain\Shared\Audit\AuditLogger;
+use App\Domain\Shared\Outbox\Outbox;
 use App\Models\User;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -41,6 +42,7 @@ class Inspections
         private readonly BuyerMessages $messages,
         private readonly AuditLogger $audit,
         private readonly PublicListings $public,
+        private readonly Outbox $outbox,
     ) {}
 
     /**
@@ -80,6 +82,7 @@ class Inspections
         $inspection->forceFill(['starts_at' => $startsAt, 'ends_at' => $endsAt, 'running_late_minutes' => null])->save();
         InspectionBooking::query()->where('inspection_id', $inspection->id)->where('status', 'booked')->update(['reminded_day_at' => null, 'reminded_soon_at' => null]);
         $this->tellBooked($inspection, 'moved');
+        $this->changed($inspection, 'moved');
         $this->audit->log('inspection.moved', $inspection, [], [], $by);
     }
 
@@ -88,6 +91,7 @@ class Inspections
         $inspection->forceFill(['cancelled_at' => now()])->save();
         $this->tellBooked($inspection, 'cancelled');
         InspectionBooking::query()->where('inspection_id', $inspection->id)->where('status', 'booked')->update(['status' => 'cancelled', 'updated_at' => now()]);
+        $this->changed($inspection, 'cancelled');
         $this->audit->log('inspection.cancelled', $inspection, [], [], $by);
     }
 
@@ -95,6 +99,7 @@ class Inspections
     {
         $inspection->forceFill(['running_late_minutes' => $minutes])->save();
         $this->tellBooked($inspection, 'late', $minutes);
+        $this->changed($inspection, 'running_late', ['minutes' => $minutes]);
     }
 
     /**
@@ -121,9 +126,10 @@ class Inspections
         if ($booking !== null && $booking->status === 'booked') {
             return $booking;
         }
-        $booking = DB::transaction(function () use ($booking, $inspection, $contact, $conversation, $source, $people): InspectionBooking {
+        $booking = DB::transaction(function () use ($booking, $inspection, $contact, $conversation, $source, $people, $listing): InspectionBooking {
             $booking ??= new InspectionBooking(['inspection_id' => $inspection->id, 'contact_id' => $contact->id, 'token' => Str::random(40)]);
             $booking->fill(['conversation_id' => $conversation->id, 'status' => 'booked', 'source' => $source, 'people' => $people, 'reminded_day_at' => null, 'reminded_soon_at' => null])->save();
+            $this->outbox->record('inspection', $inspection->id, 'inspection.booked', ['listing_id' => $listing->id, 'booking_id' => $booking->id, 'source' => $source, 'people' => $people], $listing->agency_id);
 
             return $booking;
         });
@@ -224,7 +230,7 @@ class Inspections
         $booking = InspectionBooking::query()->where('inspection_id', $inspection->id)->where('contact_id', $contact->id)->whereIn('status', ['booked', 'no_show'])->first();
         $booking?->forceFill(['status' => 'attended'])->save();
 
-        return InspectionAttendance::query()->firstOrCreate(
+        $attendance = InspectionAttendance::query()->firstOrCreate(
             ['inspection_id' => $inspection->id, 'contact_id' => $contact->id],
             [
                 'listing_id' => $listing->id, 'booking_id' => $booking?->id, 'method' => $method,
@@ -232,6 +238,22 @@ class Inspections
                 'feedback_token' => Str::random(40), 'checked_in_at' => now(),
             ],
         );
+        if ($attendance->wasRecentlyCreated) {
+            $this->outbox->record('inspection', $inspection->id, 'inspection.checked_in', ['listing_id' => $listing->id, 'attendance_id' => $attendance->id, 'method' => $method], $listing->agency_id);
+        }
+
+        return $attendance;
+    }
+
+    /**
+     * Other parts of Soldly (and later the Listings API webhooks) hear about a changed inspection.
+     * Portals already get new times through `listing.inspections_changed` from the model.
+     *
+     * @param  array<string, mixed>  $extra
+     */
+    private function changed(Inspection $inspection, string $action, array $extra = []): void
+    {
+        $this->outbox->record('inspection', $inspection->id, 'inspection.changed', ['listing_id' => $inspection->listing_id, 'action' => $action, ...$extra], $inspection->listing?->agency_id);
     }
 
     /**

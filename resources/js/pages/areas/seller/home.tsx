@@ -1,6 +1,7 @@
 import { Link, router } from '@inertiajs/react';
-import { ExternalLink, Home, Mail, Sparkles } from 'lucide-react';
+import { CalendarCheck, ExternalLink, Home, Mail, MessageSquareQuote, Sparkles } from 'lucide-react';
 
+import { type DashboardAction, TodayActions, type WeekNumbers, WeekTiles } from '@/components/soldly/action-dashboard';
 import { EmptyState } from '@/components/soldly/empty-state';
 import { ScoreRing } from '@/components/soldly/listing-score';
 import { ListingStatusControls } from '@/components/soldly/listing-status';
@@ -43,19 +44,98 @@ interface SellerEnquiry {
     received_at: string;
 }
 
+export interface NextInspection {
+    id: number;
+    when: string;
+    address: string;
+    booked: number;
+    places_left: number | null;
+    href: string;
+}
+
+export interface BuyerFeedback {
+    count: number;
+    opinions: { label: string; count: number }[];
+    comments: string[];
+}
+
 export default function SellerHome({
     listings,
     checklist,
     sre = null,
+    actions = [],
+    week = null,
+    nextInspection = null,
+    feedback = null,
 }: {
     listings: SellerListing[];
     checklist: Checklist;
     sre?: SrePanelData | null;
+    actions?: DashboardAction[];
+    week?: WeekNumbers | null;
+    nextInspection?: NextInspection | null;
+    feedback?: BuyerFeedback | null;
 }) {
     return (
         <BackOfficeShell area="seller" title="My sale">
             <PageHeader title="My sale" description="Everything about selling your home, in one place." />
             <SetupChecklist checklist={checklist} title="Get ready to sell" />
+            {listings.length > 0 && <TodayActions actions={actions} />}
+            {week && <WeekTiles week={week} />}
+            {listings.length > 0 && (
+                <div className="mb-5 grid gap-5 xl:grid-cols-2">
+                    <SectionCard title="Next inspection" action={{ label: 'All inspections', href: '/seller/inspections' }}>
+                        {nextInspection ? (
+                            <div className="flex items-start gap-3">
+                                <span
+                                    className="bg-tone-blue-bg text-tone-blue-fg inline-flex size-9 shrink-0 items-center justify-center rounded-xl"
+                                    aria-hidden="true"
+                                >
+                                    <CalendarCheck className="size-[18px]" />
+                                </span>
+                                <div className="text-sm">
+                                    <Link href={nextInspection.href} className="font-semibold underline-offset-2 hover:underline">
+                                        {nextInspection.when}
+                                    </Link>
+                                    <p className="text-brand-muted">{nextInspection.address}</p>
+                                    <p>
+                                        {nextInspection.booked === 1 ? '1 person booked' : `${nextInspection.booked} people booked`}
+                                        {nextInspection.places_left !== null && ` · ${nextInspection.places_left} places left`}
+                                    </p>
+                                </div>
+                            </div>
+                        ) : (
+                            <EmptyState icon={CalendarCheck} title="No inspections planned">
+                                Add an open home so buyers can book a time.
+                            </EmptyState>
+                        )}
+                    </SectionCard>
+                    <SectionCard title="What buyers said">
+                        {feedback && feedback.count > 0 ? (
+                            <div className="text-sm">
+                                <ul className="mb-3 flex flex-wrap gap-2">
+                                    {feedback.opinions.map((o) => (
+                                        <li key={o.label} className="bg-brand-cream rounded-full px-3 py-1">
+                                            {o.label}: <b>{o.count}</b>
+                                        </li>
+                                    ))}
+                                </ul>
+                                <ul className="grid gap-2">
+                                    {feedback.comments.map((c, i) => (
+                                        <li key={i} className="text-brand-muted italic">
+                                            “{c}”
+                                        </li>
+                                    ))}
+                                </ul>
+                            </div>
+                        ) : (
+                            <EmptyState icon={MessageSquareQuote} title="No feedback yet">
+                                Buyers who inspect are asked what they thought. Their answers show here.
+                            </EmptyState>
+                        )}
+                    </SectionCard>
+                </div>
+            )}
 
             <SectionCard title="Your listings">
                 {listings.length === 0 ? (

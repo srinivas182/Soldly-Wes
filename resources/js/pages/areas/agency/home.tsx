@@ -1,5 +1,15 @@
 import { Send } from 'lucide-react';
 
+import {
+    type DashboardAction,
+    type TodayGroup,
+    type WaitingBuyer,
+    type WeekNumbers,
+    TodayActions,
+    TodayInspections,
+    WaitingList,
+    WeekTiles,
+} from '@/components/soldly/action-dashboard';
 import { EmptyState } from '@/components/soldly/empty-state';
 import { KpiTile } from '@/components/soldly/kpi-tile';
 import { type Notice, NoticeBanner } from '@/components/soldly/notice-banner';
@@ -23,14 +33,34 @@ interface AgencyHomeProps {
     portalRows: PortalRow[];
     checklist: Checklist;
     notice: Notice | null;
+    actions?: DashboardAction[];
+    waiting?: WaitingBuyer[];
+    today?: TodayGroup[];
+    week?: WeekNumbers;
 }
 
-export default function AgencyHome({ agencyName, stats, portalRows, checklist, notice }: AgencyHomeProps) {
+export default function AgencyHome({
+    agencyName,
+    stats,
+    portalRows,
+    checklist,
+    notice,
+    actions = [],
+    waiting = [],
+    today = [],
+    week,
+}: AgencyHomeProps) {
     return (
         <BackOfficeShell area="agency" title="Agency dashboard">
             <PageHeader title={agencyName} description="Your agency at a glance." />
             <NoticeBanner notice={notice} />
             <SetupChecklist checklist={checklist} />
+            <TodayActions actions={actions} />
+            <div className="mb-5 grid gap-5 xl:grid-cols-2">
+                <WaitingList waiting={waiting} area="agency" />
+                <TodayInspections groups={today} />
+            </div>
+            {week && <WeekTiles week={week} />}
 
             <div className="mb-5 grid grid-cols-2 gap-3 md:gap-4 xl:grid-cols-4">
                 <KpiTile label="Active listings" value={stats.activeListings} />

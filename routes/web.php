@@ -8,6 +8,7 @@ use App\Http\Controllers\Admin\EnquiryController as AdminEnquiryController;
 use App\Http\Controllers\Admin\FunnelController;
 use App\Http\Controllers\Admin\PortalDirectoryController;
 use App\Http\Controllers\Admin\PricingController;
+use App\Http\Controllers\Admin\PrivacyRequestController as AdminPrivacyRequestController;
 use App\Http\Controllers\Admin\PromoCodeController as AdminPromoCodeController;
 use App\Http\Controllers\Admin\StudioController as AdminStudioController;
 use App\Http\Controllers\Agency\ApiPartnersController;
@@ -382,6 +383,9 @@ Route::middleware(['site:platform', 'auth', 'verified', 'platform'])->prefix('ad
     Route::put('pricing/socialrealestate', [PricingController::class, 'updateSre'])->name('pricing.sre.update');
     Route::put('pricing/messaging', [PricingController::class, 'updateMessaging'])->name('pricing.messaging.update');
     Route::get('enquiries', [AdminEnquiryController::class, 'index'])->name('enquiries.index');
+    Route::get('privacy', [AdminPrivacyRequestController::class, 'index'])->name('privacy.index');
+    Route::post('privacy/export', [AdminPrivacyRequestController::class, 'export'])->middleware('throttle:10,1')->name('privacy.export');
+    Route::delete('privacy', [AdminPrivacyRequestController::class, 'destroy'])->middleware('throttle:10,1')->name('privacy.destroy');
     Route::get('agencies', [AdminAgencyController::class, 'index'])->name('agencies.index');
     Route::post('agencies/{agency}/licence', [AdminAgencyController::class, 'verifyLicence'])->name('agencies.licence.verify');
     Route::delete('agencies/{agency}/licence', [AdminAgencyController::class, 'unverifyLicence'])->name('agencies.licence.unverify');

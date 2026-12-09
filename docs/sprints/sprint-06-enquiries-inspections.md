@@ -221,20 +221,119 @@ booking, voice calls and call recording (not planned yet).
 
 ## Acceptance checklist
 
-- [ ] Contacts are de-duplicated by email or mobile, keep consent with source and time, and import
+- [x] Contacts are de-duplicated by email or mobile, keep consent with source and time, and import
       from a CRM CSV with a dry run, merging and undo
-- [ ] Every enquiry source (listing page, realestate.com.au, Domain, socialrealestate.ai, portal
+- [x] Every enquiry source (listing page, realestate.com.au, Domain, socialrealestate.ai, portal
       emails, email, SMS, WhatsApp) arrives as a conversation in one inbox within a minute
-- [ ] Agencies and private sellers reply by email, SMS and WhatsApp from Soldly; replies thread back;
+- [x] Agencies and private sellers reply by email, SMS and WhatsApp from Soldly; replies thread back;
       private sellers' own details stay private unless they choose otherwise
-- [ ] Opt-outs, quiet hours, sender identification and the WhatsApp 24-hour rule are enforced;
+- [x] Opt-outs, quiet hours, sender identification and the WhatsApp 24-hour rule are enforced;
       message usage is counted against allowances
-- [ ] Inspections are booked online with confirmations and reminders, appear on the listing page and
+- [x] Inspections are booked online with confirmations and reminders, appear on the listing page and
       on the portals, and changes and cancellations reach everyone booked
-- [ ] QR and kiosk check-in record attendees with the collection notice; follow-up and feedback go
+- [x] QR and kiosk check-in record attendees with the collection notice; follow-up and feedback go
       out the same day; the vendor sees an inspection report
-- [ ] The AI buyer assistant answers only from listing facts, says it is an AI, books inspections and
+- [x] The AI buyer assistant answers only from listing facts, says it is an AI, books inspections and
       hands over price, offer, legal and finance questions to a person
-- [ ] Seller and agency dashboards show today's actions first, each opening the thing to do
-- [ ] Accessible (WCAG 2.2 AA) and mobile-first; tests for every item; CI green; each sub-sprint
+- [x] Seller and agency dashboards show today's actions first, each opening the thing to do
+- [x] Accessible (WCAG 2.2 AA) and mobile-first; tests for every item; CI green; each sub-sprint
       merged before the next starts
+
+## Completion record
+
+Delivered in PRs #51 (6.1 contacts and inbox), #52 (6.2 SMS and WhatsApp), #53 (6.3 inspections),
+#54 (6.4 AI buyer assistant) and the 6.5 PR (dashboards, plus the spec items found missing when
+checking the sprint against this document). Each was merged only after its full CI run was green.
+The suite has 460 PHP tests and 107 frontend tests, all passing on SQLite and PostgreSQL.
+
+How each checklist item was verified:
+
+- **Contacts**: `ContactsTest` covers:
+  - matching by email or mobile, so the same buyer is one record;
+  - consent with its source, time and notice version, and service-only contacts from imports
+    without recorded consent;
+  - the CRM CSV import: dry run, column matching, merging and undo.
+- **Every source into one inbox**: `InboxTest`, `InboundEmailTest`, `MessagingTest` and
+  `SocialRealEstateTest` cover the listing page, portal leads (realestate.com.au and Domain),
+  socialrealestate.ai, portal enquiry emails (parsed formats and unknown ones), email replies to
+  the reply address, SMS and WhatsApp. Each arrives as a conversation straight away; nothing
+  waits in a holding area.
+- **Replies from Soldly**: tests cover email, SMS and WhatsApp replies threading back, and
+  private sellers replying from a masked address and the Soldly number.
+- **Australian messaging rules**: `MessagingTest` covers:
+  - STOP and START on every channel;
+  - quiet hours for anything that is not a reply;
+  - sender identification and the unsubscribe in marketing messages;
+  - the WhatsApp 24-hour rule (approved templates, held messages);
+  - usage counted against the plan allowance and billed monthly.
+- **Inspections**: `InspectionsTest` covers:
+  - open homes in the property's own time zone, booking, capacity, confirmations and reminders,
+    and the calendar file;
+  - times on the listing page, in REAXML and in Domain's inspection details;
+  - running late, moves and cancellations reaching everyone booked;
+  - private requests with a verified mobile;
+  - QR check-in (matched by time) and kiosk check-in with the collection notice;
+  - the register, same-day follow-up and feedback;
+  - the vendor report.
+
+  `RetentionAndPrivacyTest` checks the `inspection.booked`, `inspection.changed` and
+  `inspection.checked_in` outbox events.
+- **AI buyer assistant**: `BuyerAssistantTest` covers:
+  - answers from listing facts and suburb data only, with sources, and saying it is an AI;
+  - price, offer, legal, finance and "a person please" handed over without calling the AI;
+  - unsourced answers or answers that fail the wording checks handed over, never sent;
+  - booking an open home, and pointing to the verified private-request form;
+  - stopping when a person replies or takes over;
+  - daily limits;
+  - defaults (on for private sellers, off for agencies) and the settings;
+  - the listing chat and deleting it;
+  - the auto-reply to an emailed enquiry through the outbox.
+- **Dashboards**: `ActionDashboardTest` covers:
+  - the seller sees today's actions first (buyers waiting, private requests, open homes in the
+    next two days, interested buyers to follow up), each linking to the page where it gets done;
+  - then the week against the week before (Soldly views counted once per visitor, never bots
+    or the seller; portal views and saves; enquiries; attendees), the next inspection and buyer
+    feedback;
+  - the agency sees who has waited longest, today's inspections by agent, portal fixes and
+    approvals;
+  - the agent sees the same, limited to their own listings and conversations.
+- **Privacy and retention**: `RetentionAndPrivacyTest` covers:
+  - message bodies deleted 2 years after the sale ended, with counts kept;
+  - the admin privacy request page: find by email or mobile, download everything as JSON,
+    delete (typing DELETE to confirm), with only the fact of the deletion in the audit log.
+- **Accessibility and mobile**: frontend tests for the inbox, chat, dashboards and privacy page;
+  labelled controls, live regions for chat messages, keyboard-reachable actions. The pages were
+  checked by hand at phone width; an automated WCAG audit (axe) is still to be added to CI.
+
+Found missing when checking against this spec, and built in 6.5:
+
+- message retention (`soldly:inbox:retention`, daily);
+- contact export and deletion requests in the admin area;
+- the inspection outbox events;
+- suburb data in the assistant's answers;
+- private-inspection requests from the chat.
+
+### Before launch (needs Wes or an outside account)
+
+- **Twilio AU1**: account, Soldly number, WhatsApp Business sender and approved templates; set the
+  `TWILIO_*` values (see `docs/integrations/messaging.md`).
+- **ACMA Sender ID**: register "Soldly" (needs Soldly's ABN details and an authorised person).
+  Until then texts go from the Soldly number.
+- **Amazon SES email receiving (Sydney)**: MX record for the inbound subdomain, receipt rule to S3
+  and SNS, and `SOLDLY_INBOUND_*` values (see `docs/integrations/inbox-email.md`).
+- **Portal enquiry email formats**: written from samples and published descriptions. Confirm with
+  real emails from each portal once listings are live; unknown formats are still kept as plain
+  messages.
+- **Kiosk mode**: the PIN guards leaving the kiosk inside Soldly only. Hosts should also turn on
+  the device's own lock (Guided Access on iPhone and iPad, screen pinning on Android), as Rex
+  recommends for its kiosk.
+- **AI assistant**: runs on Amazon Bedrock (Sydney) once AI access is switched on; until then
+  buyers' messages go straight to the seller or agent.
+
+### Known limits
+
+- Agents cannot open the listing editor (agency principals and admins fix listings), so portal
+  fixes and approvals appear on the agency dashboard, not the agent's.
+- Saves on Soldly itself wait for buyer accounts (Sprint 9); the dashboard shows the portals'
+  saves where the portals report them.
+
