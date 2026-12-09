@@ -63,7 +63,7 @@ class VendorReports
             return array_values(array_map(fn (array $o) => ['name' => $o['name'], 'email' => $o['email']], array_filter($authority->owners, fn (array $o) => $o['email'] !== '')));
         }
         $contactId = ListingOfferSettings::query()->where('listing_id', $listing->id)->value('vendor_contact_id');
-        $contact = $contactId !== null ? Contact::query()->withoutGlobalScopes()->find($contactId) : null;
+        $contact = $contactId !== null ? Contact::query()->withoutGlobalScopes()->whereKey((int) $contactId)->first() : null;
 
         return $contact !== null && $contact->email !== null ? [['name' => $contact->displayName(), 'email' => $contact->email]] : [];
     }

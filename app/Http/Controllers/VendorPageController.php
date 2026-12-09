@@ -78,6 +78,6 @@ class VendorPageController extends Controller
         $listingId = ListingOfferSettings::query()->where('vendor_token', $token)->value('listing_id');
         abort_if($listingId === null, 404);
 
-        return Listing::acrossAgencies()->whereNotNull('agency_id')->findOrFail($listingId);
+        return Listing::acrossAgencies()->whereNotNull('agency_id')->whereKey((int) $listingId)->firstOrFail();
     }
 }
