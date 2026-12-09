@@ -2,8 +2,10 @@
 
 namespace App\Domain\Buyer\Matching;
 
+use App\Domain\Buyer\Models\BuyerBrief;
 use App\Domain\Buyer\Models\BuyerSearch;
 use App\Domain\Geo\Models\Suburb;
+use App\Domain\Geo\NearbySuburbs;
 use App\Domain\Listing\Enums\ListingStatus;
 use App\Domain\Listing\Enums\ListingType;
 use App\Domain\Listing\Models\Listing;
@@ -126,13 +128,18 @@ class DemandCounter
      */
     public function suburbBuyers(Suburb $suburb): int
     {
-        return (int) DB::table('buyer_search_suburb')
+        $searchers = DB::table('buyer_search_suburb')
             ->join('buyer_searches', 'buyer_searches.id', '=', 'buyer_search_suburb.buyer_search_id')
             ->where('buyer_search_suburb.suburb_id', $suburb->id)
             ->whereNotNull('buyer_searches.confirmed_at')
             ->whereNull('buyer_searches.stopped_at')
             ->distinct()
-            ->count('buyer_searches.user_id');
+            ->pluck('buyer_searches.user_id')
+            ->map(fn ($id) => 'user:'.$id);
+        $briefs = BuyerBrief::query()->visible()->whereHas('suburbs', fn ($q) => $q->where('suburbs.id', $suburb->id))->get(['id', 'user_id', 'posted_as'])
+            ->map(fn (BuyerBrief $b) => $b->posted_as === 'agent' ? 'brief:'.$b->id : 'user:'.$b->user_id);
+
+        return $searchers->merge($briefs)->unique()->count();
     }
 
     /**
@@ -143,11 +150,36 @@ class DemandCounter
         $best = [];
         foreach ($this->matcher->fresh()->matchAll($probe, $this->matcher->candidates($probe, false), false) as ['search' => $search, 'match' => $match]) {
             /** @var BuyerSearch $search */
-            $best[$search->user_id] = max($best[$search->user_id] ?? 0, $match->score);
+            $best['user:'.$search->user_id] = max($best['user:'.$search->user_id] ?? 0, $match->score);
+        }
+        // Buyer-wanted briefs count too (Sprint 9.5), once per buyer; a buyer's agent's brief is
+        // one client each.
+        foreach ($this->briefs($probe) as $brief) {
+            $match = $this->matcher->match($brief->asSearch(), $probe, false);
+            if ($match !== null) {
+                $key = $brief->posted_as === 'agent' ? 'brief:'.$brief->id : 'user:'.$brief->user_id;
+                $best[$key] = max($best[$key] ?? 0, $match->score);
+            }
         }
         $strong = count(array_filter($best, fn (int $score) => $score >= self::STRONG));
 
         return ['strong' => $strong, 'partial' => count($best) - $strong, 'total' => count($best)];
+    }
+
+    /**
+     * Live briefs that include a suburb near the home.
+     *
+     * @return iterable<BuyerBrief>
+     */
+    private function briefs(Listing $probe): iterable
+    {
+        $suburb = $this->matcher->listingSuburb($probe);
+        if ($suburb === null) {
+            return [];
+        }
+        $ids = app(NearbySuburbs::class)->ids($suburb, (float) config('buyers.nearby_km', 5));
+
+        return BuyerBrief::query()->visible()->whereHas('suburbs', fn ($q) => $q->whereIn('suburbs.id', $ids))->with('suburbs')->get();
     }
 
     private function probe(Suburb $suburb, PropertyType $type, ?int $bedrooms, ?int $price): Listing

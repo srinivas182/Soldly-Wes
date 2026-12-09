@@ -46,6 +46,7 @@ interface AlertsProps {
     searches: SearchRow[];
     options: { types: Option[]; features: Option[]; sale_methods: Option[]; max_radius: number };
     push: { key: string | null; devices: number };
+    ai?: boolean;
     emails_stopped: boolean;
 }
 
@@ -126,20 +127,27 @@ function Checks({ legend, options, value, onChange }: { legend: string; options:
     );
 }
 
+const csrf = () => decodeURIComponent(document.cookie.match(/XSRF-TOKEN=([^;]+)/)?.[1] ?? '');
+
 function SearchEditor({
     initial,
     options,
     pushReady,
     id,
+    ai = false,
     onDone,
 }: {
     initial: SearchForm;
     options: AlertsProps['options'];
     pushReady: boolean;
     id?: number;
+    ai?: boolean;
     onDone: () => void;
 }) {
     const [suburbs, setSuburbs] = useState<SuburbOption[]>(initial.suburbs);
+    const [words, setWords] = useState('');
+    const [reading, setReading] = useState(false);
+    const [aiNote, setAiNote] = useState<string | null>(null);
     const form = useForm<FormData>({
         name: initial.name,
         suburb_ids: initial.suburbs.map((s) => s.id),
@@ -158,6 +166,44 @@ function SearchEditor({
         frequency: initial.frequency,
         channels: initial.channels,
     });
+    // "Describe what you want": AI fills the form; the buyer checks it before saving.
+    const describe = async () => {
+        setReading(true);
+        setAiNote(null);
+        try {
+            const response = await fetch('/buyer/alerts/understand', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-XSRF-TOKEN': csrf() },
+                body: JSON.stringify({ words }),
+            });
+            if (!response.ok) {
+                throw new Error();
+            }
+            const { criteria } = (await response.json()) as {
+                criteria: Omit<SearchForm, 'name' | 'radius_km' | 'min_land_m2' | 'sale_methods' | 'private_only' | 'frequency' | 'channels'>;
+            };
+            if (criteria.suburbs.length > 0) {
+                setSuburbs(criteria.suburbs);
+            }
+            form.setData((d) => ({
+                ...d,
+                suburb_ids: criteria.suburbs.length > 0 ? criteria.suburbs.map((s) => s.id) : d.suburb_ids,
+                property_types: criteria.property_types,
+                min_price: str(criteria.min_price),
+                max_price: str(criteria.max_price),
+                min_bedrooms: str(criteria.min_bedrooms),
+                min_bathrooms: str(criteria.min_bathrooms),
+                min_car_spaces: str(criteria.min_car_spaces),
+                features: criteria.features,
+                keywords: criteria.keywords,
+            }));
+            setAiNote('We filled in the search from your words. Check it, change anything, then save.');
+        } catch {
+            setAiNote('We could not read that just now. Fill in the search below instead.');
+        } finally {
+            setReading(false);
+        }
+    };
     const submit: FormEventHandler = (e) => {
         e.preventDefault();
         const done = { preserveScroll: true, onSuccess: onDone };
@@ -183,6 +229,34 @@ function SearchEditor({
 
     return (
         <form onSubmit={submit} className="grid gap-4" noValidate>
+            {ai && !id && (
+                <div className="bg-brand-mint grid gap-2 rounded-xl p-3">
+                    <label className="text-sm font-medium">
+                        Describe what you want, in your own words
+                        <textarea
+                            rows={2}
+                            maxLength={600}
+                            className={field}
+                            value={words}
+                            onChange={(e) => setWords(e.target.value)}
+                            placeholder="3 bed house near the beach in Manly or Freshwater, under $2.5m, with a pool"
+                        />
+                    </label>
+                    <button
+                        type="button"
+                        onClick={describe}
+                        disabled={reading || words.trim().length < 5}
+                        className="border-brand-ink min-h-11 justify-self-start rounded-full border bg-white px-4 text-sm font-semibold disabled:opacity-60"
+                    >
+                        {reading ? 'Reading…' : 'Fill in the search for me'}
+                    </button>
+                    {aiNote && (
+                        <p role="status" className="text-sm">
+                            {aiNote}
+                        </p>
+                    )}
+                </div>
+            )}
             <label className="text-sm font-medium">
                 Name (optional)
                 <input
@@ -291,7 +365,7 @@ function SearchEditor({
 }
 
 /** The buyer's saved searches and alerts, and phone notifications for this device. */
-export default function BuyerAlerts({ searches, options, push, emails_stopped }: AlertsProps) {
+export default function BuyerAlerts({ searches, options, push, ai = false, emails_stopped }: AlertsProps) {
     const [editing, setEditing] = useState<number | 'new' | null>(searches.length === 0 ? 'new' : null);
     const [pushError, setPushError] = useState<string | null>(null);
     const pushReady = push.key !== null;
@@ -338,7 +412,7 @@ export default function BuyerAlerts({ searches, options, push, emails_stopped }:
                 <div className="grid gap-5">
                     {editing === 'new' && (
                         <SectionCard title="New search">
-                            <SearchEditor initial={blank} options={options} pushReady={pushReady} onDone={() => setEditing(null)} />
+                            <SearchEditor initial={blank} options={options} pushReady={pushReady} ai={ai} onDone={() => setEditing(null)} />
                         </SectionCard>
                     )}
                     <SectionCard title="Your searches">

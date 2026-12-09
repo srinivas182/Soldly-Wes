@@ -12,6 +12,7 @@ use App\Http\Controllers\Admin\PricingController;
 use App\Http\Controllers\Admin\PrivacyRequestController as AdminPrivacyRequestController;
 use App\Http\Controllers\Admin\PromoCodeController as AdminPromoCodeController;
 use App\Http\Controllers\Admin\StudioController as AdminStudioController;
+use App\Http\Controllers\Admin\TrustController as AdminTrustController;
 use App\Http\Controllers\Agency\ApiPartnersController;
 use App\Http\Controllers\Agency\ApprovalController as AgencyApprovalController;
 use App\Http\Controllers\Agency\BillingController;
@@ -32,7 +33,9 @@ use App\Http\Controllers\Areas\BuyerHomeController;
 use App\Http\Controllers\Areas\HomeController;
 use App\Http\Controllers\Areas\SellerDocumentsController;
 use App\Http\Controllers\Areas\SellerHomeController;
+use App\Http\Controllers\BriefAnswersController;
 use App\Http\Controllers\Buyer\AlertsController;
+use App\Http\Controllers\Buyer\BriefsController as BuyerBriefsController;
 use App\Http\Controllers\Buyer\BuyerAccountController;
 use App\Http\Controllers\Buyer\HomeForYouController;
 use App\Http\Controllers\Buyer\SavedHomesController;
@@ -229,6 +232,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('listings/{listing}/inspection-report', [InspectionsController::class, 'report'])->defaults('area', 'seller')->where('listing', '[0-9a-z]{26}')->name('inspections.report');
         Route::post('listings/{listing}/inspection-report/share', [InspectionsController::class, 'shareReport'])->defaults('area', 'seller')->where('listing', '[0-9a-z]{26}')->middleware('throttle:10,1')->name('inspections.report.share');
         LegalController::routes('seller');
+        BriefAnswersController::routes('seller');
         ListingBuyersController::routes('seller');
         Route::get('documents', SellerDocumentsController::class)->name('documents');
         Route::post('inspections', [InspectionsController::class, 'store'])->defaults('area', 'seller')->middleware('throttle:30,1')->name('inspections.store');
@@ -287,11 +291,21 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::middleware('area:buyer')->prefix('buyer')->name('buyer.')->group(function () {
         Route::get('search', BuyerSearchController::class)->middleware('throttle:60,1')->name('search');
         Route::get('saved', [SavedHomesController::class, 'index'])->name('saved');
+        Route::get('briefs', [BuyerBriefsController::class, 'index'])->name('briefs');
+        Route::post('briefs', [BuyerBriefsController::class, 'store'])->middleware('throttle:10,1')->name('briefs.store');
+        Route::put('briefs/{brief}', [BuyerBriefsController::class, 'update'])->whereNumber('brief')->name('briefs.update');
+        Route::post('briefs/{brief}/renew', [BuyerBriefsController::class, 'renew'])->whereNumber('brief')->name('briefs.renew');
+        Route::post('briefs/{brief}/pause', [BuyerBriefsController::class, 'pause'])->whereNumber('brief')->name('briefs.pause');
+        Route::delete('briefs/{brief}', [BuyerBriefsController::class, 'destroy'])->whereNumber('brief')->name('briefs.destroy');
+        Route::post('brief-replies/{reply}/accept', [BuyerBriefsController::class, 'accept'])->whereNumber('reply')->middleware('throttle:20,1')->name('briefs.accept');
+        Route::post('brief-replies/{reply}/decline', [BuyerBriefsController::class, 'decline'])->whereNumber('reply')->name('briefs.decline');
+        Route::post('brief-replies/{reply}/report', [BuyerBriefsController::class, 'report'])->whereNumber('reply')->middleware('throttle:10,1')->name('briefs.report');
         Route::get('suburb-suggestions', [BuyerAlertController::class, 'suburbs'])->middleware('throttle:address-lookup')->name('suburbs');
         Route::put('saved/{saved}', [SavedHomesController::class, 'update'])->whereNumber('saved')->name('saved.update');
         Route::delete('saved/{saved}', [SavedHomesController::class, 'destroy'])->whereNumber('saved')->name('saved.destroy');
         Route::get('alerts', [AlertsController::class, 'index'])->name('alerts');
         Route::post('alerts', [AlertsController::class, 'store'])->middleware('throttle:30,1')->name('alerts.store');
+        Route::post('alerts/understand', [AlertsController::class, 'understand'])->middleware('throttle:10,1')->name('alerts.understand');
         Route::put('alerts/{search}', [AlertsController::class, 'update'])->whereNumber('search')->name('alerts.update');
         Route::post('alerts/{search}/stop', [AlertsController::class, 'stop'])->whereNumber('search')->name('alerts.stop');
         Route::post('alerts/{search}/restart', [AlertsController::class, 'restart'])->whereNumber('search')->name('alerts.restart');
@@ -361,6 +375,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         LegalController::routes('agency');
         ListingBuyersController::routes('agency');
         Route::get('demand', AgencyDemandController::class)->name('demand');
+        BriefAnswersController::routes('agency');
         Route::post('inspections', [InspectionsController::class, 'store'])->defaults('area', 'agency')->middleware('throttle:30,1')->name('inspections.store');
         Route::get('inspections/{inspection}', [InspectionsController::class, 'show'])->defaults('area', 'agency')->whereNumber('inspection')->name('inspections.show');
         Route::patch('inspections/{inspection}', [InspectionsController::class, 'update'])->defaults('area', 'agency')->whereNumber('inspection')->name('inspections.update');
@@ -490,6 +505,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
 Route::middleware(['site:platform', 'auth', 'verified', 'platform'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('/', AdminDashboardController::class)->name('dashboard');
     Route::get('design-system', fn () => Inertia::render('admin/design-system'))->name('design-system');
+    Route::get('trust', [AdminTrustController::class, 'index'])->name('trust.index');
+    Route::post('trust/briefs/{brief}/licence', [AdminTrustController::class, 'verifyLicence'])->whereNumber('brief')->name('trust.licence');
+    Route::post('trust/briefs/{brief}', [AdminTrustController::class, 'brief'])->whereNumber('brief')->name('trust.brief');
+    Route::post('trust/replies/{reply}', [AdminTrustController::class, 'reply'])->whereNumber('reply')->name('trust.reply');
     Route::get('storefront', [StorefrontEditorController::class, 'adminShow'])->name('storefront.edit');
     Route::post('storefront', [StorefrontEditorController::class, 'adminUpdate'])->name('storefront.update');
     Route::get('portals', [PortalDirectoryController::class, 'index'])->name('portals.index');

@@ -7,6 +7,7 @@ use App\Domain\Buyer\Models\BuyerProfile;
 use App\Domain\Buyer\Models\BuyerSearch;
 use App\Domain\Buyer\Models\PushSubscription;
 use App\Domain\Buyer\Push\WebPush;
+use App\Domain\Buyer\SearchFromWords;
 use App\Domain\Geo\Models\Suburb;
 use App\Domain\Listing\Enums\SaleMethod;
 use App\Domain\Shared\Consent\ConsentRecorder;
@@ -14,6 +15,7 @@ use App\Domain\Storefront\Models\Storefront;
 use App\Domain\Valuation\PropertyType;
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -67,6 +69,7 @@ class AlertsController extends Controller
                 'key' => $push->configured() ? $push->publicKey() : null,
                 'devices' => PushSubscription::query()->where('user_id', $user->id)->count(),
             ],
+            'ai' => app(SearchFromWords::class)->available(),
             'emails_stopped' => BuyerProfile::query()->where('user_id', $user->id)->whereNotNull('emails_stopped_at')->exists(),
         ]);
     }
@@ -112,6 +115,15 @@ class AlertsController extends Controller
         $search->delete();
 
         return back()->with('status', 'That search is deleted.');
+    }
+
+    /** "Describe what you want": AI turns the buyer's words into criteria for them to check. */
+    public function understand(Request $request, SearchFromWords $words): JsonResponse
+    {
+        $data = $request->validate(['words' => ['required', 'string', 'max:600']]);
+        abort_unless($words->available(), 503, 'Describing your search is not available right now.');
+
+        return response()->json(['criteria' => $words->understand((string) $data['words'])]);
     }
 
     public function subscribe(Request $request): RedirectResponse

@@ -1,6 +1,6 @@
 # Sprint 9: Buyers and matching
 
-Status: **draft for the owner's approval.**
+Status: **complete.** Approved 9 December 2026 with all ten recommendations; built in 9.1 to 9.5 (PRs #65 to #69).
 Backlog entry: `docs/backlog/sprints-01-15.md`, Sprint 9 (buyer accounts, saved searches, instant
 alerts, matching v1 with rules and scoring, buyer dashboard (mockup 05), buyer-wanted briefs).
 
@@ -338,26 +338,64 @@ Parity items are marked **P**; items that fix a leader's weakness are marked **A
 
 ## Acceptance checklist
 
-- [ ] Buyers sign in with an emailed code; existing alert sign-ups sign in without a reset
-- [ ] Offers, inspections, enquiries, disclosure links, signing requests and sale trackers attach to
+- [x] Buyers sign in with an emailed code; existing alert sign-ups sign in without a reset
+- [x] Offers, inspections, enquiries, disclosure links, signing requests and sale trackers attach to
       a verified account; private links still work
-- [ ] The ready-to-buy profile fills offer forms; sellers see only the Sprint 7 badges
-- [ ] Buyers can download their data, delete their account and stop all emails
-- [ ] Searches have the full criteria, can be saved from any storefront and named
-- [ ] New and back-on-market listings alert matching buyers within minutes, or in daily or weekly
+- [x] The ready-to-buy profile fills offer forms; sellers see only the Sprint 7 badges
+- [x] Buyers can download their data, delete their account and stop all emails
+- [x] Searches have the full criteria, can be saved from any storefront and named
+- [x] New and back-on-market listings alert matching buyers within minutes, or in daily or weekly
       digests, with match reasons; nobody is alerted twice
-- [ ] Web push works from the installed web app
-- [ ] Saved homes alert on price, inspections, under offer, sold and back on the market
-- [ ] One-click unsubscribe works per search and for everything
-- [ ] Every live listing is scored against every live search with reasons; hard rules exclude
-- [ ] Demand counts use scores everywhere and never show fewer than 3; the price-guide hint is
+- [x] Web push works from the installed web app
+- [x] Saved homes alert on price, inspections, under offer, sold and back on the market
+- [x] One-click unsubscribe works per search and for everything
+- [x] Every live listing is scored against every live search with reasons; hard rules exclude
+- [x] Demand counts use scores everywhere and never show fewer than 3; the price-guide hint is
       shown
-- [ ] Invitations and pre-market previews reach only opted-in buyers at 70 or above, within the
+- [x] Invitations and pre-market previews reach only opted-in buyers at 70 or above, within the
       weekly caps and Sprint 8 gates, without revealing buyers
-- [ ] The buyer dashboard shows matches, saved homes, inspections, offers, documents, signatures and
+- [x] The buyer dashboard shows matches, saved homes, inspections, offers, documents, signatures and
       settlement steps, with the next step first
-- [ ] Briefs are posted with a verified mobile (or a checked licence), shown anonymously, answered
+- [x] Briefs are posted with a verified mobile (or a checked licence), shown anonymously, answered
       only through Soldly, moderated and limited, and counted in demand
-- [ ] The privacy policy explains matching
-- [ ] Accessible (WCAG 2.2 AA) and mobile-first; tests for every item; CI green; each sub-sprint
+- [x] The privacy policy explains matching
+- [x] Accessible (WCAG 2.2 AA) and mobile-first; tests for every item; CI green; each sub-sprint
       merged before the next starts
+
+## Completion record
+
+Each item was checked against the code and its tests before the sprint was called complete.
+
+| Item | Where | Tests |
+| --- | --- | --- |
+| Emailed sign-in code (once, 15 minutes, five tries), redirect back | `LoginTokens`, `SignInLinkController::code`, `passwordless.tsx` | `BuyerAccountTest` |
+| Claiming history by verified email or mobile; private links still work | `BuyerHistory`, `buyer_links` | `BuyerAccountTest` |
+| Ready-to-buy profile fills the offer form; confirmed mobile skips the code | `BuyerProfiles`, `OfferFormController::prefill` | `BuyerAccountTest` |
+| Download my data, stop all emails, delete a buyer-only account | `BuyerAccountController` | `BuyerAccountTest` |
+| Full search criteria, named, from any storefront ("Save this search") | `BuyerSearches`, `AlertsController`, `properties.tsx` | `AlertsTest` |
+| Instant alerts and digests with reasons, once per search and home | `Alerts`, `AlertsConsumer`, `NewHomesAlert` | `AlertsTest` |
+| Web push (RFC 8291 and 8292, in-house), service worker, web app manifest | `WebPush`, `WebPushChannel`, `public/sw.js` | `AlertsTest` (RFC example vector) |
+| Saved homes and their alerts | `SavedHomesController`, `Alerts::savedHomeChanged` | `AlertsTest` |
+| One-click unsubscribe, frequency links, stop all; 12-month hygiene | `BuyerAlertController`, `AlertMail`, `Alerts::hygiene` | `AlertsTest` |
+| Scores for every live listing and search, refreshed through the outbox | `ListingMatcher`, `MatchScores`, `MatchingConsumer` | `AlertsTest`, `MatchingTest` |
+| Demand from scores everywhere, never under 3, price-guide hint | `DemandCounter` (replaces `MatchedBuyerCounter`) | `MatchingTest`, `BuyerAlertTest` |
+| Invitations and pre-market previews with opt-in, 70+, weekly caps, legal gate | `Invitations`, `ListingBuyersController`, `HomeForYouController` | `MatchingTest` |
+| Agency demand by suburb and price band | `AgencyDemandController` ("Listings and buyers") | `MatchingTest` |
+| Buyer dashboard (mockup 05) with the next step first; search inside the account | `BuyerDashboard`, `SearchController` | `BuyerDashboardTest` |
+| Briefs: post, licence check, anonymous cards, replies, moderation, limits, demand | `Briefs`, `BriefsController`, `BriefAnswersController`, `TrustController` | `BriefsTest` |
+| "Describe what you want" (Bedrock, Sydney) fills a search for the buyer to check | `SearchFromWords` | `SearchFromWordsTest` |
+| Privacy policy "How matching works" (APP 1.7 to 1.9) | `legal/privacy.tsx` | page renders in `MatchingTest` |
+| Seller menu "Legal and documents" | `SellerDocumentsController` | `BuyerAccountTest` |
+
+Deliberate differences from the spec:
+
+- **Opens are counted only from clicks and the manage page.** Alerts carry no tracking pixel, which keeps them private. `alert_deliveries` records when an alert was sent, pushed and clicked.
+- **The agency's demand page replaces the "Listings" placeholder** in the agency menu as "Listings and buyers", because the menu is at its 16-item limit. It also links to the briefs.
+- **Previews are capped as homes near a buyer's chosen suburbs are.** A home only near (not in) those suburbs is capped at a partial match (60), so previews and invitations only reach buyers who chose that suburb or set a radius.
+- **The match reasons are written by the rules, not by AI.** They are short and exact, so AI is used only to turn a buyer's own words into search criteria.
+
+Before launch:
+
+- Generate VAPID keys with `php artisan soldly:push:keys` and set them in the environment.
+- Have the lawyer review the "How matching works" section and the brief and invitation emails.
+- Make sure the Soldly team checks buyer's agent licences on the state registers (Trust & safety).
