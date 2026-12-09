@@ -113,7 +113,7 @@ class Webhooks
                 continue;
             }
             if ($client->api_version === 'v1') {
-                if ($v1Type === null || ! $listing instanceof Listing || ! in_array($v1Type, $endpoint->events, true) || ! $this->listings->scope($client)->withTrashed()->whereKey($listing->id)->exists()) {
+                if ($v1Type === null || ! in_array($v1Type, $endpoint->events, true) || ! $this->listings->scope($client)->withTrashed()->whereKey($listing->id)->exists()) {
                     continue;
                 }
                 $type = $v1Type;
