@@ -57,6 +57,25 @@ return [
         'platform_aliases' => array_values(array_filter(explode(',', (string) env('SOLDLY_PLATFORM_ALIASES', '127.0.0.1')))),
         'house' => env('SOLDLY_HOUSE_DOMAIN', 'homes.soldly.test'),
         'storefront_base' => env('SOLDLY_STOREFRONT_BASE_DOMAIN', 'stores.soldly.test'),
+        /*
+        | Agencies' own domains (Sprint 12.4). www points by CNAME to the edge host; the bare
+        | domain by A records to the edge servers in Sydney (Caddy with on-demand certificates).
+        | Caddy asks /internal/tls/allow?key=…&domain=… before issuing; the key must match.
+        */
+        'edge_host' => env('SOLDLY_EDGE_HOST', 'edge.soldly.test'),
+        'edge_ips' => array_values(array_filter(explode(',', (string) env('SOLDLY_EDGE_IPS', '203.0.113.10,203.0.113.11')))),
+        'tls_ask_key' => env('SOLDLY_TLS_ASK_KEY'),
+        /** How long a new domain is checked every few minutes before the agency is asked to look again. */
+        'pending_days' => 7,
+    ],
+
+    /*
+    | Agencies' own sending domains (Sprint 12.4), verified with Amazon SES Easy DKIM in Sydney.
+    */
+    'email_domains' => [
+        'region' => env('SOLDLY_SES_REGION', 'ap-southeast-2'),
+        'key' => env('SOLDLY_SES_KEY', env('AWS_ACCESS_KEY_ID')),
+        'secret' => env('SOLDLY_SES_SECRET', env('AWS_SECRET_ACCESS_KEY')),
     ],
 
     /*

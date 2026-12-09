@@ -1,0 +1,45 @@
+# Soldly edge server (Sprint 12.4), DigitalOcean SYD1. Run two nodes behind the edge host's
+# DNS (both IPs in SOLDLY_EDGE_IPS) for failover. Certificates are free Let's Encrypt ones,
+# issued on the first visit to a host and renewed automatically; Caddy asks Soldly first, so it
+# never requests certificates for domains that aren't connected and live.
+#
+# Environment:
+#   SOLDLY_APP_UPSTREAM   the app servers, e.g. 10.106.0.5:8000 10.106.0.6:8000
+#   SOLDLY_TLS_ASK_KEY    the same value as the app's SOLDLY_TLS_ASK_KEY
+#   ACME_EMAIL            where Let's Encrypt sends expiry warnings
+#
+# Certificates are kept in shared storage so both nodes use the same ones; mount the same
+# volume (or use a storage module such as Redis) at /data on each node.
+
+{
+	email {$ACME_EMAIL}
+	on_demand_tls {
+		ask http://{$SOLDLY_ASK_HOST:127.0.0.1:8000}/internal/tls/allow?key={$SOLDLY_TLS_ASK_KEY}
+	}
+	servers {
+		trusted_proxies static private_ranges
+	}
+}
+
+# Every host: Soldly's own addresses, storefront subdomains and agencies' own domains.
+https:// {
+	tls {
+		on_demand
+	}
+	encode zstd gzip
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+	}
+	reverse_proxy {$SOLDLY_APP_UPSTREAM} {
+		header_up Host {host}
+		header_up X-Forwarded-Proto https
+		lb_policy round_robin
+		health_uri /up
+	}
+}
+
+# Plain HTTP goes to HTTPS (and lets ACME HTTP challenges through).
+http:// {
+	redir https://{host}{uri} permanent
+}

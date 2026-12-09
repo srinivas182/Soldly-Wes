@@ -92,6 +92,7 @@ use App\Http\Controllers\Storefront\AddressController;
 use App\Http\Controllers\Storefront\AppraisalRequestController;
 use App\Http\Controllers\Storefront\AssistantChatController;
 use App\Http\Controllers\Storefront\BuyerAlertController;
+use App\Http\Controllers\Storefront\DomainController;
 use App\Http\Controllers\Storefront\EstimateController;
 use App\Http\Controllers\Storefront\GuideController;
 use App\Http\Controllers\Storefront\ListingPhotoController;
@@ -100,6 +101,7 @@ use App\Http\Controllers\Storefront\OfferFormController;
 use App\Http\Controllers\Storefront\PropertyController;
 use App\Http\Controllers\Storefront\StorefrontPageController;
 use App\Http\Controllers\Storefront\SuburbPageController;
+use App\Http\Controllers\Storefront\TlsAllowController;
 use App\Http\Controllers\Storefront\TrackController;
 use App\Http\Controllers\StorefrontEditorController;
 use App\Http\Controllers\StripeWebhookController;
@@ -193,6 +195,7 @@ Route::middleware('site:platform')->group(function () {
 });
 
 Route::get('health', HealthController::class)->name('health');
+Route::get('internal/tls/allow', TlsAllowController::class)->middleware('throttle:600,1')->name('internal.tls.allow');
 Route::get('brand-fonts/{file}', BrandFontController::class)->where('file', '[a-z\-]+-(Regular|Bold)\.ttf')->name('brand-fonts.show');
 Route::get('robots.txt', [SiteFilesController::class, 'robots'])->name('robots');
 Route::get('sitemap.xml', [SiteFilesController::class, 'sitemap'])->name('sitemap');
@@ -547,6 +550,13 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::get('storefront', [StorefrontEditorController::class, 'agencyShow'])->name('storefront.edit');
             Route::post('storefront', [StorefrontEditorController::class, 'agencyUpdate'])->name('storefront.update');
             Route::put('storefront/team', [StorefrontEditorController::class, 'agencyTeam'])->name('storefront.team');
+            Route::get('storefront/domain', [DomainController::class, 'show'])->name('storefront.domain');
+            Route::post('storefront/domain', [DomainController::class, 'store'])->middleware('throttle:10,1')->name('storefront.domain.store');
+            Route::post('storefront/domain/check', [DomainController::class, 'check'])->middleware('throttle:20,1')->name('storefront.domain.check');
+            Route::delete('storefront/domain', [DomainController::class, 'destroy'])->name('storefront.domain.destroy');
+            Route::post('storefront/email-domain', [DomainController::class, 'emailStore'])->middleware('throttle:10,1')->name('storefront.email-domain.store');
+            Route::post('storefront/email-domain/check', [DomainController::class, 'emailCheck'])->middleware('throttle:20,1')->name('storefront.email-domain.check');
+            Route::delete('storefront/email-domain', [DomainController::class, 'emailDestroy'])->name('storefront.email-domain.destroy');
             Route::get('portals', [PortalsController::class, 'agencyIndex'])->name('portals.index');
             Route::put('portals/{portal}', [PortalsController::class, 'agencyUpdate'])->name('portals.update');
             Route::post('portals/{portal}/feed', [PortalsController::class, 'agencyFeed'])->name('portals.feed');
