@@ -40,6 +40,10 @@ export default function AgencyDemand({
                 description={`Real buyers with live searches. Counts only, never fewer than ${threshold}, never who.`}
             />
             <FlashStatus />
+            <a href="/agency/briefs" className="bg-brand-mint mb-5 flex min-h-12 items-center justify-between rounded-2xl px-4 py-3 font-semibold">
+                Buyers wanting homes: see the briefs for your suburbs and answer with a home
+                <span aria-hidden>→</span>
+            </a>
             <div className="grid gap-5">
                 <SectionCard title="Your homes">
                     {listings.length === 0 ? (

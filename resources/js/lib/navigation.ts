@@ -15,7 +15,7 @@ import {
     KanbanSquare,
     Layers,
     LayoutGrid,
-    type LucideIcon,
+    Megaphone,
     Palette,
     Receipt,
     Search,
@@ -29,6 +29,7 @@ import {
     TrendingUp,
     Users,
     Wallet,
+    type LucideIcon,
 } from 'lucide-react';
 
 export type AreaKey = 'admin' | 'agency' | 'agent' | 'seller' | 'buyer';
@@ -64,6 +65,7 @@ export const navigation: Record<AreaKey, ShellNavGroup[]> = {
                 { title: 'Inspections', href: '/seller/inspections', icon: Calendar },
                 { title: 'Offers', href: '/seller/offers', icon: Tag },
                 { title: 'Legal and documents', href: '/seller/documents', icon: FileText },
+                { title: 'Wanted by buyers', href: '/seller/briefs', icon: Users },
             ],
         },
         {
@@ -84,6 +86,7 @@ export const navigation: Record<AreaKey, ShellNavGroup[]> = {
                 { title: 'Alerts', href: '/buyer/alerts', icon: Bell },
                 { title: 'Inspections', href: '/buyer/inspections', icon: Calendar },
                 { title: 'My offers', href: '/buyer/offers', icon: Tag },
+                { title: 'My buyer brief', href: '/buyer/briefs', icon: Megaphone },
             ],
         },
         {
@@ -154,7 +157,7 @@ export const navigation: Record<AreaKey, ShellNavGroup[]> = {
                 { title: 'Listings', href: '/admin/listings', icon: Home, soon: true },
                 { title: 'Agencies', href: '/admin/agencies', icon: Building2 },
                 { title: 'Portal directory', href: '/admin/portals', icon: Send },
-                { title: 'Trust & safety', href: '/admin/trust', icon: Shield, soon: true },
+                { title: 'Trust & safety', href: '/admin/trust', icon: Shield },
             ],
         },
         {

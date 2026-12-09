@@ -3,7 +3,6 @@
 namespace App\Domain\Marketing\Seo;
 
 use App\Domain\Buyer\Matching\DemandCounter;
-use App\Domain\Buyer\Models\BuyerSearch;
 use App\Domain\Geo\Models\Suburb;
 use App\Domain\Valuation\Models\SuburbMedian;
 use Illuminate\Support\Collection;
@@ -31,12 +30,10 @@ class SuburbPages
             ->first();
     }
 
+    /** Buyers with a live search or brief for this suburb, once each (Sprint 9.5). */
     public function buyersLooking(Suburb $suburb): int
     {
-        return BuyerSearch::query()->live()
-            ->whereHas('suburbs', fn ($q) => $q->where('suburbs.id', $suburb->id))
-            ->distinct()
-            ->count('user_id');
+        return app(DemandCounter::class)->suburbBuyers($suburb);
     }
 
     public function isIndexable(Suburb $suburb): bool
