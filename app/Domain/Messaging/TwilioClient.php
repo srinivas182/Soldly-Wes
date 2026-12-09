@@ -50,6 +50,9 @@ class TwilioClient
         return hash_equals(base64_encode(hash_hmac('sha1', $data, $token, true)), $signature);
     }
 
+    /**
+     * @param  array<string, string>  $params
+     */
     public static function sign(string $url, array $params, string $token): string
     {
         ksort($params);

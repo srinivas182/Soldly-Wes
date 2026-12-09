@@ -82,7 +82,7 @@ class MessageUsage
         /** @var array<string, int> $prices */
         $prices = (array) $this->settings->get('messaging.overage_cents', ['sms' => 8, 'whatsapp' => 10]);
         foreach (DB::table('message_usage')->whereNull('owner_user_id')->whereNotNull('agency_id')->where('period', $period)->whereNull('stripe_invoice_item')->distinct()->pluck('agency_id') as $agencyId) {
-            $agency = Agency::query()->find($agencyId);
+            $agency = Agency::query()->whereKey($agencyId)->first();
             if ($agency === null || $agency->stripe_customer_id === null) {
                 continue;
             }

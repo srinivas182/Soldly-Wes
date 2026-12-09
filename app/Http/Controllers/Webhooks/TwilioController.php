@@ -47,7 +47,7 @@ class TwilioController extends Controller
             (clone $contacts)->update(['whatsapp_last_inbound_at' => now(), 'updated_at' => now()]);
         }
 
-        $conversation = $this->conversationFor($contacts->pluck('id')->all());
+        $conversation = $this->conversationFor(array_values(array_map('intval', $contacts->pluck('id')->all())));
         if ($conversation === null) {
             Log::info('Twilio: message from a number with no recent conversation', ['channel' => $channel]);
 
