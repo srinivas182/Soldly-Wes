@@ -96,7 +96,7 @@ class HelpBookings
         } else {
             $dueBy = isset($data['due_by']) ? Carbon::parse((string) $data['due_by'], $tz)->startOfDay() : now($tz)->addDays(7)->startOfDay();
         }
-        if (! ($data['agree'] ?? false)) {
+        if (! $data['agree']) {
             throw ValidationException::withMessages(['agree' => 'Please read and agree to how Get Help works.']);
         }
         $urgent = $scheduled !== null && $scheduled->isBefore(now()->addHours((int) config('marketplace.urgent_within_hours', 48)));
@@ -264,7 +264,11 @@ class HelpBookings
         $this->tellAgency($task, "Booked: {$task->label()} at {$task->address}", ['The task agreement is done. The job is booked.']);
     }
 
-    /** The agency marks the job done (with proof from Sprint 10.3). */
+    /**
+     * The agency marks the job done (with proof from Sprint 10.3).
+     *
+     * @param  list<string>  $proof
+     */
     public function done(HelpTask $task, User $by, ?string $note, array $proof = []): void
     {
         if ($task->status !== 'booked') {
@@ -458,7 +462,7 @@ class HelpBookings
     {
         $task = $offer->task;
         $users = $this->agencyPeople($offer->agency_id);
-        Notification::send($users, new HelpTaskNotice($task, ($task->urgent ? 'Urgent job: ' : 'New job: ').$task->label().' in '.($task->listing?->suburb_name ?? $task->estimate?->suburb?->name ?? 'your area'), [
+        Notification::send($users, new HelpTaskNotice($task, ($task->urgent ? 'Urgent job: ' : 'New job: ').$task->label().' in '.($task->listing->suburb_name ?? $task->estimate->suburb->name ?? 'your area'), [
             "A private seller asked for your {$task->label()} at your listed price of ".Models\AgencyService::money($offer->price_cents).'.',
             $task->when() ? "When: {$task->when()}." : '',
             'Please accept or decline by '.$offer->expires_at?->copy()->setTimezone((string) config("sale.timezones.{$task->state}", 'Australia/Sydney'))->format('g:ia, D j M').'.',

@@ -33,7 +33,7 @@ class AgencyStats
     {
         $offers = HelpTaskOffer::query()->where('agency_id', $agencyId)->whereNotNull('offered_at')->whereIn('response', ['accepted', 'declined', 'missed'])->get(['response', 'offered_at', 'responded_at']);
         $answered = $offers->whereIn('response', ['accepted', 'declined'])->filter(fn ($o) => $o->responded_at !== null)
-            ->map(fn ($o) => (int) $o->offered_at->diffInMinutes($o->responded_at))->sort()->values();
+            ->map(fn ($o) => (int) $o->offered_at?->diffInMinutes($o->responded_at))->sort()->values();
         $median = $answered->isEmpty() ? null : (int) $answered[intdiv($answered->count(), 2)];
 
         $jobs = HelpTask::query()->where('agency_id', $agencyId)->where('status', 'confirmed')->count();

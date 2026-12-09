@@ -27,7 +27,7 @@ class MarketplaceRanking
             if ($service === null) {
                 continue;
             }
-            if ($needsPayments && ! ($marketplace->agency->storefront?->paymentAccount?->charges_enabled ?? false)) {
+            if ($needsPayments && ! ($marketplace->agency->storefront->paymentAccount->charges_enabled ?? false)) {
                 continue;
             }
             $rows[] = ['marketplace' => $marketplace, 'service' => $service, 'distance' => (float) $this->directory->distanceKm($marketplace, $suburb)];

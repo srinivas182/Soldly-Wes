@@ -25,7 +25,7 @@ class TaskAgreements
             ->line('A task-only agreement through Soldly. It is not an exclusive agency agreement to sell the property.')
             ->heading('Who')
             ->field('Seller', $task->seller->name)
-            ->field('Agency', ($agency?->legal_name ?? $agency?->name).($agency?->abn ? ' (ABN '.$agency->abn.')' : ''))
+            ->field('Agency', ($agency->legal_name ?? $agency?->name).($agency?->abn ? ' (ABN '.$agency->abn.')' : ''))
             ->field('Agency licence', trim(($agency->licence_state ?? '').' '.($agency->licence_number ?? '')))
             ->field('Agent doing the job', $task->agent?->user !== null ? trim($task->agent->user->name.' ('.$task->agent->licence_state.' '.$task->agent->licence_number.')') : 'A licensed agent of the agency')
             ->heading('The job')
@@ -49,7 +49,7 @@ class TaskAgreements
             $report->line("The seller was given the guide \"{$guide['guide']}\" before this agreement was sent ({$guide['guide_url']}).");
         }
         $report->heading('Signing')
-            ->line(($agency?->name ?? 'The agency').' accepted this job on Soldly on '.$task->accepted_at?->copy()->setTimezone($tz)->format('j F Y, g:ia').'.')
+            ->line(($agency->name ?? 'The agency').' accepted this job on Soldly on '.$task->accepted_at?->copy()->setTimezone($tz)->format('j F Y, g:ia').'.')
             ->line($task->listing_id !== null ? 'The seller signs below, electronically.' : 'The seller agreed to these terms when booking, on '.$task->agreement_accepted_at?->copy()->setTimezone($tz)->format('j F Y, g:ia').'.');
 
         return $report->output();

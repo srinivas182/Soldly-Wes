@@ -36,7 +36,7 @@ class HelpJobsController extends Controller
             'requests' => $requests->map(fn (HelpTaskOffer $o) => [
                 'id' => $o->task->id,
                 'label' => $o->task->label(),
-                'suburb' => $o->task->listing?->suburb_name ?? $o->task->estimate?->suburb?->name,
+                'suburb' => $o->task->listing->suburb_name ?? $o->task->estimate?->suburb?->name,
                 'when' => $o->task->when(),
                 'price' => $o->task->assisted ? AgencyService::money($o->price_cents).' (Assisted: Soldly pays you)' : AgencyService::money($o->price_cents),
                 'urgent' => $o->task->urgent,
