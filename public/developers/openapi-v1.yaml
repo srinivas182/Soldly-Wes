@@ -105,10 +105,34 @@ components:
       type: object
       properties:
         cursor: { type: string }
-        event_id: { type: string, format: uuid }
+        event_id: { type: string }
         type: { type: string, enum: [listing.published, listing.updated, listing.under_offer, listing.sold, listing.withdrawn] }
         listing_id: { type: string }
         occurred_at: { type: string, format: date-time }
+webhooks:
+  listing:
+    post:
+      summary: A listing event (published, updated, under_offer, sold, withdrawn)
+      description: |
+        Sent as a JSON POST to the address the agency set up. Headers: Soldly-Event-Id,
+        Soldly-Event-Type and Soldly-Signature (t=<unix time>,v1=<hex HMAC-SHA256 of "t.body"
+        with the signing secret>). Reply 2xx within 10 seconds. Retries for 24 hours; paused
+        after 3 days of failures.
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id: { type: string, description: Unique event id; ignore one you have already handled }
+                type: { type: string, enum: [listing.published, listing.updated, listing.under_offer, listing.sold, listing.withdrawn, ping] }
+                created_at: { type: string, format: date-time }
+                data:
+                  type: object
+                  properties:
+                    listing: { $ref: '#/components/schemas/Listing' }
+      responses:
+        '200': { description: Received }
 paths:
   /oauth/token:
     post:

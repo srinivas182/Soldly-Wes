@@ -1,5 +1,6 @@
 <?php
 
+use App\Domain\Api\Webhooks\WebhookConsumer;
 use App\Domain\Marketing\Consumers\MarketingConsumer;
 use App\Domain\Syndication\Consumers\SyndicationConsumer;
 
@@ -12,6 +13,7 @@ return [
     'consumers' => [
         SyndicationConsumer::class,
         MarketingConsumer::class,
+        WebhookConsumer::class,
     ],
 
     /* Attempts before a delivery is marked failed. */
