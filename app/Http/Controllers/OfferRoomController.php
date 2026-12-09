@@ -13,7 +13,6 @@ use App\Domain\Offer\Models\OfferVersion;
 use App\Domain\Offer\OfferPlans;
 use App\Domain\Offer\OfferRegister;
 use App\Domain\Offer\OfferRoom;
-use App\Domain\Offer\Offers;
 use App\Domain\Offer\OfferTerms;
 use App\Domain\Shared\Audit\AuditLogger;
 use App\Models\User;
@@ -37,7 +36,6 @@ class OfferRoomController extends Controller
         private readonly InspectionAccess $listings,
         private readonly OfferPlans $plans,
         private readonly OfferRoom $room,
-        private readonly Offers $offers,
     ) {}
 
     public function show(Request $request, string $listing): Response|RedirectResponse

@@ -93,9 +93,10 @@ class OfferRoom
         $offer->forceFill(['status' => 'countered', 'awaiting' => 'buyer', 'deferred_at' => null])->save();
         $this->record($offer, 'counter', $role, $by, null, $version->id);
         $this->outbox->record('offer', $offer->id, 'offer.countered', ['listing_id' => $offer->listing_id], $offer->agency_id);
-        if ($offer->contact !== null) {
-            $this->messages->email($offer->contact, new OfferSentToBuyer($offer, 'countered', 'The seller\'s terms: '.$this->offers->summary($offer->refresh()).'. You can accept them, offer different terms or decline.'));
-            $this->messages->text($offer->contact, $offer->conversation, 'The seller countered your offer on '.($offer->listing?->displayAddress() ?? 'the property').': '.Offers::link($offer), urgent: true);
+        $contact = $offer->contact;
+        if ($contact !== null) {
+            $this->messages->email($contact, new OfferSentToBuyer($offer, 'countered', 'The seller\'s terms: '.$this->offers->summary($offer->refresh()).'. You can accept them, offer different terms or decline.'));
+            $this->messages->text($contact, $offer->conversation, 'The seller countered your offer on '.($offer->listing?->displayAddress() ?? 'the property').': '.Offers::link($offer), urgent: true);
         }
     }
 
@@ -164,10 +165,11 @@ class OfferRoom
         });
         $when = $deadline->copy()->setTimezone('Australia/Sydney')->format('l j F, g:ia');
         foreach ($open as $offer) {
-            if ($offer->contact !== null) {
+            $contact = $offer->contact;
+            if ($contact !== null) {
                 $note = "The seller is asking every buyer for their best and final offer by {$when}. Confirm your offer as it stands, or improve it, from this link.".($message !== null && trim($message) !== '' ? ' The seller adds: '.trim($message) : '');
-                $this->messages->email($offer->contact, new OfferSentToBuyer($offer, 'best_and_final', $note));
-                $this->messages->text($offer->contact, $offer->conversation, 'Best and final offers for '.$listing->displayAddress()." by {$when}: ".Offers::link($offer), urgent: true);
+                $this->messages->email($contact, new OfferSentToBuyer($offer, 'best_and_final', $note));
+                $this->messages->text($contact, $offer->conversation, 'Best and final offers for '.$listing->displayAddress()." by {$when}: ".Offers::link($offer), urgent: true);
             }
         }
         $this->audit->log('offers.best_and_final', $listing, [], ['deadline' => $deadline->toIso8601String(), 'sealed' => $sealed, 'buyers' => $open->count()], $by);
