@@ -125,7 +125,11 @@ final class OpenApiV2
         ];
     }
 
-    /** The paths (with {id}) the document covers, for the drift check. */
+    /**
+     * The paths (with {id}) the document covers, for the drift check.
+     *
+     * @return list<string>
+     */
     public static function paths(): array
     {
         return array_keys(self::OPERATIONS);

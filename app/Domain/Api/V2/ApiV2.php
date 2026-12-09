@@ -66,7 +66,7 @@ class ApiV2
             'phone' => $enquiry->phone,
             'message' => $enquiry->message,
             'wants_documents' => (bool) ($enquiry->meta['documents'] ?? false),
-            'received_at' => $enquiry->received_at?->toIso8601String(),
+            'received_at' => $enquiry->received_at->toIso8601String(),
         ];
     }
 
@@ -78,7 +78,7 @@ class ApiV2
         return array_filter([
             'id' => (string) $inspection->id,
             'listing_id' => $withListing ? $inspection->listing?->public_id : null,
-            'type' => $inspection->type instanceof \BackedEnum ? $inspection->type->value : (string) $inspection->type,
+            'type' => $inspection->type->value,
             'starts_at' => $inspection->starts_at->toIso8601String(),
             'ends_at' => $inspection->ends_at->toIso8601String(),
             'cancelled' => $inspection->cancelled_at !== null,
@@ -99,7 +99,7 @@ class ApiV2
             'people' => $booking->people,
             'name' => $booking->contact?->name,
             'email' => $booking->contact?->email,
-            'created_at' => $booking->created_at?->toIso8601String(),
+            'created_at' => $booking->created_at->toIso8601String(),
         ];
     }
 

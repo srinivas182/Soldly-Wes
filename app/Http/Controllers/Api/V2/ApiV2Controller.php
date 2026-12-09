@@ -44,10 +44,14 @@ abstract class ApiV2Controller extends Controller
             return [$client->agency_id];
         }
 
-        return array_map('intval', DB::table('api_client_grants')->where('api_client_id', $client->id)->whereNotNull('agency_id')->pluck('agency_id')->all());
+        return array_values(array_map('intval', DB::table('api_client_grants')->where('api_client_id', $client->id)->whereNotNull('agency_id')->pluck('agency_id')->all()));
     }
 
-    /** A page size and the id to start after, from ?limit= and ?cursor=. */
+    /**
+     * A page size and the id to start after, from ?limit= and ?cursor=.
+     *
+     * @return array{0: int, 1: int}
+     */
     protected function page(Request $request, int $default = 50, int $max = 100): array
     {
         $data = $request->validate(['limit' => ['nullable', 'integer', 'min:1', 'max:'.$max], 'cursor' => ['nullable', 'integer', 'min:0']]);
