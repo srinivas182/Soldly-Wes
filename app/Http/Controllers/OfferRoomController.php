@@ -94,7 +94,7 @@ class OfferRoomController extends Controller
                 'transparency' => $settings->transparency,
                 'notify_earlier' => $settings->notify_earlier,
                 'require_id' => $settings->require_id_to_offer ? 'offer' : ($settings->require_id ? 'accept' : 'off'),
-                'agency_default' => $area === 'agency' ? (string) ($model->agency?->offer_require_id ?? 'off') : null,
+                'agency_default' => $area === 'agency' ? (string) ($model->agency->offer_require_id ?? 'off') : null,
                 'notify_required' => $model->agency_id !== null && strtoupper((string) $model->state) === 'NSW',
                 'vendor' => $settings->vendor === null ? null : ['name' => $settings->vendor->name, 'email' => $settings->vendor->email, 'mode' => $settings->vendor_mode, 'instructions' => $settings->vendor_instructions],
                 'price_update' => $settings->price_update_due_at === null ? null : [

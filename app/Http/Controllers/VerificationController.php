@@ -22,7 +22,7 @@ class VerificationController extends Controller
         try {
             $offer = $identity->finishBank($state, $request->query('code') !== null ? (string) $request->query('code') : null, $request->query('error') !== null ? (string) $request->query('error') : null);
         } catch (ValidationException $e) {
-            $offer = $offerId !== null ? Offer::query()->find($offerId) : null;
+            $offer = is_int($offerId) ? Offer::query()->whereKey($offerId)->first() : null;
             $message = collect($e->errors())->flatten()->first() ?? 'Verification did not finish.';
 
             return $offer !== null ? redirect(Offers::link($offer))->with('status', $message) : redirect('/')->with('status', $message);

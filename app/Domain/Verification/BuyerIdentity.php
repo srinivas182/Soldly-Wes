@@ -98,7 +98,7 @@ class BuyerIdentity
     {
         /** @var array{state: string, nonce: string, verifier: string, offer: int, bank: string}|null $session */
         $session = Cache::pull('connectid:session:'.$state);
-        $offer = $session !== null ? Offer::query()->with(['contact', 'listing'])->find($session['offer']) : null;
+        $offer = $session !== null ? Offer::query()->with(['contact', 'listing'])->whereKey($session['offer'])->first() : null;
         if ($session === null || $offer === null) {
             throw ValidationException::withMessages(['verification' => 'That verification link has expired. Please start again from your offer.']);
         }
@@ -136,7 +136,7 @@ class BuyerIdentity
     public function documentResult(array $result): bool
     {
         $offerId = Cache::pull('document-check:'.$result['reference']);
-        $offer = $offerId !== null ? Offer::query()->with(['contact', 'listing'])->find($offerId) : null;
+        $offer = is_int($offerId) ? Offer::query()->with(['contact', 'listing'])->whereKey($offerId)->first() : null;
         if ($offer === null) {
             return false;
         }
