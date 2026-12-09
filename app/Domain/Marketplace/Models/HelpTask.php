@@ -58,6 +58,12 @@ use Illuminate\Support\Carbon;
  * @property string|null $dispute_reason
  * @property Carbon|null $resolved_at
  * @property string|null $resolution
+ * @property int|null $resolved_by
+ * @property array<string, bool>|null $checklist
+ * @property Carbon|null $seller_approved_at
+ * @property Carbon|null $first_offered_at
+ * @property string|null $stage
+ * @property int|null $parent_id
  * @property Carbon|null $created_at
  * @property-read User $seller
  * @property-read Listing|null $listing
@@ -65,6 +71,7 @@ use Illuminate\Support\Carbon;
  * @property-read Agency|null $agency
  * @property-read AgentProfile|null $agent
  * @property-read Collection<int, HelpTaskOffer> $offers
+ * @property-read Collection<int, HelpTaskMessage> $messages
  */
 class HelpTask extends Model
 {
@@ -72,6 +79,7 @@ class HelpTask extends Model
         'requested' => 'Waiting for your card',
         'offered' => 'Waiting for the agency to accept',
         'accepted' => 'Accepted: task agreement on its way',
+        'approve' => 'Please confirm the agency',
         'agreement_sent' => 'Waiting for you to sign the task agreement',
         'booked' => 'Booked',
         'done' => 'Done: please confirm',
@@ -89,14 +97,14 @@ class HelpTask extends Model
         'fee_cents', 'assisted', 'urgent', 'scheduled_for', 'due_by', 'notes', 'seller_mobile', 'status', 'stripe_customer_id', 'stripe_payment_method',
         'stripe_payment_intent', 'charged_cents', 'refunded_cents', 'document_id', 'envelope_id', 'agreement_path', 'agreement_accepted_at', 'agreement_due_at',
         'accepted_at', 'booked_at', 'done_at', 'done_note', 'proof', 'confirmed_at', 'cancelled_at', 'cancelled_by', 'cancel_reason', 'disputed_at',
-        'dispute_reason', 'resolved_at', 'resolution'];
+        'dispute_reason', 'resolved_at', 'resolution', 'resolved_by', 'checklist', 'seller_approved_at', 'first_offered_at', 'stage', 'parent_id'];
 
     protected function casts(): array
     {
         return ['assisted' => 'boolean', 'urgent' => 'boolean', 'scheduled_for' => 'datetime', 'due_by' => 'date', 'proof' => 'array', 'price_cents' => 'integer',
             'fee_cents' => 'integer', 'charged_cents' => 'integer', 'refunded_cents' => 'integer', 'agreement_accepted_at' => 'datetime', 'agreement_due_at' => 'datetime',
             'accepted_at' => 'datetime', 'booked_at' => 'datetime', 'done_at' => 'datetime', 'confirmed_at' => 'datetime', 'cancelled_at' => 'datetime',
-            'disputed_at' => 'datetime', 'resolved_at' => 'datetime'];
+            'disputed_at' => 'datetime', 'resolved_at' => 'datetime', 'checklist' => 'array', 'seller_approved_at' => 'datetime', 'first_offered_at' => 'datetime'];
     }
 
     /** @return BelongsTo<User, $this> */
@@ -133,6 +141,12 @@ class HelpTask extends Model
     public function offers(): HasMany
     {
         return $this->hasMany(HelpTaskOffer::class)->orderBy('rank');
+    }
+
+    /** @return HasMany<HelpTaskMessage, $this> */
+    public function messages(): HasMany
+    {
+        return $this->hasMany(HelpTaskMessage::class)->orderBy('id');
     }
 
     public function label(): string

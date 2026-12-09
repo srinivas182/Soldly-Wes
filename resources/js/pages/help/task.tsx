@@ -6,6 +6,7 @@ import { AgencyCard, type AgencyCardData } from '@/components/soldly/agency-card
 import { FlashStatus } from '@/components/soldly/flash-status';
 import { PageHeader } from '@/components/soldly/page-header';
 import { SectionCard } from '@/components/soldly/section-card';
+import { type TaskMessage, TaskMessages } from '@/components/soldly/task-messages';
 import BackOfficeShell from '@/layouts/back-office-shell';
 
 interface TaskProps {
@@ -27,14 +28,58 @@ interface TaskProps {
         can_cancel: boolean;
         late_cancel: boolean;
         needs_card: boolean;
+        approve: boolean;
+        disputed: string | null;
+        resolution: string | null;
+        proof: Record<string, unknown> | null;
+        can_message: boolean;
     };
+    suggestions: { offer: number; agency: string; when: string | null; price: string }[];
+    checklist: { label: string; done: boolean }[];
+    messages: TaskMessage[];
+}
+
+interface Comparable {
+    address: string;
+    price: number;
+    sold: string;
+}
+
+function Proof({ proof }: { proof: Record<string, unknown> }) {
+    const comparables = (proof.comparables as Comparable[] | undefined) ?? [];
+    const money = (n: unknown) => `$${Number(n).toLocaleString('en-AU')}`;
+
+    return (
+        <div className="grid gap-2 text-sm">
+            {proof.groups !== undefined && <p>Groups through: {String(proof.groups)}</p>}
+            {typeof proof.feedback === 'string' && <p className="whitespace-pre-line">Feedback: {proof.feedback}</p>}
+            {proof.low !== undefined && (
+                <p>
+                    Price range: <strong>{money(proof.low)}</strong> to <strong>{money(proof.high)}</strong>
+                </p>
+            )}
+            {typeof proof.review === 'string' && <p className="whitespace-pre-line">{proof.review}</p>}
+            {comparables.length > 0 && (
+                <ul className="list-disc pl-5">
+                    {comparables.map((c) => (
+                        <li key={c.address}>
+                            {c.address}: {money(c.price)}, sold {c.sold}
+                        </li>
+                    ))}
+                </ul>
+            )}
+            {typeof proof.signed_at === 'string' && <p>Contract signed on Soldly.</p>}
+            {typeof proof.photo === 'string' && <img src={proof.photo} alt="Photo of the signboard" className="max-h-72 rounded-xl" />}
+        </div>
+    );
 }
 
 const field =
     'border-brand-line focus-visible:ring-brand-green mt-1 block w-full rounded-xl border bg-white px-3 py-2 outline-none focus-visible:ring-2';
 
 /** One Get Help job, from request to confirmed. */
-export default function HelpTaskPage({ task }: TaskProps) {
+export default function HelpTaskPage({ task, suggestions, checklist, messages }: TaskProps) {
+    const dispute = useForm({ reason: '' });
     const cancel = useForm({ reason: '' });
     const submitCancel: FormEventHandler = (e) => {
         e.preventDefault();
@@ -67,6 +112,53 @@ export default function HelpTaskPage({ task }: TaskProps) {
                             </button>
                         </div>
                     )}
+                    {task.approve && (
+                        <div>
+                            <p>
+                                {task.agency?.name} can do this job for {task.price}. Confirm them, or cancel below at no cost.
+                            </p>
+                            <button
+                                type="button"
+                                className="bg-brand-green mt-2 rounded-xl px-4 py-2 font-semibold text-white"
+                                onClick={() => router.post(`/get-help/tasks/${task.id}/approve`, {}, { preserveScroll: true })}
+                            >
+                                Confirm {task.agency?.name}
+                            </button>
+                        </div>
+                    )}
+                    {suggestions.map((s) => (
+                        <div key={s.offer} className="rounded-xl bg-amber-50 p-3">
+                            <p>
+                                {s.agency} can't do your time, but can do {s.when} ({s.price}).
+                            </p>
+                            <div className="mt-2 flex gap-2">
+                                <button
+                                    type="button"
+                                    className="bg-brand-green rounded-xl px-4 py-2 font-semibold text-white"
+                                    onClick={() =>
+                                        router.post(`/get-help/tasks/${task.id}/suggestion/${s.offer}`, { take: true }, { preserveScroll: true })
+                                    }
+                                >
+                                    Take that time
+                                </button>
+                                <button
+                                    type="button"
+                                    className="border-brand-line rounded-xl border px-4 py-2"
+                                    onClick={() =>
+                                        router.post(`/get-help/tasks/${task.id}/suggestion/${s.offer}`, { take: false }, { preserveScroll: true })
+                                    }
+                                >
+                                    No, ask the next agency
+                                </button>
+                            </div>
+                        </div>
+                    ))}
+                    {task.disputed && (
+                        <p className="rounded-xl bg-amber-50 p-3">
+                            You told us: “{task.disputed}”. Nothing is charged while the Soldly team looks at it.
+                        </p>
+                    )}
+                    {task.resolution && <p>Soldly's decision: {task.resolution}</p>}
                     {task.waiting_for && (
                         <p>
                             Waiting for {task.waiting_for} to accept{task.waiting_until ? `, by ${task.waiting_until}` : ''}. If they can't, we ask
@@ -103,6 +195,58 @@ export default function HelpTaskPage({ task }: TaskProps) {
                 </div>
             </SectionCard>
 
+            {task.proof && (
+                <SectionCard title="What the agency did">
+                    <Proof proof={task.proof} />
+                </SectionCard>
+            )}
+            {task.status === 'done' && (
+                <SectionCard title="Something wrong?">
+                    <form
+                        className="grid gap-2"
+                        onSubmit={(e) => {
+                            e.preventDefault();
+                            dispute.post(`/get-help/tasks/${task.id}/dispute`, { preserveScroll: true });
+                        }}
+                    >
+                        <p className="text-sm">Tell us before you confirm. Nothing is charged while the Soldly team looks at it.</p>
+                        <label className="text-sm font-medium">
+                            What went wrong?
+                            <textarea
+                                className={field}
+                                rows={3}
+                                value={dispute.data.reason}
+                                maxLength={2000}
+                                onChange={(e) => dispute.setData('reason', e.target.value)}
+                                required
+                            />
+                        </label>
+                        <InputError message={dispute.errors.reason} />
+                        <div>
+                            <button type="submit" className="border-brand-line rounded-xl border px-4 py-2">
+                                Tell Soldly
+                            </button>
+                        </div>
+                    </form>
+                </SectionCard>
+            )}
+            {checklist.length > 0 && task.agency && (
+                <SectionCard title="The agent's checklist">
+                    <ul className="grid gap-1 text-sm">
+                        {checklist.map((c) => (
+                            <li key={c.label}>
+                                {c.done ? '✓' : '○'} {c.label}
+                                <span className="sr-only">{c.done ? ': done' : ': not done yet'}</span>
+                            </li>
+                        ))}
+                    </ul>
+                </SectionCard>
+            )}
+            {(task.can_message || messages.length > 0) && (
+                <SectionCard title="Messages with the agency">
+                    <TaskMessages messages={messages} url={`/get-help/tasks/${task.id}/messages`} canSend={task.can_message} mine="seller" />
+                </SectionCard>
+            )}
             {task.agency && (
                 <SectionCard title="Your agency">
                     <AgencyCard agency={task.agency} />

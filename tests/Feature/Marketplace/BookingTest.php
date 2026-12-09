@@ -112,7 +112,7 @@ class BookingTest extends TestCase
         app(HelpBookings::class)->envelopeFinished($envelope);
         $this->assertSame('booked', $task->refresh()->status);
 
-        $this->post('/agency/help/jobs/'.$task->id.'/done', ['note' => 'Open home run, 12 groups through.'])->assertSessionHas('status');
+        $this->post('/agency/help/jobs/'.$task->id.'/done', ['note' => 'Open home run.', 'groups' => 12, 'feedback' => 'Good interest.'])->assertSessionHas('status');
         $this->assertSame('done', $task->refresh()->status);
         Http::assertNotSent(fn (HttpRequest $r) => str_contains($r->url(), 'payment_intents'));
 

@@ -4,8 +4,12 @@ namespace App\Http\Controllers\Admin;
 
 use App\Domain\Buyer\Models\BriefReply;
 use App\Domain\Buyer\Models\BuyerBrief;
+use App\Domain\Marketplace\HelpWork;
+use App\Domain\Marketplace\Models\AgencyService;
+use App\Domain\Marketplace\Models\HelpTask;
 use App\Domain\Shared\Audit\AuditLogger;
 use App\Http\Controllers\Controller;
+use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -42,7 +46,36 @@ class TrustController extends Controller
                 'sender' => $r->sender->email,
                 'brief' => $r->brief->summary(),
             ])->values(),
+            // Get Help jobs a seller raised a problem with (Sprint 10.3): nothing is charged until settled here.
+            'disputes' => HelpTask::query()->where('status', 'disputed')->with(['seller', 'agency'])->oldest('disputed_at')->get()->map(fn (HelpTask $t) => [
+                'id' => $t->id,
+                'label' => $t->label(),
+                'address' => $t->address,
+                'seller' => $t->seller->email,
+                'agency' => $t->agency?->name,
+                'price' => AgencyService::money($t->price_cents),
+                'price_cents' => $t->price_cents,
+                'paid_by_soldly' => $t->assisted,
+                'reason' => $t->dispute_reason,
+                'done_note' => $t->done_note,
+                'proof' => $t->proof,
+                'messages' => $t->messages()->count(),
+            ])->values(),
         ]);
+    }
+
+    public function resolveHelp(Request $request, HelpTask $task, HelpWork $work): RedirectResponse
+    {
+        $data = $request->validate([
+            'outcome' => ['required', 'in:charge,part,cancel'],
+            'amount' => ['required_if:outcome,part', 'nullable', 'numeric', 'min:0'],
+            'note' => ['required', 'string', 'max:1000'],
+        ]);
+        $user = $request->user();
+        abort_unless($user instanceof User, 403);
+        $work->resolve($task, $user, (string) $data['outcome'], isset($data['amount']) ? (int) round((float) $data['amount'] * 100) : null, (string) $data['note']);
+
+        return back()->with('status', 'Settled. The seller and the agency have been told.');
     }
 
     public function verifyLicence(Request $request, BuyerBrief $brief): RedirectResponse

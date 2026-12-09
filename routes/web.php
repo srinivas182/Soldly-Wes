@@ -298,6 +298,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('get-help/tasks/{task}/card/return', [SellerHelpController::class, 'cardReturned'])->whereNumber('task')->name('help.card.return');
     Route::post('get-help/tasks/{task}/confirm', [SellerHelpController::class, 'confirm'])->whereNumber('task')->middleware('throttle:10,1')->name('help.confirm');
     Route::post('get-help/tasks/{task}/cancel', [SellerHelpController::class, 'cancel'])->whereNumber('task')->name('help.cancel');
+    Route::post('get-help/tasks/{task}/messages', [SellerHelpController::class, 'message'])->whereNumber('task')->middleware('throttle:30,1')->name('help.message');
+    Route::post('get-help/tasks/{task}/dispute', [SellerHelpController::class, 'dispute'])->whereNumber('task')->middleware('throttle:5,1')->name('help.dispute');
+    Route::post('get-help/tasks/{task}/approve', [SellerHelpController::class, 'approve'])->whereNumber('task')->name('help.approve');
+    Route::post('get-help/tasks/{task}/suggestion/{offer}', [SellerHelpController::class, 'suggestion'])->whereNumber('task')->whereNumber('offer')->name('help.suggestion');
+    Route::get('get-help/tasks/{task}/photo', [SellerHelpController::class, 'photo'])->whereNumber('task')->name('help.photo');
     Route::post('saved-homes', [SavedHomesController::class, 'toggle'])->middleware('throttle:60,1')->name('saved-homes.toggle');
     Route::get('saved-homes/{listing}/save', [SavedHomesController::class, 'saveAndReturn'])->where('listing', '[0-9a-z]{26}')->name('saved-homes.save');
     Route::middleware('area:buyer')->prefix('buyer')->name('buyer.')->group(function () {
@@ -339,6 +344,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     });
     Route::get('agent', AgentHomeController::class)->middleware('area:agent')->name('agent.home');
     Route::middleware('area:agent')->prefix('agent')->name('agent.')->group(function () {
+        AgencyHelpJobsController::routes('agent', 'jobs');
         Route::get('inbox', [InboxController::class, 'index'])->defaults('area', 'agent')->name('inbox.index');
         Route::get('inspections', [InspectionsController::class, 'index'])->defaults('area', 'agent')->name('inspections.index');
         Route::get('listings/{listing}/inspection-report', [InspectionsController::class, 'report'])->defaults('area', 'agent')->where('listing', '[0-9a-z]{26}')->name('inspections.report');
@@ -436,11 +442,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('listings/{listing}/marketing', [AgencyStudioController::class, 'marketingGenerate'])->middleware('throttle:checkout')->name('listings.marketing.generate');
 
         Route::get('help', [AgencyHelpController::class, 'show'])->name('help');
-        Route::get('help/jobs', [AgencyHelpJobsController::class, 'index'])->defaults('area', 'agency')->name('help.jobs');
-        Route::post('help/jobs/{task}/accept', [AgencyHelpJobsController::class, 'accept'])->whereNumber('task')->middleware('throttle:30,1')->name('help.jobs.accept');
-        Route::post('help/jobs/{task}/decline', [AgencyHelpJobsController::class, 'decline'])->whereNumber('task')->name('help.jobs.decline');
-        Route::post('help/jobs/{task}/done', [AgencyHelpJobsController::class, 'done'])->whereNumber('task')->name('help.jobs.done');
-        Route::post('help/jobs/{task}/cancel', [AgencyHelpJobsController::class, 'cancel'])->whereNumber('task')->name('help.jobs.cancel');
+        AgencyHelpJobsController::routes('agency', 'help/jobs');
         Route::middleware('agency.role:principal,admin')->group(function () {
             Route::put('help/settings', [AgencyHelpController::class, 'update'])->name('help.settings');
             Route::put('help/services', [AgencyHelpController::class, 'services'])->name('help.services');
@@ -531,6 +533,7 @@ Route::middleware(['site:platform', 'auth', 'verified', 'platform'])->prefix('ad
     Route::post('trust/briefs/{brief}/licence', [AdminTrustController::class, 'verifyLicence'])->whereNumber('brief')->name('trust.licence');
     Route::post('trust/briefs/{brief}', [AdminTrustController::class, 'brief'])->whereNumber('brief')->name('trust.brief');
     Route::post('trust/replies/{reply}', [AdminTrustController::class, 'reply'])->whereNumber('reply')->name('trust.reply');
+    Route::post('trust/help/{task}', [AdminTrustController::class, 'resolveHelp'])->whereNumber('task')->name('trust.help');
     Route::get('storefront', [StorefrontEditorController::class, 'adminShow'])->name('storefront.edit');
     Route::post('storefront', [StorefrontEditorController::class, 'adminUpdate'])->name('storefront.update');
     Route::get('portals', [PortalDirectoryController::class, 'index'])->name('portals.index');

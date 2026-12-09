@@ -51,6 +51,16 @@ return [
         ],
     ],
 
+    /* What the agent works through for each task (Sprint 10.3 workspace). */
+    'checklists' => [
+        'price_review' => ['Look at the property or its photos', 'Pick comparable recent sales', 'Write the price review with a price range'],
+        'host_open_home' => ['Confirm the time with the seller', 'Arrive 15 minutes early and set up the check-in', 'Run the open home and register every group', 'Lock up and send feedback'],
+        'host_private' => ['Confirm the time with the buyer and the seller', 'Run the inspection', 'Send feedback'],
+        'negotiate' => ['Read the offers and the seller\'s goals', 'Talk to the buyers', 'Recommend an offer to the seller', 'Get the contract signed'],
+        'paperwork' => ['Check the contract and disclosure are ready', 'Send the contract for signing', 'Track the steps to settlement'],
+        'signboard' => ['Book the install', 'Put the board up and take a photo', 'Take the board down after the sale and take a photo'],
+    ],
+
     /* Soldly's fee, taken from the agency's price (basis points: 1500 = 15%). */
     'fee_bps' => 1500,
 

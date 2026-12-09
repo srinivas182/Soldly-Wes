@@ -3,13 +3,14 @@
 namespace App\Domain\Marketplace;
 
 use App\Domain\Esign\Models\Envelope;
+use App\Domain\Listing\Models\Listing;
 use App\Domain\Shared\Outbox\OutboxConsumer;
 use App\Domain\Shared\Outbox\OutboxEvent;
 
-/** A signed (or declined) task agreement books (or cancels) its Get Help task. */
+/** A signed (or declined) task agreement books (or cancels) its Get Help task; a closed listing has its signboard taken down. */
 class MarketplaceConsumer implements OutboxConsumer
 {
-    public function __construct(private readonly HelpBookings $bookings) {}
+    public function __construct(private readonly HelpBookings $bookings, private readonly HelpWork $work) {}
 
     public function key(): string
     {
@@ -18,11 +19,21 @@ class MarketplaceConsumer implements OutboxConsumer
 
     public function wants(OutboxEvent $event): bool
     {
-        return $event->aggregate_type === 'envelope' && in_array($event->event_type, ['envelope.completed', 'envelope.declined', 'envelope.voided'], true);
+        return ($event->aggregate_type === 'envelope' && in_array($event->event_type, ['envelope.completed', 'envelope.declined', 'envelope.voided'], true))
+            || ($event->aggregate_type === 'listing' && $event->event_type === 'listing.status_changed');
     }
 
     public function handle(OutboxEvent $event): void
     {
+        if ($event->aggregate_type === 'listing') {
+            $to = (string) ($event->payload['to'] ?? '');
+            $listing = Listing::acrossAgencies()->find($event->aggregate_id);
+            if ($listing !== null && in_array($to, ['sold', 'leased', 'withdrawn', 'off_market', 'archived'], true)) {
+                $this->work->listingClosed($listing);
+            }
+
+            return;
+        }
         $envelope = Envelope::query()->find($event->aggregate_id);
         if ($envelope !== null) {
             $this->bookings->envelopeFinished($envelope);
