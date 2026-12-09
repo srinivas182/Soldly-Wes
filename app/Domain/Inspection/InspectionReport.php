@@ -41,8 +41,9 @@ class InspectionReport
             if (isset($a->feedback['price'], $prices[$a->feedback['price']])) {
                 $prices[$a->feedback['price']]++;
             }
-            if (trim((string) ($a->feedback['comments'] ?? '')) !== '') {
-                $comments[] = trim((string) $a->feedback['comments']);
+            $comment = trim((string) ($a->feedback['comments'] ?? ''));
+            if ($comment !== '') {
+                $comments[] = $comment;
             }
         }
 

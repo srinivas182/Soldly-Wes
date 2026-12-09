@@ -257,8 +257,9 @@ class Inspections
         if (($data['wants_contract'] ?? false) === true) {
             $lines[] = 'Would like the contract.';
         }
-        if (trim((string) ($data['comments'] ?? '')) !== '') {
-            $lines[] = trim((string) $data['comments']);
+        $comments = trim((string) ($data['comments'] ?? ''));
+        if ($comments !== '') {
+            $lines[] = $comments;
         }
         $conversation = $this->inbox->conversationFor(Inbox::ownerFor($listing), $contact, $listing);
         $this->inbox->receive($conversation, implode("\n", $lines), 'web', 'contact', ['source' => 'Inspection feedback']);
