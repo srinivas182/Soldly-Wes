@@ -95,7 +95,7 @@ class WebhookSender
             $endpoint->forceFill(['status' => 'paused', 'paused_at' => now()]);
             $agency = $endpoint->client?->agency_id !== null ? Agency::query()->whereKey($endpoint->client->agency_id)->first() : null;
             if ($agency !== null) {
-                Notification::send($agency->principals(), new WebhookEndpointPaused((string) $endpoint->client?->name, $endpoint->url));
+                Notification::send($agency->principals(), new WebhookEndpointPaused((string) $endpoint->client->name, $endpoint->url));
             }
         }
         $endpoint->save();

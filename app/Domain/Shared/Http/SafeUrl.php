@@ -20,7 +20,7 @@ class SafeUrl
      */
     public function __construct(?Closure $resolver = null)
     {
-        $this->resolver = $resolver ?? static fn (string $host): array => array_values(gethostbynamel($host) ?: []);
+        $this->resolver = $resolver ?? static fn (string $host): array => gethostbynamel($host) ?: [];
     }
 
     /** Why the address can't be used, or null when it is fine. */
