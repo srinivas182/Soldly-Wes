@@ -53,8 +53,8 @@ class HelpController extends Controller
                 'help' => $task['help'],
                 'licensed' => (bool) $task['licensed'],
                 'price' => ($s = $services->get($key)) !== null ? round($s->price_cents / 100, 2) : null,
-                'includes' => $s?->includes ?? $task['includes'],
-                'active' => $s?->active ?? false,
+                'includes' => $s->includes ?? $task['includes'],
+                'active' => $s->active ?? false,
             ])->values(),
             'agents' => AgentProfile::query()->with('user')->orderBy('position')->get()->map(fn (AgentProfile $p) => [
                 'id' => $p->id,
@@ -64,7 +64,7 @@ class HelpController extends Controller
             ])->values(),
             'checks' => [
                 'licence_verified' => $agency->isLicenceVerified(),
-                'payments_connected' => $agency->storefront?->paymentAccount?->charges_enabled ?? false,
+                'payments_connected' => $agency->storefront?->paymentAccount->charges_enabled ?? false,
                 'has_service' => $services->where('active', true)->isNotEmpty(),
                 'has_agent' => AgentProfile::query()->where('marketplace', true)->whereNotNull('licence_number')->exists(),
                 'has_area' => $settings->suburbs->isNotEmpty() || ($settings->base_suburb_id !== null && $settings->radius_km !== null),
