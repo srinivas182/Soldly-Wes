@@ -31,7 +31,7 @@ class CampaignPublicController extends Controller
         $r = DB::table('campaign_recipients')->where('token', $token)->first();
         abort_if($r === null, 404);
         DB::table('campaign_recipients')->where('id', $r->id)->whereNull('clicked_at')->update(['clicked_at' => now(), 'opened_at' => DB::raw('coalesce(opened_at, now())')]);
-        $item = CampaignItem::query()->findOrFail($r->campaign_item_id);
+        $item = CampaignItem::query()->whereKey((int) $r->campaign_item_id)->firstOrFail();
         $campaign = Campaign::query()->findOrFail($item->campaign_id);
 
         return redirect()->away($channels->link($campaign, Listing::acrossAgencies()->findOrFail($campaign->listing_id)));
@@ -49,7 +49,7 @@ class CampaignPublicController extends Controller
     {
         $r = DB::table('campaign_recipients')->where('token', $token)->first();
         abort_if($r === null, 404);
-        $contact = Contact::query()->withoutGlobalScopes()->findOrFail($r->contact_id);
+        $contact = Contact::query()->withoutGlobalScopes()->whereKey((int) $r->contact_id)->firstOrFail();
         $contacts->optOut($contact);
         DB::table('campaign_recipients')->where('id', $r->id)->update(['unsubscribed_at' => DB::raw('coalesce(unsubscribed_at, now())')]);
         if ($request->isMethod('post')) {
