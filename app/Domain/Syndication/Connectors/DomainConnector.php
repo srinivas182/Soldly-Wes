@@ -2,11 +2,13 @@
 
 namespace App\Domain\Syndication\Connectors;
 
+use App\Domain\Listing\Enums\InspectionType;
 use App\Domain\Listing\Enums\ListingStatus;
 use App\Domain\Listing\Enums\ListingType;
 use App\Domain\Listing\Enums\MediaType;
 use App\Domain\Listing\Enums\PropertyCategory;
 use App\Domain\Listing\Enums\SaleMethod;
+use App\Domain\Listing\Models\Inspection;
 use App\Domain\Listing\Models\Listing;
 use App\Domain\Listing\Models\ListingMedia;
 use App\Domain\Listing\Public\PublicListings;
@@ -124,7 +126,23 @@ class DomainConnector implements PortalConnector
             'description' => $listing->description,
             'media' => $photos,
             'dateAvailable' => $listing->available_from?->toDateString(),
+            'inspectionDetails' => $this->inspections($listing),
         ], fn ($v) => $v !== null);
+    }
+
+    /**
+     * Upcoming open homes for Domain's inspection times (Sprint 6.3).
+     *
+     * @return array{inspections: list<array{openingDateTime: string, closingDateTime: string}>}|null
+     */
+    private function inspections(Listing $listing): ?array
+    {
+        $times = Inspection::query()->where('listing_id', $listing->id)->where('type', InspectionType::OpenHome->value)->upcoming()->limit(10)->get();
+        if ($times->isEmpty()) {
+            return null;
+        }
+
+        return ['inspections' => array_values($times->map(fn (Inspection $i) => ['openingDateTime' => $i->starts_at->toIso8601String(), 'closingDateTime' => $i->ends_at->toIso8601String()])->all())];
     }
 
     /**

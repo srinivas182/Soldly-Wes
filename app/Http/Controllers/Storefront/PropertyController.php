@@ -2,7 +2,10 @@
 
 namespace App\Http\Controllers\Storefront;
 
+use App\Domain\Inspection\Inspections;
+use App\Domain\Inspection\MobileVerification;
 use App\Domain\Listing\Enums\ListingStatus;
+use App\Domain\Listing\Models\Inspection;
 use App\Domain\Listing\Models\Listing;
 use App\Domain\Listing\Public\ListingEnquiries;
 use App\Domain\Listing\Public\PublicListings;
@@ -16,6 +19,7 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -130,6 +134,59 @@ class PropertyController extends Controller
         ]);
 
         return back()->with('status', 'Thanks, your enquiry has been sent. You will hear back by email.');
+    }
+
+    /** Book a place at an open home from the listing page. */
+    public function book(Request $request, string $slug, int $inspection, Inspections $inspections): RedirectResponse
+    {
+        $listing = $this->bookable($slug);
+        $model = Inspection::query()->where('listing_id', $listing->id)->findOrFail($inspection);
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:120'],
+            'email' => ['required', 'email', 'max:190'],
+            'phone' => ['nullable', 'string', 'max:32', 'regex:/^[0-9 +()-]{8,}$/'],
+            'people' => ['nullable', 'integer', 'min:1', 'max:6'],
+            'website' => ['nullable', 'max:0'],
+        ], ['phone.regex' => 'Enter a phone number, or leave it empty.']);
+        $inspections->book($model, ['name' => (string) $data['name'], 'email' => (string) $data['email'], 'phone' => $data['phone'] ?? null, 'people' => (int) ($data['people'] ?? 1)]);
+
+        return back()->with('status', 'Booked. We have emailed you the details and a calendar invitation.');
+    }
+
+    /** A code to the buyer's mobile before asking for a private inspection. */
+    public function inspectionCode(Request $request, string $slug, MobileVerification $verification): RedirectResponse
+    {
+        $this->bookable($slug);
+        $data = $request->validate(['phone' => ['required', 'string', 'max:32'], 'email' => ['nullable', 'email', 'max:190']]);
+        $via = $verification->send((string) $data['phone'], $data['email'] ?? null);
+
+        return back()->with('inspection_code_sent', $via);
+    }
+
+    public function requestInspection(Request $request, string $slug, MobileVerification $verification, Inspections $inspections): RedirectResponse
+    {
+        $listing = $this->bookable($slug);
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:120'],
+            'email' => ['required', 'email', 'max:190'],
+            'phone' => ['required', 'string', 'max:32'],
+            'code' => ['required', 'digits:6'],
+            'preferred_times' => ['required', 'string', 'max:500'],
+        ]);
+        if (! $verification->check((string) $data['phone'], (string) $data['code'])) {
+            throw ValidationException::withMessages(['code' => 'That code is not right, or it has expired. Ask for a new one.']);
+        }
+        $inspections->requestPrivate($listing, ['name' => (string) $data['name'], 'email' => (string) $data['email'], 'phone' => (string) $data['phone'], 'preferred_times' => (string) $data['preferred_times']]);
+
+        return back()->with('status', 'Request sent. You will hear back with a time.');
+    }
+
+    private function bookable(string $slug): Listing
+    {
+        $listing = $this->listings->find($this->storefront(), $slug);
+        abort_if($listing === null || ! in_array($listing->status, [ListingStatus::Active, ListingStatus::UnderOffer], true), 404);
+
+        return $listing;
     }
 
     private function storefront(): Storefront

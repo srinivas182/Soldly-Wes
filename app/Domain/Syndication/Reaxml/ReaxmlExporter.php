@@ -290,7 +290,7 @@ class ReaxmlExporter
 
     private function inspections(DOMDocument $doc, DOMElement $el, Listing $listing): void
     {
-        $rows = DB::table('inspections')->where('listing_id', $listing->id)->whereNull('cancelled_at')->where('starts_at', '>', now())->orderBy('starts_at')->limit(10)->get();
+        $rows = DB::table('inspections')->where('listing_id', $listing->id)->where('type', 'open_home')->whereNull('cancelled_at')->where('starts_at', '>', now())->orderBy('starts_at')->limit(10)->get();
         if ($rows->isEmpty()) {
             return;
         }

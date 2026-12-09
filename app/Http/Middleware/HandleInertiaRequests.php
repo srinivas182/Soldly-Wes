@@ -75,6 +75,7 @@ class HandleInertiaRequests extends Middleware
             'turnstileSiteKey' => fn () => app(Turnstile::class)->siteKey(),
             'flash' => [
                 'status' => fn () => $request->hasSession() ? $request->session()->get('status') : null,
+                'code_sent' => fn () => $request->hasSession() ? $request->session()->get('inspection_code_sent') : null,
             ],
         ];
     }

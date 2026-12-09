@@ -2,12 +2,15 @@
 
 namespace App\Domain\Listing\Public;
 
+use App\Domain\Inspection\InspectionTimes;
+use App\Domain\Listing\Enums\InspectionType;
 use App\Domain\Listing\Enums\ListingStatus;
 use App\Domain\Listing\Enums\ListingType;
 use App\Domain\Listing\Enums\MediaType;
 use App\Domain\Listing\Enums\SaleMethod;
 use App\Domain\Listing\Media\MediaLibrary;
 use App\Domain\Listing\Media\PhotoCoach;
+use App\Domain\Listing\Models\Inspection;
 use App\Domain\Listing\Models\Listing;
 use App\Domain\Listing\Models\ListingMedia;
 use App\Domain\Listing\Studio\ListingSchema;
@@ -177,6 +180,11 @@ class PublicListings
                 ? 'https://www.openstreetmap.org/?mlat='.$listing->latitude.'&mlon='.$listing->longitude.'#map=17/'.$listing->latitude.'/'.$listing->longitude
                 : null,
             'can_enquire' => in_array($listing->status, [ListingStatus::Active, ListingStatus::UnderOffer], true),
+            'inspections' => in_array($listing->status, [ListingStatus::Active, ListingStatus::UnderOffer], true)
+                ? array_values(Inspection::query()->with('listing')->where('listing_id', $listing->id)->where('type', InspectionType::OpenHome->value)->upcoming()->limit(6)->get()
+                    ->map(fn (Inspection $i) => ['id' => $i->id, 'label' => InspectionTimes::label($i), 'starts_at' => $i->starts_at->toIso8601String(), 'places_left' => $i->placesLeft(), 'registration_required' => $i->registration_required, 'running_late' => $i->running_late_minutes])->all())
+                : [],
+            'private_seller' => $listing->seller_id !== null,
             'seller_phone' => $listing->show_seller_phone && $listing->seller_id !== null ? $listing->seller?->phone : null,
             'suburb_id' => $listing->suburb_id,
             'updated_at' => $listing->updated_at?->toIso8601String(),
