@@ -9,7 +9,7 @@ use InvalidArgumentException;
 class ChannelRegistry
 {
     /** @var array<string, class-string<MessageChannel>> */
-    private array $channels = ['email' => EmailChannel::class];
+    private array $channels = ['email' => EmailChannel::class, 'chat' => ChatChannel::class];
 
     public function __construct(TwilioClient $twilio)
     {

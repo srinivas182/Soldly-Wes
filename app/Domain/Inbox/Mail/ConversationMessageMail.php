@@ -63,14 +63,14 @@ class ConversationMessageMail extends Mailable
     {
         $conversation = $this->message->conversation;
         $listing = $conversation?->listing;
+        if ($this->message->sender_kind === 'ai') {
+            return 'Assistant for '.($listing?->displayAddress() ?? 'the property').' (Soldly)';
+        }
         if ($conversation?->owner_user_id !== null) {
             return 'Seller of '.($listing?->displayAddress() ?? 'the property').' via Soldly';
         }
         $agency = $conversation?->agency_id !== null ? Agency::query()->find($conversation->agency_id) : null;
         $person = $this->message->sender?->name;
-        if ($this->message->sender_kind === 'ai') {
-            return ($agency->name ?? 'Soldly').' assistant';
-        }
 
         return trim(($person !== null ? $person.', ' : '').($agency->name ?? 'Soldly'), ', ');
     }

@@ -4,6 +4,7 @@ import { type FormEventHandler, type KeyboardEvent, useRef, useState } from 'rea
 
 import InputError from '@/components/input-error';
 import { InspectionBooking, type PublicInspection } from '@/components/soldly/inspection-booking';
+import { ListingChat } from '@/components/soldly/listing-chat';
 import { KeyFacts, type PropertyCardData } from '@/components/soldly/property-card';
 import StorefrontLayout from '@/layouts/storefront-layout';
 import { type SharedData } from '@/types';
@@ -38,6 +39,7 @@ export interface PropertyPageData extends PropertyCardData {
     can_enquire: boolean;
     inspections?: PublicInspection[];
     private_seller?: boolean;
+    assistant?: boolean;
     seller_phone: string | null;
     suburb_id: number | null;
 }
@@ -345,6 +347,7 @@ export default function Property({ listing }: { listing: PropertyPageData }) {
                         </div>
                     </div>
                     <aside className="space-y-4 px-4 pb-10 sm:px-0">
+                        {listing.can_enquire && <ListingChat url={listing.url} assistant={listing.assistant ?? false} />}
                         {listing.can_enquire && <InspectionBooking url={listing.url} inspections={listing.inspections ?? []} />}
                         {listing.can_enquire ? (
                             <Enquiry listing={listing} />

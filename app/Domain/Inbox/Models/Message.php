@@ -26,7 +26,7 @@ use Illuminate\Support\Carbon;
  */
 class Message extends Model
 {
-    public const CHANNELS = ['web' => 'Website', 'portal' => 'Portal', 'email' => 'Email', 'sms' => 'SMS', 'whatsapp' => 'WhatsApp', 'note' => 'Note'];
+    public const CHANNELS = ['web' => 'Website', 'chat' => 'Listing chat', 'portal' => 'Portal', 'email' => 'Email', 'sms' => 'SMS', 'whatsapp' => 'WhatsApp', 'note' => 'Note'];
 
     protected $fillable = ['conversation_id', 'direction', 'channel', 'body', 'sender_kind', 'sender_user_id', 'enquiry_id', 'status', 'provider_id', 'error', 'meta'];
 

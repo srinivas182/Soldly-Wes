@@ -28,6 +28,8 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $last_message_at
  * @property Carbon|null $first_replied_at
  * @property Carbon|null $nudged_at
+ * @property string|null $assistant_state
+ * @property string|null $assistant_note
  * @property Carbon|null $created_at
  * @property-read Contact|null $contact
  * @property-read Listing|null $listing
@@ -37,7 +39,7 @@ class Conversation extends Model
 {
     public const STATUSES = ['open' => 'Needs a reply', 'waiting' => 'Waiting on the buyer', 'done' => 'Done', 'spam' => 'Spam'];
 
-    protected $fillable = ['agency_id', 'owner_user_id', 'listing_id', 'contact_id', 'assigned_to', 'status', 'last_channel', 'subject', 'reply_token', 'waiting_since', 'last_message_at', 'first_replied_at', 'nudged_at'];
+    protected $fillable = ['agency_id', 'owner_user_id', 'listing_id', 'contact_id', 'assigned_to', 'status', 'last_channel', 'subject', 'reply_token', 'waiting_since', 'last_message_at', 'first_replied_at', 'nudged_at', 'assistant_state', 'assistant_note'];
 
     protected function casts(): array
     {

@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Domain\Agency\Models\Agency;
+use App\Domain\Ai\AiClient;
+use App\Domain\Assistant\BuyerAssistant;
 use App\Domain\Contact\Phone;
 use App\Domain\Inbox\Channels\ChannelRegistry;
 use App\Domain\Inbox\Inbox;
@@ -11,6 +13,8 @@ use App\Domain\Inbox\Models\Conversation;
 use App\Domain\Inbox\Models\Message;
 use App\Domain\Inbox\Models\SavedReply;
 use App\Domain\Inbox\SavedReplies;
+use App\Domain\Inspection\InspectionAccess;
+use App\Domain\Listing\Models\Listing;
 use App\Domain\Shared\Tenancy\CurrentAgency;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
@@ -89,6 +93,33 @@ class InboxController extends Controller
         return back();
     }
 
+    /** The seller or agent takes over from the AI assistant in this conversation. */
+    public function takeOver(Request $request, BuyerAssistant $assistant, int $conversation): RedirectResponse
+    {
+        $assistant->takeOver($this->access->find($this->authUser($request), $this->area($request), $conversation));
+
+        return back()->with('status', 'You have taken over. The assistant will not reply to this buyer again.');
+    }
+
+    /** Switch the AI assistant on or off for a listing, or (principals) for the agency's listings by default. */
+    public function assistant(Request $request, InspectionAccess $listings): RedirectResponse
+    {
+        $area = $this->area($request);
+        $data = $request->validate(['listing' => ['nullable', 'string'], 'enabled' => ['required', 'boolean']]);
+        if (($data['listing'] ?? null) === null) {
+            abort_unless($area === 'agency', 403);
+            $agency = $this->current->get();
+            abort_if($agency === null, 404);
+            $agency->forceFill(['assistant_enabled' => (bool) $data['enabled']])->save();
+
+            return back()->with('status', $data['enabled'] ? 'The assistant now answers buyers on your listings.' : 'The assistant is off for your listings.');
+        }
+        $listing = $listings->listings($this->authUser($request), $area)->where('public_id', (string) $data['listing'])->firstOrFail();
+        $listing->forceFill(['assistant_enabled' => (bool) $data['enabled']])->saveQuietly();
+
+        return back()->with('status', $data['enabled'] ? 'The assistant now answers buyers for this listing.' : 'The assistant is off for this listing.');
+    }
+
     /** Principals set how quickly their team should answer. */
     public function target(Request $request): RedirectResponse
     {
@@ -160,8 +191,23 @@ class InboxController extends Controller
                 ? array_map(fn (array $r) => [...$r, 'filled' => $this->replies->fill($r['body'], $current, $user)], $this->replies->for($owner))
                 : $this->replies->for($owner),
             'channels' => array_values(array_filter(['email', 'sms', 'whatsapp'], fn (string $c) => app(ChannelRegistry::class)->has($c))),
+            'assistant' => $this->assistantSettings($user, $area),
             'target' => $area === 'seller' ? (int) config('inbox.seller_response_target_minutes') : (int) ($this->current->get()->response_target_minutes ?? config('inbox.response_target_minutes')),
         ]);
+    }
+
+    /**
+     * @return array{available: bool, agency_default: bool|null, listings: list<array{id: string, address: string, enabled: bool}>}
+     */
+    private function assistantSettings(User $user, string $area): array
+    {
+        $listings = app(InspectionAccess::class)->listings($user, $area)->whereIn('status', ['active', 'under_offer', 'pending_approval', 'draft'])->orderBy('id')->limit(50)->get();
+
+        return [
+            'available' => app(AiClient::class)->available(),
+            'agency_default' => $area === 'agency' ? (bool) $this->current->get()?->assistant_enabled : null,
+            'listings' => array_values($listings->map(fn (Listing $l) => ['id' => $l->public_id, 'address' => $l->displayAddress(), 'enabled' => BuyerAssistant::enabledFor($l)])->all()),
+        ];
     }
 
     /**
@@ -178,6 +224,7 @@ class InboxController extends Controller
             'channel' => $c->last_channel,
             'assigned_to' => $c->assigned_to,
             'waiting_minutes' => $c->waiting_since !== null ? (int) floor($c->waiting_since->diffInMinutes(now())) : null,
+            'assistant' => ['state' => $c->assistant_state, 'note' => $c->assistant_note],
             'contact' => $contact === null ? null : [
                 'id' => $contact->id,
                 'name' => $contact->displayName(),

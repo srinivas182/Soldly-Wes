@@ -3,6 +3,8 @@ import { describe, expect, it, vi } from 'vitest';
 
 const post = vi.fn();
 const patch = vi.fn();
+const routerPost = vi.fn();
+const put = vi.fn();
 
 vi.mock('@inertiajs/react', async () => {
     const React = await import('react');
@@ -13,7 +15,12 @@ vi.mock('@inertiajs/react', async () => {
                 {children}
             </a>
         ),
-        router: { get: vi.fn(), patch: (...a: unknown[]) => patch(...a), post: vi.fn() },
+        router: {
+            get: vi.fn(),
+            patch: (...a: unknown[]) => patch(...a),
+            post: (...a: unknown[]) => routerPost(...a),
+            put: (...a: unknown[]) => put(...a),
+        },
         usePage: () => ({
             url: '/seller/inbox',
             props: { auth: { user: { name: 'Kate', email: 'kate@example.com' } }, areas: [], errors: {}, flash: { status: null } },
@@ -117,5 +124,34 @@ describe('Inbox', () => {
         expect(post).toHaveBeenLastCalledWith('/seller/inbox/5/note', expect.anything(), { body: 'Called her', channel: 'email' });
         fireEvent.change(screen.getByLabelText('Status'), { target: { value: 'done' } });
         expect(patch).toHaveBeenCalledWith('/seller/inbox/5', { status: 'done' }, { preserveScroll: true });
+    });
+
+    it('shows when the AI assistant is answering, lets the seller take over and switch it off', () => {
+        render(
+            <InboxPage
+                {...base}
+                current={{ ...current, channel: 'chat', assistant: { state: 'active', note: null } }}
+                savedReplies={[]}
+                assistant={{ available: true, agency_default: null, listings: [{ id: 'x', address: '12 Harbour St, Manly', enabled: true }] }}
+            />,
+        );
+        expect(screen.getByText(/The AI assistant is answering this buyer/)).toBeInTheDocument();
+        fireEvent.click(screen.getByRole('button', { name: 'Take over' }));
+        expect(routerPost).toHaveBeenCalledWith('/seller/inbox/5/take-over', {}, { preserveScroll: true });
+        expect(screen.getByText('AI buyer assistant: on for 1 of 1 listings')).toBeInTheDocument();
+        fireEvent.click(screen.getByLabelText('12 Harbour St, Manly'));
+        expect(put).toHaveBeenCalledWith('/seller/assistant', { listing: 'x', enabled: false }, { preserveScroll: true });
+    });
+
+    it('shows why the assistant handed a buyer over', () => {
+        render(
+            <InboxPage
+                {...base}
+                current={{ ...current, assistant: { state: 'handed_over', note: 'Handed to you because the buyer asked about price or an offer.' } }}
+                savedReplies={[]}
+            />,
+        );
+        expect(screen.getByText('Handed to you because the buyer asked about price or an offer.')).toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'Take over' })).not.toBeInTheDocument();
     });
 });
