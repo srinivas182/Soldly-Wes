@@ -151,6 +151,8 @@ class ScheduledFeeds
         $filters = $feed->filters;
         $live = $filters['statuses'] ?? ['active', 'under_offer'];
         $tail = now()->subDays((int) config('feeds.tail_days', 30));
+        $categories = $filters['categories'] ?? [];
+        $offices = $filters['office_ids'] ?? [];
         $query = Listing::acrossAgencies()->where('agency_id', $feed->agency_id)->where('is_sandbox', false)
             ->where(function ($q) use ($live, $tail, $filters, $feed): void {
                 $q->whereIn('status', $live);
@@ -159,8 +161,8 @@ class ScheduledFeeds
                     $q->orWhere(fn ($q) => $q->whereIn('status', ($filters['include_sold'] ?? false) ? ['sold', 'leased', 'withdrawn', 'off_market'] : ['withdrawn', 'off_market'])->where('updated_at', '>=', $tail));
                 }
             })
-            ->when(($filters['categories'] ?? []) !== [], fn ($q) => $q->whereIn('category', $filters['categories']))
-            ->when(($filters['office_ids'] ?? []) !== [], fn ($q) => $q->whereIn('lead_agent_id', AgentProfile::query()->withoutGlobalScopes()->whereIn('office_id', $filters['office_ids'])->select('user_id')))
+            ->when($categories !== [], fn ($q) => $q->whereIn('category', $categories))
+            ->when($offices !== [], fn ($q) => $q->whereIn('lead_agent_id', AgentProfile::query()->withoutGlobalScopes()->whereIn('office_id', $offices)->select('user_id')))
             ->whereNotNull('listed_at')->with('media')->orderBy('id');
 
         $writer = $this->writer($feed->format);
