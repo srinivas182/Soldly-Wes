@@ -55,7 +55,7 @@ class ScheduledFeeds
         }
         $settings = null;
         if ($data['delivery'] !== 'pull') {
-            $old = $feed?->settings ?? [];
+            $old = $feed !== null ? ($feed->settings ?? []) : [];
             $new = (array) ($data['settings'] ?? []);
             $settings = [
                 'host' => strtolower(trim((string) ($new['host'] ?? ''))), 'port' => (int) ($new['port'] ?? ($data['delivery'] === 'sftp' ? 22 : 21)),
@@ -75,8 +75,8 @@ class ScheduledFeeds
             'name' => trim($data['name']), 'format' => $data['format'], 'schedule' => $data['schedule'], 'delivery' => $data['delivery'], 'settings' => $settings,
             'filters' => [
                 'statuses' => array_values(array_intersect(['active', 'under_offer'], $data['statuses'])) ?: ['active', 'under_offer'],
-                'categories' => array_values($data['categories'] ?? []),
-                'office_ids' => array_values(array_map('intval', $data['office_ids'] ?? [])),
+                'categories' => $data['categories'] ?? [],
+                'office_ids' => $data['office_ids'] ?? [],
                 'include_sold' => $data['format'] !== 'juwai' && $data['include_sold'],
             ],
             'status' => 'active', 'failures' => 0,
