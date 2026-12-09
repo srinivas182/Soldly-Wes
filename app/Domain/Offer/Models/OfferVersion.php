@@ -62,7 +62,7 @@ class OfferVersion extends Model
         $parts = [];
         foreach ($this->conditions ?? [] as $c) {
             $label = self::CONDITIONS[$c['type']] ?? 'Condition';
-            $extra = array_filter([isset($c['days']) && $c['days'] !== null ? $c['days'].' days' : null, $c['lender'] ?? null, $c['details'] ?? null]);
+            $extra = array_filter([isset($c['days']) ? $c['days'].' days' : null, $c['lender'] ?? null, $c['details'] ?? null]);
             $parts[] = $label.($extra !== [] ? ' ('.implode(', ', $extra).')' : '');
         }
 

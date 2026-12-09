@@ -183,7 +183,7 @@ class Offers
             'deposit_cents' => isset($terms['deposit']) ? $terms['deposit'] * 100 : null,
             'deposit_percent' => $terms['deposit_percent'] ?? null,
             'settlement_days' => $terms['settlement_days'] ?? null,
-            'conditions' => array_values($terms['conditions'] ?? []),
+            'conditions' => $terms['conditions'] ?? [],
             'inclusions' => $terms['inclusions'] ?? null, 'exclusions' => $terms['exclusions'] ?? null,
             'buyer_names' => array_values(array_filter($terms['buyer_names'] ?? [])),
             'conveyancer' => $terms['conveyancer'] ?? null, 'message' => $terms['message'] ?? null,
