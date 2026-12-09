@@ -21,3 +21,6 @@ Schedule::command('soldly:reviews:remind')->hourly()->withoutOverlapping()->onOn
 // Portal processing reports and enquiries (Sprint 5.2).
 Schedule::command('soldly:portals:reports')->everyFiveMinutes()->withoutOverlapping()->onOneServer();
 Schedule::command('soldly:portals:leads')->everyFiveMinutes()->withoutOverlapping()->onOneServer();
+
+// Listings API housekeeping (Sprint 5.3).
+Schedule::command('soldly:api:prune')->dailyAt('03:40')->onOneServer();

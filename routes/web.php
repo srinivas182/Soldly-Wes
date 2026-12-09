@@ -10,6 +10,7 @@ use App\Http\Controllers\Admin\PortalDirectoryController;
 use App\Http\Controllers\Admin\PricingController;
 use App\Http\Controllers\Admin\PromoCodeController as AdminPromoCodeController;
 use App\Http\Controllers\Admin\StudioController as AdminStudioController;
+use App\Http\Controllers\Agency\ApiPartnersController;
 use App\Http\Controllers\Agency\ApprovalController as AgencyApprovalController;
 use App\Http\Controllers\Agency\BillingController;
 use App\Http\Controllers\Agency\PackageController;
@@ -99,6 +100,7 @@ Route::middleware('site:platform')->group(function () {
     Route::controller(PageController::class)->group(function () {
         Route::get('about', 'about')->name('about');
         Route::get('help', 'help')->name('help');
+        Route::get('developers', 'developers')->name('developers');
         Route::get('contact', 'contact')->name('contact');
     });
     Route::get('demo', [PlatformEnquiryController::class, 'demo'])->name('demo');
@@ -190,6 +192,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::post('portals/{portal}/feed', [PortalsController::class, 'agencyFeed'])->name('portals.feed');
             Route::post('portals/{portal}/resend', [PortalsController::class, 'agencyResend'])->middleware('throttle:10,1')->name('portals.resend');
             Route::post('portal-requests', [PortalsController::class, 'agencyRequest'])->middleware('throttle:5,1')->name('portals.request');
+            Route::get('api', [ApiPartnersController::class, 'index'])->name('api.index');
+            Route::post('api', [ApiPartnersController::class, 'store'])->middleware('throttle:10,1')->name('api.store');
+            Route::post('api/{client}/secret', [ApiPartnersController::class, 'rotate'])->middleware('throttle:10,1')->name('api.rotate');
+            Route::post('api/{client}/toggle', [ApiPartnersController::class, 'toggle'])->name('api.toggle');
+            Route::delete('api/{client}', [ApiPartnersController::class, 'destroy'])->name('api.destroy');
             Route::post('setup/brand', [SetupController::class, 'updateBrand'])->name('setup.brand');
             Route::post('team/invitations', [TeamController::class, 'invite'])->middleware('throttle:public-forms')->name('team.invite');
             Route::delete('team/invitations/{invitation}', [TeamController::class, 'revoke'])->name('team.revoke');
