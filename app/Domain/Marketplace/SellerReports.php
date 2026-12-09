@@ -52,7 +52,7 @@ class SellerReports
             $offers > 0 => 'You have offers. Look at them in your offers room and reply within a day, so buyers stay keen.',
             ! $upcoming && $listing->status === ListingStatus::Active => 'You have no open homes coming up. Add one for this weekend: most buyers want to see the home first.',
             $views >= 200 && $enquiryTotal === 0 => 'Plenty of people are looking but nobody has asked a question. Check your price guide and first photo.',
-            $attendees > 0 && $offers === 0 => 'People came through but haven\'t offered yet. Follow up with them, or ask a local agent to negotiate for you.',
+            $attendees > 0 => 'People came through but haven\'t offered yet. Follow up with them, or ask a local agent to negotiate for you.',
             default => 'Keep your listing fresh: answer enquiries quickly and update your photos if the season has changed.',
         };
 

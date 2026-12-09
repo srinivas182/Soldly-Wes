@@ -57,7 +57,7 @@ class MarketplaceDirectory
             ->with('agency')->get()
             ->map(fn (AgencyMarketplace $m) => $this->card($m->agency))
             ->filter(fn (array $card) => $card['prices'] !== [])
-            ->sortBy([fn ($a, $b) => $b['jobs'] <=> $a['jobs'], fn ($a, $b) => ($b['rating'] ?? 0) <=> ($a['rating'] ?? 0), fn ($a, $b) => $a['name'] <=> $b['name']])
+            ->sort(fn (array $a, array $b): int => [$b['jobs'], $b['rating'] ?? 0, $a['name']] <=> [$a['jobs'], $a['rating'] ?? 0, $b['name']])
             ->take($limit);
 
         return array_values($agencies->all());

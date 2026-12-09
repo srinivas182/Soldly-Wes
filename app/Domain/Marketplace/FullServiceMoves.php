@@ -250,7 +250,7 @@ class FullServiceMoves
             ->field('Seller', $move->seller->name)
             ->field('Agency', ($agency->legal_name ?? $agency->name).($agency->abn ? ' (ABN '.$agency->abn.')' : ''))
             ->field('Agency licence', trim(($agency->licence_state ?? '').' '.($agency->licence_number ?? '')))
-            ->field('Your agent', $move->agent?->name ?? 'A licensed agent of the agency')
+            ->field('Your agent', $move->agent->name ?? 'A licensed agent of the agency')
             ->heading('The property')
             ->field('Address', $listing->displayAddress())
             ->heading('What you pay the agency')
