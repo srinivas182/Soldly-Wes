@@ -110,7 +110,7 @@ class BuyerSearch extends Model
     /** @return list<string> */
     public function channelList(): array
     {
-        return $this->channels === null || $this->channels === [] ? ['email'] : array_values($this->channels);
+        return $this->channels === null || $this->channels === [] ? ['email'] : $this->channels;
     }
 
     /** A short description: "Houses in Manly or Balgowlah, up to $2.4m, 3+ beds". */

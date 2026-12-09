@@ -55,8 +55,9 @@ class NewHomesAlert extends Notification implements ShouldQueue
         $first = $deliveries[0] ?? null;
         $count = count($deliveries) + $this->more;
 
+        $firstListing = $first?->listing;
         $mail = (new MailMessage)->subject(match (true) {
-            $first !== null && $count === 1 => 'New home: '.$this->headline($first->listing, $listings),
+            $firstListing !== null && $count === 1 => 'New home: '.$this->headline($firstListing, $listings),
             default => "{$count} new homes for \"{$this->search->label()}\"",
         });
         $mail->greeting($count === 1 ? 'A new home matches your search' : "{$count} new homes match your search");
@@ -85,10 +86,11 @@ class NewHomesAlert extends Notification implements ShouldQueue
     public function toWebPush(object $notifiable): array
     {
         $first = $this->deliveries()[0] ?? null;
+        $listing = $first?->listing;
         $listings = app(PublicListings::class);
 
         return [
-            'title' => $first !== null && $first->listing !== null ? 'New: '.$this->headline($first->listing, $listings) : 'New homes for your search',
+            'title' => $listing !== null ? 'New: '.$this->headline($listing, $listings) : 'New homes for your search',
             'body' => $first !== null && $first->reasons ? implode(' · ', array_slice($first->reasons, 0, 3)) : $this->search->label(),
             'url' => $first?->url() ?? AlertMail::base($this->search).'/buyer',
             'tag' => 'search-'.$this->search->id,

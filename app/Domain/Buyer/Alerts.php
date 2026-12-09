@@ -114,7 +114,7 @@ class Alerts
 
         $searchIds = AlertDelivery::query()->whereNull('sent_at')->where('kind', 'match')->where('channel', $frequency)->distinct()->pluck('buyer_search_id');
         foreach ($searchIds as $searchId) {
-            $search = BuyerSearch::query()->with(['user', 'storefront', 'suburbs'])->find($searchId);
+            $search = BuyerSearch::query()->with(['user', 'storefront', 'suburbs'])->whereKey((int) $searchId)->first();
             $pending = AlertDelivery::query()->whereNull('sent_at')->where('buyer_search_id', $searchId)->where('channel', $frequency)
                 ->whereHas('listing', fn ($q) => $q->withoutGlobalScopes()->where('status', ListingStatus::Active->value))
                 ->orderByDesc('score')->orderBy('id')->get();
@@ -128,7 +128,7 @@ class Alerts
                 continue;
             }
             $shown = $pending->take($limit);
-            $search->user->notify(new NewHomesAlert($search, $shown->pluck('id')->map(fn ($id) => (int) $id)->values()->all(), $frequency, max(0, $pending->count() - $limit)));
+            $search->user->notify(new NewHomesAlert($search, array_values($shown->pluck('id')->map(fn ($id) => (int) $id)->all()), $frequency, max(0, $pending->count() - $limit)));
             AlertDelivery::query()->whereIn('id', $pending->pluck('id'))->update(['sent_at' => now()]);
             $search->forceFill(['last_sent_at' => now()])->save();
             $emails++;

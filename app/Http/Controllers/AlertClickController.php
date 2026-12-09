@@ -16,7 +16,8 @@ class AlertClickController extends Controller
     public function __invoke(string $token, Alerts $alerts, PublicListings $listings): RedirectResponse
     {
         $delivery = AlertDelivery::query()->where('token', $token)->with(['listing', 'search'])->first();
-        abort_if($delivery === null || $delivery->listing === null, 404);
+        $listing = $delivery?->listing;
+        abort_if($delivery === null || $listing === null, 404);
 
         if ($delivery->clicked_at === null) {
             $delivery->forceFill(['clicked_at' => now()])->save();
@@ -25,6 +26,6 @@ class AlertClickController extends Controller
             $alerts->opened($delivery->search);
         }
 
-        return redirect($listings->absoluteUrl($delivery->listing));
+        return redirect($listings->absoluteUrl($listing));
     }
 }
