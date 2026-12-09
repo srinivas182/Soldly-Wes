@@ -4,7 +4,6 @@ namespace App\Domain\Assistant;
 
 use App\Domain\Agency\Models\Agency;
 use App\Domain\Ai\AiClient;
-use App\Domain\Ai\AiException;
 use App\Domain\Ai\ListingFacts;
 use App\Domain\Ai\WordingChecks;
 use App\Domain\Inbox\Inbox;
@@ -103,7 +102,7 @@ class BuyerAssistant
 
         try {
             $result = $this->ai->complete((string) config('ai.assistant.model'), $this->system($owner), [['type' => 'text', 'text' => $this->prompt($conversation, $listing, $question)]], 600)->json();
-        } catch (AiException|Throwable $e) {
+        } catch (Throwable $e) {
             report($e);
 
             return $this->handOver($conversation, 'error', $channel);
