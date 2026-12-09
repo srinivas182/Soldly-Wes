@@ -182,7 +182,7 @@ class HelpWork
         }
         $task = DB::transaction(function () use ($listing, $suburb, $ranked): HelpTask {
             $task = HelpTask::query()->create([
-                'seller_id' => $listing->seller_id, 'listing_id' => $listing->id, 'suburb_id' => $suburb?->id, 'address' => $listing->displayAddress(),
+                'seller_id' => $listing->seller_id, 'listing_id' => $listing->id, 'suburb_id' => $suburb->id, 'address' => $listing->displayAddress(),
                 'state' => strtoupper($listing->state), 'task_type' => 'signboard', 'stage' => 'install', 'price_cents' => $ranked[0]['service']->price_cents,
                 'assisted' => true, 'due_by' => now()->addDays(5)->startOfDay(), 'status' => 'requested', 'agreement_accepted_at' => now(),
                 'seller_mobile' => $listing->seller?->phone,
