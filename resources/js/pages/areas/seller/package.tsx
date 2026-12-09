@@ -28,6 +28,7 @@ interface PackageProps {
     canPay: boolean;
     cancelled: boolean;
     refundPolicy?: string;
+    member?: { percent: number; member: boolean; join_url: string } | null;
 }
 
 interface Quote {
@@ -41,7 +42,18 @@ function csrf(): string {
 }
 
 /** Choose a package (or upgrade, paying the difference) and add-ons, then pay on Stripe. */
-export default function ChoosePackage({ listing, packages, addons, current, boughtAddons, seller, canPay, cancelled, refundPolicy }: PackageProps) {
+export default function ChoosePackage({
+    listing,
+    packages,
+    addons,
+    current,
+    boughtAddons,
+    seller,
+    canPay,
+    cancelled,
+    refundPolicy,
+    member = null,
+}: PackageProps) {
     const { errors } = usePage<{ errors: Record<string, string> }>().props;
     const upgrades = packages.filter((p) => !current || p.price_cents > current.price_cents);
     const [chosen, setChosen] = useState<string | null>(current ? null : (packages.find((p) => p.highlighted)?.slug ?? packages[0]?.slug ?? null));
@@ -56,7 +68,8 @@ export default function ChoosePackage({ listing, packages, addons, current, boug
         const packagePart = pkg ? pkg.price_cents - (current?.price_cents ?? 0) : 0;
         return packagePart + addons.filter((a) => extras.includes(a.slug)).reduce((sum, a) => sum + a.price_cents, 0);
     }, [chosen, extras, packages, addons, current]);
-    const total = quote ? quote.total_cents : subtotal;
+    const memberDiscount = member?.member ? Math.round((subtotal * member.percent) / 100) : 0;
+    const total = quote ? quote.total_cents : subtotal - memberDiscount;
     const choice = { package: chosen, addons: extras };
 
     const applyPromo = async () => {
@@ -203,6 +216,20 @@ export default function ChoosePackage({ listing, packages, addons, current, boug
                 {quote && (
                     <p role="status" className="text-tone-green-fg mt-2 text-sm">
                         {quote.label}: you save {formatCentsExact(quote.discount_cents)}.
+                    </p>
+                )}
+                {member && !quote && subtotal > 0 && (
+                    <p className="mt-2 text-sm">
+                        {member.member ? (
+                            <span className="text-tone-green-fg">socialrealestate.ai member price: you save {formatCentsExact(memberDiscount)}.</span>
+                        ) : (
+                            <>
+                                socialrealestate.ai members pay {member.percent}% less.{' '}
+                                <a href={member.join_url} className="text-brand-green font-semibold underline">
+                                    Join socialrealestate.ai
+                                </a>
+                            </>
+                        )}
                     </p>
                 )}
                 <div className="mt-4 flex flex-wrap items-center justify-between gap-3">

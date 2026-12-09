@@ -15,6 +15,7 @@ use App\Domain\Billing\Payments;
 use App\Domain\Billing\Stripe\StripeClient;
 use App\Domain\Marketing\Models\AgencyPlan;
 use App\Domain\Shared\Audit\AuditLogger;
+use App\Domain\Sre\SreDiscounts;
 use App\Models\User;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -71,6 +72,8 @@ class AgencyBilling
             'subscription_data' => ['metadata' => ['agency_id' => (string) $agency->id]],
             'payment_method_types' => ['card'],
             'billing_address_collection' => 'auto',
+            // socialrealestate.ai members pay the member price (Sprint 5.2b).
+            'discounts' => app(SreDiscounts::class)->checkoutDiscounts($agency),
             'success_url' => $successUrl,
             'cancel_url' => $cancelUrl,
         ];

@@ -114,3 +114,27 @@ Signed `POST` to `https://soldly.com.au/api/v1/partners/sre/events`:
 - SRE provides a sandbox with test accounts on paid and unpaid plans.
 - Soldly's tests use recorded examples of every request and response above, so either side can
   change without breaking the other unnoticed.
+
+## Soldly-side set-up (built in 5.2b)
+
+1. Environment: `SRE_BASE_URL`, `SRE_CLIENT_ID` (default `soldly`), `SRE_CLIENT_SECRET` (Soldly's
+   client on SRE), `SRE_EVENTS_SECRET` (shared secret SRE signs its events with) and
+   `SRE_WEBHOOK_URL` (where SRE receives Soldly's listing webhooks).
+2. Run `php artisan soldly:sre:install` once. It creates SRE's Listings API client and webhook and
+   prints the client ID, client secret and webhook signing secret once, for SRE's secret store.
+3. SRE must allow these OAuth redirect URIs: `https://soldly.com.au/agency/socialrealestate/callback`
+   and `https://<storefront host>/seller/socialrealestate/callback` (Soldly's own storefront, plus
+   agency storefront hosts if their private sellers link accounts).
+
+How Soldly applies membership:
+- Member listings: socialrealestate.ai is ticked by default only for members. A non-member can tick
+  it; the listing waits with an invitation to join. Members are granted SRE API access to their own
+  listings only; losing membership (after the 7-day grace) removes that access.
+- Agency price: a Stripe coupon (`sre-member-<percent>`, forever) on the subscription, applied at
+  checkout or straight away for existing subscriptions, removed when membership ends (Stripe applies
+  that from the next invoice). Changing the percentage in the admin area moves members to the new
+  coupon.
+- Seller price: on Soldly's own storefront only (agency storefronts set their own prices). The
+  member price and a promo code don't add up; the seller gets whichever saves more.
+- Enquiries from SRE arrive with source "socialrealestate.ai"; daily statistics are stored per
+  listing and day.

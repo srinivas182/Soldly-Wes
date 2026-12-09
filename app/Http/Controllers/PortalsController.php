@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Domain\Agency\Models\Agency;
 use App\Domain\Shared\Tenancy\CurrentAgency;
+use App\Domain\Sre\SreMemberships;
 use App\Domain\Syndication\Models\AgencyPortalAccount;
 use App\Domain\Syndication\Models\Portal;
 use App\Domain\Syndication\Notifications\PortalRequested;
@@ -75,6 +76,7 @@ class PortalsController extends Controller
             'agency' => $agency->name,
             'portals' => $this->connections->overview($agency),
             'groups' => Portal::GROUPS,
+            'sre' => $area === 'agency' ? app(SreMemberships::class)->panel(app(SreMemberships::class)->forAgency($agency->id)) : null,
         ]);
     }
 

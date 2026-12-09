@@ -25,3 +25,6 @@ Schedule::command('soldly:portals:leads')->everyFiveMinutes()->withoutOverlappin
 // Listings API housekeeping (Sprint 5.3).
 Schedule::command('soldly:api:prune')->dailyAt('03:40')->onOneServer();
 Schedule::command('soldly:webhooks:retry')->everyMinute()->withoutOverlapping()->onOneServer();
+
+// socialrealestate.ai plans (Sprint 5.2b); SRE also tells us at once when a plan changes.
+Schedule::command('soldly:sre:check')->dailyAt('04:20')->timezone('Australia/Sydney')->withoutOverlapping()->onOneServer();

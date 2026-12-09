@@ -11,6 +11,7 @@ use App\Domain\Listing\Review\ListingReview;
 use App\Domain\Listing\Review\ReviewStatus;
 use App\Domain\Listing\Score\ListingScore;
 use App\Domain\Shared\Checklist\ChecklistRegistry;
+use App\Domain\Sre\SreMemberships;
 use App\Domain\Syndication\PortalStatus;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
@@ -72,6 +73,7 @@ class SellerHomeController extends Controller
         return Inertia::render('areas/seller/home', [
             'listings' => $listings,
             'checklist' => $checklists->evaluate('seller_onboarding', $user),
+            'sre' => app(SreMemberships::class)->panel(app(SreMemberships::class)->forUser($user->id)),
         ]);
     }
 }

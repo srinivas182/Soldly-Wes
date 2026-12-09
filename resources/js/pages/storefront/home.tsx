@@ -31,6 +31,7 @@ interface StorefrontHomeProps {
     listings?: PropertyCardData[];
     sold?: PropertyCardData[];
     team?: TeamMember[];
+    srePercent?: number;
 }
 
 const steps = [
@@ -52,6 +53,7 @@ export default function StorefrontHome({
     listings = [],
     sold = [],
     team = [],
+    srePercent = 0,
 }: StorefrontHomeProps) {
     const { storefront } = usePage<SharedData>().props;
     const [address, setAddress] = useState('');
@@ -289,6 +291,11 @@ export default function StorefrontHome({
                                     </div>
                                     <p className="mt-3 text-3xl font-extrabold">{formatCents(pkg.price_cents)}</p>
                                     <p className="text-brand-muted text-sm">{pkg.billing_note}</p>
+                                    {srePercent > 0 && pkg.price_cents > 0 && (
+                                        <p className="sf-text mt-1 text-sm font-medium">
+                                            {formatCents(Math.round((pkg.price_cents * (100 - srePercent)) / 100))} for socialrealestate.ai members
+                                        </p>
+                                    )}
                                     <p className="mt-3">{pkg.summary}</p>
                                     <ul className="mt-4 flex-1 space-y-2 text-sm">
                                         {pkg.features.map((f) => (

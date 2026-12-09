@@ -12,6 +12,7 @@ use App\Domain\Billing\Promo\PromoCode;
 use App\Domain\Billing\Promo\PromoCodes;
 use App\Domain\Listing\Models\Listing;
 use App\Domain\Marketing\Models\SellerPackage;
+use App\Domain\Sre\SreDiscounts;
 use App\Domain\Storefront\Models\Storefront;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -29,7 +30,7 @@ class SellerCheckout
 
     private const AFTERPAY_MAX = 200000;
 
-    public function __construct(private readonly PromoCodes $promoCodes) {}
+    public function __construct(private readonly PromoCodes $promoCodes, private readonly SreDiscounts $sre) {}
 
     /** The storefront whose packages apply to this listing: its agency's, or Soldly's own. */
     public function storefrontFor(Listing $listing): Storefront
@@ -67,7 +68,7 @@ class SellerCheckout
      * Price a choice without saving anything.
      *
      * @param  list<string>  $addonSlugs
-     * @return array{storefront: Storefront, lines: list<array{0: string, 1: int, 2: SellerPackage, 3: bool}>, subtotal: int, discount: int, total: int, promo: PromoCode|null}
+     * @return array{storefront: Storefront, lines: list<array{0: string, 1: int, 2: SellerPackage, 3: bool}>, subtotal: int, discount: int, total: int, promo: PromoCode|null, member_discount: int}
      *
      * @throws ValidationException
      */
@@ -118,7 +119,13 @@ class SellerCheckout
             $discount = $this->promoCodes->discount($promo, array_combine($slugs, array_column($lines, 1)));
         }
 
-        return ['storefront' => $storefront, 'lines' => $lines, 'subtotal' => $subtotal, 'discount' => $discount, 'total' => $subtotal - $discount, 'promo' => $promo];
+        // socialrealestate.ai members: whichever saves more, the member price or the promo code (they don't add up).
+        $member = $this->sre->sellerDiscount($storefront, $listing->seller_id, $subtotal);
+        if ($member > $discount) {
+            return ['storefront' => $storefront, 'lines' => $lines, 'subtotal' => $subtotal, 'discount' => $member, 'total' => $subtotal - $member, 'promo' => null, 'member_discount' => $member];
+        }
+
+        return ['storefront' => $storefront, 'lines' => $lines, 'subtotal' => $subtotal, 'discount' => $discount, 'total' => $subtotal - $discount, 'promo' => $promo, 'member_discount' => 0];
     }
 
     /**
@@ -128,7 +135,7 @@ class SellerCheckout
      */
     public function createOrder(Listing $listing, User $seller, ?string $packageSlug, array $addonSlugs, ?string $promoCode): Order
     {
-        ['storefront' => $storefront, 'lines' => $lines, 'subtotal' => $subtotal, 'discount' => $discount, 'total' => $total, 'promo' => $promo]
+        ['storefront' => $storefront, 'lines' => $lines, 'subtotal' => $subtotal, 'discount' => $discount, 'total' => $total, 'promo' => $promo, 'member_discount' => $member]
             = $this->quote($listing, $packageSlug, $addonSlugs, $promoCode);
 
         $account = $storefront->is_house ? null : $storefront->paymentAccount;
@@ -138,7 +145,7 @@ class SellerCheckout
 
         $issuer = Issuer::for($storefront->is_house ? null : $storefront->agency);
 
-        return DB::transaction(function () use ($storefront, $listing, $seller, $lines, $subtotal, $discount, $total, $promo, $account, $issuer): Order {
+        return DB::transaction(function () use ($storefront, $listing, $seller, $lines, $subtotal, $discount, $total, $promo, $member, $account, $issuer): Order {
             $order = Order::query()->create([
                 'kind' => OrderKind::SellerPackage,
                 'storefront_id' => $storefront->id,
@@ -150,6 +157,7 @@ class SellerCheckout
                 'buyer_email' => $seller->email,
                 'subtotal_cents' => $subtotal,
                 'discount_cents' => $discount,
+                'member_discount_cents' => $member,
                 'total_cents' => $total,
                 'gst_cents' => Gst::includedIn($total, $issuer->gstRegistered),
                 'stripe_account' => $total > 0 ? $account?->stripe_account_id : null,

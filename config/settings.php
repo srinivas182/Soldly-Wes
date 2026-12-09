@@ -16,6 +16,13 @@ return [
         'default_price' => 850000,
     ],
 
+    'sre' => [
+        /** socialrealestate.ai members (paid SRE plan): percent off agency subscriptions. */
+        'agency_discount_percent' => 20,
+        /** ...and percent off seller packages on Soldly's own storefront. */
+        'seller_discount_percent' => 15,
+    ],
+
     'agencies' => [
         /** Real partner agencies are shown on the home page once at least this many are active. */
         'min_to_show' => 3,

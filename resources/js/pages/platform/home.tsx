@@ -22,6 +22,7 @@ export interface AgencyPlan {
 interface PlatformHomeProps {
     plans: AgencyPlan[];
     faqs: FaqItem[];
+    srePercent?: number;
 }
 
 const features: { icon: ReactNode; title: string; body: string }[] = [
@@ -90,7 +91,7 @@ function Cell({ value }: { value: string | boolean }) {
 }
 
 /** Soldly for agencies: landing page on the platform domain (mockup 08). */
-export default function PlatformHome({ plans, faqs }: PlatformHomeProps) {
+export default function PlatformHome({ plans, faqs, srePercent = 0 }: PlatformHomeProps) {
     return (
         <PlatformLayout
             title="Private-sale software for Australian agencies"
@@ -253,6 +254,12 @@ export default function PlatformHome({ plans, faqs }: PlatformHomeProps) {
                                     <span className="text-brand-muted"> /month</span>
                                 </p>
                                 <p className="text-brand-muted text-sm">or {formatCents(plan.yearly_price_cents)} a year</p>
+                                {srePercent > 0 && plan.monthly_price_cents > 0 && (
+                                    <p className="text-brand-green mt-1 text-sm font-medium">
+                                        {formatCents(Math.round((plan.monthly_price_cents * (100 - srePercent)) / 100))}/month for socialrealestate.ai
+                                        members
+                                    </p>
+                                )}
                                 <ul className="mt-5 flex-1 space-y-2">
                                     {plan.features.map((feature) => (
                                         <li key={feature} className="flex gap-2">
