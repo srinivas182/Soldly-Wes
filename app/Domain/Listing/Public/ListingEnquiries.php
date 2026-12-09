@@ -6,6 +6,7 @@ use App\Domain\Agency\Models\Agency;
 use App\Domain\Enquiry\Enums\EnquirySource;
 use App\Domain\Enquiry\Enums\EnquiryStatus;
 use App\Domain\Enquiry\Models\Enquiry;
+use App\Domain\Inbox\Inbox;
 use App\Domain\Listing\Models\Listing;
 use App\Domain\Listing\Notifications\ListingEnquiryReceived;
 use App\Models\User;
@@ -45,9 +46,11 @@ class ListingEnquiries
             'received_at' => now(),
         ]);
 
-        $recipients = $this->recipients($listing);
-        if ($recipients->isNotEmpty()) {
-            Notification::send($recipients, new ListingEnquiryReceived($enquiry, $listing));
+        // Every enquiry starts or joins a conversation in the inbox (Sprint 6.1).
+        $conversation = app(Inbox::class)->fromEnquiry($enquiry, $listing);
+        $recipients = app(Inbox::class)->recipients($conversation);
+        if ($recipients->isNotEmpty() && $conversation->status !== 'spam') {
+            Notification::send($recipients, new ListingEnquiryReceived($enquiry, $listing, $conversation));
         }
 
         return $enquiry;

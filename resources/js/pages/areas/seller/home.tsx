@@ -174,6 +174,9 @@ export default function SellerHome({
                                             <Mail className="size-4" aria-hidden="true" /> {listing.enquiryCount}{' '}
                                             {listing.enquiryCount === 1 ? 'enquiry' : 'enquiries'}
                                         </summary>
+                                        <Link href="/seller/inbox" className="text-brand-green mt-2 inline-block text-sm font-semibold underline">
+                                            Answer in your inbox
+                                        </Link>
                                         <ul className="divide-brand-line mt-2 divide-y text-sm">
                                             {listing.enquiries?.map((e) => (
                                                 <li key={e.id} className="py-2">

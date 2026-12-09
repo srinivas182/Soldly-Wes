@@ -1,6 +1,6 @@
 # Sprint 6: Enquiries, inspections and action dashboards
 
-Status: **draft for the owner's approval** (9 December 2026).
+Status: **approved by the owner, 9 December 2026, with all nine recommendations.**
 Backlog entry: `docs/backlog/sprints-01-15.md`, Sprint 6 (unified inbox, AI buyer assistant v1,
 inspection booking and QR check-in, seller dashboard v1, agency action dashboard v1). Also takes the
 items handed over by earlier sprints: contacts import (Sprint 5, decision 7), inspection times on

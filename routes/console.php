@@ -28,3 +28,6 @@ Schedule::command('soldly:webhooks:retry')->everyMinute()->withoutOverlapping()-
 
 // socialrealestate.ai plans (Sprint 5.2b); SRE also tells us at once when a plan changes.
 Schedule::command('soldly:sre:check')->dailyAt('04:20')->timezone('Australia/Sydney')->withoutOverlapping()->onOneServer();
+
+// Inbox: remind people about buyers waiting past the response target (Sprint 6.1).
+Schedule::command('soldly:inbox:nudge')->everyFiveMinutes()->withoutOverlapping()->onOneServer();

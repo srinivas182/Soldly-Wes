@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Storefront;
 use App\Domain\Enquiry\Enums\EnquirySource;
 use App\Domain\Enquiry\Enums\EnquiryStatus;
 use App\Domain\Enquiry\Models\Enquiry;
+use App\Domain\Inbox\Inbox;
 use App\Domain\Marketing\Seo\Seo;
 use App\Domain\Storefront\Branding\StorefrontEditor;
 use App\Domain\Storefront\CurrentStorefront;
@@ -77,6 +78,7 @@ class StorefrontPageController extends Controller
 
         $agency = $storefront->agency;
         if ($agency !== null) {
+            app(Inbox::class)->fromEnquiry($enquiry, null); // the agency's inbox (Sprint 6.1)
             Notification::send($agency->principals(), new StorefrontEnquiryReceived($enquiry, $storefront->name));
         } else {
             Notification::route('mail', (string) config('soldly.support_email'))->notify(new StorefrontEnquiryReceived($enquiry, $storefront->name));

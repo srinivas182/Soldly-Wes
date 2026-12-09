@@ -10,6 +10,7 @@ enum EnquirySource: string
     case Domain = 'domain';
     case Homely = 'homely';
     case SocialRealEstate = 'socialrealestate';
+    case OtherPortal = 'portal_email';
     case Email = 'email';
     case Sms = 'sms';
     case WhatsApp = 'whatsapp';
@@ -24,6 +25,7 @@ enum EnquirySource: string
             self::Domain => 'Domain',
             self::Homely => 'Homely',
             self::SocialRealEstate => 'socialrealestate.ai',
+            self::OtherPortal => 'Portal (by email)',
             self::Email => 'Email',
             self::Sms => 'SMS',
             self::WhatsApp => 'WhatsApp',
