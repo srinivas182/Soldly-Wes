@@ -66,12 +66,12 @@ class ActionDashboard
         // 2. Private inspection requests to confirm.
         $requests = InspectionRequest::query()->with(['contact', 'listing'])->whereIn('listing_id', $listingIds)->where('status', 'requested')->oldest('id')->get();
         if ($requests->isNotEmpty()) {
-            $r = $requests->first();
+            $r = $requests->firstOrFail();
             $actions[] = [
                 'key' => 'requests',
                 'tone' => 'orange',
                 'title' => $requests->count() === 1 ? '1 private inspection request' : $requests->count().' private inspection requests',
-                'detail' => ($r?->contact?->displayName() ?? 'A buyer').' would like: '.mb_strimwidth((string) $r?->preferred_times, 0, 80, '…'),
+                'detail' => ($r->contact?->displayName() ?? 'A buyer').' would like: '.mb_strimwidth($r->preferred_times, 0, 80, '…'),
                 'href' => "/{$area}/inspections",
                 'label' => 'Offer a time',
             ];
@@ -97,13 +97,13 @@ class ActionDashboard
         $followUps = $this->followUps($listingIds);
         if ($followUps->isNotEmpty()) {
             $names = $followUps->map(fn (InspectionAttendance $a) => $a->share_with_seller || $area !== 'seller' ? ($a->contact?->displayName() ?? 'A buyer') : 'A buyer')->unique()->take(3)->implode(', ');
-            $first = $followUps->first();
+            $first = $followUps->firstOrFail();
             $actions[] = [
                 'key' => 'follow-up',
                 'tone' => 'green',
                 'title' => $followUps->count() === 1 ? 'Follow up 1 interested buyer' : 'Follow up '.$followUps->count().' interested buyers',
                 'detail' => $names.' (from recent inspections)',
-                'href' => $first?->inspection_id !== null ? "/{$area}/inspections/{$first->inspection_id}" : "/{$area}/inspections",
+                'href' => $first->inspection_id !== null ? "/{$area}/inspections/{$first->inspection_id}" : "/{$area}/inspections",
                 'label' => 'Follow up',
             ];
         }
@@ -126,9 +126,9 @@ class ActionDashboard
                 $actions[] = [
                     'key' => 'review-'.$review->id,
                     'tone' => 'orange',
-                    'title' => 'Make the changes asked for on '.($review->listing?->displayAddress() ?? 'a listing'),
+                    'title' => 'Make the changes asked for on '.$review->listing->displayAddress(),
                     'detail' => $review->reason !== null ? mb_strimwidth($review->reason, 0, 120, '…') : null,
-                    'href' => $review->listing !== null ? "/{$area}/listings/{$review->listing->public_id}/edit" : null,
+                    'href' => "/{$area}/listings/{$review->listing->public_id}/edit",
                     'label' => 'Make changes',
                 ];
             }
@@ -261,7 +261,7 @@ class ActionDashboard
         foreach (Feedback::OPINIONS as $key => $label) {
             $opinions[] = ['label' => $label, 'count' => $rows->filter(fn (InspectionAttendance $a) => ($a->feedback['opinion'] ?? null) === $key)->count()];
         }
-        $comments = $rows->map(fn (InspectionAttendance $a) => trim((string) ($a->feedback['comments'] ?? '')))->filter()->take(3)->values()->all();
+        $comments = array_values($rows->map(fn (InspectionAttendance $a) => trim((string) ($a->feedback['comments'] ?? '')))->filter()->take(3)->all());
 
         return ['count' => $rows->count(), 'opinions' => $opinions, 'comments' => $comments];
     }
