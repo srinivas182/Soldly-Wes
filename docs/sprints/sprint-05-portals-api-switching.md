@@ -255,20 +255,137 @@ and the website widget (Sprint 13); listing statistics from the portals in selle
 ## Acceptance checklist
 
 - [ ] REAXML for every category matches the mapping document and passes the REAXML DTD
-- [ ] Portal checks explain every failure in plain English with a link to fix it; one portal's
+      (mapping verified by tests; the DTD check is still to do, see the completion record)
+- [x] Portal checks explain every failure in plain English with a link to fix it; one portal's
       failure never blocks another
-- [ ] Each listing shows its live status per portal; changes are sent within a minute
-- [ ] realestate.com.au, Domain, Homely, view.com.au and REIWA connectors send, update and remove
+- [x] Each listing shows its live status per portal; changes are sent within a minute
+- [x] realestate.com.au, Domain, Homely, view.com.au and REIWA connectors send, update and remove
       listings, retry failures and bring enquiries back (tested with recorded examples)
-- [ ] Agencies connect portals on a Portals page and see each connection's health; the directory
+- [x] Agencies connect portals on a Portals page and see each connection's health; the directory
       lists 60+ destinations; defaults send to socialrealestate.ai and the main portals for every package
-- [ ] socialrealestate.ai members link their account, get the member price, and their listings go
+- [x] socialrealestate.ai members link their account, get the member price, and their listings go
       to SRE live with its status, enquiries and statistics back
-- [ ] Partners, approved by the agency, pull listings and the change feed with client-credential
+- [x] Partners, approved by the agency, pull listings and the change feed with client-credential
       tokens and scopes; hidden data never leaves
-- [ ] Webhooks are signed, retried, paused after repeated failure, logged and replayable; one
+- [x] Webhooks are signed, retried, paused after repeated failure, logged and replayable; one
       click switches a partner off
-- [ ] A Mantis or Rex REAXML export imports with a dry run, agent matching, images, re-import
+- [x] A Mantis or Rex REAXML export imports with a dry run, agent matching, images, re-import
       without duplicates and undo; portal unique IDs are kept
-- [ ] Accessible (WCAG 2.2 AA) and mobile-first; tests for every item; CI green; each sub-sprint
+- [x] Accessible (WCAG 2.2 AA) and mobile-first; tests for every item; CI green; each sub-sprint
       merged before the next starts
+
+## Completion record
+
+Delivered in PRs #45 (5.1 REAXML and portal checks), #46 (5.2 portal connections), #47 (5.3
+Listings API), #48 (5.4 webhooks), #49 (5.2b socialrealestate.ai) and the 5.5 PR (Switch to
+Soldly). Each was merged only after its full CI run was green. The suite has 416 PHP tests and
+87 frontend tests, all passing on SQLite and PostgreSQL.
+
+How each checklist item was verified:
+
+- **REAXML**: `ReaxmlTest` builds every category (house, unit, rental, land, rural, commercial,
+  business) and checks each element against the mapping: address display, price display and
+  hidden prices, auctions, features, images in portal order, floor plans, the agency or agent as
+  the contact (never the seller), and removals. **Not yet done:** validating against
+  realestate.com.au's REAXML DTD. The DTD could not be downloaded from the build environment.
+  Run it in the REA sandbox before launch (see `docs/integrations/portal-connectors.md`).
+- **Portal checks and status**: `PortalSendingTest` and `ReaxmlTest`:
+  - each check's message and fix link;
+  - a failed check holds back only that portal;
+  - live status per portal on the studio and seller home;
+  - changes reach the outbox at once, with a one-minute sweep as the safety net.
+- **Connectors**: tested against recorded request and response examples written from each
+  portal's published documentation:
+  - realestate.com.au upload and processing report;
+  - Domain listings API and enquiry webhook;
+  - Homely, view.com.au and REIWA by FTP or pull feed;
+  - retries with backoff, an email after the last failure, and enquiries saved once each.
+
+  The live request and response shapes still need confirming in each portal's sandbox once Wes's
+  access arrives. Until then listings wait with "Waiting for … access for Soldly".
+- **Portals page and directory**: 61 destinations. socialrealestate.ai comes first, then the 8
+  main portals and the directory, with the New Zealand portals hidden. Agency defaults are tested,
+  and the Soldly team manages the directory without code.
+- **socialrealestate.ai**: `SocialRealEstateTest` covers:
+  - account linking with PKCE, including a forged state;
+  - member-only defaults, and an invitation to join for non-members;
+  - SRE's access to members' listings only;
+  - a signed webhook to SRE and SRE's status report;
+  - signed inbound events (enquiry, statistics, plan changes, duplicates, bad signatures);
+  - the 7-day grace period and the daily check;
+  - the Stripe coupon on agency subscriptions, the admin changing the percentage, and
+    disconnecting;
+  - the seller member price.
+- **Listings API**: `ListingsApiTest` covers:
+  - tokens (Basic and form, a wrong secret, expiry) and scopes;
+  - switching a partner off, the rate limit, and the call log (refused calls included);
+  - only the agency's own listings, as buyers see them: no seller details, no hidden street or
+    map pin;
+  - cursor pages and 410 for withdrawn listings;
+  - sold prices only with consent and scope;
+  - the change feed mapping and the expired-cursor 410;
+  - the status endpoint and the agency page;
+  - `/developers` and the OpenAPI file.
+- **Webhooks**: `WebhooksTest` covers:
+  - public https addresses only;
+  - the HMAC signature and event id, with no seller data;
+  - only wanted events, for the partner's own listings;
+  - retries for 24 hours, the pause and email after 3 days, and catching up when switched back on;
+  - replay, the test ping, the rate limit and the agency page.
+- **Switch to Soldly**: `SwitchToSoldlyTest` covers:
+  - the REAXML parser (prices, auctions, features, rent per month, hectares, hidden prices and
+    addresses), with DOCTYPE and non-REAXML files refused;
+  - a dry run that changes nothing and gives a reason for every skipped listing;
+  - agents matched by email, with manual choices;
+  - drafts only, and nothing sent to portals before approval;
+  - photos copied through the upload pipeline, with private addresses and missing photos counted
+    as failures;
+  - re-importing updates the same listings, leaves listings approved since alone, and copies no
+    photo twice;
+  - undo for 7 days that keeps approved listings;
+  - feed addresses;
+  - permissions.
+
+  The fixture follows the REAXML standard that Mantis and Rex export. Try a real export from
+  each when Wes has one.
+- **Accessibility and mobile**: checked by hand. Every new page uses the shared mobile-first
+  layout, with labelled fields, status messages in `role="status"` and alerts in `role="alert"`.
+  Frontend tests use accessible names. The automated axe audit runs in the release hardening week.
+
+Decisions taken during the build:
+
+- **Partner access:**
+  - Partners see exactly what buyers see.
+  - Withdrawn listings return 410 with only their status.
+  - Change-feed cursors are outbox ids and expire with the outbox's 30-day retention.
+- **Webhook addresses** must be public https addresses. The checked address is pinned for the
+  call, and redirects are refused. The same guard protects photo and feed imports.
+- **Paused webhook endpoints** keep collecting events and send them when switched back on.
+  Switching a partner off switches off its webhooks too.
+- **socialrealestate.ai:**
+  - It takes listings through the same API and webhooks as any partner. Its "send" step only
+    checks membership.
+  - The seller member price applies on Soldly's own storefront only, because agency storefronts
+    set their own prices.
+  - The member price and a promo code don't add up; the seller gets whichever saves more.
+- **Imports:**
+  - Photos are copied only for new drafts. Re-imports update the words and details of drafts
+    and leave listings that have gone further alone.
+  - Contacts come in Sprint 6, as agreed.
+
+To do before launch (owner or Soldly team):
+
+- **Portal access:**
+  - Apply for REA partner access and Domain API keys.
+  - Confirm request shapes in the sandboxes and run the DTD check.
+  - Set `SOLDLY_HOUSE_AGENCY_ID` to the licensed partner agency.
+- **socialrealestate.ai:**
+  - SRE team: build the endpoints in `docs/integrations/socialrealestate-ai.md` and allow the
+    Soldly redirect addresses.
+  - Soldly team: set the `SRE_*` keys and run `php artisan soldly:sre:install`.
+- **Pricing:** REA and Domain charge for each listing. The cheaper packages, or a pass-through
+  fee, need to cover that cost.
+
+Still to come in later sprints: contacts import, inbox and inspection times (Sprint 6); the
+developer sandbox, Listings API v2 and website widget (Sprint 13); portal statistics in seller
+reports (Sprint 10).

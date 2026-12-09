@@ -31,8 +31,18 @@ class MediaLibrary
      */
     public function add(Listing $listing, UploadedFile $file, MediaType $type, User $by, ?string $visibility = null, ?string $docKind = null): ListingMedia
     {
+        return $this->addBytes($listing, (string) file_get_contents((string) $file->getRealPath()), $file->getClientOriginalName(), $type, $by, $visibility, $docKind,
+            (string) $file->getMimeType(), strtolower($file->getClientOriginalExtension() ?: 'bin'));
+    }
+
+    /**
+     * The same as add(), for files that did not come from an upload form (imports).
+     *
+     * @throws ValidationException
+     */
+    public function addBytes(Listing $listing, string $bytes, string $originalName, MediaType $type, User $by, ?string $visibility = null, ?string $docKind = null, string $mime = 'application/octet-stream', string $extension = 'bin'): ListingMedia
+    {
         $this->assertRoom($listing, $type);
-        $bytes = (string) file_get_contents((string) $file->getRealPath());
         $isPdf = str_starts_with($bytes, '%PDF');
         $folder = 'listings/'.$listing->public_id.'/'.Str::lower((string) Str::ulid());
 
@@ -41,13 +51,13 @@ class MediaLibrary
             'type' => $type,
             'disk' => $this->store->name(),
             'position' => (int) $listing->media()->where('type', $type->value)->max('position') + 1,
-            'original_name' => Str::limit($file->getClientOriginalName(), 200, ''),
+            'original_name' => Str::limit($originalName, 200, ''),
             'size_bytes' => strlen($bytes),
         ];
 
         if ($type === MediaType::Document || ($type === MediaType::FloorPlan && $isPdf)) {
-            $mime = $isPdf ? 'application/pdf' : (string) $file->getMimeType();
-            $extension = $isPdf ? 'pdf' : strtolower($file->getClientOriginalExtension() ?: 'bin');
+            $mime = $isPdf ? 'application/pdf' : $mime;
+            $extension = $isPdf ? 'pdf' : $extension;
             $path = "{$folder}/file.{$extension}";
             $this->store->put($path, $bytes, $mime);
             $attributes += ['path' => $path, 'mime_type' => $mime, 'variant_paths' => ['original' => $path], 'checks' => [],
