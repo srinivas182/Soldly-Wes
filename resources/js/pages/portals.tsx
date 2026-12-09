@@ -246,6 +246,10 @@ export default function Portals({ area, agency, portals, groups, sre = null }: P
                     <a href="/agency/api" className="text-brand-green font-semibold underline">
                         Approve partners on Partners and API
                     </a>
+                    {' · '}Moving from another CRM?{' '}
+                    <a href="/agency/import" className="text-brand-green font-semibold underline">
+                        Switch to Soldly
+                    </a>
                 </p>
             )}
             {typeof flash.status === 'string' && (
