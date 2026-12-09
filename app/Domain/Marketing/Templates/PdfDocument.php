@@ -8,7 +8,7 @@ use InvalidArgumentException;
  * A small PDF writer for print pieces (brochures and signboard artwork), written in-house
  * because packages cannot be added to this project. It does what those pieces need and no more:
  * pages of any size, filled rectangles, text in Helvetica and Helvetica Bold (the PDF standard
- * fonts, so nothing is embedded), word wrapping, JPEG photos cropped to fill a box, vector QR
+ * fonts, so nothing is embedded) or in a brand's own TrueType fonts (embedded), word wrapping, JPEG photos cropped to fill a box, vector QR
  * codes and links. Coordinates are in points from the top-left corner of the page.
  */
 class PdfDocument
@@ -27,7 +27,18 @@ class PdfDocument
     /** @var array<string, int> */
     private array $imageIndex = [];
 
+    /** @var array{0: TrueTypeFont|null, 1: TrueTypeFont|null} regular and bold; null is Helvetica */
+    private array $fonts = [null, null];
+
     public function __construct(private readonly string $title = 'Soldly') {}
+
+    /** Use a brand's fonts (embedded) instead of Helvetica. Null keeps Helvetica for that weight. */
+    public function useFonts(?TrueTypeFont $regular, ?TrueTypeFont $bold): self
+    {
+        $this->fonts = [$regular, $bold ?? $regular];
+
+        return $this;
+    }
 
     public static function mm(float $millimetres): float
     {
@@ -57,11 +68,14 @@ class PdfDocument
     /** Width of a line of text in points. */
     public function width(string $text, float $size, bool $bold = false): float
     {
+        $font = $this->fonts[$bold ? 1 : 0];
         $table = self::WIDTHS[$bold ? 'Helvetica-Bold' : 'Helvetica'];
         $total = 0;
         foreach (str_split(self::encode($text)) as $char) {
             $code = ord($char);
-            $total += $code >= 32 ? $table[$code - 32] : 0;
+            if ($code >= 32) {
+                $total += $font !== null ? ($font->widths[$code] ?? 0) : $table[$code - 32];
+            }
         }
 
         return $total * $size / 1000;
@@ -198,10 +212,28 @@ class PdfDocument
 
         // Objects: 1 catalog, 2 pages, 3-4 fonts, 5 info, then images, then each page with its content and links.
         $objects = [];
-        $objects[3] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>';
-        $objects[4] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>';
         $objects[5] = '<< /Title ('.self::escape(self::encode($this->title)).') /Producer (Soldly) /CreationDate (D:'.gmdate('YmdHis').'Z) >>';
         $next = 6;
+        $embedded = [];
+        foreach ([3 => ['Helvetica', $this->fonts[0]], 4 => ['Helvetica-Bold', $this->fonts[1]]] as $id => [$standard, $font]) {
+            if ($font === null) {
+                $objects[$id] = "<< /Type /Font /Subtype /Type1 /BaseFont /{$standard} /Encoding /WinAnsiEncoding >>";
+
+                continue;
+            }
+            $key = spl_object_id($font);
+            if (! isset($embedded[$key])) {
+                $file = $next++;
+                $descriptor = $next++;
+                $stream = (string) gzcompress($font->data);
+                $objects[$file] = '<< /Length '.strlen($stream).' /Length1 '.strlen($font->data)." /Filter /FlateDecode >>\nstream\n{$stream}\nendstream";
+                $objects[$descriptor] = sprintf('<< /Type /FontDescriptor /FontName /%s /Flags %d /FontBBox [%s] /ItalicAngle 0 /Ascent %d /Descent %d /CapHeight %d /StemV 80 /FontFile2 %d 0 R >>',
+                    $font->name, $font->serif ? 34 : 32, implode(' ', $font->bbox), $font->ascent, $font->descent, $font->capHeight, $file);
+                $embedded[$key] = $descriptor;
+            }
+            $objects[$id] = sprintf('<< /Type /Font /Subtype /TrueType /BaseFont /%s /FirstChar 32 /LastChar 255 /Widths [%s] /Encoding /WinAnsiEncoding /FontDescriptor %d 0 R >>',
+                $font->name, implode(' ', $font->widths), $embedded[$key]);
+        }
         $xobjects = [];
         foreach ($this->images as $i => $img) {
             $colour = $img['channels'] === 1 ? '/DeviceGray' : ($img['channels'] === 4 ? '/DeviceCMYK' : '/DeviceRGB');

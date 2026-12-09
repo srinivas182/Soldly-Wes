@@ -3,6 +3,7 @@
 namespace App\Domain\Storefront\Branding;
 
 use App\Domain\Agency\Models\AgentProfile;
+use App\Domain\Brand\BrandKits;
 use App\Domain\Listing\Media\ImageProcessor;
 use App\Domain\Listing\Public\PublicListings;
 use App\Domain\Marketing\Jobs\RegenerateMarketingAssets;
@@ -113,6 +114,7 @@ class StorefrontEditor
 
         $before = $storefront->only(['name', 'primary_color', 'logo_path', 'brochure_layout']);
         $storefront->update($attributes);
+        app(BrandKits::class)->syncFromStorefront($storefront);
         foreach (array_filter($replaced) as $old) {
             Storage::disk('public')->delete((string) $old);
         }

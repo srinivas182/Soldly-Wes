@@ -1,0 +1,21 @@
+import { Link } from '@inertiajs/react';
+
+export const marketingTabs = [{ label: 'Brand kit', href: '/agency/marketing/brand' }];
+
+/** "Brand and marketing" for the agency: one menu item, a tab for each part (Sprint 12). */
+export function MarketingTabs({ current }: { current: string }) {
+    return (
+        <nav aria-label="Brand and marketing" className="border-brand-line mb-5 flex gap-1 overflow-x-auto border-b">
+            {marketingTabs.map((t) => (
+                <Link
+                    key={t.href}
+                    href={t.href}
+                    aria-current={t.label === current ? 'page' : undefined}
+                    className={`-mb-px border-b-2 px-4 py-2 text-sm font-medium whitespace-nowrap ${t.label === current ? 'border-brand-green' : 'text-brand-muted border-transparent'}`}
+                >
+                    {t.label}
+                </Link>
+            ))}
+        </nav>
+    );
+}

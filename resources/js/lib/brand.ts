@@ -26,3 +26,14 @@ export function contrastRatio(a: string, b: string): number {
 export function readableTextOn(background: string): string {
     return contrastRatio(background, '#ffffff') >= 4.5 ? '#ffffff' : '#10241f';
 }
+
+/** The same darkening as Colours::accessible on the server, for the live preview. */
+export function accessibleShade(hex: string): string {
+    let rgb = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+    let out = hex.toUpperCase();
+    for (let step = 0; step < 40 && contrastRatio(out, '#ffffff') < 4.5; step++) {
+        rgb = rgb.map((c) => Math.floor(c * 0.92));
+        out = `#${rgb.map((c) => c.toString(16).padStart(2, '0')).join('')}`.toUpperCase();
+    }
+    return out;
+}

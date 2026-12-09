@@ -2,6 +2,7 @@
 
 namespace App\Domain\Marketplace\Notifications;
 
+use App\Domain\Brand\BrandedMail;
 use App\Domain\Listing\Models\Listing;
 use App\Domain\Marketplace\Models\SellerReport;
 use Illuminate\Bus\Queueable;
@@ -29,7 +30,7 @@ class VendorWeeklyReport extends Notification implements ShouldQueue
         $f = $this->report->figures;
         $agency = $this->listing->agency->name ?? 'Your agency';
         $agent = $this->listing->leadAgent->name ?? $agency;
-        $mail = (new MailMessage)->subject("{$agency}: your week at {$this->listing->displayAddress()}")
+        $mail = BrandedMail::for($this->listing->agency, $this->listing->office_id)->subject("{$agency}: your week at {$this->listing->displayAddress()}")
             ->greeting('Hi '.(strtok($this->name, ' ') ?: 'there').',');
         if ($this->report->agent_note !== null) {
             $mail->line($this->report->agent_note);

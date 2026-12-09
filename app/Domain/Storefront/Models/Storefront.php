@@ -4,6 +4,8 @@ namespace App\Domain\Storefront\Models;
 
 use App\Domain\Agency\Models\Agency;
 use App\Domain\Agency\Models\AgentProfile;
+use App\Domain\Brand\BrandKits;
+use App\Domain\Brand\Fonts;
 use App\Domain\Marketing\Models\SellerPackage;
 use App\Domain\Shared\Audit\Auditable;
 use App\Domain\Storefront\Branding\Colours;
@@ -163,6 +165,7 @@ class Storefront extends Model
     public function toPublicArray(): array
     {
         $agency = $this->agency;
+        $brand = $agency !== null ? app(BrandKits::class)->resolve($agency) : null;
 
         return [
             'id' => $this->id,
@@ -183,6 +186,8 @@ class Storefront extends Model
             'social_links' => $this->social_links ?? [],
             'has_team' => $agency !== null && AgentProfile::query()->withoutGlobalScopes()->where('agency_id', $agency->id)->where('show_on_storefront', true)->exists(),
             'has_about' => $this->about !== null && $this->about !== '',
+            'fonts' => $brand !== null ? ['heading' => $brand->headingFont, 'body' => $brand->bodyFont, 'heading_css' => Fonts::LIST[$brand->headingFont]['css'], 'body_css' => Fonts::LIST[$brand->bodyFont]['css']] : null,
+            'secondary_color' => $brand?->secondary,
         ];
     }
 }

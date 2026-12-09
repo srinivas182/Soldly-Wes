@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Agency;
 
 use App\Domain\Agency\Enums\AgencyStatus;
 use App\Domain\Agency\Models\Agency;
+use App\Domain\Brand\BrandKits;
 use App\Domain\Geo\Models\Suburb;
 use App\Domain\Shared\Audit\AuditLogger;
 use App\Domain\Shared\Checklist\ChecklistRegistry;
@@ -113,6 +114,7 @@ class SetupController extends Controller
         }
 
         $storefront->update($attributes);
+        app(BrandKits::class)->syncFromStorefront($storefront);
         $audit->log('storefront.brand_updated', $storefront, [], array_diff_key($attributes, ['logo_path' => 1]), $request->user());
 
         return back()->with('status', 'brand-saved');

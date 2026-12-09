@@ -2,6 +2,7 @@ import { Head, Link, usePage } from '@inertiajs/react';
 import { Home, Mail, MapPin, Menu, Phone } from 'lucide-react';
 import { type CSSProperties, type ReactNode, useState } from 'react';
 
+import { BrandFontFaces } from '@/components/soldly/brand-fonts';
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { readableTextOn } from '@/lib/brand';
 import { type SharedData, type StorefrontInfo } from '@/types';
@@ -60,6 +61,7 @@ export default function StorefrontLayout({ title, startUrl = '/estimate', childr
         '--sf': storefront.primary_color,
         '--sf-text': readableTextOn(storefront.primary_color),
         '--sf-accent': storefront.accent_color ?? storefront.primary_color,
+        ...(storefront.fonts ? { fontFamily: storefront.fonts.body_css, '--brand-heading': storefront.fonts.heading_css } : {}),
     } as CSSProperties;
     const nav = navFor(storefront);
     const contact = storefront.contact ?? {};
@@ -67,6 +69,14 @@ export default function StorefrontLayout({ title, startUrl = '/estimate', childr
     return (
         <div style={brand}>
             <Head title={`${title} · ${storefront.name}`} />
+            {storefront.fonts && (
+                <BrandFontFaces
+                    fonts={[
+                        { key: storefront.fonts.heading, css: storefront.fonts.heading_css },
+                        { key: storefront.fonts.body, css: storefront.fonts.body_css },
+                    ]}
+                />
+            )}
             <a
                 href="#main"
                 className="focus:bg-brand-ink sr-only z-50 focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:rounded-lg focus:px-4 focus:py-2 focus:text-white"

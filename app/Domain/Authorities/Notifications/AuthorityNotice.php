@@ -3,6 +3,7 @@
 namespace App\Domain\Authorities\Notifications;
 
 use App\Domain\Authorities\Models\ListingAuthority;
+use App\Domain\Brand\BrandedMail;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -29,7 +30,7 @@ class AuthorityNotice extends Notification implements ShouldQueue
     public function toMail(object $notifiable): MailMessage
     {
         $address = $this->authority->deal->address;
-        $mail = (new MailMessage)->subject(match ($this->what) {
+        $mail = BrandedMail::for($this->authority->agency, $this->authority->listing?->office_id)->subject(match ($this->what) {
             'guide' => "Before you sign: your agency agreement for {$address}",
             'price' => "Updated estimated selling price: {$address}",
             'signed' => "Signed: listing authority for {$address}",

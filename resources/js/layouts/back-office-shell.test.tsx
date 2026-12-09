@@ -40,13 +40,23 @@ describe('BackOfficeShell', () => {
 
     it('shows later-sprint items as Soon and not as links', () => {
         render(
+            <BackOfficeShell area="admin" title="Overview">
+                <p>Content</p>
+            </BackOfficeShell>,
+        );
+
+        expect(screen.queryByRole('link', { name: /^Listings/ })).toBeNull();
+        expect(screen.getAllByText('Soon').length).toBeGreaterThan(0);
+    });
+
+    it('links Brand and marketing for agencies (Sprint 12.1)', () => {
+        render(
             <BackOfficeShell area="agency" title="Agency dashboard">
                 <p>Content</p>
             </BackOfficeShell>,
         );
 
-        expect(screen.queryByRole('link', { name: /Templates & brand kit/ })).toBeNull();
-        expect(screen.getAllByText('Soon').length).toBeGreaterThan(0);
+        expect(screen.getByRole('link', { name: /Brand and marketing/ }).getAttribute('href')).toBe('/agency/marketing');
     });
 
     it('lets people switch to their other areas', () => {

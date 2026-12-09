@@ -39,6 +39,9 @@ use App\Http\Controllers\Areas\BuyerHomeController;
 use App\Http\Controllers\Areas\HomeController;
 use App\Http\Controllers\Areas\SellerDocumentsController;
 use App\Http\Controllers\Areas\SellerHomeController;
+use App\Http\Controllers\Brand\AgentBrandController;
+use App\Http\Controllers\Brand\BrandFontController;
+use App\Http\Controllers\Brand\BrandKitController;
 use App\Http\Controllers\BriefAnswersController;
 use App\Http\Controllers\Buyer\AlertsController;
 use App\Http\Controllers\Buyer\BriefsController as BuyerBriefsController;
@@ -186,6 +189,7 @@ Route::middleware('site:platform')->group(function () {
 });
 
 Route::get('health', HealthController::class)->name('health');
+Route::get('brand-fonts/{file}', BrandFontController::class)->where('file', '[a-z\-]+-(Regular|Bold)\.ttf')->name('brand-fonts.show');
 Route::get('robots.txt', [SiteFilesController::class, 'robots'])->name('robots');
 Route::get('sitemap.xml', [SiteFilesController::class, 'sitemap'])->name('sitemap');
 Route::get('llms.txt', [SiteFilesController::class, 'llms'])->name('llms');
@@ -378,6 +382,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('listings', ListingsController::class)->defaults('area', 'agent')->name('listings.index');
         Route::post('availability', [RoutingController::class, 'availability'])->name('availability');
         Route::get('scorecard', AgentScorecardController::class)->name('scorecard');
+        Route::get('brand', [AgentBrandController::class, 'show'])->name('brand');
+        Route::post('brand', [AgentBrandController::class, 'update'])->middleware('throttle:20,1')->name('brand.update');
         Route::get('inbox', [InboxController::class, 'index'])->defaults('area', 'agent')->name('inbox.index');
         Route::get('inspections', [InspectionsController::class, 'index'])->defaults('area', 'agent')->name('inspections.index');
         Route::get('listings/{listing}/inspection-report', [InspectionsController::class, 'report'])->defaults('area', 'agent')->where('listing', '[0-9a-z]{26}')->name('inspections.report');
@@ -502,6 +508,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::put('help/agents/{profile}', [AgencyHelpController::class, 'agent'])->whereNumber('profile')->name('help.agent');
             Route::post('help/terms', [AgencyHelpController::class, 'terms'])->name('help.terms');
             Route::put('setup/details', [SetupController::class, 'updateDetails'])->name('setup.details');
+            Route::redirect('marketing', '/agency/marketing/brand')->name('marketing');
+            Route::get('marketing/brand', [BrandKitController::class, 'show'])->name('marketing.brand');
+            Route::post('marketing/brand', [BrandKitController::class, 'update'])->middleware('throttle:30,1')->name('marketing.brand.update');
+            Route::post('marketing/brand/photos/{profile}', [BrandKitController::class, 'photo'])->whereNumber('profile')->name('marketing.brand.photo');
             Route::get('storefront', [StorefrontEditorController::class, 'agencyShow'])->name('storefront.edit');
             Route::post('storefront', [StorefrontEditorController::class, 'agencyUpdate'])->name('storefront.update');
             Route::put('storefront/team', [StorefrontEditorController::class, 'agencyTeam'])->name('storefront.team');

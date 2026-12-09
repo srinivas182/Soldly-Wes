@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Domain\Agency\Models\AgentProfile;
+use App\Domain\Brand\BrandKits;
 use App\Domain\Proposals\Models\Proposal;
 use App\Domain\Proposals\Proposals;
 use Illuminate\Http\RedirectResponse;
@@ -22,6 +23,7 @@ class ProposalPublicController extends Controller
         $p = $this->find($token);
         $p->load(['agency.storefront', 'agent', 'deal']);
         $profile = AgentProfile::acrossAgencies()->where('agency_id', $p->agency_id)->where('user_id', $p->agent_id)->first();
+        $brand = app(BrandKits::class)->resolve($p->agency, $p->deal->office_id);
 
         return Inertia::render('proposal/show', [
             'token' => $token,
@@ -30,8 +32,8 @@ class ProposalPublicController extends Controller
                 'method' => Proposal::METHODS[$p->method_of_sale] ?? $p->method_of_sale, 'price_low' => $p->price_low, 'price_high' => $p->price_high,
                 'comparables' => $p->comparables ?? [], 'marketing' => $p->marketing ?? [], 'marketing_total' => $p->marketingTotal(),
                 'commission_percent' => $p->commission_percent, 'commission' => $p->commissionCents(), 'fees_note' => $p->fees_note, 'demand' => $p->demand, 'reviews' => $p->reviews ?? [],
-                'agency' => ['name' => $p->agency->name, 'logo' => $p->agency->storefront?->logoUrl(), 'colour' => $p->agency->storefront?->primary_color,
-                    'licence' => trim("{$p->agency->licence_state} {$p->agency->licence_number}")],
+                'agency' => ['name' => $brand->name, 'logo' => $brand->logoUrl(), 'colour' => $brand->colour(),
+                    'licence' => trim("{$p->agency->licence_state} {$p->agency->licence_number}"), 'brand' => $brand->toArray()],
                 'agent' => ['name' => $p->agent->name, 'email' => $p->agent->email, 'phone' => $profile->phone ?? $p->agent->phone, 'photo' => $profile !== null && $profile->photo_path !== null ? Storage::disk('public')->url($profile->photo_path) : null, 'bio' => $profile?->bio],
                 'accepted' => $p->accepted_at !== null,
             ],

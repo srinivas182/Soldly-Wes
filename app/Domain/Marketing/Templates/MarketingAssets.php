@@ -3,6 +3,7 @@
 namespace App\Domain\Marketing\Templates;
 
 use App\Domain\Agency\Models\Agency;
+use App\Domain\Brand\BrandKits;
 use App\Domain\Listing\Enums\MediaType;
 use App\Domain\Listing\Media\MediaStore;
 use App\Domain\Listing\Models\Listing;
@@ -25,6 +26,7 @@ class MarketingAssets
         private readonly SignRenderer $signs,
         private readonly SocialImageRenderer $social,
         private readonly MediaStore $store,
+        private readonly BrandKits $brands,
     ) {}
 
     /** A hash of everything the pieces show. */
@@ -44,6 +46,8 @@ class MarketingAssets
             $media,
             $storefront?->only(['name', 'primary_color', 'logo_path', 'slug', 'domain', 'brochure_layout']),
             $agency?->only(['name', 'legal_name', 'licence_number', 'phone', 'email']),
+            // The resolved brand kit (agency and office): any change remakes the pieces.
+            array_diff_key(get_object_vars($this->brands->forListing($listing)), ['version' => 1]),
         ]));
     }
 

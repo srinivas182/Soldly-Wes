@@ -21,6 +21,9 @@ use Illuminate\Support\Carbon;
  * @property string|null $bio
  * @property string|null $phone
  * @property string|null $photo_path
+ * @property string|null $pending_photo_path waiting for a principal's approval (Sprint 12.1)
+ * @property Carbon|null $photo_approved_at
+ * @property string|null $tagline
  * @property string|null $licence_number
  * @property string|null $licence_state
  * @property Carbon|null $licence_expires_at
@@ -42,7 +45,7 @@ class AgentProfile extends Model
 
     protected function casts(): array
     {
-        return ['licence_expires_at' => 'date', 'show_on_storefront' => 'boolean', 'position' => 'integer', 'marketplace' => 'boolean'];
+        return ['licence_expires_at' => 'date', 'photo_approved_at' => 'datetime', 'show_on_storefront' => 'boolean', 'position' => 'integer', 'marketplace' => 'boolean'];
     }
 
     /**

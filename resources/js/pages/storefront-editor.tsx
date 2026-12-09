@@ -6,7 +6,7 @@ import InputError from '@/components/input-error';
 import { PageHeader } from '@/components/soldly/page-header';
 import { SectionCard } from '@/components/soldly/section-card';
 import BackOfficeShell from '@/layouts/back-office-shell';
-import { contrastRatio, readableTextOn } from '@/lib/brand';
+import { accessibleShade, readableTextOn } from '@/lib/brand';
 import { type SharedData } from '@/types';
 
 interface EditorStorefront {
@@ -46,16 +46,7 @@ const field =
 const button = 'bg-brand-ink inline-flex min-h-11 items-center rounded-full px-5 text-sm font-semibold text-white disabled:opacity-60';
 const socialLabels: Record<string, string> = { facebook: 'Facebook', instagram: 'Instagram', linkedin: 'LinkedIn', youtube: 'YouTube' };
 
-/** The same darkening as Colours::accessible on the server, for the live preview. */
-export function accessibleShade(hex: string): string {
-    let rgb = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
-    let out = hex.toUpperCase();
-    for (let step = 0; step < 40 && contrastRatio(out, '#ffffff') < 4.5; step++) {
-        rgb = rgb.map((c) => Math.floor(c * 0.92));
-        out = `#${rgb.map((c) => c.toString(16).padStart(2, '0')).join('')}`.toUpperCase();
-    }
-    return out;
-}
+export { accessibleShade };
 
 function useObjectUrl(file: File | null, fallback: string | null): string | null {
     const url = useMemo(() => (file ? URL.createObjectURL(file) : null), [file]);
