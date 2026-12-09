@@ -97,14 +97,14 @@ class TemplateDesigners
             'approved' => 'You can now sell templates on Soldly',
             'rejected' => 'Your Soldly designer application',
             default => 'Your Soldly designer account is suspended',
-        }, array_values(array_filter([
+        }, self::lines(
             match ($status) {
                 'approved' => 'Your application is approved. Start a template, check it on the sample brands and send it for review.',
                 'rejected' => 'Your application wasn\'t approved this time.',
                 default => 'Your templates have left the library. Agencies that already have them can keep using them.',
             },
             $reason !== null ? 'Note from Soldly: '.$reason : null,
-        ]))));
+        )));
     }
 
     /** Stripe's hosted onboarding for the designer's Express account, creating it first if needed. */
@@ -203,7 +203,9 @@ class TemplateDesigners
     {
         $this->assertEditable($template);
         $designer = $template->designer;
-        $this->assertApproved($designer);
+        if ($designer === null || $designer->status !== 'approved') {
+            throw ValidationException::withMessages(['designer' => 'Your designer account isn\'t approved.']);
+        }
         if ($template->price_cents > 0 && ! $designer->canSellPaid()) {
             throw ValidationException::withMessages(['price' => 'Set up payouts with Stripe before submitting a paid template, or make it free.']);
         }
@@ -239,14 +241,22 @@ class TemplateDesigners
             'publish' => "\"{$template->name}\" is in the Soldly library",
             'decline' => "\"{$template->name}\" needs changes",
             default => "\"{$template->name}\" was taken down",
-        }, array_values(array_filter([
+        }, self::lines(
             match ($decision) {
                 'publish' => 'Agencies can now find it in their library.',
                 'decline' => 'Make the changes below and send it for review again.',
                 default => 'It has left the library and agencies\' choices.',
             },
             $note !== null ? 'Note from Soldly: '.$note : null,
-        ]))));
+        )));
+    }
+
+    /**
+     * @return list<string>
+     */
+    private static function lines(string $first, ?string $note): array
+    {
+        return $note !== null ? [$first, $note] : [$first];
     }
 
     private function assertApproved(?TemplateDesigner $designer): void

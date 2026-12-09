@@ -51,9 +51,13 @@ class TemplateLibrary
         $installs = DB::table('agency_template_installs')->selectRaw('marketing_template_id, count(*) as n')->groupBy('marketing_template_id')->pluck('n', 'marketing_template_id');
         $mine = DB::table('template_reviews')->where('agency_id', $agency->id)->pluck('rating', 'marketing_template_id');
 
-        return $this->published()->with('designer')
-            ->when(isset($filters['kind']) && $filters['kind'] !== '', fn (Builder $q) => $q->where('kind', $filters['kind']))
-            ->when(isset($filters['style']) && $filters['style'] !== '', fn (Builder $q) => $q->where('style', $filters['style']))
+        $kind = $filters['kind'] ?? null;
+        $style = $filters['style'] ?? null;
+
+        /** @var Collection<int, array<string, mixed>> $out */
+        $out = $this->published()->with('designer')
+            ->when($kind !== null && $kind !== '', fn (Builder $q) => $q->where('kind', $kind))
+            ->when($style !== null && $style !== '', fn (Builder $q) => $q->where('style', $style))
             ->when(($filters['price'] ?? null) === 'free', fn (Builder $q) => $q->where('price_cents', 0))
             ->when(($filters['price'] ?? null) === 'paid', fn (Builder $q) => $q->where('price_cents', '>', 0))
             ->when((bool) ($filters['new'] ?? false), fn (Builder $q) => $q->where('published_at', '>=', now()->subDays(30)))
@@ -66,6 +70,8 @@ class TemplateLibrary
                 'installs' => (int) ($installs[$t->id] ?? 0), 'my_rating' => isset($mine[$t->id]) ? (int) $mine[$t->id] : null,
                 'new' => $t->published_at !== null && $t->published_at->gte(now()->subDays(30)),
             ]);
+
+        return $out;
     }
 
     public function find(int $id): MarketingTemplate
@@ -159,7 +165,7 @@ class TemplateLibrary
         $purchase->refresh();
         if ($done) {
             $agency = Agency::query()->findOrFail($purchase->agency_id);
-            $this->install($agency, $purchase->template, $purchase->user);
+            $this->install($agency, MarketingTemplate::query()->findOrFail($purchase->marketing_template_id), $purchase->user);
             $this->audit->log('template.purchased', $purchase, [], ['template' => $purchase->marketing_template_id, 'price' => $purchase->price_cents]);
             $purchase->user?->notify(new TemplateTaxInvoice($purchase));
         }
