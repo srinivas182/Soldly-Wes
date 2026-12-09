@@ -82,7 +82,9 @@ class AreaAccessTest extends TestCase
 
         $this->actingAs($mia)->get('/buyer')->assertInertia(fn (AssertableInertia $page) => $page
             ->component('areas/buyer/home')
-            ->has('latest', 4));
+            ->has('matches')
+            ->has('readiness', 5)
+            ->has('next'));
     }
 
     public function test_area_switcher_lists_every_area_the_person_can_use(): void

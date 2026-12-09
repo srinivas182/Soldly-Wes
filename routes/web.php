@@ -36,6 +36,7 @@ use App\Http\Controllers\Buyer\AlertsController;
 use App\Http\Controllers\Buyer\BuyerAccountController;
 use App\Http\Controllers\Buyer\HomeForYouController;
 use App\Http\Controllers\Buyer\SavedHomesController;
+use App\Http\Controllers\Buyer\SearchController as BuyerSearchController;
 use App\Http\Controllers\ConveyancerWorkspaceController;
 use App\Http\Controllers\DisclosurePublicController;
 use App\Http\Controllers\Feeds\ReaxmlFeedController;
@@ -284,6 +285,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('saved-homes', [SavedHomesController::class, 'toggle'])->middleware('throttle:60,1')->name('saved-homes.toggle');
     Route::get('saved-homes/{listing}/save', [SavedHomesController::class, 'saveAndReturn'])->where('listing', '[0-9a-z]{26}')->name('saved-homes.save');
     Route::middleware('area:buyer')->prefix('buyer')->name('buyer.')->group(function () {
+        Route::get('search', BuyerSearchController::class)->middleware('throttle:60,1')->name('search');
         Route::get('saved', [SavedHomesController::class, 'index'])->name('saved');
         Route::get('suburb-suggestions', [BuyerAlertController::class, 'suburbs'])->middleware('throttle:address-lookup')->name('suburbs');
         Route::put('saved/{saved}', [SavedHomesController::class, 'update'])->whereNumber('saved')->name('saved.update');

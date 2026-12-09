@@ -74,7 +74,7 @@ class AlertsController extends Controller
     public function store(Request $request, ConsentRecorder $consents): RedirectResponse
     {
         $user = $this->user($request);
-        $data = $request->validate(BuyerSearches::rules(), BuyerSearches::messages());
+        $data = $request->validate(BuyerSearches::rules($request->all()), BuyerSearches::messages());
         $house = Storefront::query()->where('is_house', true)->value('id');
         $this->searches->save($user, $data, null, $house !== null ? (int) $house : null);
         $consents->record('buyer_alerts', 'buyer_account', $request, $user->id, $user->email);
@@ -85,7 +85,7 @@ class AlertsController extends Controller
     public function update(Request $request, BuyerSearch $search): RedirectResponse
     {
         $user = $this->owned($request, $search);
-        $this->searches->save($user, $request->validate(BuyerSearches::rules(), BuyerSearches::messages()), $search);
+        $this->searches->save($user, $request->validate(BuyerSearches::rules($request->all()), BuyerSearches::messages()), $search);
 
         return back()->with('status', 'Your search is updated.');
     }
