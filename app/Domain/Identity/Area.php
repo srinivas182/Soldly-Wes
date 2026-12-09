@@ -12,6 +12,7 @@ enum Area: string
     case Agent = 'agent';
     case Seller = 'seller';
     case Buyer = 'buyer';
+    case Designer = 'designer';
 
     public function label(): string
     {
@@ -21,6 +22,7 @@ enum Area: string
             self::Agent => 'Agent',
             self::Seller => 'My sale',
             self::Buyer => 'My home search',
+            self::Designer => 'Template designer',
         };
     }
 

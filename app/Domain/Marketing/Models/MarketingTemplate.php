@@ -4,6 +4,7 @@ namespace App\Domain\Marketing\Models;
 
 use App\Domain\Marketing\Templates\Layout;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 
 /**
@@ -26,6 +27,9 @@ use Illuminate\Support\Carbon;
  * @property int $version
  * @property bool $locked
  * @property int|null $updated_by
+ * @property string|null $review_note
+ * @property Carbon|null $submitted_at
+ * @property Carbon|null $published_at
  * @property Carbon|null $updated_at
  */
 class MarketingTemplate extends Model
@@ -36,12 +40,20 @@ class MarketingTemplate extends Model
 
     protected function casts(): array
     {
-        return ['layout' => 'array', 'locked' => 'boolean', 'price_cents' => 'integer', 'version' => 'integer'];
+        return ['layout' => 'array', 'locked' => 'boolean', 'price_cents' => 'integer', 'version' => 'integer', 'submitted_at' => 'datetime', 'published_at' => 'datetime'];
     }
 
     public function options(): Layout
     {
         return Layout::fromArray($this->kind, $this->layout);
+    }
+
+    /**
+     * @return BelongsTo<TemplateDesigner, $this>
+     */
+    public function designer(): BelongsTo
+    {
+        return $this->belongsTo(TemplateDesigner::class, 'designer_id');
     }
 
     public function isBuiltIn(): bool

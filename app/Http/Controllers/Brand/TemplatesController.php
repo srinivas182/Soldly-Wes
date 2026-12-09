@@ -7,6 +7,7 @@ use App\Domain\Agency\Models\Office;
 use App\Domain\Brand\BrandKits;
 use App\Domain\Listing\Enums\MediaType;
 use App\Domain\Listing\Models\Listing;
+use App\Domain\Marketing\Marketplace\TemplateLibrary;
 use App\Domain\Marketing\Models\MarketingTemplate;
 use App\Domain\Marketing\Templates\BrochureRenderer;
 use App\Domain\Marketing\Templates\EmailLayoutRenderer;
@@ -161,7 +162,8 @@ class TemplatesController extends Controller
         WindowCardRenderer $windows, PrintCardRenderer $cards, EmailLayoutRenderer $emails): HttpResponse
     {
         $agency = $this->agency();
-        $t = $this->templates->usable($agency, $template);
+        // The agency's templates, or a library template it is thinking of adding (Sprint 12.3).
+        $t = $this->templates->available($agency)->whereKey($template)->first() ?? app(TemplateLibrary::class)->find($template);
         $request->validate(['layout' => ['nullable', 'string', 'max:4000'], 'listing' => ['nullable', 'string', 'size:26'], 'moment' => ['nullable', Rule::in(Templates::MOMENTS)], 'size' => ['nullable', 'string', 'max:20']]);
         $input = $request->filled('layout') ? json_decode((string) $request->input('layout'), true) : $t->layout;
         try {
