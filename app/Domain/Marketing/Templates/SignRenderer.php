@@ -61,7 +61,7 @@ class SignRenderer
             $qr = min($inner, $mm(180));
             $qy = $o + $H - $mm(60) - $qr - $mm(40);
             $pdf->qr($this->qr->matrix($url), $x, $qy, $qr)->link($x, $qy, $qr, $qr, $url);
-            $pdf->text($x, $qy + $qr + $mm(12), 'Scan to see inside and enquire', $mm(16), true, $b['text'], maxWidth: $inner);
+            $pdf->text($x, $qy + $qr + $mm(12), 'Scan to see inside, enquire or make an offer', $mm(16), true, $b['text'], maxWidth: $inner);
             $pdf->text($x, $o + $H - $mm(48), $b['name'], $mm(14), true, $b['text'], maxWidth: $inner);
             $pdf->text($x, $o + $H - $mm(28), implode('   ', $b['lines']), $mm(8), false, $b['text'], maxWidth: $inner);
         } else {
@@ -83,7 +83,7 @@ class SignRenderer
             $qy = $o + $H - $mm(70) - $qr;
             $pdf->qr($this->qr->matrix($url), $o + ($W - $qr) / 2, $qy, $qr)->link($o + ($W - $qr) / 2, $qy, $qr, $qr, $url);
             $pdf->rect(0, $o + $H - $mm(60), $W + 2 * $o, $mm(60) + $o, $b['colour']);
-            $pdf->text($o + $W / 2, $o + $H - $mm(48), 'Scan to see inside and enquire', $mm(14), true, $b['text'], 'center', $inner);
+            $pdf->text($o + $W / 2, $o + $H - $mm(48), 'Scan to see inside, enquire or make an offer', $mm(14), true, $b['text'], 'center', $inner);
             $pdf->text($o + $W / 2, $o + $H - $mm(30), $b['name'].'   '.implode('   ', $b['lines']), $mm(7), false, $b['text'], 'center', $inner);
         }
 

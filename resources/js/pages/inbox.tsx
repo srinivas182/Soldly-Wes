@@ -260,7 +260,14 @@ function ConversationPane({
                         {current.contact?.opted_out && ' · opted out of marketing'}
                         {current.contact?.texts_stopped && ' · replied STOP to texts'}
                     </p>
-                    {current.listing && <p className="text-sm">About {current.listing.address}</p>}
+                    {current.listing && (
+                        <p className="text-sm">
+                            About {current.listing.address} ·{' '}
+                            <Link href={`/${area}/offers?conversation=${current.id}`} className="underline">
+                                Record an offer from this buyer
+                            </Link>
+                        </p>
+                    )}
                 </div>
                 <div className="flex flex-wrap gap-2">
                     <label className="text-xs font-medium">

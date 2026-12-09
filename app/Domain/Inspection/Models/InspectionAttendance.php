@@ -4,6 +4,7 @@ namespace App\Domain\Inspection\Models;
 
 use App\Domain\Contact\Models\Contact;
 use App\Domain\Listing\Models\Inspection;
+use App\Domain\Listing\Models\Listing;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
@@ -27,6 +28,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon $checked_in_at
  * @property-read Contact|null $contact
  * @property-read Inspection|null $inspection
+ * @property-read Listing|null $listing
  */
 class InspectionAttendance extends Model
 {
@@ -37,6 +39,14 @@ class InspectionAttendance extends Model
     protected function casts(): array
     {
         return ['share_with_seller' => 'boolean', 'feedback' => 'array', 'feedback_at' => 'datetime', 'followed_up_at' => 'datetime', 'checked_in_at' => 'datetime'];
+    }
+
+    /**
+     * @return BelongsTo<Listing, $this>
+     */
+    public function listing(): BelongsTo
+    {
+        return $this->belongsTo(Listing::class)->withoutGlobalScopes();
     }
 
     /**

@@ -17,6 +17,7 @@ use App\Domain\Listing\Models\Inspection;
 use App\Domain\Listing\Models\Listing;
 use App\Domain\Listing\Public\PublicListings;
 use App\Domain\Marketing\Seo\SuburbPages;
+use App\Domain\Offer\Offers;
 use App\Models\User;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Notification;
@@ -80,7 +81,8 @@ class BuyerAssistant
         }
         $last = $conversation->messages()->where('direction', '!=', 'note')->latest('id')->first();
 
-        return $last !== null && $last->direction === 'in' && $last->sender_kind === 'contact';
+        // Offers are for the seller or agent, never the assistant.
+        return $last !== null && $last->direction === 'in' && $last->sender_kind === 'contact' && ($last->meta['offer_id'] ?? null) === null;
     }
 
     /** Answer the buyer's latest message through the conversation's channel. Returns the reply, if any. */
@@ -164,7 +166,12 @@ class BuyerAssistant
             'wording' => 'the answer needed a person to check it',
             default => 'the answer is not in the listing details',
         };
-        $message = $this->send($conversation, $this->withDisclosure($conversation, "Thanks for your question. I've passed it to the {$owner}, who will reply to you here soon.", $owner), $channel, 'handed_over');
+        $text = "Thanks for your question. I've passed it to the {$owner}, who will reply to you here soon.";
+        $listing = $conversation->listing;
+        if ($reason === 'price' && $listing !== null && Offers::closedReason($listing) === null) {
+            $text .= ' If you would like to make an offer, you can put it in writing here: '.$this->public->absoluteUrl($listing).'/offer';
+        }
+        $message = $this->send($conversation, $this->withDisclosure($conversation, $text, $owner), $channel, 'handed_over');
         $conversation->forceFill(['assistant_note' => "Handed to you because {$why}.", 'status' => 'open', 'waiting_since' => $waiting])->save();
         $last = $conversation->messages()->where('direction', 'in')->latest('id')->first();
         $recipients = $this->inbox->recipients($conversation);

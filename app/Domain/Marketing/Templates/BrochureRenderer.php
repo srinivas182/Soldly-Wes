@@ -258,7 +258,7 @@ class BrochureRenderer
         $size = 58;
         $this->pdf->qr($this->qr->matrix((string) $l['url']), self::W - self::M - $size, $top + 10, $size);
         $this->pdf->link(self::W - self::M - $size, $top + 10, $size, $size, (string) $l['url']);
-        $this->pdf->text(self::M, $top + 14, 'Scan for every photo and to enquire', 11, true, $b['text']);
+        $this->pdf->text(self::M, $top + 14, 'Scan for every photo, to enquire or to make an offer', 11, true, $b['text']);
         $this->pdf->text(self::M, $top + 30, (string) $l['short_url'], 9.5, false, $b['text'], maxWidth: 360);
         $this->pdf->text(self::M, $top + 46, implode('   ', $b['lines']), 8.5, false, $b['text'], maxWidth: self::W - 2 * self::M - $size - 12);
     }
