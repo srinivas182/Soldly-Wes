@@ -91,7 +91,12 @@ class SreEvents
         if ($listing === null) {
             return 'unknown_listing';
         }
-        $this->enquiries->receive($listing, $valid, EnquirySource::SocialRealEstate, $eventId);
+        $this->enquiries->receive($listing, [
+            'name' => (string) $valid['name'],
+            'email' => (string) $valid['email'],
+            'phone' => isset($valid['phone']) ? (string) $valid['phone'] : null,
+            'message' => isset($valid['message']) ? (string) $valid['message'] : null,
+        ], EnquirySource::SocialRealEstate, $eventId);
 
         return 'enquiry_saved';
     }
