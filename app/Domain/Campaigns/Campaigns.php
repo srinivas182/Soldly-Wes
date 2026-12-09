@@ -172,7 +172,7 @@ class Campaigns
             $agency = Agency::query()->findOrFail($campaign->agency_id);
             $this->schedule($campaign, $this->settings($agency, $campaign->moment)['send_hour']);
         }
-        $this->audit->log($approve ? 'campaign.approved' : 'campaign.edited', $campaign, [], array_keys($fill), $by);
+        $this->audit->log($approve ? 'campaign.approved' : 'campaign.edited', $campaign, [], ['fields' => array_keys($fill)], $by);
     }
 
     public function cancel(Campaign $campaign, User $by): void

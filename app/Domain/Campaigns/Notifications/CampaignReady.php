@@ -25,7 +25,8 @@ class CampaignReady extends Notification implements ShouldQueue
 
     public function toMail(object $notifiable): MailMessage
     {
-        $address = $this->campaign->listing->displayAddress() ?? 'your listing';
+        $listing = $this->campaign->listing;
+        $address = $listing !== null ? $listing->displayAddress() : 'your listing';
 
         return (new MailMessage)->subject("{$this->campaign->label()} campaign ready: {$address}")
             ->line("Your {$this->campaign->label()} campaign for {$address} is ready: the social post, the email and the letterbox pieces.")
