@@ -18,8 +18,10 @@ use App\Domain\Sale\Models\DirectoryConveyancer;
 use App\Domain\Sale\Models\Sale;
 use App\Domain\Sale\Models\SaleMessage;
 use App\Domain\Sale\Models\SaleParty;
+use App\Domain\Sale\NetProceeds;
 use App\Domain\Sale\Notifications\SaleMessageReceived;
 use App\Domain\Sale\SaleAdvice;
+use App\Domain\Sale\SaleRecord;
 use App\Domain\Sale\Sales;
 use App\Domain\Shared\Audit\AuditLogger;
 use App\Domain\Vault\Disclosure;
@@ -39,6 +41,7 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 /**
  * Legal and documents for one listing: the state compliance checklist and the document vault.
@@ -60,6 +63,7 @@ class LegalController extends Controller
         Route::get('listings/{listing}/legal', [self::class, 'show'])->defaults('area', $area)->where('listing', $id)->name('legal.show');
         Route::post('listings/{listing}/legal/documents', [self::class, 'upload'])->defaults('area', $area)->where('listing', $id)->middleware('throttle:30,1')->name('legal.upload');
         Route::get('listings/{listing}/legal/versions/{version}', [self::class, 'download'])->defaults('area', $area)->where('listing', $id)->whereNumber('version')->middleware('throttle:60,1')->name('legal.download');
+        Route::put('listings/{listing}/legal/versions/{version}/issued', [self::class, 'issued'])->defaults('area', $area)->where('listing', $id)->whereNumber('version')->name('legal.issued');
         Route::delete('listings/{listing}/legal/documents/{document}', [self::class, 'remove'])->defaults('area', $area)->where('listing', $id)->whereNumber('document')->name('legal.remove');
         Route::put('listings/{listing}/legal/items/{item}', [self::class, 'mark'])->defaults('area', $area)->where('listing', $id)->whereNumber('item')->name('legal.mark');
         Route::post('listings/{listing}/legal/items/{item}/override', [self::class, 'override'])->defaults('area', $area)->where('listing', $id)->whereNumber('item')->middleware('throttle:20,1')->name('legal.override');
@@ -75,6 +79,9 @@ class LegalController extends Controller
         Route::get('listings/{listing}/legal/sale/advice.pdf', [self::class, 'advice'])->defaults('area', $area)->where('listing', $id)->name('legal.sale.advice');
         Route::post('listings/{listing}/legal/envelopes', [self::class, 'sendForSigning'])->defaults('area', $area)->where('listing', $id)->middleware('throttle:20,1')->name('legal.envelopes.send');
         Route::post('listings/{listing}/legal/envelopes/{envelope}/void', [self::class, 'voidEnvelope'])->defaults('area', $area)->where('listing', $id)->whereNumber('envelope')->name('legal.envelopes.void');
+        Route::put('listings/{listing}/legal/proceeds', [self::class, 'proceeds'])->defaults('area', $area)->where('listing', $id)->name('legal.proceeds');
+        Route::put('listings/{listing}/legal/sale/show-price', [self::class, 'showPrice'])->defaults('area', $area)->where('listing', $id)->name('legal.sale.show-price');
+        Route::get('listings/{listing}/legal/sale/record.zip', [self::class, 'saleRecord'])->defaults('area', $area)->where('listing', $id)->middleware('throttle:10,1')->name('legal.sale.record');
         Route::get('listings/{listing}/legal/links/{link}/record.pdf', [self::class, 'record'])->defaults('area', $area)->where('listing', $id)->whereNumber('link')->name('legal.record');
     }
 
@@ -115,6 +122,7 @@ class LegalController extends Controller
                     'size' => $v->size_bytes,
                     'sha256' => $v->sha256,
                     'issued_on' => $v->issued_on?->toDateString(),
+                    'issued_by_ai' => $v->issued_on_source === 'ai',
                     'by' => $v->uploaded_name,
                     'role' => $v->uploaded_role,
                     'scanned' => $v->scan_result === 'clean',
@@ -146,6 +154,7 @@ class LegalController extends Controller
             'candidates' => $this->disclosure->candidates($model)->map(fn (Contact $c) => ['id' => $c->id, 'name' => $c->displayName(), 'has_mobile' => Phone::isMobile(Phone::normalise((string) $c->mobile))])->values(),
             'sale' => ($sale = app(Sales::class)->latest($model)) === null ? null : [
                 'id' => $sale->id,
+                'show_price' => $sale->show_price,
                 'status' => $sale->status,
                 'status_label' => Sale::STATUSES[$sale->status] ?? $sale->status,
                 'active' => $sale->isActive(),
@@ -167,6 +176,12 @@ class LegalController extends Controller
             'directory' => DirectoryConveyancer::query()->where('is_active', true)->orderBy('firm')->get()
                 ->filter(fn (DirectoryConveyancer $d) => in_array(strtoupper((string) $model->state), $d->states, true))
                 ->map(fn (DirectoryConveyancer $d) => ['id' => $d->id, 'name' => $d->name, 'firm' => $d->firm, 'email' => $d->email, 'phone' => $d->phone, 'website' => $d->website, 'referral_note' => $d->referral_note])->values(),
+            'proceeds' => [
+                'inputs' => app(NetProceeds::class)->inputs($model),
+                'price_cents' => ($price = app(NetProceeds::class)->startingPrice($model)),
+                'result' => $price === null ? null : app(NetProceeds::class)->calculate($model, $price),
+                'agency' => $model->seller_id === null,
+            ],
             'esign' => [
                 'allowed' => app(EsignPlans::class)->allowed($model),
                 'upgrade' => app(EsignPlans::class)->upgradeUrl($model),
@@ -330,6 +345,44 @@ class LegalController extends Controller
         ]);
     }
 
+    public function proceeds(Request $request, string $listing, NetProceeds $proceeds): RedirectResponse
+    {
+        $model = $this->listing($request, $listing);
+        $data = $request->validate([
+            'commission_percent' => ['nullable', 'numeric', 'min:0', 'max:10'],
+            'marketing_cents' => ['nullable', 'integer', 'min:0', 'max:100000000'],
+            'conveyancing_cents' => ['nullable', 'integer', 'min:0', 'max:10000000'],
+            'mortgage_cents' => ['nullable', 'integer', 'min:0', 'max:10000000000'],
+            'discharge_cents' => ['nullable', 'integer', 'min:0', 'max:1000000'],
+            'lender_fee_cents' => ['nullable', 'integer', 'min:0', 'max:10000000'],
+            'adjustments_cents' => ['nullable', 'integer', 'min:-10000000', 'max:10000000'],
+        ]);
+        $proceeds->save($model, $data);
+
+        return back()->with('status', 'Estimate updated.');
+    }
+
+    public function showPrice(Request $request, string $listing, Sales $sales): RedirectResponse
+    {
+        $model = $this->listing($request, $listing);
+        $sale = $sales->latest($model);
+        abort_if($sale === null, 404);
+        $data = $request->validate(['show' => ['required', 'boolean']]);
+        $sales->showPrice($sale, (bool) $data['show'], $this->authUser($request));
+
+        return back()->with('status', $data['show'] ? 'The sold price will show on Soldly and the portals.' : 'The sold price stays private.');
+    }
+
+    public function saleRecord(Request $request, string $listing, Sales $sales, SaleRecord $record): BinaryFileResponse
+    {
+        $model = $this->listing($request, $listing);
+        $sale = $sales->latest($model);
+        abort_if($sale === null, 404);
+        app(AuditLogger::class)->log('sale.record_downloaded', $model, [], ['sale' => $sale->id], $this->authUser($request));
+
+        return response()->download($record->zip($sale), 'sale-record-'.Str::slug($model->displayAddress()).'.zip', ['Content-Type' => 'application/zip'])->deleteFileAfterSend();
+    }
+
     public function sendForSigning(Request $request, string $listing, Envelopes $envelopes): RedirectResponse
     {
         $model = $this->listing($request, $listing);
@@ -454,6 +507,18 @@ class LegalController extends Controller
             'X-Content-Type-Options' => 'nosniff',
             'Cache-Control' => 'private, no-store',
         ]);
+    }
+
+    /** Confirm or correct a document's issue date (for example one read by AI). */
+    public function issued(Request $request, string $listing, int $version): RedirectResponse
+    {
+        $model = $this->listing($request, $listing);
+        $row = DocumentVersion::query()->whereHas('document', fn ($q) => $q->where('listing_id', $model->id))->findOrFail($version);
+        $data = $request->validate(['issued_on' => ['required', 'date', 'before_or_equal:today']]);
+        $row->forceFill(['issued_on' => $data['issued_on'], 'issued_on_source' => 'seller'])->save();
+        app(AuditLogger::class)->log('document.issued_on', $model, [], ['version' => $row->id, 'issued_on' => $data['issued_on']], $this->authUser($request));
+
+        return back()->with('status', 'Issue date saved.');
     }
 
     public function remove(Request $request, string $listing, int $document): RedirectResponse

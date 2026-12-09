@@ -3,14 +3,19 @@
 namespace Tests\Feature\Compliance;
 
 use App\Domain\Agency\Enums\AgencyRole;
+use App\Domain\Agency\Enums\BillingInterval;
+use App\Domain\Agency\Enums\SubscriptionStatus;
 use App\Domain\Agency\Models\Agency;
+use App\Domain\Agency\Models\AgencySubscription;
 use App\Domain\Compliance\ComplianceChecklist;
 use App\Domain\Compliance\Models\ComplianceItem;
 use App\Domain\Listing\Enums\ListingStatus;
+use App\Domain\Listing\Enums\SaleMethod;
 use App\Domain\Listing\Models\Listing;
 use App\Domain\Listing\Review\ListingChecks;
 use App\Domain\Listing\Review\ListingReview;
 use App\Domain\Listing\Review\ReviewStatus;
+use App\Domain\Marketing\Models\AgencyPlan;
 use App\Domain\Shared\Audit\AuditLog;
 use App\Domain\Shared\Outbox\OutboxEvent;
 use App\Domain\Vault\DocumentScanner;
@@ -19,6 +24,7 @@ use App\Domain\Vault\Models\Document;
 use App\Domain\Vault\Models\DocumentVersion;
 use App\Domain\Vault\Vault;
 use App\Models\User;
+use Database\Seeders\AgencyPlanSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Notification;
@@ -284,6 +290,31 @@ class ComplianceChecklistTest extends TestCase
         ], $keys->pluck('key')->values()->all());
         $this->assertSame('Advertised without the Contract for sale, with the prescribed documents', $keys->first()['title']);
         $this->assertSame("/agency/listings/{$nsw->public_id}/legal", $keys->first()['href']);
+    }
+
+    public function test_a_victorian_auction_needs_the_section_32_fourteen_days_before(): void
+    {
+        $agency = Agency::factory()->create();
+        $principal = User::factory()->memberOf($agency, AgencyRole::Principal)->create();
+        $auction = Listing::factory()->create(['agency_id' => $agency->id, 'state' => 'VIC', 'status' => ListingStatus::Active, 'listed_at' => now()->subDays(2),
+            'sale_method' => SaleMethod::Auction, 'auction_at' => now()->addDays(10)]);
+        $later = Listing::factory()->create(['agency_id' => $agency->id, 'state' => 'VIC', 'status' => ListingStatus::Active, 'listed_at' => now()->subDays(20),
+            'sale_method' => SaleMethod::Auction, 'auction_at' => now()->addDays(30)]);
+
+        $this->assertSame([$auction->id], array_map(fn (array $o) => $o['listing']->id, app(ComplianceChecklist::class)->overdue([$auction->id, $later->id])));
+        $this->actingAs($principal)->get('/agency')->assertInertia(fn (AssertableInertia $page) => $page->where('actions', fn ($actions) => collect($actions)
+            ->contains(fn ($a) => $a['key'] === "compliance-{$auction->id}-vic_section_32" && str_contains($a['title'], 'auction is less than 14 days away'))));
+
+        // Agencies see each listing's checklist on the offers page.
+        AgencySubscription::query()->create(['agency_id' => $agency->id, 'agency_plan_id' => $this->seedPlans()->id, 'interval' => BillingInterval::Month, 'status' => SubscriptionStatus::Active]);
+        $this->actingAs($principal)->get('/agency/offers')->assertInertia(fn (AssertableInertia $page) => $page->where('listings.0.legal.total', 3));
+    }
+
+    private function seedPlans(): AgencyPlan
+    {
+        $this->seed(AgencyPlanSeeder::class);
+
+        return AgencyPlan::query()->where('slug', 'pro')->firstOrFail();
     }
 
     public function test_the_studio_links_to_the_checklist(): void

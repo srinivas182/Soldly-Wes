@@ -359,25 +359,93 @@ Parity items are marked **P**; items that fix a leader's weakness are marked **A
 
 ## Acceptance checklist
 
-- [ ] Every listing shows the checklist for its state, property type and sale method, with plain
+- [x] Every listing shows the checklist for its state, property type and sale method, with plain
       words, who prepares each item, when it is due and its status
-- [ ] NSW and ACT listings can't go live without the required documents; ACT listings show the EER;
+- [x] NSW and ACT listings can't go live without the required documents; ACT listings show the EER;
       overrides are principal-only, with a reason, and audited
-- [ ] Each owner is prompted for a clearance certificate at listing time and again before settlement
-- [ ] The vault stores versioned, scanned, hashed documents in Sydney; sharing with buyers is
+- [x] Each owner is prompted for a clearance certificate at listing time and again before settlement
+- [x] The vault stores versioned, scanned, hashed documents in Sydney; sharing with buyers is
       tracked to the open and acknowledgement; copies are stamped; new versions are re-acknowledged
-- [ ] A disclosure record PDF per buyer proves what they received and when
-- [ ] QLD contracts can't be sent for the buyer's signature before the Form 2 and certificates are
+- [x] A disclosure record PDF per buyer proves what they received and when
+- [x] QLD contracts can't be sent for the buyer's signature before the Form 2 and certificates are
       given, nor VIC contracts before the Section 32
-- [ ] Conveyancers for both sides get a workspace by link, see the sale advice, upload documents and
+- [x] Conveyancers for both sides get a workspace by link, see the sale advice, upload documents and
       update milestones; sellers can request a contract before listing
-- [ ] Documents are e-signed on a phone with a verified mobile, consent, an audit certificate and a
+- [x] Documents are e-signed on a phone with a verified mobile, consent, an audit certificate and a
       sealed PDF; every signer gets the signed copy at once
-- [ ] An accepted WA offer produces a pre-filled O&A for e-signing, and acceptance is communicated
-- [ ] The tracker works out cooling-off and condition dates per state, reminds the right party,
+- [x] An accepted WA offer produces a pre-filled O&A for e-signing, and acceptance is communicated
+- [x] The tracker works out cooling-off and condition dates per state, reminds the right party,
       raises actions when dates pass, and moves the listing to sold when unconditional
-- [ ] The net proceeds calculator works from an estimate, the asking price or each real offer, with
+- [x] The net proceeds calculator works from an estimate, the asking price or each real offer, with
       the state's discharge fee and the withholding warning
-- [ ] Soldly never asks for bank details; the fraud warning shows at every stage
-- [ ] Accessible (WCAG 2.2 AA) and mobile-first; tests for every item; CI green; each sub-sprint
+- [x] Soldly never asks for bank details; the fraud warning shows at every stage
+- [x] Accessible (WCAG 2.2 AA) and mobile-first; tests for every item; CI green; each sub-sprint
       merged before the next starts
+
+## Completion record
+
+Delivered in PRs #60 (8.1 compliance wizard and vault storage, with this spec), #61 (8.2 tracked
+sharing), #62 (8.3 conveyancer hand-off and the sale record), #63 (8.4 e-sign) and #64 (8.5 sale
+tracker, net proceeds and this record). Each was merged after a green full CI run.
+
+How each checklist item was verified:
+
+| Item | Where it is built | Tests |
+| --- | --- | --- |
+| Checklist per state, property type and sale method | `config/compliance.php` (20 rules with sources and dates checked), `ComplianceChecklist`; sale method changes the VIC Section 32 deadline (14 days before an auction) | `ComplianceChecklistTest` (rules, config completeness, VIC auction) |
+| NSW and ACT gates, ACT energy rating, principal-only overrides | `ComplianceChecklist::blocking`, `ListingApprovals::approve`, `LegalController::override` | `ComplianceChecklistTest` (approval gate, principal vs agent, ACT report age and EER) |
+| Clearance certificate at listing and before settlement | common rule with the ATO link; `SaleReminders` flags it 14 days before settlement; net proceeds warns of the 15% | `ComplianceChecklistTest`, `SaleTrackerTest` |
+| Vault: versions, scanning, hashes, encryption, Sydney storage | `Vault`, `ClamdScanner` (`CLAMD_SOCKET`), `DOCUMENTS_DISK` | `ComplianceChecklistTest`, `ClamdScannerTest` |
+| Tracked sharing, stamping, acknowledgements, re-acknowledging new versions | `Disclosure`, `PdfStamper` (incremental update keeps the original bytes) | `DisclosureTest`, `PdfToolkitTest` |
+| Disclosure record PDF per buyer | `DisclosureRecord` | `DisclosureTest` |
+| QLD and VIC signing gates | `Disclosure::missingFor`, `Envelopes::send` | `DisclosureTest`, `EsignTest` |
+| Conveyancer workspace, sale advice, uploads, steps, messages; pre-listing request | `ConveyancerWorkspaceController`, `Conveyancers`, `SaleAdvice` | `ConveyancerTest` |
+| E-sign on a phone with mobile code, consent, certificate and seal; copies to everyone | `Envelopes`, `SignedDocument`, `PdfSealer`, `SigningController` | `EsignTest` (the seal verifies, and changing one byte breaks it) |
+| WA Offer and Acceptance pre-filled and signed, acceptance communicated | `SignedDocument` (agreed terms on the signature page), `Envelopes::complete` | `EsignTest` |
+| Tracker dates per state, reminders, actions, sold when unconditional | `SaleDates` (business days, holidays, 5pm local; SA from Form 1 service), `SaleReminders`, `Sales::unconditional` | `SaleTrackerTest` |
+| Net proceeds from an estimate, the asking price or each offer | `NetProceeds`, legal page, offers room, admin selling costs | `SaleTrackerTest` |
+| Never asks for bank details; fraud warning at every stage | `FraudWarning` on the legal page, buyer and vendor offer pages; workspace, sign and email copy | `legal.test.tsx` |
+| Accessible and mobile-first; tests; CI green | Labelled controls, `sr-only` names, status roles | 534 PHP tests and 136 frontend tests pass on PostgreSQL |
+
+Also delivered from the spec's data and design: AI reads issue dates of uploaded certificates and
+reports for the seller to check or correct (`ReadDocumentDate`); the whole sale record downloads as
+one zip (summary, offers register, disclosure records, signed documents); retention deletes vault
+files two years after a listing that never sold closes, and seven years after settlement
+(`soldly:vault:retention`), keeping the fingerprints and sharing log.
+
+### Differences from the spec, on purpose
+
+- **Build order:** the vault's storage was built in 8.1, because the checklist needs documents to
+  tick items off. The sale record (sales and steps) was built in 8.3, because conveyancers update
+  it.
+- **Signature placement:** signers sign on an added signature page, with optional initials along
+  every page, rather than in boxes dragged onto the document. This needs no PDF renderer in the
+  browser.
+- **Seal format:** the seal is the ISO 32000 `adbe.pkcs7.detached` signature, which Adobe Reader
+  validates, rather than full PAdES-B (which needs CAdES attributes OpenSSL's PHP binding doesn't
+  provide).
+- **Agency listings table:** it doesn't exist yet (the menu item says "soon"). Agencies see each
+  listing's checklist on the offers page, the action dashboards and the studio instead.
+- **E-signing for Essentials sellers:** they buy a one-off "Electronic signing" add-on ($49,
+  editable) through the existing add-on checkout, rather than paying per document. Agencies on
+  Starter pay per document beyond their allowance (none).
+
+### Before launch (needs Wes or an outside account)
+
+- **Property lawyer:** review the wording of every state rule, the e-sign consent words, the WA
+  Offer and Acceptance flow, cooling-off rules and the holidays in `config/sale.php`. Tasmania
+  needs a Tasmanian practitioner (decision 11).
+- **Signing certificate:** buy a document-signing certificate from a CA on the Adobe Approved Trust
+  List, and set `ESIGN_CERTIFICATE`, `ESIGN_PRIVATE_KEY` and `ESIGN_CHAIN`. Until then the seal
+  uses a self-signed certificate: it still shows any change, but Adobe marks the signer as unknown.
+- **REIWA:** apply for a licence to use the Offer and Acceptance and Joint Form wording (decision
+  6). Until then the settlement agent supplies the form.
+- **Production settings:**
+  - run ClamAV beside the app and set `CLAMD_SOCKET`;
+  - set `DOCUMENTS_DISK` to the DigitalOcean Spaces disk (SYD1);
+  - run `php artisan db:seed --class=SellerPackageSeeder` to add the e-signing add-on.
+- **Admin data:**
+  - add the conveyancer directory once partner terms are agreed (decision 3);
+  - enter discharge registration fees for QLD, SA, TAS, ACT and NT in Plans and pricing;
+  - check the holidays in `config/sale.php` each year.
+- **Amazon Bedrock access** (as in Sprint 7) is needed for AI issue-date reading.

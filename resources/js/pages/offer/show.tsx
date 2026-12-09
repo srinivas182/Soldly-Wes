@@ -5,6 +5,7 @@ import { type FormEventHandler, useState } from 'react';
 import InputError from '@/components/input-error';
 
 import { field, OfferTermsFields, type PresentedTerms, termsFrom, TermsSummary } from '@/components/soldly/offer-terms';
+import { SaleTracker, type TrackerSale } from '@/components/soldly/sale-tracker';
 import { SimplePage } from '@/components/soldly/simple-page';
 import { type SharedData } from '@/types';
 
@@ -52,9 +53,19 @@ interface OfferShowProps {
     id_required?: 'offer' | 'accept' | null;
     finance?: BuyerFinance[];
     documents_url?: string | null;
+    sale?: TrackerSale | null;
 }
 
-export default function OfferShow({ token, offer, conditions, identity, id_required = null, finance = [], documents_url = null }: OfferShowProps) {
+export default function OfferShow({
+    token,
+    offer,
+    conditions,
+    identity,
+    id_required = null,
+    finance = [],
+    documents_url = null,
+    sale = null,
+}: OfferShowProps) {
     const { flash } = usePage<SharedData>().props;
     const [editing, setEditing] = useState(false);
     const form = useForm(termsFrom(offer.current));
@@ -68,6 +79,7 @@ export default function OfferShow({ token, offer, conditions, identity, id_requi
         <SimplePage title="Your offer">
             <h1 className="text-2xl font-bold">Your offer</h1>
             <p className="mt-1 font-semibold">{offer.address}</p>
+            {sale && <SaleTracker sale={sale} />}
             {documents_url && (
                 <p className="mt-3">
                     <a href={documents_url} className="text-brand-green-dark font-semibold underline">

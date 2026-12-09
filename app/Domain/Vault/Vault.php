@@ -4,6 +4,7 @@ namespace App\Domain\Vault;
 
 use App\Domain\Listing\Models\Listing;
 use App\Domain\Shared\Audit\AuditLogger;
+use App\Domain\Vault\Jobs\ReadDocumentDate;
 use App\Domain\Vault\Models\Document;
 use App\Domain\Vault\Models\DocumentVersion;
 use App\Models\User;
@@ -105,6 +106,7 @@ class Vault
                     'size_bytes' => strlen($bytes),
                     'sha256' => hash('sha256', $bytes),
                     'issued_on' => $issued,
+                    'issued_on_source' => $issued !== null ? 'seller' : null,
                     'uploaded_by' => $by?->id,
                     'uploaded_role' => (string) ($meta['role'] ?? ($listing->seller_id !== null && $by?->id === $listing->seller_id ? 'seller' : 'agent')),
                     'uploaded_name' => $meta['name'] ?? $by?->name,
@@ -121,12 +123,18 @@ class Vault
             throw $e;
         }
 
+        if ($version->issued_on === null && in_array($version->mime, ['application/pdf', 'image/jpeg', 'image/png'], true)) {
+            ReadDocumentDate::dispatch($version->id);
+        }
+
         return $version->setRelation('document', $version->document);
     }
 
     /** The original bytes of a version. */
     public function read(DocumentVersion $version): string
     {
+        abort_if($version->file_deleted_at !== null, 410, 'This file was deleted at the end of its retention period. Its fingerprint and sharing record are kept.');
+
         return Crypt::decryptString((string) Storage::disk($version->disk)->get($version->path));
     }
 

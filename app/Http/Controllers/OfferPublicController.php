@@ -11,6 +11,8 @@ use App\Domain\Offer\Models\OfferVersion;
 use App\Domain\Offer\OfferRoom;
 use App\Domain\Offer\Offers;
 use App\Domain\Offer\OfferTerms;
+use App\Domain\Sale\Models\Sale;
+use App\Domain\Sale\Sales;
 use App\Domain\Vault\Models\DisclosureLink;
 use App\Domain\Verification\BuyerIdentity;
 use App\Domain\Verification\FinanceProofs;
@@ -42,6 +44,10 @@ class OfferPublicController extends Controller
         return Inertia::render('offer/show', [
             'token' => $token,
             'documents_url' => $disclosure?->usable() ? $disclosure->url() : null,
+            'sale' => ($sale = Sale::query()->where('offer_id', $offer->id)->latest('id')->first()) === null ? null : [
+                'status' => Sale::STATUSES[$sale->status] ?? $sale->status,
+                'steps' => ConveyancerWorkspaceController::milestones($sale->milestones()->get(), Sales::steps($sale)),
+            ],
             'offer' => [
                 'status' => $offer->status,
                 'label' => $offer->held_for_id_at !== null && $offer->isOpen() ? Offer::HELD_LABEL : $offer->statusLabel(),

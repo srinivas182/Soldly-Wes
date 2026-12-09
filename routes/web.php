@@ -457,6 +457,7 @@ Route::middleware(['site:platform', 'auth', 'verified', 'platform'])->prefix('ad
     Route::put('pricing/messaging', [PricingController::class, 'updateMessaging'])->name('pricing.messaging.update');
     Route::put('pricing/id-checks', [PricingController::class, 'updateIdChecks'])->name('pricing.id-checks.update');
     Route::put('pricing/esign', [PricingController::class, 'updateEsign'])->name('pricing.esign.update');
+    Route::put('pricing/proceeds', [PricingController::class, 'updateProceeds'])->name('pricing.proceeds.update');
     Route::get('enquiries', [AdminEnquiryController::class, 'index'])->name('enquiries.index');
     Route::get('privacy', [AdminPrivacyRequestController::class, 'index'])->name('privacy.index');
     Route::post('privacy/export', [AdminPrivacyRequestController::class, 'export'])->middleware('throttle:10,1')->name('privacy.export');

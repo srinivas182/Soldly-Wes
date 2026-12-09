@@ -14,6 +14,7 @@ use App\Domain\Offer\OfferPlans;
 use App\Domain\Offer\OfferRegister;
 use App\Domain\Offer\OfferRoom;
 use App\Domain\Offer\OfferTerms;
+use App\Domain\Sale\NetProceeds;
 use App\Domain\Shared\Audit\AuditLogger;
 use App\Domain\Verification\BuyerIdentity;
 use App\Domain\Verification\FinanceProofs;
@@ -52,6 +53,7 @@ class OfferRoomController extends Controller
         $visits = InspectionAttendance::query()->where('listing_id', $model->id)->selectRaw('contact_id, count(*) as visits')->groupBy('contact_id')->pluck('visits', 'contact_id');
         $settings = ListingOfferSettings::for($model->id)->load('vendor');
         $round = OfferRound::query()->where('listing_id', $model->id)->latest('id')->first();
+        $netInputs = app(NetProceeds::class)->inputs($model);
 
         return Inertia::render('offers/room', [
             'area' => $area,
@@ -84,6 +86,7 @@ class OfferRoomController extends Controller
                 'in_round' => $round !== null && $o->offer_round_id === $round->id,
                 'conditions_count' => count($o->current->conditions ?? []),
                 'terms' => $sealed !== null ? null : OfferTerms::present($o->current),
+                'net_cents' => $sealed !== null || $o->current === null ? null : app(NetProceeds::class)->calculate($model, $o->current->price_cents, $netInputs)['net_cents'],
                 'history' => $sealed !== null ? [] : $this->history($o),
                 'identity' => ($id = BuyerIdentity::current($o->contact)) === null ? null : [
                     'verified' => true,

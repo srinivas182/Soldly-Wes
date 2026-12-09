@@ -23,6 +23,7 @@ vi.mock('@inertiajs/react', async () => {
         useForm: <T extends Record<string, unknown>>(initial: T) => {
             const [data, setState] = React.useState(initial);
             return {
+                transform: vi.fn(),
                 data,
                 setData: (k: keyof T, v: unknown) => setState((d) => ({ ...d, [k]: v })),
                 post: (...a: unknown[]) => post(...a, data),
@@ -234,6 +235,63 @@ describe('Legal and documents', () => {
 
         fireEvent.change(screen.getByLabelText('Who can have it'), { target: { value: 'buyers' } });
         expect(routerPut).toHaveBeenCalledWith('/seller/listings/x/legal/documents/9/sharing', { sharing: 'buyers' }, expect.anything());
+    });
+
+    it('shows the sale, its record and what the seller will receive', () => {
+        render(
+            <Legal
+                {...props({
+                    sale: {
+                        id: 1,
+                        show_price: false,
+                        status: 'open',
+                        status_label: 'Under contract',
+                        active: true,
+                        advice: { Price: '$1,250,000' },
+                        milestones: [
+                            {
+                                key: 'contract_signed',
+                                label: 'Contract signed by both sides',
+                                due_at: null,
+                                done_at: null,
+                                done_by: null,
+                                source: 'worked_out',
+                                note: null,
+                            },
+                        ],
+                    },
+                    proceeds: {
+                        inputs: {
+                            commission_percent: 0,
+                            marketing_cents: 0,
+                            conveyancing_cents: 155000,
+                            mortgage_cents: 0,
+                            discharge_cents: 18273,
+                            lender_fee_cents: 0,
+                            adjustments_cents: 0,
+                        },
+                        price_cents: 125000000,
+                        result: {
+                            price_cents: 125000000,
+                            lines: [{ label: 'Conveyancing', cents: -155000 }],
+                            net_cents: 124845000,
+                            paid_to_soldly_cents: 0,
+                            withholding_cents: 18750000,
+                            discharge_unknown: false,
+                        },
+                        agency: false,
+                    },
+                })}
+            />,
+        );
+
+        expect(screen.getByRole('link', { name: /Whole sale record/ })).toHaveAttribute('href', '/seller/listings/x/legal/sale/record.zip');
+        fireEvent.click(screen.getByRole('checkbox', { name: /Show the sold price/ }));
+        expect(routerPut).toHaveBeenCalledWith('/seller/listings/x/legal/sale/show-price', { show: true }, expect.anything());
+        expect(screen.getByText('$1,248,450')).toBeInTheDocument();
+        expect(screen.getByText(/keep back \$187,500 \(15%\)/)).toBeInTheDocument();
+        expect(screen.getByText(/never ask for your bank details/)).toBeInTheDocument();
+        expect(screen.queryByLabelText(/Agent commission/)).not.toBeInTheDocument();
     });
 
     it('shows an item that was let through', () => {

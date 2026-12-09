@@ -2,6 +2,7 @@
 
 namespace App\Domain\Sale;
 
+use App\Domain\Listing\Enums\ListingStatus;
 use App\Domain\Listing\Models\Listing;
 use App\Domain\Offer\Models\Offer;
 use App\Domain\Sale\Models\Sale;
@@ -9,6 +10,7 @@ use App\Domain\Sale\Models\SaleMilestone;
 use App\Domain\Sale\Models\SaleParty;
 use App\Domain\Shared\Audit\AuditLogger;
 use App\Domain\Shared\Outbox\Outbox;
+use App\Domain\Vault\Models\DisclosureLink;
 use App\Models\User;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -53,6 +55,48 @@ class Sales
 
             return $sale;
         });
+    }
+
+    /**
+     * Unconditional: the listing shows as sold on Soldly and the portals (Sprint 8 decision 8), with
+     * the price only if the seller chose to show it.
+     */
+    public function unconditional(Sale $sale, ?User $by = null): void
+    {
+        $sale->forceFill(['status' => 'unconditional', 'unconditional_at' => now()])->save();
+        $listing = $sale->listing;
+        if ($listing->status->canMoveTo(ListingStatus::Sold)) {
+            $listing->sold_price = intdiv($sale->price_cents, 100);
+            $listing->sold_price_disclosed = $sale->show_price;
+            $listing->moveTo(ListingStatus::Sold);
+            $this->audit->log('listing.status_changed', $listing, ['status' => 'under_offer'], ['status' => 'sold', 'by' => 'sale unconditional'], $by);
+        }
+        $this->outbox->record('sale', $sale->id, 'sale.unconditional', ['listing_id' => $sale->listing_id], $sale->agency_id);
+    }
+
+    /** Settled: the sale closes, and links for conveyancers and buyers wind down. */
+    public function settled(Sale $sale, Carbon $at, ?User $by = null): void
+    {
+        if ($sale->status === 'open') {
+            $this->unconditional($sale, $by);
+        }
+        $sale->forceFill(['status' => 'settled', 'settled_at' => $at])->save();
+        SaleParty::query()->where('sale_id', $sale->id)->whereNull('revoked_at')->update(['expires_at' => $at->copy()->addDays((int) config('sale.conveyancer_link_days', 60))]);
+        DisclosureLink::query()->where('listing_id', $sale->listing_id)->whereNull('revoked_at')->update(['expires_at' => $at->copy()->addDays((int) config('sale.buyer_link_days', 30))]);
+        $this->audit->log('sale.settled', $sale->listing, [], ['sale' => $sale->id], $by);
+        $this->outbox->record('sale', $sale->id, 'sale.settled', ['listing_id' => $sale->listing_id], $sale->agency_id);
+    }
+
+    /** The seller chooses whether the sold price shows on Soldly and the portals. */
+    public function showPrice(Sale $sale, bool $show, ?User $by): void
+    {
+        $sale->forceFill(['show_price' => $show])->save();
+        $listing = $sale->listing;
+        if ($listing->status === ListingStatus::Sold) {
+            $listing->sold_price_disclosed = $show;
+            $listing->save();
+        }
+        $this->audit->log('sale.show_price', $listing, [], ['show' => $show], $by);
     }
 
     /** The sale fell through: Sprint 7 puts the listing back on the market. */
@@ -137,6 +181,16 @@ class Sales
             $milestone->note = $change['note'];
         }
         $milestone->save();
+
+        if (in_array($key, ['contract_signed', 'exchanged'], true)) {
+            app(SaleDates::class)->recalculate($sale);
+        }
+        if ($key === 'unconditional' && $milestone->done_at !== null && $sale->status === 'open') {
+            $this->unconditional($sale, $user);
+        }
+        if ($key === 'settled' && $milestone->done_at !== null && $sale->isActive()) {
+            $this->settled($sale, $milestone->done_at, $user);
+        }
 
         $this->audit->log('sale.milestone', $sale->listing, $before, ['sale' => $sale->id, 'key' => $key, 'due_at' => $milestone->due_at?->toIso8601String(), 'done_at' => $milestone->done_at?->toIso8601String(), 'by' => $by, 'role' => $role], $user);
         $this->outbox->record('sale', $sale->id, 'sale.milestone', ['listing_id' => $sale->listing_id, 'key' => $key, 'done' => $milestone->done_at !== null], $sale->agency_id);

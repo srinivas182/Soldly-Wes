@@ -30,6 +30,7 @@ export interface OffersListing {
     status: string;
     room: boolean;
     closed: string | null;
+    legal?: { done: number; total: number; blocking_live: number; blocking_signing: number };
     sealed_until: string | null;
     count: number;
     open_count: number;
@@ -107,6 +108,19 @@ function ListingOffers({ area, listing }: { area: OffersArea; listing: OffersLis
 
     return (
         <SectionCard title={`${listing.address} · ${listing.count === 1 ? '1 offer' : `${listing.count} offers`}`}>
+            {listing.legal && (
+                <p className="mb-3 text-sm">
+                    <a href={`/${area}/listings/${listing.id}/legal`} className="text-brand-green-dark font-medium underline">
+                        Legal and documents: {listing.legal.done} of {listing.legal.total} done
+                    </a>
+                    {listing.legal.blocking_live > 0 && (
+                        <span className="text-tone-red-fg"> · {listing.legal.blocking_live} required before advertising</span>
+                    )}
+                    {listing.legal.blocking_live === 0 && listing.legal.blocking_signing > 0 && (
+                        <span className="text-tone-orange-fg"> · {listing.legal.blocking_signing} needed before a buyer signs</span>
+                    )}
+                </p>
+            )}
             <div className="mb-4 flex flex-wrap gap-4 text-sm">
                 <label className="flex items-center gap-2">
                     <input type="checkbox" checked={listing.settings.accepting} onChange={(e) => save({ accepting: e.target.checked })} />

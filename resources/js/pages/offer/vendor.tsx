@@ -3,6 +3,7 @@ import { Lock } from 'lucide-react';
 import { type FormEventHandler, useState } from 'react';
 
 import { field, OfferTermsFields, type PresentedTerms, termsFrom, TermsSummary } from '@/components/soldly/offer-terms';
+import { SaleTracker, type TrackerSale } from '@/components/soldly/sale-tracker';
 import { SimplePage } from '@/components/soldly/simple-page';
 import { type SharedData } from '@/types';
 
@@ -16,6 +17,7 @@ interface VendorOffer {
 }
 
 interface VendorProps {
+    sale?: TrackerSale | null;
     token: string;
     address: string;
     responds: boolean;
@@ -29,7 +31,17 @@ interface VendorProps {
 const when = (iso: string) => new Date(iso).toLocaleString('en-AU', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
 
 /** The vendor's view of every offer on their home, from the secure link their agent sent. */
-export default function VendorOffers({ token, address, responds, sealed_until, summary, instructions, offers, conditions }: VendorProps) {
+export default function VendorOffers({
+    token,
+    address,
+    responds,
+    sealed_until,
+    summary,
+    instructions,
+    offers,
+    conditions,
+    sale = null,
+}: VendorProps) {
     const { flash } = usePage<SharedData>().props;
     const message = useForm({ message: '' });
     const send: FormEventHandler = (e) => {
@@ -41,6 +53,7 @@ export default function VendorOffers({ token, address, responds, sealed_until, s
         <SimplePage title={`Offers on ${address}`}>
             <h1 className="text-2xl font-bold">Offers on {address}</h1>
             <p className="text-brand-muted mt-1 text-sm">Every offer, as it arrives. Nothing is binding until a contract is signed.</p>
+            {sale && <SaleTracker sale={sale} />}
             {typeof flash.status === 'string' && (
                 <p role="status" className="bg-tone-green-bg text-tone-green-fg mt-4 rounded-xl p-3">
                     {flash.status}
