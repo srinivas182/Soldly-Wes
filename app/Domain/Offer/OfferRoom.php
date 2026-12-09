@@ -18,6 +18,7 @@ use App\Domain\Offer\Notifications\OfferRoundClosed;
 use App\Domain\Offer\Notifications\OfferSentToBuyer;
 use App\Domain\Shared\Audit\AuditLogger;
 use App\Domain\Shared\Outbox\Outbox;
+use App\Domain\Verification\BuyerIdentity;
 use App\Models\User;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -49,6 +50,7 @@ class OfferRoom
     {
         $this->ensureAwaitingSeller($offer);
         $this->ensureVisible($offer);
+        $this->ensureIdentity($offer);
         $this->finishAccepted($offer, $role, $by);
         $this->messages->email($offer->contact ?? throw ValidationException::withMessages(['offer' => 'The buyer is no longer on file.']), new OfferSentToBuyer($offer, 'accepted', $this->nextSteps($offer)));
     }
@@ -59,6 +61,7 @@ class OfferRoom
         if ($offer->status !== 'countered' || $offer->awaiting !== 'buyer') {
             throw ValidationException::withMessages(['offer' => 'There is no counter-offer to accept.']);
         }
+        $this->ensureIdentity($offer);
         $this->finishAccepted($offer, 'buyer', null);
         $this->tellSeller($offer, 'accepted');
     }
@@ -354,7 +357,7 @@ class OfferRoom
     public function lapseOpenOffers(Listing $listing, string $why): int
     {
         $count = 0;
-        foreach ($this->openOffers($listing->id) as $offer) {
+        foreach (Offer::query()->with(['contact', 'current', 'listing'])->where('listing_id', $listing->id)->whereIn('status', Offer::OPEN)->get() as $offer) {
             $offer->forceFill(['status' => 'lapsed', 'awaiting' => 'none', 'decided_at' => now()])->save();
             if ($offer->contact !== null) {
                 $this->messages->email($offer->contact, new OfferSentToBuyer($offer, 'lapsed', $why));
@@ -404,7 +407,7 @@ class OfferRoom
      */
     public function openOffers(int $listingId): Collection
     {
-        return Offer::query()->with(['contact', 'current', 'conversation', 'listing'])->where('listing_id', $listingId)->whereIn('status', Offer::OPEN)->orderBy('id')->get();
+        return Offer::query()->visible()->with(['contact', 'current', 'conversation', 'listing'])->where('listing_id', $listingId)->whereIn('status', Offer::OPEN)->orderBy('id')->get();
     }
 
     public static function nextBusinessDay(): Carbon
@@ -485,5 +488,17 @@ class OfferRoom
         if ($sealed !== null) {
             throw ValidationException::withMessages(['offer' => 'Offers are sealed until '.$sealed->copy()->setTimezone('Australia/Sydney')->format('j M, g:ia').'.']);
         }
+    }
+
+    /** Sellers who require verified ID can only accept offers from verified buyers; the buyer is asked to verify. */
+    private function ensureIdentity(Offer $offer): void
+    {
+        if (! ListingOfferSettings::for($offer->listing_id)->require_id || BuyerIdentity::verified($offer)) {
+            return;
+        }
+        if ($offer->contact !== null) {
+            $this->messages->email($offer->contact, new OfferSentToBuyer($offer, 'verify_needed', 'The seller would like to go ahead with your offer once your ID is verified. Verify with your bank from this link; it takes about a minute.'));
+        }
+        throw ValidationException::withMessages(['offer' => 'This listing needs verified ID before an offer is accepted. We have asked the buyer to verify.']);
     }
 }

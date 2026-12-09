@@ -6,6 +6,7 @@ use App\Domain\Contact\Models\Contact;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 
 /**
  * How a listing takes offers.
@@ -15,7 +16,8 @@ use Illuminate\Support\Carbon;
  * @property bool $accepting
  * @property bool $pre_auction
  * @property string $transparency hidden, rank or highest
- * @property bool $require_id
+ * @property bool $require_id to accept an offer
+ * @property bool $require_id_to_offer
  * @property string $vendor_mode agent_responds or vendor_responds
  * @property array<string, mixed>|null $vendor_instructions
  * @property bool $notify_earlier
@@ -36,13 +38,13 @@ class ListingOfferSettings extends Model
 
     protected $table = 'listing_offer_settings';
 
-    protected $fillable = ['listing_id', 'accepting', 'pre_auction', 'transparency', 'require_id', 'vendor_mode', 'vendor_instructions', 'notify_earlier', 'closes_at', 'vendor_contact_id', 'vendor_token', 'price_update_cents', 'price_update_due_at'];
+    protected $fillable = ['listing_id', 'accepting', 'pre_auction', 'transparency', 'require_id', 'require_id_to_offer', 'vendor_mode', 'vendor_instructions', 'notify_earlier', 'closes_at', 'vendor_contact_id', 'vendor_token', 'price_update_cents', 'price_update_due_at'];
 
     protected $attributes = ['accepting' => true, 'pre_auction' => false, 'transparency' => 'hidden', 'require_id' => false, 'vendor_mode' => 'agent_responds', 'notify_earlier' => true];
 
     protected function casts(): array
     {
-        return ['accepting' => 'boolean', 'pre_auction' => 'boolean', 'require_id' => 'boolean', 'notify_earlier' => 'boolean', 'vendor_instructions' => 'array', 'closes_at' => 'datetime', 'price_update_due_at' => 'datetime', 'price_update_cents' => 'integer'];
+        return ['accepting' => 'boolean', 'pre_auction' => 'boolean', 'require_id' => 'boolean', 'require_id_to_offer' => 'boolean', 'notify_earlier' => 'boolean', 'vendor_instructions' => 'array', 'closes_at' => 'datetime', 'price_update_due_at' => 'datetime', 'price_update_cents' => 'integer'];
     }
 
     /**
@@ -55,6 +57,14 @@ class ListingOfferSettings extends Model
 
     public static function for(int $listingId): self
     {
-        return self::query()->firstOrNew(['listing_id' => $listingId]);
+        $settings = self::query()->firstOrNew(['listing_id' => $listingId]);
+        if (! $settings->exists) {
+            // Agencies can make verified ID their default for every listing (Sprint 7.3).
+            $default = DB::table('listings')->join('agencies', 'agencies.id', '=', 'listings.agency_id')->where('listings.id', $listingId)->value('agencies.offer_require_id');
+            $settings->require_id = in_array($default, ['accept', 'offer'], true);
+            $settings->require_id_to_offer = $default === 'offer';
+        }
+
+        return $settings;
     }
 }

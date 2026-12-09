@@ -33,7 +33,7 @@ class VendorOffersController extends Controller
         [$settings, $listing] = $this->find($token);
         $sealed = OfferRoom::sealed($listing);
         $rules = $settings->vendor_instructions ?? [];
-        $offers = Offer::query()->with(['contact', 'current'])->where('listing_id', $listing->id)->orderBy('id')->get()
+        $offers = Offer::query()->visible()->with(['contact', 'current'])->where('listing_id', $listing->id)->orderBy('id')->get()
             ->filter(fn (Offer $o) => ! (isset($rules['below_cents']) && ($o->current->price_cents ?? 0) < (int) $rules['below_cents']));
         $this->audit->log('offers.vendor_viewed', $listing, [], ['offers' => $offers->count()]);
 
@@ -63,7 +63,7 @@ class VendorOffersController extends Controller
     {
         [$settings, $listing] = $this->find($token);
         abort_unless($settings->vendor_mode === 'vendor_responds', 403);
-        $model = Offer::query()->with(['listing', 'current', 'contact', 'conversation'])->where('listing_id', $listing->id)->findOrFail($offer);
+        $model = Offer::query()->visible()->with(['listing', 'current', 'contact', 'conversation'])->where('listing_id', $listing->id)->findOrFail($offer);
         $data = $request->validate(['action' => ['required', Rule::in(['accept', 'decline', 'counter'])], 'reason' => ['nullable', 'string', 'max:500'], ...array_map(fn ($rules) => ['sometimes', ...(array) $rules], OfferTerms::rules())]);
         $status = match ($data['action']) {
             'accept' => $this->accept($model),

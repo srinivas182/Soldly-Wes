@@ -18,6 +18,7 @@ use App\Domain\Offer\Notifications\OfferReceived;
 use App\Domain\Offer\Notifications\OfferSentToBuyer;
 use App\Domain\Shared\Audit\AuditLogger;
 use App\Domain\Shared\Outbox\Outbox;
+use App\Domain\Verification\BuyerIdentity;
 use App\Models\User;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -87,19 +88,26 @@ class Offers
         $contact = $this->contacts->match($owner, $buyer['name'], $buyer['email'] ?? null, $buyer['phone'] ?? null, 'offer');
         $conversation = $this->inbox->conversationFor($owner, $contact, $listing);
 
-        $offer = DB::transaction(function () use ($listing, $owner, $contact, $conversation, $terms, $source, $by, $mobileVerified): Offer {
+        $settings = ListingOfferSettings::for($listing->id);
+        $held = $source === 'web' && $settings->require_id_to_offer && BuyerIdentity::current($contact) === null;
+        $offer = DB::transaction(function () use ($listing, $owner, $contact, $conversation, $terms, $source, $by, $mobileVerified, $held): Offer {
             $offer = Offer::query()->create([
                 'token' => Str::random(40), 'listing_id' => $listing->id, 'agency_id' => $owner['agency_id'], 'owner_user_id' => $owner['owner_user_id'],
                 'contact_id' => $contact->id, 'conversation_id' => $conversation->id, 'status' => 'submitted', 'awaiting' => 'seller', 'source' => $source,
                 'buyer_confirmed_at' => $source === 'web' ? now() : null, 'mobile_verified_at' => $mobileVerified ? now() : null,
+                'held_for_id_at' => $held ? now() : null,
             ]);
             $this->addVersion($offer, $terms, 'buyer', $by);
-            $this->outbox->record('offer', $offer->id, 'offer.submitted', ['listing_id' => $listing->id, 'source' => $source], $listing->agency_id);
+            if (! $held) {
+                $this->outbox->record('offer', $offer->id, 'offer.submitted', ['listing_id' => $listing->id, 'source' => $source], $listing->agency_id);
+            }
 
             return $offer;
         });
 
-        if ($source === 'web') {
+        if ($held) {
+            $this->messages->email($contact, new OfferSentToBuyer($offer, 'verify_needed', 'The seller asks buyers to verify their ID before an offer is sent. Verify with your bank from this link, and your offer goes to the seller straight away.'));
+        } elseif ($source === 'web') {
             $this->inbox->receive($conversation, $this->describe($offer, 'Made an offer'), 'web', 'contact', ['source' => 'Offer', 'offer_id' => $offer->id], notify: false);
             $this->tellSeller($offer, 'new');
             $this->messages->email($contact, new OfferSentToBuyer($offer, 'sent'));
@@ -130,6 +138,9 @@ class Offers
                 'final_confirmed_at' => $round?->isRunning() ? now() : $offer->final_confirmed_at])->save();
             $this->outbox->record('offer', $offer->id, 'offer.updated', ['listing_id' => $offer->listing_id], $listing?->agency_id);
         });
+        if ($offer->held_for_id_at !== null) {
+            return $offer->refresh(); // still waiting for ID: the seller sees it once verified
+        }
         if ($offer->conversation !== null) {
             $this->inbox->receive($offer->conversation, $this->describe($offer->refresh(), 'Updated their offer'), 'web', 'contact', ['source' => 'Offer', 'offer_id' => $offer->id], notify: false);
         }
@@ -138,11 +149,31 @@ class Offers
         return $offer->refresh();
     }
 
+    /** A buyer verified their ID: an offer held until then goes to the seller now. */
+    public function release(Offer $offer): void
+    {
+        if ($offer->held_for_id_at === null) {
+            return;
+        }
+        $offer->forceFill(['held_for_id_at' => null])->save();
+        $this->outbox->record('offer', $offer->id, 'offer.submitted', ['listing_id' => $offer->listing_id, 'source' => $offer->source], $offer->agency_id);
+        if ($offer->conversation !== null) {
+            $this->inbox->receive($offer->conversation, $this->describe($offer, 'Made an offer (ID verified)'), 'web', 'contact', ['source' => 'Offer', 'offer_id' => $offer->id], notify: false);
+        }
+        $this->tellSeller($offer, 'new');
+        if ($offer->contact !== null) {
+            $this->messages->email($offer->contact, new OfferSentToBuyer($offer, 'sent'));
+        }
+    }
+
     public function withdraw(Offer $offer): void
     {
         $this->ensureOpen($offer);
         $offer->forceFill(['status' => 'withdrawn', 'awaiting' => 'none', 'decided_at' => now()])->save();
         $this->outbox->record('offer', $offer->id, 'offer.withdrawn', ['listing_id' => $offer->listing_id], $offer->listing?->agency_id);
+        if ($offer->held_for_id_at !== null) {
+            return;
+        }
         if ($offer->conversation !== null) {
             $this->inbox->receive($offer->conversation, 'Withdrew their offer.', 'web', 'contact', ['source' => 'Offer', 'offer_id' => $offer->id], notify: false);
         }

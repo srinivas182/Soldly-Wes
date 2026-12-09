@@ -55,7 +55,8 @@ export interface RoomProps {
         transparency: string;
         notify_earlier: boolean;
         notify_required: boolean;
-        require_id?: boolean;
+        require_id?: string;
+        agency_default?: string | null;
         vendor: { name: string | null; email: string | null; mode: string; instructions: Record<string, unknown> | null } | null;
         price_update: { price: number; due_at: string; required: boolean } | null;
     };

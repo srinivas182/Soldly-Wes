@@ -32,8 +32,8 @@ class BedrockClient implements AiClient
             'anthropic_version' => 'bedrock-2023-05-31',
             'max_tokens' => $maxTokens,
             'system' => $system,
-            'messages' => [['role' => 'user', 'content' => array_map(fn (array $block) => $block['type'] === 'image'
-                ? ['type' => 'image', 'source' => ['type' => 'base64', 'media_type' => $block['media_type'], 'data' => $block['data']]]
+            'messages' => [['role' => 'user', 'content' => array_map(fn (array $block) => in_array($block['type'], ['image', 'document'], true)
+                ? ['type' => $block['type'], 'source' => ['type' => 'base64', 'media_type' => $block['media_type'], 'data' => $block['data']]]
                 : $block, $content)]],
         ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES);
 

@@ -73,7 +73,7 @@ describe('Make an offer', () => {
                     state: 'In NSW…',
                     transparency: 'Other buyers will not see your offer.',
                     sealed: null,
-                    require_id: false,
+                    require_id: null,
                 }}
                 conditions={conditions}
                 prefill={{ name: 'Bea Buyer', email: 'bea@buyer.test', phone: '0412345678' }}
@@ -98,7 +98,7 @@ describe('Make an offer', () => {
             <MakeOffer
                 listing={{ address: '1 Elm St', url: '/property/1-elm-st', price: 'Auction', sale_method: 'Auction', photo: null }}
                 closed="This home is going to auction and the seller is not taking offers before it."
-                notices={{ general: '', state: null, transparency: '', sealed: null, require_id: false }}
+                notices={{ general: '', state: null, transparency: '', sealed: null, require_id: null }}
                 conditions={conditions}
                 prefill={{ name: '', email: '', phone: '' }}
             />,
@@ -178,6 +178,49 @@ describe('Answering the seller', () => {
         expect(screen.getByText('Include settlement')).toBeInTheDocument();
         fireEvent.click(screen.getByRole('button', { name: 'My offer stands' }));
         expect(routerPost).toHaveBeenCalledWith(`/offers/${'u'.repeat(40)}/final`, {}, { preserveScroll: true });
+    });
+});
+
+describe('Buyer ID and finance', () => {
+    it('verifies with a bank and adds a pre-approval letter', () => {
+        const offer = {
+            status: 'submitted',
+            label: 'Waiting for you to verify your ID',
+            awaiting: 'seller',
+            open: true,
+            held: true,
+            needs_confirming: false,
+            address: '12 Harbour St',
+            listing_url: null,
+            state_notice: null,
+            current: terms,
+            versions: [terms],
+        };
+        render(
+            <OfferShow
+                token={'v'.repeat(40)}
+                offer={offer}
+                conditions={conditions}
+                identity={{ verified: null, banks: [{ id: 'bank-1', name: 'Example Bank', logo: null }], document: true }}
+                id_required="offer"
+                finance={[
+                    {
+                        id: 3,
+                        kind: 'preapproval',
+                        status: 'read',
+                        badge: 'Pre-approval letter seen: Westpac. Not confirmed with the lender.',
+                        name_matches: true,
+                        file: true,
+                    },
+                ]}
+            />,
+        );
+        expect(screen.getByText('Your offer goes to the seller as soon as your ID is verified.')).toBeInTheDocument();
+        fireEvent.click(screen.getByRole('button', { name: 'Verify with my bank' }));
+        expect(post).toHaveBeenLastCalledWith(`/offers/${'v'.repeat(40)}/verify/bank`, { bank: 'bank-1' });
+        expect(screen.getByText(/My bank is not listed/)).toBeInTheDocument();
+        expect(screen.getByText('Pre-approval letter seen: Westpac. Not confirmed with the lender.')).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Add document' })).toBeDisabled();
     });
 });
 

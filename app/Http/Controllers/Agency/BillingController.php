@@ -12,6 +12,7 @@ use App\Domain\Marketing\Models\AgencyPlan;
 use App\Domain\Messaging\MessageUsage;
 use App\Domain\Shared\Settings\Settings;
 use App\Domain\Shared\Tenancy\CurrentAgency;
+use App\Domain\Verification\IdCheckUsage;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
@@ -69,6 +70,7 @@ class BillingController extends Controller
                 ...app(MessageUsage::class)->summary($agency),
                 'prices' => (array) app(Settings::class)->get('messaging.overage_cents', []),
             ],
+            'id_checks' => app(IdCheckUsage::class)->summary($agency),
             'returned' => $request->query('checkout'),
         ]);
     }
