@@ -46,9 +46,10 @@ class Envelopes
      *
      * @throws ValidationException
      */
-    public function send(Listing $listing, Document $document, string $kind, array $signers, bool $initialPages, ?User $by): Envelope
+    public function send(Listing $listing, Document $document, string $kind, array $signers, bool $initialPages, ?User $by, bool $platform = false): Envelope
     {
-        if (! $this->plans->allowed($listing)) {
+        // Soldly's own documents (Get Help task agreements, Sprint 10) are not the seller's e-signing.
+        if (! $platform && ! $this->plans->allowed($listing)) {
             throw ValidationException::withMessages(['esign' => 'Electronic signing comes with the Plus and Assisted packages, or as an add-on for this sale.']);
         }
         if (! array_key_exists($kind, Envelope::KINDS)) {
@@ -85,7 +86,7 @@ class Envelopes
             $rows[] = ['role' => $s['role'], 'name' => trim($s['name']), 'email' => strtolower(trim($s['email'])), 'mobile' => $mobile, 'contact_id' => $contact?->id];
         }
 
-        $envelope = DB::transaction(function () use ($listing, $document, $version, $kind, $rows, $initialPages, $by): Envelope {
+        $envelope = DB::transaction(function () use ($listing, $document, $version, $kind, $rows, $initialPages, $by, $platform): Envelope {
             $envelope = Envelope::query()->create([
                 'listing_id' => $listing->id,
                 'agency_id' => $listing->agency_id,
@@ -104,7 +105,9 @@ class Envelopes
                 EnvelopeSigner::query()->create([...$row, 'envelope_id' => $envelope->id, 'position' => $i + 1, 'token_hash' => hash('sha256', $token), 'token_encrypted' => Crypt::encryptString($token)]);
             }
             $this->event($envelope, null, 'sent', ['by' => $by?->name, 'signers' => count($rows)]);
-            $this->usage->record($listing);
+            if (! $platform) {
+                $this->usage->record($listing);
+            }
 
             return $envelope;
         });
@@ -205,6 +208,7 @@ class Envelopes
         $envelope->forceFill(['status' => 'declined'])->save();
         $this->event($envelope, $signer, 'declined', ['reason' => trim($reason)], $ip);
         $this->audit->log('envelope.declined', $envelope->listing, [], ['envelope' => $envelope->id, 'signer' => $signer->id]);
+        $this->outbox->record('envelope', $envelope->id, 'envelope.declined', ['listing_id' => $envelope->listing_id, 'kind' => $envelope->kind], $envelope->agency_id);
         $this->notifyOwner($envelope, new EnvelopeFinished($envelope, 'declined', null, $signer->name.' declined: '.trim($reason)));
     }
 
@@ -216,6 +220,7 @@ class Envelopes
         $envelope->forceFill(['status' => 'voided', 'voided_at' => now(), 'void_reason' => trim($reason)])->save();
         $this->event($envelope, null, 'cancelled', ['by' => $by?->name, 'reason' => trim($reason)]);
         $this->audit->log('envelope.voided', $envelope->listing, [], ['envelope' => $envelope->id, 'reason' => trim($reason)], $by);
+        $this->outbox->record('envelope', $envelope->id, 'envelope.voided', ['listing_id' => $envelope->listing_id, 'kind' => $envelope->kind], $envelope->agency_id);
         foreach ($envelope->signers()->whereNotNull('notified_at')->get() as $signer) {
             Notification::route('mail', $signer->email)->notify(new EnvelopeFinished($envelope, 'voided', null, trim($reason)));
         }

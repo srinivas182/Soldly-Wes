@@ -50,3 +50,4 @@ Schedule::command('soldly:alerts:digest daily')->dailyAt('07:25')->timezone('Aus
 Schedule::command('soldly:alerts:digest weekly')->weeklyOn(6, '07:35')->timezone('Australia/Sydney')->withoutOverlapping()->onOneServer();
 Schedule::command('soldly:alerts:hygiene')->dailyAt('11:15')->timezone('Australia/Sydney')->withoutOverlapping()->onOneServer();
 Schedule::command('soldly:briefs:expire')->dailyAt('03:25')->timezone('Australia/Sydney')->withoutOverlapping()->onOneServer();
+Schedule::command('soldly:help:run')->everyFiveMinutes()->withoutOverlapping()->onOneServer();

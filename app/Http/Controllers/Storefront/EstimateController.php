@@ -64,7 +64,7 @@ class EstimateController extends Controller
         return redirect()->route('estimate.show', $estimate);
     }
 
-    public function show(PriceEstimate $estimate, CurrentStorefront $storefront, DemandCounter $buyers): Response
+    public function show(Request $request, PriceEstimate $estimate, CurrentStorefront $storefront, DemandCounter $buyers): Response
     {
         abort_unless($estimate->storefront_id === $storefront->id(), 404);
 
@@ -79,6 +79,9 @@ class EstimateController extends Controller
                 ? $buyers->forDisplay($suburb, $estimate->property_type, $estimate->bedrooms, $estimate->mid)
                 : null,
             'alertsUrl' => '/buyer-alerts'.($suburb !== null ? '?suburb='.$suburb->id : ''),
+            // Sprint 10: a price review from a local agent, for an estimate the person owns.
+            'reviewUrl' => $estimate->user_id !== null && $estimate->user_id === $this->userId($request) && $suburb !== null
+                ? '/get-help?task=price_review&estimate='.$estimate->public_id : null,
         ]);
     }
 

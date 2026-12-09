@@ -89,6 +89,16 @@ return [
         'new_agency_jobs' => 5,
     ],
 
+    /*
+    | Task agreements, by state. Where a state's rules call for its approved guide to be given
+    | before an agency agreement is signed, the guide goes to the seller when the agency accepts and
+    | the agreement follows after wait_business_days. The property lawyer confirms the wording
+    | (decision 5) before launch.
+    */
+    'agreements' => [
+        'NSW' => ['guide' => 'Agency agreements for the sale of residential property (NSW Fair Trading)', 'guide_url' => 'https://www.nsw.gov.au/housing-and-construction/property-professionals/agency-agreements-approved-guide', 'wait_business_days' => 1],
+    ],
+
     /* How many agencies the shortlist shows. */
     'shortlist' => 3,
 
