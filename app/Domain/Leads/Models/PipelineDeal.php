@@ -5,8 +5,10 @@ namespace App\Domain\Leads\Models;
 use App\Domain\Geo\Models\Suburb;
 use App\Domain\Listing\Models\Listing;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 
 /**
@@ -40,6 +42,8 @@ use Illuminate\Support\Carbon;
  * @property-read User|null $agent
  * @property-read Suburb|null $suburb
  * @property-read Listing|null $listing
+ * @property-read Collection<int, PipelineActivity> $activities
+ * @property-read Collection<int, Appraisal> $appraisals
  */
 class PipelineDeal extends Model
 {
@@ -80,6 +84,24 @@ class PipelineDeal extends Model
     public function listing(): BelongsTo
     {
         return $this->belongsTo(Listing::class)->withoutGlobalScopes();
+    }
+
+    /** @return HasMany<PipelineActivity, $this> */
+    public function activities(): HasMany
+    {
+        return $this->hasMany(PipelineActivity::class)->latest('happened_at')->latest('id');
+    }
+
+    /** @return HasMany<Appraisal, $this> */
+    public function appraisals(): HasMany
+    {
+        return $this->hasMany(Appraisal::class)->orderBy('starts_at');
+    }
+
+    /** Commission if it sells at the expected price (cents), or null when either is unknown. */
+    public function commissionCents(): ?int
+    {
+        return $this->expected_price !== null && $this->commission_percent !== null ? (int) round($this->expected_price * 100 * (float) $this->commission_percent / 100) : null;
     }
 
     public function stageLabel(): string

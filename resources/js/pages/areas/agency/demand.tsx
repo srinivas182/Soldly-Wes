@@ -1,3 +1,4 @@
+import { PipelineTabs } from '@/components/soldly/pipeline-tabs';
 import { Users } from 'lucide-react';
 
 import { type BuyerPanel, BuyerDemandPanel } from '@/components/soldly/buyer-demand-panel';
@@ -34,9 +35,10 @@ export default function AgencyDemand({
     const few = `Fewer than ${threshold}`;
 
     return (
-        <BackOfficeShell area="agency" title="Listings and buyers">
+        <BackOfficeShell area="agency" title="Listings and pipeline">
+            <PipelineTabs current="Buyers" />
             <PageHeader
-                title="Listings and buyers"
+                title="Buyers for your listings"
                 description={`Real buyers with live searches. Counts only, never fewer than ${threshold}, never who.`}
             />
             <FlashStatus />

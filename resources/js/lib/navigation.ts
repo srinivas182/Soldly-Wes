@@ -102,8 +102,8 @@ export const navigation: Record<AreaKey, ShellNavGroup[]> = {
             items: [
                 { title: 'My day', href: '/agent', icon: LayoutGrid },
                 { title: 'Inbox', href: '/agent/inbox', icon: Inbox },
-                { title: 'My pipeline', href: '/agent/pipeline', icon: KanbanSquare, soon: true },
-                { title: 'My listings', href: '/agent/listings', icon: Home, soon: true },
+                { title: 'My pipeline', href: '/agent/pipeline', icon: KanbanSquare },
+                { title: 'My listings', href: '/agent/listings', icon: Home },
                 { title: 'Job requests', href: '/agent/jobs', icon: Briefcase },
                 { title: 'Inspections', href: '/agent/inspections', icon: Calendar },
                 { title: 'Offers', href: '/agent/offers', icon: Tag },
@@ -122,7 +122,7 @@ export const navigation: Record<AreaKey, ShellNavGroup[]> = {
             items: [
                 { title: 'Dashboard', href: '/agency', icon: LayoutGrid },
                 { title: 'Approvals', href: '/agency/approvals', icon: CheckSquare },
-                { title: 'Listings and buyers', href: '/agency/demand', icon: Home },
+                { title: 'Listings and pipeline', href: '/agency/pipeline', icon: Home },
                 { title: 'Inbox', href: '/agency/inbox', icon: Inbox },
                 { title: 'Contacts', href: '/agency/contacts', icon: Users },
                 { title: 'Inspections', href: '/agency/inspections', icon: Calendar },

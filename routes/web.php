@@ -58,6 +58,7 @@ use App\Http\Controllers\InspectionsController;
 use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\InvoiceController;
 use App\Http\Controllers\Leads\DealsController;
+use App\Http\Controllers\Leads\ListingsController;
 use App\Http\Controllers\Leads\RoutingController;
 use App\Http\Controllers\LegalController;
 use App\Http\Controllers\ListingBuyersController;
@@ -359,6 +360,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::middleware('area:agent')->prefix('agent')->name('agent.')->group(function () {
         AgencyHelpJobsController::routes('agent', 'jobs');
         DealsController::routes('agent');
+        Route::get('listings', ListingsController::class)->defaults('area', 'agent')->name('listings.index');
         Route::post('availability', [RoutingController::class, 'availability'])->name('availability');
         Route::get('scorecard', AgentScorecardController::class)->name('scorecard');
         Route::get('inbox', [InboxController::class, 'index'])->defaults('area', 'agent')->name('inbox.index');
@@ -459,6 +461,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
         Route::get('help', [AgencyHelpController::class, 'show'])->name('help');
         DealsController::routes('agency');
+        Route::get('listings', ListingsController::class)->defaults('area', 'agency')->name('listings.index');
         Route::get('team/routing', [RoutingController::class, 'show'])->name('routing');
         Route::post('team/routing/test', [RoutingController::class, 'test'])->middleware('throttle:60,1')->name('routing.test');
         Route::put('team/routing/agents/{user}', [RoutingController::class, 'agent'])->whereNumber('user')->name('routing.agent');
