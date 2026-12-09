@@ -28,7 +28,9 @@ use App\Http\Controllers\Areas\AgencyHomeController;
 use App\Http\Controllers\Areas\AgentHomeController;
 use App\Http\Controllers\Areas\BuyerHomeController;
 use App\Http\Controllers\Areas\HomeController;
+use App\Http\Controllers\Areas\SellerDocumentsController;
 use App\Http\Controllers\Areas\SellerHomeController;
+use App\Http\Controllers\Buyer\BuyerAccountController;
 use App\Http\Controllers\ConveyancerWorkspaceController;
 use App\Http\Controllers\DisclosurePublicController;
 use App\Http\Controllers\Feeds\ReaxmlFeedController;
@@ -213,6 +215,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('listings/{listing}/inspection-report', [InspectionsController::class, 'report'])->defaults('area', 'seller')->where('listing', '[0-9a-z]{26}')->name('inspections.report');
         Route::post('listings/{listing}/inspection-report/share', [InspectionsController::class, 'shareReport'])->defaults('area', 'seller')->where('listing', '[0-9a-z]{26}')->middleware('throttle:10,1')->name('inspections.report.share');
         LegalController::routes('seller');
+        Route::get('documents', SellerDocumentsController::class)->name('documents');
         Route::post('inspections', [InspectionsController::class, 'store'])->defaults('area', 'seller')->middleware('throttle:30,1')->name('inspections.store');
         Route::get('inspections/{inspection}', [InspectionsController::class, 'show'])->defaults('area', 'seller')->whereNumber('inspection')->name('inspections.show');
         Route::patch('inspections/{inspection}', [InspectionsController::class, 'update'])->defaults('area', 'seller')->whereNumber('inspection')->name('inspections.update');
@@ -264,6 +267,18 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('listings/{listing}/submit', SubmitListingController::class)->middleware('throttle:checkout')->name('submit');
     });
     Route::get('buyer', BuyerHomeController::class)->middleware('area:buyer')->name('buyer.home');
+    Route::middleware('area:buyer')->prefix('buyer')->name('buyer.')->controller(BuyerAccountController::class)->group(function () {
+        Route::get('offers', 'offers')->name('offers');
+        Route::get('inspections', 'inspections')->name('inspections');
+        Route::get('ready', 'ready')->name('ready');
+        Route::put('ready', 'update')->name('ready.update');
+        Route::post('ready/mobile-code', 'mobileCode')->middleware('throttle:5,10')->name('ready.mobile-code');
+        Route::post('ready/mobile', 'verifyMobile')->middleware('throttle:10,1')->name('ready.mobile');
+        Route::post('ready/stop-emails', 'stopEmails')->name('ready.stop-emails');
+        Route::post('ready/resume-emails', 'resumeEmails')->name('ready.resume-emails');
+        Route::get('ready/my-data.json', 'export')->middleware('throttle:5,1')->name('ready.export');
+        Route::delete('account', 'destroy')->middleware('throttle:5,1')->name('account.destroy');
+    });
     Route::get('agent', AgentHomeController::class)->middleware('area:agent')->name('agent.home');
     Route::middleware('area:agent')->prefix('agent')->name('agent.')->group(function () {
         Route::get('inbox', [InboxController::class, 'index'])->defaults('area', 'agent')->name('inbox.index');

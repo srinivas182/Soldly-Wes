@@ -11,7 +11,7 @@ class EmailSignInLink extends Notification implements ShouldQueue
 {
     use Queueable;
 
-    public function __construct(public readonly string $url, public readonly string $siteName) {}
+    public function __construct(public readonly string $url, public readonly string $siteName, public readonly ?string $code = null) {}
 
     /**
      * @return list<string>
@@ -23,10 +23,15 @@ class EmailSignInLink extends Notification implements ShouldQueue
 
     public function toMail(object $notifiable): MailMessage
     {
-        return (new MailMessage)
+        $mail = (new MailMessage)
             ->subject("Your sign-in link for {$this->siteName}")
             ->line('Use this button to sign in. It works once and expires in 15 minutes.')
-            ->action('Sign in', $this->url)
-            ->line("If you didn't ask to sign in, you can ignore this email.");
+            ->action('Sign in', $this->url);
+
+        if ($this->code !== null) {
+            $mail->line("Reading this on another device? Enter this code instead: {$this->code}");
+        }
+
+        return $mail->line("If you didn't ask to sign in, you can ignore this email.");
     }
 }

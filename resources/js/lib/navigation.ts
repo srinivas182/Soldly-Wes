@@ -63,8 +63,7 @@ export const navigation: Record<AreaKey, ShellNavGroup[]> = {
                 { title: 'Inbox', href: '/seller/inbox', icon: Inbox },
                 { title: 'Inspections', href: '/seller/inspections', icon: Calendar },
                 { title: 'Offers', href: '/seller/offers', icon: Tag },
-                { title: 'Documents', href: '/seller/documents', icon: FileText, soon: true },
-                { title: 'Compliance', href: '/seller/compliance', icon: Shield, soon: true },
+                { title: 'Legal and documents', href: '/seller/documents', icon: FileText },
             ],
         },
         {
@@ -83,14 +82,14 @@ export const navigation: Record<AreaKey, ShellNavGroup[]> = {
                 { title: 'Search homes', href: '/buyer/search', icon: Search, soon: true },
                 { title: 'Saved homes', href: '/buyer/saved', icon: Heart, soon: true },
                 { title: 'Alerts', href: '/buyer/alerts', icon: Bell, soon: true },
-                { title: 'Inspections', href: '/buyer/inspections', icon: Calendar, soon: true },
-                { title: 'My offers', href: '/buyer/offers', icon: Tag, soon: true },
+                { title: 'Inspections', href: '/buyer/inspections', icon: Calendar },
+                { title: 'My offers', href: '/buyer/offers', icon: Tag },
             ],
         },
         {
             title: 'Get ready',
             items: [
-                { title: 'Verification', href: '/buyer/verification', icon: Shield, soon: true },
+                { title: 'Ready to buy', href: '/buyer/ready', icon: Shield },
                 { title: 'Settings', href: '/settings/profile', icon: Settings },
             ],
         },

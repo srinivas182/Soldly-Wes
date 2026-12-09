@@ -27,6 +27,7 @@ Route::middleware('guest')->group(function () {
 
     Route::post('login/link', [SignInLinkController::class, 'send'])->middleware('throttle:public-forms')->name('login.link');
     Route::get('login/token/{token}', [SignInLinkController::class, 'consume'])->name('login.token');
+    Route::post('login/code', [SignInLinkController::class, 'code'])->middleware('throttle:10,1')->name('login.code');
 
     Route::get('auth/google', [GoogleController::class, 'redirect'])->name('google.redirect');
     Route::get('auth/google/callback', [GoogleController::class, 'callback'])->middleware('site:platform')->name('google.callback');
