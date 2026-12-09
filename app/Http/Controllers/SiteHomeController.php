@@ -3,18 +3,24 @@
 namespace App\Http\Controllers;
 
 use App\Domain\Storefront\CurrentStorefront;
+use App\Http\Controllers\Developer\DeveloperPortalController;
 use App\Http\Controllers\Platform\HomeController as PlatformHome;
 use App\Http\Controllers\Storefront\HomeController as StorefrontHome;
+use Illuminate\Http\Request;
 use Inertia\Response;
 
 /**
  * "/" is the agency landing page on the platform domain and the storefront home page on a
- * storefront's domain.
+ * storefront's domain, and the developer portal's home on the developers domain.
  */
 class SiteHomeController extends Controller
 {
-    public function __invoke(CurrentStorefront $current): Response
+    public function __invoke(CurrentStorefront $current, Request $request): Response
     {
+        if ($request->attributes->get('site') === 'developers') {
+            return app()->call([app(DeveloperPortalController::class), 'home']);
+        }
+
         return $current->has() ? app()->call(StorefrontHome::class) : app()->call(PlatformHome::class);
     }
 }

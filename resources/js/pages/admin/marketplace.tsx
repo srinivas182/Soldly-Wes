@@ -69,7 +69,11 @@ export default function Marketplace({ by_state, unanswered, disputes, month, mon
                 <a href="/admin/letterbox-partners" className="font-medium underline">
                     Letterbox partners
                 </a>{' '}
-                print and deliver agencies' letterbox drops.
+                print and deliver agencies' letterbox drops.{' '}
+                <a href="/admin/developers" className="font-medium underline">
+                    Developers and apps
+                </a>{' '}
+                build on Soldly's API.
             </p>
             <FlashStatus />
             <div className="grid gap-5">

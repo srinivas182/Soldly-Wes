@@ -43,6 +43,16 @@ export interface ApiPartner {
     scopes: string[];
     active: boolean;
     last_used_at: string | null;
+    calls_this_month?: number;
+    /** Apps connected through "Connect to Soldly" (Sprint 13.1). */
+    app?: {
+        developer: string;
+        country: string;
+        overseas: boolean;
+        website: string | null;
+        granted_at: string | null;
+        scopes: { scope: string; label: string; personal: boolean }[];
+    } | null;
     calls: ApiCall[];
     webhooks: WebhookRow[];
 }
@@ -158,10 +168,28 @@ export default function ApiPartners({ clients, scopes, events, newWebhookSecret,
                                                     {c.active ? 'On' : 'Off'}
                                                 </span>
                                             </p>
-                                            <p className="text-brand-muted text-sm">
-                                                <code className="text-xs">{c.client_id}</code> · last call {when(c.last_used_at)}
+                                            {c.app ? (
+                                                <p className="text-brand-muted text-sm">
+                                                    App by {c.app.developer} ({c.app.country})
+                                                    {c.app.granted_at ? `, connected ${c.app.granted_at}` : ''} · last call {when(c.last_used_at)} ·{' '}
+                                                    {c.calls_this_month ?? 0} calls this month
+                                                </p>
+                                            ) : (
+                                                <p className="text-brand-muted text-sm">
+                                                    <code className="text-xs">{c.client_id}</code> · last call {when(c.last_used_at)} ·{' '}
+                                                    {c.calls_this_month ?? 0} calls this month
+                                                </p>
+                                            )}
+                                            {c.app?.overseas && (
+                                                <p className="text-tone-amber-fg mt-1 text-sm">
+                                                    This developer is outside Australia, so your listings' data goes overseas.
+                                                </p>
+                                            )}
+                                            <p className="text-brand-muted mt-1 text-sm">
+                                                {c.app
+                                                    ? c.app.scopes.map((s) => s.label).join(' · ')
+                                                    : c.scopes.map((s) => scopes[s] ?? s).join(' · ')}
                                             </p>
-                                            <p className="text-brand-muted mt-1 text-sm">{c.scopes.map((s) => scopes[s] ?? s).join(' · ')}</p>
                                         </div>
                                         <div className="flex flex-wrap gap-2">
                                             <button
@@ -171,13 +199,15 @@ export default function ApiPartners({ clients, scopes, events, newWebhookSecret,
                                             >
                                                 {c.active ? 'Switch off' : 'Switch on'}
                                             </button>
-                                            <button
-                                                type="button"
-                                                className={ghost}
-                                                onClick={() => router.post(`/agency/api/${c.id}/secret`, {}, { preserveScroll: true })}
-                                            >
-                                                New secret
-                                            </button>
+                                            {!c.app && (
+                                                <button
+                                                    type="button"
+                                                    className={ghost}
+                                                    onClick={() => router.post(`/agency/api/${c.id}/secret`, {}, { preserveScroll: true })}
+                                                >
+                                                    New secret
+                                                </button>
+                                            )}
                                             <button
                                                 type="button"
                                                 className={ghost}

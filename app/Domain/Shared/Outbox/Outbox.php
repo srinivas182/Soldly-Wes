@@ -14,6 +14,21 @@ class Outbox
     /** @var list<OutboxConsumer>|null */
     private ?array $consumers = null;
 
+    /** The only consumers that see events from developer sandboxes. */
+    public const SANDBOX_CONSUMERS = ['webhooks'];
+
+    /** @var array<int, bool> */
+    private array $sandboxAgencies = [];
+
+    private function isSandbox(?int $agencyId): bool
+    {
+        if ($agencyId === null) {
+            return false;
+        }
+
+        return $this->sandboxAgencies[$agencyId] ??= (bool) DB::table('agencies')->where('id', $agencyId)->value('is_sandbox');
+    }
+
     /**
      * @param  array<string, mixed>  $payload
      */
@@ -36,7 +51,13 @@ class Outbox
             ]);
 
             $rows = [];
+            $sandbox = $this->isSandbox($agencyId);
             foreach ($this->consumers() as $consumer) {
+                // A developer sandbox (Sprint 13.1) only feeds partners' webhooks: never portals,
+                // buyer alerts, matching, campaigns or reports.
+                if ($sandbox && ! in_array($consumer->key(), self::SANDBOX_CONSUMERS, true)) {
+                    continue;
+                }
                 if ($consumer->wants($event)) {
                     $rows[] = [
                         'outbox_event_id' => $event->id,

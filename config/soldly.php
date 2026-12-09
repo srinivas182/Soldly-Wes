@@ -57,6 +57,8 @@ return [
         'platform_aliases' => array_values(array_filter(explode(',', (string) env('SOLDLY_PLATFORM_ALIASES', '127.0.0.1')))),
         'house' => env('SOLDLY_HOUSE_DOMAIN', 'homes.soldly.test'),
         'storefront_base' => env('SOLDLY_STOREFRONT_BASE_DOMAIN', 'stores.soldly.test'),
+        /* The developer portal (Sprint 13.1): its own host and its own sign-in cookie. */
+        'developers' => env('SOLDLY_DEVELOPERS_DOMAIN', 'developers.soldly.test'),
         /*
         | Agencies' own domains (Sprint 12.4). www points by CNAME to the edge host; the bare
         | domain by A records to the edge servers in Sydney (Caddy with on-demand certificates).

@@ -3,6 +3,7 @@
 namespace App\Domain\Api\Models;
 
 use App\Domain\Agency\Models\Agency;
+use App\Domain\Developer\Models\DeveloperApp;
 use App\Domain\Syndication\Models\Portal;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -15,6 +16,9 @@ use Illuminate\Support\Carbon;
  * @property int $id
  * @property int|null $agency_id
  * @property int|null $portal_id
+ * @property int|null $developer_app_id
+ * @property int|null $granted_by
+ * @property Carbon|null $granted_at
  * @property string $name
  * @property string $client_id
  * @property string $secret_hash
@@ -28,13 +32,13 @@ use Illuminate\Support\Carbon;
  */
 class ApiClient extends Model
 {
-    protected $fillable = ['agency_id', 'portal_id', 'name', 'client_id', 'secret_hash', 'scopes', 'status', 'created_by', 'last_used_at'];
+    protected $fillable = ['agency_id', 'portal_id', 'developer_app_id', 'name', 'client_id', 'secret_hash', 'scopes', 'status', 'created_by', 'last_used_at'];
 
     protected $hidden = ['secret_hash'];
 
     protected function casts(): array
     {
-        return ['scopes' => 'array', 'last_used_at' => 'datetime'];
+        return ['scopes' => 'array', 'last_used_at' => 'datetime', 'granted_at' => 'datetime'];
     }
 
     /**
@@ -51,6 +55,14 @@ class ApiClient extends Model
     public function portal(): BelongsTo
     {
         return $this->belongsTo(Portal::class);
+    }
+
+    /**
+     * @return BelongsTo<DeveloperApp, $this>
+     */
+    public function developerApp(): BelongsTo
+    {
+        return $this->belongsTo(DeveloperApp::class);
     }
 
     public function isActive(): bool

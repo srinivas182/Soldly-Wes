@@ -34,6 +34,7 @@ class IdentifyStorefront
         if ($site === null) {
             abort(404);
         }
+        $request->attributes->set('site', $site instanceof Storefront ? 'storefront' : $site);
 
         if ($site instanceof Storefront) {
             abort_unless($site->isActive(), 404);

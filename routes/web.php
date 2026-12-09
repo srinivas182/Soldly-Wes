@@ -5,6 +5,7 @@ use App\Http\Controllers\Admin\ApprovalController as AdminApprovalController;
 use App\Http\Controllers\Admin\BillingController as AdminBillingController;
 use App\Http\Controllers\Admin\ConveyancerDirectoryController as AdminConveyancerDirectoryController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
+use App\Http\Controllers\Admin\DevelopersController as AdminDevelopersController;
 use App\Http\Controllers\Admin\EnquiryController as AdminEnquiryController;
 use App\Http\Controllers\Admin\FunnelController;
 use App\Http\Controllers\Admin\LetterboxPartnersController;
@@ -58,6 +59,8 @@ use App\Http\Controllers\Campaigns\CampaignPublicController;
 use App\Http\Controllers\Campaigns\CampaignSettingsController;
 use App\Http\Controllers\ConveyancerWorkspaceController;
 use App\Http\Controllers\Designer\DesignerController;
+use App\Http\Controllers\Developer\AuthorizeController;
+use App\Http\Controllers\Developer\DeveloperPortalController;
 use App\Http\Controllers\DisclosurePublicController;
 use App\Http\Controllers\Feeds\ReaxmlFeedController;
 use App\Http\Controllers\HealthController;
@@ -127,6 +130,7 @@ Route::controller(PageController::class)->group(function () {
     Route::get('privacy', 'privacy')->name('legal.privacy');
     Route::get('terms', 'terms')->name('legal.terms');
     Route::get('collection-notice', 'collectionNotice')->name('legal.collection');
+    Route::get('partner-terms', 'partnerTerms')->name('legal.partner-terms');
 });
 
 // Storefronts only: free price estimate and "track my property".
@@ -178,6 +182,15 @@ Route::middleware('site:storefront')->group(function () {
 });
 
 // Soldly for agencies only.
+// The developer portal (Sprint 13.1), on its own host.
+Route::middleware('site:developers')->group(fn () => DeveloperPortalController::routes());
+
+// "Connect to Soldly": an agency principal approves a developer app (Sprint 13.1).
+Route::middleware(['site:platform', 'auth', 'verified'])->group(function () {
+    Route::get('oauth/authorize', [AuthorizeController::class, 'show'])->name('oauth.authorize');
+    Route::post('oauth/authorize', [AuthorizeController::class, 'decide'])->middleware('throttle:20,1')->name('oauth.decide');
+});
+
 Route::middleware('site:platform')->group(function () {
     Route::controller(PageController::class)->group(function () {
         Route::get('about', 'about')->name('about');
@@ -655,6 +668,9 @@ Route::middleware(['site:platform', 'auth', 'verified', 'platform'])->prefix('ad
     Route::get('/', AdminDashboardController::class)->name('dashboard');
     Route::get('design-system', fn () => Inertia::render('admin/design-system'))->name('design-system');
     Route::get('templates', [TemplateReviewController::class, 'index'])->name('templates.index');
+    Route::get('developers', [AdminDevelopersController::class, 'index'])->name('developers.index');
+    Route::post('developer-apps/{app}/review', [AdminDevelopersController::class, 'review'])->whereNumber('app')->name('developer-apps.review');
+    Route::post('developer-apps/{app}/suspend', [AdminDevelopersController::class, 'suspend'])->whereNumber('app')->name('developer-apps.suspend');
     Route::get('letterbox-partners', [LetterboxPartnersController::class, 'index'])->name('letterbox-partners.index');
     Route::post('letterbox-partners', [LetterboxPartnersController::class, 'store'])->name('letterbox-partners.store');
     Route::put('letterbox-partners/{partner}', [LetterboxPartnersController::class, 'update'])->whereNumber('partner')->name('letterbox-partners.update');

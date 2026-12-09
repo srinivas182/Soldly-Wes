@@ -73,7 +73,7 @@ class Proposals
             return [];
         }
 
-        return array_values(Listing::acrossAgencies()->where('suburb_id', $deal->suburb_id)->where('status', ListingStatus::Sold->value)->where('sold_price_disclosed', true)
+        return array_values(Listing::acrossAgencies()->where('is_sandbox', false)->where('suburb_id', $deal->suburb_id)->where('status', ListingStatus::Sold->value)->where('sold_price_disclosed', true)
             ->whereNotNull('sold_price')->where('sold_at', '>=', now()->subMonths(12))
             ->when($deal->property_type !== null, fn ($q) => $q->where('property_type', $deal->property_type))
             ->latest('sold_at')->limit(8)->get()

@@ -3,6 +3,7 @@
 use App\Http\Middleware\AuthenticateApiClient;
 use App\Http\Middleware\EnsureAgencyRole;
 use App\Http\Middleware\EnsureArea;
+use App\Http\Middleware\EnsureDeveloper;
 use App\Http\Middleware\EnsurePlatformStaff;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\IdentifyStorefront;
@@ -38,6 +39,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'area' => EnsureArea::class,
             'platform' => EnsurePlatformStaff::class,
             'site' => RequireSite::class,
+            'developer' => EnsureDeveloper::class,
         ]);
 
         // Pages of the other site answer 404 before any sign-in redirect.

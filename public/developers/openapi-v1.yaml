@@ -161,7 +161,7 @@ paths:
                   token_type: { type: string, const: Bearer }
                   expires_in: { type: integer, const: 3600 }
                   scope: { type: string }
-        '401': { description: Wrong client ID or secret, or the partner is switched off }
+        '401': { description: "Wrong client ID or secret, or the partner is switched off" }
   /listings:
     get:
       summary: Listings buyers can see (scope listings:read)

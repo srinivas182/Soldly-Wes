@@ -18,7 +18,7 @@ class AgencyController extends Controller
     {
         $filter = $request->query('filter');
 
-        $agencies = Agency::query()
+        $agencies = Agency::query()->where('is_sandbox', false)
             ->with(['subscription.plan', 'storefront'])
             ->when($filter === 'licence', fn ($q) => $q->whereNull('licence_verified_at'))
             ->when($filter === 'trial', fn ($q) => $q->whereHas('subscription', fn ($s) => $s->where('status', 'trialing')))
@@ -51,7 +51,7 @@ class AgencyController extends Controller
         return Inertia::render('admin/agencies', [
             'agencies' => $agencies,
             'filter' => is_string($filter) ? $filter : null,
-            'counts' => ['licence' => Agency::query()->whereNull('licence_verified_at')->count()],
+            'counts' => ['licence' => Agency::query()->where('is_sandbox', false)->whereNull('licence_verified_at')->count()],
         ]);
     }
 
