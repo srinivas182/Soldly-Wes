@@ -73,6 +73,12 @@ class PortalChecks
         } elseif ($listing->price_min === null && $listing->price_mode !== 'hidden') {
             $add('price', "Add a price, or choose to hide it. {$name} needs a price to place the listing in buyers' searches, even when it is hidden.", 'price');
         }
+        if ($portal->connector === 'juwai' && $listing->listing_type !== ListingType::Rental && $listing->price_min !== null && $listing->price_mode === 'hidden') {
+            $add('juwai_price', 'Juwai needs a price buyers can see, so a hidden or "contact agent" price can’t go there. Show a price range instead; it can be wide.', 'price');
+        }
+        if ($portal->connector === 'juwai' && ($listing->latitude === null || $listing->longitude === null)) {
+            $add('juwai_location', 'Juwai needs the map location. Check the address so Soldly can find it on the map.', 'property');
+        }
         if ($listing->sale_method === SaleMethod::Auction && $listing->auction_at === null) {
             $add('auction', 'Add the auction date and time.', 'price');
         }

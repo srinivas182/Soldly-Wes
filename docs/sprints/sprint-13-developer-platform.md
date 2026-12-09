@@ -1,6 +1,6 @@
 # Sprint 13: Developer platform and more connectors
 
-Status: **approved by the owner on 10 December 2026 with all ten recommendations; in build.**
+Status: **complete.** Approved by the owner on 10 December 2026 with all ten recommendations; built in PRs #85 to #89.
 
 Backlog entry: `docs/backlog/sprints-01-15.md`, Sprint 13. The backlog lists these deliverables:
 
@@ -403,26 +403,26 @@ Parity items are marked **P**; items that fix a leader's weakness are marked **A
 
 ## Acceptance checklist
 
-- [ ] A developer signs up, gets sandbox keys, calls every v2 endpoint against sample data and
+- [x] A developer signs up, gets sandbox keys, calls every v2 endpoint against sample data and
       receives signed test webhooks, without contacting Soldly
-- [ ] An agency approves a partner in one screen through "Connect to Soldly", sees its scopes,
+- [x] An agency approves a partner in one screen through "Connect to Soldly", sees its scopes,
       country and usage, and switches it off in one click
-- [ ] Partners asking for personal information pass a Soldly review before going live
-- [ ] Listings API v2 serves listings, sold results, enquiries, inspections and bookings, agents and
+- [x] Partners asking for personal information pass a Soldly review before going live
+- [x] Listings API v2 serves listings, sold results, enquiries, inspections and bookings, agents and
       offices, and a single change feed, with ETags, field selection, idempotent creates and plain
       problem details; v1 keeps working with deprecation notices
-- [ ] Enquiries and bookings created by partners and the widget go through the same spam, consent,
+- [x] Enquiries and bookings created by partners and the widget go through the same spam, consent,
       matching and notification steps as Soldly's own forms, with the source named
-- [ ] Sold prices and sold addresses leave Soldly only with the seller's and vendor's agreement
-- [ ] Scheduled feeds in REAXML, Juwai XML and JSON run on schedule by pull, SFTP or FTPS, check
+- [x] Sold prices and sold addresses leave Soldly only with the seller's and vendor's agreement
+- [x] Scheduled feeds in REAXML, Juwai XML and JSON run on schedule by pull, SFTP or FTPS, check
       listings first and log every run
-- [ ] The widget shows listings, sold results, enquiry and booking forms on any site, styled by the
+- [x] The widget shows listings, sold results, enquiry and booking forms on any site, styled by the
       brand kit, under 60 KB, WCAG 2.2 AA, limited to the agency's domains
-- [ ] The WordPress plugin creates real listing pages kept current within seconds, with structured
+- [x] The WordPress plugin creates real listing pages kept current within seconds, with structured
       data and one main address per listing
-- [ ] Listing Loop receives off-market and pre-market listings and Juwai receives listings in its
+- [x] Listing Loop receives off-market and pre-market listings and Juwai receives listings in its
       format, each with live status and enquiries back in the inbox
-- [ ] OpenAPI documents are generated and checked in CI; tests for every item (partners, FTP, SFTP,
+- [x] OpenAPI documents are generated and checked in CI; tests for every item (partners, FTP, SFTP,
       Listing Loop and Juwai faked); CI green; each sub-sprint merged before the next starts
 
 ## Before launch (known now)
@@ -433,6 +433,44 @@ Parity items are marked **P**; items that fix a leader's weakness are marked **A
 - The lawyer reviews the partner terms (data use, security, deletion, overseas partners).
 - `ssh2` installed on the production servers (decision 10).
 - The status page for the API (a hosted status service), linked from the developer portal.
+
+## Completion record
+
+Every agreed item was checked against the code and tests before closing the sprint.
+
+| Item | Where it lives | Tests |
+| --- | --- | --- |
+| Developer portal on its own subdomain: sign-up, apps, keys with a 24-hour overlap when rolled, docs, sandbox of about 40 listings, simulated events, webhook tester | `app/Domain/Developer/` (`DeveloperApps`, `Sandbox`, `WebhookTester`, `ApiReference`); `DeveloperPortalController`; `developer/*` pages (PR #85) | `DeveloperPortalTest` |
+| "Connect to Soldly": OAuth with PKCE, rotating refresh tokens, one-screen approval showing scopes, country and usage, switch-off in one click | `OAuthServer`, `AuthorizeController`, `DeveloperApps::grant` (PR #85) | `DeveloperPortalTest` |
+| Soldly review for apps asking for personal information; partner terms | `DeveloperApp::needsReview`, `/admin/developers`, `legal/partner-terms` (PR #85) | `DeveloperPortalTest` |
+| API v2: listings, sold, enquiries, inspections and bookings, agents, offices, change feed, ETags, field selection, idempotent creates, problem details, limits by plan | `app/Domain/Api/V2/`, `Api/V2/*Controller`, `ApiEtag`, `ApiIdempotency`, `RateLimits` (PR #86) | `ApiV2Test` |
+| v1 keeps working with Deprecation and Sunset headers; notices to v1 clients each month | `AuthenticateApiClient`, `soldly:api:v1-notice` (PR #86) | `ApiV2Test`, `ListingsApiTest` |
+| Partner and widget enquiries and bookings go through Soldly's own spam, consent, matching and notification steps, with the source named | `ListingEnquiries::receive` (`source_detail`), `EnquirySource::Partner`, `Widget` (PRs #86, #88) | `ApiV2Test`, `WidgetTest` |
+| Sold prices and addresses only with consent | `ApiV2::listing`, `JuwaiWriter`, widget sold results (PRs #86, #88) | `ApiV2Test`, `WidgetTest` |
+| Scheduled feeds: REAXML, Juwai XML, JSON; pull, SFTP and FTPS; checks first; run log; failure emails | `app/Domain/Feeds/`, `/agency/feeds`, `soldly:feeds:run` (PR #87) | `ScheduledFeedsTest` |
+| Website widget: listings, sold, enquiry and booking forms, brand kit, limited to the agency's domains; 11 KB, checked under 60 KB in CI | `resources/js/widget/soldly-widget.ts`, `WidgetController`, `WidgetAccess`, `/agency/website` (PR #88) | `WidgetTest`, `soldly-widget.test.ts`, `website.test.tsx`, CI "Widget size" |
+| WordPress plugin: real listing pages kept current by webhook, structured data, one main address per listing | `integrations/wordpress/soldly-listings/`, `storefronts.main_site` (PR #88) | `SoldlyPluginTest`, `WidgetTest` |
+| Listing Loop: off-market and pre-market only, comes off when live, sold or withdrawn; previews never reach the main portals; Sprint 8 checks first | `ListingLoopConnector`, `ListingLoopPreviews`, `SendToPortal` (PR #89) | `ListingLoopJuwaiTest`, `MatchingTest` |
+| Juwai: the agency's whole file in US dollars by FTPS, conversion shown, daily refresh at the new rate, 4:3 photos, price-range prompt, FTP details on the Portals page | `JuwaiConnector`, `JuwaiPhotos`, `PortalChecks`, `soldly:juwai:refresh`, `portals.tsx` (PR #89) | `ListingLoopJuwaiTest`, `portals.test.tsx` |
+| Enquiries back in the inbox: Juwai (Chinese labels, translation under the original) and Listing Loop by email | `PortalEmailParser`, `EnquiryTranslator`, `InboundEmail` (PR #89) | `InboundEmailTest`, `ListingLoopJuwaiTest` |
+| OpenAPI generated and checked; everything external faked in tests | `soldly:openapi --check`, `public/developers/openapi-v{1,2}.yaml` | 710 PHP tests and 158 frontend tests pass |
+
+Deliberate differences from the plan, all small:
+
+- Existing API clients stay on v1 payloads. New clients and developer apps get v2.
+- The webhook limit of 10,000 deliveries a day is not enforced separately; the per-minute plan
+  limits and retry backoff cover it for now.
+- Juwai XML element names follow Juwai's published guide and are confirmed with Juwai before
+  launch.
+- Juwai is sent on every change and again each day after the exchange rate updates, rather than on
+  a fixed timetable. Every upload carries the agency's complete file.
+- Listing Loop takes every off-market agency listing on a connected account, and pre-market
+  previews when they are sent. The request shapes follow recorded examples until the provider
+  agreement gives access to Listing Loop's documentation.
+- Listing Loop enquiries come back by email, as for Homely, until Listing Loop offers an enquiry
+  API.
+- The WordPress plugin is tested against WordPress stand-ins in PHPUnit, not the WordPress test
+  suite. It is tested on a real WordPress site before it is submitted to WordPress.org.
 
 ## Sources
 

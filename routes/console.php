@@ -59,6 +59,8 @@ Schedule::command('soldly:appraisals:remind')->hourly()->onOneServer();
 Schedule::command('soldly:authorities:run')->everyFiveMinutes()->withoutOverlapping()->onOneServer();
 Schedule::command('soldly:feeds:run')->everyFiveMinutes()->withoutOverlapping()->onOneServer();
 Schedule::command('soldly:feeds:run --rates')->dailyAt('17:10')->timezone('Australia/Sydney')->onOneServer();
+// Juwai's US-dollar prices follow the new rate (Sprint 13.5).
+Schedule::command('soldly:juwai:refresh')->dailyAt('17:40')->timezone('Australia/Sydney')->withoutOverlapping()->onOneServer();
 Schedule::command('soldly:api:v1-notice')->monthlyOn(1, '09:00')->onOneServer();
 Schedule::command('soldly:campaigns:run')->everyFiveMinutes()->withoutOverlapping()->onOneServer();
 Schedule::command('soldly:domains:check')->everyFiveMinutes()->withoutOverlapping()->onOneServer();

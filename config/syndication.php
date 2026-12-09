@@ -30,6 +30,17 @@ return [
         'client_secret' => env('REA_CLIENT_SECRET'),
     ],
 
+    /*
+    | Listing Loop (Sprint 13.5): pre-market and off-market listings through Listing Loop's API
+    | for listing providers. Needs Soldly's provider agreement (Sprint 13 decision 9); until the
+    | key is set the connector shows as "available soon". The request shapes are confirmed from
+    | Listing Loop's documentation when access is granted.
+    */
+    'listing_loop' => [
+        'api_url' => env('LISTING_LOOP_API_URL', 'https://api.listingloop.com.au/v1'),
+        'api_key' => env('LISTING_LOOP_API_KEY'),
+    ],
+
     /* Domain Listing Management API (also Allhomes and commercialrealestate.com.au). */
     'domain' => [
         'token_url' => env('DOMAIN_TOKEN_URL', 'https://auth.domain.com.au/v1/connect/token'),

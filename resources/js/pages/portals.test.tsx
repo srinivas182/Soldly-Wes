@@ -107,4 +107,28 @@ describe('Portals page', () => {
         fireEvent.click(screen.getAllByLabelText('We upload them by FTP')[0]);
         expect(screen.getAllByLabelText('FTP server').length).toBeGreaterThan(0);
     });
+
+    it('asks for Juwai FTP details and saves them as an FTP upload', () => {
+        put.mockClear();
+        render(
+            <Portals
+                area="agency"
+                agency="Harbour Realty"
+                groups={{ overseas: 'Overseas buyers' }}
+                portals={[
+                    portal({ key: 'juwai', name: 'Juwai (buyers in China)', group: 'overseas', group_label: 'Overseas buyers', connector: 'juwai' }),
+                ]}
+            />,
+        );
+
+        expect(screen.getByText('Your Juwai FTP details')).toBeInTheDocument();
+        expect(screen.queryByLabelText('We upload them by FTP')).not.toBeInTheDocument();
+        fireEvent.change(screen.getByLabelText('FTP server'), { target: { value: 'ftp.juwai.com' } });
+        fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+        expect(put).toHaveBeenCalledWith(
+            '/agency/portals/juwai',
+            { preserveScroll: true },
+            expect.objectContaining({ delivery: 'ftp', ftp: expect.objectContaining({ host: 'ftp.juwai.com' }) }),
+        );
+    });
 });

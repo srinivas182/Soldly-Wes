@@ -162,3 +162,10 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: npm test
       - run: npm run build:ssr
+      # The website widget must stay under 60 KB (Sprint 13 checklist).
+      - name: Widget size
+        run: |
+          npx vite build -c vite.widget.config.js
+          size=$(wc -c < public/widget/v1/soldly.js)
+          echo "Widget: $size bytes"
+          test "$size" -lt 61440

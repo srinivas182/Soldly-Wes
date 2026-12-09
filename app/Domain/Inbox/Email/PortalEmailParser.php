@@ -17,13 +17,17 @@ class PortalEmailParser
         'view.com.au' => EnquirySource::OtherPortal,
         'reiwa.com.au' => EnquirySource::OtherPortal,
         'allhomes.com.au' => EnquirySource::Domain,
+        'juwai.com' => EnquirySource::Juwai,
+        'juwai.asia' => EnquirySource::Juwai,
+        'listingloop.com.au' => EnquirySource::ListingLoop,
     ];
 
     private const LABELS = [
-        'name' => ['name', 'full name', 'from', 'enquirer', 'contact name', 'customer name'],
-        'email' => ['email', 'email address', 'e-mail'],
-        'phone' => ['phone', 'mobile', 'phone number', 'contact number', 'telephone', 'mobile number'],
-        'message' => ['message', 'comments', 'comment', 'enquiry', 'enquiry message', 'question', 'questions'],
+        // English, and the Chinese labels Juwai's emails use (Sprint 13.5).
+        'name' => ['name', 'full name', 'from', 'enquirer', 'contact name', 'customer name', '姓名', '名字', '联系人'],
+        'email' => ['email', 'email address', 'e-mail', '电子邮件', '电邮', '邮箱', '电子邮箱'],
+        'phone' => ['phone', 'mobile', 'phone number', 'contact number', 'telephone', 'mobile number', '电话', '手机', '联系电话'],
+        'message' => ['message', 'comments', 'comment', 'enquiry', 'enquiry message', 'question', 'questions', '留言', '信息', '消息', '询问'],
     ];
 
     /**
@@ -45,10 +49,10 @@ class PortalEmailParser
         $fields = ['name' => null, 'email' => null, 'phone' => null, 'message' => null];
         $lines = preg_split('/\r?\n/', $mail->text) ?: [];
         foreach ($lines as $i => $line) {
-            if (preg_match('/^\s*([A-Za-z][A-Za-z \-]{1,30}?)\s*:\s*(.*)$/', $line, $m) !== 1) {
+            if (preg_match('/^\s*([A-Za-z][A-Za-z \-]{1,30}?|\p{Han}{2,6})\s*[:：]\s*(.*)$/u', $line, $m) !== 1) {
                 continue;
             }
-            $label = strtolower(trim($m[1]));
+            $label = mb_strtolower(trim($m[1]));
             foreach (self::LABELS as $field => $labels) {
                 if ($fields[$field] === null && in_array($label, $labels, true)) {
                     $value = trim($m[2]);
@@ -56,7 +60,7 @@ class PortalEmailParser
                         // The message may run over the following lines until the next label or the end.
                         $rest = [];
                         foreach (array_slice($lines, $i + 1) as $next) {
-                            if (preg_match('/^\s*[A-Za-z][A-Za-z \-]{1,30}\s*:\s*\S/', $next) === 1) {
+                            if (preg_match('/^\s*([A-Za-z][A-Za-z \-]{1,30}|\p{Han}{2,6})\s*[:：]\s*\S/u', $next) === 1) {
                                 break;
                             }
                             $rest[] = $next;
