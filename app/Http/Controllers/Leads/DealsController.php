@@ -3,9 +3,14 @@
 namespace App\Http\Controllers\Leads;
 
 use App\Domain\Agency\Enums\AgencyRole;
+use App\Domain\Agency\Models\Agency;
+use App\Domain\Agency\Models\Office;
+use App\Domain\Leads\Models\Appraisal;
 use App\Domain\Leads\Models\LeadAssignment;
 use App\Domain\Leads\Models\LeadContext;
+use App\Domain\Leads\Models\PipelineActivity;
 use App\Domain\Leads\Models\PipelineDeal;
+use App\Domain\Leads\Pipeline;
 use App\Domain\Leads\SellerLeads;
 use App\Domain\Shared\Tenancy\CurrentAgency;
 use App\Http\Controllers\Controller;
@@ -13,13 +18,16 @@ use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * A seller prospect in the pipeline, for its agent (or any principal or admin). Sprint 11.1 adds
- * the prospect and "I've been in touch"; Sprint 11.2 adds the board, stages and activities.
+ * The seller pipeline (Sprints 11.1 and 11.2): the board and list with the commission forecast,
+ * each prospect with its activities and appraisals, stages, and handing a prospect on. Agents see
+ * their own prospects; principals and admins see the agency's.
  */
 class DealsController extends Controller
 {
@@ -27,18 +35,154 @@ class DealsController extends Controller
 
     public static function routes(string $area): void
     {
+        Route::get('pipeline', [static::class, 'index'])->defaults('area', $area)->name('pipeline.index');
+        Route::post('pipeline', [static::class, 'store'])->defaults('area', $area)->middleware('throttle:60,1')->name('pipeline.store');
         Route::get('pipeline/{deal}', [static::class, 'show'])->defaults('area', $area)->whereNumber('deal')->name('pipeline.show');
+        Route::put('pipeline/{deal}', [static::class, 'update'])->defaults('area', $area)->whereNumber('deal')->name('pipeline.update');
+        Route::post('pipeline/{deal}/stage', [static::class, 'stage'])->defaults('area', $area)->whereNumber('deal')->name('pipeline.stage');
+        Route::post('pipeline/{deal}/activities', [static::class, 'activity'])->defaults('area', $area)->whereNumber('deal')->middleware('throttle:60,1')->name('pipeline.activity');
+        Route::post('pipeline/{deal}/appraisals', [static::class, 'bookAppraisal'])->defaults('area', $area)->whereNumber('deal')->name('pipeline.appraisal');
+        Route::post('pipeline/{deal}/appraisals/{appraisal}', [static::class, 'completeAppraisal'])->defaults('area', $area)->whereNumber('deal')->whereNumber('appraisal')->name('pipeline.appraisal.complete');
         Route::post('pipeline/{deal}/contacted', [static::class, 'contacted'])->defaults('area', $area)->whereNumber('deal')->name('pipeline.contacted');
+    }
+
+    public function index(Request $request): Response
+    {
+        $area = $this->area($request);
+        $query = $this->scope($request)->with(['agent']);
+        $filters = $request->validate([
+            'agent' => ['nullable', 'integer'], 'office' => ['nullable', 'integer'], 'source' => ['nullable', Rule::in(array_keys(LeadContext::SOURCES))],
+            'view' => ['nullable', Rule::in(['board', 'list'])], 'closed' => ['nullable', 'boolean'],
+        ]);
+        if (isset($filters['agent']) && $area === 'agency') {
+            $query->where('agent_id', (int) $filters['agent']);
+        }
+        if (isset($filters['office'])) {
+            $query->where('office_id', (int) $filters['office']);
+        }
+        if (isset($filters['source'])) {
+            $query->where('source', (string) $filters['source']);
+        }
+        $forecast = app(Pipeline::class)->forecast(clone $query);
+        if (! ($filters['closed'] ?? false)) {
+            $query->where(fn (Builder $q) => $q->whereNotIn('stage', ['lost', 'settled'])->orWhere('stage_changed_at', '>=', now()->subDays(30)));
+        }
+        $agencyId = (int) $this->current->id();
+
+        return Inertia::render('pipeline/index', [
+            'area' => $area,
+            'deals' => $query->orderByRaw('next_action_at is null')->orderBy('next_action_at')->latest('id')->limit(500)->get()->map(fn (PipelineDeal $d) => [
+                'id' => $d->id, 'name' => $d->name, 'address' => $d->address, 'stage' => $d->stage, 'agent' => $d->agent?->name, 'source' => LeadContext::SOURCES[$d->source] ?? $d->source,
+                'expected_price' => $d->expected_price, 'commission' => $d->commissionCents(), 'next_action' => $d->next_action,
+                'next_action_at' => $d->next_action_at?->setTimezone('Australia/Sydney')->format('D j M'), 'overdue' => $d->next_action_at !== null && $d->next_action_at->isPast(),
+            ])->values(),
+            'stages' => PipelineDeal::STAGES,
+            'forecast' => $forecast,
+            'filters' => $filters,
+            'agents' => $area === 'agency' ? Agency::query()->findOrFail($agencyId)->members()->orderBy('name')->get(['users.id', 'users.name']) : [],
+            'offices' => Office::query()->where('agency_id', $agencyId)->orderBy('name')->get(['id', 'name']),
+            'sources' => LeadContext::SOURCES,
+            'property_types' => config('leads.property_types'),
+        ]);
+    }
+
+    public function store(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:120'], 'email' => ['nullable', 'email', 'max:190'], 'phone' => ['nullable', 'string', 'max:32'],
+            'address' => ['required', 'string', 'max:200'], 'suburb_id' => ['nullable', 'integer', 'exists:suburbs,id'],
+            'property_type' => ['nullable', Rule::in(array_keys((array) config('leads.property_types')))], 'expected_price' => ['nullable', 'integer', 'min:0'],
+            'source' => ['nullable', Rule::in(['manual', 'referral'])], 'message' => ['nullable', 'string', 'max:2000'],
+        ]);
+        $user = $this->user($request);
+        $deal = PipelineDeal::query()->create([...$data, 'agency_id' => (int) $this->current->id(), 'source' => 'manual', 'stage' => 'new', 'agent_id' => $user->id,
+            'email' => isset($data['email']) ? mb_strtolower((string) $data['email']) : null]);
+        $deal->forceFill(['stage_changed_at' => now(), 'first_contacted_at' => now()])->save();
+        app(Pipeline::class)->activity($deal, $user, 'note', 'Added to the pipeline');
+
+        return redirect("/{$this->area($request)}/pipeline/{$deal->id}")->with('status', 'Added.');
+    }
+
+    public function update(Request $request, int $deal): RedirectResponse
+    {
+        $model = $this->deal($request, $deal);
+        $agencyId = (int) $this->current->id();
+        $members = Agency::query()->findOrFail($agencyId)->members()->pluck('users.id')->map(fn ($v) => (int) $v)->all();
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:120'], 'email' => ['nullable', 'email', 'max:190'], 'phone' => ['nullable', 'string', 'max:32'],
+            'expected_price' => ['nullable', 'integer', 'min:0'], 'commission_percent' => ['nullable', 'numeric', 'min:0', 'max:10'],
+            'next_action' => ['nullable', 'string', 'max:200'], 'next_action_at' => ['nullable', 'date_format:Y-m-d\TH:i'],
+            'agent_id' => ['nullable', 'integer', Rule::in($members)],
+        ]);
+        $tz = (string) config('sale.timezones.'.strtoupper((string) ($model->suburb->state ?? 'NSW')), 'Australia/Sydney');
+        $model->fill([
+            'name' => $data['name'], 'email' => $data['email'] ?? null, 'phone' => $data['phone'] ?? null, 'expected_price' => $data['expected_price'] ?? null,
+            'commission_percent' => isset($data['commission_percent']) ? number_format((float) $data['commission_percent'], 2, '.', '') : null,
+            'next_action' => $data['next_action'] ?? null,
+            'next_action_at' => isset($data['next_action_at']) ? Carbon::parse((string) $data['next_action_at'], $tz)->utc() : null,
+        ]);
+        // Only principals and admins hand a prospect to someone else.
+        if (isset($data['agent_id']) && $this->current->role()?->canManageTeam() === true && (int) $data['agent_id'] !== $model->agent_id) {
+            app(Pipeline::class)->activity($model, $this->user($request), 'note', 'Handed to another agent');
+            $model->agent_id = (int) $data['agent_id'];
+        }
+        $model->save();
+
+        return back()->with('status', 'Saved.');
+    }
+
+    public function stage(Request $request, int $deal): RedirectResponse
+    {
+        $data = $request->validate(['stage' => ['required', Rule::in(array_keys(PipelineDeal::STAGES))], 'lost_reason' => ['nullable', 'string', 'max:200']]);
+        app(Pipeline::class)->move($this->deal($request, $deal), (string) $data['stage'], $this->user($request), $data['lost_reason'] ?? null);
+
+        return back();
+    }
+
+    public function activity(Request $request, int $deal): RedirectResponse
+    {
+        $data = $request->validate(['kind' => ['required', Rule::in(['note', 'call', 'email', 'sms', 'meeting'])], 'body' => ['required', 'string', 'max:5000']]);
+        app(Pipeline::class)->activity($this->deal($request, $deal), $this->user($request), (string) $data['kind'], (string) $data['body']);
+
+        return back();
+    }
+
+    public function bookAppraisal(Request $request, int $deal): RedirectResponse
+    {
+        $model = $this->deal($request, $deal);
+        $data = $request->validate(['starts_at' => ['required', 'date_format:Y-m-d\TH:i'], 'location' => ['required', 'string', 'max:200'], 'minutes' => ['nullable', 'integer', 'min:15', 'max:240']]);
+        $tz = (string) config('sale.timezones.'.strtoupper((string) ($model->suburb->state ?? 'NSW')), 'Australia/Sydney');
+        app(Pipeline::class)->bookAppraisal($model, $this->user($request), Carbon::parse((string) $data['starts_at'], $tz), (string) $data['location'], (int) ($data['minutes'] ?? 45));
+
+        return back()->with('status', $model->email !== null ? 'Booked. We emailed the owner, and remind them the day before.' : 'Booked.');
+    }
+
+    public function completeAppraisal(Request $request, int $deal, int $appraisal): RedirectResponse
+    {
+        $model = $this->deal($request, $deal);
+        $visit = $model->appraisals()->whereNull('completed_at')->findOrFail($appraisal);
+        $data = $request->validate(['outcome' => ['required', 'string', 'max:2000'], 'done' => ['array'], 'done.*' => ['integer', 'min:0', 'max:20'], 'price' => ['nullable', 'integer', 'min:0']]);
+        app(Pipeline::class)->completeAppraisal($visit, $this->user($request), (string) $data['outcome'], array_values(array_map('intval', (array) ($data['done'] ?? []))), isset($data['price']) ? (int) $data['price'] : null);
+
+        return back()->with('status', 'Appraisal recorded. Next: send a proposal.');
     }
 
     public function show(Request $request, int $deal): Response
     {
         $model = $this->deal($request, $deal);
-        $model->load(['agent', 'suburb']);
+        $model->load(['agent', 'suburb', 'activities.user', 'appraisals.agent', 'listing']);
+        $tz = (string) config('sale.timezones.'.strtoupper((string) ($model->suburb->state ?? 'NSW')), 'Australia/Sydney');
 
         return Inertia::render('pipeline/deal', [
             'area' => $this->area($request),
             'deal' => $this->present($model),
+            'stages' => PipelineDeal::STAGES,
+            'activities' => $model->activities->map(fn (PipelineActivity $a) => ['id' => $a->id, 'kind' => PipelineActivity::KINDS[$a->kind] ?? $a->kind, 'body' => $a->body,
+                'by' => $a->user?->name, 'at' => $a->happened_at->setTimezone($tz)->format('j M g:ia')])->values(),
+            'appraisals' => $model->appraisals->map(fn (Appraisal $a) => ['id' => $a->id, 'when' => $a->starts_at->setTimezone($tz)->format('l j F, g:ia'), 'location' => $a->location,
+                'agent' => $a->agent->name, 'outcome' => $a->outcome, 'done' => $a->completed_at !== null])->values(),
+            'checklist' => (array) config('leads.appraisal_checklist'),
+            'team' => $this->current->role()?->canManageTeam() === true ? Agency::query()->findOrFail((int) $this->current->id())->members()->orderBy('name')->get(['users.id', 'users.name']) : [],
             'assignments' => LeadAssignment::query()->with('user')->where('lead_type', 'deal')->where('lead_id', $model->id)->orderBy('id')->get()->map(fn (LeadAssignment $a) => [
                 'agent' => $a->user->name, 'reason' => $a->reason, 'at' => $a->assigned_at->setTimezone('Australia/Sydney')->format('j M g:ia'),
                 'moved' => $a->moved_at !== null ? ($a->move_reason ?? 'Moved on') : null,

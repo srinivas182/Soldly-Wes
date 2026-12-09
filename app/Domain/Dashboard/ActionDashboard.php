@@ -11,6 +11,8 @@ use App\Domain\Inspection\InspectionTimes;
 use App\Domain\Inspection\Models\InspectionAttendance;
 use App\Domain\Inspection\Models\InspectionBooking;
 use App\Domain\Inspection\Models\InspectionRequest;
+use App\Domain\Leads\Models\PipelineDeal;
+use App\Domain\Leads\Pipeline;
 use App\Domain\Listing\Models\Inspection;
 use App\Domain\Listing\Models\Listing;
 use App\Domain\Listing\Review\ListingReview;
@@ -146,6 +148,14 @@ class ActionDashboard
                     'label' => 'Make changes',
                 ];
             }
+        }
+        // 7. Prospects in the pipeline: next steps due, no next step, proposals to send (Sprint 11.2).
+        if (in_array($area, ['agent', 'agency'], true) && $this->current->id() !== null) {
+            $deals = PipelineDeal::query()->where('agency_id', $this->current->id());
+            if ($area === 'agent') {
+                $deals->where('agent_id', $user->id);
+            }
+            array_push($actions, ...app(Pipeline::class)->actions($deals, $area));
         }
         if ($area === 'agency') {
             $pending = ListingReview::query()->where('agency_id', $this->current->id())->where('status', ReviewStatus::Pending->value)->count();
