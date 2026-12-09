@@ -252,8 +252,8 @@ trait EditsListings
                 'label' => Layout::spec($kind)['label'],
                 'current' => $templates->resolve($listing, $kind)->id,
                 'own' => isset($own[$kind]) ? (int) $own[$kind] : null,
-                'options' => $templates->available($agency)->where('kind', $kind)->orderBy('owner')->orderBy('name')->get(['id', 'name'])
-                    ->map(fn (MarketingTemplate $t) => ['id' => $t->id, 'name' => $t->name])->values()->all(),
+                'options' => array_values($templates->available($agency)->where('kind', $kind)->orderBy('owner')->orderBy('name')->get(['id', 'name'])
+                    ->map(fn (MarketingTemplate $t) => ['id' => $t->id, 'name' => $t->name])->all()),
             ];
         }
 
