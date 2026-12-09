@@ -35,7 +35,10 @@ export default function AgencyDemand({
 
     return (
         <BackOfficeShell area="agency" title="Listings and buyers">
-            <PageHeader title="Listings and buyers" description={`Real buyers with live searches. Counts only, never fewer than ${threshold}, never who.`} />
+            <PageHeader
+                title="Listings and buyers"
+                description={`Real buyers with live searches. Counts only, never fewer than ${threshold}, never who.`}
+            />
             <FlashStatus />
             <div className="grid gap-5">
                 <SectionCard title="Your homes">

@@ -124,8 +124,7 @@ class ListingMatcher
         array_push($reasons, ...$why);
 
         // A home in a neighbouring suburb the buyer didn't choose is never more than a partial match.
-        $cap = $this->nearbyOnly ? (float) config('buyers.nearby_cap', 60) : 100.0;
-        $this->nearbyOnly = false;
+        $cap = $this->isNearbyOnly() ? (float) config('buyers.nearby_cap', 60) : 100.0;
 
         return new MatchResult((int) round(min($cap, $score)), array_slice($reasons, 0, 5));
     }
@@ -341,6 +340,14 @@ class ListingMatcher
             ->join('inspections', 'inspections.id', '=', 'inspection_bookings.inspection_id')
             ->join('listings', 'listings.id', '=', 'inspections.listing_id')
             ->select('buyer_links.user_id', 'listings.suburb_id')->get());
+    }
+
+    private function isNearbyOnly(): bool
+    {
+        $nearby = $this->nearbyOnly;
+        $this->nearbyOnly = false;
+
+        return $nearby;
     }
 
     /** Forget activity loaded earlier (between batches, and in tests). */

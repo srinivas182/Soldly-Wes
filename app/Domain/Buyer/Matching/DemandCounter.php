@@ -55,6 +55,7 @@ class DemandCounter
      * price-guide hint when a lower starting price would reach at least three more buyers.
      *
      * @param  array{strong: int, partial: int, total: int}  $counts
+     * @param  array{price: int, extra: int}|null  $hint
      * @return array{count: int|null, strong: int|null, partial: int|null, threshold: int, hint: array{price: int, extra: int}|null}
      */
     public function display(array $counts, ?array $hint = null): array
