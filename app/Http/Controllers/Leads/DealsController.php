@@ -12,6 +12,7 @@ use App\Domain\Leads\Models\PipelineActivity;
 use App\Domain\Leads\Models\PipelineDeal;
 use App\Domain\Leads\Pipeline;
 use App\Domain\Leads\SellerLeads;
+use App\Domain\Proposals\Models\Proposal;
 use App\Domain\Shared\Tenancy\CurrentAgency;
 use App\Http\Controllers\Controller;
 use App\Models\User;
@@ -182,6 +183,10 @@ class DealsController extends Controller
             'appraisals' => $model->appraisals->map(fn (Appraisal $a) => ['id' => $a->id, 'when' => $a->starts_at->setTimezone($tz)->format('l j F, g:ia'), 'location' => $a->location,
                 'agent' => $a->agent->name, 'outcome' => $a->outcome, 'done' => $a->completed_at !== null])->values(),
             'checklist' => (array) config('leads.appraisal_checklist'),
+            'proposals' => Proposal::query()->where('pipeline_deal_id', $model->id)->latest('id')->get()->map(fn (Proposal $p) => [
+                'id' => $p->id, 'status' => $p->status, 'created' => $p->created_at->setTimezone($tz)->format('j M'),
+                'opened' => $p->first_viewed_at?->setTimezone($tz)->format('j M g:ia'), 'views' => $p->view_count,
+            ])->values(),
             'team' => $this->current->role()?->canManageTeam() === true ? Agency::query()->findOrFail((int) $this->current->id())->members()->orderBy('name')->get(['users.id', 'users.name']) : [],
             'assignments' => LeadAssignment::query()->with('user')->where('lead_type', 'deal')->where('lead_id', $model->id)->orderBy('id')->get()->map(fn (LeadAssignment $a) => [
                 'agent' => $a->user->name, 'reason' => $a->reason, 'at' => $a->assigned_at->setTimezone('Australia/Sydney')->format('j M g:ia'),
