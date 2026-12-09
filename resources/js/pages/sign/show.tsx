@@ -3,6 +3,7 @@ import { CheckCircle2, ExternalLink, ShieldCheck } from 'lucide-react';
 import { type FormEventHandler, type PointerEvent, useRef, useState } from 'react';
 
 import InputError from '@/components/input-error';
+import { FraudWarning } from '@/components/soldly/sale-tracker';
 import { SimplePage } from '@/components/soldly/simple-page';
 import { type SharedData } from '@/types';
 
@@ -336,6 +337,7 @@ export default function SignShow(props: SignShowProps) {
                             )}
                         </>
                     )}
+                    <FraudWarning />
                 </>
             )}
         </SimplePage>

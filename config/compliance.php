@@ -111,7 +111,7 @@ return [
         'VIC' => [
             'vic_section_32' => [
                 'label' => 'Section 32 vendor statement',
-                'about' => 'The vendor statement sets out the title, mortgages, easements, planning, building permits, outgoings and (for apartments) the owners corporation certificate. You sign it, and every buyer must have it before they sign. Agents must make it available within 14 days of advertising a private sale.',
+                'about' => 'The vendor statement sets out the title, mortgages, easements, planning, building permits, outgoings and (for apartments) the owners corporation certificate. You sign it, and every buyer must have it before they sign. Agents must make it available within 14 days of advertising a private sale, or at least 14 days before an auction.',
                 'who' => 'conveyancer',
                 'when' => 'before_signing',
                 'consequence' => 'If the buyer does not get a complete, accurate Section 32 before signing, the contract is not binding on them.',

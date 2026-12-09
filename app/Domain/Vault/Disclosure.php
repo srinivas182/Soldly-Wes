@@ -12,6 +12,8 @@ use App\Domain\Listing\Models\Listing;
 use App\Domain\Offer\Models\Offer;
 use App\Domain\Pdf\PdfException;
 use App\Domain\Pdf\PdfStamper;
+use App\Domain\Sale\SaleDates;
+use App\Domain\Sale\Sales;
 use App\Domain\Shared\Audit\AuditLogger;
 use App\Domain\Shared\Outbox\Outbox;
 use App\Domain\Vault\Models\DisclosureLink;
@@ -76,6 +78,10 @@ class Disclosure
             $this->outbox->record('disclosure_link', $link->id, 'document.shared', ['listing_id' => $listing->id, 'documents' => $given], $listing->agency_id);
             if ($notify) {
                 $this->send($link, $given);
+            }
+            // SA: serving the Form 1 can start the buyer's cooling-off later than signing.
+            if (strtoupper((string) $listing->state) === 'SA' && ($sale = app(Sales::class)->current($listing)) !== null) {
+                app(SaleDates::class)->recalculate($sale);
             }
         }
 

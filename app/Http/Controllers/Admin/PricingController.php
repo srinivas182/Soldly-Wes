@@ -42,6 +42,10 @@ class PricingController extends Controller
                 'overage_cents' => (array) $settings->get('messaging.overage_cents', []),
                 'seller_cap' => (int) $settings->get('messaging.seller_cap', 300),
             ],
+            'proceeds' => [
+                'discharge_fee_cents' => (array) $settings->get('proceeds.discharge_fee_cents', config('proceeds.discharge_fee_cents')),
+                'conveyancing_cents' => (int) $settings->get('proceeds.conveyancing_cents', config('proceeds.conveyancing_cents')),
+            ],
             'esign' => [
                 'allowance' => (array) $settings->get('esign.allowance', []),
                 'overage_cents' => (int) $settings->get('esign.overage_cents', 990),
@@ -159,6 +163,26 @@ class PricingController extends Controller
         $this->saveMetered($request, $settings, 'esign');
 
         return back()->with('status', 'esign-saved');
+    }
+
+    /** The net proceeds calculator's starting figures: discharge registration fees by state and a typical conveyancing fee. */
+    public function updateProceeds(Request $request, Settings $settings): RedirectResponse
+    {
+        $states = ['NSW', 'VIC', 'QLD', 'SA', 'WA', 'TAS', 'ACT', 'NT'];
+        $data = $request->validate([
+            'discharge_fee_cents' => ['required', 'array'],
+            'discharge_fee_cents.*' => ['nullable', 'integer', 'min:0', 'max:500000'],
+            'conveyancing_cents' => ['required', 'integer', 'min:0', 'max:2000000'],
+        ]);
+        $fees = [];
+        foreach ($states as $state) {
+            $value = $data['discharge_fee_cents'][$state] ?? null;
+            $fees[$state] = $value === null ? null : (int) $value;
+        }
+        $settings->set('proceeds.discharge_fee_cents', $fees);
+        $settings->set('proceeds.conveyancing_cents', (int) $data['conveyancing_cents']);
+
+        return back()->with('status', 'proceeds-saved');
     }
 
     private function saveMetered(Request $request, Settings $settings, string $key): void

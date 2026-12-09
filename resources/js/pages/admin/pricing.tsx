@@ -52,6 +52,7 @@ interface PricingProps {
     messaging: { allowance: Record<string, number>; overage_cents: Record<string, number>; seller_cap: number };
     id_checks?: { allowance: Record<string, number>; overage_cents: number };
     esign?: { allowance: Record<string, number>; overage_cents: number };
+    proceeds?: { discharge_fee_cents: Record<string, number | null>; conveyancing_cents: number };
 }
 
 const input =
@@ -444,6 +445,62 @@ function IdCheckEditor({
     );
 }
 
+function ProceedsEditor({ proceeds }: { proceeds: NonNullable<PricingProps['proceeds']> }) {
+    const states = ['NSW', 'VIC', 'QLD', 'SA', 'WA', 'TAS', 'ACT', 'NT'];
+    const { data, setData, put, processing, errors } = useForm({
+        discharge_fee_cents: Object.fromEntries(
+            states.map((s) => [
+                s,
+                proceeds.discharge_fee_cents[s] === null || proceeds.discharge_fee_cents[s] === undefined
+                    ? ''
+                    : String(proceeds.discharge_fee_cents[s]),
+            ]),
+        ),
+        conveyancing_cents: String(proceeds.conveyancing_cents),
+    });
+
+    return (
+        <form
+            className="grid gap-3 sm:grid-cols-4"
+            onSubmit={(e) => {
+                e.preventDefault();
+                put('/admin/pricing/proceeds', { preserveScroll: true });
+            }}
+        >
+            {states.map((s) => (
+                <Field key={s} id={`discharge-${s}`} label={`${s}: discharge registration (cents)`} error={undefined}>
+                    <input
+                        id={`discharge-${s}`}
+                        inputMode="numeric"
+                        className={input}
+                        value={data.discharge_fee_cents[s] ?? ''}
+                        placeholder="Unknown"
+                        onChange={(e) => setData('discharge_fee_cents', { ...data.discharge_fee_cents, [s]: e.target.value })}
+                    />
+                </Field>
+            ))}
+            <Field id="conveyancing" label="Typical conveyancing (cents)" error={errors.conveyancing_cents}>
+                <input
+                    id="conveyancing"
+                    inputMode="numeric"
+                    className={input}
+                    value={data.conveyancing_cents}
+                    onChange={(e) => setData('conveyancing_cents', e.target.value)}
+                />
+            </Field>
+            <div className="sm:col-span-4">
+                <button
+                    type="submit"
+                    disabled={processing}
+                    className="bg-brand-ink min-h-10 rounded-full px-5 text-sm font-semibold text-white disabled:opacity-60"
+                >
+                    Save selling costs
+                </button>
+            </div>
+        </form>
+    );
+}
+
 function MessagingEditor({ messaging, plans }: { messaging: PricingProps['messaging']; plans: PlanRow[] }) {
     const { data, setData, put, processing, errors } = useForm({
         allowance: Object.fromEntries(plans.map((p) => [p.slug, String(messaging.allowance[p.slug] ?? 0)])),
@@ -511,7 +568,7 @@ function MessagingEditor({ messaging, plans }: { messaging: PricingProps['messag
 }
 
 /** Super admin: agency plans, seller packages and the savings calculator. */
-export default function Pricing({ plans, packages, savings, sre, messaging, id_checks, esign }: PricingProps) {
+export default function Pricing({ plans, packages, savings, sre, messaging, id_checks, esign, proceeds }: PricingProps) {
     const { flash } = usePage<SharedData>().props;
 
     return (
@@ -546,6 +603,11 @@ export default function Pricing({ plans, packages, savings, sre, messaging, id_c
                 {id_checks && (
                     <SectionCard title="Buyer ID checks">
                         <IdCheckEditor idChecks={id_checks} plans={plans} />
+                    </SectionCard>
+                )}
+                {proceeds && (
+                    <SectionCard title="Selling costs (net proceeds calculator)">
+                        <ProceedsEditor proceeds={proceeds} />
                     </SectionCard>
                 )}
                 {esign && (

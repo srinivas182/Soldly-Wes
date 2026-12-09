@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Domain\Compliance\ComplianceChecklist;
 use App\Domain\Contact\Models\Contact;
 use App\Domain\Contact\Phone;
 use App\Domain\Inbox\InboxAccess;
@@ -58,6 +59,7 @@ class OffersController extends Controller
                     'status' => $l->status->label(),
                     'room' => $room,
                     'closed' => Offers::closedReason($l),
+                    'legal' => app(ComplianceChecklist::class)->summary($l),
                     'sealed_until' => $sealed?->toIso8601String(),
                     'count' => $forListing->count(),
                     'open_count' => $forListing->filter(fn (Offer $o) => $o->isOpen())->count(),

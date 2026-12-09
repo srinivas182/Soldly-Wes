@@ -10,6 +10,8 @@ use App\Domain\Offer\Models\OfferVersion;
 use App\Domain\Offer\Notifications\VendorMessage;
 use App\Domain\Offer\OfferRoom;
 use App\Domain\Offer\OfferTerms;
+use App\Domain\Sale\Models\Sale;
+use App\Domain\Sale\Sales;
 use App\Domain\Shared\Audit\AuditLogger;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
@@ -37,7 +39,13 @@ class VendorOffersController extends Controller
             ->filter(fn (Offer $o) => ! (isset($rules['below_cents']) && ($o->current->price_cents ?? 0) < (int) $rules['below_cents']));
         $this->audit->log('offers.vendor_viewed', $listing, [], ['offers' => $offers->count()]);
 
+        $sale = app(Sales::class)->current($listing);
+
         return Inertia::render('offer/vendor', [
+            'sale' => $sale === null ? null : [
+                'status' => Sale::STATUSES[$sale->status] ?? $sale->status,
+                'steps' => ConveyancerWorkspaceController::milestones($sale->milestones()->get(), Sales::steps($sale)),
+            ],
             'token' => $token,
             'address' => $listing->displayAddress(),
             'responds' => $settings->vendor_mode === 'vendor_responds',

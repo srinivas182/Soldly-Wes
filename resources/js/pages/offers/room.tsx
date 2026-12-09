@@ -32,6 +32,7 @@ export interface RoomOffer {
     at: string;
     identity?: { verified: boolean; method: string | null; record?: string | null } | null;
     finance?: { kind: string; text: string } | null;
+    net_cents?: number | null;
 }
 
 export interface RoomProps {
@@ -222,6 +223,12 @@ function OfferCard({ offer, base, conditions, sealed }: { offer: RoomOffer; base
                 <p className="text-tone-orange-fg mt-2 text-sm font-medium">{timeLeft(offer.terms.open_until)}</p>
             )}
             <div className="mt-3">{offer.terms ? <TermsSummary terms={offer.terms} /> : <p className="text-brand-muted text-sm">Sealed</p>}</div>
+            {offer.net_cents !== undefined && offer.net_cents !== null && (
+                <p className="mt-2 text-sm">
+                    You'd receive about <b>${Math.round(offer.net_cents / 100).toLocaleString('en-AU')}</b>{' '}
+                    <span className="text-brand-muted">(estimate from your selling costs in Legal and documents)</span>
+                </p>
+            )}
             {offer.identity?.record && <p className="bg-brand-cream mt-3 rounded-xl p-3 text-xs">{offer.identity.record}</p>}
 
             {!sealed && (

@@ -345,8 +345,12 @@ class ComplianceChecklist
                         continue;
                     }
                     $days = $rule['agency_days'] ?? null;
-                    if ($days !== null && $listing->agency_id !== null && $listing->seller_id === null
-                        && $listing->listed_at !== null && $listing->listed_at->lte(Carbon::now()->subDays($days))) {
+                    // VIC agencies: within 14 days of advertising a private sale, or 14 days before an auction.
+                    $auction = $listing->sale_method?->value === 'auction' && $listing->auction_at !== null;
+                    $late = $days !== null && ($auction
+                        ? $listing->auction_at->lte(Carbon::now()->addDays($days))
+                        : $listing->listed_at !== null && $listing->listed_at->lte(Carbon::now()->subDays($days)));
+                    if ($late && $listing->agency_id !== null && $listing->seller_id === null) {
                         $out[] = ['listing' => $listing, 'rule' => $key, 'label' => $rule['label'], 'kind' => 'late'];
                     } elseif ($rule['gate'] === 'live') {
                         $out[] = ['listing' => $listing, 'rule' => $key, 'label' => $rule['label'], 'kind' => 'marketed'];

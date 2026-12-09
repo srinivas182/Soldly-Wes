@@ -6,6 +6,7 @@ import InputError from '@/components/input-error';
 import { PageHeader } from '@/components/soldly/page-header';
 import { type SaleMessageRow, SaleMessages } from '@/components/soldly/sale-messages';
 import { type SaleStep, SaleSteps } from '@/components/soldly/sale-steps';
+import { FraudWarning } from '@/components/soldly/sale-tracker';
 import { SectionCard } from '@/components/soldly/section-card';
 import BackOfficeShell from '@/layouts/back-office-shell';
 import { type SharedData } from '@/types';
@@ -45,6 +46,7 @@ export interface LegalVersion {
     size: number;
     sha256: string;
     issued_on: string | null;
+    issued_by_ai?: boolean;
     by: string | null;
     role: string;
     scanned: boolean;
@@ -88,6 +90,31 @@ export interface LegalProps {
     buyerConveyancerHint?: string | null;
     esign?: EsignOptions;
     envelopes?: EnvelopeRow[];
+    proceeds?: ProceedsData;
+}
+
+export type ProceedsInputs = {
+    commission_percent: number;
+    marketing_cents: number;
+    conveyancing_cents: number;
+    mortgage_cents: number;
+    discharge_cents: number | null;
+    lender_fee_cents: number;
+    adjustments_cents: number;
+};
+
+export interface ProceedsData {
+    inputs: ProceedsInputs;
+    price_cents: number | null;
+    result: {
+        price_cents: number;
+        lines: { label: string; cents: number }[];
+        net_cents: number;
+        paid_to_soldly_cents: number;
+        withholding_cents: number | null;
+        discharge_unknown: boolean;
+    } | null;
+    agency: boolean;
 }
 
 export type SignerInput = {
@@ -121,6 +148,7 @@ export interface EnvelopeRow {
 
 export interface LegalSale {
     id: number;
+    show_price?: boolean;
     status: string;
     status_label: string;
     active: boolean;
@@ -205,6 +233,7 @@ export default function Legal({
     buyerConveyancerHint = null,
     esign,
     envelopes = [],
+    proceeds,
 }: LegalProps) {
     const { flash } = usePage<SharedData>().props;
     const groups = Object.keys(when)
@@ -266,6 +295,7 @@ export default function Legal({
             <div className="space-y-6">
                 {sale && <SaleCard base={base} sale={sale} />}
                 <ConveyancersCard base={base} sale={sale} conveyancers={conveyancers} directory={directory} hint={buyerConveyancerHint} />
+                {proceeds && <ProceedsCard base={base} proceeds={proceeds} />}
                 {esign && <SigningCard base={base} esign={esign} envelopes={envelopes} documents={documents} candidates={candidates} />}
                 {groups.map((g) => (
                     <SectionCard key={g.key} title={g.label}>
@@ -640,8 +670,10 @@ function Vault({
                                         <span className="text-brand-muted">
                                             {sizeText(v.size)} · {v.by ?? v.role} · {dateText(v.at)}
                                             {v.issued_on ? ` · issued ${dateText(v.issued_on)}` : ''}
+                                            {v.issued_by_ai ? ' (read by AI: check it)' : ''}
                                             {v.scanned ? ' · virus checked' : ''}
                                         </span>
+                                        <IssuedDate base={base} version={v} />
                                         <code className="text-brand-muted text-xs" title="SHA-256 fingerprint">
                                             {v.sha256.slice(0, 12)}…
                                         </code>
@@ -881,14 +913,31 @@ function SaleCard({ base, sale }: { base: string; sale: LegalSale }) {
                                 </div>
                             ))}
                     </dl>
-                    <a href={`${base}/sale/advice.pdf`} className={`${pill} mt-3`}>
-                        <Download className="size-4" aria-hidden /> Sale advice (PDF)
-                    </a>
+                    <div className="mt-3 flex flex-wrap gap-2">
+                        <a href={`${base}/sale/advice.pdf`} className={pill}>
+                            <Download className="size-4" aria-hidden /> Sale advice (PDF)
+                        </a>
+                        <a href={`${base}/sale/record.zip`} className={pill}>
+                            <Download className="size-4" aria-hidden /> Whole sale record (zip)
+                        </a>
+                    </div>
+                    <label className="mt-3 flex items-center gap-2 text-sm">
+                        <input
+                            type="checkbox"
+                            className="size-4"
+                            checked={sale.show_price ?? false}
+                            onChange={(e) => router.put(`${base}/sale/show-price`, { show: e.target.checked }, { preserveScroll: true })}
+                        />
+                        Show the sold price on Soldly and the portals once it's unconditional
+                    </label>
                 </div>
                 <div>
                     <h3 className="mb-2 font-semibold">Steps to settlement</h3>
                     <SaleSteps steps={sale.milestones} base={sale.active ? `${base}/sale/milestones` : undefined} />
                 </div>
+            </div>
+            <div className="mt-4">
+                <FraudWarning />
             </div>
         </SectionCard>
     );
@@ -1317,5 +1366,146 @@ function SigningCard({
                 </form>
             )}
         </SectionCard>
+    );
+}
+
+const dollars = (cents: number) => `${cents < 0 ? '−' : ''}$${Math.abs(Math.round(cents / 100)).toLocaleString('en-AU')}`;
+
+function ProceedsCard({ base, proceeds }: { base: string; proceeds: ProceedsData }) {
+    const toDollars = (c: number | null) => (c === null ? '' : String(Math.round(c / 100)));
+    const form = useForm({
+        commission_percent: String(proceeds.inputs.commission_percent || ''),
+        marketing: toDollars(proceeds.inputs.marketing_cents),
+        conveyancing: toDollars(proceeds.inputs.conveyancing_cents),
+        mortgage: toDollars(proceeds.inputs.mortgage_cents),
+        discharge: toDollars(proceeds.inputs.discharge_cents),
+        lender_fee: toDollars(proceeds.inputs.lender_fee_cents),
+        adjustments: toDollars(proceeds.inputs.adjustments_cents),
+    });
+    const cents = (v: string) => (v.trim() === '' ? null : Math.round(Number(v) * 100));
+    const submit: FormEventHandler = (e) => {
+        e.preventDefault();
+        form.transform((d) => ({
+            commission_percent: d.commission_percent === '' ? 0 : Number(d.commission_percent),
+            marketing_cents: cents(d.marketing) ?? 0,
+            conveyancing_cents: cents(d.conveyancing) ?? 0,
+            mortgage_cents: cents(d.mortgage) ?? 0,
+            discharge_cents: cents(d.discharge),
+            lender_fee_cents: cents(d.lender_fee) ?? 0,
+            adjustments_cents: cents(d.adjustments) ?? 0,
+        }));
+        form.put(`${base}/proceeds`, { preserveScroll: true });
+    };
+    const r = proceeds.result;
+    const fields: [keyof typeof form.data, string][] = [
+        ...(proceeds.agency ? ([['commission_percent', 'Agent commission (% incl. GST)']] as [keyof typeof form.data, string][]) : []),
+        ['marketing', 'Marketing ($)'],
+        ['conveyancing', 'Conveyancing ($, your quote)'],
+        ['mortgage', 'Mortgage to pay out ($)'],
+        ['discharge', 'Registering the discharge ($)'],
+        ['lender_fee', "Lender's discharge fee ($)"],
+        ['adjustments', 'Rates and water adjustments ($, + or −)'],
+    ];
+
+    return (
+        <SectionCard title="What you'll receive">
+            <div className="grid gap-6 md:grid-cols-2">
+                <div>
+                    {r ? (
+                        <>
+                            <dl className="space-y-1 text-sm">
+                                <div className="flex justify-between">
+                                    <dt>Price</dt>
+                                    <dd className="font-medium">{dollars(r.price_cents)}</dd>
+                                </div>
+                                {r.lines.map((l) => (
+                                    <div key={l.label} className="flex justify-between">
+                                        <dt>{l.label}</dt>
+                                        <dd>{dollars(l.cents)}</dd>
+                                    </div>
+                                ))}
+                                <div className="border-brand-line flex justify-between border-t pt-1 text-base font-semibold">
+                                    <dt>About</dt>
+                                    <dd>{dollars(r.net_cents)}</dd>
+                                </div>
+                            </dl>
+                            {r.paid_to_soldly_cents > 0 && (
+                                <p className="text-brand-muted mt-2 text-sm">Already paid to Soldly: {dollars(r.paid_to_soldly_cents)}.</p>
+                            )}
+                            {r.discharge_unknown && (
+                                <p className="text-brand-muted mt-2 text-sm">Ask your conveyancer for your state's discharge registration fee.</p>
+                            )}
+                            {r.withholding_cents !== null && (
+                                <p className="bg-tone-orange-bg text-tone-orange-fg mt-3 rounded-xl p-3 text-sm">
+                                    No ATO clearance certificate is recorded. Without one, the buyer must keep back {dollars(r.withholding_cents)}{' '}
+                                    (15%) at settlement, and you only get it back after your tax return.
+                                </p>
+                            )}
+                        </>
+                    ) : (
+                        <p className="text-sm">Add an asking price to see an estimate.</p>
+                    )}
+                    <p className="text-brand-muted mt-3 text-xs">
+                        An estimate from the figures you enter, not tax or legal advice. Capital gains tax may apply; ask your accountant. Each offer
+                        in the offers room shows what it would leave you.
+                    </p>
+                </div>
+                <form onSubmit={submit} className="grid gap-2" noValidate>
+                    {fields.map(([key, label]) => (
+                        <label key={key} className="text-sm font-medium">
+                            {label}
+                            <input className={field} inputMode="decimal" value={form.data[key]} onChange={(e) => form.setData(key, e.target.value)} />
+                        </label>
+                    ))}
+                    <div>
+                        <button
+                            type="submit"
+                            disabled={form.processing}
+                            className="bg-brand-ink min-h-10 rounded-full px-4 text-sm font-semibold text-white"
+                        >
+                            Update the estimate
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </SectionCard>
+    );
+}
+
+function IssuedDate({ base, version }: { base: string; version: LegalVersion }) {
+    const [open, setOpen] = useState(false);
+    const [value, setValue] = useState(version.issued_on ?? '');
+
+    return open ? (
+        <span className="inline-flex items-center gap-1">
+            <label className="sr-only" htmlFor={`issued-${version.id}`}>
+                Issue date for version {version.version}
+            </label>
+            <input
+                id={`issued-${version.id}`}
+                type="date"
+                className="border-brand-line rounded-lg border px-2 py-1 text-sm"
+                value={value}
+                onChange={(e) => setValue(e.target.value)}
+            />
+            <button
+                type="button"
+                className="text-sm font-medium underline"
+                onClick={() =>
+                    router.put(
+                        `${base}/versions/${version.id}/issued`,
+                        { issued_on: value },
+                        { preserveScroll: true, onSuccess: () => setOpen(false) },
+                    )
+                }
+            >
+                Save
+            </button>
+        </span>
+    ) : (
+        <button type="button" className="text-sm underline" onClick={() => setOpen(true)}>
+            {version.issued_on ? 'Correct the date' : 'Add the issue date'}
+            <span className="sr-only">: version {version.version}</span>
+        </button>
     );
 }

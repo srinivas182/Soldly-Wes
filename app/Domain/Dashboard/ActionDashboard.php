@@ -20,6 +20,7 @@ use App\Domain\Offer\Models\Offer;
 use App\Domain\Offer\Models\OfferRound;
 use App\Domain\Offer\OfferPlans;
 use App\Domain\Offer\OfferRoom;
+use App\Domain\Sale\SaleReminders;
 use App\Domain\Shared\Tenancy\CurrentAgency;
 use App\Domain\Syndication\Enums\PortalListingStatus;
 use App\Domain\Syndication\Models\ListingPortalState;
@@ -74,6 +75,7 @@ class ActionDashboard
 
         // 2b. State compliance: live listings without the documents their state needs.
         array_push($actions, ...$this->complianceActions($area, $listingIds));
+        array_push($actions, ...app(SaleReminders::class)->actions($area, $listingIds));
 
         // 3. Private inspection requests to confirm.
         $requests = InspectionRequest::query()->with(['contact', 'listing'])->whereIn('listing_id', $listingIds)->where('status', 'requested')->oldest('id')->get();
@@ -175,7 +177,7 @@ class ActionDashboard
                 'key' => 'compliance-'.$listing->id.'-'.$o['rule'],
                 'tone' => 'red',
                 'title' => $o['kind'] === 'late'
-                    ? "Make the {$o['label']} available: it is past 14 days since the first advert"
+                    ? ($o['listing']->sale_method?->value === 'auction' ? "Make the {$o['label']} available: the auction is less than 14 days away" : "Make the {$o['label']} available: it is past 14 days since the first advert")
                     : "Advertised without the {$o['label']}",
                 'detail' => $listing->displayAddress(),
                 'href' => "/{$area}/listings/{$listing->public_id}/legal",
