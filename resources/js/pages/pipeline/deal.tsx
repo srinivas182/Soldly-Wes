@@ -38,6 +38,7 @@ interface DealProps {
     activities: { id: number; kind: string; body: string; by: string | null; at: string }[];
     appraisals: { id: number; when: string; location: string; agent: string; outcome: string | null; done: boolean }[];
     checklist: string[];
+    proposals?: { id: number; status: string; created: string; opened: string | null; views: number }[];
     team: { id: number; name: string }[];
     assignments: { agent: string; reason: string; at: string; moved: string | null }[];
 }
@@ -251,7 +252,7 @@ function Appraisals({
 }
 
 /** A seller prospect: details, stage, next step, appraisals and everything that happened. */
-export default function Deal({ area, deal, stages, activities, appraisals, checklist, team, assignments }: DealProps) {
+export default function Deal({ area, deal, stages, activities, appraisals, checklist, proposals = [], team, assignments }: DealProps) {
     const note = useForm({ kind: 'call', body: '' });
     const lost = useForm({ stage: 'lost', lost_reason: '' });
 
@@ -333,6 +334,28 @@ export default function Deal({ area, deal, stages, activities, appraisals, check
             </SectionCard>
             <SectionCard title="Appraisals">
                 <Appraisals area={area} deal={deal} appraisals={appraisals} checklist={checklist} />
+            </SectionCard>
+            <SectionCard title="Proposals">
+                {proposals.length > 0 && (
+                    <ul className="mb-3 grid gap-1 text-sm">
+                        {proposals.map((p) => (
+                            <li key={p.id}>
+                                <Link href={`/${area}/proposals/${p.id}`} className="underline">
+                                    Proposal of {p.created}
+                                </Link>{' '}
+                                · {p.status}
+                                {p.opened ? ` · opened ${p.opened} (${p.views} times)` : ''}
+                            </li>
+                        ))}
+                    </ul>
+                )}
+                <button
+                    type="button"
+                    className="bg-brand-green rounded-xl px-4 py-2 font-semibold text-white"
+                    onClick={() => router.post(`/${area}/pipeline/${deal.id}/proposals`)}
+                >
+                    Create a proposal
+                </button>
             </SectionCard>
             <SectionCard title="What happened">
                 <form

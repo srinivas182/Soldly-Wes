@@ -59,6 +59,7 @@ use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\InvoiceController;
 use App\Http\Controllers\Leads\DealsController;
 use App\Http\Controllers\Leads\ListingsController;
+use App\Http\Controllers\Leads\ProposalsController;
 use App\Http\Controllers\Leads\RoutingController;
 use App\Http\Controllers\LegalController;
 use App\Http\Controllers\ListingBuyersController;
@@ -70,6 +71,7 @@ use App\Http\Controllers\Platform\EnquiryController as PlatformEnquiryController
 use App\Http\Controllers\Platform\JoinController;
 use App\Http\Controllers\Platform\PageController;
 use App\Http\Controllers\PortalsController;
+use App\Http\Controllers\ProposalPublicController;
 use App\Http\Controllers\Seller\CheckoutController as SellerCheckoutController;
 use App\Http\Controllers\Seller\StudioController as SellerStudioController;
 use App\Http\Controllers\Seller\SubmitListingController;
@@ -202,6 +204,11 @@ ConveyancerWorkspaceController::routes();
 SigningController::routes();
 HomeForYouController::routes();
 Route::get('alerts/go/{token}', AlertClickController::class)->where('token', '[A-Za-z0-9]{32}')->middleware('throttle:60,1')->name('alerts.go');
+Route::get('proposals/{token}', [ProposalPublicController::class, 'show'])->where('token', '[A-Za-z0-9]{40}')->middleware('throttle:60,1')->name('proposals.public.show');
+Route::post('proposals/{token}/views', [ProposalPublicController::class, 'view'])->where('token', '[A-Za-z0-9]{40}')->middleware('throttle:120,1')->name('proposals.public.view');
+Route::post('proposals/{token}/accept', [ProposalPublicController::class, 'accept'])->where('token', '[A-Za-z0-9]{40}')->middleware('throttle:10,1')->name('proposals.public.accept');
+Route::post('proposals/{token}/question', [ProposalPublicController::class, 'question'])->where('token', '[A-Za-z0-9]{40}')->middleware('throttle:10,1')->name('proposals.public.question');
+Route::get('proposals/{token}/pdf', [ProposalPublicController::class, 'pdf'])->where('token', '[A-Za-z0-9]{40}')->middleware('throttle:20,1')->name('proposals.public.pdf');
 Route::get('offers/{token}', [OfferPublicController::class, 'show'])->where('token', '[A-Za-z0-9]{40}')->middleware('throttle:60,1')->name('offers.public.show');
 Route::get('vendor-offers/{token}', [VendorOffersController::class, 'show'])->where('token', '[A-Za-z0-9]{40}')->middleware('throttle:60,1')->name('offers.vendor.show');
 Route::post('vendor-offers/{token}/offers/{offer}', [VendorOffersController::class, 'respond'])->where('token', '[A-Za-z0-9]{40}')->whereNumber('offer')->middleware('throttle:30,1')->name('offers.vendor.respond');
@@ -360,6 +367,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::middleware('area:agent')->prefix('agent')->name('agent.')->group(function () {
         AgencyHelpJobsController::routes('agent', 'jobs');
         DealsController::routes('agent');
+        ProposalsController::routes('agent');
         Route::get('listings', ListingsController::class)->defaults('area', 'agent')->name('listings.index');
         Route::post('availability', [RoutingController::class, 'availability'])->name('availability');
         Route::get('scorecard', AgentScorecardController::class)->name('scorecard');
@@ -461,6 +469,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
         Route::get('help', [AgencyHelpController::class, 'show'])->name('help');
         DealsController::routes('agency');
+        ProposalsController::routes('agency');
         Route::get('listings', ListingsController::class)->defaults('area', 'agency')->name('listings.index');
         Route::get('team/routing', [RoutingController::class, 'show'])->name('routing');
         Route::post('team/routing/test', [RoutingController::class, 'test'])->middleware('throttle:60,1')->name('routing.test');
@@ -470,6 +479,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         AgencyHelpJobsController::routes('agency', 'help/jobs');
         Route::middleware('agency.role:principal,admin')->group(function () {
             Route::get('help/reports', [AgencyHelpReportsController::class, 'show'])->name('help.reports');
+            Route::get('proposal-template', [ProposalsController::class, 'template'])->name('proposals.template');
+            Route::put('proposal-template', [ProposalsController::class, 'saveTemplate'])->name('proposals.template.save');
             Route::get('help/full-service', [AgencyFullServiceController::class, 'index'])->name('help.full-service');
             Route::get('help/full-service/{move}', [AgencyFullServiceController::class, 'index'])->whereNumber('move')->name('help.full-service.show');
             Route::post('help/full-service/{move}/accept', [AgencyFullServiceController::class, 'accept'])->whereNumber('move')->name('help.full-service.accept');
