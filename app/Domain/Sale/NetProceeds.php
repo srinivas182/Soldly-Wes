@@ -53,6 +53,7 @@ class NetProceeds
     /**
      * The breakdown for a price in cents.
      *
+     * @param  Inputs|null  $inputs
      * @return array{price_cents: int, lines: list<array{label: string, cents: int}>, net_cents: int, paid_to_soldly_cents: int, withholding_cents: int|null, discharge_unknown: bool}
      */
     public function calculate(Listing $listing, int $priceCents, ?array $inputs = null): array
@@ -64,22 +65,22 @@ class NetProceeds
             $lines[] = ['label' => 'Agent commission ('.rtrim(rtrim(number_format($in['commission_percent'], 2), '0'), '.').'%)', 'cents' => -(int) round($priceCents * $in['commission_percent'] / 100)];
         }
         if ($in['marketing_cents'] > 0) {
-            $lines[] = ['label' => 'Marketing', 'cents' => -$in['marketing_cents']];
+            $lines[] = ['label' => 'Marketing', 'cents' => -(int) $in['marketing_cents']];
         }
-        $lines[] = ['label' => 'Conveyancing', 'cents' => -$in['conveyancing_cents']];
+        $lines[] = ['label' => 'Conveyancing', 'cents' => -(int) $in['conveyancing_cents']];
         if ($in['mortgage_cents'] > 0) {
-            $lines[] = ['label' => 'Mortgage paid out', 'cents' => -$in['mortgage_cents']];
+            $lines[] = ['label' => 'Mortgage paid out', 'cents' => -(int) $in['mortgage_cents']];
             if ($in['discharge_cents'] !== null) {
-                $lines[] = ['label' => 'Registering the mortgage discharge', 'cents' => -$in['discharge_cents']];
+                $lines[] = ['label' => 'Registering the mortgage discharge', 'cents' => -(int) $in['discharge_cents']];
             }
             if ($in['lender_fee_cents'] > 0) {
-                $lines[] = ['label' => 'Lender\'s discharge fee', 'cents' => -$in['lender_fee_cents']];
+                $lines[] = ['label' => 'Lender\'s discharge fee', 'cents' => -(int) $in['lender_fee_cents']];
             }
         }
         if ($in['adjustments_cents'] !== 0) {
-            $lines[] = ['label' => 'Rates and water adjustments', 'cents' => $in['adjustments_cents']];
+            $lines[] = ['label' => 'Rates and water adjustments', 'cents' => (int) $in['adjustments_cents']];
         }
-        $net = $priceCents + array_sum(array_column($lines, 'cents'));
+        $net = $priceCents + (int) array_sum(array_column($lines, 'cents'));
         $clearance = ComplianceItem::query()->where('listing_id', $listing->id)->where('rule', 'clearance_certificate')->value('status') === 'done';
 
         return [
