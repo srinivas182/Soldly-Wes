@@ -1,14 +1,17 @@
 import { AgencyCard, type AgencyCardData } from '@/components/soldly/agency-card';
+import { type PublicReview, ReviewList } from '@/components/soldly/review-list';
 import StorefrontLayout from '@/layouts/storefront-layout';
 
 interface LocalAgencyProps {
     agency: AgencyCardData;
     area: { suburbs: string[]; radius: string | null };
     full_service: string | null;
+    reviews?: PublicReview[];
+    ranking?: string;
 }
 
 /** A local agency's fixed-price help for private sellers. */
-export default function LocalAgency({ agency, area, full_service }: LocalAgencyProps) {
+export default function LocalAgency({ agency, area, full_service, reviews = [], ranking }: LocalAgencyProps) {
     return (
         <StorefrontLayout title={agency.name}>
             <section className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
@@ -24,6 +27,16 @@ export default function LocalAgency({ agency, area, full_service }: LocalAgencyP
                         <h2 className="mt-8 text-xl font-semibold">If you want full service</h2>
                         <p className="mt-2">{full_service}</p>
                     </>
+                )}
+                <h2 className="mt-8 text-xl font-semibold">Reviews from sellers who booked</h2>
+                <div className="mt-2">
+                    <ReviewList reviews={reviews} agency={agency.name} />
+                </div>
+                {ranking && (
+                    <details className="mt-8 text-sm">
+                        <summary className="cursor-pointer font-medium">How Soldly ranks agencies</summary>
+                        <p className="mt-1">{ranking}</p>
+                    </details>
                 )}
                 <p className="text-brand-muted mt-8 text-sm">
                     Agencies don't pay Soldly for leads or to rank higher. Soldly takes a share of each job you book, which is already in the price

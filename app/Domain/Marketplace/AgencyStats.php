@@ -2,13 +2,14 @@
 
 namespace App\Domain\Marketplace;
 
+use App\Domain\Marketplace\Models\AgencyReview;
 use App\Domain\Marketplace\Models\HelpTask;
 use App\Domain\Marketplace\Models\HelpTaskOffer;
 use Illuminate\Support\Facades\Cache;
 
 /**
  * An agency's Get Help record, from its own jobs: jobs done, how fast and how often it accepts,
- * how often it finishes what it accepts, and (from Sprint 10.4) its rating with the count.
+ * how often it finishes what it accepts, and its rating from verified reviews, always with the count.
  * Cached for ten minutes.
  */
 class AgencyStats
@@ -56,6 +57,9 @@ class AgencyStats
      */
     protected function rating(int $agencyId): array
     {
-        return [null, 0];
+        $reviews = AgencyReview::query()->where('agency_id', $agencyId)->whereIn('status', ['live', 'reported']);
+        $count = (clone $reviews)->count();
+
+        return [$count === 0 ? null : round((float) $reviews->avg('stars'), 1), $count];
     }
 }
