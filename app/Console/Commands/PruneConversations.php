@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Domain\Inbox\Models\Conversation;
 use App\Domain\Listing\Enums\ListingStatus;
+use App\Domain\Verification\FinanceProofs;
 use Illuminate\Console\Command;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
@@ -11,7 +12,8 @@ use Illuminate\Support\Facades\DB;
 /**
  * Daily: delete message bodies once the retention period has passed (2 years after the listing was
  * sold or withdrawn; for conversations without a listing, 2 years after the last message). The
- * messages stay as empty rows so counts for reports still add up.
+ * messages stay as empty rows so counts for reports still add up. Buyers' finance letters are
+ * deleted after 90 days.
  */
 class PruneConversations extends Command
 {
@@ -45,6 +47,7 @@ class PruneConversations extends Command
             });
 
         $this->info("Deleted message bodies in {$count} conversations.");
+        $this->info('Deleted '.app(FinanceProofs::class)->deleteOldFiles().' finance letters older than '.(int) config('verification.finance_keep_days', 90).' days.');
 
         return self::SUCCESS;
     }

@@ -41,7 +41,7 @@ class OffersController extends Controller
         $area = $this->area($request);
         $listings = $this->listings->listings($user, $area)->whereIn('status', [ListingStatus::Active, ListingStatus::UnderOffer, ListingStatus::Sold])
             ->with('package')->orderByDesc('id')->limit(50)->get();
-        $offers = Offer::query()->with(['contact', 'current'])->whereIn('listing_id', $listings->pluck('id'))->orderByDesc('id')->get()->groupBy('listing_id');
+        $offers = Offer::query()->visible()->with(['contact', 'current'])->whereIn('listing_id', $listings->pluck('id'))->orderByDesc('id')->get()->groupBy('listing_id');
         $settings = ListingOfferSettings::query()->whereIn('listing_id', $listings->pluck('id'))->get()->keyBy('listing_id');
 
         return Inertia::render('offers/index', [

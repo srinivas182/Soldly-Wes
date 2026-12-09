@@ -39,6 +39,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $stripe_customer_id
  * @property int $response_target_minutes
  * @property bool $assistant_enabled
+ * @property string|null $offer_require_id accept or offer: verified buyer ID by default on new listings
  * @property-read AgencySubscription|null $subscription
  * @property-read Storefront|null $storefront
  * @property Carbon|null $created_at

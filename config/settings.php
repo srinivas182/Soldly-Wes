@@ -32,6 +32,13 @@ return [
         'seller_cap' => 300,
     ],
 
+    'id_checks' => [
+        /** Buyer ID checks (bank or document) included each month, by agency plan with the offers room. */
+        'allowance' => ['starter' => 0, 'pro' => 20, 'network' => 60],
+        /** Price per check beyond the allowance, in cents including GST. */
+        'overage_cents' => 250,
+    ],
+
     'agencies' => [
         /** Real partner agencies are shown on the home page once at least this many are active. */
         'min_to_show' => 3,

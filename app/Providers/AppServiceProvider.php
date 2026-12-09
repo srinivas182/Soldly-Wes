@@ -32,6 +32,8 @@ use App\Domain\Storefront\CurrentStorefront;
 use App\Domain\Valuation\EstimateService;
 use App\Domain\Valuation\Providers\DomainPriceEstimator;
 use App\Domain\Valuation\Providers\SuburbMedianEstimator;
+use App\Domain\Verification\DocumentCheck;
+use App\Domain\Verification\HostedDocumentCheck;
 use App\Models\User;
 use Illuminate\Auth\Events\Failed;
 use Illuminate\Auth\Events\Lockout;
@@ -58,6 +60,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->scoped(Seo::class);
         $this->app->scoped(FeatureManager::class);
         $this->app->singleton(Outbox::class);
+        $this->app->bind(DocumentCheck::class, HostedDocumentCheck::class);
         $this->registerValuation();
         $this->app->singleton(AiClient::class, fn (): AiClient => config('ai.driver') === 'bedrock'
             ? new BedrockClient((string) config('ai.bedrock.region'), (string) config('ai.bedrock.key'), (string) config('ai.bedrock.secret'))

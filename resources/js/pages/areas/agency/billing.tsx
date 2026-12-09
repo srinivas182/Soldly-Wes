@@ -41,6 +41,7 @@ interface BillingProps {
     plans: Plan[];
     usage: { members: number; offices: number };
     invoices: { id: string; number: string; title: string; total_cents: number; issued_at: string }[];
+    id_checks?: { period: string; allowance: number; used: number; over: number; price_cents: number };
     messages?: { period: string; allowance: number; used: number; sms: number; whatsapp: number; over: number; prices: Record<string, number> };
     returned: string | null;
 }
@@ -51,7 +52,7 @@ const primary = 'bg-brand-ink inline-flex min-h-11 items-center rounded-full px-
 const secondary = 'border-brand-line inline-flex min-h-11 items-center rounded-full border bg-white px-5 text-sm font-semibold';
 
 /** The agency's Soldly subscription. Card details stay with Stripe; we never see them. */
-export default function Billing({ subscription: s, plans, usage, invoices, messages, returned }: BillingProps) {
+export default function Billing({ subscription: s, plans, usage, invoices, messages, id_checks, returned }: BillingProps) {
     const { errors, flash } = usePage<SharedData & { errors: Record<string, string> }>().props;
     const [interval, setInterval] = useState<'month' | 'year'>(s?.interval ?? 'month');
     const [busy, setBusy] = useState(false);
@@ -209,6 +210,16 @@ export default function Billing({ subscription: s, plans, usage, invoices, messa
                 </SectionCard>
             </div>
 
+            {id_checks && id_checks.allowance + id_checks.used > 0 && (
+                <SectionCard title="Buyer ID checks this month" className="mt-5">
+                    <p className="text-sm">
+                        {id_checks.used} of {id_checks.allowance} ID checks included in your plan.
+                        {id_checks.over > 0
+                            ? ` ${id_checks.over} beyond your allowance will be added to your next invoice at $${(id_checks.price_cents / 100).toFixed(2)} each.`
+                            : ` Checks beyond the allowance are $${(id_checks.price_cents / 100).toFixed(2)} each, including GST. A buyer who is already verified is not charged again.`}
+                    </p>
+                </SectionCard>
+            )}
             {messages && (
                 <SectionCard title="SMS and WhatsApp this month" className="mt-5">
                     <p className="text-sm">

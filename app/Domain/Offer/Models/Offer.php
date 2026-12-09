@@ -5,6 +5,7 @@ namespace App\Domain\Offer\Models;
 use App\Domain\Contact\Models\Contact;
 use App\Domain\Inbox\Models\Conversation;
 use App\Domain\Listing\Models\Listing;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -32,6 +33,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $decided_at
  * @property int|null $offer_round_id
  * @property Carbon|null $final_confirmed_at
+ * @property Carbon|null $held_for_id_at
  * @property Carbon $created_at
  * @property Carbon $updated_at
  * @property-read Listing|null $listing
@@ -55,12 +57,15 @@ class Offer extends Model
         'fell_through' => 'Accepted, then fell through',
     ];
 
+    /** Shown to the buyer while the offer waits for their ID. */
+    public const HELD_LABEL = 'Waiting for you to verify your ID';
+
     protected $fillable = ['token', 'listing_id', 'agency_id', 'owner_user_id', 'contact_id', 'conversation_id', 'status', 'awaiting', 'source',
-        'current_version_id', 'open_until', 'buyer_confirmed_at', 'mobile_verified_at', 'deferred_at', 'decided_at', 'offer_round_id', 'final_confirmed_at'];
+        'current_version_id', 'open_until', 'buyer_confirmed_at', 'mobile_verified_at', 'deferred_at', 'decided_at', 'offer_round_id', 'final_confirmed_at', 'held_for_id_at'];
 
     protected function casts(): array
     {
-        return ['open_until' => 'datetime', 'buyer_confirmed_at' => 'datetime', 'mobile_verified_at' => 'datetime', 'deferred_at' => 'datetime', 'decided_at' => 'datetime', 'final_confirmed_at' => 'datetime'];
+        return ['open_until' => 'datetime', 'buyer_confirmed_at' => 'datetime', 'mobile_verified_at' => 'datetime', 'deferred_at' => 'datetime', 'decided_at' => 'datetime', 'final_confirmed_at' => 'datetime', 'held_for_id_at' => 'datetime'];
     }
 
     /**
@@ -109,6 +114,16 @@ class Offer extends Model
     public function versions(): HasMany
     {
         return $this->hasMany(OfferVersion::class)->orderBy('number');
+    }
+
+    /**
+     * Offers the seller can see: not held back waiting for the buyer's ID.
+     *
+     * @param  Builder<Offer>  $query
+     */
+    public function scopeVisible(Builder $query): void
+    {
+        $query->whereNull('held_for_id_at');
     }
 
     public function isOpen(): bool

@@ -34,6 +34,7 @@ class OfferSentToBuyer extends Notification implements ShouldQueue
             'best_and_final' => "Best and final offers for {$address}",
             'lapsed' => "Update on {$address}",
             'new_offer' => "Another offer was made on {$address}",
+            'verify_needed' => "Verify your ID to send your offer on {$address}",
             default => "Your offer on {$address}",
         };
         $mail = (new MailMessage)->subject($subject);

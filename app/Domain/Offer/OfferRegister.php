@@ -34,7 +34,7 @@ class OfferRegister
         $this->line('Made '.self::when(now()).' (Sydney time). Nothing in this register is a contract.', 9);
         $this->y += 8;
 
-        $offers = Offer::query()->with(['contact', 'versions', 'responses.user'])->where('listing_id', $listing->id)->orderBy('id')->get();
+        $offers = Offer::query()->visible()->with(['contact', 'versions', 'responses.user'])->where('listing_id', $listing->id)->orderBy('id')->get();
         if ($offers->isEmpty()) {
             $this->line('No offers have been made.', 11);
         }

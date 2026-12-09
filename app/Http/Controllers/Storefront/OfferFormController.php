@@ -52,7 +52,7 @@ class OfferFormController extends Controller
                     default => 'Other buyers will not see your offer.',
                 },
                 'sealed' => $sealed !== null ? 'Offers are sealed until '.$sealed->copy()->setTimezone('Australia/Sydney')->format('l j F, g:ia').'. The seller sees them after that.' : null,
-                'require_id' => $settings->require_id,
+                'require_id' => $settings->require_id_to_offer ? 'offer' : ($settings->require_id ? 'accept' : null),
             ],
             'conditions' => OfferVersion::CONDITIONS,
             'prefill' => $this->prefill($request, $listing),

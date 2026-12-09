@@ -15,6 +15,8 @@ use App\Domain\Offer\OfferRegister;
 use App\Domain\Offer\OfferRoom;
 use App\Domain\Offer\OfferTerms;
 use App\Domain\Shared\Audit\AuditLogger;
+use App\Domain\Verification\BuyerIdentity;
+use App\Domain\Verification\FinanceProofs;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -46,7 +48,7 @@ class OfferRoomController extends Controller
             return redirect("/{$area}/offers")->with('status', 'The offers room comes with the Plus package and the Pro plan.');
         }
         $sealed = OfferRoom::sealed($model);
-        $offers = Offer::query()->with(['contact', 'current', 'versions', 'responses.user'])->where('listing_id', $model->id)->orderBy('id')->get();
+        $offers = Offer::query()->visible()->with(['contact', 'current', 'versions', 'responses.user'])->where('listing_id', $model->id)->orderBy('id')->get();
         $visits = InspectionAttendance::query()->where('listing_id', $model->id)->selectRaw('contact_id, count(*) as visits')->groupBy('contact_id')->pluck('visits', 'contact_id');
         $settings = ListingOfferSettings::for($model->id)->load('vendor');
         $round = OfferRound::query()->where('listing_id', $model->id)->latest('id')->first();
@@ -83,12 +85,16 @@ class OfferRoomController extends Controller
                 'conditions_count' => count($o->current->conditions ?? []),
                 'terms' => $sealed !== null ? null : OfferTerms::present($o->current),
                 'history' => $sealed !== null ? [] : $this->history($o),
+                'identity' => ($id = BuyerIdentity::current($o->contact)) === null ? null : ['verified' => true, 'method' => $id->label()],
+                'finance' => ($badge = FinanceProofs::badgeFor($o)) === null ? null : ['kind' => 'finance', 'text' => $badge],
                 'at' => $o->created_at->toIso8601String(),
             ])->all()),
             'round' => $round === null ? null : ['deadline' => $round->deadline->toIso8601String(), 'sealed' => $round->sealed, 'running' => $round->isRunning()],
             'settings' => [
                 'transparency' => $settings->transparency,
                 'notify_earlier' => $settings->notify_earlier,
+                'require_id' => $settings->require_id_to_offer ? 'offer' : ($settings->require_id ? 'accept' : 'off'),
+                'agency_default' => $area === 'agency' ? (string) ($model->agency->offer_require_id ?? 'off') : null,
                 'notify_required' => $model->agency_id !== null && strtoupper((string) $model->state) === 'NSW',
                 'vendor' => $settings->vendor === null ? null : ['name' => $settings->vendor->name, 'email' => $settings->vendor->email, 'mode' => $settings->vendor_mode, 'instructions' => $settings->vendor_instructions],
                 'price_update' => $settings->price_update_due_at === null ? null : [
@@ -147,10 +153,21 @@ class OfferRoomController extends Controller
     public function settings(Request $request, string $listing): RedirectResponse
     {
         $model = $this->roomListing($request, $listing);
-        $data = $request->validate(['transparency' => ['required', Rule::in(array_keys(ListingOfferSettings::TRANSPARENCY))], 'notify_earlier' => ['required', 'boolean']]);
+        $data = $request->validate([
+            'transparency' => ['required', Rule::in(array_keys(ListingOfferSettings::TRANSPARENCY))],
+            'notify_earlier' => ['required', 'boolean'],
+            'require_id' => ['sometimes', Rule::in(['off', 'accept', 'offer'])],
+            'agency_default' => ['sometimes', 'boolean'],
+        ]);
         $by = $this->authUser($request);
         $this->room->setTransparency($model, (string) $data['transparency'], $by);
         $settings = ListingOfferSettings::for($model->id);
+        if (isset($data['require_id'])) {
+            $settings->fill(['require_id' => $data['require_id'] !== 'off', 'require_id_to_offer' => $data['require_id'] === 'offer'])->save();
+            if (($data['agency_default'] ?? false) && $this->area($request) === 'agency' && $model->agency !== null) {
+                $model->agency->forceFill(['offer_require_id' => $data['require_id'] === 'off' ? null : $data['require_id']])->save();
+            }
+        }
         if ($settings->notify_earlier !== (bool) $data['notify_earlier']) {
             $settings->fill(['notify_earlier' => (bool) $data['notify_earlier']])->save();
             app(AuditLogger::class)->log('offers.notify_earlier_changed', $model, [], ['notify_earlier' => (bool) $data['notify_earlier']], $by);
@@ -264,7 +281,7 @@ class OfferRoomController extends Controller
 
     private function offer(Request $request, int $id): Offer
     {
-        $offer = Offer::query()->with(['listing', 'current', 'contact', 'conversation'])->findOrFail($id);
+        $offer = Offer::query()->visible()->with(['listing', 'current', 'contact', 'conversation'])->findOrFail($id);
         $listing = $this->listings->listings($this->authUser($request), $this->area($request))->whereKey($offer->listing_id)->first();
         abort_if($listing === null || ! $this->plans->hasRoom($listing), 404);
 

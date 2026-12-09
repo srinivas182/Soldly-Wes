@@ -42,6 +42,10 @@ class PricingController extends Controller
                 'overage_cents' => (array) $settings->get('messaging.overage_cents', []),
                 'seller_cap' => (int) $settings->get('messaging.seller_cap', 300),
             ],
+            'id_checks' => [
+                'allowance' => (array) $settings->get('id_checks.allowance', []),
+                'overage_cents' => (int) $settings->get('id_checks.overage_cents', 250),
+            ],
             'savings' => [
                 'commission_rate' => $settings->float('savings.commission_rate'),
                 'compare_package' => $settings->string('savings.compare_package'),
@@ -135,6 +139,21 @@ class PricingController extends Controller
         $settings->set('messaging.seller_cap', (int) $data['seller_cap']);
 
         return back()->with('status', 'messaging-saved');
+    }
+
+    /** Buyer ID checks: included each month by plan, and the price of each check beyond that. */
+    public function updateIdChecks(Request $request, Settings $settings): RedirectResponse
+    {
+        $data = $request->validate([
+            'allowance' => ['required', 'array'],
+            'allowance.*' => ['required', 'integer', 'min:0', 'max:100000'],
+            'overage_cents' => ['required', 'integer', 'min:0', 'max:5000'],
+        ]);
+        $plans = AgencyPlan::query()->pluck('slug')->all();
+        $settings->set('id_checks.allowance', array_map('intval', array_intersect_key($data['allowance'], array_flip($plans))));
+        $settings->set('id_checks.overage_cents', (int) $data['overage_cents']);
+
+        return back()->with('status', 'id-checks-saved');
     }
 
     public function updateSre(Request $request, Settings $settings): RedirectResponse
