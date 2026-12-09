@@ -2,6 +2,7 @@
 
 namespace App\Domain\Dashboard;
 
+use App\Domain\Authorities\Models\ListingAuthority;
 use App\Domain\Compliance\ComplianceChecklist;
 use App\Domain\Inbox\InboxAccess;
 use App\Domain\Inbox\Models\Conversation;
@@ -156,6 +157,14 @@ class ActionDashboard
                 $deals->where('agent_id', $user->id);
             }
             array_push($actions, ...app(Pipeline::class)->actions($deals, $area));
+            // Listing authorities ending within 14 days (Sprint 11.4).
+            $ending = ListingAuthority::query()->with('deal')->where('agency_id', $this->current->id())->where('status', 'signed')
+                ->whereDate('ends_on', '<=', now()->addDays(14)->toDateString())->whereDate('ends_on', '>=', now()->toDateString())
+                ->when($area === 'agent', fn ($q) => $q->where('agent_id', $user->id))->orderBy('ends_on')->limit(5)->get();
+            foreach ($ending as $a) {
+                $actions[] = ['key' => 'authority-'.$a->id, 'tone' => 'orange', 'title' => 'Authority ends '.$a->ends_on->format('j M').': '.$a->deal->address,
+                    'detail' => $a->state === 'QLD' ? 'Reappoint (Form 6, Part 10) before it expires.' : 'Talk to the owners about extending it.', 'href' => "/{$area}/authorities/{$a->id}", 'label' => 'Open'];
+            }
         }
         if ($area === 'agency') {
             $pending = ListingReview::query()->where('agency_id', $this->current->id())->where('status', ReviewStatus::Pending->value)->count();

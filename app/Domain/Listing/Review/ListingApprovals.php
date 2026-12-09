@@ -5,6 +5,7 @@ namespace App\Domain\Listing\Review;
 use App\Domain\Agency\Enums\AgencyRole;
 use App\Domain\Agency\Enums\MembershipStatus;
 use App\Domain\Agency\Models\AgencyMembership;
+use App\Domain\Authorities\Models\ListingAuthority;
 use App\Domain\Compliance\ComplianceChecklist;
 use App\Domain\Listing\Enums\ListingStatus;
 use App\Domain\Listing\Models\Listing;
@@ -81,6 +82,13 @@ class ListingApprovals
         $this->assertPending($review);
         $listing = $review->listing;
 
+        // A listing made from an online authority waits until it is signed and (NSW) its cooling-off has ended (Sprint 11.4).
+        $authority = ListingAuthority::query()->where('listing_id', $listing->id)->where('status', '!=', 'cancelled')->latest('id')->first();
+        if ($authority !== null && $authority->holdsListingBack()) {
+            throw ValidationException::withMessages(['authority' => $authority->status !== 'signed'
+                ? 'This listing can\'t go live until every owner has signed the listing authority.'
+                : 'The owners can still cancel the agency agreement until '.$authority->cooling_off_ends_at?->copy()->setTimezone('Australia/Sydney')->format('g:ia l j F').' (NSW cooling-off). It can go live after that.']);
+        }
         // NSW and ACT: the required documents must be ready before the listing is advertised.
         $blocking = $this->compliance->blocking($listing, 'live');
         if ($blocking !== [] && blank($complianceOverride)) {

@@ -56,3 +56,4 @@ Schedule::command('soldly:help:statements')->monthlyOn(1, '06:40')->timezone('Au
 Schedule::command('soldly:sellers:weekly-report')->weeklyOn(1, '07:40')->timezone('Australia/Sydney')->onOneServer();
 Schedule::command('soldly:leads:run')->everyMinute()->withoutOverlapping()->onOneServer();
 Schedule::command('soldly:appraisals:remind')->hourly()->onOneServer();
+Schedule::command('soldly:authorities:run')->everyFiveMinutes()->withoutOverlapping()->onOneServer();

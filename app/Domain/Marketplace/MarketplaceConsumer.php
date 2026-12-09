@@ -2,6 +2,7 @@
 
 namespace App\Domain\Marketplace;
 
+use App\Domain\Authorities\Authorities;
 use App\Domain\Esign\Models\Envelope;
 use App\Domain\Leads\Pipeline;
 use App\Domain\Listing\Models\Listing;
@@ -50,7 +51,11 @@ class MarketplaceConsumer implements OutboxConsumer
         }
         $envelope = Envelope::query()->find($event->aggregate_id);
         if ($envelope !== null) {
-            $envelope->kind === 'full_service' ? $this->moves->envelopeFinished($envelope) : $this->bookings->envelopeFinished($envelope);
+            match ($envelope->kind) {
+                'full_service' => $this->moves->envelopeFinished($envelope),
+                'agency_agreement' => app(Authorities::class)->envelopeFinished($envelope),
+                default => $this->bookings->envelopeFinished($envelope),
+            };
         }
     }
 }
