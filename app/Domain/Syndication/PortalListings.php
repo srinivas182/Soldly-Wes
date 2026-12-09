@@ -23,6 +23,6 @@ class PortalListings
     {
         $listingId = $id === null ? null : ListingPortalState::query()->where('portal_id', $portalId)->where('external_id', $id)->value('listing_id');
 
-        return $listingId !== null ? Listing::acrossAgencies()->find($listingId) : null;
+        return $listingId !== null ? Listing::acrossAgencies()->whereKey((int) $listingId)->first() : null;
     }
 }

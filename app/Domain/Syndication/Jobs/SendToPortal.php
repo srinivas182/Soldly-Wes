@@ -114,9 +114,12 @@ class SendToPortal implements ShouldBeUnique, ShouldQueue
         }
         $state->forceFill(['status' => PortalListingStatus::Rejected, 'last_error' => "Could not reach {$state->portal?->name} after several tries. We will try again on the next change, or you can send it again."])->save();
         $listing = Listing::acrossAgencies()->find($state->listing_id);
-        $agencyId = $listing !== null ? PortalAccounts::agencyIdFor($listing) : null;
+        if ($listing === null) {
+            return;
+        }
+        $agencyId = PortalAccounts::agencyIdFor($listing);
         $agency = $agencyId !== null ? Agency::query()->find($agencyId) : null;
-        if ($agency !== null && $listing !== null) {
+        if ($agency !== null) {
             Notification::send($agency->principals(), new PortalSendFailed($listing, (string) $state->portal?->name));
         }
     }
