@@ -17,6 +17,7 @@ use App\Http\Controllers\Agency\ApiPartnersController;
 use App\Http\Controllers\Agency\ApprovalController as AgencyApprovalController;
 use App\Http\Controllers\Agency\BillingController;
 use App\Http\Controllers\Agency\ContactsController;
+use App\Http\Controllers\Agency\HelpController as AgencyHelpController;
 use App\Http\Controllers\Agency\ListingImportController;
 use App\Http\Controllers\Agency\PackageController;
 use App\Http\Controllers\Agency\PaymentsController;
@@ -72,6 +73,7 @@ use App\Http\Controllers\Storefront\BuyerAlertController;
 use App\Http\Controllers\Storefront\EstimateController;
 use App\Http\Controllers\Storefront\GuideController;
 use App\Http\Controllers\Storefront\ListingPhotoController;
+use App\Http\Controllers\Storefront\LocalAgencyController;
 use App\Http\Controllers\Storefront\OfferFormController;
 use App\Http\Controllers\Storefront\PropertyController;
 use App\Http\Controllers\Storefront\StorefrontPageController;
@@ -119,6 +121,7 @@ Route::middleware('site:storefront')->group(function () {
     Route::get('suburb-suggestions', [BuyerAlertController::class, 'suburbs'])->middleware('throttle:address-lookup')->name('suburbs.suggest');
 
     Route::get('our-team', [StorefrontPageController::class, 'team'])->name('storefront.team');
+    Route::get('local-agents/{slug}', LocalAgencyController::class)->where('slug', '[a-z0-9-]+')->name('local-agents.show');
     Route::get('about-us', [StorefrontPageController::class, 'about'])->name('storefront.about');
     Route::get('contact-us', [StorefrontPageController::class, 'contact'])->name('storefront.contact');
     Route::post('contact-us', [StorefrontPageController::class, 'contactStore'])->middleware('throttle:public-forms')->name('storefront.contact.store');
@@ -423,7 +426,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('listings/{listing}/marketing', [AgencyStudioController::class, 'marketing'])->name('listings.marketing');
         Route::post('listings/{listing}/marketing', [AgencyStudioController::class, 'marketingGenerate'])->middleware('throttle:checkout')->name('listings.marketing.generate');
 
+        Route::get('help', [AgencyHelpController::class, 'show'])->name('help');
         Route::middleware('agency.role:principal,admin')->group(function () {
+            Route::put('help/settings', [AgencyHelpController::class, 'update'])->name('help.settings');
+            Route::put('help/services', [AgencyHelpController::class, 'services'])->name('help.services');
+            Route::put('help/agents/{profile}', [AgencyHelpController::class, 'agent'])->whereNumber('profile')->name('help.agent');
+            Route::post('help/terms', [AgencyHelpController::class, 'terms'])->name('help.terms');
             Route::put('setup/details', [SetupController::class, 'updateDetails'])->name('setup.details');
             Route::get('storefront', [StorefrontEditorController::class, 'agencyShow'])->name('storefront.edit');
             Route::post('storefront', [StorefrontEditorController::class, 'agencyUpdate'])->name('storefront.update');
