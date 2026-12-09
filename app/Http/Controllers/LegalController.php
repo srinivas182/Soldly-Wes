@@ -8,6 +8,14 @@ use App\Domain\Contact\Models\Contact;
 use App\Domain\Contact\Phone;
 use App\Domain\Inspection\InspectionAccess;
 use App\Domain\Listing\Models\Listing;
+use App\Domain\Sale\Conveyancers;
+use App\Domain\Sale\Models\DirectoryConveyancer;
+use App\Domain\Sale\Models\Sale;
+use App\Domain\Sale\Models\SaleMessage;
+use App\Domain\Sale\Models\SaleParty;
+use App\Domain\Sale\Notifications\SaleMessageReceived;
+use App\Domain\Sale\SaleAdvice;
+use App\Domain\Sale\Sales;
 use App\Domain\Shared\Audit\AuditLogger;
 use App\Domain\Vault\Disclosure;
 use App\Domain\Vault\DisclosureRecord;
@@ -20,6 +28,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response as HttpResponse;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -53,6 +62,12 @@ class LegalController extends Controller
         Route::post('listings/{listing}/legal/share', [self::class, 'share'])->defaults('area', $area)->where('listing', $id)->middleware('throttle:30,1')->name('legal.share');
         Route::post('listings/{listing}/legal/links/{link}/resend', [self::class, 'resend'])->defaults('area', $area)->where('listing', $id)->whereNumber('link')->middleware('throttle:10,1')->name('legal.resend');
         Route::delete('listings/{listing}/legal/links/{link}', [self::class, 'revoke'])->defaults('area', $area)->where('listing', $id)->whereNumber('link')->name('legal.revoke');
+        Route::post('listings/{listing}/legal/conveyancers', [self::class, 'invite'])->defaults('area', $area)->where('listing', $id)->middleware('throttle:10,1')->name('legal.conveyancers.invite');
+        Route::post('listings/{listing}/legal/conveyancers/{party}/resend', [self::class, 'resendConveyancer'])->defaults('area', $area)->where('listing', $id)->whereNumber('party')->middleware('throttle:10,1')->name('legal.conveyancers.resend');
+        Route::delete('listings/{listing}/legal/conveyancers/{party}', [self::class, 'removeConveyancer'])->defaults('area', $area)->where('listing', $id)->whereNumber('party')->name('legal.conveyancers.remove');
+        Route::post('listings/{listing}/legal/conveyancers/{party}/messages', [self::class, 'messageConveyancer'])->defaults('area', $area)->where('listing', $id)->whereNumber('party')->middleware('throttle:30,1')->name('legal.conveyancers.message');
+        Route::put('listings/{listing}/legal/sale/milestones/{key}', [self::class, 'milestone'])->defaults('area', $area)->where('listing', $id)->where('key', '[a-z_]+')->name('legal.sale.milestone');
+        Route::get('listings/{listing}/legal/sale/advice.pdf', [self::class, 'advice'])->defaults('area', $area)->where('listing', $id)->name('legal.sale.advice');
         Route::get('listings/{listing}/legal/links/{link}/record.pdf', [self::class, 'record'])->defaults('area', $area)->where('listing', $id)->whereNumber('link')->name('legal.record');
     }
 
@@ -121,6 +136,30 @@ class LegalController extends Controller
                     ])->values(),
                 ])->values(),
             'candidates' => $this->disclosure->candidates($model)->map(fn (Contact $c) => ['id' => $c->id, 'name' => $c->displayName(), 'has_mobile' => Phone::isMobile(Phone::normalise((string) $c->mobile))])->values(),
+            'sale' => ($sale = app(Sales::class)->latest($model)) === null ? null : [
+                'id' => $sale->id,
+                'status' => $sale->status,
+                'status_label' => Sale::STATUSES[$sale->status] ?? $sale->status,
+                'active' => $sale->isActive(),
+                'advice' => app(SaleAdvice::class)->fields($sale),
+                'milestones' => ConveyancerWorkspaceController::milestones($sale->milestones()->get(), Sales::steps($sale)),
+            ],
+            'conveyancers' => SaleParty::query()->where('listing_id', $model->id)->whereNull('revoked_at')->orderBy('side')->get()
+                ->map(fn (SaleParty $p) => [
+                    'id' => $p->id,
+                    'side' => $p->side,
+                    'name' => $p->name,
+                    'firm' => $p->firm,
+                    'email' => $p->email,
+                    'invited_at' => $p->invited_at?->toIso8601String(),
+                    'last_seen_at' => $p->last_seen_at?->toIso8601String(),
+                    'messages' => SaleMessage::query()->where('sale_party_id', $p->id)->orderBy('id')->get()
+                        ->map(fn (SaleMessage $m) => ['id' => $m->id, 'role' => $m->author_role, 'name' => $m->author_name, 'body' => $m->body, 'at' => $m->created_at?->toIso8601String()])->values(),
+                ])->values(),
+            'directory' => DirectoryConveyancer::query()->where('is_active', true)->orderBy('firm')->get()
+                ->filter(fn (DirectoryConveyancer $d) => in_array(strtoupper((string) $model->state), $d->states, true))
+                ->map(fn (DirectoryConveyancer $d) => ['id' => $d->id, 'name' => $d->name, 'firm' => $d->firm, 'email' => $d->email, 'phone' => $d->phone, 'website' => $d->website, 'referral_note' => $d->referral_note])->values(),
+            'buyerConveyancerHint' => ($sale ?? null)?->version?->conveyancer,
             'requests' => $this->disclosure->requests($model)->map(fn (Contact $c) => ['id' => $c->id, 'name' => $c->displayName(), 'has_mobile' => Phone::isMobile(Phone::normalise((string) $c->mobile))])->values(),
         ]);
     }
@@ -174,6 +213,94 @@ class LegalController extends Controller
         $this->disclosure->revoke($row, $this->authUser($request));
 
         return back()->with('status', $row->name.'\'s link no longer works. Their record is kept.');
+    }
+
+    public function invite(Request $request, string $listing, Conveyancers $conveyancers): RedirectResponse
+    {
+        $model = $this->listing($request, $listing);
+        $data = $request->validate([
+            'side' => ['required', Rule::in(['seller', 'buyer'])],
+            'name' => ['required', 'string', 'max:190'],
+            'firm' => ['nullable', 'string', 'max:190'],
+            'email' => ['required', 'email', 'max:190'],
+            'mobile' => ['nullable', 'string', 'max:20'],
+            'licence' => ['nullable', 'string', 'max:60'],
+            'note' => ['nullable', 'string', 'max:1000'],
+        ]);
+        $party = $conveyancers->invite($model, (string) $data['side'], [
+            'name' => (string) $data['name'],
+            'firm' => $data['firm'] ?? null,
+            'email' => (string) $data['email'],
+            'mobile' => $data['mobile'] ?? null,
+            'licence' => $data['licence'] ?? null,
+            'note' => $data['note'] ?? null,
+        ], $this->authUser($request));
+
+        return back()->with('status', $party->name.' has been emailed a private link.');
+    }
+
+    public function resendConveyancer(Request $request, string $listing, int $party, Conveyancers $conveyancers): RedirectResponse
+    {
+        $row = $this->party($request, $listing, $party);
+        $conveyancers->send($row, $this->authUser($request));
+
+        return back()->with('status', 'Link sent again to '.$row->name.'.');
+    }
+
+    public function removeConveyancer(Request $request, string $listing, int $party, Conveyancers $conveyancers): RedirectResponse
+    {
+        $row = $this->party($request, $listing, $party);
+        $conveyancers->revoke($row, $this->authUser($request));
+
+        return back()->with('status', $row->name.'\'s link no longer works.');
+    }
+
+    public function messageConveyancer(Request $request, string $listing, int $party, Conveyancers $conveyancers): RedirectResponse
+    {
+        $row = $this->party($request, $listing, $party);
+        $data = $request->validate(['body' => ['required', 'string', 'max:4000']]);
+        $user = $this->authUser($request);
+        $conveyancers->message($row->listing, (string) $data['body'], $this->role($request, $row->listing), $user->name, $user, $row);
+        Notification::route('mail', $row->email)->notify(new SaleMessageReceived($row, $user->name));
+
+        return back()->with('status', 'Message sent to '.$row->name.'.');
+    }
+
+    public function milestone(Request $request, string $listing, string $key, Sales $sales): RedirectResponse
+    {
+        $model = $this->listing($request, $listing);
+        $sale = $sales->current($model);
+        abort_if($sale === null, 404);
+        $data = $request->validate([
+            'done' => ['sometimes', 'boolean'],
+            'done_at' => ['nullable', 'date'],
+            'due_at' => ['nullable', 'date'],
+            'note' => ['nullable', 'string', 'max:500'],
+        ]);
+        $user = $this->authUser($request);
+        $sales->update($sale, $key, $data, $user->name, $this->role($request, $model), $user);
+
+        return back()->with('status', 'Updated. Everyone on the sale can see it.');
+    }
+
+    public function advice(Request $request, string $listing, Sales $sales): HttpResponse
+    {
+        $model = $this->listing($request, $listing);
+        $sale = $sales->latest($model);
+        abort_if($sale === null, 404);
+
+        return response(app(SaleAdvice::class)->pdf($sale), 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'attachment; filename="sale-advice.pdf"',
+            'Cache-Control' => 'private, no-store',
+        ]);
+    }
+
+    private function party(Request $request, string $listing, int $party): SaleParty
+    {
+        $model = $this->listing($request, $listing);
+
+        return SaleParty::query()->where('listing_id', $model->id)->whereNull('revoked_at')->findOrFail($party);
     }
 
     public function record(Request $request, string $listing, int $link): HttpResponse

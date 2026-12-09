@@ -175,9 +175,14 @@ export default function PortalDirectory({ portals, groups, kinds }: { portals: D
                 title="Portal directory"
                 description={`${portals.length} destinations, ${ready} confirmed. Mark a portal ready once it confirms Soldly's feed.`}
                 actions={
-                    <a href="/admin/storefront/portals" className="text-brand-green font-medium underline">
-                        Portals for Soldly's storefront
-                    </a>
+                    <>
+                        <a href="/admin/storefront/portals" className="text-brand-green font-medium underline">
+                            Portals for Soldly's storefront
+                        </a>
+                        <a href="/admin/conveyancers" className="text-brand-green font-medium underline">
+                            Conveyancer directory
+                        </a>
+                    </>
                 }
             />
             {typeof flash.status === 'string' && (
