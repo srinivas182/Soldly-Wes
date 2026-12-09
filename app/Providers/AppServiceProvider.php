@@ -22,6 +22,7 @@ use App\Domain\Listing\Media\LocalMediaStore;
 use App\Domain\Listing\Media\MediaStore;
 use App\Domain\Listing\Media\SpacesMediaStore;
 use App\Domain\Marketing\Seo\Seo;
+use App\Domain\Marketplace\HelpWork;
 use App\Domain\Seller\Checkout\ApplyPaidPackage;
 use App\Domain\Shared\Audit\AuditLogger;
 use App\Domain\Shared\Features\FeatureManager;
@@ -178,6 +179,7 @@ class AppServiceProvider extends ServiceProvider
     private function registerSecurityAudit(): void
     {
         Event::listen(OrderPaid::class, ApplyPaidPackage::class);
+        Event::listen(OrderPaid::class, fn (OrderPaid $event) => app(HelpWork::class)->orderPaid($event->order));
 
         Event::listen(function (Login $event): void {
             if ($event->user instanceof User) {

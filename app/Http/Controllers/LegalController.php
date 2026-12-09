@@ -558,7 +558,7 @@ class LegalController extends Controller
 
     private function listing(Request $request, string $publicId): Listing
     {
-        return $this->listings->listings($this->authUser($request), $this->area($request))->where('public_id', $publicId)->firstOrFail();
+        return $this->listings->listings($this->authUser($request), $this->area($request), 'legal')->where('public_id', $publicId)->firstOrFail();
     }
 
     private function role(Request $request, Listing $listing): string

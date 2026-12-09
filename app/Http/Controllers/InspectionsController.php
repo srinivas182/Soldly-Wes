@@ -37,8 +37,8 @@ class InspectionsController extends Controller
     {
         $area = $this->area($request);
         $user = $this->authUser($request);
-        $listings = $this->access->listings($user, $area)->whereIn('status', [ListingStatus::Active->value, ListingStatus::UnderOffer->value, ListingStatus::PendingApproval->value, ListingStatus::Draft->value])->orderBy('id')->get();
-        $ids = $this->access->listings($user, $area)->pluck('id');
+        $listings = $this->access->listings($user, $area, 'inspections')->whereIn('status', [ListingStatus::Active->value, ListingStatus::UnderOffer->value, ListingStatus::PendingApproval->value, ListingStatus::Draft->value])->orderBy('id')->get();
+        $ids = $this->access->listings($user, $area, 'inspections')->pluck('id');
         $inspections = Inspection::query()->with('listing')->whereIn('listing_id', $ids)->whereNull('cancelled_at')
             ->where('ends_at', '>=', now()->subDays(14))->orderBy('starts_at')->limit(100)->get();
         $counts = InspectionBooking::query()->whereIn('inspection_id', $inspections->pluck('id'))->whereIn('status', ['booked', 'attended', 'no_show'])
@@ -78,7 +78,7 @@ class InspectionsController extends Controller
             'capacity' => ['nullable', 'integer', 'min:1', 'max:500'],
             'registration_required' => ['boolean'],
         ]);
-        $listing = $this->access->listings($user, $area)->where('public_id', $data['listing'])->firstOrFail();
+        $listing = $this->access->listings($user, $area, 'inspections')->where('public_id', $data['listing'])->firstOrFail();
         [$starts, $ends] = $this->times($listing, (string) $data['date'], (string) $data['start'], (string) $data['end']);
         $this->inspections->schedule($listing, ['starts_at' => $starts, 'ends_at' => $ends, 'capacity' => $data['capacity'] ?? null, 'registration_required' => (bool) ($data['registration_required'] ?? false)], $user);
 
@@ -175,7 +175,7 @@ class InspectionsController extends Controller
     public function attendance(Request $request, int $attendance): RedirectResponse
     {
         $area = $this->area($request);
-        $model = InspectionAttendance::query()->whereIn('listing_id', $this->access->listings($this->authUser($request), $area)->select('id'))->findOrFail($attendance);
+        $model = InspectionAttendance::query()->whereIn('listing_id', $this->access->listings($this->authUser($request), $area, 'inspections')->select('id'))->findOrFail($attendance);
         $data = $request->validate(['interest' => ['nullable', Rule::in(array_keys(InspectionAttendance::INTEREST))], 'notes' => ['nullable', 'string', 'max:2000']]);
         $model->forceFill($data)->save();
 
@@ -185,7 +185,7 @@ class InspectionsController extends Controller
     public function booking(Request $request, int $booking): RedirectResponse
     {
         $area = $this->area($request);
-        $model = InspectionBooking::query()->whereHas('inspection', fn ($q) => $q->whereIn('listing_id', $this->access->listings($this->authUser($request), $area)->select('id')))->findOrFail($booking);
+        $model = InspectionBooking::query()->whereHas('inspection', fn ($q) => $q->whereIn('listing_id', $this->access->listings($this->authUser($request), $area, 'inspections')->select('id')))->findOrFail($booking);
         $status = (string) $request->validate(['status' => ['required', Rule::in(['booked', 'attended', 'no_show', 'cancelled'])]])['status'];
         $model->forceFill(['status' => $status])->save();
 
@@ -196,7 +196,7 @@ class InspectionsController extends Controller
     {
         $area = $this->area($request);
         $user = $this->authUser($request);
-        $model = InspectionRequest::query()->whereIn('listing_id', $this->access->listings($user, $area)->select('id'))->findOrFail($inspectionRequest);
+        $model = InspectionRequest::query()->whereIn('listing_id', $this->access->listings($user, $area, 'inspections')->select('id'))->findOrFail($inspectionRequest);
         $data = $request->validate(['date' => ['required', 'date_format:Y-m-d'], 'start' => ['required', 'date_format:H:i'], 'end' => ['required', 'date_format:H:i']]);
         $this->inspections->acceptRequest($model, ...[...$this->times($model->listing ?? new Listing, (string) $data['date'], (string) $data['start'], (string) $data['end']), $user]);
 
@@ -207,7 +207,7 @@ class InspectionsController extends Controller
     {
         $area = $this->area($request);
         $user = $this->authUser($request);
-        $model = InspectionRequest::query()->whereIn('listing_id', $this->access->listings($user, $area)->select('id'))->findOrFail($inspectionRequest);
+        $model = InspectionRequest::query()->whereIn('listing_id', $this->access->listings($user, $area, 'inspections')->select('id'))->findOrFail($inspectionRequest);
         $this->inspections->declineRequest($model, $user, (string) ($request->validate(['message' => ['nullable', 'string', 'max:2000']])['message'] ?? ''));
 
         return back()->with('status', 'Request declined.');
@@ -217,7 +217,7 @@ class InspectionsController extends Controller
     public function report(Request $request, string $listing, InspectionReport $report): Response
     {
         $area = $this->area($request);
-        $model = $this->access->listings($this->authUser($request), $area)->where('public_id', $listing)->firstOrFail();
+        $model = $this->access->listings($this->authUser($request), $area, 'inspections')->where('public_id', $listing)->firstOrFail();
 
         return Inertia::render('inspections/report', [
             'area' => $area,
@@ -231,7 +231,7 @@ class InspectionsController extends Controller
     {
         $area = $this->area($request);
         abort_if($area === 'seller', 404);
-        $model = $this->access->listings($this->authUser($request), $area)->where('public_id', $listing)->firstOrFail();
+        $model = $this->access->listings($this->authUser($request), $area, 'inspections')->where('public_id', $listing)->firstOrFail();
         $email = (string) $request->validate(['email' => ['required', 'email', 'max:190']])['email'];
         $url = URL::temporarySignedRoute('inspections.report.public', now()->addDays(30), ['listing' => $model->public_id]);
         Notification::route('mail', $email)->notify(new VendorReportShared($model->displayAddress(), $url, $this->authUser($request)->name));

@@ -167,27 +167,27 @@ class HelpBookings
 
             return;
         }
+        $task->forceFill(['status' => 'offered', 'first_offered_at' => $task->first_offered_at ?? now()])->save();
         foreach ($batch as $offer) {
             $offer->forceFill(['offered_at' => now(), 'expires_at' => $this->deadline($task)])->save();
             $this->notifyAgency($offer);
         }
-        $task->forceFill(['status' => 'offered'])->save();
     }
 
-    public function accept(HelpTask $task, Agency $agency, User $by): void
+    public function accept(HelpTask $task, Agency $agency, ?User $by): void
     {
         DB::transaction(function () use ($task, $agency, $by): void {
             $task = HelpTask::query()->lockForUpdate()->findOrFail($task->id);
             $offer = HelpTaskOffer::query()->where('help_task_id', $task->id)->where('agency_id', $agency->id)->lockForUpdate()->first();
-            if ($task->status !== 'offered' || $offer === null || $offer->response !== 'waiting' || $offer->offered_at === null) {
+            if ($task->status !== 'offered' || $offer === null || ! in_array($offer->response, ['waiting', 'suggested'], true) || $offer->offered_at === null) {
                 throw ValidationException::withMessages(['job' => $task->agency_id !== null && $task->agency_id !== $agency->id ? 'Another agency took this job first.' : 'This job is no longer open.']);
             }
             if ($offer->expires_at !== null && $offer->expires_at->isPast()) {
                 throw ValidationException::withMessages(['job' => 'The time to accept this job has passed.']);
             }
             $offer->forceFill(['response' => 'accepted', 'responded_at' => now()])->save();
-            HelpTaskOffer::query()->where('help_task_id', $task->id)->where('id', '!=', $offer->id)->where('response', 'waiting')->update(['response' => 'withdrawn', 'updated_at' => now()]);
-            $agent = AgentProfile::acrossAgencies()->where('agency_id', $agency->id)->where('user_id', $by->id)->where('marketplace', true)->first()
+            HelpTaskOffer::query()->where('help_task_id', $task->id)->where('id', '!=', $offer->id)->whereIn('response', ['waiting', 'suggested'])->update(['response' => 'withdrawn', 'updated_at' => now()]);
+            $agent = ($by !== null ? AgentProfile::acrossAgencies()->where('agency_id', $agency->id)->where('user_id', $by->id)->where('marketplace', true)->first() : null)
                 ?? AgentProfile::acrossAgencies()->where('agency_id', $agency->id)->where('marketplace', true)->orderBy('position')->first();
             $task->forceFill(['status' => 'accepted', 'agency_id' => $agency->id, 'agent_profile_id' => $agent?->id, 'price_cents' => $offer->price_cents, 'accepted_at' => now()])->save();
         });
@@ -196,12 +196,47 @@ class HelpBookings
         $this->audit->log('help_task.accepted', $task, [], ['agency' => $agency->id], $by);
         $this->outbox->record('help_task', $task->id, 'help_task.accepted', ['agency_id' => $agency->id], $agency->id);
 
+        // Signboards are not agency work: no task agreement.
+        if (! (bool) config("marketplace.tasks.{$task->task_type}.licensed", true)) {
+            $this->booked($task);
+
+            return;
+        }
+        // An urgent job taken by an agency the seller didn't choose: the seller confirms it first (decision 6).
+        $chosen = $task->offers()->where('rank', 1)->value('agency_id');
+        if ($task->urgent && $task->seller_approved_at === null && $chosen !== $agency->id) {
+            $task->forceFill(['status' => 'approve'])->save();
+            $this->tellSeller($task, "{$agency->name} can do your {$task->label()}", [
+                "{$agency->name} can do your {$task->label()} at {$task->address}".($task->when() ? ", {$task->when()}" : '').' for '.($task->assisted ? 'no charge (it is in your package)' : Models\AgencyService::money($task->price_cents)).'.',
+                'Please confirm on your Get Help page, or cancel at no cost.',
+            ], 'Confirm');
+
+            return;
+        }
+        $this->afterAccepted($task);
+    }
+
+    /** The seller confirms the agency that took an urgent job. */
+    public function approve(HelpTask $task, User $seller): void
+    {
+        if ($task->status !== 'approve') {
+            throw ValidationException::withMessages(['job' => 'There is nothing to confirm.']);
+        }
+        $task->forceFill(['seller_approved_at' => now(), 'status' => 'accepted'])->save();
+        $this->audit->log('help_task.approved', $task, [], ['agency' => $task->agency_id], $seller);
+        $this->afterAccepted($task);
+    }
+
+    private function afterAccepted(HelpTask $task): void
+    {
+        $agency = $task->agency;
         $guide = config('marketplace.agreements.'.$task->state);
         $wait = is_array($guide) ? (int) ($guide['wait_business_days'] ?? 0) : 0;
-        if ($task->listing_id !== null && $wait > 0) {
+        // Urgent jobs can't wait a business day: the guide goes with the agreement (the lawyer confirms this per state).
+        if ($task->listing_id !== null && $wait > 0 && ! $task->urgent) {
             $task->forceFill(['agreement_due_at' => $this->businessDays(now(), $wait, $task->state)])->save();
-            $this->tellSeller($task, "{$agency->name} accepted your job", [
-                "{$agency->name} will do your {$task->label()} at {$task->address}".($task->when() ? ", {$task->when()}" : '').'.',
+            $this->tellSeller($task, "{$agency?->name} accepted your job", [
+                "{$agency?->name} will do your {$task->label()} at {$task->address}".($task->when() ? ", {$task->when()}" : '').'.',
                 "Before you sign the task agreement, please read the guide \"{$guide['guide']}\": {$guide['guide_url']}",
                 'We\'ll send the task agreement to sign on '.$task->agreement_due_at?->copy()->setTimezone((string) config("sale.timezones.{$task->state}", 'Australia/Sydney'))->format('l j F').'.',
             ]);
@@ -218,6 +253,37 @@ class HelpBookings
         app(AgencyStats::class)->forget($agency->id);
         $this->audit->log('help_task.declined', $task, [], ['agency' => $agency->id, 'reason' => $reason], $by);
         $this->moveOn($task->refresh(), "{$agency->name} can't do it");
+    }
+
+    /** The agency can't do the time asked but suggests another; the seller decides. */
+    public function suggest(HelpTask $task, Agency $agency, User $by, Carbon $when): void
+    {
+        $offer = HelpTaskOffer::query()->where('help_task_id', $task->id)->where('agency_id', $agency->id)->where('response', 'waiting')->whereNotNull('offered_at')->firstOrFail();
+        if ($task->scheduled_for === null || $when->isPast()) {
+            throw ValidationException::withMessages(['suggested_for' => 'Suggest a time in the future.']);
+        }
+        $offer->forceFill(['response' => 'suggested', 'responded_at' => now(), 'suggested_for' => $when->utc(), 'expires_at' => now()->addHours($task->urgent ? 1 : 24)])->save();
+        app(AgencyStats::class)->forget($agency->id);
+        $this->audit->log('help_task.time_suggested', $task, [], ['agency' => $agency->id, 'when' => $when->toIso8601String()], $by);
+        $tz = (string) config("sale.timezones.{$task->state}", 'Australia/Sydney');
+        $this->tellSeller($task, "{$agency->name} suggests another time", [
+            "{$agency->name} can't do {$task->when()}, but can do ".$when->copy()->setTimezone($tz)->format('l j F, g:ia').'.',
+            'Take that time, or say no and we\'ll ask the next agency.',
+        ], 'Choose');
+    }
+
+    public function answerSuggestion(HelpTask $task, int $offerId, bool $take, User $seller): void
+    {
+        $offer = HelpTaskOffer::query()->where('help_task_id', $task->id)->where('response', 'suggested')->whereNotNull('suggested_for')->findOrFail($offerId);
+        if (! $take || $task->status !== 'offered') {
+            $offer->forceFill(['response' => 'declined', 'decline_reason' => 'The seller kept the original time.'])->save();
+            $this->moveOn($task->refresh(), "{$offer->agency->name} couldn't do that time");
+
+            return;
+        }
+        $task->forceFill(['scheduled_for' => $offer->suggested_for, 'seller_approved_at' => now()])->save();
+        $this->audit->log('help_task.time_taken', $task, [], ['agency' => $offer->agency_id], $seller);
+        $this->accept($task->refresh(), $offer->agency, null);
     }
 
     /** The task agreement goes out: e-signed for a listing, or already agreed at booking for a price review on an estimate. */
@@ -237,8 +303,10 @@ class HelpBookings
             ['role' => 'seller', 'name' => $task->seller->name, 'email' => $task->seller->email, 'mobile' => (string) $task->seller_mobile],
         ], false, null, platform: true);
         $task->forceFill(['status' => 'agreement_sent', 'document_id' => $version->document_id, 'envelope_id' => $envelope->id, 'agreement_due_at' => null])->save();
+        $guide = config("marketplace.agreements.{$task->state}");
         $this->tellSeller($task, 'Sign your Get Help task agreement', [
             "{$task->agency?->name} accepted your {$task->label()} at {$task->address}.",
+            is_array($guide) && $task->urgent ? "Before you sign, please read the guide \"{$guide['guide']}\": {$guide['guide_url']}" : '',
             'Please sign the short task agreement. We sent the signing link to your email; it is also in your Get Help page.',
         ]);
     }
@@ -267,7 +335,7 @@ class HelpBookings
     /**
      * The agency marks the job done (with proof from Sprint 10.3).
      *
-     * @param  list<string>  $proof
+     * @param  array<string, mixed>  $proof
      */
     public function done(HelpTask $task, User $by, ?string $note, array $proof = []): void
     {
@@ -275,7 +343,7 @@ class HelpBookings
             throw ValidationException::withMessages(['job' => 'Only booked jobs can be marked done.']);
         }
         $task->forceFill(['status' => 'done', 'done_at' => now(), 'done_note' => $note, 'proof' => $proof])->save();
-        $this->audit->log('help_task.done', $task, [], ['note' => $note], $by);
+        $this->audit->log('help_task.done', $task, [], ['note' => $note, 'proof' => array_keys($proof)], $by);
         $this->outbox->record('help_task', $task->id, 'help_task.done', [], $task->agency_id);
         $this->tellSeller($task, "Done: {$task->label()}", [
             "{$task->agency?->name} says your {$task->label()} is done.",
@@ -361,9 +429,12 @@ class HelpBookings
                 $offer->forceFill(['response' => 'missed', 'responded_at' => now()])->save();
                 app(AgencyStats::class)->forget($offer->agency_id);
                 $missed++;
-                if ($offer->task->status === 'offered' && ! $offer->task->offers()->where('response', 'waiting')->whereNotNull('offered_at')->exists()) {
-                    $this->moveOn($offer->task, 'The agency didn\'t answer in time');
-                }
+                $this->moveOn($offer->task, 'The agency didn\'t answer in time');
+            });
+        HelpTaskOffer::query()->where('response', 'suggested')->where('expires_at', '<', now())->with('task')->get()
+            ->each(function (HelpTaskOffer $offer): void {
+                $offer->forceFill(['response' => 'declined', 'decline_reason' => 'The seller didn\'t answer the suggested time.'])->save();
+                $this->moveOn($offer->task, 'We didn\'t hear back about the other time');
             });
         $agreements = 0;
         HelpTask::query()->where('status', 'accepted')->whereNotNull('agreement_due_at')->where('agreement_due_at', '<=', now())->each(function (HelpTask $task) use (&$agreements): void {
@@ -384,12 +455,23 @@ class HelpBookings
         if ($task->status !== 'offered') {
             return;
         }
+        $open = $task->offers()->whereIn('response', ['waiting', 'suggested'])->whereNotNull('offered_at')->exists();
         if ($task->urgent) {
-            $open = $task->offers()->where('response', 'waiting')->whereNotNull('offered_at')->exists();
-            if (! $open) {
-                $this->unmatched($task);
+            if ($open) {
+                return;
             }
+            // The next five, until two hours have gone by (decision 6).
+            $giveUp = $task->first_offered_at?->copy()->addMinutes((int) config('marketplace.urgent_give_up_minutes', 120));
+            if ($giveUp !== null && $giveUp->isFuture() && $task->offers()->where('response', 'waiting')->whereNull('offered_at')->exists()) {
+                $this->startOffering($task);
 
+                return;
+            }
+            $this->unmatched($task);
+
+            return;
+        }
+        if ($open) {
             return;
         }
         $next = $task->offers()->where('response', 'waiting')->whereNull('offered_at')->first();
@@ -400,20 +482,26 @@ class HelpBookings
         }
         $next->forceFill(['offered_at' => now(), 'expires_at' => $this->deadline($task)])->save();
         $this->notifyAgency($next);
-        $this->tellSeller($task, "Your {$task->label()}: we've asked another agency", ["{$why}, so we've asked {$next->agency->name} (".Models\AgencyService::money($next->price_cents).'). You will only pay their price if they do the job.']);
+        $this->tellSeller($task, "Your {$task->label()}: we've asked another agency", ["{$why}, so we've asked {$next->agency->name} (".($task->assisted ? 'included in your package' : Models\AgencyService::money($next->price_cents)).'). You will only pay their price if they do the job.']);
     }
 
     private function unmatched(HelpTask $task): void
     {
         $task->forceFill(['status' => 'unmatched'])->save();
         HelpTaskOffer::query()->where('help_task_id', $task->id)->where('response', 'waiting')->update(['response' => 'withdrawn', 'updated_at' => now()]);
-        $this->tellSeller($task, "No agency could take your {$task->label()}", ['None of the local agencies could take this job at that time. You haven\'t been charged.', 'Try another time from your Get Help page.']);
+        $this->tellSeller($task, "No agency could take your {$task->label()}", [
+            'None of the local agencies could take this job at that time. You haven\'t been charged.',
+            $task->urgent ? 'Urgent jobs are hard to fill at short notice. Try the next day or two: agencies have more room with more notice.' : 'Try another time from your Get Help page.',
+        ]);
     }
 
     private function deadline(HelpTask $task): Carbon
     {
         if ($task->urgent) {
-            return now()->addMinutes((int) config('marketplace.urgent_minutes', 60));
+            $deadline = now()->addMinutes((int) config('marketplace.urgent_minutes', 60));
+            $giveUp = ($task->first_offered_at ?? now())->copy()->addMinutes((int) config('marketplace.urgent_give_up_minutes', 120));
+
+            return $deadline->isAfter($giveUp) ? $giveUp : $deadline;
         }
         $deadline = $this->businessMinutes(now(), (int) config('marketplace.response_hours', 4) * 60, $task->state);
 

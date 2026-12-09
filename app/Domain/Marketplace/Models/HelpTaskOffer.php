@@ -19,7 +19,8 @@ use Illuminate\Support\Carbon;
  * @property array<string, mixed>|null $score
  * @property Carbon|null $offered_at
  * @property Carbon|null $expires_at
- * @property string $response waiting | accepted | declined | missed | withdrawn
+ * @property string $response waiting | suggested | accepted | declined | missed | withdrawn
+ * @property Carbon|null $suggested_for another time the agency suggested
  * @property Carbon|null $responded_at
  * @property string|null $decline_reason
  * @property-read HelpTask $task
@@ -27,11 +28,11 @@ use Illuminate\Support\Carbon;
  */
 class HelpTaskOffer extends Model
 {
-    protected $fillable = ['help_task_id', 'agency_id', 'rank', 'price_cents', 'score', 'offered_at', 'expires_at', 'response', 'responded_at', 'decline_reason'];
+    protected $fillable = ['help_task_id', 'agency_id', 'rank', 'price_cents', 'score', 'offered_at', 'expires_at', 'response', 'responded_at', 'decline_reason', 'suggested_for'];
 
     protected function casts(): array
     {
-        return ['score' => 'array', 'offered_at' => 'datetime', 'expires_at' => 'datetime', 'responded_at' => 'datetime', 'rank' => 'integer', 'price_cents' => 'integer'];
+        return ['score' => 'array', 'offered_at' => 'datetime', 'expires_at' => 'datetime', 'responded_at' => 'datetime', 'suggested_for' => 'datetime', 'rank' => 'integer', 'price_cents' => 'integer'];
     }
 
     /** @return BelongsTo<HelpTask, $this> */

@@ -291,7 +291,7 @@ class OfferRoomController extends Controller
     private function offer(Request $request, int $id): Offer
     {
         $offer = Offer::query()->visible()->with(['listing', 'current', 'contact', 'conversation'])->findOrFail($id);
-        $listing = $this->listings->listings($this->authUser($request), $this->area($request))->whereKey($offer->listing_id)->first();
+        $listing = $this->listings->listings($this->authUser($request), $this->area($request), 'offers')->whereKey($offer->listing_id)->first();
         abort_if($listing === null || ! $this->plans->hasRoom($listing), 404);
 
         return $offer;
@@ -307,7 +307,7 @@ class OfferRoomController extends Controller
 
     private function listing(Request $request, string $publicId): Listing
     {
-        return $this->listings->listings($this->authUser($request), $this->area($request))->with('package')->where('public_id', $publicId)->firstOrFail();
+        return $this->listings->listings($this->authUser($request), $this->area($request), 'offers')->with('package')->where('public_id', $publicId)->firstOrFail();
     }
 
     private function role(Request $request): string

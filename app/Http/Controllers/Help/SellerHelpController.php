@@ -7,6 +7,7 @@ use App\Domain\Geo\Models\Suburb;
 use App\Domain\Listing\Models\Listing;
 use App\Domain\Marketplace\HelpBookings;
 use App\Domain\Marketplace\HelpPayments;
+use App\Domain\Marketplace\HelpWork;
 use App\Domain\Marketplace\MarketplaceDirectory;
 use App\Domain\Marketplace\MarketplaceRanking;
 use App\Domain\Marketplace\Models\AgencyService;
@@ -16,10 +17,12 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 use Symfony\Component\HttpFoundation\Response as HttpResponse;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * Get Help for sellers (Sprint 10.2): choose a task and a property, see the top three local
@@ -27,7 +30,7 @@ use Symfony\Component\HttpFoundation\Response as HttpResponse;
  */
 class SellerHelpController extends Controller
 {
-    public function __construct(private readonly HelpBookings $bookings, private readonly MarketplaceDirectory $directory, private readonly HelpPayments $payments) {}
+    public function __construct(private readonly HelpBookings $bookings, private readonly MarketplaceDirectory $directory, private readonly HelpPayments $payments, private readonly HelpWork $work) {}
 
     public function index(Request $request): Response
     {
@@ -115,7 +118,9 @@ class SellerHelpController extends Controller
     public function show(Request $request, HelpTask $task): Response
     {
         $this->owned($request, $task);
-        $task->load(['agency', 'offers.agency']);
+        $task->load(['agency', 'offers.agency', 'messages.user']);
+        $tz = (string) config("sale.timezones.{$task->state}", 'Australia/Sydney');
+        $items = (array) config("marketplace.checklists.{$task->task_type}", []);
         $signer = $task->envelope_id !== null ? EnvelopeSigner::query()->where('envelope_id', $task->envelope_id)->where('role', 'seller')->first() : null;
         $waiting = $task->offers->first(fn ($o) => $o->response === 'waiting' && $o->offered_at !== null);
 
@@ -127,7 +132,7 @@ class SellerHelpController extends Controller
                 'when' => $task->when(),
                 'status' => $task->status,
                 'status_label' => $task->statusLabel(),
-                'price' => $task->assisted ? 'Included in your Assisted package' : AgencyService::money($task->price_cents),
+                'price' => $task->assisted ? ($task->task_type === 'signboard' ? 'Paid with your signboard add-on' : 'Included in your Assisted package') : AgencyService::money($task->price_cents),
                 'charged' => $task->charged_cents > 0 ? AgencyService::money($task->charged_cents - $task->refunded_cents) : null,
                 'agency' => $task->agency !== null ? $this->directory->card($task->agency) : null,
                 'waiting_for' => $waiting?->agency->name,
@@ -135,11 +140,68 @@ class SellerHelpController extends Controller
                 'sign_url' => $task->status === 'agreement_sent' && $signer !== null && $signer->signed_at === null ? $signer->url() : null,
                 'agreement_wait' => $task->status === 'accepted' && $task->agreement_due_at !== null ? $task->agreement_due_at->setTimezone('Australia/Sydney')->format('l j F') : null,
                 'done_note' => $task->done_note,
-                'can_cancel' => ! in_array($task->status, ['confirmed', 'cancelled', 'unmatched', 'done', 'disputed'], true),
+                'can_cancel' => ! in_array($task->status, ['confirmed', 'cancelled', 'unmatched', 'done', 'disputed'], true) && $task->task_type !== 'signboard',
                 'late_cancel' => $task->status === 'booked' && ! $task->assisted && $task->scheduled_for !== null && $task->scheduled_for->isBefore(now()->addHours((int) config('marketplace.free_cancel_hours', 24))),
-                'needs_card' => in_array($task->status, ['requested', 'payment_failed'], true),
+                'needs_card' => in_array($task->status, ['requested', 'payment_failed'], true) && ! $task->assisted,
+                'approve' => $task->status === 'approve',
+                'disputed' => $task->status === 'disputed' ? $task->dispute_reason : null,
+                'resolution' => $task->resolution,
+                'proof' => $task->proof !== null ? [...$task->proof, 'photo' => isset($task->proof['photo']) ? '/get-help/tasks/'.$task->id.'/photo' : null] : null,
+                'can_message' => in_array($task->status, [...HelpTask::ACTIVE, 'approve'], true) && $task->agency_id !== null,
             ],
+            'suggestions' => $task->status === 'offered' ? $task->offers->filter(fn ($o) => $o->response === 'suggested' && $o->suggested_for !== null)->map(fn ($o) => [
+                'offer' => $o->id,
+                'agency' => $o->agency->name,
+                'when' => $o->suggested_for?->copy()->setTimezone($tz)->format('l j F, g:ia'),
+                'price' => $task->assisted ? 'Included' : AgencyService::money($o->price_cents),
+            ])->values() : [],
+            'checklist' => array_map(fn ($item, $i) => ['label' => $item, 'done' => (bool) ($task->checklist[(string) $i] ?? false)], $items, array_keys($items)),
+            'messages' => $task->messages->map(fn ($m) => ['id' => $m->id, 'side' => $m->side, 'name' => $m->user?->name, 'body' => $m->body, 'at' => $m->created_at->setTimezone($tz)->format('g:ia D j M')])->values(),
         ]);
+    }
+
+    public function message(Request $request, HelpTask $task): RedirectResponse
+    {
+        $this->owned($request, $task);
+        $data = $request->validate(['body' => ['required', 'string', 'max:2000']]);
+        $this->work->message($task, $this->user($request), 'seller', (string) $data['body']);
+
+        return back();
+    }
+
+    public function dispute(Request $request, HelpTask $task): RedirectResponse
+    {
+        $this->owned($request, $task);
+        $data = $request->validate(['reason' => ['required', 'string', 'min:10', 'max:2000']]);
+        $this->work->dispute($task, $this->user($request), (string) $data['reason']);
+
+        return back()->with('status', 'Thanks. Nothing is charged while the Soldly team looks at it. We\'ll be in touch within one business day.');
+    }
+
+    public function approve(Request $request, HelpTask $task): RedirectResponse
+    {
+        $this->owned($request, $task);
+        $this->bookings->approve($task, $this->user($request));
+
+        return back()->with('status', 'Confirmed.');
+    }
+
+    public function suggestion(Request $request, HelpTask $task, int $offer): RedirectResponse
+    {
+        $this->owned($request, $task);
+        $data = $request->validate(['take' => ['required', 'boolean']]);
+        $this->bookings->answerSuggestion($task, $offer, (bool) $data['take'], $this->user($request));
+
+        return back()->with('status', $data['take'] ? 'New time agreed.' : 'We\'ve asked the next agency.');
+    }
+
+    public function photo(Request $request, HelpTask $task): StreamedResponse
+    {
+        $this->owned($request, $task);
+        $path = (string) ($task->proof['photo'] ?? '');
+        abort_if($path === '', 404);
+
+        return Storage::disk((string) config('compliance.vault.disk', 'local'))->response($path);
     }
 
     public function card(Request $request, HelpTask $task): HttpResponse

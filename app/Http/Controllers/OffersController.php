@@ -40,7 +40,7 @@ class OffersController extends Controller
     {
         $user = $this->authUser($request);
         $area = $this->area($request);
-        $listings = $this->listings->listings($user, $area)->whereIn('status', [ListingStatus::Active, ListingStatus::UnderOffer, ListingStatus::Sold])
+        $listings = $this->listings->listings($user, $area, 'offers')->whereIn('status', [ListingStatus::Active, ListingStatus::UnderOffer, ListingStatus::Sold])
             ->with('package')->orderByDesc('id')->limit(50)->get();
         $offers = Offer::query()->visible()->with(['contact', 'current'])->whereIn('listing_id', $listings->pluck('id'))->orderByDesc('id')->get()->groupBy('listing_id');
         $settings = ListingOfferSettings::query()->whereIn('listing_id', $listings->pluck('id'))->get()->keyBy('listing_id');
@@ -94,7 +94,7 @@ class OffersController extends Controller
             'phone' => ['nullable', 'required_without:email', 'string', 'max:32'],
             ...OfferTerms::rules(),
         ], ['email.required_without' => 'Enter the buyer\'s email or mobile so they can confirm the offer.']);
-        $listing = $this->listings->listings($user, $area)->where('public_id', (string) $data['listing'])->firstOrFail();
+        $listing = $this->listings->listings($user, $area, 'offers')->where('public_id', (string) $data['listing'])->firstOrFail();
         $this->offers->submit($listing, OfferTerms::from($data), ['name' => (string) $data['name'], 'email' => $data['email'] ?? null, 'phone' => $data['phone'] ?? null], 'entered', $user);
 
         return back()->with('status', 'Offer recorded. We have asked the buyer to confirm it.');
@@ -103,7 +103,7 @@ class OffersController extends Controller
     /** How a listing takes offers. */
     public function settings(Request $request, string $listing): RedirectResponse
     {
-        $model = $this->listings->listings($this->authUser($request), $this->area($request))->where('public_id', $listing)->firstOrFail();
+        $model = $this->listings->listings($this->authUser($request), $this->area($request), 'offers')->where('public_id', $listing)->firstOrFail();
         $data = $request->validate([
             'accepting' => ['required', 'boolean'],
             'pre_auction' => ['required', 'boolean'],
