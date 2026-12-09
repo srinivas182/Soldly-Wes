@@ -14,6 +14,8 @@ use Illuminate\Support\Carbon;
  * @property array{soldly_views: int, soldly_enquiries: int, portal_enquiries: int, portals: list<array{portal: string, views: int}>, inspections: int, attendees: int, offers: int, buyers: int} $figures
  * @property string $suggestion
  * @property Carbon|null $sent_at
+ * @property string|null $agent_note
+ * @property list<string>|null $sent_to
  */
 class SellerReport extends Model
 {
@@ -21,7 +23,7 @@ class SellerReport extends Model
 
     protected function casts(): array
     {
-        return ['week_starting' => 'date', 'figures' => 'array', 'sent_at' => 'datetime'];
+        return ['week_starting' => 'date', 'figures' => 'array', 'sent_at' => 'datetime', 'sent_to' => 'array'];
     }
 
     /**
@@ -29,6 +31,6 @@ class SellerReport extends Model
      */
     public function toDisplay(): array
     {
-        return ['week' => 'Week of '.$this->week_starting->format('j F'), ...$this->figures, 'suggestion' => $this->suggestion];
+        return ['week' => 'Week of '.$this->week_starting->format('j F'), ...$this->figures, 'suggestion' => $this->suggestion, 'note' => $this->agent_note];
     }
 }

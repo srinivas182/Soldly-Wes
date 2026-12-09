@@ -19,7 +19,7 @@ class SellerReports
 {
     public function __construct(private readonly DemandCounter $demand) {}
 
-    public function build(Listing $listing, Carbon $weekStarting): SellerReport
+    public function build(Listing $listing, Carbon $weekStarting, bool $keep = true): SellerReport
     {
         $from = $weekStarting->copy()->startOfDay();
         $to = $from->copy()->addDays(7);
@@ -55,6 +55,10 @@ class SellerReports
             $attendees > 0 => 'People came through but haven\'t offered yet. Follow up with them, or ask a local agent to negotiate for you.',
             default => 'Keep your listing fresh: answer enquiries quickly and update your photos if the season has changed.',
         };
+
+        if (! $keep) {
+            return new SellerReport(['listing_id' => $listing->id, 'week_starting' => $from->toDateString(), 'figures' => $figures, 'suggestion' => $suggestion]);
+        }
 
         return SellerReport::query()->updateOrCreate(['listing_id' => $listing->id, 'week_starting' => $from->toDateString()], ['figures' => $figures, 'suggestion' => $suggestion]);
     }
