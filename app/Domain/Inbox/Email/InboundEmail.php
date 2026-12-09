@@ -97,7 +97,7 @@ class InboundEmail
             'name' => $data['name'] ?? 'Buyer',
             'email' => $data['email'] ?? '',
             'phone' => $data['phone'],
-            'message' => $data['message'],
+            'message' => app(EnquiryTranslator::class)->withTranslation((string) $data['message']),
         ], $data['source'], 'email:'.mb_substr((string) ($mail->header('message-id') ?? sha1($mail->text)), 0, 100));
 
         return 'portal_enquiry';

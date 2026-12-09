@@ -23,6 +23,7 @@ use App\Domain\Marketing\Models\AgencyPlan;
 use App\Domain\Marketing\Models\SellerPackage;
 use App\Domain\Shared\Audit\AuditLog;
 use App\Domain\Storefront\Models\Storefront;
+use App\Domain\Syndication\ListingLoopPreviews;
 use App\Domain\Valuation\PropertyType;
 use App\Models\User;
 use Database\Seeders\AgencyPlanSeeder;
@@ -257,6 +258,8 @@ class MatchingTest extends TestCase
         config(['buyers.invitations.preview_weekly_cap' => 2]);
         $this->assertSame(['allowed' => false, 'reason' => 'Invite buyers once the home is live. Before then, send a preview.'], app(Invitations::class)->check($vic, 'invite'));
 
+        // Each preview is offered to Listing Loop too; only agencies that connected it take part (Sprint 13.5).
+        $this->mock(ListingLoopPreviews::class)->shouldReceive('queue')->once()->andReturn(false);
         $this->actingAs($this->seller)->post("/seller/listings/{$vic->public_id}/buyers/preview")->assertSessionHas('status', 'Your preview went to 2 matched buyers. Replies come to your inbox.');
         $this->assertSame(ListingStatus::Draft, $vic->fresh()?->status);
         $preview = BuyerInvitation::query()->where('kind', 'preview')->firstOrFail();

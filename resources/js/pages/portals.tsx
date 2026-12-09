@@ -48,16 +48,36 @@ function PortalCard({ portal, base, area }: { portal: PortalConnection; base: st
     const form = useForm({
         portal_agency_id: portal.portal_agency_id ?? '',
         default: portal.default,
-        delivery: portal.delivery,
+        delivery: portal.connector === 'juwai' ? 'ftp' : portal.delivery,
         ftp: { host: portal.ftp.host, username: portal.ftp.username, password: '', directory: portal.ftp.directory },
     });
     const [copied, setCopied] = useState(false);
     const errors = form.errors as Record<string, string | undefined>;
     const reaxml = portal.connector === 'reaxml';
+    // Juwai (Sprint 13.5): always by FTP, to the folder Juwai gives the agency.
+    const juwai = portal.connector === 'juwai';
     const save: FormEventHandler = (e) => {
         e.preventDefault();
         form.put(`${base}/${portal.key}`, { preserveScroll: true });
     };
+    const ftpFields = (
+        <div className="grid gap-2 sm:grid-cols-2">
+            {(['host', 'username', 'password', 'directory'] as const).map((key) => (
+                <label key={key} className="text-sm">
+                    {{ host: 'FTP server', username: 'User name', password: 'Password', directory: 'Folder (optional)' }[key]}
+                    <input
+                        className={field}
+                        type={key === 'password' ? 'password' : 'text'}
+                        autoComplete="off"
+                        placeholder={key === 'password' && portal.ftp.has_password ? 'Saved; leave empty to keep it' : ''}
+                        value={form.data.ftp[key]}
+                        onChange={(e) => form.setData('ftp', { ...form.data.ftp, [key]: e.target.value })}
+                    />
+                    <InputError message={errors[`ftp.${key}`]} />
+                </label>
+            ))}
+        </div>
+    );
 
     return (
         <li className="border-brand-line rounded-2xl border bg-white p-4">
@@ -152,24 +172,16 @@ function PortalCard({ portal, base, area }: { portal: PortalConnection; base: st
                             />
                             We upload them by FTP
                         </label>
-                        {form.data.delivery === 'ftp' && (
-                            <div className="grid gap-2 sm:grid-cols-2">
-                                {(['host', 'username', 'password', 'directory'] as const).map((key) => (
-                                    <label key={key} className="text-sm">
-                                        {{ host: 'FTP server', username: 'User name', password: 'Password', directory: 'Folder (optional)' }[key]}
-                                        <input
-                                            className={field}
-                                            type={key === 'password' ? 'password' : 'text'}
-                                            autoComplete="off"
-                                            placeholder={key === 'password' && portal.ftp.has_password ? 'Saved; leave empty to keep it' : ''}
-                                            value={form.data.ftp[key]}
-                                            onChange={(e) => form.setData('ftp', { ...form.data.ftp, [key]: e.target.value })}
-                                        />
-                                        <InputError message={errors[`ftp.${key}`]} />
-                                    </label>
-                                ))}
-                            </div>
-                        )}
+                        {form.data.delivery === 'ftp' && ftpFields}
+                    </fieldset>
+                )}
+                {juwai && (
+                    <fieldset className="space-y-2">
+                        <legend className="text-sm font-medium">Your Juwai FTP details</legend>
+                        <p className="text-brand-muted text-sm">
+                            Juwai gives these to agencies with a Juwai account. Prices go in US dollars at the Reserve Bank's daily rate.
+                        </p>
+                        {ftpFields}
                     </fieldset>
                 )}
                 {portal.feed_url && form.data.delivery === 'feed' && (

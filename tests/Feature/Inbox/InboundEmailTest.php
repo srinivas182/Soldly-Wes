@@ -4,6 +4,8 @@ namespace Tests\Feature\Inbox;
 
 use App\Domain\Agency\Enums\AgencyRole;
 use App\Domain\Agency\Models\Agency;
+use App\Domain\Ai\AiClient;
+use App\Domain\Ai\FakeAiClient;
 use App\Domain\Enquiry\Enums\EnquirySource;
 use App\Domain\Enquiry\Models\Enquiry;
 use App\Domain\Inbox\Email\MimeMessage;
@@ -140,6 +142,19 @@ class InboundEmailTest extends TestCase
         $this->assertSame([EnquirySource::OtherPortal, 'Cal Buyer', 'cal@buyer.test', '0412 999 888'], [$enquiry->source, $enquiry->name, $enquiry->email, $enquiry->phone]);
         $this->assertSame("What are the strata fees?\nThanks.", $enquiry->message);
         $this->assertSame('Portal (by email)', Message::query()->latest('id')->firstOrFail()->meta['source'] ?? null);
+    }
+
+    public function test_juwai_enquiries_in_chinese_are_tagged_and_translated(): void
+    {
+        $this->app->instance(AiClient::class, (new FakeAiClient)->push('Is it still for sale? Can I see it on Saturday?'));
+        $relay = 'listing-'.$this->listing->public_id.'@in.soldly.test';
+        $body = "您有一条新的询盘。\r\n姓名：王伟\r\n邮箱：wei@buyer.test\r\n电话：+86 138 0000 0000\r\n留言：请问还在出售吗？周六可以看房吗？\r\n";
+        $raw = "From: Juwai <leads@juwai.com>\r\nTo: {$relay}\r\nSubject: =?UTF-8?B?".base64_encode('新询盘')."?=\r\nMessage-ID: <jw-1@juwai>\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n".chunk_split(base64_encode($body));
+        $this->deliver($raw, [$relay], 'ses-jw')->assertJsonPath('result.0', 'portal_enquiry');
+
+        $enquiry = Enquiry::acrossAgencies()->sole();
+        $this->assertSame([EnquirySource::Juwai, '王伟', 'wei@buyer.test', '+86 138 0000 0000'], [$enquiry->source, $enquiry->name, $enquiry->email, $enquiry->phone]);
+        $this->assertSame("请问还在出售吗？周六可以看房吗？\n\nIn English (translated by Soldly's assistant):\nIs it still for sale? Can I see it on Saturday?", $enquiry->message);
     }
 
     public function test_bad_signatures_other_topics_and_automatic_replies_are_refused(): void

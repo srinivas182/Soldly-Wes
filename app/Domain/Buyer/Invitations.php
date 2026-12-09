@@ -14,6 +14,7 @@ use App\Domain\Listing\Models\Listing;
 use App\Domain\Listing\Public\ListingEnquiries;
 use App\Domain\Offer\OfferPlans;
 use App\Domain\Shared\Audit\AuditLogger;
+use App\Domain\Syndication\ListingLoopPreviews;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -131,6 +132,9 @@ class Invitations
             $sent++;
         }
         $this->audit->log('buyer_invitations.sent', $listing, [], ['kind' => $kind, 'buyers' => $sent], $sender);
+        if ($kind === 'preview') {
+            app(ListingLoopPreviews::class)->queue($listing); // also on Listing Loop, if connected (Sprint 13.5)
+        }
 
         return $sent;
     }

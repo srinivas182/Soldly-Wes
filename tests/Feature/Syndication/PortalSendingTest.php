@@ -85,7 +85,7 @@ class PortalSendingTest extends TestCase
     public function test_the_directory_lists_more_than_sixty_destinations(): void
     {
         $this->assertSame(61, Portal::query()->count());
-        $this->assertSame(9, Portal::query()->where('directory_status', 'ready')->count());
+        $this->assertSame(10, Portal::query()->where('directory_status', 'ready')->count()); // Juwai since Sprint 13.5
         $this->assertSame(['rea', 'domain', 'allhomes', 'homely', 'view'], array_map(fn (Portal $p) => $p->key, app(PortalStatus::class)->defaults($this->listing())));
     }
 

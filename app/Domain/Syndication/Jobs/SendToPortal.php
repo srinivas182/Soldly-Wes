@@ -6,6 +6,7 @@ use App\Domain\Agency\Models\Agency;
 use App\Domain\Listing\Models\Listing;
 use App\Domain\Syndication\Connectors\ConnectorRegistry;
 use App\Domain\Syndication\Connectors\DeliveryResult;
+use App\Domain\Syndication\Connectors\ListingLoopConnector;
 use App\Domain\Syndication\Connectors\PortalUnavailable;
 use App\Domain\Syndication\Enums\PortalListingStatus;
 use App\Domain\Syndication\Models\ListingPortalState;
@@ -62,6 +63,10 @@ class SendToPortal implements ShouldBeUnique, ShouldQueue
         // Checks apply to listings going up; withdrawals always go through.
         $problems = $checks->for($listing, $portal);
         $removing = ! in_array($listing->status->value, ['active', 'under_offer', 'sold', 'leased'], true);
+        if ($portal->connector === 'listingloop') {
+            // Listing Loop is the other way round: off-market and pre-market go up, live comes off (Sprint 13.5).
+            $removing = ! ListingLoopConnector::eligible($listing);
+        }
         if (! $removing && PortalChecks::blocks($problems)) {
             $state->forceFill(['problems' => $problems])->save();
 

@@ -14,6 +14,8 @@ class ConnectorRegistry
             'rea' => app(ReaConnector::class),
             'domain' => app(DomainConnector::class),
             'sre' => app(SreConnector::class),
+            'listingloop' => app(ListingLoopConnector::class),
+            'juwai' => app(JuwaiConnector::class),
             default => ($account?->settings['delivery'] ?? $portal->settings['delivery'] ?? 'feed') === 'ftp'
                 ? app(ReaxmlFtpConnector::class)
                 : app(PullFeedConnector::class),
