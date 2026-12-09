@@ -54,6 +54,7 @@ export interface LegalDocument {
     kind: string;
     kind_label: string;
     title: string;
+    sharing: string;
     versions: LegalVersion[];
 }
 
@@ -74,6 +75,38 @@ export interface LegalProps {
     kinds: Record<string, string>;
     documents: LegalDocument[];
     maxKb: number;
+    sharingOptions: Record<string, string>;
+    buyers: BuyerLink[];
+    candidates: BuyerOption[];
+    requests: BuyerOption[];
+}
+
+export interface BuyerOption {
+    id: number;
+    name: string;
+    has_mobile: boolean;
+}
+
+export interface BuyerShare {
+    id: number;
+    title: string;
+    version: number;
+    given_at: string;
+    opened_at: string | null;
+    downloaded_at: string | null;
+    acknowledged_at: string | null;
+    superseded: boolean;
+}
+
+export interface BuyerLink {
+    id: number;
+    name: string;
+    mobile: string;
+    email: string | null;
+    url: string | null;
+    revoked: boolean;
+    first_opened_at: string | null;
+    shares: BuyerShare[];
 }
 
 const field = 'border-brand-line mt-1 block w-full rounded-xl border bg-white px-3 py-2 text-sm';
@@ -83,7 +116,22 @@ const dateText = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString
 const sizeText = (bytes: number) => (bytes >= 1048576 ? `${(bytes / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`);
 
 /** The state compliance checklist and document vault for one listing. */
-export default function Legal({ area, base, listing, items, summary, blocking, when, kinds, documents, maxKb }: LegalProps) {
+export default function Legal({
+    area,
+    base,
+    listing,
+    items,
+    summary,
+    blocking,
+    when,
+    kinds,
+    documents,
+    maxKb,
+    sharingOptions,
+    buyers,
+    candidates,
+    requests,
+}: LegalProps) {
     const { flash } = usePage<SharedData>().props;
     const groups = Object.keys(when)
         .map((key) => ({ key, label: when[key], items: items.filter((i) => i.when === key) }))
@@ -152,7 +200,9 @@ export default function Legal({ area, base, listing, items, summary, blocking, w
                     </SectionCard>
                 ))}
 
-                <Vault base={base} documents={documents} kinds={kinds} maxKb={maxKb} />
+                <Vault base={base} documents={documents} kinds={kinds} maxKb={maxKb} sharingOptions={sharingOptions} />
+
+                <Sharing base={base} documents={documents} buyers={buyers} candidates={candidates} requests={requests} />
 
                 <p className="text-brand-muted text-sm">
                     This checklist explains what the law in {listing.state} asks for, in plain words. It isn't legal advice: your conveyancer or
@@ -430,7 +480,19 @@ function ChecklistItem({ item, base, kinds, maxKb }: { item: LegalItem; base: st
     );
 }
 
-function Vault({ base, documents, kinds, maxKb }: { base: string; documents: LegalDocument[]; kinds: Record<string, string>; maxKb: number }) {
+function Vault({
+    base,
+    documents,
+    kinds,
+    maxKb,
+    sharingOptions,
+}: {
+    base: string;
+    documents: LegalDocument[];
+    kinds: Record<string, string>;
+    maxKb: number;
+    sharingOptions: Record<string, string>;
+}) {
     const add = useForm<{ file: File | null; kind: string; title: string; issued_on: string }>({
         file: null,
         kind: 'other',
@@ -458,6 +520,22 @@ function Vault({ base, documents, kinds, maxKb }: { base: string; documents: Leg
                                 <div>
                                     <p className="font-semibold">{d.title}</p>
                                     <p className="text-brand-muted text-sm">{d.kind_label}</p>
+                                    <label className="mt-2 block text-sm font-medium">
+                                        Who can have it
+                                        <select
+                                            className={field}
+                                            value={d.sharing}
+                                            onChange={(e) =>
+                                                router.put(`${base}/documents/${d.id}/sharing`, { sharing: e.target.value }, { preserveScroll: true })
+                                            }
+                                        >
+                                            {Object.entries(sharingOptions).map(([k, l]) => (
+                                                <option key={k} value={k}>
+                                                    {l}
+                                                </option>
+                                            ))}
+                                        </select>
+                                    </label>
                                 </div>
                                 <button
                                     type="button"
@@ -468,7 +546,7 @@ function Vault({ base, documents, kinds, maxKb }: { base: string; documents: Leg
                                         }
                                     }}
                                 >
-                                    <Trash2 className="size-4" aria-hidden /> Remove<span className="sr-only"> {d.title}</span>
+                                    <Trash2 className="size-4" aria-hidden /> Remove <span className="sr-only">{d.title}</span>
                                 </button>
                             </div>
                             <ol className="mt-2 space-y-1 text-sm">
@@ -478,8 +556,8 @@ function Vault({ base, documents, kinds, maxKb }: { base: string; documents: Leg
                                             href={`${base}/versions/${v.id}`}
                                             className="text-brand-green-dark inline-flex items-center gap-1 font-medium underline"
                                         >
-                                            <Download className="size-3.5" aria-hidden /> Version {v.version}
-                                            <span className="sr-only"> of {d.title}</span>
+                                            <Download className="size-3.5" aria-hidden /> Version {v.version}{' '}
+                                            <span className="sr-only">of {d.title}</span>
                                         </a>
                                         <span>{v.name}</span>
                                         <span className="text-brand-muted">
@@ -534,6 +612,179 @@ function Vault({ base, documents, kinds, maxKb }: { base: string; documents: Leg
                     </button>
                 </div>
             </form>
+        </SectionCard>
+    );
+}
+
+function Sharing({
+    base,
+    documents,
+    buyers,
+    candidates,
+    requests,
+}: {
+    base: string;
+    documents: LegalDocument[];
+    buyers: BuyerLink[];
+    candidates: BuyerOption[];
+    requests: BuyerOption[];
+}) {
+    const form = useForm<{ contact_id: string; documents: number[] }>({ contact_id: '', documents: [] });
+    const submit: FormEventHandler = (e) => {
+        e.preventDefault();
+        form.post(`${base}/share`, { preserveScroll: true, onSuccess: () => form.reset() });
+    };
+    const shareable = documents.filter((d) => d.versions.length > 0);
+    const step = (at: string | null, label: string) => (at ? `${label} ${dateText(at)}` : null);
+
+    return (
+        <SectionCard title="Shared with buyers">
+            <p className="text-brand-muted mb-4 text-sm">
+                Each buyer gets a private link, opened with a code to their mobile. You can see what they received, opened and confirmed, and download
+                a disclosure record as proof.
+            </p>
+
+            {requests.length > 0 && (
+                <div className="bg-tone-blue-bg text-tone-blue-fg mb-4 rounded-xl p-4 text-sm" role="note">
+                    <p className="font-semibold">Asked for the documents</p>
+                    <ul className="mt-1 flex flex-wrap gap-2">
+                        {requests.map((r) => (
+                            <li key={r.id}>
+                                <button
+                                    type="button"
+                                    className={pill}
+                                    disabled={!r.has_mobile}
+                                    onClick={() =>
+                                        form.setData({
+                                            contact_id: String(r.id),
+                                            documents: shareable.filter((d) => d.sharing !== 'private').map((d) => d.id),
+                                        })
+                                    }
+                                >
+                                    {r.name}
+                                    {r.has_mobile ? '' : ' (no mobile)'}
+                                </button>
+                            </li>
+                        ))}
+                    </ul>
+                </div>
+            )}
+
+            {shareable.length > 0 && candidates.length > 0 && (
+                <form onSubmit={submit} className="bg-brand-cream mb-5 grid gap-3 rounded-xl p-4" noValidate>
+                    <label className="text-sm font-medium">
+                        Buyer
+                        <select className={field} value={form.data.contact_id} onChange={(e) => form.setData('contact_id', e.target.value)}>
+                            <option value="">Choose a buyer</option>
+                            {candidates.map((c) => (
+                                <option key={c.id} value={c.id} disabled={!c.has_mobile}>
+                                    {c.name}
+                                    {c.has_mobile ? '' : ' (no mobile number)'}
+                                </option>
+                            ))}
+                        </select>
+                    </label>
+                    <fieldset>
+                        <legend className="text-sm font-medium">Documents</legend>
+                        <div className="mt-1 flex flex-wrap gap-x-5 gap-y-2">
+                            {shareable.map((d) => (
+                                <label key={d.id} className="flex items-center gap-2 text-sm">
+                                    <input
+                                        type="checkbox"
+                                        className="size-4"
+                                        checked={form.data.documents.includes(d.id)}
+                                        onChange={(e) =>
+                                            form.setData(
+                                                'documents',
+                                                e.target.checked ? [...form.data.documents, d.id] : form.data.documents.filter((x) => x !== d.id),
+                                            )
+                                        }
+                                    />
+                                    {d.title}
+                                </label>
+                            ))}
+                        </div>
+                    </fieldset>
+                    <InputError message={form.errors.contact_id ?? form.errors.documents ?? (form.errors as Record<string, string>).contact} />
+                    <div>
+                        <button
+                            type="submit"
+                            disabled={form.processing}
+                            className="bg-brand-ink min-h-10 rounded-full px-4 text-sm font-semibold text-white"
+                        >
+                            Share and email their link
+                        </button>
+                    </div>
+                </form>
+            )}
+
+            {buyers.length === 0 ? (
+                <p className="text-sm">Nothing shared yet.</p>
+            ) : (
+                <ul className="space-y-3">
+                    {buyers.map((b) => (
+                        <li key={b.id} className="border-brand-line rounded-xl border p-4">
+                            <div className="flex flex-wrap items-start justify-between gap-2">
+                                <div>
+                                    <p className="font-semibold">
+                                        {b.name} {b.revoked && <span className="text-brand-muted text-sm">(link stopped)</span>}
+                                    </p>
+                                    <p className="text-brand-muted text-sm">
+                                        Mobile {b.mobile}
+                                        {b.first_opened_at ? ` · first opened ${dateText(b.first_opened_at)}` : ' · not opened yet'}
+                                    </p>
+                                </div>
+                                <div className="flex flex-wrap gap-2">
+                                    <a href={`${base}/links/${b.id}/record.pdf`} className={pill}>
+                                        <Download className="size-4" aria-hidden /> Disclosure record <span className="sr-only">for {b.name}</span>
+                                    </a>
+                                    {!b.revoked && (
+                                        <>
+                                            <button
+                                                type="button"
+                                                className={pill}
+                                                onClick={() => router.post(`${base}/links/${b.id}/resend`, {}, { preserveScroll: true })}
+                                            >
+                                                Send link again <span className="sr-only">to {b.name}</span>
+                                            </button>
+                                            <button
+                                                type="button"
+                                                className={pill}
+                                                onClick={() => {
+                                                    if (window.confirm(`Stop ${b.name}'s link? Their record is kept.`)) {
+                                                        router.delete(`${base}/links/${b.id}`, { preserveScroll: true });
+                                                    }
+                                                }}
+                                            >
+                                                Stop link <span className="sr-only">for {b.name}</span>
+                                            </button>
+                                        </>
+                                    )}
+                                </div>
+                            </div>
+                            <ul className="mt-2 space-y-1 text-sm">
+                                {b.shares.map((s) => (
+                                    <li key={s.id} className={s.superseded ? 'text-brand-muted line-through' : ''}>
+                                        <span className="font-medium">
+                                            {s.title} v{s.version}
+                                        </span>
+                                        {': '}
+                                        {[
+                                            step(s.given_at, 'given'),
+                                            step(s.opened_at, 'opened'),
+                                            step(s.downloaded_at, 'downloaded'),
+                                            step(s.acknowledged_at, 'confirmed'),
+                                        ]
+                                            .filter(Boolean)
+                                            .join(' · ')}
+                                        {!s.acknowledged_at && !s.superseded && <span className="text-tone-orange-fg"> · not confirmed yet</span>}
+                                    </li>
+                                ))}
+                            </ul>
+                        </li>
+                    ))}
+                </ul>
+            )}
         </SectionCard>
     );
 }

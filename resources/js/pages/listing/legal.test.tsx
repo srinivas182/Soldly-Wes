@@ -109,6 +109,7 @@ const props = (over: Partial<LegalProps> = {}): LegalProps => ({
             kind: 'contract',
             kind_label: 'Contract of sale',
             title: 'Contract of sale',
+            sharing: 'private',
             versions: [
                 {
                     id: 21,
@@ -126,6 +127,45 @@ const props = (over: Partial<LegalProps> = {}): LegalProps => ({
         },
     ],
     maxKb: 20480,
+    sharingOptions: { private: 'Only you', on_request: 'Buyers who ask (you approve)', buyers: 'Every buyer who asks or makes an offer' },
+    buyers: [
+        {
+            id: 4,
+            name: 'Bea Buyer',
+            mobile: '•••• 678',
+            email: 'bea@x.test',
+            url: 'https://soldly.test/disclosure/x',
+            revoked: false,
+            first_opened_at: '2026-12-09T01:00:00Z',
+            shares: [
+                {
+                    id: 1,
+                    title: 'Contract of sale',
+                    version: 1,
+                    given_at: '2026-12-09T00:00:00Z',
+                    opened_at: null,
+                    downloaded_at: null,
+                    acknowledged_at: null,
+                    superseded: true,
+                },
+                {
+                    id: 2,
+                    title: 'Contract of sale',
+                    version: 2,
+                    given_at: '2026-12-09T02:00:00Z',
+                    opened_at: '2026-12-09T03:00:00Z',
+                    downloaded_at: null,
+                    acknowledged_at: '2026-12-09T03:05:00Z',
+                    superseded: false,
+                },
+            ],
+        },
+    ],
+    candidates: [
+        { id: 7, name: 'Bea Buyer', has_mobile: true },
+        { id: 8, name: 'Cal Buyer', has_mobile: false },
+    ],
+    requests: [{ id: 8, name: 'Cal Buyer', has_mobile: false }],
     ...over,
 });
 
@@ -174,6 +214,26 @@ describe('Legal and documents', () => {
         expect(post).toHaveBeenCalledWith('/agency/listings/x/legal/items/1/override', expect.anything(), {
             override_reason: 'Off-market sale, contract with the buyer.',
         });
+    });
+
+    it('shares documents with a buyer and shows what they did with them', () => {
+        render(<Legal {...props()} />);
+
+        expect(screen.getByRole('option', { name: 'Cal Buyer (no mobile number)' })).toBeDisabled();
+        expect(screen.getByText(/Cal Buyer \(no mobile\)/)).toBeInTheDocument();
+        expect(screen.getByRole('link', { name: /Disclosure record for Bea Buyer/ })).toHaveAttribute(
+            'href',
+            '/seller/listings/x/legal/links/4/record.pdf',
+        );
+        expect(screen.getAllByText(/confirmed/).length).toBeGreaterThan(0);
+
+        fireEvent.change(screen.getByLabelText('Buyer'), { target: { value: '7' } });
+        fireEvent.click(screen.getAllByRole('checkbox', { name: 'Contract of sale' })[0]);
+        fireEvent.click(screen.getByRole('button', { name: 'Share and email their link' }));
+        expect(post).toHaveBeenCalledWith('/seller/listings/x/legal/share', expect.anything(), { contact_id: '7', documents: [9] });
+
+        fireEvent.change(screen.getByLabelText('Who can have it'), { target: { value: 'buyers' } });
+        expect(routerPut).toHaveBeenCalledWith('/seller/listings/x/legal/documents/9/sharing', { sharing: 'buyers' }, expect.anything());
     });
 
     it('shows an item that was let through', () => {

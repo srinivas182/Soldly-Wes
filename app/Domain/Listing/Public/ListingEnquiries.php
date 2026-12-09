@@ -9,6 +9,7 @@ use App\Domain\Enquiry\Models\Enquiry;
 use App\Domain\Inbox\Inbox;
 use App\Domain\Listing\Models\Listing;
 use App\Domain\Listing\Notifications\ListingEnquiryReceived;
+use App\Domain\Vault\Disclosure;
 use App\Models\User;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Notification;
@@ -48,6 +49,11 @@ class ListingEnquiries
 
         // Every enquiry starts or joins a conversation in the inbox (Sprint 6.1).
         $conversation = app(Inbox::class)->fromEnquiry($enquiry, $listing);
+        // Documents the seller shares with every buyer go straight to a buyer who asks for them.
+        if (($data['documents'] ?? false) && $conversation->contact !== null) {
+            app(Disclosure::class)->autoShare($listing, $conversation->contact);
+        }
+
         $recipients = app(Inbox::class)->recipients($conversation);
         if ($recipients->isNotEmpty() && $conversation->status !== 'spam') {
             Notification::send($recipients, new ListingEnquiryReceived($enquiry, $listing, $conversation));

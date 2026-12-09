@@ -5,6 +5,7 @@ use App\Domain\Assistant\AssistantConsumer;
 use App\Domain\Marketing\Consumers\MarketingConsumer;
 use App\Domain\Offer\OfferConsumer;
 use App\Domain\Syndication\Consumers\SyndicationConsumer;
+use App\Domain\Vault\DisclosureConsumer;
 
 return [
 
@@ -18,6 +19,7 @@ return [
         WebhookConsumer::class,
         AssistantConsumer::class,
         OfferConsumer::class,
+        DisclosureConsumer::class,
     ],
 
     /* Attempts before a delivery is marked failed. */

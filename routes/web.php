@@ -28,6 +28,7 @@ use App\Http\Controllers\Areas\AgentHomeController;
 use App\Http\Controllers\Areas\BuyerHomeController;
 use App\Http\Controllers\Areas\HomeController;
 use App\Http\Controllers\Areas\SellerHomeController;
+use App\Http\Controllers\DisclosurePublicController;
 use App\Http\Controllers\Feeds\ReaxmlFeedController;
 use App\Http\Controllers\HealthController;
 use App\Http\Controllers\InboxController;
@@ -161,6 +162,7 @@ Route::controller(InspectionPublicController::class)->middleware('throttle:publi
     Route::get('inspection-share/{token}', 'share')->where('token', '[A-Za-z0-9]{40}')->name('inspections.share');
     Route::get('inspection-reports/{listing}', 'report')->where('listing', '[0-9a-z]{26}')->middleware('signed')->name('inspections.report.public');
 });
+DisclosurePublicController::routes();
 Route::get('offers/{token}', [OfferPublicController::class, 'show'])->where('token', '[A-Za-z0-9]{40}')->middleware('throttle:60,1')->name('offers.public.show');
 Route::get('vendor-offers/{token}', [VendorOffersController::class, 'show'])->where('token', '[A-Za-z0-9]{40}')->middleware('throttle:60,1')->name('offers.vendor.show');
 Route::post('vendor-offers/{token}/offers/{offer}', [VendorOffersController::class, 'respond'])->where('token', '[A-Za-z0-9]{40}')->whereNumber('offer')->middleware('throttle:30,1')->name('offers.vendor.respond');
