@@ -29,7 +29,9 @@ class AppraisalRequestController extends Controller
         ], ['consent.accepted' => 'Tick the box so the agency can contact you.']);
         $user = $request->user() instanceof User ? $request->user() : null;
         $consents->record('appraisal_request', 'storefront_estimate', $request, $user?->id, mb_strtolower((string) $data['email']));
-        $leads->appraisalRequest($current->agency, $estimate, $data, $user);
+        $agency = $current->agency;
+        abort_if($agency === null, 404);
+        $leads->appraisalRequest($agency, $estimate, ['name' => (string) $data['name'], 'email' => (string) $data['email'], 'phone' => $data['phone'] ?? null, 'message' => $data['message'] ?? null], $user);
 
         return back()->with('status', 'appraisal-requested');
     }

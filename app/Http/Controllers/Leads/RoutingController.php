@@ -69,7 +69,7 @@ class RoutingController extends Controller
                 'state' => $a->moved_at !== null ? 'Moved on' : ($a->first_reply_at !== null ? 'Replied in '.max(1, (int) $a->assigned_at->diffInMinutes($a->first_reply_at)).' min' : ($a->due_at->isPast() ? 'Overdue' : 'Waiting')),
             ])->values(),
             'by_source' => $assignments->groupBy('source')->map(fn ($rows, $source) => ['label' => LeadContext::SOURCES[$source] ?? $source, 'leads' => $rows->count(), 'median_minutes' => $minutes($rows), 'moved' => $rows->whereNotNull('moved_at')->count()])->values(),
-            'by_agent' => $assignments->groupBy('user_id')->map(fn ($rows) => ['label' => $rows->first()->user->name, 'leads' => $rows->count(), 'median_minutes' => $minutes($rows), 'moved' => $rows->whereNotNull('moved_at')->count()])->values(),
+            'by_agent' => $assignments->groupBy('user_id')->map(fn ($rows) => ['label' => (string) $rows->first()?->user->name, 'leads' => $rows->count(), 'median_minutes' => $minutes($rows), 'moved' => $rows->whereNotNull('moved_at')->count()])->values(),
             'can_edit' => $this->current->role()?->canManageTeam() === true,
         ]);
     }

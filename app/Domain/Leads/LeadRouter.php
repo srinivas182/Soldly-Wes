@@ -94,7 +94,7 @@ class LeadRouter
             source: $source,
             suburbId: $listing?->suburb_id,
             propertyType: $listing !== null ? strtolower($listing->property_type) : null,
-            price: $listing?->price_max ?? $listing?->price_min,
+            price: $listing->price_max ?? $listing?->price_min,
             listingAgentId: $listing?->lead_agent_id,
             officeId: $listing?->office_id,
             state: (string) ($listing->state ?? $this->state($agency)),
@@ -166,6 +166,7 @@ class LeadRouter
                 return;
             }
             $before = LeadAssignment::query()->where('lead_type', $a->lead_type)->where('lead_id', $a->lead_id)->pluck('user_id')->map(fn ($v) => (int) $v)->all();
+            $before = array_values($before);
             $next = $this->assign($agency, $a->lead_type, $a->lead_id, $context, $before);
             $a->forceFill(['moved_at' => now(), 'moved_to' => $next?->user_id, 'move_reason' => 'No reply within '.(int) config('leads.reply_minutes', 15).' business minutes'])->save();
             $this->outbox->record('lead', $a->id, 'lead.moved', ['to' => $next?->user_id], $agency->id);
@@ -190,7 +191,7 @@ class LeadRouter
             }
             $l = $c->listing;
 
-            return new LeadContext($a->source, $l?->suburb_id, $l !== null ? strtolower($l->property_type) : null, $l?->price_max ?? $l?->price_min, null, $l?->office_id, (string) ($l->state ?? 'NSW'));
+            return new LeadContext($a->source, $l?->suburb_id, $l !== null ? strtolower($l->property_type) : null, $l->price_max ?? $l?->price_min, null, $l?->office_id, (string) ($l->state ?? 'NSW'));
         }
         $d = PipelineDeal::query()->find($a->lead_id);
         if ($d === null || $d->first_contacted_at !== null || $d->stage !== 'new') {
