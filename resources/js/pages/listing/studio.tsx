@@ -3,6 +3,7 @@ import { AlertTriangle, Check, CheckCircle2, ChevronLeft, ChevronRight, Lock } f
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { type AiState, AiWriter } from '@/components/soldly/ai-writer';
+import { type Demand, DemandSummary } from '@/components/soldly/demand-summary';
 import { ListingScorePanel, type ScoreResult } from '@/components/soldly/listing-score';
 import { ListingStatusControls } from '@/components/soldly/listing-status';
 import { MarketingPieces } from '@/components/soldly/marketing-pieces';
@@ -66,6 +67,7 @@ interface StudioProps {
     mediaLimits: { max_photos: number; max_floor_plans: number; max_documents: number; max_upload_kb: number };
     docKinds: Record<string, string>;
     legal?: { done: number; total: number; blocking_live: number; blocking_signing: number };
+    demand?: Demand | null;
 }
 
 const field =
@@ -261,6 +263,7 @@ export default function Studio({
     mediaLimits,
     docKinds,
     legal,
+    demand,
 }: StudioProps) {
     const [media, setMedia] = useState(initialMedia);
     const [listing, setListing] = useState(initial);
@@ -392,6 +395,12 @@ export default function Studio({
                               : 'See your state checklist'}
                     </span>
                 </Link>
+            )}
+
+            {demand && area !== 'admin' && (
+                <section className="border-brand-line mb-5 rounded-2xl border bg-white px-5 py-4" aria-label="Buyers for this home">
+                    <DemandSummary demand={demand} subject="this home" />
+                </section>
             )}
 
             {listing.photos > 0 && <MarketingPieces base={base} hasPhotos={listing.photos > 0} />}

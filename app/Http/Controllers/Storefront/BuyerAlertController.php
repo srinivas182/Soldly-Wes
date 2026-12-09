@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Storefront;
 use App\Domain\Buyer\Alerts;
 use App\Domain\Buyer\BuyerProfiles;
 use App\Domain\Buyer\BuyerSearches;
+use App\Domain\Buyer\Matching\MatchScores;
 use App\Domain\Buyer\Models\BuyerProfile;
 use App\Domain\Buyer\Models\BuyerSearch;
 use App\Domain\Buyer\Notifications\ConfirmBuyerAlert;
@@ -121,6 +122,7 @@ class BuyerAlertController extends Controller
             'token' => Str::random(48),
         ]);
         $search->suburbs()->sync($data['suburb_ids']);
+        app(MatchScores::class)->searchChanged($search);
         $funnel->record($request, 'alert_created');
 
         // A signed-in buyer adding an alert to their own verified account needs no second step.

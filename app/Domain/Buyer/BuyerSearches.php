@@ -2,6 +2,7 @@
 
 namespace App\Domain\Buyer;
 
+use App\Domain\Buyer\Matching\MatchScores;
 use App\Domain\Buyer\Models\BuyerSearch;
 use App\Domain\Listing\Enums\SaleMethod;
 use App\Domain\Valuation\PropertyType;
@@ -94,6 +95,7 @@ class BuyerSearches
                 $search->fill($attributes)->save();
             }
             $search->suburbs()->sync((array) $data['suburb_ids']);
+            app(MatchScores::class)->searchChanged($search);
 
             return $search;
         });

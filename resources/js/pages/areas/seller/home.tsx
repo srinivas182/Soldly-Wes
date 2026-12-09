@@ -2,6 +2,7 @@ import { Link, router } from '@inertiajs/react';
 import { CalendarCheck, ExternalLink, Home, Mail, MessageSquareQuote, Sparkles } from 'lucide-react';
 
 import { type DashboardAction, TodayActions, type WeekNumbers, WeekTiles } from '@/components/soldly/action-dashboard';
+import { BuyerDemandPanel, type BuyerPanel } from '@/components/soldly/buyer-demand-panel';
 import { EmptyState } from '@/components/soldly/empty-state';
 import { ScoreRing } from '@/components/soldly/listing-score';
 import { ListingStatusControls } from '@/components/soldly/listing-status';
@@ -32,6 +33,7 @@ interface SellerListing {
     enquiryCount?: number;
     enquiries?: SellerEnquiry[];
     portals?: PortalRow[];
+    buyers?: BuyerPanel | null;
 }
 
 interface SellerEnquiry {
@@ -255,6 +257,7 @@ export default function SellerHome({
                                         address={listing.address}
                                     />
                                 )}
+                                {listing.buyers && <BuyerDemandPanel panel={listing.buyers} base={`/seller/listings/${listing.id}`} />}
                                 {(listing.enquiryCount ?? 0) > 0 && (
                                     <details className="border-brand-line mt-3 rounded-xl border bg-white p-3">
                                         <summary className="flex cursor-pointer items-center gap-2 text-sm font-semibold">

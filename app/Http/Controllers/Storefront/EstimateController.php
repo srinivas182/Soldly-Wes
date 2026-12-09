@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers\Storefront;
 
-use App\Domain\Buyer\MatchedBuyerCounter;
+use App\Domain\Buyer\Matching\DemandCounter;
 use App\Domain\Geo\Address\AddressLookup;
 use App\Domain\Marketing\Analytics\Funnel;
 use App\Domain\Marketing\Seo\Seo;
@@ -64,7 +64,7 @@ class EstimateController extends Controller
         return redirect()->route('estimate.show', $estimate);
     }
 
-    public function show(PriceEstimate $estimate, CurrentStorefront $storefront, MatchedBuyerCounter $buyers): Response
+    public function show(PriceEstimate $estimate, CurrentStorefront $storefront, DemandCounter $buyers): Response
     {
         abort_unless($estimate->storefront_id === $storefront->id(), 404);
 

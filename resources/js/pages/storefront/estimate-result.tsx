@@ -3,6 +3,7 @@ import { Info } from 'lucide-react';
 import { type FormEventHandler, useCallback } from 'react';
 
 import InputError from '@/components/input-error';
+import { type Demand, DemandSummary } from '@/components/soldly/demand-summary';
 import { Turnstile } from '@/components/soldly/turnstile';
 import StorefrontLayout from '@/layouts/storefront-layout';
 import { formatDollars } from '@/lib/money';
@@ -36,7 +37,7 @@ interface EstimateResultProps {
     propertyTypes: { value: string; label: string }[];
     addressRef: string | null;
     startUrl: string;
-    buyers?: { count: number | null; threshold: number } | null;
+    buyers?: Demand | null;
     alertsUrl?: string;
 }
 
@@ -264,16 +265,7 @@ export default function EstimateResult({
                         className="border-brand-line mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border bg-white p-5"
                         aria-label="Buyers looking"
                     >
-                        {buyers.count !== null ? (
-                            <p>
-                                <span className="text-2xl font-bold">{buyers.count} buyers</span> are looking for a home like this nearby.
-                            </p>
-                        ) : (
-                            <p>
-                                Fewer than {buyers.threshold} buyers have alerts for a home like this nearby so far. We're gathering more, and they'll
-                                be alerted when you list.
-                            </p>
-                        )}
+                        <DemandSummary demand={buyers} subject="a home like this nearby" />
                         <Link href={alertsUrl} className="sf-text text-sm font-semibold underline">
                             Buying too? Get alerts
                         </Link>

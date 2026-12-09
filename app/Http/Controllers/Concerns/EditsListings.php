@@ -3,7 +3,9 @@
 namespace App\Http\Controllers\Concerns;
 
 use App\Domain\Ai\ListingWriter;
+use App\Domain\Buyer\Matching\DemandCounter;
 use App\Domain\Compliance\ComplianceChecklist;
+use App\Domain\Listing\Enums\ListingType;
 use App\Domain\Listing\Enums\MediaType;
 use App\Domain\Listing\Jobs\CoachPhoto;
 use App\Domain\Listing\Media\MediaLibrary;
@@ -50,6 +52,7 @@ trait EditsListings
             'mediaLimits' => config('listing.media'),
             'docKinds' => MediaLibrary::DOC_KINDS,
             'legal' => app(ComplianceChecklist::class)->summary($model),
+            'demand' => $model->listing_type === ListingType::Sale ? app(DemandCounter::class)->listingDisplay($model) : null,
         ]);
     }
 

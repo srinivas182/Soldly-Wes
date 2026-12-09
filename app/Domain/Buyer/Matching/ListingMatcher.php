@@ -27,6 +27,9 @@ class ListingMatcher
     /** @var array<int, Suburb|null> */
     private array $suburbs = [];
 
+    /** Set while scoring a home that is only near (not in) the buyer's chosen suburbs. */
+    private bool $nearbyOnly = false;
+
     /** @var array<int, array<int, true>>|null user id => suburb ids with activity */
     private ?array $activity = null;
 
@@ -59,13 +62,13 @@ class ListingMatcher
      * @param  iterable<BuyerSearch>  $searches
      * @return list<array{search: BuyerSearch, match: MatchResult}>
      */
-    public function matchAll(Listing $listing, iterable $searches): array
+    public function matchAll(Listing $listing, iterable $searches, bool $requireLive = true): array
     {
         $searches = collect($searches);
         $this->loadActivity($searches->pluck('user_id')->unique()->all());
         $out = [];
         foreach ($searches as $search) {
-            $match = $this->match($search, $listing);
+            $match = $this->match($search, $listing, $requireLive);
             if ($match !== null) {
                 $out[] = ['search' => $search, 'match' => $match];
             }
@@ -75,9 +78,14 @@ class ListingMatcher
         return $out;
     }
 
-    public function match(BuyerSearch $search, Listing $listing): ?MatchResult
+    /**
+     * @param  bool  $requireLive  false scores a home that is not live yet (pre-market previews, and
+     *                             a seller's estimate or draft) as if it were
+     */
+    public function match(BuyerSearch $search, Listing $listing, bool $requireLive = true): ?MatchResult
     {
-        if ($listing->listing_type !== ListingType::Sale || $listing->status !== ListingStatus::Active) {
+        $this->nearbyOnly = false;
+        if ($listing->listing_type !== ListingType::Sale || ($requireLive && $listing->status !== ListingStatus::Active)) {
             return null;
         }
         if (! $this->onStorefront($search->storefront, $listing)) {
@@ -115,7 +123,11 @@ class ListingMatcher
         $score += $points;
         array_push($reasons, ...$why);
 
-        return new MatchResult((int) round(min(100, $score)), array_slice($reasons, 0, 5));
+        // A home in a neighbouring suburb the buyer didn't choose is never more than a partial match.
+        $cap = $this->nearbyOnly ? (float) config('buyers.nearby_cap', 60) : 100.0;
+        $this->nearbyOnly = false;
+
+        return new MatchResult((int) round(min($cap, $score)), array_slice($reasons, 0, 5));
     }
 
     /** @return array{0: float, 1: list<string>}|null */
@@ -154,9 +166,12 @@ class ListingMatcher
         }
         $km = number_format($d, 1);
 
-        return $radius
-            ? [$weight * (1 - 0.4 * $d / $limit), ["{$km} km from {$suburb->name}"]]
-            : [$weight * 0.6 * (1 - 0.5 * $d / $limit), ["Near {$suburb->name} ({$km} km)"]];
+        if ($radius) {
+            return [$weight * (1 - 0.4 * $d / $limit), ["{$km} km from {$suburb->name}"]];
+        }
+        $this->nearbyOnly = true;
+
+        return [$weight * 0.6 * (1 - 0.5 * $d / $limit), ["Near {$suburb->name} ({$km} km)"]];
     }
 
     /** @return array{0: float, 1: list<string>}|null */
@@ -352,11 +367,12 @@ class ListingMatcher
 
     public function listingSuburb(Listing $listing): ?Suburb
     {
-        if (array_key_exists($listing->id, $this->suburbs)) {
-            return $this->suburbs[$listing->id];
+        $key = $listing->exists ? $listing->id : -spl_object_id($listing);
+        if (array_key_exists($key, $this->suburbs)) {
+            return $this->suburbs[$key];
         }
 
-        return $this->suburbs[$listing->id] = $listing->suburb_id !== null
+        return $this->suburbs[$key] = $listing->suburb_id !== null
             ? Suburb::query()->find($listing->suburb_id)
             : Suburb::query()->whereRaw('lower(name) = ?', [mb_strtolower($listing->suburb_name)])->where('postcode', $listing->postcode)->first();
     }

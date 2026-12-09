@@ -2,6 +2,7 @@
 
 namespace App\Domain\Buyer\Models;
 
+use App\Domain\Buyer\Matching\MatchScores;
 use App\Domain\Geo\Models\Suburb;
 use App\Domain\Storefront\Models\Storefront;
 use App\Models\User;
@@ -46,6 +47,21 @@ use Illuminate\Support\Carbon;
 class BuyerSearch extends Model
 {
     protected $guarded = ['id'];
+
+    /** Fields that change which homes match; saving any of them rescores the search (Sprint 9.3). */
+    public const MATCH_FIELDS = ['confirmed_at', 'stopped_at', 'property_types', 'min_price', 'max_price', 'min_bedrooms', 'min_bathrooms', 'min_car_spaces',
+        'min_land_m2', 'features', 'keywords', 'sale_methods', 'private_only', 'radius_km', 'storefront_id'];
+
+    protected static function booted(): void
+    {
+        static::saved(function (BuyerSearch $search): void {
+            // New searches are scored once their suburbs are attached (the code that makes them calls
+            // MatchScores::searchChanged after syncing them).
+            if ($search->wasChanged(self::MATCH_FIELDS)) {
+                app(MatchScores::class)->searchChanged($search);
+            }
+        });
+    }
 
     protected function casts(): array
     {

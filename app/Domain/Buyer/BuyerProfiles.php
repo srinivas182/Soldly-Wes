@@ -63,7 +63,8 @@ class BuyerProfiles
     {
         DB::transaction(function () use ($user): void {
             $this->for($user)->forceFill(['emails_stopped_at' => now(), 'open_to_contact' => false])->save();
-            BuyerSearch::query()->where('user_id', $user->id)->whereNull('stopped_at')->update(['stopped_at' => now()]);
+            BuyerSearch::query()->where('user_id', $user->id)->whereNull('stopped_at')->get()
+                ->each(fn (BuyerSearch $search) => $search->forceFill(['stopped_at' => now()])->save());
         });
     }
 
