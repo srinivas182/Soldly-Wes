@@ -22,7 +22,22 @@ type Spec = {
 };
 
 type Props = {
-    template: { id: number; kind: string; name: string; layout: LayoutData; locked: boolean };
+    /** The designer area (Sprint 12.3) uses the same editor, with sample brands and listings. */
+    area?: 'agency' | 'designer';
+    base?: string;
+    template: {
+        id: number;
+        kind: string;
+        name: string;
+        layout: LayoutData;
+        locked: boolean;
+        status?: string;
+        price?: number;
+        description?: string | null;
+        note?: string | null;
+    };
+    samples?: { id: string; label: string }[];
+    maxPrice?: number;
     spec: Spec;
     colours: string[];
     brand: BrandData;
@@ -32,7 +47,7 @@ type Props = {
     canLock: boolean;
 };
 
-type EditorForm = { name: string; layout: LayoutData; locked: boolean };
+type EditorForm = { name: string; layout: LayoutData; locked: boolean; price: number; description: string };
 
 const field =
     'border-brand-line focus-visible:ring-brand-green mt-1.5 block w-full rounded-xl border bg-white px-4 py-2.5 outline-none focus-visible:ring-2';
@@ -61,8 +76,29 @@ export function moveSlot(slots: string[], key: string, by: -1 | 1): string[] {
 }
 
 /** The guided template editor (Sprint 12.2), with a live preview on the agency's own listings. */
-export default function TemplateEditor({ template, spec, colours, brand, listings, moments, sizes, canLock }: Props) {
-    const form = useForm<EditorForm>({ name: template.name, layout: template.layout, locked: template.locked });
+export default function TemplateEditor({
+    area = 'agency',
+    base = '/agency/marketing/templates',
+    template,
+    spec,
+    colours,
+    brand,
+    listings,
+    moments,
+    sizes,
+    canLock,
+    samples = [],
+    maxPrice = 0,
+}: Props) {
+    const designer = area === 'designer';
+    const form = useForm<EditorForm>({
+        name: template.name,
+        layout: template.layout,
+        locked: template.locked,
+        price: template.price ?? 0,
+        description: template.description ?? '',
+    });
+    const [sample, setSample] = useState(samples[0]?.id ?? '');
     const [listing, setListing] = useState(listings[0]?.id ?? '');
     const [moment, setMoment] = useState(moments[0]?.key ?? 'just_listed');
     const [size, setSize] = useState(sizes[0] ?? '');
@@ -80,25 +116,38 @@ export default function TemplateEditor({ template, spec, colours, brand, listing
             if (listing) {
                 q.set('listing', listing);
             }
+            if (sample) {
+                q.set('brand', sample);
+            }
             if (size) {
                 q.set('size', size);
             }
-            setSrc(`/agency/marketing/templates/${template.id}/preview?${q.toString()}`);
+            setSrc(`${base}/${template.id}/preview?${q.toString()}`);
         }, 500);
         return () => clearTimeout(t);
-    }, [layout, listing, moment, size, template.id]);
+    }, [layout, listing, moment, size, sample, base, template.id]);
 
     const set = (next: Partial<LayoutData>) => form.setData('layout', { ...layout, ...next });
     const save: FormEventHandler = (e) => {
         e.preventDefault();
-        form.put(`/agency/marketing/templates/${template.id}`, { preserveScroll: true });
+        form.put(`${base}/${template.id}`, { preserveScroll: true });
     };
 
     return (
-        <BackOfficeShell area="agency" title={`Edit ${template.name}`}>
-            <PageHeader title={template.name} description={`${spec.label}. Fonts and colours come from your brand kit.`} />
-            <MarketingTabs current="Templates" />
+        <BackOfficeShell area={area} title={`Edit ${template.name}`}>
+            <PageHeader
+                title={template.name}
+                description={
+                    designer
+                        ? `${spec.label}. Agencies' own fonts and colours fill it in.`
+                        : `${spec.label}. Fonts and colours come from your brand kit.`
+                }
+            />
+            {!designer && <MarketingTabs current="Templates" />}
             <FlashStatus />
+            {designer && template.note && template.status === 'rejected' && (
+                <p className="bg-tone-amber-bg text-tone-amber-fg mb-4 rounded-xl p-3 text-sm">Soldly's note: {template.note}</p>
+            )}
             <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
                 <form onSubmit={save} noValidate className="space-y-6">
                     <SectionCard title="Template">
@@ -118,6 +167,32 @@ export default function TemplateEditor({ template, spec, colours, brand, listing
                             </select>
                             <InputError message={errors['layout.preset']} />
                         </label>
+                        {designer && (
+                            <div className="mt-4 grid gap-4 sm:grid-cols-[1fr_180px]">
+                                <label className="block text-sm font-medium">
+                                    Short description
+                                    <input
+                                        className={field}
+                                        value={form.data.description}
+                                        onChange={(e) => form.setData('description', e.target.value)}
+                                        maxLength={300}
+                                    />
+                                    <InputError message={errors.description} />
+                                </label>
+                                <label className="block text-sm font-medium">
+                                    Price ($, GST incl.)
+                                    <input
+                                        className={field}
+                                        type="number"
+                                        min={0}
+                                        max={maxPrice}
+                                        value={form.data.price}
+                                        onChange={(e) => form.setData('price', Number(e.target.value))}
+                                    />
+                                    <InputError message={errors.price} />
+                                </label>
+                            </div>
+                        )}
                     </SectionCard>
 
                     <SectionCard title={spec.ordered ? 'What shows, in order' : 'What shows'}>
@@ -232,28 +307,52 @@ export default function TemplateEditor({ template, spec, colours, brand, listing
                             className="bg-brand-ink inline-flex min-h-11 items-center rounded-full px-5 text-sm font-semibold text-white disabled:opacity-60"
                             disabled={form.processing}
                         >
-                            {form.processing ? 'Saving…' : 'Save template'}
+                            {form.processing ? 'Saving…' : designer ? 'Save draft' : 'Save template'}
                         </button>
-                        <a href="/agency/marketing/templates" className="text-brand-green text-sm font-medium underline">
+                        {designer && (
+                            <button
+                                type="button"
+                                className="border-brand-line inline-flex min-h-11 items-center rounded-full border px-5 text-sm font-semibold"
+                                onClick={() => router.post(`${base}/${template.id}/submit`)}
+                            >
+                                Send for review
+                            </button>
+                        )}
+                        <a href={designer ? '/designer' : '/agency/marketing/templates'} className="text-brand-green text-sm font-medium underline">
                             Back to templates
                         </a>
-                        <button
-                            type="button"
-                            className="text-tone-red-fg ml-auto text-sm font-medium underline"
-                            onClick={() => {
-                                if (window.confirm(`Delete "${template.name}"? Pieces that use it go back to your other choices.`)) {
-                                    router.delete(`/agency/marketing/templates/${template.id}`);
-                                }
-                            }}
-                        >
-                            Delete template
-                        </button>
+                        {!designer && (
+                            <button
+                                type="button"
+                                className="text-tone-red-fg ml-auto text-sm font-medium underline"
+                                onClick={() => {
+                                    if (window.confirm(`Delete "${template.name}"? Pieces that use it go back to your other choices.`)) {
+                                        router.delete(`/agency/marketing/templates/${template.id}`);
+                                    }
+                                }}
+                            >
+                                Delete template
+                            </button>
+                        )}
                     </div>
+                    {designer && <InputError message={errors.template ?? errors.price ?? errors.designer} />}
                 </form>
 
                 <aside aria-label="Preview" className="space-y-3 xl:sticky xl:top-4 xl:self-start">
                     <h2 className="text-base font-semibold">Preview</h2>
                     <div className="grid gap-3 sm:grid-cols-3">
+                        {samples.length > 0 && (
+                            <label className="block text-sm font-medium">
+                                Sample brand
+                                <select className={field} value={sample} onChange={(e) => setSample(e.target.value)}>
+                                    {samples.map((b) => (
+                                        <option key={b.id} value={b.id}>
+                                            {b.label}
+                                        </option>
+                                    ))}
+                                </select>
+                            </label>
+                        )}
                         {listings.length > 0 && (
                             <label className="block text-sm font-medium">
                                 Listing
@@ -302,7 +401,11 @@ export default function TemplateEditor({ template, spec, colours, brand, listing
                             sandbox={isEmail ? '' : undefined}
                         />
                     )}
-                    <p className="text-brand-muted text-xs">The preview uses your saved brand kit. It isn't sent anywhere until you save.</p>
+                    <p className="text-brand-muted text-xs">
+                        {designer
+                            ? 'Check it on every sample brand and both listings: Soldly does the same before publishing.'
+                            : "The preview uses your saved brand kit. It isn't sent anywhere until you save."}
+                    </p>
                 </aside>
             </div>
         </BackOfficeShell>

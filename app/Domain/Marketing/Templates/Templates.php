@@ -49,15 +49,15 @@ class Templates
     }
 
     /**
-     * Templates an agency can use: Soldly's published ones, its own, and (Sprint 12.3) the ones
-     * it has added from the library.
+     * Templates an agency can use: Soldly's built-ins, its own, and the ones it has added from
+     * the library (Sprint 12.3).
      *
      * @return Builder<MarketingTemplate>
      */
     public function available(Agency $agency): Builder
     {
         return MarketingTemplate::query()->where(fn (Builder $q) => $q
-            ->where(fn (Builder $q) => $q->where('owner', 'soldly')->where('status', 'published')->where('price_cents', 0))
+            ->where(fn (Builder $q) => $q->where('owner', 'soldly')->where('status', 'published')->whereNotNull('key'))
             ->orWhere(fn (Builder $q) => $q->where('owner', 'agency')->where('agency_id', $agency->id)->where('status', '!=', 'removed'))
             ->orWhereIn('id', DB::table('agency_template_installs')->where('agency_id', $agency->id)->select('marketing_template_id')));
     }

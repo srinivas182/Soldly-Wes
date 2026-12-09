@@ -135,7 +135,7 @@ export default function TemplatesPage({ kinds, moments, templates, choices, offi
                                         {editor &&
                                             (t.owner === 'agency' ? (
                                                 <a href={`/agency/marketing/templates/${t.id}`} className={small}>
-                                                    Edit<span className="sr-only"> {t.name}</span>
+                                                    Edit <span className="sr-only">{t.name}</span>
                                                 </a>
                                             ) : (
                                                 <button
@@ -143,7 +143,7 @@ export default function TemplatesPage({ kinds, moments, templates, choices, offi
                                                     className={small}
                                                     onClick={() => router.post(`/agency/marketing/templates/${t.id}/copy`)}
                                                 >
-                                                    Customise<span className="sr-only"> {t.name}</span>
+                                                    Customise <span className="sr-only">{t.name}</span>
                                                 </button>
                                             ))}
                                     </li>

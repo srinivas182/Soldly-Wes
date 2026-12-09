@@ -3,6 +3,7 @@
 namespace App\Domain\Identity;
 
 use App\Domain\Listing\Models\Listing;
+use App\Domain\Marketing\Models\TemplateDesigner;
 use App\Domain\Marketplace\Models\FullServiceMove;
 use App\Domain\Shared\Tenancy\CurrentAgency;
 use App\Models\User;
@@ -42,6 +43,11 @@ class AreaResolver
         }
 
         $areas[] = Area::Buyer;
+
+        // Template designers (Sprint 12.3), after the buyer area so it never becomes the home.
+        if (TemplateDesigner::query()->where('user_id', $user->id)->exists()) {
+            $areas[] = Area::Designer;
+        }
 
         return $areas;
     }

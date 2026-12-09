@@ -13,6 +13,7 @@ use App\Http\Controllers\Admin\PricingController;
 use App\Http\Controllers\Admin\PrivacyRequestController as AdminPrivacyRequestController;
 use App\Http\Controllers\Admin\PromoCodeController as AdminPromoCodeController;
 use App\Http\Controllers\Admin\StudioController as AdminStudioController;
+use App\Http\Controllers\Admin\TemplateReviewController;
 use App\Http\Controllers\Admin\TrustController as AdminTrustController;
 use App\Http\Controllers\Agency\ApiPartnersController;
 use App\Http\Controllers\Agency\ApprovalController as AgencyApprovalController;
@@ -42,6 +43,7 @@ use App\Http\Controllers\Areas\SellerHomeController;
 use App\Http\Controllers\Brand\AgentBrandController;
 use App\Http\Controllers\Brand\BrandFontController;
 use App\Http\Controllers\Brand\BrandKitController;
+use App\Http\Controllers\Brand\LibraryController;
 use App\Http\Controllers\Brand\TemplatesController;
 use App\Http\Controllers\BriefAnswersController;
 use App\Http\Controllers\Buyer\AlertsController;
@@ -51,6 +53,7 @@ use App\Http\Controllers\Buyer\HomeForYouController;
 use App\Http\Controllers\Buyer\SavedHomesController;
 use App\Http\Controllers\Buyer\SearchController as BuyerSearchController;
 use App\Http\Controllers\ConveyancerWorkspaceController;
+use App\Http\Controllers\Designer\DesignerController;
 use App\Http\Controllers\DisclosurePublicController;
 use App\Http\Controllers\Feeds\ReaxmlFeedController;
 use App\Http\Controllers\HealthController;
@@ -373,6 +376,20 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('ready/my-data.json', 'export')->middleware('throttle:5,1')->name('ready.export');
         Route::delete('account', 'destroy')->middleware('throttle:5,1')->name('account.destroy');
     });
+    // Template designers (Sprint 12.3): anyone signed in can apply; the area opens once they have.
+    Route::get('designer/apply', [DesignerController::class, 'apply'])->name('designer.apply');
+    Route::post('designer/apply', [DesignerController::class, 'store'])->middleware('throttle:5,1')->name('designer.apply.store');
+    Route::middleware('area:designer')->prefix('designer')->name('designer.')->group(function () {
+        Route::get('/', [DesignerController::class, 'home'])->name('home');
+        Route::post('payouts', [DesignerController::class, 'payouts'])->middleware('throttle:10,1')->name('payouts');
+        Route::get('payouts/return', [DesignerController::class, 'payoutsReturn'])->name('payouts.return');
+        Route::post('templates', [DesignerController::class, 'create'])->middleware('throttle:30,1')->name('templates.create');
+        Route::get('templates/{template}', [DesignerController::class, 'edit'])->whereNumber('template')->name('templates.edit');
+        Route::put('templates/{template}', [DesignerController::class, 'update'])->whereNumber('template')->middleware('throttle:60,1')->name('templates.update');
+        Route::post('templates/{template}/submit', [DesignerController::class, 'submit'])->whereNumber('template')->name('templates.submit');
+        Route::post('templates/{template}/copy', [DesignerController::class, 'copy'])->whereNumber('template')->name('templates.copy');
+        Route::get('templates/{template}/preview', [DesignerController::class, 'preview'])->whereNumber('template')->middleware('throttle:120,1')->name('templates.preview');
+    });
     Route::get('agent', AgentHomeController::class)->middleware('area:agent')->name('agent.home');
     Route::middleware('area:agent')->prefix('agent')->name('agent.')->group(function () {
         AgencyHelpJobsController::routes('agent', 'jobs');
@@ -514,6 +531,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::get('marketing/brand', [BrandKitController::class, 'show'])->name('marketing.brand');
             Route::post('marketing/brand', [BrandKitController::class, 'update'])->middleware('throttle:30,1')->name('marketing.brand.update');
             Route::post('marketing/brand/photos/{profile}', [BrandKitController::class, 'photo'])->whereNumber('profile')->name('marketing.brand.photo');
+            Route::get('marketing/library', [LibraryController::class, 'index'])->name('marketing.library');
+            Route::get('marketing/library/return', [LibraryController::class, 'returned'])->name('marketing.library.return');
+            Route::post('marketing/library/{template}/add', [LibraryController::class, 'add'])->whereNumber('template')->middleware('throttle:30,1')->name('marketing.library.add');
+            Route::post('marketing/library/{template}/buy', [LibraryController::class, 'buy'])->whereNumber('template')->middleware('throttle:checkout')->name('marketing.library.buy');
+            Route::post('marketing/library/{template}/rate', [LibraryController::class, 'rate'])->whereNumber('template')->middleware('throttle:30,1')->name('marketing.library.rate');
             Route::get('marketing/templates', [TemplatesController::class, 'index'])->name('marketing.templates');
             Route::post('marketing/templates/choices', [TemplatesController::class, 'choose'])->middleware('throttle:60,1')->name('marketing.templates.choose');
             Route::put('marketing/templates/settings', [TemplatesController::class, 'settings'])->name('marketing.templates.settings');
@@ -602,6 +624,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
 Route::middleware(['site:platform', 'auth', 'verified', 'platform'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('/', AdminDashboardController::class)->name('dashboard');
     Route::get('design-system', fn () => Inertia::render('admin/design-system'))->name('design-system');
+    Route::get('templates', [TemplateReviewController::class, 'index'])->name('templates.index');
+    Route::get('templates/{template}/preview', [TemplateReviewController::class, 'preview'])->whereNumber('template')->middleware('throttle:120,1')->name('templates.preview');
+    Route::post('templates/{template}/review', [TemplateReviewController::class, 'review'])->whereNumber('template')->name('templates.review');
+    Route::post('designers/{designer}', [TemplateReviewController::class, 'designer'])->whereNumber('designer')->name('designers.decide');
+    Route::post('template-purchases/{purchase}/refund', [TemplateReviewController::class, 'refund'])->whereNumber('purchase')->middleware('throttle:10,1')->name('template-purchases.refund');
     Route::get('trust', [AdminTrustController::class, 'index'])->name('trust.index');
     Route::post('trust/briefs/{brief}/licence', [AdminTrustController::class, 'verifyLicence'])->whereNumber('brief')->name('trust.licence');
     Route::post('trust/briefs/{brief}', [AdminTrustController::class, 'brief'])->whereNumber('brief')->name('trust.brief');

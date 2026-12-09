@@ -32,7 +32,7 @@ import {
     type LucideIcon,
 } from 'lucide-react';
 
-export type AreaKey = 'admin' | 'agency' | 'agent' | 'seller' | 'buyer';
+export type AreaKey = 'admin' | 'agency' | 'agent' | 'seller' | 'buyer' | 'designer';
 
 export interface ShellNavItem {
     title: string;
@@ -53,6 +53,7 @@ export const areaBadge: Record<AreaKey, string | null> = {
     agent: 'Agent',
     seller: null,
     buyer: null,
+    designer: 'Designer',
 };
 
 export const navigation: Record<AreaKey, ShellNavGroup[]> = {
@@ -150,6 +151,15 @@ export const navigation: Record<AreaKey, ShellNavGroup[]> = {
             ],
         },
     ],
+    designer: [
+        {
+            items: [{ title: 'My templates', href: '/designer', icon: Layers }],
+        },
+        {
+            title: 'Me',
+            items: [{ title: 'Settings', href: '/settings/profile', icon: Settings }],
+        },
+    ],
     admin: [
         {
             items: [
@@ -172,7 +182,7 @@ export const navigation: Record<AreaKey, ShellNavGroup[]> = {
                 { title: 'Billing', href: '/admin/billing', icon: CreditCard },
                 { title: 'Get Help marketplace', href: '/admin/marketplace', icon: Briefcase },
                 { title: 'Soldly storefront', href: '/admin/storefront', icon: Globe },
-                { title: 'Design system', href: '/admin/design-system', icon: Palette },
+                { title: 'Design system and templates', href: '/admin/templates', icon: Palette },
                 { title: 'Settings', href: '/settings/profile', icon: Settings },
             ],
         },

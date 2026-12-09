@@ -4,12 +4,13 @@ namespace App\Domain\Billing\Stripe\Handlers;
 
 use App\Domain\Billing\Models\StripeEvent;
 use App\Domain\Billing\Stripe\StripeEventHandler;
+use App\Domain\Marketing\Marketplace\TemplateDesigners;
 use App\Domain\Storefront\Payments\StripeConnect;
 
 /** account.updated and account.application.deauthorized from agencies' connected accounts. */
 class ConnectAccountChanged implements StripeEventHandler
 {
-    public function __construct(private readonly StripeConnect $connect) {}
+    public function __construct(private readonly StripeConnect $connect, private readonly TemplateDesigners $designers) {}
 
     public function handle(StripeEvent $event): void
     {
@@ -22,5 +23,7 @@ class ConnectAccountChanged implements StripeEventHandler
         }
 
         $this->connect->sync($event->object());
+        // Template designers' Express accounts (Sprint 12.3).
+        $this->designers->sync($event->object());
     }
 }

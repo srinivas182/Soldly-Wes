@@ -3,6 +3,7 @@ import { Link } from '@inertiajs/react';
 export const marketingTabs = [
     { label: 'Brand kit', href: '/agency/marketing/brand' },
     { label: 'Templates', href: '/agency/marketing/templates' },
+    { label: 'Library', href: '/agency/marketing/library' },
 ];
 
 /** "Brand and marketing" for the agency: one menu item, a tab for each part (Sprint 12). */

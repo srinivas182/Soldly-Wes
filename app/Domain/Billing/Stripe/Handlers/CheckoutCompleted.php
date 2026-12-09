@@ -6,6 +6,8 @@ use App\Domain\Billing\Models\Order;
 use App\Domain\Billing\Models\StripeEvent;
 use App\Domain\Billing\Payments;
 use App\Domain\Billing\Stripe\StripeEventHandler;
+use App\Domain\Marketing\Marketplace\TemplateLibrary;
+use App\Domain\Marketing\Models\TemplatePurchase;
 
 /**
  * checkout.session.completed and async_payment_succeeded: the buyer has paid (card payments
@@ -13,7 +15,7 @@ use App\Domain\Billing\Stripe\StripeEventHandler;
  */
 class CheckoutCompleted implements StripeEventHandler
 {
-    public function __construct(private readonly Payments $payments) {}
+    public function __construct(private readonly Payments $payments, private readonly TemplateLibrary $templates) {}
 
     public function handle(StripeEvent $event): void
     {
@@ -23,6 +25,17 @@ class CheckoutCompleted implements StripeEventHandler
         }
 
         $metadata = is_array($session['metadata'] ?? null) ? $session['metadata'] : [];
+
+        // A template bought from the library (Sprint 12.3).
+        if (isset($metadata['template_purchase_id'])) {
+            $purchase = TemplatePurchase::query()->whereKey((int) $metadata['template_purchase_id'])->where('stripe_session_id', (string) ($session['id'] ?? ''))->first();
+            if ($purchase !== null) {
+                $intent = $session['payment_intent'] ?? null;
+                $this->templates->paid($purchase, is_string($intent) ? $intent : null);
+            }
+
+            return;
+        }
         $reference = $session['client_reference_id'] ?? ($metadata['order'] ?? null);
         $order = is_string($reference) ? Order::query()->where('public_id', $reference)->first() : null;
         if ($order === null) {
