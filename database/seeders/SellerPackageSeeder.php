@@ -89,6 +89,17 @@ class SellerPackageSeeder extends Seeder
                 'highlighted' => false,
                 'sort_order' => 130,
             ],
+            [
+                'slug' => 'e-signing',
+                'name' => 'Electronic signing',
+                'summary' => 'Sign the contract and disclosure on your phone, with a signing certificate.',
+                'price_cents' => 4900,
+                'is_addon' => true,
+                'billing_note' => 'One-off, for this sale',
+                'features' => ['Contract and disclosure signed on a phone', 'Signing certificate and sealed PDF'],
+                'highlighted' => false,
+                'sort_order' => 140,
+            ],
         ];
 
         foreach ($packages as $package) {

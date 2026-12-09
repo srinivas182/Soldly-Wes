@@ -50,6 +50,7 @@ use App\Http\Controllers\PortalsController;
 use App\Http\Controllers\Seller\CheckoutController as SellerCheckoutController;
 use App\Http\Controllers\Seller\StudioController as SellerStudioController;
 use App\Http\Controllers\Seller\SubmitListingController;
+use App\Http\Controllers\SigningController;
 use App\Http\Controllers\SiteFilesController;
 use App\Http\Controllers\SiteHomeController;
 use App\Http\Controllers\SreConnectController;
@@ -166,6 +167,7 @@ Route::controller(InspectionPublicController::class)->middleware('throttle:publi
 });
 DisclosurePublicController::routes();
 ConveyancerWorkspaceController::routes();
+SigningController::routes();
 Route::get('offers/{token}', [OfferPublicController::class, 'show'])->where('token', '[A-Za-z0-9]{40}')->middleware('throttle:60,1')->name('offers.public.show');
 Route::get('vendor-offers/{token}', [VendorOffersController::class, 'show'])->where('token', '[A-Za-z0-9]{40}')->middleware('throttle:60,1')->name('offers.vendor.show');
 Route::post('vendor-offers/{token}/offers/{offer}', [VendorOffersController::class, 'respond'])->where('token', '[A-Za-z0-9]{40}')->whereNumber('offer')->middleware('throttle:30,1')->name('offers.vendor.respond');
@@ -454,6 +456,7 @@ Route::middleware(['site:platform', 'auth', 'verified', 'platform'])->prefix('ad
     Route::put('pricing/socialrealestate', [PricingController::class, 'updateSre'])->name('pricing.sre.update');
     Route::put('pricing/messaging', [PricingController::class, 'updateMessaging'])->name('pricing.messaging.update');
     Route::put('pricing/id-checks', [PricingController::class, 'updateIdChecks'])->name('pricing.id-checks.update');
+    Route::put('pricing/esign', [PricingController::class, 'updateEsign'])->name('pricing.esign.update');
     Route::get('enquiries', [AdminEnquiryController::class, 'index'])->name('enquiries.index');
     Route::get('privacy', [AdminPrivacyRequestController::class, 'index'])->name('privacy.index');
     Route::post('privacy/export', [AdminPrivacyRequestController::class, 'export'])->middleware('throttle:10,1')->name('privacy.export');

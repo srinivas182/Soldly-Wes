@@ -39,6 +39,15 @@ return [
         'overage_cents' => 250,
     ],
 
+    'esign' => [
+        /** Documents sent for electronic signing each month, by agency plan. Starter pays for each one. */
+        'allowance' => ['starter' => 0, 'pro' => 20, 'network' => 60],
+        /** Price per document beyond the allowance, in cents including GST. */
+        'overage_cents' => 990,
+        /** Seller packages with e-signing included; other sellers buy the "e-signing" add-on. */
+        'seller_packages' => ['plus', 'assisted'],
+    ],
+
     'agencies' => [
         /** Real partner agencies are shown on the home page once at least this many are active. */
         'min_to_show' => 3,

@@ -42,6 +42,10 @@ class PricingController extends Controller
                 'overage_cents' => (array) $settings->get('messaging.overage_cents', []),
                 'seller_cap' => (int) $settings->get('messaging.seller_cap', 300),
             ],
+            'esign' => [
+                'allowance' => (array) $settings->get('esign.allowance', []),
+                'overage_cents' => (int) $settings->get('esign.overage_cents', 990),
+            ],
             'id_checks' => [
                 'allowance' => (array) $settings->get('id_checks.allowance', []),
                 'overage_cents' => (int) $settings->get('id_checks.overage_cents', 250),
@@ -144,16 +148,29 @@ class PricingController extends Controller
     /** Buyer ID checks: included each month by plan, and the price of each check beyond that. */
     public function updateIdChecks(Request $request, Settings $settings): RedirectResponse
     {
+        $this->saveMetered($request, $settings, 'id_checks');
+
+        return back()->with('status', 'id-checks-saved');
+    }
+
+    /** Documents sent for signing: included each month by plan, and the price of each one beyond that. */
+    public function updateEsign(Request $request, Settings $settings): RedirectResponse
+    {
+        $this->saveMetered($request, $settings, 'esign');
+
+        return back()->with('status', 'esign-saved');
+    }
+
+    private function saveMetered(Request $request, Settings $settings, string $key): void
+    {
         $data = $request->validate([
             'allowance' => ['required', 'array'],
             'allowance.*' => ['required', 'integer', 'min:0', 'max:100000'],
             'overage_cents' => ['required', 'integer', 'min:0', 'max:5000'],
         ]);
         $plans = AgencyPlan::query()->pluck('slug')->all();
-        $settings->set('id_checks.allowance', array_map('intval', array_intersect_key($data['allowance'], array_flip($plans))));
-        $settings->set('id_checks.overage_cents', (int) $data['overage_cents']);
-
-        return back()->with('status', 'id-checks-saved');
+        $settings->set($key.'.allowance', array_map('intval', array_intersect_key($data['allowance'], array_flip($plans))));
+        $settings->set($key.'.overage_cents', (int) $data['overage_cents']);
     }
 
     public function updateSre(Request $request, Settings $settings): RedirectResponse

@@ -6,8 +6,13 @@ use App\Domain\Compliance\ComplianceChecklist;
 use App\Domain\Compliance\Models\ComplianceItem;
 use App\Domain\Contact\Models\Contact;
 use App\Domain\Contact\Phone;
+use App\Domain\Esign\Envelopes;
+use App\Domain\Esign\EsignPlans;
+use App\Domain\Esign\Models\Envelope;
+use App\Domain\Esign\Models\EnvelopeSigner;
 use App\Domain\Inspection\InspectionAccess;
 use App\Domain\Listing\Models\Listing;
+use App\Domain\Offer\Models\ListingOfferSettings;
 use App\Domain\Sale\Conveyancers;
 use App\Domain\Sale\Models\DirectoryConveyancer;
 use App\Domain\Sale\Models\Sale;
@@ -68,6 +73,8 @@ class LegalController extends Controller
         Route::post('listings/{listing}/legal/conveyancers/{party}/messages', [self::class, 'messageConveyancer'])->defaults('area', $area)->where('listing', $id)->whereNumber('party')->middleware('throttle:30,1')->name('legal.conveyancers.message');
         Route::put('listings/{listing}/legal/sale/milestones/{key}', [self::class, 'milestone'])->defaults('area', $area)->where('listing', $id)->where('key', '[a-z_]+')->name('legal.sale.milestone');
         Route::get('listings/{listing}/legal/sale/advice.pdf', [self::class, 'advice'])->defaults('area', $area)->where('listing', $id)->name('legal.sale.advice');
+        Route::post('listings/{listing}/legal/envelopes', [self::class, 'sendForSigning'])->defaults('area', $area)->where('listing', $id)->middleware('throttle:20,1')->name('legal.envelopes.send');
+        Route::post('listings/{listing}/legal/envelopes/{envelope}/void', [self::class, 'voidEnvelope'])->defaults('area', $area)->where('listing', $id)->whereNumber('envelope')->name('legal.envelopes.void');
         Route::get('listings/{listing}/legal/links/{link}/record.pdf', [self::class, 'record'])->defaults('area', $area)->where('listing', $id)->whereNumber('link')->name('legal.record');
     }
 
@@ -100,6 +107,7 @@ class LegalController extends Controller
                 'kind_label' => $d->kindLabel(),
                 'title' => $d->title,
                 'sharing' => $d->sharing,
+                'pdf' => $d->current?->mime === 'application/pdf',
                 'versions' => $d->versions->map(fn (DocumentVersion $v) => [
                     'id' => $v->id,
                     'version' => $v->version,
@@ -159,6 +167,32 @@ class LegalController extends Controller
             'directory' => DirectoryConveyancer::query()->where('is_active', true)->orderBy('firm')->get()
                 ->filter(fn (DirectoryConveyancer $d) => in_array(strtoupper((string) $model->state), $d->states, true))
                 ->map(fn (DirectoryConveyancer $d) => ['id' => $d->id, 'name' => $d->name, 'firm' => $d->firm, 'email' => $d->email, 'phone' => $d->phone, 'website' => $d->website, 'referral_note' => $d->referral_note])->values(),
+            'esign' => [
+                'allowed' => app(EsignPlans::class)->allowed($model),
+                'upgrade' => app(EsignPlans::class)->upgradeUrl($model),
+                'kinds' => Envelope::KINDS,
+                'roles' => EnvelopeSigner::ROLES,
+                'state' => strtoupper((string) $model->state),
+                'defaults' => $this->signerDefaults($model),
+            ],
+            'envelopes' => Envelope::query()->with('signers')->where('listing_id', $model->id)->orderByDesc('id')->get()->map(fn (Envelope $e) => [
+                'id' => $e->id,
+                'title' => $e->title,
+                'kind' => Envelope::KINDS[$e->kind] ?? $e->kind,
+                'status' => $e->status,
+                'status_label' => Envelope::STATUSES[$e->status] ?? $e->status,
+                'sent_at' => $e->sent_at?->toIso8601String(),
+                'completed_at' => $e->completed_at?->toIso8601String(),
+                'signed_version_id' => $e->signed_version_id,
+                'signers' => $e->signers->map(fn (EnvelopeSigner $s) => [
+                    'name' => $s->name,
+                    'role' => $s->roleLabel(),
+                    'signed_at' => $s->signed_at?->toIso8601String(),
+                    'viewed_at' => $s->viewed_at?->toIso8601String(),
+                    'declined' => $s->decline_reason,
+                    'notified' => $s->notified_at !== null,
+                ])->values(),
+            ])->values(),
             'buyerConveyancerHint' => ($sale ?? null)?->version?->conveyancer,
             'requests' => $this->disclosure->requests($model)->map(fn (Contact $c) => ['id' => $c->id, 'name' => $c->displayName(), 'has_mobile' => Phone::isMobile(Phone::normalise((string) $c->mobile))])->values(),
         ]);
@@ -294,6 +328,65 @@ class LegalController extends Controller
             'Content-Disposition' => 'attachment; filename="sale-advice.pdf"',
             'Cache-Control' => 'private, no-store',
         ]);
+    }
+
+    public function sendForSigning(Request $request, string $listing, Envelopes $envelopes): RedirectResponse
+    {
+        $model = $this->listing($request, $listing);
+        $data = $request->validate([
+            'document_id' => ['required', 'integer'],
+            'kind' => ['required', Rule::in(array_keys(Envelope::KINDS))],
+            'initial_pages' => ['boolean'],
+            'signers' => ['required', 'array', 'min:1', 'max:8'],
+            'signers.*.role' => ['required', Rule::in(array_keys(EnvelopeSigner::ROLES))],
+            'signers.*.name' => ['required', 'string', 'max:190'],
+            'signers.*.email' => ['required', 'email', 'max:190'],
+            'signers.*.mobile' => ['required', 'string', 'max:20'],
+            'signers.*.contact_id' => ['nullable', 'integer'],
+        ], ['signers.*.name.required' => 'Enter each signer\'s name.', 'signers.*.email.required' => 'Enter each signer\'s email.', 'signers.*.mobile.required' => 'Enter each signer\'s mobile.']);
+        $document = Document::query()->with('current')->where('listing_id', $model->id)->findOrFail((int) $data['document_id']);
+        $candidates = $this->disclosure->candidates($model)->pluck('id')->all();
+        $signers = array_map(fn (array $s) => [
+            'role' => (string) $s['role'],
+            'name' => (string) $s['name'],
+            'email' => (string) $s['email'],
+            'mobile' => (string) $s['mobile'],
+            'contact_id' => isset($s['contact_id']) && in_array((int) $s['contact_id'], $candidates, true) ? (int) $s['contact_id'] : null,
+        ], array_values($data['signers']));
+        $envelopes->send($model, $document, (string) $data['kind'], $signers, (bool) ($data['initial_pages'] ?? false), $this->authUser($request));
+
+        return back()->with('status', 'Sent for signing. '.$signers[0]['name'].' has been emailed first.');
+    }
+
+    public function voidEnvelope(Request $request, string $listing, int $envelope, Envelopes $envelopes): RedirectResponse
+    {
+        $model = $this->listing($request, $listing);
+        $row = Envelope::query()->where('listing_id', $model->id)->findOrFail($envelope);
+        $data = $request->validate(['reason' => ['required', 'string', 'min:3', 'max:500']], ['reason.required' => 'Say why, so the signers know.']);
+        $envelopes->void($row, (string) $data['reason'], $this->authUser($request));
+
+        return back()->with('status', 'Cancelled. Anyone already asked to sign has been told.');
+    }
+
+    /**
+     * Who usually signs: the buyer on the accepted offer first, then the seller (or the vendor).
+     *
+     * @return list<array{role: string, name: string, email: string, mobile: string, contact_id: int|null}>
+     */
+    private function signerDefaults(Listing $listing): array
+    {
+        $out = [];
+        $buyer = app(Sales::class)->current($listing)?->buyer;
+        if ($buyer !== null) {
+            $out[] = ['role' => 'buyer', 'name' => $buyer->displayName(), 'email' => (string) $buyer->email, 'mobile' => (string) $buyer->mobile, 'contact_id' => $buyer->id];
+        }
+        if ($listing->seller_id !== null && ($seller = $listing->seller) !== null) {
+            $out[] = ['role' => 'seller', 'name' => $seller->name, 'email' => $seller->email, 'mobile' => (string) $seller->phone, 'contact_id' => null];
+        } elseif (($vendor = ListingOfferSettings::for($listing->id)->vendor) !== null) {
+            $out[] = ['role' => 'vendor', 'name' => $vendor->displayName(), 'email' => (string) $vendor->email, 'mobile' => (string) $vendor->mobile, 'contact_id' => null];
+        }
+
+        return $out;
     }
 
     private function party(Request $request, string $listing, int $party): SaleParty

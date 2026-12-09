@@ -41,3 +41,4 @@ Schedule::command('soldly:inspections:run')->everyTenMinutes()->withoutOverlappi
 
 // Sprint 7: offers expire and best-and-final rounds close.
 Schedule::command('soldly:offers:expire')->everyFiveMinutes()->withoutOverlapping()->onOneServer();
+Schedule::command('soldly:esign:remind')->dailyAt('10:05')->timezone('Australia/Sydney')->withoutOverlapping()->onOneServer();

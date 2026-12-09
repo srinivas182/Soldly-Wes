@@ -14,6 +14,9 @@ final class PdfUpdate
 
     private int $next;
 
+    /** @var array<int, PdfDict> objects changed in this update, read back before they are written */
+    private array $pending = [];
+
     public function __construct(private readonly PdfReader $reader)
     {
         if ($reader->encrypted()) {
@@ -58,6 +61,41 @@ final class PdfUpdate
         }
 
         return $this->add($dict, $data);
+    }
+
+    /**
+     * Add a page at the end of the document. $resources and $content are the page's resources and
+     * drawing operators; $size is [width, height] in points.
+     *
+     * @param  array{0: float, 1: float}  $size
+     */
+    public function appendPage(PdfDict $resources, string $content, array $size = [595.28, 841.89]): PdfRef
+    {
+        $root = $this->reader->root();
+        $pagesRef = $root->get('Pages');
+        if (! $pagesRef instanceof PdfRef) {
+            throw new PdfException('No page tree');
+        }
+        $pages = $this->pending[$pagesRef->num] ?? $this->reader->resolve($pagesRef);
+        if (! $pages instanceof PdfDict) {
+            throw new PdfException('No page tree');
+        }
+        $pages = new PdfDict($pages->items);
+        $contents = $this->addStream($content);
+        $page = $this->add(new PdfDict([
+            'Type' => new PdfName('Page'),
+            'Parent' => $pagesRef,
+            'MediaBox' => [0, 0, $size[0], $size[1]],
+            'Resources' => $resources,
+            'Contents' => $contents,
+        ]));
+        $kids = $this->reader->resolve($pages->get('Kids'));
+        $pages->set('Kids', [...(is_array($kids) ? $kids : []), $page]);
+        $pages->set('Count', (int) $this->reader->resolve($pages->get('Count')) + 1);
+        $this->pending[$pagesRef->num] = $pages;
+        $this->set($pagesRef->num, $pages);
+
+        return $page;
     }
 
     /** The updated PDF: the original bytes, then the new objects, xref and trailer. */
