@@ -48,3 +48,7 @@ commercialrealestate.com.au (commercial), rent.com.au (rentals).
 Owner decisions on 8 December 2026: the private Listings API (pull and push) moved from
 Sprint 13 to Sprint 5; Homely, Allhomes, realestateview.com.au, REIWA, Listing Loop, Juwai and
 MRI Eagle added.
+
+Owner decision on 9 December 2026: build Sprints 11 to 14, then hardening and a beta launch for
+Wes to review. Sprint 15 (mobile apps, super admin analytics and revenue, trust and safety tools)
+follows that review.

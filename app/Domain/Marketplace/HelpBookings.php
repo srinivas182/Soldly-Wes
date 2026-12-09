@@ -15,6 +15,7 @@ use App\Domain\Marketplace\Models\HelpTask;
 use App\Domain\Marketplace\Models\HelpTaskOffer;
 use App\Domain\Marketplace\Notifications\HelpTaskNotice;
 use App\Domain\Shared\Audit\AuditLogger;
+use App\Domain\Shared\BusinessHours;
 use App\Domain\Shared\Outbox\Outbox;
 use App\Domain\Valuation\Models\PriceEstimate;
 use App\Domain\Vault\Vault;
@@ -512,24 +513,7 @@ class HelpBookings
     /** Business hours: 8am to 6pm, Monday to Friday, in the property's state. */
     public function businessMinutes(Carbon $from, int $minutes, string $state): Carbon
     {
-        $tz = (string) config("sale.timezones.{$state}", 'Australia/Sydney');
-        $t = $from->copy()->setTimezone($tz);
-        while ($minutes > 0) {
-            if ($t->isWeekend() || $t->hour >= 18) {
-                $t = $t->addDay()->setTime(8, 0);
-
-                continue;
-            }
-            if ($t->hour < 8) {
-                $t = $t->setTime(8, 0);
-            }
-            $left = (int) $t->diffInMinutes($t->copy()->setTime(18, 0));
-            $step = min($left, $minutes);
-            $t = $t->addMinutes($step);
-            $minutes -= $step;
-        }
-
-        return $t->utc();
+        return BusinessHours::addMinutes($from, $minutes, $state);
     }
 
     private function businessDays(Carbon $from, int $days, string $state): Carbon

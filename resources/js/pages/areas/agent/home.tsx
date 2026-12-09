@@ -1,3 +1,4 @@
+import { type Availability, AvailabilityCard } from '@/components/soldly/availability-card';
 import { Calendar } from 'lucide-react';
 
 import {
@@ -46,9 +47,10 @@ interface AgentHomeProps {
     waiting?: WaitingBuyer[];
     today?: TodayGroup[];
     week?: WeekNumbers;
+    availability?: Availability | null;
 }
 
-export default function AgentHome({ inspections, actions = [], waiting = [], today = [], week }: AgentHomeProps) {
+export default function AgentHome({ inspections, actions = [], waiting = [], today = [], week, availability = null }: AgentHomeProps) {
     const { auth } = usePage<SharedData>().props;
 
     return (
@@ -57,6 +59,7 @@ export default function AgentHome({ inspections, actions = [], waiting = [], tod
                 title={`Your day, ${auth.user.name.split(' ')[0]}`}
                 description={`${inspections.length} upcoming inspections · ${waiting.length} buyers waiting`}
             />
+            {availability && <AvailabilityCard availability={availability} url="/agent/availability" />}
             <TodayActions actions={actions} />
             <div className="mb-5 grid gap-5 xl:grid-cols-2">
                 <WaitingList waiting={waiting} area="agent" />

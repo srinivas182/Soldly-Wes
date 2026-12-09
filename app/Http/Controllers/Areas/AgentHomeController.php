@@ -2,12 +2,16 @@
 
 namespace App\Http\Controllers\Areas;
 
+use App\Domain\Agency\Models\Agency;
 use App\Domain\Dashboard\ActionDashboard;
 use App\Domain\Enquiry\Enums\EnquiryStatus;
 use App\Domain\Enquiry\Models\Enquiry;
+use App\Domain\Leads\Models\AgentSetting;
 use App\Domain\Listing\Models\Inspection;
 use App\Domain\Listing\Models\Listing;
+use App\Domain\Shared\Tenancy\CurrentAgency;
 use App\Http\Controllers\Controller;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -61,6 +65,29 @@ class AgentHomeController extends Controller
             'week' => $dashboard->week($dashboard->listingIds($user, 'agent')),
             'enquiries' => $enquiries,
             'inspections' => $inspections,
+            'availability' => $this->availability($user),
         ]);
+    }
+
+    /**
+     * Whether the agent is taking leads, and who could cover them (Sprint 11.1).
+     *
+     * @return array{working: bool, away_until: string|null, cover_user_id: int|null, team: list<array{id: int, name: string}>}|null
+     */
+    private function availability(User $user): ?array
+    {
+        $agencyId = app(CurrentAgency::class)->id();
+        if ($agencyId === null) {
+            return null;
+        }
+        $setting = AgentSetting::query()->where('agency_id', $agencyId)->where('user_id', $user->id)->first();
+        $team = Agency::query()->find($agencyId)?->members()->where('users.id', '!=', $user->id)->orderBy('name')->get(['users.id', 'users.name']) ?? collect();
+
+        return [
+            'working' => $setting === null || $setting->available(),
+            'away_until' => $setting?->away_until?->toDateString(),
+            'cover_user_id' => $setting?->cover_user_id,
+            'team' => array_values($team->map(fn (User $u) => ['id' => $u->id, 'name' => $u->name])->all()),
+        ];
     }
 }

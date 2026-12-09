@@ -12,6 +12,8 @@ use App\Domain\Inbox\Jobs\SendConversationMessage;
 use App\Domain\Inbox\Models\Conversation;
 use App\Domain\Inbox\Models\Message;
 use App\Domain\Inbox\Notifications\BuyerMessageReceived;
+use App\Domain\Leads\LeadRouter;
+use App\Domain\Leads\Models\LeadAssignment;
 use App\Domain\Listing\Models\Listing;
 use App\Domain\Messaging\MessageUsage;
 use App\Domain\Messaging\Segments;
@@ -57,7 +59,7 @@ class Inbox
             $body .= "\n\n(Would like the contract or disclosure documents.)";
         }
 
-        return $this->receive($this->conversationFor($owner, $contact, $listing), $body, $channel, 'contact', ['source' => $enquiry->source->label()], $enquiry->id, notify: false);
+        return $this->receive($this->conversationFor($owner, $contact, $listing, $channel === 'portal' ? 'portal' : 'storefront'), $body, $channel, 'contact', ['source' => $enquiry->source->label()], $enquiry->id, notify: false);
     }
 
     /**
@@ -65,7 +67,7 @@ class Inbox
      *
      * @param  array{agency_id: int|null, owner_user_id: int|null}  $owner
      */
-    public function conversationFor(array $owner, Contact $contact, ?Listing $listing): Conversation
+    public function conversationFor(array $owner, Contact $contact, ?Listing $listing, string $source = 'storefront'): Conversation
     {
         $existing = Conversation::query()->where('contact_id', $contact->id)->where('listing_id', $listing?->id)
             ->where('agency_id', $owner['agency_id'])->where('owner_user_id', $owner['owner_user_id'])
@@ -73,7 +75,10 @@ class Inbox
             ->where('last_message_at', '>=', now()->subDays((int) config('inbox.thread_days', 30)))
             ->latest('id')->first();
 
-        return $existing ?? Conversation::query()->create([
+        if ($existing !== null) {
+            return $existing;
+        }
+        $conversation = Conversation::query()->create([
             ...$owner,
             'listing_id' => $listing?->id,
             'contact_id' => $contact->id,
@@ -82,6 +87,10 @@ class Inbox
             'reply_token' => Str::lower(Str::random(24)),
             'last_message_at' => now(),
         ]);
+        // A new buyer conversation for an agency goes to the right agent (Sprint 11.1).
+        app(LeadRouter::class)->conversation($conversation, $source);
+
+        return $conversation->refresh();
     }
 
     /**
@@ -151,6 +160,9 @@ class Inbox
             return $message;
         });
         SendConversationMessage::dispatch($message->id);
+        if ($senderKind === 'user') {
+            app(LeadRouter::class)->replied('conversation', $conversation->id);
+        }
 
         return $message;
     }
@@ -180,6 +192,8 @@ class Inbox
             }
         }
         $conversation->forceFill(['assigned_to' => $userId])->save();
+        LeadAssignment::query()->where('lead_type', 'conversation')->where('lead_id', $conversation->id)->whereNull('first_reply_at')->whereNull('moved_at')
+            ->where('user_id', '!=', $userId)->update(['moved_at' => now(), 'moved_to' => $userId, 'move_reason' => 'Reassigned by the team', 'updated_at' => now()]);
     }
 
     /**

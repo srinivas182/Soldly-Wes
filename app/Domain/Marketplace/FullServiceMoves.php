@@ -10,6 +10,8 @@ use App\Domain\Billing\Payments;
 use App\Domain\Esign\Envelopes;
 use App\Domain\Esign\Models\Envelope;
 use App\Domain\Geo\Models\Suburb;
+use App\Domain\Leads\Models\PipelineDeal;
+use App\Domain\Leads\SellerLeads;
 use App\Domain\Listing\Enums\ListingStatus;
 use App\Domain\Listing\Models\Listing;
 use App\Domain\Marketplace\Models\AgencyMarketplace;
@@ -114,6 +116,8 @@ class FullServiceMoves
             'help_task_id' => HelpTask::query()->where('listing_id', $listing->id)->where('agency_id', $agency->id)->latest('id')->value('id'),
         ]);
         $this->audit->log('full_service.requested', $listing, [], ['agency' => $agency->id], $seller);
+        // The request is a seller lead for the agency, routed to an agent (Sprint 11.1).
+        app(SellerLeads::class)->fullService($move);
         Notification::send($this->bookings->agencyPeople($agency->id), new HelpTaskNotice(null, 'A private seller wants full service', [
             "{$seller->name} would like your agency to sell {$listing->displayAddress()}.",
             $note !== null && trim($note) !== '' ? "Their note: {$note}" : '',
@@ -137,6 +141,7 @@ class FullServiceMoves
             ['role' => 'seller', 'name' => $move->seller->name, 'email' => $move->seller->email, 'mobile' => (string) ($move->seller->phone ?? $this->sellerMobile($move))],
         ], false, null, platform: true);
         $move->forceFill(['status' => 'agreement_sent', 'envelope_id' => $envelope->id])->save();
+        $this->contacted($move, $by);
         $this->audit->log('full_service.accepted', $listing, [], ['agency' => $move->agency_id, 'commission' => $commissionPercent], $by);
         $move->seller->notify(new HelpTaskNotice(null, "{$move->agency->name} can sell your home", [
             "Commission: {$move->commission_percent}% of the sale price. Marketing: ".AgencyService::money($marketingCents).'.',
@@ -151,6 +156,7 @@ class FullServiceMoves
             throw ValidationException::withMessages(['reason' => 'This request is no longer open.']);
         }
         $this->close($move, 'declined', $reason, $by);
+        $this->contacted($move, $by);
         $move->seller->notify(new HelpTaskNotice(null, "{$move->agency->name} can't take your listing", ["They said: {$reason}", 'You can ask another agency from your Get Help page.'], url('/get-help/full-service')));
     }
 
@@ -266,6 +272,14 @@ class FullServiceMoves
                 ? 'You paid for your Soldly package less than '.(int) config('marketplace.refund_unused_days', 30).' days ago, so we refund the unused part: '.AgencyService::money($refund['cents']).' if you move today. Add-ons already provided are not refunded.'
                 : 'Your Soldly package is not refunded (it was paid more than '.(int) config('marketplace.refund_unused_days', 30).' days ago, or was free).')
             ->output();
+    }
+
+    private function contacted(FullServiceMove $move, ?User $by): void
+    {
+        $deal = PipelineDeal::query()->where('full_service_move_id', $move->id)->first();
+        if ($deal !== null) {
+            app(SellerLeads::class)->contacted($deal, $by);
+        }
     }
 
     private function sellerMobile(FullServiceMove $move): string

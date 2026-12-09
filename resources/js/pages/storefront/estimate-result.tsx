@@ -40,6 +40,7 @@ interface EstimateResultProps {
     buyers?: Demand | null;
     alertsUrl?: string;
     reviewUrl?: string | null;
+    appraisalAgency?: string | null;
 }
 
 const confidenceTone: Record<string, string> = {
@@ -196,6 +197,69 @@ function TrackForm({ estimateId }: { estimateId: string }) {
     );
 }
 
+function AppraisalForm({ estimateId, agency }: { estimateId: string; agency: string }) {
+    const { flash } = usePage<SharedData>().props;
+    const { data, setData, post, processing, errors } = useForm({
+        name: '',
+        email: '',
+        phone: '',
+        message: '',
+        consent: false as boolean,
+        'cf-turnstile-response': '',
+    });
+    const onToken = useCallback((token: string) => setData('cf-turnstile-response', token), [setData]);
+    const field =
+        'border-brand-line focus-visible:ring-brand-green mt-1.5 block w-full rounded-xl border bg-white px-4 py-3 outline-none focus-visible:ring-2';
+
+    if (flash.status === 'appraisal-requested') {
+        return (
+            <p role="status" className="bg-tone-green-bg text-tone-green-fg rounded-xl px-4 py-3">
+                Thanks. An agent from {agency} will be in touch soon.
+            </p>
+        );
+    }
+
+    return (
+        <form
+            className="space-y-3"
+            noValidate
+            onSubmit={(e) => {
+                e.preventDefault();
+                post(`/estimate/${estimateId}/appraisal`, { preserveScroll: true });
+            }}
+        >
+            <label className="block font-medium">
+                Your name
+                <input autoComplete="name" className={field} value={data.name} onChange={(e) => setData('name', e.target.value)} />
+                <InputError message={errors.name} className="mt-1" />
+            </label>
+            <label className="block font-medium">
+                Email address
+                <input type="email" autoComplete="email" className={field} value={data.email} onChange={(e) => setData('email', e.target.value)} />
+                <InputError message={errors.email} className="mt-1" />
+            </label>
+            <label className="block font-medium">
+                Mobile (optional)
+                <input type="tel" autoComplete="tel" className={field} value={data.phone} onChange={(e) => setData('phone', e.target.value)} />
+            </label>
+            <label className="block font-medium">
+                Anything they should know? (optional)
+                <textarea className={field} rows={3} maxLength={1000} value={data.message} onChange={(e) => setData('message', e.target.value)} />
+            </label>
+            <label className="flex items-start gap-2 text-sm">
+                <input type="checkbox" className="mt-0.5 size-4" checked={data.consent} onChange={(e) => setData('consent', e.target.checked)} />
+                Pass my details to {agency} so an agent can contact me about an appraisal.
+            </label>
+            <InputError message={errors.consent} />
+            <Turnstile onToken={onToken} />
+            <InputError message={errors['cf-turnstile-response']} />
+            <button type="submit" disabled={processing} className="sf-bg min-h-11 rounded-full px-5 font-semibold disabled:opacity-60">
+                Ask for an appraisal
+            </button>
+        </form>
+    );
+}
+
 /** The estimate: an honest range, where it came from, and the next step. */
 export default function EstimateResult({
     estimate,
@@ -205,6 +269,7 @@ export default function EstimateResult({
     buyers = null,
     alertsUrl = '/buyer-alerts',
     reviewUrl = null,
+    appraisalAgency = null,
 }: EstimateResultProps) {
     const hasFigure = estimate.low !== null && estimate.high !== null;
     const details = [
@@ -299,6 +364,18 @@ export default function EstimateResult({
                         </h2>
                         <p className="text-brand-muted mt-1 mb-4 text-sm">Correct the details and we'll work it out again.</p>
                         <DetailsForm estimate={estimate} addressRef={addressRef} propertyTypes={propertyTypes} />
+                    </section>
+                )}
+
+                {appraisalAgency && (
+                    <section aria-labelledby="appraisal-title" className="border-brand-line mt-6 rounded-2xl border bg-white p-6">
+                        <h2 id="appraisal-title" className="text-lg font-semibold">
+                            Want {appraisalAgency} to appraise it?
+                        </h2>
+                        <p className="text-brand-muted mt-1 mb-4 text-sm">
+                            An agent will look at your home and give you a price and a plan. Free, with no obligation.
+                        </p>
+                        <AppraisalForm estimateId={estimate.id} agency={appraisalAgency} />
                     </section>
                 )}
 
