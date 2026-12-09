@@ -1,4 +1,4 @@
-import { router, useForm } from '@inertiajs/react';
+import { Link, router, useForm } from '@inertiajs/react';
 import { CheckCircle2, Circle } from 'lucide-react';
 import { type FormEventHandler, useState } from 'react';
 
@@ -98,6 +98,16 @@ export default function AgencyHelp({ settings, services, agents, checks, card, f
                 description={`Fixed-price tasks for private sellers near you. No lead fees and no paid placement: Soldly takes ${fee_percent}% of each job you complete.`}
             />
             <FlashStatus />
+            <nav aria-label="Get Help" className="flex flex-wrap gap-4">
+                <Link href="/agency/help/jobs" className="underline">
+                    Jobs
+                </Link>
+                {can_edit && (
+                    <Link href="/agency/help/reports" className="underline">
+                        Reports
+                    </Link>
+                )}
+            </nav>
 
             <div className="grid gap-5 xl:grid-cols-[1.5fr_1fr]">
                 <div className="grid content-start gap-5">

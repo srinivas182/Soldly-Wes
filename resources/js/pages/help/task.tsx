@@ -5,6 +5,7 @@ import InputError from '@/components/input-error';
 import { AgencyCard, type AgencyCardData } from '@/components/soldly/agency-card';
 import { FlashStatus } from '@/components/soldly/flash-status';
 import { PageHeader } from '@/components/soldly/page-header';
+import { type PublicReview, ReviewList } from '@/components/soldly/review-list';
 import { SectionCard } from '@/components/soldly/section-card';
 import { type TaskMessage, TaskMessages } from '@/components/soldly/task-messages';
 import BackOfficeShell from '@/layouts/back-office-shell';
@@ -37,6 +38,48 @@ interface TaskProps {
     suggestions: { offer: number; agency: string; when: string | null; price: string }[];
     checklist: { label: string; done: boolean }[];
     messages: TaskMessage[];
+    can_review: boolean;
+    review: PublicReview | null;
+}
+
+function ReviewForm({ id }: { id: number }) {
+    const form = useForm({ stars: 0, text: '' });
+
+    return (
+        <form
+            className="grid gap-3"
+            onSubmit={(e) => {
+                e.preventDefault();
+                form.post(`/get-help/tasks/${id}/review`, { preserveScroll: true });
+            }}
+        >
+            <fieldset>
+                <legend className="text-sm font-medium">How did they do?</legend>
+                <div className="mt-1 flex gap-1">
+                    {[1, 2, 3, 4, 5].map((n) => (
+                        <label key={n} className="flex items-center gap-1 text-sm">
+                            <input type="radio" name="stars" value={n} checked={form.data.stars === n} onChange={() => form.setData('stars', n)} />
+                            {n} {n === 1 ? 'star' : 'stars'}
+                        </label>
+                    ))}
+                </div>
+                <InputError message={form.errors.stars} />
+            </fieldset>
+            <label className="text-sm font-medium">
+                A few words (optional, shown publicly with your first name)
+                <textarea className={field} rows={3} maxLength={600} value={form.data.text} onChange={(e) => form.setData('text', e.target.value)} />
+            </label>
+            <div>
+                <button
+                    type="submit"
+                    disabled={form.processing || form.data.stars === 0}
+                    className="bg-brand-green rounded-xl px-4 py-2 font-semibold text-white disabled:opacity-60"
+                >
+                    Post review
+                </button>
+            </div>
+        </form>
+    );
 }
 
 interface Comparable {
@@ -78,7 +121,7 @@ const field =
     'border-brand-line focus-visible:ring-brand-green mt-1 block w-full rounded-xl border bg-white px-3 py-2 outline-none focus-visible:ring-2';
 
 /** One Get Help job, from request to confirmed. */
-export default function HelpTaskPage({ task, suggestions, checklist, messages }: TaskProps) {
+export default function HelpTaskPage({ task, suggestions, checklist, messages, can_review, review }: TaskProps) {
     const dispute = useForm({ reason: '' });
     const cancel = useForm({ reason: '' });
     const submitCancel: FormEventHandler = (e) => {
@@ -195,6 +238,11 @@ export default function HelpTaskPage({ task, suggestions, checklist, messages }:
                 </div>
             </SectionCard>
 
+            {(can_review || review) && (
+                <SectionCard title="Your review">
+                    {review ? <ReviewList reviews={[review]} agency={task.agency?.name ?? 'The agency'} /> : <ReviewForm id={task.id} />}
+                </SectionCard>
+            )}
             {task.proof && (
                 <SectionCard title="What the agency did">
                     <Proof proof={task.proof} />

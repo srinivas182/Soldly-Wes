@@ -10,8 +10,10 @@ use App\Domain\Marketplace\HelpPayments;
 use App\Domain\Marketplace\HelpWork;
 use App\Domain\Marketplace\MarketplaceDirectory;
 use App\Domain\Marketplace\MarketplaceRanking;
+use App\Domain\Marketplace\Models\AgencyReview;
 use App\Domain\Marketplace\Models\AgencyService;
 use App\Domain\Marketplace\Models\HelpTask;
+use App\Domain\Marketplace\Reviews;
 use App\Domain\Valuation\Models\PriceEstimate;
 use App\Http\Controllers\Controller;
 use App\Models\User;
@@ -155,6 +157,8 @@ class SellerHelpController extends Controller
                 'when' => $o->suggested_for?->copy()->setTimezone($tz)->format('l j F, g:ia'),
                 'price' => $task->assisted ? 'Included' : AgencyService::money($o->price_cents),
             ])->values() : [],
+            'can_review' => app(Reviews::class)->canReview($task),
+            'review' => ($r = AgencyReview::query()->with('seller')->where('help_task_id', $task->id)->first()) !== null ? $r->toPublicArray() : null,
             'checklist' => array_map(fn ($item, $i) => ['label' => $item, 'done' => (bool) ($task->checklist[(string) $i] ?? false)], $items, array_keys($items)),
             'messages' => $task->messages->map(fn ($m) => ['id' => $m->id, 'side' => $m->side, 'name' => $m->user?->name, 'body' => $m->body, 'at' => $m->created_at->setTimezone($tz)->format('g:ia D j M')])->values(),
         ]);
@@ -176,6 +180,15 @@ class SellerHelpController extends Controller
         $this->work->dispute($task, $this->user($request), (string) $data['reason']);
 
         return back()->with('status', 'Thanks. Nothing is charged while the Soldly team looks at it. We\'ll be in touch within one business day.');
+    }
+
+    public function review(Request $request, HelpTask $task): RedirectResponse
+    {
+        $this->owned($request, $task);
+        $data = $request->validate(['stars' => ['required', 'integer', 'min:1', 'max:5'], 'text' => ['nullable', 'string', 'max:600']]);
+        app(Reviews::class)->write($task, $this->user($request), (int) $data['stars'], $data['text'] ?? null);
+
+        return back()->with('status', 'Thanks for your review. It helps other sellers choose.');
     }
 
     public function approve(Request $request, HelpTask $task): RedirectResponse

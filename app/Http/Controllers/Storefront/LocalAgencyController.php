@@ -5,7 +5,9 @@ namespace App\Http\Controllers\Storefront;
 use App\Domain\Agency\Models\Agency;
 use App\Domain\Marketing\Seo\Seo;
 use App\Domain\Marketplace\MarketplaceDirectory;
+use App\Domain\Marketplace\MarketplaceRanking;
 use App\Domain\Marketplace\Models\AgencyMarketplace;
+use App\Domain\Marketplace\Models\AgencyReview;
 use App\Domain\Storefront\CurrentStorefront;
 use App\Http\Controllers\Controller;
 use Inertia\Inertia;
@@ -33,6 +35,9 @@ class LocalAgencyController extends Controller
                 'radius' => $settings->baseSuburb !== null && $settings->radius_km !== null ? "Within {$settings->radius_km} km of {$settings->baseSuburb->name}" : null,
             ],
             'full_service' => $settings->full_service_terms,
+            'reviews' => AgencyReview::query()->with('seller')->where('agency_id', $agency->id)->whereIn('status', ['live', 'reported'])->latest('id')->limit(20)->get()
+                ->map(fn (AgencyReview $r) => $r->toPublicArray())->values(),
+            'ranking' => MarketplaceRanking::explanation(),
         ]);
     }
 }

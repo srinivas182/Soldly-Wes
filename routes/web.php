@@ -7,6 +7,7 @@ use App\Http\Controllers\Admin\ConveyancerDirectoryController as AdminConveyance
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\EnquiryController as AdminEnquiryController;
 use App\Http\Controllers\Admin\FunnelController;
+use App\Http\Controllers\Admin\MarketplaceController as AdminMarketplaceController;
 use App\Http\Controllers\Admin\PortalDirectoryController;
 use App\Http\Controllers\Admin\PricingController;
 use App\Http\Controllers\Admin\PrivacyRequestController as AdminPrivacyRequestController;
@@ -19,6 +20,7 @@ use App\Http\Controllers\Agency\BillingController;
 use App\Http\Controllers\Agency\ContactsController;
 use App\Http\Controllers\Agency\HelpController as AgencyHelpController;
 use App\Http\Controllers\Agency\HelpJobsController as AgencyHelpJobsController;
+use App\Http\Controllers\Agency\HelpReportsController as AgencyHelpReportsController;
 use App\Http\Controllers\Agency\ListingImportController;
 use App\Http\Controllers\Agency\PackageController;
 use App\Http\Controllers\Agency\PaymentsController;
@@ -27,6 +29,7 @@ use App\Http\Controllers\Agency\SetupController;
 use App\Http\Controllers\Agency\StudioController as AgencyStudioController;
 use App\Http\Controllers\Agency\SwitchAgencyController;
 use App\Http\Controllers\Agency\TeamController;
+use App\Http\Controllers\Agent\ScorecardController as AgentScorecardController;
 use App\Http\Controllers\AlertClickController;
 use App\Http\Controllers\Areas\AgencyDemandController;
 use App\Http\Controllers\Areas\AgencyHomeController;
@@ -300,6 +303,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('get-help/tasks/{task}/cancel', [SellerHelpController::class, 'cancel'])->whereNumber('task')->name('help.cancel');
     Route::post('get-help/tasks/{task}/messages', [SellerHelpController::class, 'message'])->whereNumber('task')->middleware('throttle:30,1')->name('help.message');
     Route::post('get-help/tasks/{task}/dispute', [SellerHelpController::class, 'dispute'])->whereNumber('task')->middleware('throttle:5,1')->name('help.dispute');
+    Route::post('get-help/tasks/{task}/review', [SellerHelpController::class, 'review'])->whereNumber('task')->middleware('throttle:5,1')->name('help.review');
     Route::post('get-help/tasks/{task}/approve', [SellerHelpController::class, 'approve'])->whereNumber('task')->name('help.approve');
     Route::post('get-help/tasks/{task}/suggestion/{offer}', [SellerHelpController::class, 'suggestion'])->whereNumber('task')->whereNumber('offer')->name('help.suggestion');
     Route::get('get-help/tasks/{task}/photo', [SellerHelpController::class, 'photo'])->whereNumber('task')->name('help.photo');
@@ -345,6 +349,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('agent', AgentHomeController::class)->middleware('area:agent')->name('agent.home');
     Route::middleware('area:agent')->prefix('agent')->name('agent.')->group(function () {
         AgencyHelpJobsController::routes('agent', 'jobs');
+        Route::get('scorecard', AgentScorecardController::class)->name('scorecard');
         Route::get('inbox', [InboxController::class, 'index'])->defaults('area', 'agent')->name('inbox.index');
         Route::get('inspections', [InspectionsController::class, 'index'])->defaults('area', 'agent')->name('inspections.index');
         Route::get('listings/{listing}/inspection-report', [InspectionsController::class, 'report'])->defaults('area', 'agent')->where('listing', '[0-9a-z]{26}')->name('inspections.report');
@@ -444,6 +449,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('help', [AgencyHelpController::class, 'show'])->name('help');
         AgencyHelpJobsController::routes('agency', 'help/jobs');
         Route::middleware('agency.role:principal,admin')->group(function () {
+            Route::get('help/reports', [AgencyHelpReportsController::class, 'show'])->name('help.reports');
+            Route::post('help/reviews/{review}/reply', [AgencyHelpReportsController::class, 'reply'])->whereNumber('review')->name('help.reviews.reply');
+            Route::post('help/reviews/{review}/report', [AgencyHelpReportsController::class, 'report'])->whereNumber('review')->name('help.reviews.report');
             Route::put('help/settings', [AgencyHelpController::class, 'update'])->name('help.settings');
             Route::put('help/services', [AgencyHelpController::class, 'services'])->name('help.services');
             Route::put('help/agents/{profile}', [AgencyHelpController::class, 'agent'])->whereNumber('profile')->name('help.agent');
@@ -534,6 +542,10 @@ Route::middleware(['site:platform', 'auth', 'verified', 'platform'])->prefix('ad
     Route::post('trust/briefs/{brief}', [AdminTrustController::class, 'brief'])->whereNumber('brief')->name('trust.brief');
     Route::post('trust/replies/{reply}', [AdminTrustController::class, 'reply'])->whereNumber('reply')->name('trust.reply');
     Route::post('trust/help/{task}', [AdminTrustController::class, 'resolveHelp'])->whereNumber('task')->name('trust.help');
+    Route::get('marketplace', [AdminMarketplaceController::class, 'index'])->name('marketplace.index');
+    Route::post('marketplace/statements', [AdminMarketplaceController::class, 'statements'])->name('marketplace.statements');
+    Route::post('marketplace/statements/{statement}/paid', [AdminMarketplaceController::class, 'paid'])->whereNumber('statement')->name('marketplace.paid');
+    Route::post('marketplace/reviews/{review}', [AdminMarketplaceController::class, 'review'])->whereNumber('review')->name('marketplace.review');
     Route::get('storefront', [StorefrontEditorController::class, 'adminShow'])->name('storefront.edit');
     Route::post('storefront', [StorefrontEditorController::class, 'adminUpdate'])->name('storefront.update');
     Route::get('portals', [PortalDirectoryController::class, 'index'])->name('portals.index');
