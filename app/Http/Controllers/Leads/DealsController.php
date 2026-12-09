@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Leads;
 use App\Domain\Agency\Enums\AgencyRole;
 use App\Domain\Agency\Models\Agency;
 use App\Domain\Agency\Models\Office;
+use App\Domain\Authorities\Models\ListingAuthority;
 use App\Domain\Leads\Models\Appraisal;
 use App\Domain\Leads\Models\LeadAssignment;
 use App\Domain\Leads\Models\LeadContext;
@@ -183,6 +184,10 @@ class DealsController extends Controller
             'appraisals' => $model->appraisals->map(fn (Appraisal $a) => ['id' => $a->id, 'when' => $a->starts_at->setTimezone($tz)->format('l j F, g:ia'), 'location' => $a->location,
                 'agent' => $a->agent->name, 'outcome' => $a->outcome, 'done' => $a->completed_at !== null])->values(),
             'checklist' => (array) config('leads.appraisal_checklist'),
+            'authorities' => ListingAuthority::query()->where('pipeline_deal_id', $model->id)->latest('id')->get()->map(fn (ListingAuthority $a) => [
+                'id' => $a->id, 'status' => ListingAuthority::STATUSES[$a->status] ?? $a->status, 'type' => ListingAuthority::TYPES[$a->authority_type] ?? $a->authority_type,
+                'ends_on' => $a->ends_on->format('j M Y'),
+            ])->values(),
             'proposals' => Proposal::query()->where('pipeline_deal_id', $model->id)->latest('id')->get()->map(fn (Proposal $p) => [
                 'id' => $p->id, 'status' => $p->status, 'created' => $p->created_at->setTimezone($tz)->format('j M'),
                 'opened' => $p->first_viewed_at?->setTimezone($tz)->format('j M g:ia'), 'views' => $p->view_count,

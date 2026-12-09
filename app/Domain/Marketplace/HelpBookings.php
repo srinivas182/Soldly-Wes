@@ -518,16 +518,7 @@ class HelpBookings
 
     private function businessDays(Carbon $from, int $days, string $state): Carbon
     {
-        $tz = (string) config("sale.timezones.{$state}", 'Australia/Sydney');
-        $t = $from->copy()->setTimezone($tz);
-        while ($days > 0) {
-            $t = $t->addDay();
-            if (! $t->isWeekend()) {
-                $days--;
-            }
-        }
-
-        return $t->setTime(9, 0)->utc();
+        return BusinessHours::addDays($from, $days, $state);
     }
 
     private function notifyAgency(HelpTaskOffer $offer): void

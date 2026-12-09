@@ -166,9 +166,14 @@ export default function PipelineIndex({ area, deals, stages, forecast, filters, 
             <div className="mb-4 flex flex-wrap items-end gap-3 text-sm">
                 <AddProspect area={area} types={property_types} />
                 {area === 'agency' && (
-                    <Link href="/agency/proposal-template" className="underline">
-                        Proposal template
-                    </Link>
+                    <>
+                        <Link href="/agency/proposal-template" className="underline">
+                            Proposal template
+                        </Link>
+                        <Link href="/agency/authorities" className="underline">
+                            Authority register
+                        </Link>
+                    </>
                 )}
                 {area === 'agency' && (
                     <label>

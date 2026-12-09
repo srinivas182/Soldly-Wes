@@ -39,6 +39,7 @@ interface DealProps {
     appraisals: { id: number; when: string; location: string; agent: string; outcome: string | null; done: boolean }[];
     checklist: string[];
     proposals?: { id: number; status: string; created: string; opened: string | null; views: number }[];
+    authorities?: { id: number; status: string; type: string; ends_on: string }[];
     team: { id: number; name: string }[];
     assignments: { agent: string; reason: string; at: string; moved: string | null }[];
 }
@@ -252,7 +253,18 @@ function Appraisals({
 }
 
 /** A seller prospect: details, stage, next step, appraisals and everything that happened. */
-export default function Deal({ area, deal, stages, activities, appraisals, checklist, proposals = [], team, assignments }: DealProps) {
+export default function Deal({
+    area,
+    deal,
+    stages,
+    activities,
+    appraisals,
+    checklist,
+    proposals = [],
+    authorities = [],
+    team,
+    assignments,
+}: DealProps) {
     const note = useForm({ kind: 'call', body: '' });
     const lost = useForm({ stage: 'lost', lost_reason: '' });
 
@@ -355,6 +367,27 @@ export default function Deal({ area, deal, stages, activities, appraisals, check
                     onClick={() => router.post(`/${area}/pipeline/${deal.id}/proposals`)}
                 >
                     Create a proposal
+                </button>
+            </SectionCard>
+            <SectionCard title="Listing authority">
+                {authorities.length > 0 && (
+                    <ul className="mb-3 grid gap-1 text-sm">
+                        {authorities.map((a) => (
+                            <li key={a.id}>
+                                <Link href={`/${area}/authorities/${a.id}`} className="underline">
+                                    {a.type} authority to {a.ends_on}
+                                </Link>{' '}
+                                · {a.status}
+                            </li>
+                        ))}
+                    </ul>
+                )}
+                <button
+                    type="button"
+                    className="bg-brand-green rounded-xl px-4 py-2 font-semibold text-white"
+                    onClick={() => router.post(`/${area}/pipeline/${deal.id}/authority`)}
+                >
+                    Prepare the listing authority
                 </button>
             </SectionCard>
             <SectionCard title="What happened">
