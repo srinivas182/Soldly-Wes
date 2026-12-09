@@ -1,0 +1,8 @@
+.soldly-grid{display:grid;gap:1rem;grid-template-columns:repeat(auto-fill,minmax(15rem,1fr));list-style:none;padding:0}
+.soldly-card a{display:flex;flex-direction:column;gap:.25rem;text-decoration:none;color:inherit;border:1px solid #dde3e1;border-radius:1rem;overflow:hidden;padding-bottom:.75rem}
+.soldly-card img{width:100%;aspect-ratio:4/3;object-fit:cover}.soldly-card span{padding:0 .75rem}
+.soldly-price{font-weight:700}.soldly-facts{color:#5b6764}
+.soldly-photos{display:grid;gap:.5rem;grid-template-columns:repeat(auto-fill,minmax(12rem,1fr))}.soldly-photos img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:.5rem}
+.soldly-form input,.soldly-form textarea,.soldly-form select{width:100%;max-width:32rem;min-height:2.75rem}
+.soldly-form button{min-height:2.75rem;padding:0 1.25rem}
+.soldly-team{display:grid;gap:1rem;grid-template-columns:repeat(auto-fill,minmax(12rem,1fr));list-style:none;padding:0}.soldly-team img{width:100%;border-radius:1rem}

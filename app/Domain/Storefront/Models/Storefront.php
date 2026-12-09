@@ -36,6 +36,8 @@ use Illuminate\Support\Facades\Storage;
  * @property string $primary_color
  * @property StorefrontStatus $status
  * @property string $refund_policy until_approved | none | any_time
+ * @property string $main_site storefront or website: each listing's main address (Sprint 13.4)
+ * @property string|null $website_listing_url the agency's own listing address, with {id}
  * @property-read Agency|null $agency
  * @property-read StorefrontPaymentAccount|null $paymentAccount
  */

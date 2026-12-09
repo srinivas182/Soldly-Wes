@@ -113,7 +113,9 @@ class Seo
     public function tags(): HtmlString
     {
         $site = $this->identity->name();
-        $canonical = $this->url($this->canonicalPath ?? $this->request->path());
+        // A full address is kept as it is: a listing whose main address is the agency's own website (Sprint 13.4).
+        $path = $this->canonicalPath ?? $this->request->path();
+        $canonical = str_starts_with($path, 'https://') ? $path : $this->url($path);
         $title = $this->title !== null ? "{$this->title} · {$site}" : $site;
         $e = fn (string $v): string => e($v);
 

@@ -102,7 +102,7 @@ class PropertyController extends Controller
             'title' => ($listing->headline ?? $this->listings->typeLabel($listing)).', '.$listing->displayAddress(),
             'description' => Str::limit(trim($this->listings->typeLabel($listing).' in '.$listing->suburb_name.'. '.$this->listings->price($listing).'. '.Str::squish((string) $listing->description)), 300),
             'indexable' => true,
-            'canonical' => $path,
+            'canonical' => $this->canonical($path, $listing),
             'modified' => ($listing->updated_at ?? now())->toIso8601String(),
             'image' => $image,
         ])->addSchema($this->listings->schema($listing, $seo->url($path), $image))
@@ -205,5 +205,16 @@ class PropertyController extends Controller
         abort_if($storefront === null, 404);
 
         return $storefront;
+    }
+
+    /** The listing's main address: this page, or the agency's own website when it chose that (Sprint 13.4). */
+    private function canonical(string $path, Listing $listing): string
+    {
+        $site = $this->storefront();
+        $template = $site->website_listing_url;
+
+        return $site->main_site === 'website' && is_string($template) && str_starts_with($template, 'https://') && str_contains($template, '{id}')
+            ? str_replace('{id}', strtolower($listing->public_id), $template)
+            : $path;
     }
 }
