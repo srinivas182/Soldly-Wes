@@ -18,7 +18,7 @@ class PdfDocument
         'Helvetica-Bold' => [278, 333, 474, 556, 556, 889, 722, 238, 333, 333, 389, 584, 278, 333, 278, 278, 556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 333, 333, 584, 584, 584, 611, 975, 722, 722, 722, 722, 667, 611, 778, 722, 278, 556, 722, 611, 833, 722, 778, 667, 778, 722, 667, 611, 722, 667, 944, 667, 667, 611, 333, 278, 333, 584, 556, 333, 556, 611, 556, 611, 556, 333, 611, 611, 278, 278, 556, 278, 889, 611, 611, 611, 611, 389, 556, 333, 611, 556, 778, 556, 556, 500, 389, 280, 389, 584, 278, 556, 0, 278, 556, 500, 1000, 556, 556, 333, 1000, 667, 333, 1000, 0, 611, 0, 0, 278, 278, 500, 500, 350, 556, 1000, 333, 1000, 556, 333, 944, 0, 500, 667, 278, 333, 556, 556, 556, 556, 280, 556, 333, 737, 370, 556, 584, 333, 737, 333, 400, 584, 278, 278, 333, 611, 556, 278, 333, 278, 365, 556, 834, 834, 834, 611, 722, 722, 722, 722, 722, 722, 1000, 722, 667, 667, 667, 667, 278, 278, 278, 278, 722, 722, 778, 778, 778, 778, 778, 584, 778, 722, 722, 722, 722, 667, 667, 611, 556, 556, 556, 556, 556, 556, 889, 556, 556, 556, 556, 556, 278, 278, 278, 278, 611, 611, 611, 611, 611, 611, 611, 584, 611, 611, 611, 611, 611, 556, 611, 556],
     ];
 
-    /** @var list<array{width: float, height: float, ops: list<string>, links: list<array{0: float, 1: float, 2: float, 3: float, 4: string}>}> */
+    /** @var list<array{width: float, height: float, ops: list<string>, links: list<array{0: float, 1: float, 2: float, 3: float, 4: string}>, bleed: float}> */
     private array $pages = [];
 
     /** @var list<array{data: string, width: int, height: int, channels: int}> */
@@ -45,9 +45,42 @@ class PdfDocument
         return $millimetres * 72 / 25.4;
     }
 
-    public function addPage(float $width, float $height): self
+    /**
+     * A page. With $bleed (points), the page includes the bleed on every side and records the
+     * TrimBox and BleedBox printers use.
+     */
+    public function addPage(float $width, float $height, float $bleed = 0): self
     {
-        $this->pages[] = ['width' => $width, 'height' => $height, 'ops' => [], 'links' => []];
+        $this->pages[] = ['width' => $width, 'height' => $height, 'ops' => [], 'links' => [], 'bleed' => $bleed];
+
+        return $this;
+    }
+
+    /** A straight line. */
+    public function line(float $x1, float $y1, float $x2, float $y2, float $width, string $hex): self
+    {
+        [$r, $g, $b] = self::rgb($hex);
+        $this->op(sprintf('%s w %s %s %s RG %s %s m %s %s l S', self::n($width), $r, $g, $b, self::n($x1), self::n($this->flip($y1)), self::n($x2), self::n($this->flip($y2))));
+
+        return $this;
+    }
+
+    /**
+     * Crop marks at the four corners of the trim, drawn in the bleed area, for print-ready
+     * artwork. $bleed is the distance from the page edge to the trim.
+     */
+    public function cropMarks(float $bleed): self
+    {
+        $page = $this->pages[count($this->pages) - 1];
+        [$w, $h] = [$page['width'], $page['height']];
+        $len = max(4.0, $bleed - 2);
+        foreach ([[$bleed, $bleed], [$w - $bleed, $bleed], [$bleed, $h - $bleed], [$w - $bleed, $h - $bleed]] as [$x, $y]) {
+            $outX = $x < $w / 2 ? -1 : 1;
+            $outY = $y < $h / 2 ? -1 : 1;
+            // Registration black, kept clear of the trim by 1 pt.
+            $this->line($x + $outX, $y, $x + $outX * $len, $y, 0.25, '#000000');
+            $this->line($x, $y + $outY, $x, $y + $outY * $len, 0.25, '#000000');
+        }
 
         return $this;
     }
@@ -257,8 +290,10 @@ class PdfDocument
             }
             $stream = (string) gzcompress(implode("\n", $page['ops']));
             $objects[$contentId] = '<< /Length '.strlen($stream)." /Filter /FlateDecode >>\nstream\n{$stream}\nendstream";
-            $objects[$pageId] = sprintf('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 %s %s] /Resources %s /Contents %d 0 R%s >>',
-                self::n($page['width']), self::n($page['height']), $resources, $contentId, $annots !== [] ? ' /Annots ['.implode(' ', $annots).']' : '');
+            $boxes = $page['bleed'] > 0 ? sprintf(' /BleedBox [0 0 %s %s] /TrimBox [%s %s %s %s]', self::n($page['width']), self::n($page['height']),
+                self::n($page['bleed']), self::n($page['bleed']), self::n($page['width'] - $page['bleed']), self::n($page['height'] - $page['bleed'])) : '';
+            $objects[$pageId] = sprintf('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 %s %s]%s /Resources %s /Contents %d 0 R%s >>',
+                self::n($page['width']), self::n($page['height']), $boxes, $resources, $contentId, $annots !== [] ? ' /Annots ['.implode(' ', $annots).']' : '');
             $kids[] = "{$pageId} 0 R";
         }
         $objects[1] = '<< /Type /Catalog /Pages 2 0 R >>';

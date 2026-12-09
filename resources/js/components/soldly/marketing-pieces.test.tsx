@@ -31,7 +31,7 @@ describe('Marketing pieces', () => {
         render(<MarketingPieces base="/seller/listings/l1" hasPhotos />);
         expect(globalThis.fetch).not.toHaveBeenCalled(); // nothing loads until it is opened
         await act(async () => {
-            const details = screen.getByText('Brochure, sign and social images').closest('details') as HTMLDetailsElement;
+            const details = screen.getByText('Brochures, cards, signboards and social images').closest('details') as HTMLDetailsElement;
             details.open = true;
             fireEvent(details, new Event('toggle'));
         });

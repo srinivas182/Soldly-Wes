@@ -27,6 +27,9 @@ class MarketingAssets
         private readonly SocialImageRenderer $social,
         private readonly MediaStore $store,
         private readonly BrandKits $brands,
+        private readonly Templates $templates,
+        private readonly WindowCardRenderer $windowCards,
+        private readonly PrintCardRenderer $printCards,
     ) {}
 
     /** A hash of everything the pieces show. */
@@ -48,6 +51,9 @@ class MarketingAssets
             $agency?->only(['name', 'legal_name', 'licence_number', 'phone', 'email']),
             // The resolved brand kit (agency and office): any change remakes the pieces.
             array_diff_key(get_object_vars($this->brands->forListing($listing)), ['version' => 1]),
+            // The templates (Sprint 12.2): a changed template or choice remakes the pieces.
+            $this->templates->version($listing),
+            $listing->lead_agent_id,
         ]));
     }
 
@@ -69,12 +75,30 @@ class MarketingAssets
         foreach (array_keys(BrochureRenderer::LAYOUTS) as $layout) {
             $pieces[] = ['brochure', $layout, 'application/pdf', fn () => $this->brochures->render($data, $layout)];
         }
+        // The agency's own brochure template, when it isn't one of the three built-ins.
+        $brochure = $this->templates->resolve($listing, 'brochure');
+        if (! $brochure->isBuiltIn() || ! $brochure->options()->isDefault()) {
+            $pieces[] = ['brochure', 'template', 'application/pdf', fn () => $this->brochures->render($data, 'classic', $brochure->options())];
+        }
+        $sign = $this->templates->resolve($listing, 'sign')->options();
         foreach (array_keys(SignRenderer::SIZES) as $size) {
-            $pieces[] = ['sign', $size, 'application/pdf', fn () => $this->signs->render($data, $size, $moments[0])];
+            $pieces[] = ['sign', $size, 'application/pdf', fn () => $this->signs->render($data, $size, $moments[0], $sign)];
+        }
+        $window = $this->templates->resolve($listing, 'window_card')->options();
+        foreach (array_keys(WindowCardRenderer::SIZES) as $size) {
+            $pieces[] = ['window_card', $size, 'application/pdf', fn () => $this->windowCards->render($data, $size, $moments[0], $window)];
         }
         foreach ($moments as $moment) {
+            $social = $this->templates->resolve($listing, 'social', $moment)->options();
             foreach (array_keys(SocialImageRenderer::SIZES) as $size) {
-                $pieces[] = ['social', "{$size}-{$moment}", 'image/jpeg', fn () => $this->social->render($data, $size, $moment)];
+                $pieces[] = ['social', "{$size}-{$moment}", 'image/jpeg', fn () => $this->social->render($data, $size, $moment, $social)];
+            }
+            // Letterbox pieces for just listed and just sold.
+            if (in_array($moment, ['just_listed', 'sold'], true) && ! $data['listing']['rental']) {
+                foreach (['postcard', 'dl_flyer'] as $kind) {
+                    $card = $this->templates->resolve($listing, $kind, $moment)->options();
+                    $pieces[] = [$kind, $moment, 'application/pdf', fn () => $this->printCards->render($data, $kind, $moment, $card)];
+                }
             }
         }
 
@@ -113,9 +137,10 @@ class MarketingAssets
      */
     public function present(Listing $listing): array
     {
-        $default = $this->data->storefrontFor($listing)->brochure_layout ?? 'classic';
+        $brochure = $this->templates->resolve($listing, 'brochure');
+        $default = ! $brochure->isBuiltIn() || ! $brochure->options()->isDefault() ? 'template' : $brochure->options()->preset;
         $rows = DB::table('listing_marketing_assets')->where('listing_id', $listing->id)->get();
-        $order = ['brochure' => 0, 'sign' => 1, 'social' => 2];
+        $order = ['brochure' => 0, 'window_card' => 1, 'sign' => 2, 'postcard' => 3, 'dl_flyer' => 4, 'social' => 5];
         $sorted = $rows->sortBy(fn ($row) => sprintf('%d%d%s', $order[$row->kind] ?? 3, $row->variant === $default ? 0 : 1, $row->variant))->values();
         $items = [];
         foreach ($sorted as $row) {
@@ -144,7 +169,13 @@ class MarketingAssets
     private function label(string $kind, string $variant): string
     {
         if ($kind === 'brochure') {
-            return 'Brochure, '.(BrochureRenderer::LAYOUTS[$variant] ?? $variant).' (A4 PDF)';
+            return $variant === 'template' ? 'Brochure, your agency\'s template (A4 PDF)' : 'Brochure, '.(BrochureRenderer::LAYOUTS[$variant] ?? $variant).' (A4 PDF)';
+        }
+        if ($kind === 'window_card') {
+            return 'Window card, '.strtoupper($variant).' landscape (PDF with 3 mm bleed)';
+        }
+        if ($kind === 'postcard' || $kind === 'dl_flyer') {
+            return ($kind === 'postcard' ? 'Letterbox postcard, A6' : 'DL flyer').', '.strtolower(MarketingData::banner($variant, false)).' (two-sided PDF with 3 mm bleed)';
         }
         if ($kind === 'sign') {
             return 'Signboard artwork, '.str_replace('x', ' × ', $variant).' mm (PDF with 3 mm bleed)';

@@ -29,6 +29,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $hero_path
  * @property list<string>|null $locked
  * @property bool $approve_headshots
+ * @property bool $templates_per_listing
  * @property int|null $updated_by
  * @property Carbon|null $updated_at
  */
@@ -36,11 +37,11 @@ class BrandKit extends Model
 {
     protected $guarded = ['id'];
 
-    protected $attributes = ['approve_headshots' => false];
+    protected $attributes = ['approve_headshots' => false, 'templates_per_listing' => true];
 
     protected function casts(): array
     {
-        return ['colours' => 'array', 'locked' => 'array', 'approve_headshots' => 'boolean'];
+        return ['colours' => 'array', 'locked' => 'array', 'approve_headshots' => 'boolean', 'templates_per_listing' => 'boolean'];
     }
 
     /**

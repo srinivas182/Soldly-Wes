@@ -2,7 +2,7 @@ import { Download, FileText, Image as ImageIcon } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
 export interface MarketingAsset {
-    kind: 'brochure' | 'sign' | 'social';
+    kind: 'brochure' | 'window_card' | 'sign' | 'postcard' | 'dl_flyer' | 'social';
     variant: string;
     label: string;
     url: string;
@@ -16,13 +16,30 @@ function csrf(): string {
 
 const groups: { kind: MarketingAsset['kind']; title: string; help: string }[] = [
     { kind: 'brochure', title: 'Brochures', help: 'A4, ready to print or email. The first is your storefront’s usual layout.' },
+    { kind: 'window_card', title: 'Window cards', help: 'For the office window. Print-ready PDFs with 3 mm bleed and crop marks.' },
     { kind: 'sign', title: 'Signboard artwork', help: 'Print-ready PDFs with 3 mm bleed. Send them to your sign printer.' },
+    {
+        kind: 'postcard',
+        title: 'Letterbox postcards',
+        help: 'Two-sided A6 postcards for the street. Just sold cards link neighbours to your price estimate.',
+    },
+    { kind: 'dl_flyer', title: 'DL flyers', help: 'Two-sided 99 × 210 mm flyers for letterbox drops.' },
     { kind: 'social', title: 'Social images', help: 'Post them on Facebook, Instagram or anywhere else; link to the listing page.' },
 ];
 
-/** Brochures, signboard artwork and social images for a listing, made from its details. */
+/** A kind of piece this listing can use its own template for (agency listings, Sprint 12.2). */
+export interface ListingTemplate {
+    kind: string;
+    label: string;
+    current: number;
+    own: number | null;
+    options: { id: number; name: string }[];
+}
+
+/** Brochures, window cards, signboard artwork, letterbox pieces and social images for a listing, made from its details. */
 export function MarketingPieces({ base, hasPhotos }: { base: string; hasPhotos: boolean }) {
     const [assets, setAssets] = useState<MarketingAsset[] | null>(null);
+    const [templates, setTemplates] = useState<ListingTemplate[] | null>(null);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
     // Loaded when opened, so editing the listing never waits on it.
@@ -34,7 +51,10 @@ export function MarketingPieces({ base, hasPhotos }: { base: string; hasPhotos: 
         }
         fetch(`${base}/marketing`, { headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' } })
             .then((r) => (r.ok ? r.json() : { assets: [] }))
-            .then((json) => setAssets(json.assets as MarketingAsset[]))
+            .then((json) => {
+                setAssets(json.assets as MarketingAsset[]);
+                setTemplates((json.templates as ListingTemplate[] | null | undefined) ?? null);
+            })
             .catch(() => setAssets([]));
     }, [base, open, assets]);
 
@@ -58,6 +78,29 @@ export function MarketingPieces({ base, hasPhotos }: { base: string; hasPhotos: 
         }
     };
 
+    const chooseTemplate = async (kind: string, templateId: number | null) => {
+        setError(null);
+        try {
+            const response = await fetch(`${base}/marketing/templates`, {
+                method: 'POST',
+                headers: {
+                    Accept: 'application/json',
+                    'Content-Type': 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'X-XSRF-TOKEN': csrf(),
+                },
+                body: JSON.stringify({ kind, template_id: templateId }),
+            });
+            const json = await response.json();
+            if (!response.ok) {
+                throw new Error(json.errors?.template?.[0] ?? json.message ?? 'Something went wrong. Please try again.');
+            }
+            setTemplates(json.templates as ListingTemplate[]);
+        } catch (e) {
+            setError(e instanceof Error ? e.message : 'Something went wrong.');
+        }
+    };
+
     return (
         <details
             id="marketing"
@@ -65,7 +108,7 @@ export function MarketingPieces({ base, hasPhotos }: { base: string; hasPhotos: 
             onToggle={(e) => setOpen((e.target as HTMLDetailsElement).open)}
             className="border-brand-line mb-5 rounded-2xl border bg-white px-5 py-4"
         >
-            <summary className="cursor-pointer font-semibold">Brochure, sign and social images</summary>
+            <summary className="cursor-pointer font-semibold">Brochures, cards, signboards and social images</summary>
             <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
                 <button
                     type="button"
@@ -85,6 +128,35 @@ export function MarketingPieces({ base, hasPhotos }: { base: string; hasPhotos: 
                 <p role="alert" className="text-tone-red-fg mt-2 text-sm">
                     {error}
                 </p>
+            )}
+            {templates && templates.length > 0 && (
+                <fieldset className="border-brand-line mt-4 rounded-xl border p-3">
+                    <legend className="px-1 text-sm font-semibold">Templates for this listing</legend>
+                    <div className="grid gap-3 sm:grid-cols-2">
+                        {templates.map((t) => (
+                            <label key={t.kind} className="block text-sm">
+                                {t.label}
+                                <select
+                                    className="border-brand-line mt-1 block w-full rounded-xl border bg-white px-3 py-2"
+                                    value={t.own ?? ''}
+                                    onChange={(e) => void chooseTemplate(t.kind, e.target.value === '' ? null : Number(e.target.value))}
+                                >
+                                    <option value="">
+                                        Agency's choice{t.own === null ? ` (${t.options.find((o) => o.id === t.current)?.name ?? 'default'})` : ''}
+                                    </option>
+                                    {t.options.map((o) => (
+                                        <option key={o.id} value={o.id}>
+                                            {o.name}
+                                        </option>
+                                    ))}
+                                </select>
+                            </label>
+                        ))}
+                    </div>
+                    <p className="text-brand-muted mt-2 text-xs">
+                        A change remakes this listing's pieces in a moment. Choose "Update now" to see them.
+                    </p>
+                </fieldset>
             )}
             {assets === null ? (
                 <p className="text-brand-muted mt-3 text-sm">{open ? 'Loading…' : ''}</p>

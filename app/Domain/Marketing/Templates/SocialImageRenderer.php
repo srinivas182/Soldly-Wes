@@ -35,17 +35,19 @@ class SocialImageRenderer
     /**
      * @param  array{brand: array{name: string, colour: string, text: string, logo: string|null, lines: list<string>, fonts?: array{heading: string, body: string}, secondary?: string|null, accent?: string|null, disclaimer?: string|null}, listing: array<string, mixed>}  $data
      */
-    public function render(array $data, string $size, string $moment): string
+    public function render(array $data, string $size, string $moment, ?Layout $options = null): string
     {
+        $options ??= Layout::defaults('social');
         [$w, $h] = self::SIZES[$size] ?? self::SIZES['square'];
         $b = $data['brand'];
         $l = $data['listing'];
         // The brand's fonts: body text in the body font, headings in the heading font's bold.
         $this->regular = Fonts::imageFile($b['fonts']['body'] ?? null, false);
         $this->bold = Fonts::imageFile($b['fonts']['heading'] ?? null, true);
+        [$panelHex, $textHex] = $options->colour('background', $b);
         $im = imagecreatetruecolor($w, $h);
-        $brand = $this->colour($im, $b['colour']);
-        $text = $this->colour($im, $b['text']);
+        $brand = $this->colour($im, $panelHex);
+        $text = $this->colour($im, $textHex);
         $white = $this->colour($im, '#FFFFFF');
         imagefill($im, 0, 0, $brand);
 
@@ -56,7 +58,17 @@ class SocialImageRenderer
         [$px, $py, $pw, $ph] = $landscape ? [0, 0, (int) round($w * 0.55), $h] : [0, 0, $w, (int) round($h * match ($size) {
             'square' => 0.54, 'portrait' => 0.58, default => 0.6
         })];
-        if (isset($photos[0])) {
+        if ($options->preset === 'photo' && isset($photos[0])) {
+            // Full photo, with the panel laid over it slightly see-through.
+            $this->cover($im, $photos[0], 0, 0, $w, $h);
+            [$r, $g, $bl] = Colours::rgb($panelHex);
+            $veil = imagecolorallocatealpha($im, $r, $g, $bl, 22) ?: $brand;
+            if ($landscape) {
+                imagefilledrectangle($im, $pw, 0, $w, $h, $veil);
+            } else {
+                imagefilledrectangle($im, 0, $ph, $w, $h, $veil);
+            }
+        } elseif (isset($photos[0])) {
             $this->cover($im, $photos[0], $px, $py, $pw, $ph);
         }
 
@@ -75,19 +87,21 @@ class SocialImageRenderer
         $lx = $landscape ? $x : $pad;
         $ly = $landscape ? $y : $pad;
         imagefilledrectangle($im, $lx, $ly, $lx + $lw, $ly + $lh, $white);
-        imagettftext($im, $labelSize, 0, $lx + (int) (22 * $scale), $ly + (int) ($lh / 2 + $labelSize / 2), $this->colour($im, Colours::accessible($b['colour'])), $this->bold, $label);
+        imagettftext($im, $labelSize, 0, $lx + (int) (22 * $scale), $ly + (int) ($lh / 2 + $labelSize / 2), $this->colour($im, Colours::accessible($panelHex)), $this->bold, $label);
         if ($landscape) {
             $y += $lh + (int) (28 * $scale);
         }
 
         $price = (string) $l['price'];
-        $y = $this->lines($im, $price, $x, $y, $inner, 64 * $scale, $this->bold, $text, 1) + (int) (14 * $scale);
+        if ($options->has('price')) {
+            $y = $this->lines($im, $price, $x, $y, $inner, 64 * $scale, $this->bold, $text, 1) + (int) (14 * $scale);
+        }
         $y = $this->lines($im, (string) $l['address'], $x, $y, $inner, 34 * $scale, $this->bold, $text, 2) + (int) (10 * $scale);
         $facts = implode('   ·   ', (array) $l['facts']);
-        if ($facts !== '') {
+        if ($facts !== '' && $options->has('facts')) {
             $y = $this->lines($im, $facts, $x, $y, $inner, 28 * $scale, $this->regular, $text, 1) + (int) (10 * $scale);
         }
-        if ($size === 'story' || $size === 'portrait') {
+        if (($size === 'story' || $size === 'portrait') && $options->has('headline')) {
             $this->lines($im, (string) $l['headline'], $x, $y + (int) (10 * $scale), $inner, 30 * $scale, $this->regular, $text, $size === 'story' ? 4 : 2);
         }
 
@@ -95,7 +109,7 @@ class SocialImageRenderer
         $foot = (int) (30 * $scale);
         $fy = $h - $pad;
         $fx = $x;
-        if ($b['logo'] !== null && ($logo = @imagecreatefromstring($b['logo'])) instanceof GdImage) {
+        if ($options->has('logo') && $b['logo'] !== null && ($logo = @imagecreatefromstring($b['logo'])) instanceof GdImage) {
             $lh2 = (int) (56 * $scale);
             $lw2 = (int) round(imagesx($logo) * $lh2 / max(1, imagesy($logo)));
             imagecopyresampled($im, $logo, $fx, $fy - $lh2, 0, 0, $lw2, $lh2, imagesx($logo), imagesy($logo));
