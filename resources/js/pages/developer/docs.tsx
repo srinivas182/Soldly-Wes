@@ -273,6 +273,11 @@ const ok = Math.abs(Date.now() / 1000 - t) < 300 &&
                         <li>Rate limits by the agency's plan: Starter 60, Pro 300, Network 1,000 calls a minute.</li>
                         <li>v1 keeps working unchanged until 31 January 2028. v1 answers carry Deprecation and Sunset headers.</li>
                         <li>
+                            POST /webhooks lets a client register its own webhook address, and GET /site gives each listing's main address (for
+                            website plugins).
+                        </li>
+                        <li>Scheduled feeds (REAXML, Juwai XML, JSON), the website widget and the WordPress plugin for agencies.</li>
+                        <li>
                             The developer portal: self-serve sign-up, apps with sandbox and live keys, the sandbox and its event simulator, the
                             webhook tester and inbox.
                         </li>

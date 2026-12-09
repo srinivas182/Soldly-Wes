@@ -12,6 +12,7 @@ use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\IdentifyStorefront;
 use App\Http\Middleware\RequireSite;
 use App\Http\Middleware\SetCurrentAgency;
+use App\Http\Middleware\WidgetAccess;
 use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Application;
@@ -47,6 +48,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'platform' => EnsurePlatformStaff::class,
             'site' => RequireSite::class,
             'developer' => EnsureDeveloper::class,
+            'widget' => WidgetAccess::class,
             'api.etag' => ApiEtag::class,
             'api.idempotent' => ApiIdempotency::class,
         ]);

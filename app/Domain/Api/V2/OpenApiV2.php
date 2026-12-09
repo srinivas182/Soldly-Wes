@@ -34,6 +34,8 @@ final class OpenApiV2
         '/offices' => ['get' => ['The agency’s offices', 'agency:read', [], null, '200', '']],
         '/contacts/consent' => ['get' => ['Check one person’s marketing consent', 'contacts:consent', ['email'], null, '200', 'Never a list: one email at a time.']],
         '/contacts/unsubscribe' => ['post' => ['Record an unsubscribe', 'contacts:consent', [], 'Unsubscribe', '200', 'Stops all marketing from the agency to this person at once.']],
+        '/site' => ['get' => ['Which site is each listing’s main address', 'agency:read', [], null, '200', 'For plugins: point search engines to the main address so a listing is never marked as a copy.']],
+        '/webhooks' => ['post' => ['Register your webhook address', 'webhooks', [], 'WebhookRequest', '201', 'Replaces any address you registered before. The signing secret is returned once.']],
         '/changes' => ['get' => ['Every change, in order, from a cursor', 'changes', ['since', 'limit', 'resource'], null, '200', 'Catch up after downtime. Cursors last 30 days (410 cursor_expired after that).']],
     ];
 
@@ -118,6 +120,7 @@ final class OpenApiV2
                     'PortalStatus' => ['type' => 'object', 'required' => ['status'], 'properties' => [
                         'status' => ['type' => 'string', 'enum' => ['accepted', 'live', 'refused', 'removed']], 'reason' => ['type' => 'string'], 'ad_url' => ['type' => 'string'],
                     ]],
+                    'WebhookRequest' => ['type' => 'object', 'required' => ['url'], 'properties' => ['url' => ['type' => 'string', 'description' => 'A public https address'], 'events' => ['type' => 'array', 'items' => ['type' => 'string']]]],
                     'Unsubscribe' => ['type' => 'object', 'required' => ['email'], 'properties' => ['email' => ['type' => 'string', 'format' => 'email']]],
                 ],
             ],

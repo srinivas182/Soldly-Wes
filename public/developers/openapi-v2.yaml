@@ -711,6 +711,72 @@ paths:
           $ref: '#/components/responses/Problem'
         429:
           $ref: '#/components/responses/Problem'
+  /site:
+    get:
+      operationId: get_site
+      summary: 'Which site is each listing’s main address'
+      description: 'For plugins: point search engines to the main address so a listing is never marked as a copy.'
+      security:
+        -
+          oauth:
+            - 'agency:read'
+      responses:
+        200:
+          description: Done
+          content:
+            application/json:
+              schema:
+                type: object
+        401:
+          $ref: '#/components/responses/Problem'
+        403:
+          $ref: '#/components/responses/Problem'
+        404:
+          $ref: '#/components/responses/Problem'
+        422:
+          $ref: '#/components/responses/Problem'
+        429:
+          $ref: '#/components/responses/Problem'
+  /webhooks:
+    post:
+      operationId: post_webhooks
+      summary: 'Register your webhook address'
+      description: 'Replaces any address you registered before. The signing secret is returned once.'
+      security:
+        -
+          oauth:
+            - webhooks
+      parameters:
+        -
+          name: Idempotency-Key
+          in: header
+          required: false
+          description: 'Retry safely: the same key and body return the first answer for 24 hours'
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WebhookRequest'
+      responses:
+        201:
+          description: Done
+          content:
+            application/json:
+              schema:
+                type: object
+        401:
+          $ref: '#/components/responses/Problem'
+        403:
+          $ref: '#/components/responses/Problem'
+        404:
+          $ref: '#/components/responses/Problem'
+        422:
+          $ref: '#/components/responses/Problem'
+        429:
+          $ref: '#/components/responses/Problem'
   /changes:
     get:
       operationId: get_changes
@@ -907,6 +973,18 @@ components:
           type: string
         ad_url:
           type: string
+    WebhookRequest:
+      type: object
+      required:
+        - url
+      properties:
+        url:
+          type: string
+          description: 'A public https address'
+        events:
+          type: array
+          items:
+            type: string
     Unsubscribe:
       type: object
       required:

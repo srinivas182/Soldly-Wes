@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\V2\ChangesController as V2Changes;
 use App\Http\Controllers\Api\V2\EnquiriesController as V2Enquiries;
 use App\Http\Controllers\Api\V2\InspectionsController as V2Inspections;
 use App\Http\Controllers\Api\V2\ListingsController as V2Listings;
+use App\Http\Controllers\Widget\WidgetController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -49,10 +50,28 @@ Route::prefix('v2')->name('api.v2.')->group(function () {
         Route::get('offices', [V2Agency::class, 'offices'])->middleware('api.client:agency:read')->name('offices');
         Route::get('contacts/consent', [V2Agency::class, 'consent'])->middleware('api.client:contacts:consent')->name('contacts.consent');
         Route::get('changes', V2Changes::class)->middleware('api.client:changes')->name('changes');
+        Route::get('site', [V2Agency::class, 'site'])->middleware('api.client:agency:read')->name('site');
     });
+    Route::post('webhooks', [V2Agency::class, 'webhook'])->middleware(['api.client:webhooks', 'throttle:10,1'])->name('webhooks.store');
     Route::post('enquiries', [V2Enquiries::class, 'store'])->middleware(['api.client:enquiries:write', 'api.idempotent'])->name('enquiries.store');
     Route::post('inspections/{inspection}/bookings', [V2Inspections::class, 'book'])->whereNumber('inspection')->middleware(['api.client:inspections:book', 'api.idempotent'])->name('inspections.book');
     Route::delete('bookings/{booking}', [V2Inspections::class, 'cancelBooking'])->whereNumber('booking')->middleware('api.client:inspections:book')->name('bookings.cancel');
     Route::post('contacts/unsubscribe', [V2Agency::class, 'unsubscribe'])->middleware(['api.client:contacts:consent', 'api.idempotent'])->name('contacts.unsubscribe');
     Route::post('listings/{listing}/portal-status', [ListingsController::class, 'portalStatus'])->middleware('api.client:listings:status')->name('listings.portal-status');
+});
+
+/*
+| The website widget (Sprint 13.4): a publishable key that works only on the agency's own sites.
+*/
+Route::prefix('widget/v1')->name('widget.')->middleware('widget')->group(function () {
+    Route::options('{any}', fn () => response('', 204))->where('any', '.*')->name('preflight');
+    Route::middleware('throttle:240,1')->group(function () {
+        Route::get('config', [WidgetController::class, 'config'])->name('config');
+        Route::get('listings', [WidgetController::class, 'listings'])->name('listings');
+        Route::get('listings/{listing}', [WidgetController::class, 'show'])->name('listings.show');
+    });
+    Route::middleware('throttle:10,1')->group(function () {
+        Route::post('enquiries', [WidgetController::class, 'enquire'])->name('enquiries');
+        Route::post('inspections/{inspection}/bookings', [WidgetController::class, 'book'])->whereNumber('inspection')->name('bookings');
+    });
 });

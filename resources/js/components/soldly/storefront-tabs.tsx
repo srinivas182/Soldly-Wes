@@ -3,10 +3,11 @@ import { Link } from '@inertiajs/react';
 const tabs = [
     { label: 'Storefront', href: '/agency/storefront' },
     { label: 'Domain', href: '/agency/storefront/domain' },
+    { label: 'Your website', href: '/agency/website' },
 ];
 
-/** The agency's storefront: its look, and its own domain (Sprint 12.4). */
-export function StorefrontTabs({ current }: { current: 'Storefront' | 'Domain' }) {
+/** The agency's storefront: its look, its own domain (Sprint 12.4), and the widget and WordPress plugin for its own website (Sprint 13.4). */
+export function StorefrontTabs({ current }: { current: 'Storefront' | 'Domain' | 'Your website' }) {
     return (
         <nav aria-label="Storefront" className="border-brand-line mb-5 flex gap-1 border-b">
             {tabs.map((t) => (
