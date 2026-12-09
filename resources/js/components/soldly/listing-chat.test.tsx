@@ -1,8 +1,9 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ListingChat } from './listing-chat';
 
 afterEach(() => {
+    cleanup(); // unmount first, so no chat refresh runs against the real fetch
     vi.unstubAllGlobals();
     window.localStorage.clear();
 });
@@ -35,6 +36,9 @@ describe('ListingChat', () => {
         expect(window.localStorage.getItem('soldly-chat:/property/12-harbour-st')).toBe('abc');
         expect(screen.queryByLabelText('Your name')).not.toBeInTheDocument();
         expect(screen.getByRole('button', { name: 'Delete this chat' })).toBeInTheDocument();
+        await waitFor(() =>
+            expect(fetchMock).toHaveBeenCalledWith('/property/12-harbour-st/assistant/abc', expect.objectContaining({ method: 'GET' })),
+        );
     });
 
     it('shows the first validation error', async () => {
