@@ -9,6 +9,8 @@ use App\Domain\Agency\Subscriptions\PlanLimits;
 use App\Domain\Billing\Enums\OrderKind;
 use App\Domain\Billing\Models\Invoice;
 use App\Domain\Marketing\Models\AgencyPlan;
+use App\Domain\Messaging\MessageUsage;
+use App\Domain\Shared\Settings\Settings;
 use App\Domain\Shared\Tenancy\CurrentAgency;
 use App\Http\Controllers\Controller;
 use App\Models\User;
@@ -63,6 +65,10 @@ class BillingController extends Controller
                 'offices' => $agency->offices()->count(),
             ],
             'invoices' => $invoices,
+            'messages' => [
+                ...app(MessageUsage::class)->summary($agency),
+                'prices' => (array) app(Settings::class)->get('messaging.overage_cents', []),
+            ],
             'returned' => $request->query('checkout'),
         ]);
     }

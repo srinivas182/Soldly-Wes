@@ -49,6 +49,7 @@ interface PricingProps {
     packages: PackageRow[];
     savings: { commission_rate: number; compare_package: string };
     sre: SreReport;
+    messaging: { allowance: Record<string, number>; overage_cents: Record<string, number>; seller_cap: number };
 }
 
 const input =
@@ -58,6 +59,7 @@ const statusText: Record<string, string> = {
     'plan-saved': 'Agency plan saved.',
     'package-saved': 'Seller package saved.',
     'savings-saved': 'Savings calculator saved.',
+    'messaging-saved': 'SMS and WhatsApp allowances and prices saved.',
     'sre-saved': 'socialrealestate.ai member prices saved. Members’ subscriptions move to the new price at their next renewal.',
 };
 
@@ -380,8 +382,74 @@ function SreEditor({ sre }: { sre: SreReport }) {
     );
 }
 
+function MessagingEditor({ messaging, plans }: { messaging: PricingProps['messaging']; plans: PlanRow[] }) {
+    const { data, setData, put, processing, errors } = useForm({
+        allowance: Object.fromEntries(plans.map((p) => [p.slug, String(messaging.allowance[p.slug] ?? 0)])),
+        overage_cents: { sms: String(messaging.overage_cents.sms ?? 8), whatsapp: String(messaging.overage_cents.whatsapp ?? 10) },
+        seller_cap: String(messaging.seller_cap),
+    });
+
+    return (
+        <form
+            className="grid gap-3 sm:grid-cols-3"
+            onSubmit={(e) => {
+                e.preventDefault();
+                put('/admin/pricing/messaging', { preserveScroll: true });
+            }}
+        >
+            {plans.map((p) => (
+                <Field key={p.slug} id={`allow-${p.slug}`} label={`${p.name}: messages a month`} error={undefined}>
+                    <input
+                        id={`allow-${p.slug}`}
+                        inputMode="numeric"
+                        className={input}
+                        value={data.allowance[p.slug] ?? '0'}
+                        onChange={(e) => setData('allowance', { ...data.allowance, [p.slug]: e.target.value })}
+                    />
+                </Field>
+            ))}
+            <Field id="over-sms" label="Each extra SMS part (cents)" error={(errors as Record<string, string>)['overage_cents.sms']}>
+                <input
+                    id="over-sms"
+                    inputMode="numeric"
+                    className={input}
+                    value={data.overage_cents.sms}
+                    onChange={(e) => setData('overage_cents', { ...data.overage_cents, sms: e.target.value })}
+                />
+            </Field>
+            <Field id="over-wa" label="Each extra WhatsApp (cents)" error={(errors as Record<string, string>)['overage_cents.whatsapp']}>
+                <input
+                    id="over-wa"
+                    inputMode="numeric"
+                    className={input}
+                    value={data.overage_cents.whatsapp}
+                    onChange={(e) => setData('overage_cents', { ...data.overage_cents, whatsapp: e.target.value })}
+                />
+            </Field>
+            <Field id="seller-cap" label="Private sale: messages included" error={errors.seller_cap}>
+                <input
+                    id="seller-cap"
+                    inputMode="numeric"
+                    className={input}
+                    value={data.seller_cap}
+                    onChange={(e) => setData('seller_cap', e.target.value)}
+                />
+            </Field>
+            <div className="sm:col-span-3">
+                <button
+                    type="submit"
+                    disabled={processing}
+                    className="bg-brand-ink min-h-10 rounded-full px-5 text-sm font-semibold text-white disabled:opacity-60"
+                >
+                    Save messaging
+                </button>
+            </div>
+        </form>
+    );
+}
+
 /** Super admin: agency plans, seller packages and the savings calculator. */
-export default function Pricing({ plans, packages, savings, sre }: PricingProps) {
+export default function Pricing({ plans, packages, savings, sre, messaging }: PricingProps) {
     const { flash } = usePage<SharedData>().props;
 
     return (
@@ -409,6 +477,9 @@ export default function Pricing({ plans, packages, savings, sre }: PricingProps)
                 </SectionCard>
                 <SectionCard title="Savings calculator">
                     <SavingsEditor savings={savings} packages={packages} />
+                </SectionCard>
+                <SectionCard title="SMS and WhatsApp">
+                    <MessagingEditor messaging={messaging} plans={plans} />
                 </SectionCard>
                 <SectionCard title="socialrealestate.ai member prices">
                     <SreEditor sre={sre} />

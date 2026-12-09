@@ -41,6 +41,7 @@ interface BillingProps {
     plans: Plan[];
     usage: { members: number; offices: number };
     invoices: { id: string; number: string; title: string; total_cents: number; issued_at: string }[];
+    messages?: { period: string; allowance: number; used: number; sms: number; whatsapp: number; over: number; prices: Record<string, number> };
     returned: string | null;
 }
 
@@ -50,7 +51,7 @@ const primary = 'bg-brand-ink inline-flex min-h-11 items-center rounded-full px-
 const secondary = 'border-brand-line inline-flex min-h-11 items-center rounded-full border bg-white px-5 text-sm font-semibold';
 
 /** The agency's Soldly subscription. Card details stay with Stripe; we never see them. */
-export default function Billing({ subscription: s, plans, usage, invoices, returned }: BillingProps) {
+export default function Billing({ subscription: s, plans, usage, invoices, messages, returned }: BillingProps) {
     const { errors, flash } = usePage<SharedData & { errors: Record<string, string> }>().props;
     const [interval, setInterval] = useState<'month' | 'year'>(s?.interval ?? 'month');
     const [busy, setBusy] = useState(false);
@@ -208,6 +209,32 @@ export default function Billing({ subscription: s, plans, usage, invoices, retur
                 </SectionCard>
             </div>
 
+            {messages && (
+                <SectionCard title="SMS and WhatsApp this month" className="mt-5">
+                    <p className="text-sm">
+                        {messages.used} of {messages.allowance} messages included in your plan ({messages.sms} SMS parts, {messages.whatsapp}{' '}
+                        WhatsApp).
+                        {messages.over > 0
+                            ? ` ${messages.over} beyond your allowance will be added to your next invoice.`
+                            : ' Messages beyond the allowance are added to your next invoice'}
+                        {messages.over === 0 &&
+                            ` at ${messages.prices.sms ?? 8}c per SMS part and ${messages.prices.whatsapp ?? 10}c per WhatsApp message, including GST.`}
+                    </p>
+                    <div
+                        className="bg-brand-cream mt-3 h-2 overflow-hidden rounded-full"
+                        role="progressbar"
+                        aria-valuemin={0}
+                        aria-valuemax={messages.allowance}
+                        aria-valuenow={messages.used}
+                        aria-label="Messages used"
+                    >
+                        <div
+                            className="bg-brand-green h-full"
+                            style={{ width: `${messages.allowance > 0 ? Math.min(100, (messages.used / messages.allowance) * 100) : 100}%` }}
+                        />
+                    </div>
+                </SectionCard>
+            )}
             <SectionCard title="Invoices" className="mt-5">
                 {invoices.length === 0 ? (
                     <EmptyState icon={FileText} title="No invoices yet">

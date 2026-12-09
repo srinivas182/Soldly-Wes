@@ -13,6 +13,9 @@ use App\Domain\Inbox\Models\Conversation;
 use App\Domain\Inbox\Models\Message;
 use App\Domain\Inbox\Notifications\BuyerMessageReceived;
 use App\Domain\Listing\Models\Listing;
+use App\Domain\Messaging\MessageUsage;
+use App\Domain\Messaging\Segments;
+use App\Domain\Messaging\SmsRules;
 use App\Domain\Shared\Outbox\Outbox;
 use App\Models\User;
 use Illuminate\Support\Collection;
@@ -125,8 +128,9 @@ class Inbox
         if ($channel === 'email' && $contact->email === null) {
             throw ValidationException::withMessages(['body' => 'We have no email address for this buyer. Reply by SMS instead.']);
         }
-        if (in_array($channel, ['sms', 'whatsapp'], true) && $contact->mobile === null) {
-            throw ValidationException::withMessages(['body' => 'We have no mobile number for this buyer. Reply by email instead.']);
+        if (in_array($channel, ['sms', 'whatsapp'], true)) {
+            SmsRules::ensureCanText($contact);
+            app(MessageUsage::class)->ensureAllowed($conversation, Segments::count($body));
         }
 
         $message = DB::transaction(function () use ($conversation, $by, $body, $channel, $senderKind): Message {

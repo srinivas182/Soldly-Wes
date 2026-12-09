@@ -37,6 +37,11 @@ class PricingController extends Controller
                 ...$package->toPublicArray(),
             ]),
             'sre' => $this->sreReport($settings),
+            'messaging' => [
+                'allowance' => (array) $settings->get('messaging.allowance', []),
+                'overage_cents' => (array) $settings->get('messaging.overage_cents', []),
+                'seller_cap' => (int) $settings->get('messaging.seller_cap', 300),
+            ],
             'savings' => [
                 'commission_rate' => $settings->float('savings.commission_rate'),
                 'compare_package' => $settings->string('savings.compare_package'),
@@ -113,6 +118,23 @@ class PricingController extends Controller
         $settings->set('savings.compare_package', $data['compare_package']);
 
         return back()->with('status', 'savings-saved');
+    }
+
+    public function updateMessaging(Request $request, Settings $settings): RedirectResponse
+    {
+        $data = $request->validate([
+            'allowance' => ['required', 'array'],
+            'allowance.*' => ['required', 'integer', 'min:0', 'max:1000000'],
+            'overage_cents.sms' => ['required', 'integer', 'min:0', 'max:100'],
+            'overage_cents.whatsapp' => ['required', 'integer', 'min:0', 'max:100'],
+            'seller_cap' => ['required', 'integer', 'min:0', 'max:10000'],
+        ]);
+        $plans = AgencyPlan::query()->pluck('slug')->all();
+        $settings->set('messaging.allowance', array_map('intval', array_intersect_key($data['allowance'], array_flip($plans))));
+        $settings->set('messaging.overage_cents', ['sms' => (int) $data['overage_cents']['sms'], 'whatsapp' => (int) $data['overage_cents']['whatsapp']]);
+        $settings->set('messaging.seller_cap', (int) $data['seller_cap']);
+
+        return back()->with('status', 'messaging-saved');
     }
 
     public function updateSre(Request $request, Settings $settings): RedirectResponse

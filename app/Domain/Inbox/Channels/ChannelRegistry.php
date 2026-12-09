@@ -2,13 +2,24 @@
 
 namespace App\Domain\Inbox\Channels;
 
+use App\Domain\Messaging\TwilioClient;
 use InvalidArgumentException;
 
-/** Picks how a message is sent. SMS and WhatsApp arrive in Sprint 6.2. */
+/** Picks how a message is sent: email always; SMS and WhatsApp once Twilio is set up. */
 class ChannelRegistry
 {
     /** @var array<string, class-string<MessageChannel>> */
     private array $channels = ['email' => EmailChannel::class];
+
+    public function __construct(TwilioClient $twilio)
+    {
+        if ($twilio->configured() && (string) config('messaging.twilio.sms_from') !== '') {
+            $this->channels['sms'] = SmsChannel::class;
+        }
+        if ($twilio->configured() && (string) config('messaging.twilio.whatsapp_from') !== '') {
+            $this->channels['whatsapp'] = WhatsAppChannel::class;
+        }
+    }
 
     /**
      * @param  class-string<MessageChannel>  $class

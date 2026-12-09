@@ -184,6 +184,8 @@ class InboxController extends Controller
                 'email' => $contact->email,
                 'mobile' => Phone::display($contact->mobile),
                 'opted_out' => $contact->opted_out_at !== null,
+                'can_text' => Phone::isMobile($contact->mobile) && $contact->sms_opted_out_at === null,
+                'texts_stopped' => $contact->sms_opted_out_at !== null,
                 'can_market' => $contact->canMarket(),
             ],
             'listing' => $c->listing === null ? null : ['id' => $c->listing->public_id, 'address' => $c->listing->displayAddress(), 'status' => $c->listing->status->value],
