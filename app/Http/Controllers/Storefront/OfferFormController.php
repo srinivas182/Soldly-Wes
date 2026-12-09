@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\Storefront;
 
+use App\Domain\Buyer\Models\BuyerProfile;
+use App\Domain\Contact\Phone;
 use App\Domain\Inspection\MobileVerification;
 use App\Domain\Inspection\Models\InspectionAttendance;
 use App\Domain\Listing\Enums\ListingStatus;
@@ -13,6 +15,7 @@ use App\Domain\Offer\Offers;
 use App\Domain\Offer\OfferTerms;
 use App\Domain\Storefront\CurrentStorefront;
 use App\Http\Controllers\Controller;
+use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -79,12 +82,13 @@ class OfferFormController extends Controller
             'name' => ['required', 'string', 'max:120'],
             'email' => ['required', 'email', 'max:190'],
             'phone' => ['required', 'string', 'max:32'],
-            'code' => ['required', 'digits:6'],
+            'code' => [$this->mobileConfirmed($request) ? 'nullable' : 'required', 'digits:6'],
             'understood' => ['accepted'],
             'website' => ['nullable', 'max:0'],
             ...OfferTerms::rules(),
         ], ['understood.accepted' => 'Please confirm you have read how offers work.', 'price.min' => 'Enter your offer in dollars.']);
-        if (! $verification->check((string) $data['phone'], (string) $data['code'])) {
+        $confirmed = $this->mobileConfirmed($request, (string) $data['phone']);
+        if (! $confirmed && ! $verification->check((string) $data['phone'], (string) ($data['code'] ?? ''))) {
             throw ValidationException::withMessages(['code' => 'That code is not right, or it has expired. Ask for a new one.']);
         }
         $offer = $offers->submit($listing, OfferTerms::from($data), ['name' => (string) $data['name'], 'email' => (string) $data['email'], 'phone' => (string) $data['phone']], 'web', null, true);
@@ -93,17 +97,44 @@ class OfferFormController extends Controller
     }
 
     /**
-     * Details from the buyer's inspection, when they came from the thank-you email.
+     * Details for the form: the signed-in buyer's ready-to-buy profile (Sprint 9.1), or the buyer's
+     * inspection when they came from the thank-you email.
      *
-     * @return array{name: string, email: string, phone: string}
+     * @return array{name: string, email: string, phone: string, conveyancer: string, mobile_confirmed: bool}
      */
     private function prefill(Request $request, Listing $listing): array
     {
+        $user = $request->user();
+        if ($user instanceof User) {
+            $profile = BuyerProfile::query()->where('user_id', $user->id)->first();
+
+            return [
+                'name' => $user->name,
+                'email' => $user->email,
+                'phone' => $profile?->localMobile() ?? '',
+                'conveyancer' => trim(($profile->conveyancer_name ?? '').($profile?->conveyancer_email ? ' ('.$profile->conveyancer_email.')' : '')),
+                'mobile_confirmed' => $profile?->verifiedMobile() !== null,
+            ];
+        }
+
         $token = (string) $request->query('a', '');
         $attendance = strlen($token) === 40 ? InspectionAttendance::query()->with('contact')->where('feedback_token', $token)->where('listing_id', $listing->id)->first() : null;
         $contact = $attendance?->contact;
 
-        return ['name' => (string) $contact?->name, 'email' => (string) $contact?->email, 'phone' => (string) ($contact?->mobile !== null ? '0'.substr($contact->mobile, 3) : '')];
+        return ['name' => (string) $contact?->name, 'email' => (string) $contact?->email, 'phone' => (string) ($contact?->mobile !== null ? '0'.substr($contact->mobile, 3) : ''), 'conveyancer' => '', 'mobile_confirmed' => false];
+    }
+
+    /** A signed-in buyer whose profile mobile is confirmed needs no code, if they use that mobile. */
+    private function mobileConfirmed(Request $request, ?string $phone = null): bool
+    {
+        $user = $request->user();
+        if (! $user instanceof User) {
+            return false;
+        }
+        $mobile = BuyerProfile::query()->where('user_id', $user->id)->first()?->verifiedMobile();
+        $phone ??= (string) $request->input('phone', '');
+
+        return $mobile !== null && Phone::normalise($phone) === $mobile;
     }
 
     private function listing(string $slug): Listing

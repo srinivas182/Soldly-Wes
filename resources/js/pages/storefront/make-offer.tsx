@@ -19,7 +19,7 @@ interface MakeOfferProps {
         vendor_instruction?: string | null;
     };
     conditions: Record<string, string>;
-    prefill: { name: string; email: string; phone: string };
+    prefill: { name: string; email: string; phone: string; conveyancer?: string; mobile_confirmed?: boolean };
 }
 
 type OfferForm = OfferTermsData & { name: string; email: string; phone: string; code: string; understood: boolean; website: string };
@@ -30,6 +30,7 @@ export default function MakeOffer({ listing, closed, notices, conditions, prefil
     const form = useForm<OfferForm>({
         ...emptyTerms,
         buyer_names: [prefill.name],
+        conveyancer: prefill.conveyancer ?? '',
         name: prefill.name,
         email: prefill.email,
         phone: prefill.phone,
@@ -39,6 +40,8 @@ export default function MakeOffer({ listing, closed, notices, conditions, prefil
     });
     const code = useForm({ phone: '', email: '' });
     const codeSent = typeof flash.code_sent === 'string';
+    // A signed-in buyer with a confirmed mobile needs no code, as long as they keep that mobile.
+    const mobileConfirmed = prefill.mobile_confirmed === true && form.data.phone.replace(/\s/g, '') === prefill.phone.replace(/\s/g, '');
 
     const sendCode = () => {
         code.transform(() => ({ phone: form.data.phone, email: form.data.email }));
@@ -108,31 +111,37 @@ export default function MakeOffer({ listing, closed, notices, conditions, prefil
                                 />
                             </label>
                             <InputError message={form.errors.phone ?? code.errors.phone ?? code.errors.email} />
-                            <button
-                                type="button"
-                                onClick={sendCode}
-                                disabled={code.processing || form.data.phone.trim() === ''}
-                                className="border-brand-line justify-self-start rounded-full border px-4 py-2 text-sm font-semibold disabled:opacity-60"
-                            >
-                                {codeSent ? 'Send the code again' : 'Text me a code'}
-                            </button>
-                            {codeSent && (
-                                <p role="status" className="text-sm">
-                                    {flash.code_sent === 'email' ? 'We emailed you a 6-digit code.' : 'We texted you a 6-digit code.'}
-                                </p>
+                            {mobileConfirmed ? (
+                                <p className="text-brand-muted text-sm">Your mobile is confirmed on your account, so no code is needed.</p>
+                            ) : (
+                                <>
+                                    <button
+                                        type="button"
+                                        onClick={sendCode}
+                                        disabled={code.processing || form.data.phone.trim() === ''}
+                                        className="border-brand-line justify-self-start rounded-full border px-4 py-2 text-sm font-semibold disabled:opacity-60"
+                                    >
+                                        {codeSent ? 'Send the code again' : 'Text me a code'}
+                                    </button>
+                                    {codeSent && (
+                                        <p role="status" className="text-sm">
+                                            {flash.code_sent === 'email' ? 'We emailed you a 6-digit code.' : 'We texted you a 6-digit code.'}
+                                        </p>
+                                    )}
+                                    <label className="block text-sm font-medium">
+                                        6-digit code
+                                        <input
+                                            className={field}
+                                            inputMode="numeric"
+                                            autoComplete="one-time-code"
+                                            maxLength={6}
+                                            value={form.data.code}
+                                            onChange={(e) => form.setData('code', e.target.value.replace(/[^0-9]/g, ''))}
+                                        />
+                                        <InputError message={form.errors.code} />
+                                    </label>
+                                </>
                             )}
-                            <label className="block text-sm font-medium">
-                                6-digit code
-                                <input
-                                    className={field}
-                                    inputMode="numeric"
-                                    autoComplete="one-time-code"
-                                    maxLength={6}
-                                    value={form.data.code}
-                                    onChange={(e) => form.setData('code', e.target.value.replace(/[^0-9]/g, ''))}
-                                />
-                                <InputError message={form.errors.code} />
-                            </label>
                         </div>
                         <input
                             type="text"
