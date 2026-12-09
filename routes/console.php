@@ -17,3 +17,7 @@ Schedule::command('soldly:sellers:remind')->hourly()->withoutOverlapping()->onOn
 Schedule::command('soldly:trials:remind')->dailyAt('09:10')->timezone('Australia/Sydney')->withoutOverlapping()->onOneServer();
 Schedule::command('soldly:subscriptions:enforce')->hourly()->withoutOverlapping()->onOneServer();
 Schedule::command('soldly:reviews:remind')->hourly()->withoutOverlapping()->onOneServer();
+
+// Portal processing reports and enquiries (Sprint 5.2).
+Schedule::command('soldly:portals:reports')->everyFiveMinutes()->withoutOverlapping()->onOneServer();
+Schedule::command('soldly:portals:leads')->everyFiveMinutes()->withoutOverlapping()->onOneServer();

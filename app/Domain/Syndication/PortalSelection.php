@@ -5,6 +5,7 @@ namespace App\Domain\Syndication;
 use App\Domain\Agency\Models\Agency;
 use App\Domain\Listing\Models\Listing;
 use App\Domain\Syndication\Enums\PortalListingStatus;
+use App\Domain\Syndication\Jobs\SendToPortal;
 use App\Domain\Syndication\Models\ListingPortalState;
 use App\Domain\Syndication\Models\Portal;
 
@@ -33,7 +34,10 @@ class PortalSelection
             ? $this->status->defaults($listing)
             : Portal::query()->where('is_active', true)->whereIn('key', $keys)->orderBy('sort_order')->get()->filter(fn (Portal $p) => $p->suits($listing))->all();
         foreach ($portals as $portal) {
-            ListingPortalState::query()->create(['listing_id' => $listing->id, 'portal_id' => $portal->id, 'status' => $status]);
+            $state = ListingPortalState::query()->create(['listing_id' => $listing->id, 'portal_id' => $portal->id, 'status' => $status]);
+            if ($status === PortalListingStatus::Queued) {
+                SendToPortal::dispatch($state->id);
+            }
         }
     }
 }

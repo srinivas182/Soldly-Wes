@@ -9,6 +9,7 @@ use App\Domain\Listing\Enums\PropertyCategory;
 use App\Domain\Listing\Enums\SaleMethod;
 use App\Domain\Listing\Models\Listing;
 use App\Domain\Syndication\Models\Portal;
+use App\Domain\Syndication\PortalAccounts;
 
 /**
  * What a portal would reject, found before anything is sent. Each problem says what is wrong
@@ -37,6 +38,12 @@ class PortalChecks
             $add('agency', "{$name} only accepts listings from a licensed agency. The partner agency for private sales has not been set up yet.", null);
         } elseif (! $agency->canPublishToPortals()) {
             $add('licence', "Waiting for the Soldly team to verify the agency's licence. Listings go to {$name} as soon as it is verified.", null);
+        }
+
+        if ($agency !== null && $agency->canPublishToPortals() && app(PortalAccounts::class)->for($listing, $portal) === null) {
+            $add('not_connected', "{$name} is not connected yet. Connect it on the Portals page (the agency's {$name} ID).", null);
+        } elseif (! $portal->isReady()) {
+            $add('not_ready', "{$name} has not confirmed Soldly's feed yet. The listing goes as soon as it does.", null);
         }
 
         $photos = $listing->media()->where('type', MediaType::Photo->value)->count();
