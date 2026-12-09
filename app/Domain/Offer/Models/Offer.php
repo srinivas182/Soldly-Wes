@@ -21,7 +21,7 @@ use Illuminate\Support\Carbon;
  * @property int|null $owner_user_id
  * @property int $contact_id
  * @property int|null $conversation_id
- * @property string $status submitted, countered, accepted, declined, withdrawn, expired or lapsed
+ * @property string $status submitted, countered, accepted, declined, withdrawn, expired, lapsed or fell_through
  * @property string $awaiting seller, buyer or none
  * @property string $source web or entered
  * @property int|null $current_version_id
@@ -30,6 +30,8 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $mobile_verified_at
  * @property Carbon|null $deferred_at
  * @property Carbon|null $decided_at
+ * @property int|null $offer_round_id
+ * @property Carbon|null $final_confirmed_at
  * @property Carbon $created_at
  * @property Carbon $updated_at
  * @property-read Listing|null $listing
@@ -49,15 +51,16 @@ class Offer extends Model
         'declined' => 'Declined',
         'withdrawn' => 'Withdrawn',
         'expired' => 'Expired',
-        'lapsed' => 'Another offer was accepted',
+        'lapsed' => 'No longer available',
+        'fell_through' => 'Accepted, then fell through',
     ];
 
     protected $fillable = ['token', 'listing_id', 'agency_id', 'owner_user_id', 'contact_id', 'conversation_id', 'status', 'awaiting', 'source',
-        'current_version_id', 'open_until', 'buyer_confirmed_at', 'mobile_verified_at', 'deferred_at', 'decided_at'];
+        'current_version_id', 'open_until', 'buyer_confirmed_at', 'mobile_verified_at', 'deferred_at', 'decided_at', 'offer_round_id', 'final_confirmed_at'];
 
     protected function casts(): array
     {
-        return ['open_until' => 'datetime', 'buyer_confirmed_at' => 'datetime', 'mobile_verified_at' => 'datetime', 'deferred_at' => 'datetime', 'decided_at' => 'datetime'];
+        return ['open_until' => 'datetime', 'buyer_confirmed_at' => 'datetime', 'mobile_verified_at' => 'datetime', 'deferred_at' => 'datetime', 'decided_at' => 'datetime', 'final_confirmed_at' => 'datetime'];
     }
 
     /**
@@ -90,6 +93,14 @@ class Offer extends Model
     public function current(): BelongsTo
     {
         return $this->belongsTo(OfferVersion::class, 'current_version_id');
+    }
+
+    /**
+     * @return HasMany<OfferResponse, $this>
+     */
+    public function responses(): HasMany
+    {
+        return $this->hasMany(OfferResponse::class)->orderBy('id');
     }
 
     /**

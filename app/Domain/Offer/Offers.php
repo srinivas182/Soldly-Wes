@@ -11,6 +11,7 @@ use App\Domain\Listing\Enums\SaleMethod;
 use App\Domain\Listing\Models\Listing;
 use App\Domain\Offer\Models\ListingOfferSettings;
 use App\Domain\Offer\Models\Offer;
+use App\Domain\Offer\Models\OfferRound;
 use App\Domain\Offer\Models\OfferVersion;
 use App\Domain\Offer\Notifications\OfferConfirmRequest;
 use App\Domain\Offer\Notifications\OfferReceived;
@@ -124,7 +125,9 @@ class Offers
         $listing = $offer->listing;
         DB::transaction(function () use ($offer, $terms, $listing): void {
             $this->addVersion($offer, $terms, 'buyer', null);
-            $offer->forceFill(['status' => 'submitted', 'awaiting' => 'seller', 'deferred_at' => null, 'buyer_confirmed_at' => $offer->buyer_confirmed_at ?? now()])->save();
+            $round = $offer->offer_round_id !== null ? OfferRound::query()->find($offer->offer_round_id) : null;
+            $offer->forceFill(['status' => 'submitted', 'awaiting' => 'seller', 'deferred_at' => null, 'buyer_confirmed_at' => $offer->buyer_confirmed_at ?? now(),
+                'final_confirmed_at' => $round?->isRunning() ? now() : $offer->final_confirmed_at])->save();
             $this->outbox->record('offer', $offer->id, 'offer.updated', ['listing_id' => $offer->listing_id], $listing?->agency_id);
         });
         if ($offer->conversation !== null) {
@@ -154,6 +157,7 @@ class Offers
         }
         $offer->forceFill(['buyer_confirmed_at' => now()])->save();
         $this->note($offer, 'The buyer confirmed this offer.');
+        $this->outbox->record('offer', $offer->id, 'offer.confirmed', ['listing_id' => $offer->listing_id], $offer->agency_id);
     }
 
     /** Daily: offers past their "open until" time expire. */

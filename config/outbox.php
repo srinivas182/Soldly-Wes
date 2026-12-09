@@ -3,6 +3,7 @@
 use App\Domain\Api\Webhooks\WebhookConsumer;
 use App\Domain\Assistant\AssistantConsumer;
 use App\Domain\Marketing\Consumers\MarketingConsumer;
+use App\Domain\Offer\OfferConsumer;
 use App\Domain\Syndication\Consumers\SyndicationConsumer;
 
 return [
@@ -16,6 +17,7 @@ return [
         MarketingConsumer::class,
         WebhookConsumer::class,
         AssistantConsumer::class,
+        OfferConsumer::class,
     ],
 
     /* Attempts before a delivery is marked failed. */

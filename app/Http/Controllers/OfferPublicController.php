@@ -2,9 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Domain\Listing\Enums\ListingStatus;
 use App\Domain\Listing\Public\PublicListings;
 use App\Domain\Offer\Models\Offer;
+use App\Domain\Offer\Models\OfferRound;
 use App\Domain\Offer\Models\OfferVersion;
+use App\Domain\Offer\OfferRoom;
 use App\Domain\Offer\Offers;
 use App\Domain\Offer\OfferTerms;
 use Illuminate\Http\RedirectResponse;
@@ -18,12 +21,14 @@ use Inertia\Response;
  */
 class OfferPublicController extends Controller
 {
-    public function __construct(private readonly Offers $offers) {}
+    public function __construct(private readonly Offers $offers, private readonly OfferRoom $room) {}
 
     public function show(string $token, PublicListings $listings): Response
     {
         $offer = $this->find($token);
         $listing = $offer->listing;
+        $round = $offer->offer_round_id !== null ? OfferRound::query()->find($offer->offer_round_id) : null;
+        $round = $round?->isRunning() && $offer->isOpen() ? $round : null;
 
         return Inertia::render('offer/show', [
             'token' => $token,
@@ -38,6 +43,10 @@ class OfferPublicController extends Controller
                 'state_notice' => $listing !== null ? config('offers.states.'.strtoupper((string) $listing->state)) : null,
                 'current' => OfferTerms::present($offer->current),
                 'versions' => array_values($offer->versions->map(fn (OfferVersion $v) => OfferTerms::present($v))->all()),
+                'counter' => $offer->status === 'countered' && $offer->awaiting === 'buyer',
+                'standing' => $this->room->standing($offer)['text'],
+                'round' => $round === null ? null : ['deadline' => $round->deadline->toIso8601String(), 'confirmed' => $offer->final_confirmed_at !== null, 'message' => $round->message],
+                'backup' => $offer->isOpen() && $offer->deferred_at !== null && $listing?->status === ListingStatus::UnderOffer,
             ],
             'conditions' => OfferVersion::CONDITIONS,
         ]);
@@ -63,6 +72,29 @@ class OfferPublicController extends Controller
         $this->offers->confirm($this->find($token));
 
         return back()->with('status', 'Thanks. Your offer is confirmed.');
+    }
+
+    /** The buyer accepts the seller's counter-offer. */
+    public function acceptCounter(string $token): RedirectResponse
+    {
+        $this->room->buyerAccept($this->find($token));
+
+        return back()->with('status', 'You accepted the seller\'s terms. Next, the contract: nothing is binding until it is signed.');
+    }
+
+    public function declineCounter(string $token): RedirectResponse
+    {
+        $this->room->buyerDecline($this->find($token));
+
+        return back()->with('status', 'You declined the seller\'s counter-offer.');
+    }
+
+    /** Best and final: the buyer's offer stands as it is. */
+    public function confirmFinal(string $token): RedirectResponse
+    {
+        $this->room->confirmFinal($this->find($token));
+
+        return back()->with('status', 'Thanks. Your offer stands as your best and final.');
     }
 
     private function find(string $token): Offer
