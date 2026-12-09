@@ -336,7 +336,7 @@ class ComplianceChecklist
     public function overdue(Collection|array $listingIds): array
     {
         $out = [];
-        Listing::acrossAgencies()->whereIn('id', $listingIds)->whereIn('status', ['active', 'under_offer'])->get()
+        Listing::acrossAgencies()->whereIn('id', $listingIds)->whereIn('status', ['active', 'under_offer'])->orderBy('id')->get()
             ->each(function (Listing $listing) use (&$out): void {
                 $rules = self::rules($listing);
                 foreach ($this->sync($listing) as $key => $item) {
