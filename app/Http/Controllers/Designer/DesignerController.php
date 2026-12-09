@@ -64,7 +64,7 @@ class DesignerController extends Controller
                 'id' => $t->id, 'kind' => Layout::spec($t->kind)['label'], 'name' => $t->name, 'status' => $t->status, 'price_cents' => $t->price_cents, 'note' => $t->review_note,
                 'installs' => (int) ($installs[$t->id] ?? 0), 'rating' => isset($ratings[$t->id]) ? round((float) $ratings[$t->id]->avg, 1) : null, 'ratings' => (int) ($ratings[$t->id]->n ?? 0),
             ])->values(),
-            'sales' => $sales->map(fn (TemplatePurchase $p) => ['id' => $p->id, 'template' => $p->template->name, 'status' => $p->status, 'price_cents' => $p->price_cents,
+            'sales' => $sales->map(fn (TemplatePurchase $p) => ['id' => $p->id, 'template' => $p->template->name ?? '', 'status' => $p->status, 'price_cents' => $p->price_cents,
                 'earned_cents' => $p->status === 'paid' ? $p->designer_cents : 0, 'date' => ($p->paid_at ?? $p->created_at)?->toDateString()])->values(),
             'earned_cents' => (int) TemplatePurchase::query()->where('template_designer_id', $designer->id)->where('status', 'paid')->sum('designer_cents'),
             'kinds' => collect(TemplateDesigners::KINDS)->map(fn (string $k) => ['key' => $k, 'label' => Layout::spec($k)['label']])->values(),

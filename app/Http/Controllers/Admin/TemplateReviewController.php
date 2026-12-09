@@ -40,7 +40,7 @@ class TemplateReviewController extends Controller
                 ->map(fn (TemplateDesigner $d) => ['id' => $d->id, 'business_name' => $d->business_name, 'email' => $d->user->email ?? '', 'website' => $d->website, 'about' => $d->about,
                     'status' => $d->status, 'stripe_status' => $d->stripe_status, 'reason' => $d->reason])->values(),
             'sales' => TemplatePurchase::query()->with(['template', 'agency'])->latest('id')->limit(100)->get()
-                ->map(fn (TemplatePurchase $p) => ['id' => $p->id, 'template' => $p->template->name, 'agency' => $p->agency->name, 'price_cents' => $p->price_cents,
+                ->map(fn (TemplatePurchase $p) => ['id' => $p->id, 'template' => $p->template->name ?? '', 'agency' => $p->agency->name ?? '', 'price_cents' => $p->price_cents,
                     'designer_cents' => $p->designer_cents, 'status' => $p->status, 'invoice' => $p->invoice_number, 'date' => ($p->paid_at ?? $p->created_at)?->toDateString()])->values(),
             'samples' => ['brands' => collect(SampleListings::BRANDS)->map(fn (array $b, string $k) => ['id' => $k, 'label' => $b['name']])->values(),
                 'listings' => collect(SampleListings::LISTINGS)->map(fn (string $l, string $k) => ['id' => $k, 'label' => $l])->values()],

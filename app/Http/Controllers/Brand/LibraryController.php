@@ -65,7 +65,7 @@ class LibraryController extends Controller
         $purchase = $session !== '' ? $this->library->completeCheckout($this->agency(), $session) : null;
 
         return redirect('/agency/marketing/library')->with('status', $purchase !== null && $purchase->status === 'paid'
-            ? "Thanks. \"{$purchase->template->name}\" is yours, and the tax invoice is in your email."
+            ? 'Thanks. "'.($purchase->template->name ?? 'Your template').'" is yours, and the tax invoice is in your email.'
             : 'The payment didn\'t go through, so nothing was charged.');
     }
 
