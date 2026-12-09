@@ -45,6 +45,8 @@ export interface StorefrontInfo {
     social_links?: Record<string, string>;
     has_team?: boolean;
     has_about?: boolean;
+    fonts?: { heading: string; body: string; heading_css: string; body_css: string } | null;
+    secondary_color?: string | null;
 }
 
 export interface SharedData {

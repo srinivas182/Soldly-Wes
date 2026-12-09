@@ -2,6 +2,7 @@ import { Head, useForm, usePage } from '@inertiajs/react';
 import { useEffect, useRef } from 'react';
 
 import InputError from '@/components/input-error';
+import { type BrandData, BrandFontFaces, brandFontList, brandFontStyle } from '@/components/soldly/brand-fonts';
 import { type PublicReview, ReviewList } from '@/components/soldly/review-list';
 import { type SharedData } from '@/types';
 
@@ -22,7 +23,7 @@ interface PublicProposal {
     fees_note: string | null;
     demand: { count: number | null } | null;
     reviews: PublicReview[];
-    agency: { name: string; logo: string | null; colour: string | null; licence: string };
+    agency: { name: string; logo: string | null; colour: string | null; licence: string; brand?: BrandData };
     agent: { name: string; email: string; phone: string | null; photo: string | null; bio: string | null };
     accepted: boolean;
 }
@@ -111,8 +112,9 @@ export default function ProposalShow({ token, proposal }: { token: string; propo
     const field = 'border-brand-line mt-1 block w-full rounded-xl border bg-white px-3 py-2';
 
     return (
-        <div className="bg-brand-cream min-h-screen">
+        <div className="bg-brand-cream min-h-screen" style={brandFontStyle(proposal.agency.brand)}>
             <Head title={`Proposal: ${proposal.address}`} />
+            {proposal.agency.brand && <BrandFontFaces fonts={brandFontList(proposal.agency.brand)} />}
             <header className="mx-auto flex max-w-2xl items-center gap-3 px-4 pt-6 sm:px-6">
                 {proposal.agency.logo ? (
                     <img src={proposal.agency.logo} alt={proposal.agency.name} className="h-10 object-contain" />

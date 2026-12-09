@@ -3,6 +3,7 @@
 namespace App\Domain\Agency\Subscriptions;
 
 use App\Domain\Agency\Enums\MembershipStatus;
+use App\Domain\Agency\Enums\SubscriptionStatus;
 use App\Domain\Agency\Models\Agency;
 use App\Domain\Agency\Models\AgencyInvitation;
 use Illuminate\Validation\ValidationException;
@@ -13,6 +14,23 @@ use Illuminate\Validation\ValidationException;
  */
 class PlanLimits
 {
+    /**
+     * Whether a feature tied to some plans is included. Agencies without a subscription (set up
+     * by the Soldly team) are not limited; lapsed subscriptions are.
+     *
+     * @param  list<string>  $slugs
+     */
+    public function onPlan(Agency $agency, array $slugs): bool
+    {
+        $sub = $agency->subscription()->with('plan')->first();
+        if ($sub === null) {
+            return true;
+        }
+
+        return in_array($sub->plan->slug ?? '', $slugs, true)
+            && in_array($sub->status, [SubscriptionStatus::Active, SubscriptionStatus::Trialing, SubscriptionStatus::PastDue], true);
+    }
+
     /** Team members already counted: active and invited members plus pending invitations. */
     public function members(Agency $agency): int
     {

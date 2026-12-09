@@ -3,6 +3,7 @@
 namespace App\Domain\Marketing\Templates;
 
 use App\Domain\Agency\Models\Agency;
+use App\Domain\Brand\BrandKits;
 use App\Domain\Listing\Enums\ListingStatus;
 use App\Domain\Listing\Enums\ListingType;
 use App\Domain\Listing\Enums\MediaType;
@@ -12,7 +13,6 @@ use App\Domain\Listing\Models\ListingMedia;
 use App\Domain\Listing\Public\PublicListings;
 use App\Domain\Storefront\Branding\Colours;
 use App\Domain\Storefront\Models\Storefront;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 /**
@@ -21,7 +21,7 @@ use Illuminate\Support\Str;
  */
 class MarketingData
 {
-    public function __construct(private readonly MediaStore $store, private readonly PublicListings $public) {}
+    public function __construct(private readonly MediaStore $store, private readonly PublicListings $public, private readonly BrandKits $brands) {}
 
     public function storefrontFor(Listing $listing): ?Storefront
     {
@@ -31,19 +31,19 @@ class MarketingData
     }
 
     /**
-     * @return array{brand: array{name: string, colour: string, text: string, logo: string|null, lines: list<string>}, listing: array{headline: string, price: string, address: string, suburb: string, type: string, status: string, facts: list<string>, description: string, features: list<string>, photos: list<string>, plan: string|null, url: string, short_url: string, rental: bool}}
+     * @return array{brand: array{name: string, colour: string, text: string, logo: string|null, lines: list<string>, fonts: array{heading: string, body: string}, secondary: string|null, accent: string|null, disclaimer: string|null}, listing: array{headline: string, price: string, address: string, suburb: string, type: string, status: string, facts: list<string>, description: string, features: list<string>, photos: list<string>, plan: string|null, url: string, short_url: string, rental: bool}}
      */
     public function for(Listing $listing): array
     {
         $storefront = $this->storefrontFor($listing);
         $agency = $listing->agency_id !== null ? Agency::query()->find($listing->agency_id) : null;
-        $colour = $storefront !== null ? Colours::accessible($storefront->primary_color) : '#1F5C4A';
+        $brand = $this->brands->forListing($listing);
+        $colour = $brand->colour();
 
         $lines = [];
         if ($agency !== null) {
-            $lines[] = $agency->legal_name ?? $agency->name;
-            if ($agency->licence_number !== null) {
-                $lines[] = 'Licence '.$agency->licence_number.($agency->licence_state !== null ? ' ('.$agency->licence_state.')' : '');
+            foreach ($brand->legalLines() as $line) {
+                $lines[] = $line;
             }
             $contact = array_filter([$agency->phone, $agency->email]);
             if ($contact !== []) {
@@ -53,10 +53,7 @@ class MarketingData
             $lines[] = 'Private sale. Enquire online and the owner will reply.';
         }
 
-        $logo = null;
-        if ($storefront?->logo_path !== null) {
-            $logo = Storage::disk('public')->get($storefront->logo_path);
-        }
+        $logo = $brand->logoBytesOnColour();
 
         $photos = [];
         foreach ($listing->media()->where('type', MediaType::Photo->value)->orderBy('position')->limit(8)->get() as $photo) {
@@ -96,11 +93,15 @@ class MarketingData
 
         return [
             'brand' => [
-                'name' => $storefront->name ?? 'Soldly',
+                'name' => $brand->name,
                 'colour' => $colour,
                 'text' => Colours::textOn($colour),
                 'logo' => $logo,
                 'lines' => $lines,
+                'fonts' => ['heading' => $brand->headingFont, 'body' => $brand->bodyFont],
+                'secondary' => $brand->secondary,
+                'accent' => $brand->accent,
+                'disclaimer' => $brand->disclaimer,
             ],
             'listing' => [
                 'headline' => (string) ($listing->headline ?? $this->public->typeLabel($listing).' in '.$listing->suburb_name),

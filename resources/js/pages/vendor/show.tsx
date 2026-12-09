@@ -1,11 +1,12 @@
 import { Head } from '@inertiajs/react';
 
+import { type BrandData, BrandFontFaces, brandFontList, brandFontStyle } from '@/components/soldly/brand-fonts';
 import { type ReportFigures, ReportFiguresList } from '@/components/soldly/report-figures';
 
 interface VendorPageProps {
     token: string;
     listing: { address: string; status: string; price: string | null; days: number | null };
-    agency: { name: string; logo: string | null };
+    agency: { name: string; logo: string | null; brand?: BrandData };
     agent: { name: string; email: string; phone: string | null } | null;
     reports: ReportFigures[];
     inspections: { next: string[]; people: number; interest: { hot: number; warm: number; cold: number }; feedback: string[] };
@@ -27,8 +28,9 @@ export default function VendorPage({ token, listing, agency, agent, reports, ins
     const latest = reports[0];
 
     return (
-        <div className="bg-brand-cream min-h-screen">
+        <div className="bg-brand-cream min-h-screen" style={brandFontStyle(agency.brand)}>
             <Head title={`Your sale: ${listing.address}`} />
+            {agency.brand && <BrandFontFaces fonts={brandFontList(agency.brand)} />}
             <header className="mx-auto flex max-w-2xl items-center gap-3 px-4 pt-6 sm:px-6">
                 {agency.logo ? (
                     <img src={agency.logo} alt={agency.name} className="h-10 object-contain" />

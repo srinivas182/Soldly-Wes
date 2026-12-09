@@ -2,13 +2,14 @@
 
 namespace App\Domain\Marketing\Templates;
 
+use App\Domain\Brand\Fonts;
 use App\Domain\Storefront\Branding\Colours;
 use GdImage;
 
 /**
  * Social images for a listing in four sizes (square, portrait, story and link preview) and
  * four moments (just listed, new price, under offer, sold), drawn on the server with the
- * bundled Inter font in the storefront's brand.
+ * brand kit's fonts and colours (Inter by default).
  */
 class SocialImageRenderer
 {
@@ -32,13 +33,16 @@ class SocialImageRenderer
     }
 
     /**
-     * @param  array{brand: array{name: string, colour: string, text: string, logo: string|null, lines: list<string>}, listing: array<string, mixed>}  $data
+     * @param  array{brand: array{name: string, colour: string, text: string, logo: string|null, lines: list<string>, fonts?: array{heading: string, body: string}, secondary?: string|null, accent?: string|null, disclaimer?: string|null}, listing: array<string, mixed>}  $data
      */
     public function render(array $data, string $size, string $moment): string
     {
         [$w, $h] = self::SIZES[$size] ?? self::SIZES['square'];
         $b = $data['brand'];
         $l = $data['listing'];
+        // The brand's fonts: body text in the body font, headings in the heading font's bold.
+        $this->regular = Fonts::imageFile($b['fonts']['body'] ?? null, false);
+        $this->bold = Fonts::imageFile($b['fonts']['heading'] ?? null, true);
         $im = imagecreatetruecolor($w, $h);
         $brand = $this->colour($im, $b['colour']);
         $text = $this->colour($im, $b['text']);

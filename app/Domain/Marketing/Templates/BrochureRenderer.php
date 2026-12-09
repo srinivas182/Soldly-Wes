@@ -2,6 +2,8 @@
 
 namespace App\Domain\Marketing\Templates;
 
+use App\Domain\Brand\Fonts;
+
 /**
  * A4 brochures in three layouts, in the storefront's brand: Classic (photo, words, photo grid,
  * features, floor plan), Photo-led (a large photo and a strip of three first) and Compact (one
@@ -23,19 +25,20 @@ class BrochureRenderer
 
     private float $y = 0;
 
-    /** @var array{brand: array{name: string, colour: string, text: string, logo: string|null, lines: list<string>}, listing: array<string, mixed>} */
+    /** @var array{brand: array{name: string, colour: string, text: string, logo: string|null, lines: list<string>, fonts?: array{heading: string, body: string}, secondary?: string|null, accent?: string|null, disclaimer?: string|null}, listing: array<string, mixed>} */
     private array $data;
 
     public function __construct(private readonly QrCode $qr) {}
 
     /**
-     * @param  array{brand: array{name: string, colour: string, text: string, logo: string|null, lines: list<string>}, listing: array<string, mixed>}  $data
+     * @param  array{brand: array{name: string, colour: string, text: string, logo: string|null, lines: list<string>, fonts?: array{heading: string, body: string}, secondary?: string|null, accent?: string|null, disclaimer?: string|null}, listing: array<string, mixed>}  $data
      */
     public function render(array $data, string $layout = 'classic'): string
     {
         $this->data = $data;
         $l = $data['listing'];
-        $this->pdf = new PdfDocument((string) $l['address']);
+        $this->pdf = (new PdfDocument((string) $l['address']))
+            ->useFonts(Fonts::pdf($data['brand']['fonts']['body'] ?? null, false), Fonts::pdf($data['brand']['fonts']['heading'] ?? null, true));
         $this->page();
         /** @var list<string> $photos */
         $photos = $l['photos'];
@@ -261,5 +264,8 @@ class BrochureRenderer
         $this->pdf->text(self::M, $top + 14, 'Scan for every photo, to enquire or to make an offer', 11, true, $b['text']);
         $this->pdf->text(self::M, $top + 30, (string) $l['short_url'], 9.5, false, $b['text'], maxWidth: 360);
         $this->pdf->text(self::M, $top + 46, implode('   ', $b['lines']), 8.5, false, $b['text'], maxWidth: self::W - 2 * self::M - $size - 12);
+        if (($b['disclaimer'] ?? null) !== null) {
+            $this->pdf->text(self::M, $top + 60, (string) $b['disclaimer'], 7, false, $b['text'], maxWidth: self::W - 2 * self::M - $size - 12);
+        }
     }
 }

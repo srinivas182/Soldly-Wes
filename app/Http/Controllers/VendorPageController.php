@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Domain\Agency\Models\AgentProfile;
+use App\Domain\Brand\BrandKits;
 use App\Domain\Inspection\InspectionTimes;
 use App\Domain\Inspection\Models\InspectionAttendance;
 use App\Domain\Listing\Models\Inspection;
@@ -29,6 +30,7 @@ class VendorPageController extends Controller
     {
         $listing = $this->listing($token);
         $listing->load(['agency.storefront', 'leadAgent']);
+        $brand = app(BrandKits::class)->forListing($listing);
         $tz = (string) config('sale.timezones.'.strtoupper((string) $listing->state), 'Australia/Sydney');
         $profile = $listing->lead_agent_id !== null ? AgentProfile::acrossAgencies()->where('agency_id', $listing->agency_id)->where('user_id', $listing->lead_agent_id)->first() : null;
         $attendances = InspectionAttendance::query()->where('listing_id', $listing->id)->get();
@@ -38,7 +40,7 @@ class VendorPageController extends Controller
             'token' => $token,
             'listing' => ['address' => $listing->displayAddress(), 'status' => $listing->status->label(), 'price' => $listing->price_display,
                 'days' => $listing->listed_at !== null ? (int) $listing->listed_at->diffInDays(now()) : null],
-            'agency' => ['name' => $listing->agency->name ?? '', 'logo' => $listing->agency?->storefront?->logoUrl()],
+            'agency' => ['name' => $listing->agency->name ?? '', 'logo' => $brand->logoUrl(), 'brand' => $brand->toArray()],
             'agent' => $listing->leadAgent !== null ? ['name' => $listing->leadAgent->name, 'email' => $listing->leadAgent->email, 'phone' => $profile->phone ?? $listing->leadAgent->phone] : null,
             'reports' => SellerReport::query()->where('listing_id', $listing->id)->whereNotNull('sent_at')->latest('week_starting')->limit(52)->get()->map(fn (SellerReport $r) => $r->toDisplay())->values(),
             'inspections' => [

@@ -2,6 +2,8 @@
 
 namespace App\Domain\Marketing\Templates;
 
+use App\Domain\Brand\Fonts;
+
 /**
  * Print-ready signboard artwork in the two common Australian sizes: 1200 × 900 mm (landscape)
  * and 600 × 900 mm (portrait). Each PDF page includes 3 mm bleed on every side; keep text away
@@ -16,7 +18,7 @@ class SignRenderer
     public function __construct(private readonly QrCode $qr) {}
 
     /**
-     * @param  array{brand: array{name: string, colour: string, text: string, logo: string|null, lines: list<string>}, listing: array<string, mixed>}  $data
+     * @param  array{brand: array{name: string, colour: string, text: string, logo: string|null, lines: list<string>, fonts?: array{heading: string, body: string}, secondary?: string|null, accent?: string|null, disclaimer?: string|null}, listing: array<string, mixed>}  $data
      */
     public function render(array $data, string $size, string $moment): string
     {
@@ -26,7 +28,8 @@ class SignRenderer
         $l = $data['listing'];
         /** @var list<string> $photos */
         $photos = $l['photos'];
-        $pdf = new PdfDocument('Signboard: '.$l['address']);
+        $pdf = (new PdfDocument('Signboard: '.$l['address']))
+            ->useFonts(Fonts::pdf($b['fonts']['body'] ?? null, false), Fonts::pdf($b['fonts']['heading'] ?? null, true));
         $pdf->addPage($mm($wMm + 2 * self::BLEED), $mm($hMm + 2 * self::BLEED));
         $o = $mm(self::BLEED); // trim line offset
         $W = $mm($wMm);

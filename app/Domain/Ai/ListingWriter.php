@@ -2,6 +2,7 @@
 
 namespace App\Domain\Ai;
 
+use App\Domain\Brand\BrandKits;
 use App\Domain\Listing\Enums\MediaType;
 use App\Domain\Listing\Media\MediaStore;
 use App\Domain\Listing\Media\PhotoCoach;
@@ -170,7 +171,9 @@ TXT;
             }."\nCurrent description:\n".$listing->description;
         }
 
-        $result = $this->run(fn () => $this->ai->complete((string) config('ai.models.writer'), self::WRITER_RULES, [['type' => 'text', 'text' => $ask]], 1500));
+        // An agency's brand voice (Sprint 12.1) is added to the writing rules.
+        $rules = $listing->agency_id !== null ? trim(self::WRITER_RULES."\n".app(BrandKits::class)->forListing($listing)->voice()) : self::WRITER_RULES;
+        $result = $this->run(fn () => $this->ai->complete((string) config('ai.models.writer'), $rules, [['type' => 'text', 'text' => $ask]], 1500));
         $json = $result->json();
 
         $headlines = array_values(array_filter(array_map(

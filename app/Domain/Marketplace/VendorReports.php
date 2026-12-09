@@ -6,6 +6,7 @@ use App\Domain\Agency\Enums\SubscriptionStatus;
 use App\Domain\Agency\Models\Agency;
 use App\Domain\Ai\AiClient;
 use App\Domain\Authorities\Models\ListingAuthority;
+use App\Domain\Brand\BrandKits;
 use App\Domain\Contact\Models\Contact;
 use App\Domain\Listing\Enums\ListingStatus;
 use App\Domain\Listing\Models\Listing;
@@ -141,7 +142,7 @@ class VendorReports
             '. Enquiries: '.($f['soldly_enquiries'] + $f['portal_enquiries']).". Inspections: {$f['inspections']} with {$f['attendees']} people. New offers: {$f['offers']}. Matched buyers: {$f['buyers']}.";
         try {
             $text = app(AiClient::class)->complete((string) config('ai.models.writer'),
-                'You draft a short weekly note from an Australian real estate agent to the owners of a property for sale. Plain, warm, factual Australian English, 3 to 5 sentences. Use only the facts given. No promises about price or timing, no exclamation marks, no sign-off.',
+                trim('You draft a short weekly note from an Australian real estate agent to the owners of a property for sale. Plain, warm, factual Australian English, 3 to 5 sentences. Use only the facts given. No promises about price or timing, no exclamation marks, no sign-off. '.app(BrandKits::class)->forListing($listing)->voice()),
                 [['type' => 'text', 'text' => $facts]], 300)->text;
         } catch (Throwable) {
             throw ValidationException::withMessages(['note' => 'The draft isn\'t available right now. Write your note yourself.']);
