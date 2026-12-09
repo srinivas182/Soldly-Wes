@@ -81,7 +81,7 @@ class PrintCardRenderer
         $y = $o + $head + $mm(6);
         $qrSize = $kind === 'postcard' ? $mm(26) : $mm(34);
         $textW = $kind === 'postcard' && $options->has('qr') ? $W - $mm(15) - $qrSize : $inner;
-        $title = $sold ? 'Just sold: '.$l['address'] : (string) $l['headline'];
+        $title = $sold ? (str_starts_with((string) $l['address'], 'Sold in ') ? 'Just sold in '.$l['suburb'] : 'Just sold: '.$l['address']) : (string) $l['headline'];
         foreach (array_slice($pdf->wrap($title, $textW, $mm(4.6), true), 0, 3) as $line) {
             $pdf->text($o + $mm(5), $y, $line, $mm(4.6), true, '#10241F');
             $y += $mm(6);

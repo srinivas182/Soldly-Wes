@@ -186,6 +186,8 @@ class Authorities
             $a->forceFill(['status' => 'signed', 'signed_at' => now(),
                 'cooling_off_ends_at' => $a->state === 'NSW' && ! $a->cooling_off_waived ? BusinessHours::coolingOffEnd(now(), 'NSW') : null])->save();
             $listing = $this->ensureListing($a);
+            // Just-sold marketing may show the address and disclosed price only if the vendor agreed (Sprint 12.5).
+            $listing->forceFill(['just_sold_consent' => $a->just_sold_consent])->save();
             $this->vendors($a, $listing);
             $a->deal->forceFill(['listing_id' => $listing->id])->save();
         });

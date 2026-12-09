@@ -1,6 +1,6 @@
 # Sprint 12: Brand and marketing
 
-Status: **approved by the owner on 9 December 2026 with all eleven recommendations; in build.**
+Status: **complete.** Approved by the owner on 9 December 2026 with all eleven recommendations; built in five sub-sprints (PRs #80 to #84), each green in CI and merged. See the completion record at the end.
 Backlog entry: `docs/backlog/sprints-01-15.md`, Sprint 12 (brand kits, template marketplace,
 own-domain storefronts, just-listed and just-sold campaigns). Outcome promised there: "Agency brand
 on every asset, automatically."
@@ -373,27 +373,27 @@ Parity items are marked **P**; items that fix a leader's weakness are marked **A
 
 ## Acceptance checklist
 
-- [ ] Agencies set one brand kit (logos, colours with contrast checks, fonts, legal details, tone),
+- [x] Agencies set one brand kit (logos, colours with contrast checks, fonts, legal details, tone),
       and every piece, page and email uses it; storefront branding moved over unchanged
-- [ ] Agents have their own branding and email signature within the kit
-- [ ] Network groups lock parts of the kit and templates for their offices
-- [ ] Window cards, postcards, DL flyers and an email layout join brochures, social images and
+- [x] Agents have their own branding and email signature within the kit
+- [x] Network groups lock parts of the kit and templates for their offices
+- [x] Window cards, postcards, DL flyers and an email layout join brochures, social images and
       signboards; all are elastic templates on one layout engine, and today's pieces look the same
-- [ ] Agencies adjust templates in a guided editor with a live preview and choose defaults per kind
+- [x] Agencies adjust templates in a guided editor with a live preview and choose defaults per kind
       and moment
-- [ ] A library of free templates, plus reviewed designer templates bought once by card, with
+- [x] A library of free templates, plus reviewed designer templates bought once by card, with
       designers paid through Stripe Connect
-- [ ] Agencies connect their own domain with plain-English DNS checks; certificates are issued and
+- [x] Agencies connect their own domain with plain-English DNS checks; certificates are issued and
       renewed automatically; the Soldly address redirects; failures are caught daily
-- [ ] Agency emails can come from the agency's own domain once DKIM is verified
-- [ ] Just-listed, price update, open home, under offer and just-sold campaigns are made from the
+- [x] Agency emails can come from the agency's own domain once DKIM is verified
+- [x] Just-listed, price update, open home, under offer and just-sold campaigns are made from the
       listing, approved or sent automatically, posted to connected social accounts, emailed only to
       consenting contacts with a working unsubscribe, and optionally sent by SMS
-- [ ] Letterbox drops can be ordered through a Get Help partner with proof of delivery
-- [ ] Just-sold campaigns bring seller leads into the pipeline with the campaign as their source, and
+- [x] Letterbox drops can be ordered through a Get Help partner with proof of delivery
+- [x] Just-sold campaigns bring seller leads into the pipeline with the campaign as their source, and
       each campaign shows its results; just-listed reach appears in vendor reports
-- [ ] Private sellers have a share kit for their listing
-- [ ] Accessible (WCAG 2.2 AA) and mobile-first; tests for every item (Meta, LinkedIn, SES, DNS and
+- [x] Private sellers have a share kit for their listing
+- [x] Accessible (WCAG 2.2 AA) and mobile-first; tests for every item (Meta, LinkedIn, SES, DNS and
       Stripe faked); CI green; each sub-sprint merged before the next starts
 
 ## Before launch (known now)
@@ -405,6 +405,42 @@ Parity items are marked **P**; items that fix a leader's weakness are marked **A
 - Sign a print-and-letterbox partner in each capital city (decision 9).
 - Provision the Caddy edge nodes in SYD1 and point the storefront host at them.
 - Commission the first templates for the library (about 6 per kind) and invite 2–3 designers.
+
+## Completion record
+
+Every agreed item was checked against the code and tests before closing the sprint.
+
+| Item | Where it lives | Tests |
+| --- | --- | --- |
+| Brand kit used everywhere; storefront branding carried over | `app/Domain/Brand/BrandKits.php`, `Brand.php`, `BrandedMail.php`; `/agency/marketing/brand` | `BrandKitTest` |
+| Agent branding and email signature | `AgentBranding.php`; `/agent/brand` | `BrandKitTest` |
+| Network locks on the kit and templates | `BrandKits::LOCKABLE`, `Templates::editorAllowed` | `BrandKitTest`, `TemplatesTest` |
+| Window cards, postcards, DL flyers, email layout on one layout engine; today's pieces unchanged | `Layout.php`, `WindowCardRenderer`, `PrintCardRenderer`, `EmailLayoutRenderer` | `TemplatesTest` (byte-for-byte check of today's pieces) |
+| Guided template editor with live preview; defaults per kind and moment | `TemplatesController`; `template-editor.tsx` | `TemplatesTest`, `template-editor.test.tsx` |
+| Library, designer templates bought once, designers paid through Stripe Connect | `Marketplace/`; `/agency/marketing/library`, `/designer`, `/admin/templates` | `MarketplaceTest`, `library.test.tsx` |
+| Own domains with DNS checks, on-demand certificates, redirects, daily checks | `Storefront/Domains/OwnDomains.php`, `TlsAllowController`, `soldly:domains:check`, `deploy/caddy/Caddyfile` | `OwnDomainsTest`, `StorefrontRoutingTest` |
+| Email from the agency's domain once DKIM is verified | `Messaging/SesIdentities.php`, `EmailDomains.php` | `OwnDomainsTest` |
+| Campaigns for five moments; approve or automatic; social posts; consented email with one-click unsubscribe, open and click tracking; SMS | `app/Domain/Campaigns/` (`Campaigns`, `Channels`, `SocialConnect`, `CampaignsConsumer`); `/agency/marketing/campaigns`, `/agency/marketing/social`, `/{agency,agent}/campaigns`; `soldly:campaigns:run` every five minutes | `CampaignsTest`, `campaigns/show.test.tsx` |
+| Letterbox drops through a partner, paid by card, with photo proof | `LetterboxOrders.php`; `/letterbox/{token}`; `/admin/letterbox-partners` | `CampaignsTest` |
+| Just-sold leads traced to the campaign; results per campaign; reach in vendor reports | `IdentifyStorefront` (`?c=`), `AppraisalRequestController`, `Campaigns::results`, `SellerReports`, `VendorWeeklyReport` | `CampaignsTest` |
+| Just-sold consent from the authority, changeable on the campaign | `authority.tsx`, `AuthoritiesController`, `MarketingData::soldWithoutConsent` | `CampaignsTest` |
+| Private seller share kit | `EditsListings::marketing` (`share`), `marketing-pieces.tsx` | `CampaignsTest` |
+| Accessible and mobile-first; services faked in tests | All pages use labelled controls, 44px targets and status messages | 665 PHP tests and 152 frontend tests pass |
+
+Deliberate differences from the plan, all small:
+
+- PDFs keep Helvetica when the kit uses Inter, the default; the other seven fonts are embedded.
+- Eight brand fonts rather than about twelve; each has an open licence in `resources/fonts/brand/LICENSES.txt`.
+- Logos stay PNG or JPEG (no SVG), as before, for safety.
+- Designers can't sell email templates yet; emails need more testing across mail apps first.
+- Letterbox partners are a list the Soldly team manages, not Get Help agencies, so prices and proof
+  are consistent.
+- LinkedIn posts are link shares; LinkedIn shows the listing's own preview image.
+- The Soldly storefront address now redirects (301) to the agency's own domain once it's live.
+- "Only people near the property" uses the suburbs of the listings people asked about and of
+  pipeline deals, because contacts don't store their own address.
+- The letterbox partners page is linked from the admin Get Help marketplace page, as the admin
+  menu is at its 16-item limit.
 
 ## Sources
 

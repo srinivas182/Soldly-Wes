@@ -60,6 +60,7 @@ use Illuminate\Support\Carbon;
  * @property int|null $price_min
  * @property int|null $price_max
  * @property bool $show_price
+ * @property bool|null $just_sold_consent
  * @property bool $show_seller_phone
  * @property int|null $rent_per_week
  * @property int|null $bond
@@ -138,7 +139,7 @@ class Listing extends Model
 
     protected function casts(): array
     {
-        return [
+        return ['just_sold_consent' => 'boolean',
             'listing_type' => ListingType::class,
             'category' => PropertyCategory::class,
             'status' => ListingStatus::class,

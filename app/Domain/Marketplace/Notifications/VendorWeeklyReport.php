@@ -45,6 +45,8 @@ class VendorWeeklyReport extends Notification implements ShouldQueue
 
         return $mail->line('Enquiries: '.($f['soldly_enquiries'] + $f['portal_enquiries'])."; inspections: {$f['inspections']}, with {$f['attendees']} people through; new offers: {$f['offers']}.")
             ->line("Buyers looking for a home like yours: {$f['buyers']}.")
+            ->when(($f['campaign_reach'] ?? 0) > 0 || ($f['campaign_emails'] ?? 0) > 0, fn (MailMessage $m) => $m->line(
+                'Our campaign for your home reached '.number_format((int) ($f['campaign_reach'] ?? 0)).' people on social media and was emailed to '.number_format((int) ($f['campaign_emails'] ?? 0)).' people on our database.'))
             ->action('See everything on your page', $this->url)
             ->salutation("{$agent}, {$agency}");
     }

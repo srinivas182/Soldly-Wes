@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Storefront;
 
+use App\Domain\Campaigns\Models\Campaign;
 use App\Domain\Leads\SellerLeads;
 use App\Domain\Shared\Consent\ConsentRecorder;
 use App\Domain\Storefront\CurrentStorefront;
@@ -31,7 +32,12 @@ class AppraisalRequestController extends Controller
         $consents->record('appraisal_request', 'storefront_estimate', $request, $user?->id, mb_strtolower((string) $data['email']));
         $agency = $current->agency;
         abort_if($agency === null, 404);
-        $leads->appraisalRequest($agency, $estimate, ['name' => (string) $data['name'], 'email' => (string) $data['email'], 'phone' => $data['phone'] ?? null, 'message' => $data['message'] ?? null], $user);
+        $deal = $leads->appraisalRequest($agency, $estimate, ['name' => (string) $data['name'], 'email' => (string) $data['email'], 'phone' => $data['phone'] ?? null, 'message' => $data['message'] ?? null], $user);
+        // From a campaign (Sprint 12.5): the lead is counted in its results.
+        $campaignId = $request->session()->get('campaign_ref');
+        if (is_int($campaignId) && Campaign::query()->whereKey($campaignId)->where('agency_id', $agency->id)->exists()) {
+            $deal->forceFill(['campaign_id' => $campaignId])->save();
+        }
 
         return back()->with('status', 'appraisal-requested');
     }

@@ -4,6 +4,8 @@ export const marketingTabs = [
     { label: 'Brand kit', href: '/agency/marketing/brand' },
     { label: 'Templates', href: '/agency/marketing/templates' },
     { label: 'Library', href: '/agency/marketing/library' },
+    { label: 'Campaigns', href: '/agency/marketing/campaigns' },
+    { label: 'Social accounts', href: '/agency/marketing/social' },
 ];
 
 /** "Brand and marketing" for the agency: one menu item, a tab for each part (Sprint 12). */

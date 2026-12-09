@@ -45,6 +45,12 @@ class SellerReports
             'attendees' => $attendees,
             'offers' => $offers,
             'buyers' => (int) $demand['total'],
+            // Campaigns sent this week (Sprint 12.5): people reached on social media and emails sent.
+            'campaign_reach' => (int) DB::table('campaign_items')->join('campaigns', 'campaigns.id', '=', 'campaign_items.campaign_id')->where('campaigns.listing_id', $listing->id)
+                ->whereBetween('campaign_items.sent_at', [$from, $to])->whereIn('campaign_items.channel', ['facebook', 'instagram', 'linkedin'])->get(['campaign_items.metrics'])
+                ->sum(fn ($row) => (int) (json_decode((string) $row->metrics, true)['reach'] ?? 0)),
+            'campaign_emails' => DB::table('campaign_recipients')->join('campaign_items', 'campaign_items.id', '=', 'campaign_recipients.campaign_item_id')
+                ->join('campaigns', 'campaigns.id', '=', 'campaign_items.campaign_id')->where('campaigns.listing_id', $listing->id)->whereBetween('campaign_recipients.sent_at', [$from, $to])->count(),
         ];
         $views = $soldlyViews + array_sum(array_column($portals, 'views'));
         $enquiryTotal = $figures['soldly_enquiries'] + $figures['portal_enquiries'];

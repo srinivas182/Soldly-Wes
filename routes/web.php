@@ -7,6 +7,7 @@ use App\Http\Controllers\Admin\ConveyancerDirectoryController as AdminConveyance
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\EnquiryController as AdminEnquiryController;
 use App\Http\Controllers\Admin\FunnelController;
+use App\Http\Controllers\Admin\LetterboxPartnersController;
 use App\Http\Controllers\Admin\MarketplaceController as AdminMarketplaceController;
 use App\Http\Controllers\Admin\PortalDirectoryController;
 use App\Http\Controllers\Admin\PricingController;
@@ -52,6 +53,9 @@ use App\Http\Controllers\Buyer\BuyerAccountController;
 use App\Http\Controllers\Buyer\HomeForYouController;
 use App\Http\Controllers\Buyer\SavedHomesController;
 use App\Http\Controllers\Buyer\SearchController as BuyerSearchController;
+use App\Http\Controllers\Campaigns\CampaignController;
+use App\Http\Controllers\Campaigns\CampaignPublicController;
+use App\Http\Controllers\Campaigns\CampaignSettingsController;
 use App\Http\Controllers\ConveyancerWorkspaceController;
 use App\Http\Controllers\Designer\DesignerController;
 use App\Http\Controllers\DisclosurePublicController;
@@ -112,6 +116,7 @@ use App\Http\Controllers\VerificationController;
 use App\Http\Controllers\Webhooks\DomainEnquiryController;
 use App\Http\Controllers\Webhooks\InboundEmailController;
 use App\Http\Controllers\Webhooks\TwilioController;
+use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -195,6 +200,12 @@ Route::middleware('site:platform')->group(function () {
 });
 
 Route::get('health', HealthController::class)->name('health');
+Route::get('c/{token}', [CampaignPublicController::class, 'click'])->where('token', '[a-z0-9]{32}')->middleware('throttle:120,1')->name('campaigns.click');
+Route::get('o/{token}.gif', [CampaignPublicController::class, 'open'])->where('token', '[a-z0-9]{32}')->middleware('throttle:240,1')->name('campaigns.open');
+Route::match(['get', 'post'], 'campaign-unsubscribe/{token}', [CampaignPublicController::class, 'unsubscribe'])->where('token', '[a-z0-9]{32}')->middleware('throttle:60,1')->withoutMiddleware([ValidateCsrfToken::class])->name('campaigns.unsubscribe');
+Route::get('campaign-images/{token}.jpg', [CampaignPublicController::class, 'image'])->where('token', '[a-z0-9]{32}')->middleware('throttle:240,1')->name('campaigns.image');
+Route::get('letterbox/{token}', [CampaignPublicController::class, 'partner'])->where('token', '[a-z0-9]{32}')->middleware('throttle:60,1')->name('letterbox.job');
+Route::post('letterbox/{token}', [CampaignPublicController::class, 'progress'])->where('token', '[a-z0-9]{32}')->middleware('throttle:20,1')->name('letterbox.progress');
 Route::get('internal/tls/allow', TlsAllowController::class)->middleware('throttle:600,1')->name('internal.tls.allow');
 Route::get('brand-fonts/{file}', BrandFontController::class)->where('file', '[a-z\-]+-(Regular|Bold)\.ttf')->name('brand-fonts.show');
 Route::get('robots.txt', [SiteFilesController::class, 'robots'])->name('robots');
@@ -404,6 +415,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('availability', [RoutingController::class, 'availability'])->name('availability');
         Route::get('scorecard', AgentScorecardController::class)->name('scorecard');
         Route::get('brand', [AgentBrandController::class, 'show'])->name('brand');
+        CampaignController::routes('agent');
         Route::post('brand', [AgentBrandController::class, 'update'])->middleware('throttle:20,1')->name('brand.update');
         Route::get('inbox', [InboxController::class, 'index'])->defaults('area', 'agent')->name('inbox.index');
         Route::get('inspections', [InspectionsController::class, 'index'])->defaults('area', 'agent')->name('inspections.index');
@@ -535,6 +547,14 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::post('marketing/brand', [BrandKitController::class, 'update'])->middleware('throttle:30,1')->name('marketing.brand.update');
             Route::post('marketing/brand/photos/{profile}', [BrandKitController::class, 'photo'])->whereNumber('profile')->name('marketing.brand.photo');
             Route::get('marketing/library', [LibraryController::class, 'index'])->name('marketing.library');
+            Route::get('marketing/campaigns', [CampaignSettingsController::class, 'index'])->name('marketing.campaigns');
+            Route::put('marketing/campaigns/settings/{moment}', [CampaignSettingsController::class, 'update'])->where('moment', '[a-z_]+')->name('marketing.campaigns.settings');
+            Route::get('marketing/social', [CampaignSettingsController::class, 'social'])->name('marketing.social');
+            Route::post('marketing/social/{platform}/connect', [CampaignSettingsController::class, 'connect'])->where('platform', 'meta|linkedin')->name('marketing.social.connect');
+            Route::get('marketing/social/{platform}/callback', [CampaignSettingsController::class, 'callback'])->where('platform', 'meta|linkedin')->name('marketing.social.callback');
+            Route::put('marketing/social/{account}', [CampaignSettingsController::class, 'toggle'])->whereNumber('account')->name('marketing.social.toggle');
+            Route::delete('marketing/social/{account}', [CampaignSettingsController::class, 'disconnect'])->whereNumber('account')->name('marketing.social.disconnect');
+            CampaignController::routes('agency');
             Route::get('marketing/library/return', [LibraryController::class, 'returned'])->name('marketing.library.return');
             Route::post('marketing/library/{template}/add', [LibraryController::class, 'add'])->whereNumber('template')->middleware('throttle:30,1')->name('marketing.library.add');
             Route::post('marketing/library/{template}/buy', [LibraryController::class, 'buy'])->whereNumber('template')->middleware('throttle:checkout')->name('marketing.library.buy');
@@ -635,6 +655,9 @@ Route::middleware(['site:platform', 'auth', 'verified', 'platform'])->prefix('ad
     Route::get('/', AdminDashboardController::class)->name('dashboard');
     Route::get('design-system', fn () => Inertia::render('admin/design-system'))->name('design-system');
     Route::get('templates', [TemplateReviewController::class, 'index'])->name('templates.index');
+    Route::get('letterbox-partners', [LetterboxPartnersController::class, 'index'])->name('letterbox-partners.index');
+    Route::post('letterbox-partners', [LetterboxPartnersController::class, 'store'])->name('letterbox-partners.store');
+    Route::put('letterbox-partners/{partner}', [LetterboxPartnersController::class, 'update'])->whereNumber('partner')->name('letterbox-partners.update');
     Route::get('templates/{template}/preview', [TemplateReviewController::class, 'preview'])->whereNumber('template')->middleware('throttle:120,1')->name('templates.preview');
     Route::post('templates/{template}/review', [TemplateReviewController::class, 'review'])->whereNumber('template')->name('templates.review');
     Route::post('designers/{designer}', [TemplateReviewController::class, 'designer'])->whereNumber('designer')->name('designers.decide');

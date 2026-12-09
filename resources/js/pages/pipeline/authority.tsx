@@ -33,6 +33,7 @@ interface AuthorityProps {
         title_reference: string | null;
         cooling_off_waived: boolean;
         guide_confirmed: boolean;
+        just_sold_consent: boolean | null;
         uploaded: boolean;
         status: string;
         status_label: string;
@@ -111,6 +112,7 @@ export default function Authority({ area, authority: a, deal, problems, types }:
         title_reference: a.title_reference ?? '',
         cooling_off_waived: a.cooling_off_waived,
         guide_confirmed: a.guide_confirmed,
+        just_sold_consent: a.just_sold_consent ?? false,
     });
     const errors = form.errors as Record<string, string>;
     const setOwner = (i: number, key: keyof Owner, v: string) =>
@@ -401,6 +403,16 @@ export default function Authority({ area, authority: a, deal, problems, types }:
                                     onChange={(e) => form.setData('disclosures', e.target.value)}
                                     placeholder="None"
                                 />
+                            </label>
+                            <label className="flex items-start gap-2 text-sm">
+                                <input
+                                    type="checkbox"
+                                    className="mt-1"
+                                    checked={form.data.just_sold_consent}
+                                    onChange={(e) => form.setData('just_sold_consent', e.target.checked)}
+                                />
+                                After the sale, the owners agree we can show the address and the price (if they disclose it) in just-sold marketing.
+                                Without this, pieces show only the suburb.
                             </label>
                             {a.state === 'NSW' && form.data.form === 'soldly' && (
                                 <label className="flex items-start gap-2 text-sm">

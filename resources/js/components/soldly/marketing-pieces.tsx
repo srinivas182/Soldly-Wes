@@ -40,6 +40,8 @@ export interface ListingTemplate {
 export function MarketingPieces({ base, hasPhotos }: { base: string; hasPhotos: boolean }) {
     const [assets, setAssets] = useState<MarketingAsset[] | null>(null);
     const [templates, setTemplates] = useState<ListingTemplate[] | null>(null);
+    const [share, setShare] = useState<{ url: string; text: string } | null>(null);
+    const [copied, setCopied] = useState(false);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
     // Loaded when opened, so editing the listing never waits on it.
@@ -54,6 +56,7 @@ export function MarketingPieces({ base, hasPhotos }: { base: string; hasPhotos: 
             .then((json) => {
                 setAssets(json.assets as MarketingAsset[]);
                 setTemplates((json.templates as ListingTemplate[] | null | undefined) ?? null);
+                setShare((json.share as { url: string; text: string } | null | undefined) ?? null);
             })
             .catch(() => setAssets([]));
     }, [base, open, assets]);
@@ -128,6 +131,48 @@ export function MarketingPieces({ base, hasPhotos }: { base: string; hasPhotos: 
                 <p role="alert" className="text-tone-red-fg mt-2 text-sm">
                     {error}
                 </p>
+            )}
+            {share && (
+                <div className="border-brand-line mt-4 rounded-xl border p-3">
+                    <h3 className="text-sm font-semibold">Share your listing</h3>
+                    <p className="mt-1 text-sm">{share.text}</p>
+                    <div className="mt-2 flex flex-wrap gap-2 text-sm">
+                        <a
+                            className="border-brand-line inline-flex min-h-11 items-center rounded-full border px-4 font-medium"
+                            href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(share.url)}`}
+                            target="_blank"
+                            rel="noreferrer"
+                        >
+                            Facebook<span className="sr-only"> (opens in a new tab)</span>
+                        </a>
+                        <a
+                            className="border-brand-line inline-flex min-h-11 items-center rounded-full border px-4 font-medium"
+                            href={`https://wa.me/?text=${encodeURIComponent(`${share.text} ${share.url}`)}`}
+                            target="_blank"
+                            rel="noreferrer"
+                        >
+                            WhatsApp<span className="sr-only"> (opens in a new tab)</span>
+                        </a>
+                        <a
+                            className="border-brand-line inline-flex min-h-11 items-center rounded-full border px-4 font-medium"
+                            href={`mailto:?subject=${encodeURIComponent(share.text)}&body=${encodeURIComponent(share.url)}`}
+                        >
+                            Email
+                        </a>
+                        <button
+                            type="button"
+                            className="border-brand-line inline-flex min-h-11 items-center rounded-full border px-4 font-medium"
+                            onClick={() => {
+                                void navigator.clipboard?.writeText(`${share.text} ${share.url}`).then(() => setCopied(true));
+                            }}
+                        >
+                            Copy words and link
+                        </button>
+                    </div>
+                    <p role="status" className="text-brand-muted mt-1 text-xs">
+                        {copied ? 'Copied.' : 'Use the social images and the DL flyer below with it.'}
+                    </p>
+                </div>
             )}
             {templates && templates.length > 0 && (
                 <fieldset className="border-brand-line mt-4 rounded-xl border p-3">

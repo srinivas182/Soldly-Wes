@@ -14,6 +14,7 @@ use Illuminate\Support\Carbon;
  * An online listing authority (Sprint 11.4): the agency agreement for one property, with its
  * state's timing, e-signed by every owner and the agent.
  *
+ * @property bool|null $just_sold_consent the vendor agreed to just-sold marketing showing the address and price (Sprint 12.5)
  * @property int $id
  * @property int $agency_id
  * @property int $pipeline_deal_id
@@ -62,7 +63,7 @@ class ListingAuthority extends Model
 
     protected function casts(): array
     {
-        return ['starts_on' => 'date', 'ends_on' => 'date', 'comparables' => 'array', 'marketing' => 'array', 'owners' => 'array', 'price_changes' => 'array',
+        return ['just_sold_consent' => 'boolean', 'starts_on' => 'date', 'ends_on' => 'date', 'comparables' => 'array', 'marketing' => 'array', 'owners' => 'array', 'price_changes' => 'array',
             'guide_sent_at' => 'datetime', 'signing_opens_at' => 'datetime', 'cooling_off_ends_at' => 'datetime', 'signed_at' => 'datetime', 'cancelled_at' => 'datetime',
             'reminded_at' => 'datetime', 'cooling_off_waived' => 'boolean', 'guide_confirmed' => 'boolean', 'price_low' => 'integer', 'price_high' => 'integer'];
     }
