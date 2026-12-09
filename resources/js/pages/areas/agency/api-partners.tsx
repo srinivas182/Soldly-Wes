@@ -44,6 +44,8 @@ export interface ApiPartner {
     active: boolean;
     last_used_at: string | null;
     calls_this_month?: number;
+    api_version?: 'v1' | 'v2';
+    events_available?: string[];
     /** Apps connected through "Connect to Soldly" (Sprint 13.1). */
     app?: {
         developer: string;
@@ -221,7 +223,7 @@ export default function ApiPartners({ clients, scopes, events, newWebhookSecret,
                                             </button>
                                         </div>
                                     </div>
-                                    <Webhooks partner={c} events={events} />
+                                    <Webhooks partner={c} events={c.events_available ?? events} />
                                     {c.calls.length > 0 && (
                                         <details className="mt-3">
                                             <summary className="cursor-pointer text-sm font-medium">Recent calls ({c.calls.length})</summary>

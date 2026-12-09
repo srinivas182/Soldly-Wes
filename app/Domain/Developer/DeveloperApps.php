@@ -5,7 +5,7 @@ namespace App\Domain\Developer;
 use App\Domain\Agency\Models\Agency;
 use App\Domain\Api\ApiScopes;
 use App\Domain\Api\Models\ApiClient;
-use App\Domain\Api\PartnerEvents;
+use App\Domain\Api\V2\V2Events;
 use App\Domain\Api\Webhooks\WebhookEndpoint;
 use App\Domain\Developer\Models\AppClient;
 use App\Domain\Developer\Models\Developer;
@@ -179,7 +179,7 @@ class DeveloperApps
         if (! $client->exists) {
             $client->fill(['client_id' => 'grt_'.Str::lower(Str::random(24)), 'secret_hash' => Hash::make(Str::random(40)), 'created_by' => $by->id]);
         }
-        $client->fill(['name' => $app->name, 'scopes' => $scopes, 'status' => 'active']);
+        $client->fill(['name' => $app->name, 'scopes' => $scopes, 'status' => 'active', 'api_version' => 'v2']);
         $client->forceFill(['granted_by' => $by->id, 'granted_at' => now()])->save();
         $this->syncWebhooks($app);
         $this->audit->log('developer_app.granted', $client, [], ['app' => $app->id, 'scopes' => $scopes], $by);
@@ -237,7 +237,7 @@ class DeveloperApps
      */
     public static function webhookEvents(): array
     {
-        return PartnerEvents::TYPES;
+        return array_keys(V2Events::TYPES);
     }
 
     /**

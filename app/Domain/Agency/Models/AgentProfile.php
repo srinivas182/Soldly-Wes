@@ -3,6 +3,7 @@
 namespace App\Domain\Agency\Models;
 
 use App\Domain\Shared\Audit\Auditable;
+use App\Domain\Shared\Outbox\Outbox;
 use App\Domain\Shared\Tenancy\BelongsToAgency;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
@@ -42,6 +43,16 @@ class AgentProfile extends Model
         'licence_number', 'licence_state', 'licence_expires_at', 'rea_agent_id', 'domain_agent_id',
         'show_on_storefront', 'position', 'marketplace',
     ];
+
+    protected static function booted(): void
+    {
+        // Partners showing the agency's team hear about changes to public details (Sprint 13.2).
+        static::saved(function (AgentProfile $profile): void {
+            if ($profile->wasRecentlyCreated || $profile->wasChanged(['title', 'bio', 'phone', 'photo_path', 'office_id', 'slug', 'show_on_storefront', 'licence_number'])) {
+                app(Outbox::class)->record('agent', $profile->id, 'agent.updated', [], $profile->agency_id);
+            }
+        });
+    }
 
     protected function casts(): array
     {

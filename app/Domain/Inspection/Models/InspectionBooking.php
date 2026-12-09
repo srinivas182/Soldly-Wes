@@ -13,6 +13,7 @@ use Illuminate\Support\Carbon;
  *
  * @property int $id
  * @property int $inspection_id
+ * @property int|null $api_client_id booked by a partner (Sprint 13.2)
  * @property int $contact_id
  * @property int|null $conversation_id
  * @property string $status booked, attended, no_show or cancelled
@@ -27,7 +28,7 @@ use Illuminate\Support\Carbon;
  */
 class InspectionBooking extends Model
 {
-    protected $fillable = ['inspection_id', 'contact_id', 'conversation_id', 'status', 'source', 'people', 'token', 'reminded_day_at', 'reminded_soon_at'];
+    protected $fillable = ['inspection_id', 'api_client_id', 'contact_id', 'conversation_id', 'status', 'source', 'people', 'token', 'reminded_day_at', 'reminded_soon_at'];
 
     protected function casts(): array
     {

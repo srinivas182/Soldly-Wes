@@ -66,7 +66,7 @@ class Sandbox
      */
     public static function events(): array
     {
-        return self::EVENTS;
+        return [...self::EVENTS, ...self::V2_EVENTS];
     }
 
     /** The app's sandbox agency and its client, made the first time they are needed. */
@@ -201,7 +201,7 @@ class Sandbox
     {
         /** @var ApiClient $client */
         $client = ApiClient::query()->firstOrNew(['agency_id' => $agency->id, 'developer_app_id' => $app->id]);
-        $client->fill(['name' => $app->name, 'scopes' => array_keys(ApiScopes::LABELS), 'status' => 'active']);
+        $client->fill(['name' => $app->name, 'scopes' => array_keys(ApiScopes::LABELS), 'status' => 'active', 'api_version' => 'v2']);
         if (! $client->exists) {
             $client->fill(['client_id' => 'sbx_'.Str::lower(Str::random(24)), 'secret_hash' => Hash::make(Str::random(40))]);
             $client->forceFill(['granted_at' => now()]);

@@ -15,6 +15,8 @@ enum EnquirySource: string
     case Sms = 'sms';
     case WhatsApp = 'whatsapp';
     case Phone = 'phone';
+    case Partner = 'partner'; // a partner's own form, through the API (Sprint 13.2)
+    case Widget = 'widget'; // the website widget or WordPress plugin (Sprint 13.4)
 
     public function label(): string
     {
@@ -30,6 +32,8 @@ enum EnquirySource: string
             self::Sms => 'SMS',
             self::WhatsApp => 'WhatsApp',
             self::Phone => 'Phone',
+            self::Partner => 'Partner website',
+            self::Widget => 'Website widget',
         };
     }
 }

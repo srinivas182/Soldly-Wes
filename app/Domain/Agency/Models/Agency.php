@@ -33,6 +33,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $phone
  * @property AgencyStatus $status
  * @property bool $gst_registered
+ * @property bool $is_sandbox a developer's sandbox agency (Sprint 13.1)
  * @property Carbon|null $abn_verified_at
  * @property Carbon|null $licence_verified_at
  * @property int|null $licence_verified_by
@@ -67,6 +68,7 @@ class Agency extends Model
     protected function casts(): array
     {
         return [
+            'is_sandbox' => 'boolean',
             'status' => AgencyStatus::class,
             'gst_registered' => 'boolean',
             'assistant_enabled' => 'boolean',

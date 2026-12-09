@@ -122,9 +122,9 @@ class DeveloperPortalController extends Controller
             'webhookSecret' => $request->session()->get('webhook_secret'),
             'testResult' => $request->session()->get('test_result'),
             'urls' => [
-                'token' => url('/api/v1/oauth/token'),
+                'token' => url('/api/v2/oauth/token'),
                 'authorize' => url('/oauth/authorize'),
-                'api' => url('/api/v1'),
+                'api' => url('/api/v2'),
                 'inbox' => WebhookTester::inboxUrl($a),
             ],
             'connectLink' => ($live = $clients->get('live')) instanceof AppClient && $a->redirect_uris !== []
@@ -249,7 +249,7 @@ class DeveloperPortalController extends Controller
             'versions' => $reference->versions(),
             'reference' => $ref,
             'apps' => $developer?->apps()->get(['id', 'name'])->map(fn (DeveloperApp $a) => ['id' => $a->id, 'name' => $a->name])->values() ?? [],
-            'urls' => ['token' => url('/api/v1/oauth/token'), 'authorize' => url('/oauth/authorize'), 'api' => url('/api')],
+            'urls' => ['token' => url('/api/v2/oauth/token'), 'authorize' => url('/oauth/authorize'), 'api' => url('/api')],
             'scopes' => ApiScopes::describe(array_keys(ApiScopes::LABELS)),
             'events' => DeveloperApps::webhookEvents(),
         ]);
