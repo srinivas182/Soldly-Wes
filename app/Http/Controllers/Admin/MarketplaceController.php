@@ -28,15 +28,16 @@ class MarketplaceController extends Controller
 
     public function index(Request $request): Response
     {
-        $month = $request->query('month') ? Carbon::createFromFormat('Y-m', (string) $request->query('month'))->startOfMonth() : now()->subMonthNoOverflow()->startOfMonth();
+        $asked = $request->query('month');
+        $month = is_string($asked) && preg_match('/^\d{4}-\d{2}$/', $asked) === 1 ? Carbon::parse($asked.'-01')->startOfMonth() : now()->subMonthNoOverflow()->startOfMonth();
 
         return Inertia::render('admin/marketplace', [
-            'by_state' => HelpTask::query()->where('created_at', '>=', now()->subDays(90))->selectRaw('state, status, count(*) as n')->groupBy('state', 'status')->get()
+            'by_state' => HelpTask::query()->where('created_at', '>=', now()->subDays(90))->toBase()->selectRaw('state, status, count(*) as n')->groupBy('state', 'status')->get()
                 ->groupBy('state')->map(fn ($rows, $state) => ['state' => $state, 'total' => (int) $rows->sum('n'), 'statuses' => $rows->mapWithKeys(fn ($r) => [HelpTask::STATUSES[$r->status] ?? $r->status => (int) $r->n])])->values(),
             'unanswered' => [
                 'waiting' => HelpTaskOffer::query()->where('response', 'waiting')->whereNotNull('offered_at')->count(),
                 'missed' => HelpTaskOffer::query()->where('response', 'missed')->where('offered_at', '>=', now()->subDays(30))->count(),
-                'unmatched' => HelpTask::query()->where('status', 'unmatched')->where('created_at', '>=', now()->subDays(30))->with('suburb')->latest('id')->limit(20)->get()
+                'unmatched' => HelpTask::query()->where('status', 'unmatched')->where('created_at', '>=', now()->subDays(30))->latest('id')->limit(20)->get()
                     ->map(fn (HelpTask $t) => ['id' => $t->id, 'label' => $t->label(), 'address' => $t->address, 'urgent' => $t->urgent, 'at' => $t->created_at?->format('j M')])->values(),
             ],
             'disputes' => HelpTask::query()->where('status', 'disputed')->count(),
@@ -55,7 +56,7 @@ class MarketplaceController extends Controller
     public function statements(Request $request): RedirectResponse
     {
         $data = $request->validate(['month' => ['required', 'date_format:Y-m']]);
-        $n = $this->reports->statements(Carbon::createFromFormat('Y-m', (string) $data['month'])->startOfMonth());
+        $n = $this->reports->statements(Carbon::parse((string) $data['month'].'-01')->startOfMonth());
 
         return back()->with('status', "{$n} statements built.");
     }

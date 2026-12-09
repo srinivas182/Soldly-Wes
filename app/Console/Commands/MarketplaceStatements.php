@@ -15,7 +15,8 @@ class MarketplaceStatements extends Command
 
     public function handle(MarketplaceReports $reports): int
     {
-        $month = $this->argument('month') ? Carbon::createFromFormat('Y-m', (string) $this->argument('month'))->startOfMonth() : now()->subMonthNoOverflow()->startOfMonth();
+        $asked = $this->argument('month');
+        $month = is_string($asked) && preg_match('/^\d{4}-\d{2}$/', $asked) === 1 ? Carbon::parse($asked.'-01')->startOfMonth() : now()->subMonthNoOverflow()->startOfMonth();
         $this->info($reports->statements($month).' statements for '.$month->format('F Y').'.');
 
         return self::SUCCESS;

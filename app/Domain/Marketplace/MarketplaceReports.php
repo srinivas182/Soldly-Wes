@@ -85,7 +85,7 @@ class MarketplaceReports
             'response' => $stats['response_label'],
             'earned_cents' => (int) $confirmed->sum($earned),
             'cancelled' => $tasks->where('cancelled_by', 'agency')->count(),
-            'by_task' => $confirmed->groupBy('task_type')->map(fn ($g, $type) => ['task' => (string) config("marketplace.tasks.{$type}.label", $type), 'jobs' => $g->count(), 'earned' => (int) $g->sum($earned)])->values()->all(),
+            'by_task' => array_values($confirmed->groupBy('task_type')->map(fn ($g, $type) => ['task' => (string) config("marketplace.tasks.{$type}.label", $type), 'jobs' => $g->count(), 'earned' => (int) $g->sum($earned)])->all()),
         ];
     }
 }

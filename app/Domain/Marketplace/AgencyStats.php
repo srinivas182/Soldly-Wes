@@ -57,9 +57,9 @@ class AgencyStats
      */
     protected function rating(int $agencyId): array
     {
-        $row = AgencyReview::query()->where('agency_id', $agencyId)->whereIn('status', ['live', 'reported'])->selectRaw('avg(stars) as avg, count(*) as n')->first();
-        $count = (int) ($row->n ?? 0);
+        $reviews = AgencyReview::query()->where('agency_id', $agencyId)->whereIn('status', ['live', 'reported']);
+        $count = (clone $reviews)->count();
 
-        return [$count === 0 ? null : round((float) $row->avg, 1), $count];
+        return [$count === 0 ? null : round((float) $reviews->avg('stars'), 1), $count];
     }
 }
