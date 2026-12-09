@@ -7,6 +7,7 @@ use App\Domain\Marketing\Templates\PdfDocument;
 use App\Domain\Offer\Models\Offer;
 use App\Domain\Offer\Models\OfferResponse;
 use App\Domain\Offer\Models\OfferVersion;
+use App\Domain\Verification\BuyerIdentity;
 use Illuminate\Support\Carbon;
 
 /**
@@ -45,6 +46,7 @@ class OfferRegister
                 'Received '.self::when($offer->created_at),
                 $offer->source === 'entered' ? 'entered for the buyer'.($offer->buyer_confirmed_at !== null ? ', confirmed '.self::when($offer->buyer_confirmed_at) : ', not confirmed') : 'made online',
                 $offer->mobile_verified_at !== null ? 'mobile verified' : null,
+                ($id = BuyerIdentity::current($offer->contact)) !== null ? $id->label().' on '.$id->verified_at?->setTimezone('Australia/Sydney')->format('j M Y').' ('.$id->name().')' : null,
             ])), 9);
             $events = [];
             foreach ($offer->versions as $v) {

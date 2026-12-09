@@ -1,5 +1,16 @@
 import { Link } from '@inertiajs/react';
-import { Bot, CalendarCheck, CheckCircle2, CircleAlert, Clock, type LucideIcon, MessageSquare, UserCheck } from 'lucide-react';
+import {
+    Bot,
+    CalendarCheck,
+    CalendarClock,
+    CheckCircle2,
+    CircleAlert,
+    Clock,
+    HandCoins,
+    type LucideIcon,
+    MessageSquare,
+    UserCheck,
+} from 'lucide-react';
 
 import { ActionItem } from './action-item';
 import { EmptyState } from './empty-state';
@@ -41,11 +52,20 @@ export interface WeekNumbers {
     feedback: number;
 }
 
-const icons: Record<string, LucideIcon> = { reply: MessageSquare, requests: UserCheck, 'follow-up': CheckCircle2, approvals: CircleAlert };
+const icons: Record<string, LucideIcon> = {
+    reply: MessageSquare,
+    requests: UserCheck,
+    'follow-up': CheckCircle2,
+    approvals: CircleAlert,
+    offers: HandCoins,
+    'offers-expiring': Clock,
+    counters: HandCoins,
+};
 
 function iconFor(key: string): LucideIcon {
     if (key.startsWith('inspection-')) return CalendarCheck;
-    if (key.startsWith('portal-') || key.startsWith('review-')) return CircleAlert;
+    if (key.startsWith('portal-') || key.startsWith('review-') || key.startsWith('price-')) return CircleAlert;
+    if (key.startsWith('round-')) return CalendarClock;
     return icons[key] ?? Clock;
 }
 

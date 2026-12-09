@@ -30,7 +30,7 @@ export interface RoomOffer {
     terms: PresentedTerms | null;
     history: { at: string; text: string }[];
     at: string;
-    identity?: { verified: boolean; method: string | null } | null;
+    identity?: { verified: boolean; method: string | null; record?: string | null } | null;
     finance?: { kind: string; text: string } | null;
 }
 
@@ -67,6 +67,15 @@ export interface RoomProps {
 const when = (iso: string) =>
     new Date(iso).toLocaleString('en-AU', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
 type Sort = 'price' | 'conditions' | 'newest';
+
+/** "Open for 5 more hours", "Open for 2 more days" or "Expired". */
+export function timeLeft(iso: string, now: number = Date.now()): string {
+    const minutes = Math.floor((new Date(iso).getTime() - now) / 60000);
+    if (minutes <= 0) return 'Expired';
+    if (minutes < 60) return `Open for ${minutes} more minute${minutes === 1 ? '' : 's'}`;
+    if (minutes < 48 * 60) return `Open for ${Math.floor(minutes / 60)} more hour${Math.floor(minutes / 60) === 1 ? '' : 's'}`;
+    return `Open for ${Math.floor(minutes / 1440)} more days`;
+}
 
 /** One listing's offers side by side, with every answer one tap away. */
 export default function OfferRoom(props: RoomProps) {
@@ -203,7 +212,11 @@ function OfferCard({ offer, base, conditions, sealed }: { offer: RoomOffer; base
                     <Tick muted={!offer.final_confirmed}>{offer.final_confirmed ? 'Best and final in' : 'Best and final: not yet'}</Tick>
                 )}
             </ul>
+            {offer.open && offer.terms?.open_until && (
+                <p className="text-tone-orange-fg mt-2 text-sm font-medium">{timeLeft(offer.terms.open_until)}</p>
+            )}
             <div className="mt-3">{offer.terms ? <TermsSummary terms={offer.terms} /> : <p className="text-brand-muted text-sm">Sealed</p>}</div>
+            {offer.identity?.record && <p className="bg-brand-cream mt-3 rounded-xl p-3 text-xs">{offer.identity.record}</p>}
 
             {!sealed && (
                 <div className="mt-3 flex flex-wrap gap-2">

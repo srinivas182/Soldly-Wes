@@ -85,7 +85,13 @@ class OfferRoomController extends Controller
                 'conditions_count' => count($o->current->conditions ?? []),
                 'terms' => $sealed !== null ? null : OfferTerms::present($o->current),
                 'history' => $sealed !== null ? [] : $this->history($o),
-                'identity' => ($id = BuyerIdentity::current($o->contact)) === null ? null : ['verified' => true, 'method' => $id->label()],
+                'identity' => ($id = BuyerIdentity::current($o->contact)) === null ? null : [
+                    'verified' => true,
+                    'method' => $id->label(),
+                    'record' => $o->status === 'accepted' && $model->agency_id !== null
+                        ? $id->label().' on '.$id->verified_at?->setTimezone('Australia/Sydney')->format('j M Y').' ('.$id->name().'). A supporting record for your AML/CTF customer due diligence; whether you can rely on it depends on your own AML/CTF program.'
+                        : null,
+                ],
                 'finance' => ($badge = FinanceProofs::badgeFor($o)) === null ? null : ['kind' => 'finance', 'text' => $badge],
                 'at' => $o->created_at->toIso8601String(),
             ])->all()),

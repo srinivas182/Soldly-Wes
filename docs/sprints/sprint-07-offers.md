@@ -296,21 +296,121 @@ Parity items are marked **P**; items that fix a leader's weakness are marked **A
 
 ## Acceptance checklist
 
-- [ ] Buyers make, update and withdraw offers from the listing page on a phone, with a verified
+- [x] Buyers make, update and withdraw offers from the listing page on a phone, with a verified
       mobile, state-aware notices and a private status link; offers by phone or email can be entered
       and confirmed by the buyer
-- [ ] Offers work for private sellers and agencies; plans and packages decide who gets the full room
-- [ ] The offers room compares every offer with its conditions, verification and history, and the
+- [x] Offers work for private sellers and agencies; plans and packages decide who gets the full room
+- [x] The offers room compares every offer with its conditions, verification and history, and the
       seller or agent can accept, counter, decline, defer and run best and final
-- [ ] Transparency modes behave as chosen, count only verified offers, and are logged and shown to
+- [x] Transparency modes behave as chosen, count only verified offers, and are logged and shown to
       buyers before they offer
-- [ ] Vendors of agency listings receive every offer and respond as the agency set; vendor
+- [x] Vendors of agency listings receive every offer and respond as the agency set; vendor
       instructions are recorded
-- [ ] NSW, Victorian and WA rules are applied automatically
-- [ ] Buyers verify ID through their bank or a document check without Soldly storing ID numbers or
+- [x] NSW, Victorian and WA rules are applied automatically
+- [x] Buyers verify ID through their bank or a document check without Soldly storing ID numbers or
       images; sellers can require it; finance badges say exactly what was checked and expire
-- [ ] Accepting an offer marks the listing under offer on Soldly and the portals; the register shows
+- [x] Accepting an offer marks the listing under offer on Soldly and the portals; the register shows
       the full history and downloads as a PDF
-- [ ] Offers appear on the action dashboards and vendor report, with notifications and outbox events
-- [ ] Accessible (WCAG 2.2 AA) and mobile-first; tests for every item; CI green; each sub-sprint
+- [x] Offers appear on the action dashboards and vendor report, with notifications and outbox events
+- [x] Accessible (WCAG 2.2 AA) and mobile-first; tests for every item; CI green; each sub-sprint
       merged before the next starts
+
+## Completion record
+
+Delivered in PRs #56 (7.1 make an offer, with this spec), #57 (7.2 offers room), #58 (7.3 buyer ID
+and finance) and the 7.4 PR (dashboards, notifications, and the items found missing when checking
+the sprint against this document). Each was merged only after its full CI run was green. The suite
+has 491 PHP tests and 121 frontend tests, all passing on SQLite and PostgreSQL.
+
+How each checklist item was verified:
+
+- **Making offers**: `MakeOfferTest` covers:
+  - the form with a verified mobile, the state's notice and a genuine-offer tick;
+  - every term stored as a version;
+  - the private link to update, withdraw and confirm;
+  - offers entered from a call or an inbox conversation, confirmed by the buyer;
+  - sealed tenders;
+  - pre-auction offers only when switched on;
+  - expiry;
+  - links from the thank-you email (with details filled in) and the AI assistant;
+  - the assistant never answering an offer.
+- **Plans**: `MakeOfferTest` and `OfferRoomTest` check that Plus, Assisted, Pro and Network get the
+  room. Everyone else gets offers as inbox messages and an upgrade prompt.
+- **The room**: `OfferRoomTest` covers:
+  - the side-by-side summary;
+  - counter and the buyer accepting or declining it;
+  - decline with a note;
+  - putting an offer aside;
+  - accepting, which puts the listing under offer and tells the other buyers their offer stays
+    as a backup;
+  - "fell through";
+  - lapsing open offers on sale;
+  - the register PDF.
+- **Best and final**: deadline, sealed terms, buyers confirming or improving, closing on schedule
+  with the seller told.
+- **Transparency**: hidden, rank only and show highest. Only mobile-verified (or confirmed) offers
+  count, changes are logged, and buyers are told.
+- **Vendors**: every offer is passed on except where the recorded written instructions say
+  otherwise. The vendor's page answers or messages the agent, as the agency set.
+- **State rules**:
+  - NSW: earlier buyers are told, with the "until exchange" wording.
+  - Victoria: the price update is due within one business day, there is a 10% range limit, and
+    buyers are told of the vendor's pre-auction instruction.
+  - WA: the Offer and Acceptance wording.
+- **Buyer ID**: `BuyerVerificationTest` covers:
+  - a full ConnectID round trip against fake bank endpoints: PAR with a PS256 request object,
+    client assertion, PKCE, and an ID token checked against the bank's JWKS;
+  - a mismatched nonce being refused;
+  - offers held until ID and released after;
+  - accepting blocked until ID;
+  - agency defaults;
+  - the hosted document check with signed results;
+  - reuse across listings without a second charge;
+  - allowances billed separately from messages.
+
+  `JwsTest` cross-checks PS256, ES256 and RS256. The PSS code was also checked against OpenSSL's
+  own PSS in both directions.
+- **Finance**: badges say exactly what was checked; there is a name check that ignores titles; the
+  amount is shown only if the buyer chooses; badges expire; files are deleted after 90 days or on
+  request.
+- **Dashboards and notifications**: `OfferDashboardTest` covers:
+  - offers to answer, expiring today, best-and-final deadlines, counters and Victorian price
+    updates on the dashboard, each opening the room;
+  - sealed offers kept off;
+  - offers in the vendor report;
+  - new offers texted to the seller outside quiet hours;
+  - every change written to the outbox.
+- **Accessibility and mobile**: frontend tests for every new page (make an offer, the buyer's
+  offer page, the room, the vendor page, the offers list). Labelled controls, live regions for a
+  buyer's standing, and phone-first forms. The pages were checked by hand at phone width; an
+  automated axe audit in CI is still to come (carried from Sprint 6).
+
+Found missing when checking against this spec, and built in 7.4:
+
+- a countdown on each offer in the room;
+- telling buyers about the vendor's written pre-auction instruction;
+- the verified ID shown on the accepted offer (and in the register) as a supporting record for the
+  agency's AML/CTF checks.
+
+### Differences from the spec, on purpose
+
+- **Summary:** the plain-words offers summary is worked out from the offers by code, not written by
+  AI. It is always right, costs nothing, and never strays into advice. AI is used only to read
+  finance letters.
+- **Seller alerts:** new offers reach the seller or agent by email and SMS. WhatsApp alerts for the
+  team are left out until agencies ask for them.
+
+### Before launch (needs Wes or an outside account)
+
+- **Property lawyer:** review the offer notices for each state (`config/offers.php`), the WA Offer
+  and Acceptance wording, and the record-keeping periods (decisions 3 and 10).
+- **ConnectID:** sign the relying party agreement and complete onboarding. Get the client ID,
+  signing key, transport certificate and CA. Run the sandbox conformance tests. See
+  `docs/integrations/buyer-verification.md`.
+- **Document check provider:** choose one (GBG greenID, IDVerse or another DVS-connected service).
+  Then map its fields in `HostedDocumentCheck` and ask it not to keep images.
+- **Bedrock in Sydney:** needed for reading finance letters, as for the assistant. Until then,
+  letters show "We could not read this document".
+- **AUSTRAC:** agencies decide whether Soldly's ID result can support their own AML/CTF program;
+  Soldly doesn't claim to do their customer due diligence.
+

@@ -13,7 +13,6 @@ use App\Domain\Offer\Models\Offer;
 use App\Domain\Offer\Models\OfferResponse;
 use App\Domain\Offer\Models\OfferRound;
 use App\Domain\Offer\Notifications\OfferForVendor;
-use App\Domain\Offer\Notifications\OfferReceived;
 use App\Domain\Offer\Notifications\OfferRoundClosed;
 use App\Domain\Offer\Notifications\OfferSentToBuyer;
 use App\Domain\Shared\Audit\AuditLogger;
@@ -172,7 +171,7 @@ class OfferRoom
             if ($contact !== null) {
                 $note = "The seller is asking every buyer for their best and final offer by {$when}. Confirm your offer as it stands, or improve it, from this link.".($message !== null && trim($message) !== '' ? ' The seller adds: '.trim($message) : '');
                 $this->messages->email($contact, new OfferSentToBuyer($offer, 'best_and_final', $note));
-                $this->messages->text($contact, $offer->conversation, 'Best and final offers for '.$listing->displayAddress()." by {$when}: ".Offers::link($offer), urgent: true);
+                $this->messages->text($contact, $offer->conversation, 'Best and final offers for '.$listing->displayAddress()." by {$when}: ".Offers::link($offer)); // not a reply: waits out quiet hours
             }
         }
         $this->audit->log('offers.best_and_final', $listing, [], ['deadline' => $deadline->toIso8601String(), 'sealed' => $sealed, 'buyers' => $open->count()], $by);
@@ -464,14 +463,7 @@ class OfferRoom
 
     private function tellSeller(Offer $offer, string $what): void
     {
-        $conversation = $offer->conversation;
-        if ($conversation === null) {
-            return;
-        }
-        $recipients = $this->inbox->recipients($conversation);
-        if ($recipients->isNotEmpty()) {
-            Notification::send($recipients, new OfferReceived($offer, $what));
-        }
+        app(OfferAlerts::class)->seller($offer, $what);
     }
 
     private function ensureAwaitingSeller(Offer $offer): void

@@ -14,7 +14,6 @@ use App\Domain\Offer\Models\Offer;
 use App\Domain\Offer\Models\OfferRound;
 use App\Domain\Offer\Models\OfferVersion;
 use App\Domain\Offer\Notifications\OfferConfirmRequest;
-use App\Domain\Offer\Notifications\OfferReceived;
 use App\Domain\Offer\Notifications\OfferSentToBuyer;
 use App\Domain\Shared\Audit\AuditLogger;
 use App\Domain\Shared\Outbox\Outbox;
@@ -22,7 +21,6 @@ use App\Domain\Verification\BuyerIdentity;
 use App\Models\User;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
@@ -271,14 +269,7 @@ class Offers
 
     private function tellSeller(Offer $offer, string $what): void
     {
-        $conversation = $offer->conversation;
-        if ($conversation === null) {
-            return;
-        }
-        $recipients = $this->inbox->recipients($conversation);
-        if ($recipients->isNotEmpty()) {
-            Notification::send($recipients, new OfferReceived($offer, $what));
-        }
+        app(OfferAlerts::class)->seller($offer, $what);
     }
 
     private function ensureOpen(Offer $offer): void

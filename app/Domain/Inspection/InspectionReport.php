@@ -5,6 +5,8 @@ namespace App\Domain\Inspection;
 use App\Domain\Inspection\Models\InspectionAttendance;
 use App\Domain\Listing\Models\Inspection;
 use App\Domain\Listing\Models\Listing;
+use App\Domain\Offer\Models\Offer;
+use App\Domain\Offer\OfferRoom;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -12,7 +14,7 @@ use Illuminate\Support\Facades\DB;
 class InspectionReport
 {
     /**
-     * @return array{address: string, weeks: list<array{week: string, enquiries: int, inspections: int, attendees: int, feedback: int}>, totals: array{enquiries: int, inspections: int, attendees: int, repeat: int}, opinions: array<string, int>, prices: array<string, int>, comments: list<string>}
+     * @return array{address: string, weeks: list<array{week: string, enquiries: int, inspections: int, attendees: int, feedback: int, offers: int}>, totals: array{enquiries: int, inspections: int, attendees: int, repeat: int}, opinions: array<string, int>, prices: array<string, int>, comments: list<string>, offers: array{count: int, open: int, highest: string|null, status: string}}
      */
     public function for(Listing $listing): array
     {
@@ -28,6 +30,7 @@ class InspectionReport
                 'inspections' => Inspection::query()->where('listing_id', $listing->id)->whereNull('cancelled_at')->whereBetween('starts_at', [$from, $to])->count(),
                 'attendees' => InspectionAttendance::query()->where('listing_id', $listing->id)->whereBetween('checked_in_at', [$from, $to])->count(),
                 'feedback' => InspectionAttendance::query()->where('listing_id', $listing->id)->whereBetween('feedback_at', [$from, $to])->count(),
+                'offers' => Offer::query()->visible()->where('listing_id', $listing->id)->whereBetween('created_at', [$from, $to])->count(),
             ];
         }
         $attendances = InspectionAttendance::query()->where('listing_id', $listing->id)->get();
@@ -59,6 +62,32 @@ class InspectionReport
             'opinions' => array_combine(array_values(Feedback::OPINIONS), array_values($opinions)),
             'prices' => array_combine(array_values(Feedback::PRICES), array_values($prices)),
             'comments' => array_slice($comments, 0, 20),
+            'offers' => $this->offers($listing),
+        ];
+    }
+
+    /**
+     * Offers for the vendor: how many, the highest (unless offers are sealed) and where things stand.
+     *
+     * @return array{count: int, open: int, highest: string|null, status: string}
+     */
+    private function offers(Listing $listing): array
+    {
+        $offers = Offer::query()->visible()->with('current')->where('listing_id', $listing->id)->get();
+        $sealed = OfferRoom::sealed($listing) !== null;
+        $highest = $offers->filter(fn (Offer $o) => in_array($o->status, [...Offer::OPEN, 'accepted'], true))->sortByDesc(fn (Offer $o) => $o->current->price_cents ?? 0)->first();
+        $accepted = $offers->firstWhere('status', 'accepted');
+
+        return [
+            'count' => $offers->count(),
+            'open' => $offers->filter(fn (Offer $o) => $o->isOpen())->count(),
+            'highest' => $sealed ? null : $highest?->current?->priceText(),
+            'status' => match (true) {
+                $accepted !== null => 'An offer has been accepted, subject to contract.',
+                $sealed => 'Offers are sealed until the closing date.',
+                $offers->isEmpty() => 'No offers yet.',
+                default => 'Offers are being considered.',
+            },
         ];
     }
 
