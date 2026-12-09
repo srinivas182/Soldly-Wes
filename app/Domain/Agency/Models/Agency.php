@@ -38,6 +38,7 @@ use Illuminate\Support\Carbon;
  * @property int|null $licence_verified_by
  * @property string|null $stripe_customer_id
  * @property int $response_target_minutes
+ * @property bool $assistant_enabled
  * @property-read AgencySubscription|null $subscription
  * @property-read Storefront|null $storefront
  * @property Carbon|null $created_at
@@ -67,6 +68,7 @@ class Agency extends Model
         return [
             'status' => AgencyStatus::class,
             'gst_registered' => 'boolean',
+            'assistant_enabled' => 'boolean',
             'abn_verified_at' => 'datetime',
             'licence_verified_at' => 'datetime',
         ];

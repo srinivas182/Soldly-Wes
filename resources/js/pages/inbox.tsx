@@ -42,6 +42,7 @@ export interface CurrentConversation {
     channel: string;
     assigned_to: number | null;
     waiting_minutes: number | null;
+    assistant?: { state: string | null; note: string | null };
     contact: {
         id: number;
         name: string;
@@ -74,9 +75,24 @@ interface InboxProps {
     savedReplies: SavedReplyRow[];
     channels: string[];
     target: number;
+    assistant?: AssistantSettings;
 }
 
-const channelLabel: Record<string, string> = { email: 'Email', sms: 'SMS', whatsapp: 'WhatsApp', web: 'Website', portal: 'Portal', note: 'Note' };
+export interface AssistantSettings {
+    available: boolean;
+    agency_default: boolean | null;
+    listings: { id: string; address: string; enabled: boolean }[];
+}
+
+const channelLabel: Record<string, string> = {
+    chat: 'Listing chat',
+    email: 'Email',
+    sms: 'SMS',
+    whatsapp: 'WhatsApp',
+    web: 'Website',
+    portal: 'Portal',
+    note: 'Note',
+};
 const field =
     'border-brand-line focus-visible:ring-brand-green block w-full rounded-lg border bg-white px-3 py-2 text-sm outline-none focus-visible:ring-2';
 const button = 'bg-brand-ink inline-flex min-h-10 items-center rounded-full px-4 text-sm font-semibold text-white disabled:opacity-60';
@@ -120,6 +136,7 @@ export default function InboxPage(props: InboxProps) {
                 </p>
             )}
             {area === 'agency' && <TargetSetting target={target} />}
+            {props.assistant && props.assistant.available && <AssistantSettingsPanel area={area} settings={props.assistant} />}
             <div className="grid gap-4 lg:grid-cols-[minmax(280px,380px)_1fr]">
                 <section aria-label="Conversations" className={current ? 'hidden lg:block' : ''}>
                     <div className="flex flex-wrap gap-1" role="tablist" aria-label="Show">
@@ -213,7 +230,10 @@ function ConversationPane({
     statuses,
     base,
 }: InboxProps & { current: CurrentConversation; base: string }) {
-    const usable = channels.filter((c) => (c === 'email' ? Boolean(current.contact?.email) : Boolean(current.contact?.can_text)));
+    const usable = [
+        ...(current.channel === 'chat' ? ['chat'] : []),
+        ...channels.filter((c) => (c === 'email' ? Boolean(current.contact?.email) : Boolean(current.contact?.can_text))),
+    ];
     const start = usable.includes(current.channel) ? current.channel : (usable[0] ?? 'email');
     const form = useForm({ body: '', channel: start });
     const [mode, setMode] = useState<'reply' | 'note'>('reply');
@@ -273,6 +293,24 @@ function ConversationPane({
                 </div>
             </header>
 
+            {current.assistant?.state && current.assistant.state !== 'off' && (
+                <div className="border-brand-line flex flex-wrap items-center justify-between gap-2 border-b bg-sky-50 px-4 py-2 text-sm">
+                    <span>
+                        {current.assistant.state === 'active'
+                            ? 'The AI assistant is answering this buyer from the listing details.'
+                            : (current.assistant.note ?? 'The AI assistant handed this buyer to you.')}
+                    </span>
+                    {current.assistant.state === 'active' && (
+                        <button
+                            type="button"
+                            className="border-brand-line rounded-full border bg-white px-3 py-1 font-medium"
+                            onClick={() => router.post(`${base}/${current.id}/take-over`, {}, { preserveScroll: true })}
+                        >
+                            Take over
+                        </button>
+                    )}
+                </div>
+            )}
             <ol className="flex-1 space-y-3 overflow-y-auto p-4" aria-label="Messages">
                 {current.messages.map((m) => (
                     <li key={m.id} className={`flex ${m.direction === 'in' ? 'justify-start' : 'justify-end'}`}>
@@ -414,6 +452,39 @@ function TargetSetting({ target }: { target: number }) {
                 </button>
                 <InputError message={form.errors.minutes} />
             </form>
+        </details>
+    );
+}
+
+function AssistantSettingsPanel({ area, settings }: { area: InboxArea; settings: AssistantSettings }) {
+    const put = (data: Record<string, string | boolean | null>) => router.put(`/${area}/assistant`, data, { preserveScroll: true });
+    const on = settings.listings.filter((l) => l.enabled).length;
+
+    return (
+        <details className="mb-4 text-sm">
+            <summary className="cursor-pointer font-medium">
+                AI buyer assistant: on for {on} of {settings.listings.length} listings
+            </summary>
+            <p className="text-brand-muted mt-2">
+                It answers buyers at any hour from the listing details only, books open homes, says it is an AI, and passes price, offer, legal and
+                finance questions to you. It stops as soon as you reply.
+            </p>
+            {settings.agency_default !== null && (
+                <label className="mt-2 flex items-center gap-2">
+                    <input type="checkbox" checked={settings.agency_default} onChange={(e) => put({ listing: null, enabled: e.target.checked })} />
+                    On for all our listings unless switched off below
+                </label>
+            )}
+            <ul className="mt-2 grid gap-1">
+                {settings.listings.map((l) => (
+                    <li key={l.id}>
+                        <label className="flex items-center gap-2">
+                            <input type="checkbox" checked={l.enabled} onChange={(e) => put({ listing: l.id, enabled: e.target.checked })} />
+                            {l.address}
+                        </label>
+                    </li>
+                ))}
+            </ul>
         </details>
     );
 }

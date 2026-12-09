@@ -2,6 +2,8 @@
 
 namespace App\Domain\Listing\Public;
 
+use App\Domain\Ai\AiClient;
+use App\Domain\Assistant\BuyerAssistant;
 use App\Domain\Inspection\InspectionTimes;
 use App\Domain\Listing\Enums\InspectionType;
 use App\Domain\Listing\Enums\ListingStatus;
@@ -185,6 +187,7 @@ class PublicListings
                     ->map(fn (Inspection $i) => ['id' => $i->id, 'label' => InspectionTimes::label($i), 'starts_at' => $i->starts_at->toIso8601String(), 'places_left' => $i->placesLeft(), 'registration_required' => $i->registration_required, 'running_late' => $i->running_late_minutes])->all())
                 : [],
             'private_seller' => $listing->seller_id !== null,
+            'assistant' => BuyerAssistant::enabledFor($listing) && app(AiClient::class)->available(),
             'seller_phone' => $listing->show_seller_phone && $listing->seller_id !== null ? $listing->seller?->phone : null,
             'suburb_id' => $listing->suburb_id,
             'updated_at' => $listing->updated_at?->toIso8601String(),

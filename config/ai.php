@@ -21,6 +21,13 @@ return [
         'checker' => env('AI_MODEL_CHECKER', 'au.anthropic.claude-haiku-4-5-20251001-v1:0'),
     ],
 
+    // The buyer assistant (Sprint 6.4): a fast model, a daily cap per listing, and per buyer.
+    'assistant' => [
+        'model' => env('AI_MODEL_ASSISTANT', env('AI_MODEL_CHECKER', 'au.anthropic.claude-haiku-4-5-20251001-v1:0')),
+        'per_listing_daily' => (int) env('AI_ASSISTANT_PER_LISTING_DAILY', 150),
+        'per_conversation_daily' => 20,
+    ],
+
     // Fair use: AI writing requests per listing (photo feature checks count too).
     'per_listing_limit' => (int) env('AI_PER_LISTING_LIMIT', 30),
 

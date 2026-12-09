@@ -98,6 +98,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $package_paid_at
  * @property string|null $reaxml_unique_id
  * @property string|null $checkin_token
+ * @property bool|null $assistant_enabled
  * @property array<string, string>|null $external_ids
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
@@ -144,6 +145,7 @@ class Listing extends Model
             'sale_method' => SaleMethod::class,
             'display_street_address' => 'boolean',
             'show_price' => 'boolean',
+            'assistant_enabled' => 'boolean',
             'show_seller_phone' => 'boolean',
             'sold_price_disclosed' => 'boolean',
             'features' => 'array',

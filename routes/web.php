@@ -46,6 +46,7 @@ use App\Http\Controllers\SiteFilesController;
 use App\Http\Controllers\SiteHomeController;
 use App\Http\Controllers\SreConnectController;
 use App\Http\Controllers\Storefront\AddressController;
+use App\Http\Controllers\Storefront\AssistantChatController;
 use App\Http\Controllers\Storefront\BuyerAlertController;
 use App\Http\Controllers\Storefront\EstimateController;
 use App\Http\Controllers\Storefront\GuideController;
@@ -98,6 +99,10 @@ Route::middleware('site:storefront')->group(function () {
     Route::post('property/{slug}/inspections/{inspection}/book', [PropertyController::class, 'book'])->where('slug', '[a-z0-9-]+')->whereNumber('inspection')->middleware('throttle:public-forms')->name('properties.book');
     Route::post('property/{slug}/inspection-code', [PropertyController::class, 'inspectionCode'])->where('slug', '[a-z0-9-]+')->middleware('throttle:5,10')->name('properties.inspection-code');
     Route::post('property/{slug}/inspection-requests', [PropertyController::class, 'requestInspection'])->where('slug', '[a-z0-9-]+')->middleware('throttle:public-forms')->name('properties.inspection-request');
+    Route::post('property/{slug}/assistant', [AssistantChatController::class, 'start'])->where('slug', '[a-z0-9-]+')->middleware('throttle:public-forms')->name('properties.assistant.start');
+    Route::get('property/{slug}/assistant/{token}', [AssistantChatController::class, 'show'])->where(['slug' => '[a-z0-9-]+', 'token' => '[a-z0-9]{24}'])->middleware('throttle:120,1')->name('properties.assistant.show');
+    Route::post('property/{slug}/assistant/{token}', [AssistantChatController::class, 'message'])->where(['slug' => '[a-z0-9-]+', 'token' => '[a-z0-9]{24}'])->middleware('throttle:20,1')->name('properties.assistant.message');
+    Route::delete('property/{slug}/assistant/{token}', [AssistantChatController::class, 'destroy'])->where(['slug' => '[a-z0-9-]+', 'token' => '[a-z0-9]{24}'])->middleware('throttle:10,1')->name('properties.assistant.destroy');
     Route::get('listing-share/{listing}.jpg', [ListingPhotoController::class, 'share'])->where('listing', '[0-9a-z]{26}')->name('listing-share.show');
     Route::get('listing-photos/{listing}/{media}/{file}', ListingPhotoController::class)->where(['listing' => '[0-9a-z]{26}', 'media' => '[0-9]+', 'file' => '(thumb|medium|large)\.jpg|file\.pdf'])->name('listing-photos.show');
 
@@ -185,6 +190,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('inbox/{conversation}/reply', [InboxController::class, 'reply'])->defaults('area', 'seller')->middleware('throttle:60,1')->name('inbox.reply');
         Route::post('inbox/{conversation}/note', [InboxController::class, 'note'])->defaults('area', 'seller')->middleware('throttle:60,1')->name('inbox.note');
         Route::patch('inbox/{conversation}', [InboxController::class, 'update'])->defaults('area', 'seller')->name('inbox.update');
+        Route::post('inbox/{conversation}/take-over', [InboxController::class, 'takeOver'])->defaults('area', 'seller')->name('inbox.take-over');
+        Route::put('assistant', [InboxController::class, 'assistant'])->defaults('area', 'seller')->name('assistant.update');
         Route::post('saved-replies', [InboxController::class, 'storeReply'])->defaults('area', 'seller')->name('saved-replies.store');
         Route::delete('saved-replies/{reply}', [InboxController::class, 'destroyReply'])->defaults('area', 'seller')->name('saved-replies.destroy');
         Route::get('socialrealestate/connect', [SreConnectController::class, 'start'])->defaults('area', 'seller')->name('sre.connect');
@@ -229,6 +236,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('inbox/{conversation}/reply', [InboxController::class, 'reply'])->defaults('area', 'agent')->middleware('throttle:60,1')->name('inbox.reply');
         Route::post('inbox/{conversation}/note', [InboxController::class, 'note'])->defaults('area', 'agent')->middleware('throttle:60,1')->name('inbox.note');
         Route::patch('inbox/{conversation}', [InboxController::class, 'update'])->defaults('area', 'agent')->name('inbox.update');
+        Route::post('inbox/{conversation}/take-over', [InboxController::class, 'takeOver'])->defaults('area', 'agent')->name('inbox.take-over');
+        Route::put('assistant', [InboxController::class, 'assistant'])->defaults('area', 'agent')->name('assistant.update');
         Route::post('saved-replies', [InboxController::class, 'storeReply'])->defaults('area', 'agent')->name('saved-replies.store');
         Route::delete('saved-replies/{reply}', [InboxController::class, 'destroyReply'])->defaults('area', 'agent')->name('saved-replies.destroy');
     });
@@ -254,6 +263,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('inbox/{conversation}/reply', [InboxController::class, 'reply'])->defaults('area', 'agency')->middleware('throttle:60,1')->name('inbox.reply');
         Route::post('inbox/{conversation}/note', [InboxController::class, 'note'])->defaults('area', 'agency')->middleware('throttle:60,1')->name('inbox.note');
         Route::patch('inbox/{conversation}', [InboxController::class, 'update'])->defaults('area', 'agency')->name('inbox.update');
+        Route::post('inbox/{conversation}/take-over', [InboxController::class, 'takeOver'])->defaults('area', 'agency')->name('inbox.take-over');
+        Route::put('assistant', [InboxController::class, 'assistant'])->defaults('area', 'agency')->name('assistant.update');
         Route::post('saved-replies', [InboxController::class, 'storeReply'])->defaults('area', 'agency')->name('saved-replies.store');
         Route::delete('saved-replies/{reply}', [InboxController::class, 'destroyReply'])->defaults('area', 'agency')->name('saved-replies.destroy');
         Route::get('team', [TeamController::class, 'index'])->name('team');
