@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers\Concerns;
 
+use App\Domain\Agency\Models\Agency;
 use App\Domain\Ai\ListingWriter;
+use App\Domain\Brand\BrandKits;
 use App\Domain\Buyer\Matching\DemandCounter;
 use App\Domain\Compliance\ComplianceChecklist;
 use App\Domain\Listing\Enums\ListingType;
@@ -14,12 +16,16 @@ use App\Domain\Listing\Models\Listing;
 use App\Domain\Listing\Public\ListingStatusChanges;
 use App\Domain\Listing\Studio\ListingAccess;
 use App\Domain\Listing\Studio\ListingStudio;
+use App\Domain\Marketing\Models\MarketingTemplate;
+use App\Domain\Marketing\Templates\Layout;
 use App\Domain\Marketing\Templates\MarketingAssets;
+use App\Domain\Marketing\Templates\Templates;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -207,7 +213,51 @@ trait EditsListings
         $model = $this->find($request, $listing);
         abort_unless($access->canView($this->editor($request), $model, $this->area()), 403);
 
-        return response()->json(['assets' => $assets->present($model)]);
+        return response()->json(['assets' => $assets->present($model), 'templates' => $this->listingTemplates($model)]);
+    }
+
+    /** This listing's own template for a kind of piece, or back to the agency's (Sprint 12.2). */
+    public function marketingTemplate(Request $request, string $listing, Templates $templates, ListingAccess $access): JsonResponse
+    {
+        $model = $this->find($request, $listing);
+        abort_unless($access->canView($this->editor($request), $model, $this->area()) && $model->agency_id !== null, 403);
+        $data = $request->validate([
+            'kind' => ['required', Rule::in(array_keys(Layout::KINDS))],
+            'template_id' => ['nullable', 'integer'],
+        ]);
+        $agency = Agency::query()->findOrFail($model->agency_id);
+        $template = isset($data['template_id']) ? $templates->usable($agency, (int) $data['template_id']) : null;
+        $templates->chooseForListing($model, $data['kind'], $template, $this->editor($request));
+
+        return response()->json(['templates' => $this->listingTemplates($model)]);
+    }
+
+    /**
+     * For an agency listing whose agency lets agents switch: each kind's template and choices.
+     *
+     * @return list<array{kind: string, label: string, current: int, own: int|null, options: list<array{id: int, name: string}>}>|null
+     */
+    private function listingTemplates(Listing $listing): ?array
+    {
+        if ($listing->agency_id === null || ($agency = Agency::query()->find($listing->agency_id)) === null
+            || ! app(BrandKits::class)->agencyKit($agency)->templates_per_listing) {
+            return null;
+        }
+        $templates = app(Templates::class);
+        $own = DB::table('listing_template_choices')->where('listing_id', $listing->id)->pluck('marketing_template_id', 'kind');
+        $out = [];
+        foreach (['brochure', 'window_card', 'sign', 'postcard', 'dl_flyer'] as $kind) {
+            $out[] = [
+                'kind' => $kind,
+                'label' => Layout::spec($kind)['label'],
+                'current' => $templates->resolve($listing, $kind)->id,
+                'own' => isset($own[$kind]) ? (int) $own[$kind] : null,
+                'options' => array_values($templates->available($agency)->where('kind', $kind)->orderBy('owner')->orderBy('name')->get(['id', 'name'])
+                    ->map(fn (MarketingTemplate $t) => ['id' => $t->id, 'name' => $t->name])->all()),
+            ];
+        }
+
+        return $out;
     }
 
     /** Make the pieces now (they are also remade automatically when a live listing changes). */

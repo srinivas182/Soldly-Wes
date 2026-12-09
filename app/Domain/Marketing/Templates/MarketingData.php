@@ -3,6 +3,7 @@
 namespace App\Domain\Marketing\Templates;
 
 use App\Domain\Agency\Models\Agency;
+use App\Domain\Agency\Models\AgentProfile;
 use App\Domain\Brand\BrandKits;
 use App\Domain\Listing\Enums\ListingStatus;
 use App\Domain\Listing\Enums\ListingType;
@@ -13,6 +14,8 @@ use App\Domain\Listing\Models\ListingMedia;
 use App\Domain\Listing\Public\PublicListings;
 use App\Domain\Storefront\Branding\Colours;
 use App\Domain\Storefront\Models\Storefront;
+use App\Models\User;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 /**
@@ -31,7 +34,7 @@ class MarketingData
     }
 
     /**
-     * @return array{brand: array{name: string, colour: string, text: string, logo: string|null, lines: list<string>, fonts: array{heading: string, body: string}, secondary: string|null, accent: string|null, disclaimer: string|null}, listing: array{headline: string, price: string, address: string, suburb: string, type: string, status: string, facts: list<string>, description: string, features: list<string>, photos: list<string>, plan: string|null, url: string, short_url: string, rental: bool}}
+     * @return array{brand: array{name: string, colour: string, text: string, logo: string|null, lines: list<string>, fonts: array{heading: string, body: string}, secondary: string|null, accent: string|null, disclaimer: string|null}, listing: array{headline: string, price: string, address: string, suburb: string, type: string, status: string, facts: list<string>, description: string, features: list<string>, photos: list<string>, plan: string|null, url: string, short_url: string, rental: bool, estimate_url: string, agent: array{name: string, title: string|null, phone: string|null, email: string, photo: string|null}|null}}
      */
     public function for(Listing $listing): array
     {
@@ -90,6 +93,25 @@ class MarketingData
 
         $path = $this->public->path($listing);
         $url = $storefront !== null ? $storefront->url($path) : $path;
+        // Just-sold pieces send neighbours to the storefront's price estimate, tagged so leads
+        // can be traced back to this sale (Sprint 12.5).
+        $estimate = ($storefront !== null ? $storefront->url('/estimate') : '/estimate').'?from=just-sold&listing='.$listing->public_id;
+
+        // The listing agent, for agency pieces (their details are public on the listing page).
+        $agent = null;
+        if ($agency !== null && $listing->lead_agent_id !== null) {
+            $user = User::query()->find($listing->lead_agent_id);
+            $profile = AgentProfile::query()->withoutGlobalScopes()->where('agency_id', $agency->id)->where('user_id', $listing->lead_agent_id)->first();
+            if ($user !== null) {
+                $agent = [
+                    'name' => $user->name,
+                    'title' => $profile?->title,
+                    'phone' => $profile->phone ?? $user->phone,
+                    'email' => $user->email,
+                    'photo' => $profile?->photo_path !== null ? Storage::disk('public')->get($profile->photo_path) : null,
+                ];
+            }
+        }
 
         return [
             'brand' => [
@@ -118,6 +140,8 @@ class MarketingData
                 'url' => $url,
                 'short_url' => (string) preg_replace('#^https?://#', '', $storefront !== null ? $storefront->url('/') : ''),
                 'rental' => $listing->listing_type === ListingType::Rental,
+                'estimate_url' => $estimate,
+                'agent' => $agent,
             ],
         ];
     }

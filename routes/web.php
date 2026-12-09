@@ -42,6 +42,7 @@ use App\Http\Controllers\Areas\SellerHomeController;
 use App\Http\Controllers\Brand\AgentBrandController;
 use App\Http\Controllers\Brand\BrandFontController;
 use App\Http\Controllers\Brand\BrandKitController;
+use App\Http\Controllers\Brand\TemplatesController;
 use App\Http\Controllers\BriefAnswersController;
 use App\Http\Controllers\Buyer\AlertsController;
 use App\Http\Controllers\Buyer\BriefsController as BuyerBriefsController;
@@ -479,6 +480,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('listings/{listing}/status', [AgencyStudioController::class, 'changeStatus'])->middleware('throttle:studio')->name('listings.status');
         Route::get('listings/{listing}/marketing', [AgencyStudioController::class, 'marketing'])->name('listings.marketing');
         Route::post('listings/{listing}/marketing', [AgencyStudioController::class, 'marketingGenerate'])->middleware('throttle:checkout')->name('listings.marketing.generate');
+        Route::post('listings/{listing}/marketing/templates', [AgencyStudioController::class, 'marketingTemplate'])->middleware('throttle:30,1')->name('listings.marketing.templates');
 
         Route::get('help', [AgencyHelpController::class, 'show'])->name('help');
         DealsController::routes('agency');
@@ -512,6 +514,14 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::get('marketing/brand', [BrandKitController::class, 'show'])->name('marketing.brand');
             Route::post('marketing/brand', [BrandKitController::class, 'update'])->middleware('throttle:30,1')->name('marketing.brand.update');
             Route::post('marketing/brand/photos/{profile}', [BrandKitController::class, 'photo'])->whereNumber('profile')->name('marketing.brand.photo');
+            Route::get('marketing/templates', [TemplatesController::class, 'index'])->name('marketing.templates');
+            Route::post('marketing/templates/choices', [TemplatesController::class, 'choose'])->middleware('throttle:60,1')->name('marketing.templates.choose');
+            Route::put('marketing/templates/settings', [TemplatesController::class, 'settings'])->name('marketing.templates.settings');
+            Route::post('marketing/templates/{template}/copy', [TemplatesController::class, 'copy'])->whereNumber('template')->middleware('throttle:30,1')->name('marketing.templates.copy');
+            Route::get('marketing/templates/{template}', [TemplatesController::class, 'edit'])->whereNumber('template')->name('marketing.templates.edit');
+            Route::put('marketing/templates/{template}', [TemplatesController::class, 'update'])->whereNumber('template')->middleware('throttle:60,1')->name('marketing.templates.update');
+            Route::delete('marketing/templates/{template}', [TemplatesController::class, 'destroy'])->whereNumber('template')->name('marketing.templates.destroy');
+            Route::get('marketing/templates/{template}/preview', [TemplatesController::class, 'preview'])->whereNumber('template')->middleware('throttle:90,1')->name('marketing.templates.preview');
             Route::get('storefront', [StorefrontEditorController::class, 'agencyShow'])->name('storefront.edit');
             Route::post('storefront', [StorefrontEditorController::class, 'agencyUpdate'])->name('storefront.update');
             Route::put('storefront/team', [StorefrontEditorController::class, 'agencyTeam'])->name('storefront.team');

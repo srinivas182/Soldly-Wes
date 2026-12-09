@@ -166,7 +166,7 @@ class MarketingTemplatesTest extends TestCase
 
         $this->assertTrue($assets->generate($listing));
         $rows = DB::table('listing_marketing_assets')->where('listing_id', $listing->id)->orderBy('id')->get();
-        $this->assertCount(13, $rows); // 3 brochures, 2 signs, 4 sizes × (just listed, new price)
+        $this->assertCount(17, $rows); // 3 brochures, 2 window cards, 2 signs, a just-listed postcard and DL flyer, 4 sizes × (just listed, new price)
         $paths = $rows->pluck('path')->all();
 
         $assets->generate($listing->refresh());
@@ -211,7 +211,9 @@ class MarketingTemplatesTest extends TestCase
         $this->actingAs($this->seller)->postJson($base)->assertOk()
             ->assertJsonPath('assets.0.kind', 'brochure')
             ->assertJsonPath('assets.0.label', 'Brochure, Classic (A4 PDF)')
-            ->assertJsonPath('assets.3.label', 'Signboard artwork, 1200 × 900 mm (PDF with 3 mm bleed)');
+            ->assertJsonPath('assets.3.label', 'Window card, A3 landscape (PDF with 3 mm bleed)')
+            ->assertJsonPath('assets.5.label', 'Signboard artwork, 1200 × 900 mm (PDF with 3 mm bleed)')
+            ->assertJsonPath('templates', null);
         $this->actingAs($this->seller)->postJson('/seller/listings/'.$this->listing([], photos: 0)->public_id.'/marketing')
             ->assertStatus(422)->assertJsonPath('errors.marketing.0', 'Add at least one photo first.');
 
