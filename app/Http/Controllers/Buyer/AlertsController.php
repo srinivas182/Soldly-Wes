@@ -59,7 +59,7 @@ class AlertsController extends Controller
             ])->values(),
             'options' => [
                 'types' => array_map(fn (PropertyType $t) => ['value' => $t->value, 'label' => $t->label()], PropertyType::cases()),
-                'features' => collect((array) config('listing.features'))->flatMap(fn ($group) => $group)->map(fn ($label, $key) => ['value' => $key, 'label' => $label])->values(),
+                'features' => $this->featureOptions(),
                 'sale_methods' => array_map(fn (SaleMethod $m) => ['value' => $m->value, 'label' => $m->label()], SaleMethod::cases()),
                 'max_radius' => (int) config('buyers.max_radius_km', 30),
             ],
@@ -146,6 +146,19 @@ class AlertsController extends Controller
             ->delete();
 
         return back()->with('status', 'Phone notifications are off.');
+    }
+
+    /** @return list<array{value: string, label: string}> */
+    private function featureOptions(): array
+    {
+        $options = [];
+        foreach ((array) config('listing.features') as $group) {
+            foreach ((array) $group as $key => $label) {
+                $options[] = ['value' => (string) $key, 'label' => (string) $label];
+            }
+        }
+
+        return $options;
     }
 
     private function owned(Request $request, BuyerSearch $search): User
