@@ -114,7 +114,8 @@ class TrueTypeFont
         $widths = [];
         for ($code = 32; $code <= 255; $code++) {
             $char = @iconv('Windows-1252', 'UTF-32BE', chr($code));
-            $unicode = $char !== false && strlen($char) === 4 ? (int) unpack('N', $char)[1] : 0;
+            $unpacked = $char !== false && strlen($char) === 4 ? unpack('N', $char) : false;
+            $unicode = $unpacked !== false ? (int) $unpacked[1] : 0;
             $glyph = $map[$unicode] ?? 0;
             $widths[$code] = (int) round($advance($glyph) * $scale);
         }
@@ -156,9 +157,6 @@ class TrueTypeFont
             $delta = self::s16($data, $deltas + $s * 2);
             $range = self::u16($data, $ranges + $s * 2);
             for ($c = $start; $c <= min($end, 0x2122); $c++) {
-                if ($c === 0xFFFF) {
-                    break;
-                }
                 if ($range === 0) {
                     $glyph = ($c + $delta) & 0xFFFF;
                 } else {
@@ -197,7 +195,9 @@ class TrueTypeFont
 
     private static function u16(string $data, int $at): int
     {
-        return (int) unpack('n', $data, $at)[1];
+        $v = unpack('n', $data, $at);
+
+        return $v !== false ? (int) $v[1] : 0;
     }
 
     private static function s16(string $data, int $at): int
@@ -209,6 +209,8 @@ class TrueTypeFont
 
     private static function u32(string $data, int $at): int
     {
-        return (int) unpack('N', $data, $at)[1];
+        $v = unpack('N', $data, $at);
+
+        return $v !== false ? (int) $v[1] : 0;
     }
 }
