@@ -66,7 +66,7 @@ class Envelopes
         }
 
         $rows = [];
-        foreach (array_values($signers) as $i => $s) {
+        foreach ($signers as $i => $s) {
             $mobile = Phone::normalise($s['mobile']);
             if ($mobile === null || ! Phone::isMobile($mobile)) {
                 throw ValidationException::withMessages(["signers.{$i}.mobile" => 'Enter an Australian mobile for '.$s['name'].'. Signers confirm it with a code.']);
@@ -227,7 +227,7 @@ class Envelopes
         $count = 0;
         Envelope::query()->where('status', 'sent')->get()->each(function (Envelope $envelope) use (&$count): void {
             $signer = $this->next($envelope);
-            $since = $signer?->reminded_at ?? $signer?->notified_at;
+            $since = $signer === null ? null : ($signer->reminded_at ?? $signer->notified_at);
             if ($signer === null || $since === null || $signer->reminders >= (int) config('esign.max_reminders')
                 || $since->gt(now()->subHours((int) config('esign.remind_after_hours')))) {
                 return;

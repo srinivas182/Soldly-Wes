@@ -93,10 +93,10 @@ final class PageCanvas
         if ($this->images !== []) {
             $objects = new PdfDict;
             foreach ($this->images as $name => $jpeg) {
-                $size = (array) getimagesizefromstring($jpeg);
+                $size = getimagesizefromstring($jpeg);
                 $objects->set($name, $update->add(new PdfDict([
                     'Type' => new PdfName('XObject'), 'Subtype' => new PdfName('Image'),
-                    'Width' => (int) ($size[0] ?? 1), 'Height' => (int) ($size[1] ?? 1),
+                    'Width' => $size === false ? 1 : $size[0], 'Height' => $size === false ? 1 : $size[1],
                     'ColorSpace' => new PdfName('DeviceRGB'), 'BitsPerComponent' => 8, 'Filter' => new PdfName('DCTDecode'),
                 ]), $jpeg));
             }
