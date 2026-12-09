@@ -2,8 +2,11 @@
 
 namespace App\Http\Controllers\Platform;
 
+use App\Domain\Api\ApiClients;
+use App\Domain\Api\PartnerEvents;
 use App\Domain\Marketing\Seo\Seo;
 use App\Http\Controllers\Controller;
+use App\Http\Middleware\AuthenticateApiClient;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -32,6 +35,19 @@ class PageController extends Controller
             ->addFaqs([...$agency, ...$account]);
 
         return Inertia::render('platform/help', ['faqs' => ['agency' => $agency, 'account' => $account]]);
+    }
+
+    /** The Listings API and webhooks guide for partners' developers (Sprint 5.3). */
+    public function developers(): Response
+    {
+        $this->seo->set(['title' => 'Listings API for partners', 'description' => 'How partner websites and apps read Soldly listings with the Listings API and webhooks.', 'indexable' => true]);
+
+        return Inertia::render('platform/developers', [
+            'baseUrl' => url('/api/v1'),
+            'scopes' => ApiClients::SCOPES,
+            'events' => PartnerEvents::TYPES,
+            'rate' => AuthenticateApiClient::RATE_PER_MINUTE,
+        ]);
     }
 
     public function contact(): Response

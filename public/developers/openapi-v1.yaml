@@ -1,0 +1,206 @@
+openapi: 3.1.0
+info:
+  title: Soldly Listings API
+  version: 1.0.0
+  description: |
+    Read an agency's listings exactly as buyers see them, and follow every change.
+    Each agency approves its own partners on its Partners and API page. Seller details and
+    hidden street addresses are never returned. Limit: 120 calls a minute per partner.
+servers:
+  - url: https://soldly.com.au/api/v1
+security:
+  - bearer: []
+components:
+  securitySchemes:
+    bearer:
+      type: http
+      scheme: bearer
+    clientCredentials:
+      type: oauth2
+      flows:
+        clientCredentials:
+          tokenUrl: /api/v1/oauth/token
+          scopes:
+            listings:read: Read listings as buyers see them
+            listings:changes: Read the change feed
+            listings:sold: See sold prices the seller agreed to show
+            listings:status: Report the listing's status on the partner's own site
+            webhooks: Receive webhooks
+  schemas:
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error: { type: string, examples: [invalid_token, insufficient_scope, rate_limited, not_found, cursor_expired] }
+        message: { type: string }
+    Price:
+      type: object
+      properties:
+        display: { type: string, description: The price text buyers see }
+        from: { type: [integer, 'null'] }
+        to: { type: [integer, 'null'] }
+        rent_per_week: { type: [integer, 'null'] }
+        sale_method: { type: [string, 'null'], enum: [private_treaty, offers_over, auction, expressions_of_interest, tender, null] }
+        auction_at: { type: [string, 'null'], format: date-time }
+        sold_price: { type: [integer, 'null'], description: Only with listings:sold and when the seller agreed to show it }
+        sold_at: { type: [string, 'null'], format: date }
+    Address:
+      type: object
+      properties:
+        display: { type: string }
+        street_shown: { type: boolean }
+        unit_number: { type: [string, 'null'] }
+        street_number: { type: [string, 'null'] }
+        street_name: { type: [string, 'null'] }
+        suburb: { type: string }
+        state: { type: string }
+        postcode: { type: string }
+        latitude: { type: [number, 'null'] }
+        longitude: { type: [number, 'null'] }
+    Listing:
+      type: object
+      required: [id, status]
+      properties:
+        id: { type: string, description: Lowercase ULID }
+        status: { type: string, enum: [active, under_offer, sold, leased, withdrawn, off_market, archived] }
+        updated_at: { type: string, format: date-time }
+        url: { type: string, format: uri }
+        listing_type: { type: string, enum: [sale, rental] }
+        category: { type: string }
+        property_type: { type: string }
+        property_type_label: { type: string }
+        headline: { type: string }
+        description: { type: string }
+        price: { $ref: '#/components/schemas/Price' }
+        address: { $ref: '#/components/schemas/Address' }
+        bedrooms: { type: [integer, 'null'] }
+        bathrooms: { type: [integer, 'null'] }
+        car_spaces: { type: [integer, 'null'] }
+        land_area: { type: [object, 'null'], properties: { value: { type: number }, unit: { type: string, examples: [m2, ha, acres] } } }
+        building_area: { type: [object, 'null'], properties: { value: { type: number }, unit: { type: string } } }
+        features: { type: array, items: { type: string } }
+        highlights: { type: array, items: { type: string } }
+        photos:
+          type: array
+          items:
+            type: object
+            properties:
+              url: { type: string, format: uri }
+              alt: { type: string }
+              digitally_altered: { type: boolean }
+        floor_plans:
+          type: array
+          items:
+            type: object
+            properties:
+              url: { type: string, format: uri }
+              pdf: { type: boolean }
+        video_url: { type: [string, 'null'] }
+        virtual_tour_url: { type: [string, 'null'] }
+        documents_on_request: { type: array, items: { type: string } }
+        listed_at: { type: [string, 'null'], format: date-time }
+        agency: { type: [object, 'null'], properties: { name: { type: string } } }
+        private_sale: { type: boolean }
+    Change:
+      type: object
+      properties:
+        cursor: { type: string }
+        event_id: { type: string, format: uuid }
+        type: { type: string, enum: [listing.published, listing.updated, listing.under_offer, listing.sold, listing.withdrawn] }
+        listing_id: { type: string }
+        occurred_at: { type: string, format: date-time }
+paths:
+  /oauth/token:
+    post:
+      summary: Swap a client ID and secret for a one-hour token
+      security: []
+      requestBody:
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required: [grant_type]
+              properties:
+                grant_type: { type: string, const: client_credentials }
+                client_id: { type: string, description: Or send HTTP Basic auth }
+                client_secret: { type: string }
+                scope: { type: string, description: Space-separated; defaults to every scope the agency allowed }
+      responses:
+        '200':
+          description: Token
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  access_token: { type: string }
+                  token_type: { type: string, const: Bearer }
+                  expires_in: { type: integer, const: 3600 }
+                  scope: { type: string }
+        '401': { description: Wrong client ID or secret, or the partner is switched off }
+  /listings:
+    get:
+      summary: Listings buyers can see (scope listings:read)
+      parameters:
+        - { name: status, in: query, schema: { type: string, enum: [active, under_offer, sold, leased] } }
+        - { name: listing_type, in: query, schema: { type: string, enum: [sale, rental] } }
+        - { name: updated_since, in: query, schema: { type: string, format: date-time } }
+        - { name: cursor, in: query, schema: { type: string } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 50 } }
+      responses:
+        '200':
+          description: A page of listings
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/Listing' } }
+                  next_cursor: { type: [string, 'null'] }
+        '401': { description: Token missing or expired, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '429': { description: Too many calls }
+  /listings/{id}:
+    get:
+      summary: One listing (scope listings:read)
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: The listing, content: { application/json: { schema: { type: object, properties: { data: { $ref: '#/components/schemas/Listing' } } } } } }
+        '404': { description: Not a listing this partner can see }
+        '410': { description: Withdrawn or off the market; the body has the id and status }
+  /changes:
+    get:
+      summary: Every change since a cursor (scope listings:changes)
+      parameters:
+        - { name: since, in: query, schema: { type: string } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 500, default: 100 } }
+      responses:
+        '200':
+          description: Changes in order
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/Change' } }
+                  next_cursor: { type: string }
+                  more: { type: boolean }
+        '410': { description: Cursor older than 30 days; read /listings again and continue from next_cursor }
+  /listings/{id}/portal-status:
+    post:
+      summary: Report the listing's status on the partner's own site (scope listings:status; destination partners only)
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status: { type: string, enum: [accepted, live, refused, removed] }
+                reason: { type: string, description: Required when refused }
+                ad_url: { type: string, format: uri }
+      responses:
+        '200': { description: Saved }
+        '403': { description: This partner is not a listing destination }

@@ -238,6 +238,14 @@ export default function Portals({ area, agency, portals, groups }: PortalsProps)
                 title={area === 'agency' ? 'Portals' : `Portals for Soldly's storefront (${agency})`}
                 description={`${portals.length} destinations. Connect the ones you use; new listings go to the ticked ones, and you can untick any for a listing.`}
             />
+            {area === 'agency' && (
+                <p className="mb-4 text-sm">
+                    Another website or app wants your listings?{' '}
+                    <a href="/agency/api" className="text-brand-green font-semibold underline">
+                        Approve partners on Partners and API
+                    </a>
+                </p>
+            )}
             {typeof flash.status === 'string' && (
                 <p role="status" className="bg-tone-green-bg text-tone-green-fg mb-4 rounded-xl p-3 text-sm">
                     {flash.status}

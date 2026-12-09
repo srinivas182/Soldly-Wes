@@ -1,0 +1,80 @@
+<?php
+
+namespace App\Http\Middleware;
+
+use App\Domain\Api\Models\ApiClient;
+use Closure;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\RateLimiter;
+use Symfony\Component\HttpFoundation\Response;
+
+/**
+ * Listings API access: a Bearer token from /api/v1/oauth/token, with the scope this route needs.
+ * Limits each partner to its own rate and logs every call for the agency's call log.
+ */
+class AuthenticateApiClient
+{
+    public const RATE_PER_MINUTE = 120;
+
+    public function handle(Request $request, Closure $next, string ...$scopes): Response
+    {
+        $started = microtime(true);
+        $token = $request->bearerToken();
+        $row = $token !== null ? DB::table('api_tokens')->where('token_hash', hash('sha256', $token))->where('expires_at', '>', now())->first() : null;
+        $client = $row !== null ? ApiClient::query()->find($row->api_client_id) : null;
+        if ($row === null || $client === null || ! $client->isActive()) {
+            return $this->error(401, 'invalid_token', 'Send a valid access token: Authorization: Bearer <token>.');
+        }
+
+        /** @var list<string> $granted */
+        $granted = json_decode((string) $row->scopes, true) ?: [];
+        $key = 'api-client:'.$client->id;
+        $response = $this->pass($request, $next, $client, $granted, $scopes, $key);
+
+        // Every call by a known partner is logged, refused ones included, for the agency's call log.
+        $client->forceFill(['last_used_at' => now()])->saveQuietly();
+        DB::table('api_request_logs')->insert([
+            'api_client_id' => $client->id,
+            'method' => $request->method(),
+            'path' => '/'.ltrim($request->path(), '/'),
+            'status' => $response->getStatusCode(),
+            'duration_ms' => (int) round((microtime(true) - $started) * 1000),
+            'created_at' => now(),
+        ]);
+        $response->headers->set('X-RateLimit-Limit', (string) self::RATE_PER_MINUTE);
+        $response->headers->set('X-RateLimit-Remaining', (string) RateLimiter::remaining($key, self::RATE_PER_MINUTE));
+
+        return $response;
+    }
+
+    /**
+     * @param  list<string>  $granted
+     * @param  array<int, string>  $needed
+     */
+    private function pass(Request $request, Closure $next, ApiClient $client, array $granted, array $needed, string $key): Response
+    {
+        foreach ($needed as $scope) {
+            if (! in_array($scope, $granted, true)) {
+                return $this->error(403, 'insufficient_scope', "This call needs the {$scope} scope. The agency can add it on its Partners and API page.");
+            }
+        }
+        if (RateLimiter::tooManyAttempts($key, self::RATE_PER_MINUTE)) {
+            return $this->error(429, 'rate_limited', 'Too many requests; wait a moment.', ['Retry-After' => (string) RateLimiter::availableIn($key)]);
+        }
+        RateLimiter::hit($key, 60);
+
+        $request->attributes->set('api_client', $client);
+        $request->attributes->set('api_scopes', $granted);
+
+        return $next($request);
+    }
+
+    /**
+     * @param  array<string, string>  $headers
+     */
+    private function error(int $status, string $code, string $message, array $headers = []): Response
+    {
+        return response()->json(['error' => $code, 'message' => $message], $status, $headers + ($status === 401 ? ['WWW-Authenticate' => 'Bearer'] : []));
+    }
+}
