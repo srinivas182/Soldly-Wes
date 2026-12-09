@@ -82,9 +82,12 @@ class ListingsController extends Controller
         $last = $since;
         foreach ($events as $event) {
             $last = (int) $event->id;
-            $listing = $listings->get($event->aggregate_id);
-            $type = $listing !== null ? PartnerEvents::map((string) $event->event_type, (array) json_decode((string) $event->payload, true), $listing) : null;
-            if ($type === null || $listing === null) {
+            $listing = $listings[$event->aggregate_id] ?? null;
+            if ($listing === null) {
+                continue;
+            }
+            $type = PartnerEvents::map((string) $event->event_type, (array) json_decode((string) $event->payload, true), $listing);
+            if ($type === null) {
                 continue;
             }
             $out[] = ['cursor' => (string) $event->id, 'event_id' => (string) $event->uuid, 'type' => $type, 'listing_id' => $listing->public_id, 'occurred_at' => now()->parse((string) $event->occurred_at)->toIso8601String()];

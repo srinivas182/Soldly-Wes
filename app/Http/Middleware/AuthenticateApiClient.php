@@ -22,7 +22,7 @@ class AuthenticateApiClient
         $started = microtime(true);
         $token = $request->bearerToken();
         $row = $token !== null ? DB::table('api_tokens')->where('token_hash', hash('sha256', $token))->where('expires_at', '>', now())->first() : null;
-        $client = $row !== null ? ApiClient::query()->find($row->api_client_id) : null;
+        $client = $row !== null ? ApiClient::query()->whereKey($row->api_client_id)->first() : null;
         if ($row === null || $client === null || ! $client->isActive()) {
             return $this->error(401, 'invalid_token', 'Send a valid access token: Authorization: Bearer <token>.');
         }
@@ -30,7 +30,7 @@ class AuthenticateApiClient
         /** @var list<string> $granted */
         $granted = json_decode((string) $row->scopes, true) ?: [];
         $key = 'api-client:'.$client->id;
-        $response = $this->pass($request, $next, $client, $granted, $scopes, $key);
+        $response = $this->pass($request, $next, $client, $granted, array_values($scopes), $key);
 
         // Every call by a known partner is logged, refused ones included, for the agency's call log.
         $client->forceFill(['last_used_at' => now()])->saveQuietly();
@@ -50,7 +50,7 @@ class AuthenticateApiClient
 
     /**
      * @param  list<string>  $granted
-     * @param  array<int, string>  $needed
+     * @param  list<string>  $needed
      */
     private function pass(Request $request, Closure $next, ApiClient $client, array $granted, array $needed, string $key): Response
     {
