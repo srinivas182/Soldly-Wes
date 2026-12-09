@@ -219,7 +219,7 @@ class DeveloperApps
             ->selectRaw('date(created_at) as day, count(*) as calls, sum(case when status >= 400 then 1 else 0 end) as errors, avg(duration_ms) as ms')
             ->groupByRaw('date(created_at)')->orderBy('day')->get();
 
-        return $rows->map(fn ($r) => ['day' => (string) $r->day, 'calls' => (int) $r->calls, 'errors' => (int) $r->errors, 'ms' => (int) round((float) $r->ms)])->values()->all();
+        return array_values($rows->map(fn ($r) => ['day' => (string) $r->day, 'calls' => (int) $r->calls, 'errors' => (int) $r->errors, 'ms' => (int) round((float) $r->ms)])->all());
     }
 
     /**

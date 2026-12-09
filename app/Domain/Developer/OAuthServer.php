@@ -62,7 +62,7 @@ class OAuthServer
             return 'This app is waiting for Soldly’s review before agencies can connect it.';
         }
         $asked = is_string($query['scope'] ?? null) && trim($query['scope']) !== '' ? (preg_split('/\s+/', trim($query['scope'])) ?: []) : $app->scopes;
-        $scopes = array_values(array_intersect($app->scopes, ApiScopes::valid(array_values($asked))));
+        $scopes = array_values(array_intersect($app->scopes, ApiScopes::valid(array_map('strval', $asked))));
         if ($scopes === []) {
             return 'The app didn’t ask for anything it is registered for.';
         }

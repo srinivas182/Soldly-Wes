@@ -42,8 +42,8 @@ class ApiReference
                     'summary' => (string) ($op['summary'] ?? ''),
                     'description' => trim((string) ($op['description'] ?? '')),
                     'scopes' => array_values(array_unique($scopes)),
-                    'parameters' => array_values(array_map(fn ($p) => [
-                        'name' => (string) ($p['name'] ?? ''), 'in' => (string) ($p['in'] ?? ''), 'required' => (bool) ($p['required'] ?? false), 'description' => trim((string) ($p['description'] ?? '')),
+                    'parameters' => array_values(array_map(fn (array $p) => [
+                        'name' => (string) $p['name'], 'in' => (string) ($p['in'] ?? ''), 'required' => (bool) ($p['required'] ?? false), 'description' => trim((string) ($p['description'] ?? '')),
                     ], array_filter((array) ($op['parameters'] ?? []), fn ($p) => is_array($p) && isset($p['name'])))),
                     'responses' => array_map('strval', array_keys((array) ($op['responses'] ?? []))),
                 ];

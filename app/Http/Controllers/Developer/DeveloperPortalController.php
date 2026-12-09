@@ -74,7 +74,10 @@ class DeveloperPortalController extends Controller
             event(new Registered($user));
             Auth::login($user);
         }
-        $this->apps->register($user, $data);
+        $this->apps->register($user, [
+            'business_name' => (string) $data['business_name'], 'abn' => $data['abn'] ?? null, 'country' => (string) $data['country'],
+            'website' => $data['website'] ?? null, 'privacy_email' => $data['privacy_email'] ?? null,
+        ]);
 
         return redirect('/apps')->with('status', 'Welcome. Turn on two-factor authentication, then make your first app.');
     }

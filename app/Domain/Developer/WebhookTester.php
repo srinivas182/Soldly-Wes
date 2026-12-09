@@ -66,8 +66,16 @@ class WebhookTester
      */
     public function inbox(DeveloperApp $app): array
     {
-        return DB::table('developer_inbox_requests')->where('developer_app_id', $app->id)->where('created_at', '>=', now()->subDay())->orderByDesc('id')->limit(self::INBOX_KEEP)->get()
-            ->map(fn ($r) => ['id' => (int) $r->id, 'method' => (string) $r->method, 'headers' => (array) json_decode((string) $r->headers, true), 'body' => (string) $r->body, 'at' => (string) $r->created_at])->values()->all();
+        $out = [];
+        foreach (DB::table('developer_inbox_requests')->where('developer_app_id', $app->id)->where('created_at', '>=', now()->subDay())->orderByDesc('id')->limit(self::INBOX_KEEP)->get() as $r) {
+            $headers = [];
+            foreach ((array) json_decode((string) $r->headers, true) as $k => $v) {
+                $headers[(string) $k] = is_scalar($v) ? (string) $v : '';
+            }
+            $out[] = ['id' => (int) $r->id, 'method' => (string) $r->method, 'headers' => $headers, 'body' => (string) $r->body, 'at' => (string) $r->created_at];
+        }
+
+        return $out;
     }
 
     /**
