@@ -4,6 +4,8 @@ import { type FormEventHandler, useState } from 'react';
 
 import InputError from '@/components/input-error';
 import { PageHeader } from '@/components/soldly/page-header';
+import { type SaleMessageRow, SaleMessages } from '@/components/soldly/sale-messages';
+import { type SaleStep, SaleSteps } from '@/components/soldly/sale-steps';
 import { SectionCard } from '@/components/soldly/section-card';
 import BackOfficeShell from '@/layouts/back-office-shell';
 import { type SharedData } from '@/types';
@@ -79,6 +81,40 @@ export interface LegalProps {
     buyers: BuyerLink[];
     candidates: BuyerOption[];
     requests: BuyerOption[];
+    sale?: LegalSale | null;
+    conveyancers?: ConveyancerRow[];
+    directory?: DirectoryRow[];
+    buyerConveyancerHint?: string | null;
+}
+
+export interface LegalSale {
+    id: number;
+    status: string;
+    status_label: string;
+    active: boolean;
+    advice: Record<string, string | null>;
+    milestones: SaleStep[];
+}
+
+export interface ConveyancerRow {
+    id: number;
+    side: 'seller' | 'buyer';
+    name: string;
+    firm: string | null;
+    email: string;
+    invited_at: string | null;
+    last_seen_at: string | null;
+    messages: SaleMessageRow[];
+}
+
+export interface DirectoryRow {
+    id: number;
+    name: string;
+    firm: string;
+    email: string;
+    phone: string | null;
+    website: string | null;
+    referral_note: string | null;
 }
 
 export interface BuyerOption {
@@ -131,6 +167,10 @@ export default function Legal({
     buyers,
     candidates,
     requests,
+    sale = null,
+    conveyancers = [],
+    directory = [],
+    buyerConveyancerHint = null,
 }: LegalProps) {
     const { flash } = usePage<SharedData>().props;
     const groups = Object.keys(when)
@@ -190,6 +230,8 @@ export default function Legal({
             </div>
 
             <div className="space-y-6">
+                {sale && <SaleCard base={base} sale={sale} />}
+                <ConveyancersCard base={base} sale={sale} conveyancers={conveyancers} directory={directory} hint={buyerConveyancerHint} />
                 {groups.map((g) => (
                     <SectionCard key={g.key} title={g.label}>
                         <ul className="divide-brand-line divide-y">
@@ -784,6 +826,207 @@ function Sharing({
                         </li>
                     ))}
                 </ul>
+            )}
+        </SectionCard>
+    );
+}
+
+function SaleCard({ base, sale }: { base: string; sale: LegalSale }) {
+    return (
+        <SectionCard title={`Sale: ${sale.status_label}`}>
+            <div className="grid gap-6 md:grid-cols-2">
+                <div>
+                    <dl className="grid gap-y-2 text-sm">
+                        {Object.entries(sale.advice)
+                            .filter(([, v]) => v)
+                            .map(([k, v]) => (
+                                <div key={k}>
+                                    <dt className="text-brand-muted">{k}</dt>
+                                    <dd className="font-medium">{v}</dd>
+                                </div>
+                            ))}
+                    </dl>
+                    <a href={`${base}/sale/advice.pdf`} className={`${pill} mt-3`}>
+                        <Download className="size-4" aria-hidden /> Sale advice (PDF)
+                    </a>
+                </div>
+                <div>
+                    <h3 className="mb-2 font-semibold">Steps to settlement</h3>
+                    <SaleSteps steps={sale.milestones} base={sale.active ? `${base}/sale/milestones` : undefined} />
+                </div>
+            </div>
+        </SectionCard>
+    );
+}
+
+function ConveyancersCard({
+    base,
+    sale,
+    conveyancers,
+    directory,
+    hint,
+}: {
+    base: string;
+    sale: LegalSale | null;
+    conveyancers: ConveyancerRow[];
+    directory: DirectoryRow[];
+    hint: string | null;
+}) {
+    const [adding, setAdding] = useState<'seller' | 'buyer' | null>(null);
+    const form = useForm({ side: 'seller', name: '', firm: '', email: '', mobile: '', licence: '', note: '' });
+    const submit: FormEventHandler = (e) => {
+        e.preventDefault();
+        form.post(`${base}/conveyancers`, { preserveScroll: true, onSuccess: () => setAdding(null) });
+    };
+    const start = (side: 'seller' | 'buyer', preset: Partial<typeof form.data> = {}) => {
+        form.setData({ side, name: '', firm: '', email: '', mobile: '', licence: '', note: '', ...preset });
+        setAdding(side);
+    };
+    const sides: ('seller' | 'buyer')[] = sale?.active ? ['seller', 'buyer'] : ['seller'];
+
+    return (
+        <SectionCard title="Conveyancers">
+            <p className="text-brand-muted mb-4 text-sm">
+                Each conveyancer gets a private link (with an emailed code) to the sale advice, the documents and the steps to settlement. They can
+                upload straight to your vault.
+            </p>
+            <div className="space-y-4">
+                {sides.map((side) => {
+                    const row = conveyancers.find((c) => c.side === side);
+                    const title =
+                        side === 'seller' ? (sale ? 'Your conveyancer' : 'Your conveyancer (to prepare the contract)') : "The buyer's conveyancer";
+
+                    return (
+                        <div key={side} className="border-brand-line rounded-xl border p-4">
+                            <p className="font-semibold">{title}</p>
+                            {row ? (
+                                <>
+                                    <p className="text-sm">
+                                        {row.name}
+                                        {row.firm ? `, ${row.firm}` : ''} · {row.email}
+                                    </p>
+                                    <p className="text-brand-muted text-sm">
+                                        {row.last_seen_at
+                                            ? `Last opened ${dateText(row.last_seen_at)}`
+                                            : row.invited_at
+                                              ? `Invited ${dateText(row.invited_at)}, not opened yet`
+                                              : ''}
+                                    </p>
+                                    <div className="mt-2 flex flex-wrap gap-2">
+                                        <button
+                                            type="button"
+                                            className={pill}
+                                            onClick={() => router.post(`${base}/conveyancers/${row.id}/resend`, {}, { preserveScroll: true })}
+                                        >
+                                            Send link again
+                                        </button>
+                                        <button type="button" className={pill} onClick={() => start(side)}>
+                                            Change
+                                        </button>
+                                        <button
+                                            type="button"
+                                            className={pill}
+                                            onClick={() => {
+                                                if (window.confirm(`Remove ${row.name}? Their link will stop working.`)) {
+                                                    router.delete(`${base}/conveyancers/${row.id}`, { preserveScroll: true });
+                                                }
+                                            }}
+                                        >
+                                            Remove
+                                        </button>
+                                    </div>
+                                    <div className="mt-3">
+                                        <SaleMessages
+                                            messages={row.messages}
+                                            action={`${base}/conveyancers/${row.id}/messages`}
+                                            label={`Message ${row.name}`}
+                                        />
+                                    </div>
+                                </>
+                            ) : (
+                                <>
+                                    {side === 'buyer' && hint && <p className="text-brand-muted text-sm">The buyer named {hint} in their offer.</p>}
+                                    <button type="button" className={`${pill} mt-2`} onClick={() => start(side)}>
+                                        Add {side === 'seller' ? 'your' : "the buyer's"} conveyancer
+                                    </button>
+                                </>
+                            )}
+                        </div>
+                    );
+                })}
+            </div>
+
+            {adding && (
+                <form onSubmit={submit} className="bg-brand-cream mt-4 grid gap-3 rounded-xl p-4 sm:grid-cols-2" noValidate>
+                    <p className="font-medium sm:col-span-2">
+                        {adding === 'seller' ? 'Your conveyancer or solicitor' : "The buyer's conveyancer or solicitor"}
+                    </p>
+                    {adding === 'seller' && directory.length > 0 && (
+                        <div className="text-sm sm:col-span-2">
+                            <p className="font-medium">Don't have one? Conveyancers who cover your state:</p>
+                            <ul className="mt-1 space-y-1">
+                                {directory.map((d) => (
+                                    <li key={d.id}>
+                                        <button
+                                            type="button"
+                                            className="text-brand-green-dark font-medium underline"
+                                            onClick={() =>
+                                                form.setData({ ...form.data, name: d.name, firm: d.firm, email: d.email, mobile: d.phone ?? '' })
+                                            }
+                                        >
+                                            {d.firm}
+                                        </button>
+                                        {d.referral_note ? (
+                                            <span className="text-brand-muted"> · Soldly receives a referral fee: {d.referral_note}</span>
+                                        ) : (
+                                            ''
+                                        )}
+                                    </li>
+                                ))}
+                            </ul>
+                        </div>
+                    )}
+                    {(
+                        [
+                            ['name', 'Name'],
+                            ['firm', 'Firm'],
+                            ['email', 'Email'],
+                            ['mobile', 'Mobile'],
+                            ['licence', 'Licence or practising certificate number'],
+                        ] as const
+                    ).map(([key, label]) => (
+                        <label key={key} className="text-sm font-medium">
+                            {label}
+                            <input className={field} value={form.data[key]} onChange={(e) => form.setData(key, e.target.value)} />
+                            <InputError message={form.errors[key]} />
+                        </label>
+                    ))}
+                    {adding === 'seller' && !sale && (
+                        <label className="text-sm font-medium sm:col-span-2">
+                            Note (optional)
+                            <textarea
+                                className={field}
+                                rows={2}
+                                value={form.data.note}
+                                onChange={(e) => form.setData('note', e.target.value)}
+                                placeholder="For example: please prepare the contract and disclosure by Friday"
+                            />
+                        </label>
+                    )}
+                    <InputError message={(form.errors as Record<string, string>).side} className="sm:col-span-2" />
+                    <div className="flex gap-2 sm:col-span-2">
+                        <button
+                            type="submit"
+                            disabled={form.processing}
+                            className="bg-brand-ink min-h-10 rounded-full px-4 text-sm font-semibold text-white"
+                        >
+                            Email them a link
+                        </button>
+                        <button type="button" className="px-3 text-sm underline" onClick={() => setAdding(null)}>
+                            Cancel
+                        </button>
+                    </div>
+                </form>
             )}
         </SectionCard>
     );

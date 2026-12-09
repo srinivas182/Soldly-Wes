@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin\AgencyController as AdminAgencyController;
 use App\Http\Controllers\Admin\ApprovalController as AdminApprovalController;
 use App\Http\Controllers\Admin\BillingController as AdminBillingController;
+use App\Http\Controllers\Admin\ConveyancerDirectoryController as AdminConveyancerDirectoryController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\EnquiryController as AdminEnquiryController;
 use App\Http\Controllers\Admin\FunnelController;
@@ -28,6 +29,7 @@ use App\Http\Controllers\Areas\AgentHomeController;
 use App\Http\Controllers\Areas\BuyerHomeController;
 use App\Http\Controllers\Areas\HomeController;
 use App\Http\Controllers\Areas\SellerHomeController;
+use App\Http\Controllers\ConveyancerWorkspaceController;
 use App\Http\Controllers\DisclosurePublicController;
 use App\Http\Controllers\Feeds\ReaxmlFeedController;
 use App\Http\Controllers\HealthController;
@@ -163,6 +165,7 @@ Route::controller(InspectionPublicController::class)->middleware('throttle:publi
     Route::get('inspection-reports/{listing}', 'report')->where('listing', '[0-9a-z]{26}')->middleware('signed')->name('inspections.report.public');
 });
 DisclosurePublicController::routes();
+ConveyancerWorkspaceController::routes();
 Route::get('offers/{token}', [OfferPublicController::class, 'show'])->where('token', '[A-Za-z0-9]{40}')->middleware('throttle:60,1')->name('offers.public.show');
 Route::get('vendor-offers/{token}', [VendorOffersController::class, 'show'])->where('token', '[A-Za-z0-9]{40}')->middleware('throttle:60,1')->name('offers.vendor.show');
 Route::post('vendor-offers/{token}/offers/{offer}', [VendorOffersController::class, 'respond'])->where('token', '[A-Za-z0-9]{40}')->whereNumber('offer')->middleware('throttle:30,1')->name('offers.vendor.respond');
@@ -482,6 +485,9 @@ Route::middleware(['site:platform', 'auth', 'verified', 'platform'])->prefix('ad
     Route::post('promo-codes', [AdminPromoCodeController::class, 'store'])->name('promo-codes.store');
     Route::patch('promo-codes/{code}', [AdminPromoCodeController::class, 'update'])->name('promo-codes.update');
     Route::patch('enquiries/{enquiry}', [AdminEnquiryController::class, 'update'])->name('enquiries.update');
+    Route::get('conveyancers', [AdminConveyancerDirectoryController::class, 'index'])->name('conveyancers.index');
+    Route::post('conveyancers', [AdminConveyancerDirectoryController::class, 'store'])->name('conveyancers.store');
+    Route::patch('conveyancers/{conveyancer}', [AdminConveyancerDirectoryController::class, 'toggle'])->whereNumber('conveyancer')->name('conveyancers.toggle');
 });
 
 require __DIR__.'/settings.php';
