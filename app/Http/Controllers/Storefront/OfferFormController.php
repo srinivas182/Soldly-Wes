@@ -112,7 +112,7 @@ class OfferFormController extends Controller
                 'name' => $user->name,
                 'email' => $user->email,
                 'phone' => $profile?->localMobile() ?? '',
-                'conveyancer' => trim(($profile?->conveyancer_name ?? '').($profile?->conveyancer_email ? ' ('.$profile->conveyancer_email.')' : '')),
+                'conveyancer' => trim(($profile->conveyancer_name ?? '').($profile?->conveyancer_email ? ' ('.$profile->conveyancer_email.')' : '')),
                 'mobile_confirmed' => $profile?->verifiedMobile() !== null,
             ];
         }

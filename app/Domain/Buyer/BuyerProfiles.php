@@ -144,7 +144,7 @@ class BuyerProfiles
                 'property' => $o->listing instanceof Listing ? $o->listing->displayAddress() : null,
                 'status' => $o->statusLabel(),
                 'price' => $o->current?->price_cents !== null ? intdiv((int) $o->current->price_cents, 100) : null,
-                'made_at' => $o->created_at?->toIso8601String(),
+                'made_at' => $o->created_at->toIso8601String(),
             ])->values(),
             'inspections' => $this->history->bookings($user)->map(fn ($b) => [
                 'property' => $b->inspection?->listing?->displayAddress(),

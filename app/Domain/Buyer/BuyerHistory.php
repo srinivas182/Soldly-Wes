@@ -73,7 +73,7 @@ class BuyerHistory
      */
     public function ids(User $user, string $type): array
     {
-        return BuyerLink::query()->where('user_id', $user->id)->where('linkable_type', $type)->pluck('linkable_id')->map(fn ($id) => (int) $id)->all();
+        return BuyerLink::query()->where('user_id', $user->id)->where('linkable_type', $type)->pluck('linkable_id')->map(fn ($id) => (int) $id)->values()->all();
     }
 
     /**

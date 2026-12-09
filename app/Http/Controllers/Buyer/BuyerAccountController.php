@@ -36,11 +36,11 @@ class BuyerAccountController extends Controller
         return Inertia::render('areas/buyer/offers', [
             'offers' => $this->history->offers($user)->map(fn (Offer $o) => [
                 'id' => $o->id,
-                'address' => $o->listing->displayAddress(),
+                'address' => $o->listing?->displayAddress(),
                 'price' => $o->current?->price_cents !== null ? '$'.number_format(intdiv((int) $o->current->price_cents, 100)) : null,
                 'status' => $o->statusLabel(),
                 'awaiting_you' => $o->isOpen() && $o->awaiting === 'buyer',
-                'made' => $o->created_at?->setTimezone('Australia/Sydney')->format('j M Y'),
+                'made' => $o->created_at->setTimezone('Australia/Sydney')->format('j M Y'),
                 'url' => '/offers/'.$o->token,
             ])->values(),
             'documents' => $this->history->disclosures($user)->map(fn (DisclosureLink $d) => [
