@@ -27,6 +27,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $rea_agent_id
  * @property string|null $domain_agent_id
  * @property bool $show_on_storefront
+ * @property bool $marketplace does Get Help tasks (Sprint 10)
  * @property int $position
  */
 class AgentProfile extends Model
@@ -36,12 +37,12 @@ class AgentProfile extends Model
     protected $fillable = [
         'agency_id', 'user_id', 'office_id', 'slug', 'title', 'bio', 'phone', 'photo_path',
         'licence_number', 'licence_state', 'licence_expires_at', 'rea_agent_id', 'domain_agent_id',
-        'show_on_storefront', 'position',
+        'show_on_storefront', 'position', 'marketplace',
     ];
 
     protected function casts(): array
     {
-        return ['licence_expires_at' => 'date', 'show_on_storefront' => 'boolean', 'position' => 'integer'];
+        return ['licence_expires_at' => 'date', 'show_on_storefront' => 'boolean', 'position' => 'integer', 'marketplace' => 'boolean'];
     }
 
     /**

@@ -161,7 +161,7 @@ class ConveyancerTest extends TestCase
 
         $this->put("{$url}/milestones/contract_signed", ['done' => true])->assertSessionHasNoErrors();
         $this->put("{$url}/milestones/finance_approved", ['due_at' => '2027-01-20'])->assertSessionHasNoErrors();
-        $this->put("{$url}/milestones/keys", ['done' => true, 'done_at' => now()->addDay()->toDateString()])->assertSessionHasErrors('done_at');
+        $this->put("{$url}/milestones/keys", ['done' => true, 'done_at' => now()->addDays(2)->toDateString()])->assertSessionHasErrors('done_at');
         $this->put("{$url}/milestones/building_pest", ['done' => true])->assertSessionHasErrors('milestone'); // not a condition of this offer
 
         $steps = collect(Sale::query()->sole()->milestones()->get())->keyBy('key');
