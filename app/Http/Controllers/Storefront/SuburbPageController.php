@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers\Storefront;
 
-use App\Domain\Buyer\MatchedBuyerCounter;
+use App\Domain\Buyer\Matching\DemandCounter;
 use App\Domain\Geo\Models\Suburb;
 use App\Domain\Marketing\Seo\Seo;
 use App\Domain\Marketing\Seo\SuburbPages;
@@ -52,8 +52,8 @@ class SuburbPageController extends Controller
             'suburb' => ['id' => $suburb->id, 'name' => $suburb->name, 'state' => $suburb->state, 'postcode' => $suburb->postcode],
             'answer' => $answer,
             'medians' => ['house' => $median($house), 'unit' => $median($unit)],
-            'buyers' => $buyers >= MatchedBuyerCounter::THRESHOLD ? $buyers : null,
-            'threshold' => MatchedBuyerCounter::THRESHOLD,
+            'buyers' => $buyers >= DemandCounter::THRESHOLD ? $buyers : null,
+            'threshold' => DemandCounter::THRESHOLD,
             'guide' => is_array($guide) ? ['name' => $guide['name'], 'answer' => $guide['answer'], 'path' => '/guides/selling-privately-in-'.strtolower($suburb->state)] : null,
         ]);
     }

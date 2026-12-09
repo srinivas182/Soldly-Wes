@@ -2,9 +2,11 @@
 
 namespace App\Http\Controllers\Areas;
 
+use App\Domain\Buyer\Invitations;
 use App\Domain\Dashboard\ActionDashboard;
 use App\Domain\Enquiry\Models\Enquiry;
 use App\Domain\Listing\Enums\ListingStatus;
+use App\Domain\Listing\Enums\ListingType;
 use App\Domain\Listing\Models\Listing;
 use App\Domain\Listing\Public\ListingStatusChanges;
 use App\Domain\Listing\Public\PublicListings;
@@ -60,6 +62,8 @@ class SellerHomeController extends Controller
                 'url' => in_array($listing->status, PublicListings::VISIBLE, true) ? $public->path($listing) : null,
                 'statusOptions' => $statuses->options($listing),
                 'portals' => array_map(fn (array $p) => ['name' => $p['name'], 'status' => $p['status'], 'label' => $p['label'], 'ad_url' => $p['ad_url']], $portals->for($listing)),
+                // Buyer demand and "send to matched buyers" (Sprint 9.3).
+                'buyers' => $listing->listing_type === ListingType::Sale ? app(Invitations::class)->panel($listing) : null,
                 'enquiryCount' => ($forListing = $enquiries->get($listing->id, collect()))->count(),
                 'enquiries' => array_values($forListing->take(5)->map(fn (Enquiry $e) => [
                     'id' => $e->id,

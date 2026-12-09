@@ -45,7 +45,7 @@ describe('BackOfficeShell', () => {
             </BackOfficeShell>,
         );
 
-        expect(screen.queryByRole('link', { name: /Listings/ })).toBeNull();
+        expect(screen.queryByRole('link', { name: /Templates & brand kit/ })).toBeNull();
         expect(screen.getAllByText('Soon').length).toBeGreaterThan(0);
     });
 

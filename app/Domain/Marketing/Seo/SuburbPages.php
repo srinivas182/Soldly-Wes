@@ -2,7 +2,7 @@
 
 namespace App\Domain\Marketing\Seo;
 
-use App\Domain\Buyer\MatchedBuyerCounter;
+use App\Domain\Buyer\Matching\DemandCounter;
 use App\Domain\Buyer\Models\BuyerSearch;
 use App\Domain\Geo\Models\Suburb;
 use App\Domain\Valuation\Models\SuburbMedian;
@@ -43,7 +43,7 @@ class SuburbPages
     {
         return $this->latestMedian($suburb) !== null
             || $this->latestMedian($suburb, 'unit') !== null
-            || $this->buyersLooking($suburb) >= MatchedBuyerCounter::THRESHOLD;
+            || $this->buyersLooking($suburb) >= DemandCounter::THRESHOLD;
     }
 
     /**
@@ -61,7 +61,7 @@ class SuburbPages
             ->whereNotNull('buyer_searches.confirmed_at')
             ->whereNull('buyer_searches.stopped_at')
             ->groupBy('buyer_search_suburb.suburb_id')
-            ->havingRaw('COUNT(DISTINCT buyer_searches.user_id) >= ?', [MatchedBuyerCounter::THRESHOLD])
+            ->havingRaw('COUNT(DISTINCT buyer_searches.user_id) >= ?', [DemandCounter::THRESHOLD])
             ->pluck('buyer_search_suburb.suburb_id');
 
         return Suburb::query()->whereIn('id', $withMedian->merge($withBuyers)->unique()->values())->orderBy('state')->orderBy('name')->get();

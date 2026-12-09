@@ -2,7 +2,7 @@
 
 namespace Tests\Feature\Buyer;
 
-use App\Domain\Buyer\MatchedBuyerCounter;
+use App\Domain\Buyer\Matching\DemandCounter;
 use App\Domain\Buyer\Models\BuyerSearch;
 use App\Domain\Buyer\Notifications\ConfirmBuyerAlert;
 use App\Domain\Geo\Models\Suburb;
@@ -80,7 +80,7 @@ class BuyerAlertTest extends TestCase
         $this->search([], [], false);                                   // not confirmed
         $this->search(['stopped_at' => now()]);                         // stopped
 
-        $count = app(MatchedBuyerCounter::class)->count($this->seaview, PropertyType::House, 3, 1_000_000);
+        $count = app(DemandCounter::class)->forProperty($this->seaview, PropertyType::House, 3, 1_000_000)['total'];
 
         $this->assertSame(3, $count);
     }
@@ -90,19 +90,19 @@ class BuyerAlertTest extends TestCase
         $first = $this->search();
         $this->search(['user_id' => $first->user_id]);
 
-        $this->assertSame(1, app(MatchedBuyerCounter::class)->count($this->seaview, PropertyType::House, null, null));
+        $this->assertSame(1, app(DemandCounter::class)->forProperty($this->seaview, PropertyType::House, null, null)['total']);
     }
 
     public function test_small_counts_are_not_shown_as_a_number(): void
     {
         $this->search();
         $this->search();
-        $counter = app(MatchedBuyerCounter::class);
+        $counter = app(DemandCounter::class);
 
-        $this->assertSame(['count' => null, 'threshold' => 3], $counter->forDisplay($this->seaview, PropertyType::House, null, null));
+        $this->assertSame(['count' => null, 'strong' => null, 'partial' => null, 'threshold' => 3, 'hint' => null], $counter->forDisplay($this->seaview, PropertyType::House, null, null));
 
         $this->search();
-        $this->assertSame(['count' => 3, 'threshold' => 3], $counter->forDisplay($this->seaview, PropertyType::House, null, null));
+        $this->assertSame(['count' => 3, 'strong' => 3, 'partial' => null, 'threshold' => 3, 'hint' => null], $counter->forDisplay($this->seaview, PropertyType::House, null, null));
     }
 
     public function test_estimate_result_shows_the_buyer_count_and_alert_link(): void
@@ -138,14 +138,14 @@ class BuyerAlertTest extends TestCase
         $this->assertFalse($search->isLive());
         $this->assertCount(2, $search->suburbs);
         Notification::assertSentTo($user, ConfirmBuyerAlert::class);
-        $this->assertSame(0, app(MatchedBuyerCounter::class)->count($this->seaview, PropertyType::House, 3, 1_000_000));
+        $this->assertSame(0, app(DemandCounter::class)->forProperty($this->seaview, PropertyType::House, 3, 1_000_000)['total']);
 
         $this->get(self::HOUSE.'/buyer-alerts/'.$search->token.'/confirm')->assertInertia(fn (AssertableInertia $page) => $page->where('state', 'confirmed'));
 
         $this->assertTrue($search->refresh()->isLive());
         $this->assertTrue($user->refresh()->hasVerifiedEmail());
         $this->assertSame('buyer_alerts', Consent::query()->sole()->purpose);
-        $this->assertSame(1, app(MatchedBuyerCounter::class)->count($this->seaview, PropertyType::House, 3, 1_000_000));
+        $this->assertSame(1, app(DemandCounter::class)->forProperty($this->seaview, PropertyType::House, 3, 1_000_000)['total']);
 
         $this->get(self::HOUSE.'/buyer-alerts/'.$search->token.'/stop')->assertInertia(fn (AssertableInertia $page) => $page->where('state', 'stopped'));
         $this->assertFalse($search->refresh()->isLive());

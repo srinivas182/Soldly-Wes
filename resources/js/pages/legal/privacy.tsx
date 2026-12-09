@@ -39,6 +39,28 @@ export default function Privacy({ legal, contact }: Props) {
                 <li>To improve Soldly and meet our legal obligations.</li>
             </ul>
 
+            <h2 id="matching">How matching works</h2>
+            <p>
+                Soldly uses a computer program to match buyers' saved searches with homes for sale. It gives each home a score out of 100 for each
+                search, with the reasons ("in your suburb", "within your budget", "has a pool"), and uses it to decide which homes to tell a buyer
+                about and in what order, which buyers a seller can send their home to, and the buyer numbers sellers and agencies see.
+            </p>
+            <ul>
+                <li>
+                    It uses only what you tell us in your search (suburbs, budget, type of home, rooms, must-haves, words to look for) and what you do
+                    on Soldly (homes you save, inspect or make offers on).
+                </li>
+                <li>It never uses your age, gender, background, nationality or any information we buy from others.</li>
+                <li>
+                    Sellers and agencies only ever see counts, never fewer than three, and never who you are. They can send you a home only if you
+                    turn on "Let sellers and agents send me matching homes", and they learn your name and email only if you reply.
+                </li>
+                <li>
+                    Matching decides what we show and send you. It does not decide whether you can buy a home, the price, or anything else about you,
+                    and you can change or stop your searches at any time.
+                </li>
+            </ul>
+
             <h2>Who we share it with</h2>
             <ul>
                 <li>The agency that runs the storefront you use, or that you ask for help.</li>

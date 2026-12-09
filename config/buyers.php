@@ -20,6 +20,9 @@ return [
     /* Without a radius, suburbs this close to a chosen suburb still match (with a lower score). */
     'nearby_km' => 5,
 
+    /* A home only near (not in) the chosen suburbs scores at most this: a partial match. */
+    'nearby_cap' => 60,
+
     /* The widest radius a buyer can choose. */
     'max_radius_km' => 30,
 
@@ -50,6 +53,17 @@ return [
         'keep_months' => 12,
         /* ...and stop it this many days after asking, if there is no answer. */
         'keep_grace_days' => 30,
+    ],
+
+    /*
+    | Sending homes to matched buyers (Sprint 9.3): only buyers who opted in and score at least
+    | min_score; each buyer gets at most buyer_weekly_cap a week from everyone; previews reach at most
+    | preview_weekly_cap buyers per listing per week.
+    */
+    'invitations' => [
+        'min_score' => 70,
+        'buyer_weekly_cap' => 3,
+        'preview_weekly_cap' => 30,
     ],
 
     /* Web push (installable web app). Keys: php artisan soldly:push:keys */
