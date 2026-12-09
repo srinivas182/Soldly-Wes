@@ -26,13 +26,13 @@ class SavedReplies
             return array_map(fn (array $r) => ['id' => null, ...$r], SavedReply::DEFAULTS);
         }
 
-        return $saved->map(fn (SavedReply $r) => ['id' => $r->id, 'title' => $r->title, 'body' => $r->body])->values()->all();
+        return array_values($saved->map(fn (SavedReply $r) => ['id' => $r->id, 'title' => $r->title, 'body' => $r->body])->all());
     }
 
     public function fill(string $template, Conversation $conversation, User $by): string
     {
         $listing = $conversation->listing;
-        $first = Str::before((string) ($conversation->contact?->name ?? ''), ' ');
+        $first = Str::before((string) ($conversation->contact->name ?? ''), ' ');
 
         return strtr($template, [
             '{buyer_first_name}' => $first !== '' ? $first : 'there',

@@ -17,7 +17,7 @@ class EmailChannel implements MessageChannel
         if ($conversation === null || $email === null) {
             throw new RuntimeException('No email address for this buyer.');
         }
-        Mail::to($email, $conversation->contact?->name)->send(new ConversationMessageMail($message));
+        Mail::to($email, $conversation->contact->name)->send(new ConversationMessageMail($message));
 
         return 'm-'.$message->id;
     }

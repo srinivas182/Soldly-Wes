@@ -37,7 +37,7 @@ class ContactImports
         'notes' => ['notes', 'note', 'comments'],
     ];
 
-    public function __construct(private readonly Contacts $contacts, private readonly AuditLogger $audit) {}
+    public function __construct(private readonly AuditLogger $audit) {}
 
     public function preview(Agency $agency, string $csv, string $name, User $by): ContactImport
     {
