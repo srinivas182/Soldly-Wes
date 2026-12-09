@@ -39,6 +39,9 @@ export default function Listings({ area, listings }: { area: 'agency' | 'agent';
                                     <th>Days</th>
                                     <th>Enquiries this week</th>
                                     <th>Next inspection</th>
+                                    <th>
+                                        <span className="sr-only">Vendor report</span>
+                                    </th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -59,6 +62,11 @@ export default function Listings({ area, listings }: { area: 'agency' | 'agent';
                                         <td>{l.days ?? 'Not listed'}</td>
                                         <td>{l.enquiries}</td>
                                         <td>{l.next_inspection ?? 'None booked'}</td>
+                                        <td>
+                                            <Link href={`/${area}/listings/${l.id}/vendor-report`} className="underline">
+                                                Vendor report
+                                            </Link>
+                                        </td>
                                     </tr>
                                 ))}
                             </tbody>

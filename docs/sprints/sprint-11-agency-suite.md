@@ -1,6 +1,6 @@
 # Sprint 11: Agency suite
 
-Status: **approved by the owner, 9 December 2026, with all nine recommendations.**
+Status: **complete.** Approved by the owner on 9 December 2026 with all nine recommendations; built in sub-sprints 11.1 to 11.5 (PRs #75 to #79).
 Backlog entry: `docs/backlog/sprints-01-15.md`, Sprint 11 (team and lead routing, pipeline,
 proposals and online listing authority, automatic vendor reports).
 
@@ -365,22 +365,55 @@ Parity items are marked **P**; items that fix a leader's weakness are marked **A
 
 ## Acceptance checklist
 
-- [ ] Agents have offices, territories, property types, working status and cover
-- [ ] Every enquiry and seller lead is assigned by the agency's rules, shows why, and moves on when
+- [x] Agents have offices, territories, property types, working status and cover
+- [x] Every enquiry and seller lead is assigned by the agency's rules, shows why, and moves on when
       the first-reply target is missed; the principal can test the rules
-- [ ] Lead reports by source and agent, with time to first reply
-- [ ] One pipeline from lead to settled, with boards for agents and the agency, next actions,
+- [x] Lead reports by source and agent, with time to first reply
+- [x] One pipeline from lead to settled, with boards for agents and the agency, next actions,
       appraisals and a forecast by stage
-- [ ] Listings move through the later stages from their own status
-- [ ] Branded proposals with comparables, buyer demand, marketing plan and commission, sent by link,
+- [x] Listings move through the later stages from their own status
+- [x] Branded proposals with comparables, buyer demand, marketing plan and commission, sent by link,
       tracked, accepted online, downloadable as a PDF
-- [ ] State listing authorities filled in from the proposal, with the NSW, QLD and VIC rules applied,
+- [x] State listing authorities filled in from the proposal, with the NSW, QLD and VIC rules applied,
       signed by every owner and the agent, creating the listing; agencies can also upload their own
       form
-- [ ] An authority register with expiry reminders
-- [ ] Weekly branded vendor reports with Soldly and portal figures, sent automatically, with the
+- [x] An authority register with expiry reminders
+- [x] Weekly branded vendor reports with Soldly and portal figures, sent automatically, with the
       agent's note and a hold option
-- [ ] The vendor's live page with reports, inspections, feedback, offers and documents
-- [ ] "My pipeline" and "My listings" for agents; "Listings and pipeline" for the agency
-- [ ] Accessible (WCAG 2.2 AA) and mobile-first; tests for every item; CI green; each sub-sprint
+- [x] The vendor's live page with reports, inspections, feedback, offers and documents
+- [x] "My pipeline" and "My listings" for agents; "Listings and pipeline" for the agency
+- [x] Accessible (WCAG 2.2 AA) and mobile-first; tests for every item; CI green; each sub-sprint
       merged before the next starts
+
+## Completion record
+
+Each item was checked against the code and its tests before the sprint was called complete.
+
+| Item | Where | Tests |
+| --- | --- | --- |
+| Agents' offices, territories, property types, working status, cover and lead caps | `AgentSetting`, `RoutingController`, `areas/agency/routing.tsx`, `AvailabilityCard` on My day | `LeadRoutingTest` |
+| Every enquiry and seller lead assigned by the rules, with the reason, moved on after 15 business minutes, principal told; rule tester | `LeadRouter`, `soldly:leads:run`, `Inbox::conversationFor`, `SellerLeads` | `LeadRoutingTest` |
+| Lead reports by source and agent with time to first reply | `RoutingController::show` | `LeadRoutingTest` |
+| Pipeline from lead to settled: board and list, filters, next steps, activities, appraisals with owner reminders, weighted forecast, nudges | `Pipeline`, `DealsController`, `pipeline/index.tsx`, `pipeline/deal.tsx`, `soldly:appraisals:remind` | `PipelineTest` |
+| Listings move linked prospects (listed, under offer, sold, settled) | `Pipeline::listingChanged`, `Pipeline::settled`, `MarketplaceConsumer` | `PipelineTest` |
+| Proposals: template, comparables, buyer demand, marketing, fees, state checks, tracked link, accept and ask, PDF | `Proposals`, `ProposalsController`, `ProposalPublicController`, `proposal/show.tsx` | `ProposalsTest` |
+| Listing authorities with NSW, QLD and VIC rules, every owner and the agent signing, listing and vendors created, upload path, listing gate | `Authorities`, `AuthoritiesController`, `ListingApprovals::approve`, `soldly:authorities:run` | `AuthoritiesTest` |
+| Authority register with CSV and expiry nudges and reminders | `AuthoritiesController::register`, `ActionDashboard` | `AuthoritiesTest` |
+| Weekly vendor reports (Pro and Network): Soldly and portal figures, the agent's note with an optional AI draft, hold, fortnightly, send now | `VendorReports`, `VendorReportsController`, `soldly:vendors:weekly-report` | `VendorReportsTest` |
+| Vendor's live page: reports, inspections and feedback, offers, shared documents | `VendorPageController`, `vendor/show.tsx` | `VendorReportsTest` |
+| "My pipeline", "My listings", and "Listings and pipeline" with tabs | `navigation.ts`, `PipelineTabs`, `ListingsController` | `PipelineTest`, `navigation.test.ts` |
+
+Deliberate differences from the spec:
+
+- **"Track my property" sign-ups are not seller leads.** That consent covers a monthly estimate email only. Agency storefronts now have "Ask for an appraisal", with its own consent, and those become leads.
+- **The draft listing is made when the authority first goes out**, so the e-signing has a listing to belong to. It is deleted if the authority is cancelled before signing, and it can't go live until the authority is signed (and, in NSW, its cooling-off has ended).
+- **Queensland:** Soldly's document carries the Form 6 particulars in the form's order; the official Form 6 itself (or the agency's own, through the upload path) must be in place before launch.
+- **Proposals and vendor reports use the storefront's logo and colour** until brand kits arrive in Sprint 12.
+- **Comparable sales come from Soldly sales whose price was disclosed**, plus the agent's own entries (decision 8).
+
+Before launch:
+
+- The property lawyer drafts or approves the agency agreement wording for each state, and confirms the QLD Form 6 approach.
+- Add a public holiday calendar per state: business hours (lead reply times, the NSW guide day and NSW cooling-off) currently skip weekends only.
+- Get a CoreLogic or PropTrack quote for comparable-sales data (decision 8).
+
