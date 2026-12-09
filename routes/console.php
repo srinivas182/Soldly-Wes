@@ -39,5 +39,5 @@ Schedule::command('soldly:messaging:bill')->monthlyOn(1, '02:10')->timezone('Aus
 // Inspection reminders and same-day follow-up (Sprint 6.3).
 Schedule::command('soldly:inspections:run')->everyTenMinutes()->withoutOverlapping()->onOneServer();
 
-// Sprint 7: offers past their open-until time expire.
-Schedule::command('soldly:offers:expire')->everyFifteenMinutes()->withoutOverlapping()->onOneServer();
+// Sprint 7: offers expire and best-and-final rounds close.
+Schedule::command('soldly:offers:expire')->everyFiveMinutes()->withoutOverlapping()->onOneServer();

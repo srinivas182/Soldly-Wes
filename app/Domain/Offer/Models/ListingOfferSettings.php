@@ -2,7 +2,9 @@
 
 namespace App\Domain\Offer\Models;
 
+use App\Domain\Contact\Models\Contact;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 
 /**
@@ -18,6 +20,11 @@ use Illuminate\Support\Carbon;
  * @property array<string, mixed>|null $vendor_instructions
  * @property bool $notify_earlier
  * @property Carbon|null $closes_at
+ * @property int|null $vendor_contact_id
+ * @property string|null $vendor_token
+ * @property int|null $price_update_cents
+ * @property Carbon|null $price_update_due_at
+ * @property-read Contact|null $vendor
  */
 class ListingOfferSettings extends Model
 {
@@ -29,13 +36,21 @@ class ListingOfferSettings extends Model
 
     protected $table = 'listing_offer_settings';
 
-    protected $fillable = ['listing_id', 'accepting', 'pre_auction', 'transparency', 'require_id', 'vendor_mode', 'vendor_instructions', 'notify_earlier', 'closes_at'];
+    protected $fillable = ['listing_id', 'accepting', 'pre_auction', 'transparency', 'require_id', 'vendor_mode', 'vendor_instructions', 'notify_earlier', 'closes_at', 'vendor_contact_id', 'vendor_token', 'price_update_cents', 'price_update_due_at'];
 
     protected $attributes = ['accepting' => true, 'pre_auction' => false, 'transparency' => 'hidden', 'require_id' => false, 'vendor_mode' => 'agent_responds', 'notify_earlier' => true];
 
     protected function casts(): array
     {
-        return ['accepting' => 'boolean', 'pre_auction' => 'boolean', 'require_id' => 'boolean', 'notify_earlier' => 'boolean', 'vendor_instructions' => 'array', 'closes_at' => 'datetime'];
+        return ['accepting' => 'boolean', 'pre_auction' => 'boolean', 'require_id' => 'boolean', 'notify_earlier' => 'boolean', 'vendor_instructions' => 'array', 'closes_at' => 'datetime', 'price_update_due_at' => 'datetime', 'price_update_cents' => 'integer'];
+    }
+
+    /**
+     * @return BelongsTo<Contact, $this>
+     */
+    public function vendor(): BelongsTo
+    {
+        return $this->belongsTo(Contact::class, 'vendor_contact_id')->withTrashed();
     }
 
     public static function for(int $listingId): self

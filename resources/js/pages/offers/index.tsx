@@ -1,4 +1,4 @@
-import { router, useForm, usePage } from '@inertiajs/react';
+import { Link, router, useForm, usePage } from '@inertiajs/react';
 import { HandCoins, Lock, Plus } from 'lucide-react';
 import { type FormEventHandler, useState } from 'react';
 
@@ -128,6 +128,16 @@ function ListingOffers({ area, listing }: { area: OffersArea; listing: OffersLis
                     />
                 </label>
             </div>
+            {listing.room && (
+                <p className="mb-3">
+                    <Link
+                        href={`/${area}/offers/${listing.id}`}
+                        className="bg-brand-ink inline-flex min-h-10 items-center rounded-full px-4 text-sm font-semibold text-white"
+                    >
+                        Open the offers room{listing.open_count > 0 ? ` (${listing.open_count} to answer or waiting)` : ''}
+                    </Link>
+                </p>
+            )}
             {listing.closed && <p className="text-brand-muted mb-3 text-sm">{listing.closed}</p>}
             {listing.sealed_until && (
                 <p className="bg-tone-blue-bg text-tone-blue-fg mb-3 flex items-center gap-2 rounded-xl p-3 text-sm">

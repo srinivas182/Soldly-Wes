@@ -136,6 +136,51 @@ describe('The buyer’s offer page', () => {
     });
 });
 
+describe('Answering the seller', () => {
+    it('accepts a counter-offer and confirms best and final', () => {
+        vi.spyOn(window, 'confirm').mockReturnValue(true);
+        const base = {
+            status: 'countered',
+            label: 'Countered: waiting for the buyer',
+            awaiting: 'buyer',
+            open: true,
+            needs_confirming: false,
+            address: '12 Harbour St',
+            listing_url: null,
+            state_notice: null,
+            current: terms,
+            versions: [terms],
+        };
+        const { unmount } = render(
+            <OfferShow
+                token={'u'.repeat(40)}
+                offer={{ ...base, counter: true, standing: 'Your offer is currently the highest.' }}
+                conditions={conditions}
+            />,
+        );
+        expect(screen.getByText('Your offer is currently the highest.')).toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'Withdraw my offer' })).not.toBeInTheDocument();
+        fireEvent.click(screen.getByRole('button', { name: 'Accept these terms' }));
+        expect(routerPost).toHaveBeenCalledWith(`/offers/${'u'.repeat(40)}/accept`, {}, { preserveScroll: true });
+        unmount();
+        render(
+            <OfferShow
+                token={'u'.repeat(40)}
+                offer={{
+                    ...base,
+                    status: 'submitted',
+                    awaiting: 'seller',
+                    round: { deadline: '2026-12-12T06:00:00Z', confirmed: false, message: 'Include settlement' },
+                }}
+                conditions={conditions}
+            />,
+        );
+        expect(screen.getByText('Include settlement')).toBeInTheDocument();
+        fireEvent.click(screen.getByRole('button', { name: 'My offer stands' }));
+        expect(routerPost).toHaveBeenCalledWith(`/offers/${'u'.repeat(40)}/final`, {}, { preserveScroll: true });
+    });
+});
+
 describe('Offers page', () => {
     const listing = {
         id: 'l1',

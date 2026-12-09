@@ -16,6 +16,10 @@ export interface BuyerOffer {
     state_notice: string | null;
     current: PresentedTerms;
     versions: PresentedTerms[];
+    counter?: boolean;
+    standing?: string | null;
+    round?: { deadline: string; confirmed: boolean; message: string | null } | null;
+    backup?: boolean;
 }
 
 const who: Record<string, string> = { buyer: 'You', seller: 'The seller', agent: 'The agent', vendor: 'The seller' };
@@ -48,6 +52,85 @@ export default function OfferShow({ token, offer, conditions }: { token: string;
                 <div className="mt-3">
                     <TermsSummary terms={offer.current} />
                 </div>
+                {offer.standing && (
+                    <p className="bg-tone-blue-bg text-tone-blue-fg mt-4 rounded-xl p-3 text-sm" aria-live="polite">
+                        {offer.standing}
+                    </p>
+                )}
+                {offer.backup && (
+                    <p className="bg-brand-cream mt-4 rounded-xl p-3 text-sm">
+                        The seller has accepted another offer, subject to a signed contract. Yours stays with them as a backup unless you withdraw it.
+                    </p>
+                )}
+                {offer.counter && (
+                    <div className="bg-tone-orange-bg text-tone-orange-fg mt-4 grid gap-2 rounded-xl p-3 text-sm">
+                        <p className="font-semibold">The seller has countered with the terms above.</p>
+                        <div className="flex flex-wrap gap-2">
+                            <button
+                                type="button"
+                                className="bg-brand-green rounded-full px-4 py-2 font-semibold text-white"
+                                onClick={() =>
+                                    window.confirm("Accept the seller's terms? Nothing is binding until the contract is signed.") &&
+                                    router.post(`/offers/${token}/accept`, {}, { preserveScroll: true })
+                                }
+                            >
+                                Accept these terms
+                            </button>
+                            <button
+                                type="button"
+                                className="border-brand-line rounded-full border bg-white px-4 py-2 font-semibold"
+                                onClick={() => setEditing(true)}
+                            >
+                                Offer different terms
+                            </button>
+                            <button
+                                type="button"
+                                className="rounded-full px-4 py-2 font-semibold underline"
+                                onClick={() =>
+                                    window.confirm("Decline the seller's counter-offer?") &&
+                                    router.post(`/offers/${token}/decline`, {}, { preserveScroll: true })
+                                }
+                            >
+                                Decline
+                            </button>
+                        </div>
+                    </div>
+                )}
+                {offer.round && (
+                    <div className="bg-tone-blue-bg text-tone-blue-fg mt-4 grid gap-2 rounded-xl p-3 text-sm">
+                        <p className="font-semibold">
+                            Best and final by{' '}
+                            {new Date(offer.round.deadline).toLocaleString('en-AU', {
+                                weekday: 'long',
+                                day: 'numeric',
+                                month: 'short',
+                                hour: 'numeric',
+                                minute: '2-digit',
+                            })}
+                        </p>
+                        {offer.round.message && <p>{offer.round.message}</p>}
+                        {offer.round.confirmed ? (
+                            <p>Your offer is in as your best and final. You can still improve it until the deadline.</p>
+                        ) : (
+                            <div className="flex flex-wrap gap-2">
+                                <button
+                                    type="button"
+                                    className="bg-brand-ink rounded-full px-4 py-2 font-semibold text-white"
+                                    onClick={() => router.post(`/offers/${token}/final`, {}, { preserveScroll: true })}
+                                >
+                                    My offer stands
+                                </button>
+                                <button
+                                    type="button"
+                                    className="border-brand-line rounded-full border bg-white px-4 py-2 font-semibold"
+                                    onClick={() => setEditing(true)}
+                                >
+                                    Improve my offer
+                                </button>
+                            </div>
+                        )}
+                    </div>
+                )}
                 {offer.needs_confirming && offer.open && (
                     <div className="bg-tone-orange-bg text-tone-orange-fg mt-4 rounded-xl p-3 text-sm">
                         <p>This offer was written down from your call or message. Please check it is right.</p>
@@ -60,7 +143,7 @@ export default function OfferShow({ token, offer, conditions }: { token: string;
                         </button>
                     </div>
                 )}
-                {offer.open && !editing && (
+                {offer.open && !editing && !offer.counter && (
                     <div className="mt-4 flex flex-wrap gap-3">
                         <button
                             type="button"
