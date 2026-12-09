@@ -57,7 +57,7 @@ class BuyerDashboard
 
         return [
             'next' => $this->nextSteps($offers, $bookings, $signing, $documents, $invitations, $readiness),
-            'matches' => $this->matches($user, $saved->pluck('listing_id')->all()),
+            'matches' => $this->matches($user, array_values(array_map('intval', $saved->pluck('listing_id')->all()))),
             'homes_for_you' => $invitations->map(fn (BuyerInvitation $i) => [
                 'kind' => $i->kind,
                 'suburb' => $i->listing?->suburb_name,
@@ -146,7 +146,7 @@ class BuyerDashboard
                 $next = collect($steps)->first(fn ($s) => $s['done_at'] === null);
 
                 return [
-                    'address' => $sale->listing?->displayAddress(),
+                    'address' => $sale->listing->displayAddress(),
                     'status' => Sale::STATUSES[$sale->status] ?? $sale->status,
                     'done' => $done,
                     'total' => count($steps),
@@ -215,7 +215,7 @@ class BuyerDashboard
             if ($start !== null && $start->isBefore(now()->addHours(48))) {
                 $local = $start->copy()->setTimezone(self::TZ);
                 $day = $local->isSameDay(now()->setTimezone(self::TZ)) ? 'today' : ($local->isSameDay(now()->setTimezone(self::TZ)->addDay()) ? 'tomorrow' : $local->format('l'));
-                $steps[] = [2, "Inspection {$day} at {$local->format('g:ia')}: {$booking->inspection?->listing?->displayAddress()}", '/inspection-bookings/'.$booking->token, 'blue'];
+                $steps[] = [2, "Inspection {$day} at {$local->format('g:ia')}: {$booking->inspection->listing?->displayAddress()}", '/inspection-bookings/'.$booking->token, 'blue'];
             }
         }
         $expiry = $this->financeExpiry();
