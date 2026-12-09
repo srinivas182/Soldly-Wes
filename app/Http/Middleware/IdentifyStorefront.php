@@ -24,7 +24,7 @@ class IdentifyStorefront
     {
         $this->current->set(null);
 
-        if ($request->is('health', 'up')) {
+        if ($request->is('health', 'up', 'internal/*')) {
             return $next($request);
         }
 
@@ -36,6 +36,12 @@ class IdentifyStorefront
 
         if ($site instanceof Storefront) {
             abort_unless($site->isActive(), 404);
+            // A storefront on its own domain (Sprint 12.4): every other address redirects to it,
+            // so search ranking and links move with it.
+            $canonical = $site->domain;
+            if ($canonical !== null && $canonical !== '' && strtolower($request->getHost()) !== strtolower($canonical) && $request->isMethodSafe()) {
+                return redirect()->away($request->getScheme().'://'.$canonical.$request->getRequestUri(), 301);
+            }
             $this->current->set($site);
         }
 

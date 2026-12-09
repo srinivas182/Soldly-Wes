@@ -5,6 +5,7 @@ namespace App\Domain\Inbox\Mail;
 use App\Domain\Agency\Models\Agency;
 use App\Domain\Inbox\Models\Message;
 use App\Domain\Listing\Public\PublicListings;
+use App\Domain\Messaging\EmailDomains;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Address;
@@ -28,8 +29,12 @@ class ConversationMessageMail extends Mailable
         $conversation = $this->message->conversation;
         $reply = $conversation?->replyAddress();
 
+        // Agency replies come from the agency's own sending domain once verified (Sprint 12.4).
+        $agency = $conversation?->agency_id !== null && $conversation->owner_user_id === null && $this->message->sender_kind !== 'ai'
+            ? Agency::query()->find($conversation->agency_id) : null;
+
         return new Envelope(
-            from: new Address((string) config('mail.from.address'), $this->senderName()),
+            from: new Address(EmailDomains::fromAddress($agency), $this->senderName()),
             replyTo: $reply !== null ? [new Address($reply, $this->senderName())] : [],
             subject: 'Re: '.($conversation->subject ?? 'Your enquiry'),
         );

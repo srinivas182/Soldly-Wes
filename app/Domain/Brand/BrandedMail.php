@@ -3,6 +3,7 @@
 namespace App\Domain\Brand;
 
 use App\Domain\Agency\Models\Agency;
+use App\Domain\Messaging\EmailDomains;
 use Illuminate\Notifications\Messages\MailMessage;
 
 /**
@@ -17,7 +18,8 @@ class BrandedMail
         $brand = app(BrandKits::class)->resolve($agency, $officeId);
 
         return (new MailMessage)
-            ->from((string) config('mail.from.address'), $brand->name)
+            // The agency's own sending domain once verified (Sprint 12.4), otherwise Soldly's.
+            ->from(EmailDomains::fromAddress($agency), $brand->name)
             ->view(['html' => 'mail.branded', 'text' => 'mail.branded-text'], ['brand' => [
                 'name' => $brand->name,
                 'colour' => $brand->colour(),

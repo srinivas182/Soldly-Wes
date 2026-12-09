@@ -5,6 +5,7 @@ import { type FormEventHandler, useEffect, useMemo, useState } from 'react';
 import InputError from '@/components/input-error';
 import { PageHeader } from '@/components/soldly/page-header';
 import { SectionCard } from '@/components/soldly/section-card';
+import { StorefrontTabs } from '@/components/soldly/storefront-tabs';
 import BackOfficeShell from '@/layouts/back-office-shell';
 import { accessibleShade, readableTextOn } from '@/lib/brand';
 import { type SharedData } from '@/types';
@@ -162,6 +163,7 @@ export default function StorefrontEditor({ area, storefront, layouts, social, te
                     </a>
                 }
             />
+            {area === 'agency' && <StorefrontTabs current="Storefront" />}
             {flash.status === 'storefront-saved' && (
                 <p role="status" className="bg-tone-green-bg text-tone-green-fg mb-4 rounded-xl p-3 text-sm">
                     Saved. Brochures and social images for your live listings are being updated.

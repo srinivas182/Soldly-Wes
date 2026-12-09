@@ -2,6 +2,7 @@
 
 namespace App\Domain\Storefront;
 
+use App\Domain\Storefront\Domains\StorefrontDomain;
 use App\Domain\Storefront\Models\Storefront;
 use Illuminate\Support\Str;
 
@@ -42,7 +43,13 @@ class StorefrontResolver
             }
         }
 
-        return Storefront::query()->where('domain', $bare)->first();
+        // Agencies' own domains (Sprint 12.4), exactly as connected (bare or www).
+        $own = StorefrontDomain::query()->where('host', $host)->whereIn('status', ['active', 'failing'])->value('storefront_id');
+        if ($own !== null) {
+            return Storefront::query()->find($own);
+        }
+
+        return Storefront::query()->whereIn('domain', [$host, $bare])->first();
     }
 
     /**
