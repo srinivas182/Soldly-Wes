@@ -30,6 +30,8 @@ use App\Http\Controllers\Areas\SellerHomeController;
 use App\Http\Controllers\Feeds\ReaxmlFeedController;
 use App\Http\Controllers\HealthController;
 use App\Http\Controllers\InboxController;
+use App\Http\Controllers\InspectionPublicController;
+use App\Http\Controllers\InspectionsController;
 use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\InvoiceController;
 use App\Http\Controllers\MediaController;
@@ -93,6 +95,9 @@ Route::middleware('site:storefront')->group(function () {
     Route::get('properties', [PropertyController::class, 'index'])->name('properties.index');
     Route::get('property/{slug}', [PropertyController::class, 'show'])->where('slug', '[a-z0-9-]+')->name('properties.show');
     Route::post('property/{slug}/enquiries', [PropertyController::class, 'enquire'])->where('slug', '[a-z0-9-]+')->middleware('throttle:public-forms')->name('properties.enquire');
+    Route::post('property/{slug}/inspections/{inspection}/book', [PropertyController::class, 'book'])->where('slug', '[a-z0-9-]+')->whereNumber('inspection')->middleware('throttle:public-forms')->name('properties.book');
+    Route::post('property/{slug}/inspection-code', [PropertyController::class, 'inspectionCode'])->where('slug', '[a-z0-9-]+')->middleware('throttle:5,10')->name('properties.inspection-code');
+    Route::post('property/{slug}/inspection-requests', [PropertyController::class, 'requestInspection'])->where('slug', '[a-z0-9-]+')->middleware('throttle:public-forms')->name('properties.inspection-request');
     Route::get('listing-share/{listing}.jpg', [ListingPhotoController::class, 'share'])->where('listing', '[0-9a-z]{26}')->name('listing-share.show');
     Route::get('listing-photos/{listing}/{media}/{file}', ListingPhotoController::class)->where(['listing' => '[0-9a-z]{26}', 'media' => '[0-9]+', 'file' => '(thumb|medium|large)\.jpg|file\.pdf'])->name('listing-photos.show');
 
@@ -129,6 +134,17 @@ Route::get('sitemap.xml', [SiteFilesController::class, 'sitemap'])->name('sitema
 Route::get('llms.txt', [SiteFilesController::class, 'llms'])->name('llms');
 Route::get('feeds/reaxml/{token}.xml', ReaxmlFeedController::class)->where('token', '[A-Za-z0-9]{48}')->middleware('throttle:60,1')->name('feeds.reaxml');
 Route::post('webhooks/stripe', StripeWebhookController::class)->middleware('site:platform')->name('webhooks.stripe');
+Route::controller(InspectionPublicController::class)->middleware('throttle:public-forms')->group(function () {
+    Route::get('check-in/{token}', 'checkIn')->where('token', '[a-z0-9]{24}')->name('inspections.check-in');
+    Route::post('check-in/{token}', 'checkInStore')->where('token', '[a-z0-9]{24}')->name('inspections.check-in.store');
+    Route::get('inspection-bookings/{token}.ics', 'calendar')->where('token', '[A-Za-z0-9]{40}')->name('inspections.booking.ics');
+    Route::get('inspection-bookings/{token}', 'booking')->where('token', '[A-Za-z0-9]{40}')->name('inspections.booking');
+    Route::post('inspection-bookings/{token}/cancel', 'cancel')->where('token', '[A-Za-z0-9]{40}')->name('inspections.booking.cancel');
+    Route::get('inspection-feedback/{token}', 'feedback')->where('token', '[A-Za-z0-9]{40}')->name('inspections.feedback');
+    Route::post('inspection-feedback/{token}', 'feedbackStore')->where('token', '[A-Za-z0-9]{40}')->name('inspections.feedback.store');
+    Route::get('inspection-share/{token}', 'share')->where('token', '[A-Za-z0-9]{40}')->name('inspections.share');
+    Route::get('inspection-reports/{listing}', 'report')->where('listing', '[0-9a-z]{26}')->middleware('signed')->name('inspections.report.public');
+});
 Route::post('webhooks/twilio/messages', [TwilioController::class, 'message'])->middleware(['site:platform', 'throttle:600,1'])->name('webhooks.twilio.messages');
 Route::post('webhooks/twilio/status', [TwilioController::class, 'status'])->middleware(['site:platform', 'throttle:1200,1'])->name('webhooks.twilio.status');
 Route::post('webhooks/inbound/email', InboundEmailController::class)->middleware(['site:platform', 'throttle:600,1'])->name('webhooks.inbound.email');
@@ -152,6 +168,19 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('orders/{order}', [SellerCheckoutController::class, 'order'])->name('order');
         Route::get('receipts', [SellerCheckoutController::class, 'receipts'])->name('receipts');
         Route::get('inbox', [InboxController::class, 'index'])->defaults('area', 'seller')->name('inbox.index');
+        Route::get('inspections', [InspectionsController::class, 'index'])->defaults('area', 'seller')->name('inspections.index');
+        Route::get('listings/{listing}/inspection-report', [InspectionsController::class, 'report'])->defaults('area', 'seller')->where('listing', '[0-9a-z]{26}')->name('inspections.report');
+        Route::post('listings/{listing}/inspection-report/share', [InspectionsController::class, 'shareReport'])->defaults('area', 'seller')->where('listing', '[0-9a-z]{26}')->middleware('throttle:10,1')->name('inspections.report.share');
+        Route::post('inspections', [InspectionsController::class, 'store'])->defaults('area', 'seller')->middleware('throttle:30,1')->name('inspections.store');
+        Route::get('inspections/{inspection}', [InspectionsController::class, 'show'])->defaults('area', 'seller')->whereNumber('inspection')->name('inspections.show');
+        Route::patch('inspections/{inspection}', [InspectionsController::class, 'update'])->defaults('area', 'seller')->whereNumber('inspection')->name('inspections.update');
+        Route::post('inspections/{inspection}/check-in', [InspectionsController::class, 'checkIn'])->defaults('area', 'seller')->whereNumber('inspection')->middleware('throttle:120,1')->name('inspections.check-in');
+        Route::match(['get', 'post'], 'inspections/{inspection}/kiosk', [InspectionsController::class, 'kiosk'])->defaults('area', 'seller')->whereNumber('inspection')->name('inspections.kiosk');
+        Route::post('inspections/{inspection}/kiosk/exit', [InspectionsController::class, 'exitKiosk'])->defaults('area', 'seller')->whereNumber('inspection')->middleware('throttle:10,1')->name('inspections.kiosk.exit');
+        Route::patch('inspection-attendances/{attendance}', [InspectionsController::class, 'attendance'])->defaults('area', 'seller')->name('inspections.attendance');
+        Route::patch('inspection-bookings/{booking}', [InspectionsController::class, 'booking'])->defaults('area', 'seller')->name('inspections.booking');
+        Route::post('inspection-requests/{inspectionRequest}/accept', [InspectionsController::class, 'acceptRequest'])->defaults('area', 'seller')->name('inspections.request.accept');
+        Route::post('inspection-requests/{inspectionRequest}/decline', [InspectionsController::class, 'declineRequest'])->defaults('area', 'seller')->name('inspections.request.decline');
         Route::get('inbox/{conversation}', [InboxController::class, 'show'])->defaults('area', 'seller')->whereNumber('conversation')->name('inbox.show');
         Route::post('inbox/{conversation}/reply', [InboxController::class, 'reply'])->defaults('area', 'seller')->middleware('throttle:60,1')->name('inbox.reply');
         Route::post('inbox/{conversation}/note', [InboxController::class, 'note'])->defaults('area', 'seller')->middleware('throttle:60,1')->name('inbox.note');
@@ -183,6 +212,19 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('agent', AgentHomeController::class)->middleware('area:agent')->name('agent.home');
     Route::middleware('area:agent')->prefix('agent')->name('agent.')->group(function () {
         Route::get('inbox', [InboxController::class, 'index'])->defaults('area', 'agent')->name('inbox.index');
+        Route::get('inspections', [InspectionsController::class, 'index'])->defaults('area', 'agent')->name('inspections.index');
+        Route::get('listings/{listing}/inspection-report', [InspectionsController::class, 'report'])->defaults('area', 'agent')->where('listing', '[0-9a-z]{26}')->name('inspections.report');
+        Route::post('listings/{listing}/inspection-report/share', [InspectionsController::class, 'shareReport'])->defaults('area', 'agent')->where('listing', '[0-9a-z]{26}')->middleware('throttle:10,1')->name('inspections.report.share');
+        Route::post('inspections', [InspectionsController::class, 'store'])->defaults('area', 'agent')->middleware('throttle:30,1')->name('inspections.store');
+        Route::get('inspections/{inspection}', [InspectionsController::class, 'show'])->defaults('area', 'agent')->whereNumber('inspection')->name('inspections.show');
+        Route::patch('inspections/{inspection}', [InspectionsController::class, 'update'])->defaults('area', 'agent')->whereNumber('inspection')->name('inspections.update');
+        Route::post('inspections/{inspection}/check-in', [InspectionsController::class, 'checkIn'])->defaults('area', 'agent')->whereNumber('inspection')->middleware('throttle:120,1')->name('inspections.check-in');
+        Route::match(['get', 'post'], 'inspections/{inspection}/kiosk', [InspectionsController::class, 'kiosk'])->defaults('area', 'agent')->whereNumber('inspection')->name('inspections.kiosk');
+        Route::post('inspections/{inspection}/kiosk/exit', [InspectionsController::class, 'exitKiosk'])->defaults('area', 'agent')->whereNumber('inspection')->middleware('throttle:10,1')->name('inspections.kiosk.exit');
+        Route::patch('inspection-attendances/{attendance}', [InspectionsController::class, 'attendance'])->defaults('area', 'agent')->name('inspections.attendance');
+        Route::patch('inspection-bookings/{booking}', [InspectionsController::class, 'booking'])->defaults('area', 'agent')->name('inspections.booking');
+        Route::post('inspection-requests/{inspectionRequest}/accept', [InspectionsController::class, 'acceptRequest'])->defaults('area', 'agent')->name('inspections.request.accept');
+        Route::post('inspection-requests/{inspectionRequest}/decline', [InspectionsController::class, 'declineRequest'])->defaults('area', 'agent')->name('inspections.request.decline');
         Route::get('inbox/{conversation}', [InboxController::class, 'show'])->defaults('area', 'agent')->whereNumber('conversation')->name('inbox.show');
         Route::post('inbox/{conversation}/reply', [InboxController::class, 'reply'])->defaults('area', 'agent')->middleware('throttle:60,1')->name('inbox.reply');
         Route::post('inbox/{conversation}/note', [InboxController::class, 'note'])->defaults('area', 'agent')->middleware('throttle:60,1')->name('inbox.note');
@@ -195,6 +237,19 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::middleware('area:agency')->prefix('agency')->name('agency.')->group(function () {
         Route::get('setup', [SetupController::class, 'show'])->name('setup');
         Route::get('inbox', [InboxController::class, 'index'])->defaults('area', 'agency')->name('inbox.index');
+        Route::get('inspections', [InspectionsController::class, 'index'])->defaults('area', 'agency')->name('inspections.index');
+        Route::get('listings/{listing}/inspection-report', [InspectionsController::class, 'report'])->defaults('area', 'agency')->where('listing', '[0-9a-z]{26}')->name('inspections.report');
+        Route::post('listings/{listing}/inspection-report/share', [InspectionsController::class, 'shareReport'])->defaults('area', 'agency')->where('listing', '[0-9a-z]{26}')->middleware('throttle:10,1')->name('inspections.report.share');
+        Route::post('inspections', [InspectionsController::class, 'store'])->defaults('area', 'agency')->middleware('throttle:30,1')->name('inspections.store');
+        Route::get('inspections/{inspection}', [InspectionsController::class, 'show'])->defaults('area', 'agency')->whereNumber('inspection')->name('inspections.show');
+        Route::patch('inspections/{inspection}', [InspectionsController::class, 'update'])->defaults('area', 'agency')->whereNumber('inspection')->name('inspections.update');
+        Route::post('inspections/{inspection}/check-in', [InspectionsController::class, 'checkIn'])->defaults('area', 'agency')->whereNumber('inspection')->middleware('throttle:120,1')->name('inspections.check-in');
+        Route::match(['get', 'post'], 'inspections/{inspection}/kiosk', [InspectionsController::class, 'kiosk'])->defaults('area', 'agency')->whereNumber('inspection')->name('inspections.kiosk');
+        Route::post('inspections/{inspection}/kiosk/exit', [InspectionsController::class, 'exitKiosk'])->defaults('area', 'agency')->whereNumber('inspection')->middleware('throttle:10,1')->name('inspections.kiosk.exit');
+        Route::patch('inspection-attendances/{attendance}', [InspectionsController::class, 'attendance'])->defaults('area', 'agency')->name('inspections.attendance');
+        Route::patch('inspection-bookings/{booking}', [InspectionsController::class, 'booking'])->defaults('area', 'agency')->name('inspections.booking');
+        Route::post('inspection-requests/{inspectionRequest}/accept', [InspectionsController::class, 'acceptRequest'])->defaults('area', 'agency')->name('inspections.request.accept');
+        Route::post('inspection-requests/{inspectionRequest}/decline', [InspectionsController::class, 'declineRequest'])->defaults('area', 'agency')->name('inspections.request.decline');
         Route::get('inbox/{conversation}', [InboxController::class, 'show'])->defaults('area', 'agency')->whereNumber('conversation')->name('inbox.show');
         Route::post('inbox/{conversation}/reply', [InboxController::class, 'reply'])->defaults('area', 'agency')->middleware('throttle:60,1')->name('inbox.reply');
         Route::post('inbox/{conversation}/note', [InboxController::class, 'note'])->defaults('area', 'agency')->middleware('throttle:60,1')->name('inbox.note');

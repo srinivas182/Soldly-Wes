@@ -97,6 +97,7 @@ use Illuminate\Support\Carbon;
  * @property-read SellerPackage|null $package
  * @property Carbon|null $package_paid_at
  * @property string|null $reaxml_unique_id
+ * @property string|null $checkin_token
  * @property array<string, string>|null $external_ids
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at

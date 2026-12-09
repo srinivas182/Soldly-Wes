@@ -34,3 +34,6 @@ Schedule::command('soldly:inbox:nudge')->everyFiveMinutes()->withoutOverlapping(
 
 // SMS and WhatsApp beyond each agency's allowance go on the next invoice (Sprint 6.2).
 Schedule::command('soldly:messaging:bill')->monthlyOn(1, '02:10')->timezone('Australia/Sydney')->onOneServer();
+
+// Inspection reminders and same-day follow-up (Sprint 6.3).
+Schedule::command('soldly:inspections:run')->everyTenMinutes()->withoutOverlapping()->onOneServer();

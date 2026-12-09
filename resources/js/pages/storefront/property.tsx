@@ -3,6 +3,7 @@ import { ChevronLeft, ChevronRight, ExternalLink, FileText, MapPin } from 'lucid
 import { type FormEventHandler, type KeyboardEvent, useRef, useState } from 'react';
 
 import InputError from '@/components/input-error';
+import { InspectionBooking, type PublicInspection } from '@/components/soldly/inspection-booking';
 import { KeyFacts, type PropertyCardData } from '@/components/soldly/property-card';
 import StorefrontLayout from '@/layouts/storefront-layout';
 import { type SharedData } from '@/types';
@@ -35,6 +36,8 @@ export interface PropertyPageData extends PropertyCardData {
     documents: string[];
     map: string | null;
     can_enquire: boolean;
+    inspections?: PublicInspection[];
+    private_seller?: boolean;
     seller_phone: string | null;
     suburb_id: number | null;
 }
@@ -342,6 +345,7 @@ export default function Property({ listing }: { listing: PropertyPageData }) {
                         </div>
                     </div>
                     <aside className="space-y-4 px-4 pb-10 sm:px-0">
+                        {listing.can_enquire && <InspectionBooking url={listing.url} inspections={listing.inspections ?? []} />}
                         {listing.can_enquire ? (
                             <Enquiry listing={listing} />
                         ) : (

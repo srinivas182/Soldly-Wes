@@ -1,0 +1,153 @@
+import { fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+
+const post = vi.fn();
+const patch = vi.fn();
+
+vi.mock('@inertiajs/react', async () => {
+    const React = await import('react');
+    return {
+        Head: () => null,
+        Link: ({ href, children }: { href: string; children: React.ReactNode }) => <a href={href}>{children}</a>,
+        router: { post: (...a: unknown[]) => post(...a), patch: (...a: unknown[]) => patch(...a), get: vi.fn(), delete: vi.fn() },
+        usePage: () => ({
+            url: '/seller/inspections',
+            props: { auth: { user: { name: 'Kate', email: 'k@example.com' } }, areas: [], errors: {}, flash: { status: null, code_sent: null } },
+        }),
+        useForm: <T extends Record<string, unknown>>(initial: T) => {
+            const [data, setState] = React.useState(initial);
+            return {
+                data,
+                setData: (k: keyof T | T, v?: unknown) => setState((d) => (typeof k === 'object' ? (k as T) : { ...d, [k]: v })),
+                post: (...a: unknown[]) => post(...a, data),
+                patch: (...a: unknown[]) => patch(...a, data),
+                transform: vi.fn(),
+                reset: vi.fn(),
+                processing: false,
+                errors: {},
+            };
+        },
+    };
+});
+
+import { InspectionBooking } from '@/components/soldly/inspection-booking';
+import CheckIn from '@/pages/inspection/check-in';
+
+import InspectionsIndex from './index';
+import InspectionShow from './show';
+
+describe('Inspections', () => {
+    it('adds an open home and lists requests to answer', () => {
+        render(
+            <InspectionsIndex
+                area="seller"
+                listings={[{ id: 'abc', address: '12 Harbour St, Manly' }]}
+                inspections={[
+                    {
+                        id: 1,
+                        label: 'Sat 12 Dec, 11:00–11:30am',
+                        address: '12 Harbour St',
+                        type: 'open_home',
+                        past: false,
+                        booked: 3,
+                        attended: 0,
+                        capacity: 10,
+                    },
+                ]}
+                requests={[
+                    {
+                        id: 7,
+                        name: 'Bea',
+                        mobile: '0412 345 678',
+                        verified: true,
+                        address: '12 Harbour St',
+                        preferred_times: 'Evenings',
+                        at: '2026-12-09T00:00:00Z',
+                    },
+                ]}
+            />,
+        );
+        expect(screen.getByText('3 booked of 10')).toBeInTheDocument();
+        expect(screen.getByText('mobile verified')).toBeInTheDocument();
+        fireEvent.change(screen.getByLabelText('Date'), { target: { value: '2026-12-13' } });
+        fireEvent.click(screen.getByRole('button', { name: 'Add open home' }));
+        expect(post).toHaveBeenCalledWith(
+            '/seller/inspections',
+            expect.anything(),
+            expect.objectContaining({ listing: 'abc', date: '2026-12-13', start: '11:00' }),
+        );
+    });
+
+    it('shows the register with private attendees, the QR code and changes', () => {
+        vi.spyOn(window, 'confirm').mockReturnValue(true);
+        render(
+            <InspectionShow
+                area="seller"
+                inspection={{
+                    id: 4,
+                    listing: 'abc',
+                    label: 'Sat 12 Dec, 11:00–11:30am',
+                    address: '12 Harbour St',
+                    type: 'open_home',
+                    cancelled: false,
+                    past: false,
+                    capacity: null,
+                    running_late: null,
+                    date: '2026-12-12',
+                    start: '11:00',
+                    end: '11:30',
+                }}
+                checkinUrl="https://soldly.test/check-in/abc"
+                shareUrl="https://soldly.test/inspection-share/x"
+                bookings={[]}
+                attendees={[
+                    {
+                        id: 1,
+                        name: 'Buyer 1',
+                        contact: 'Kept private; reply through Soldly',
+                        visits: 2,
+                        interest: null,
+                        notes: null,
+                        method: 'qr',
+                        feedback: ['Loved it'],
+                        at: '2026-12-12T00:05:00Z',
+                    },
+                ]}
+                interest={{ hot: 'Hot', warm: 'Warm', cold: 'Cold' }}
+            />,
+        );
+        expect(screen.getByText('Visit 2')).toBeInTheDocument();
+        expect(screen.getByText('Feedback: Loved it')).toBeInTheDocument();
+        expect(screen.getByRole('img', { name: 'QR code for check-in' }).innerHTML).toContain('<svg');
+        fireEvent.click(screen.getByRole('button', { name: 'Cancel it' }));
+        expect(patch).toHaveBeenCalledWith('/seller/inspections/4', { action: 'cancel' }, { preserveScroll: true });
+        fireEvent.change(screen.getByLabelText('Interest of Buyer 1'), { target: { value: 'hot' } });
+        expect(patch).toHaveBeenCalledWith('/seller/inspection-attendances/1', { interest: 'hot', notes: null }, { preserveScroll: true });
+    });
+
+    it('lets buyers book a place on the listing page', () => {
+        render(
+            <InspectionBooking
+                url="/property/manly-x"
+                inspections={[
+                    { id: 9, label: 'Sat 12 Dec, 11:00–11:30am', starts_at: '', places_left: 3, registration_required: false, running_late: null },
+                ]}
+            />,
+        );
+        expect(screen.getByText('3 places left')).toBeInTheDocument();
+        fireEvent.click(screen.getByRole('button', { name: 'Book a place' }));
+        fireEvent.change(screen.getByLabelText('Your name'), { target: { value: 'Bea' } });
+        fireEvent.click(screen.getByRole('button', { name: 'Book' }));
+        expect(post).toHaveBeenCalledWith(
+            '/property/manly-x/inspections/9/book',
+            expect.anything(),
+            expect.objectContaining({ name: 'Bea', people: '1' }),
+        );
+    });
+
+    it('asks private sellers buyers whether to share their details at check-in', () => {
+        render(<CheckIn token="abc" address="12 Harbour St" inspection="Sat 12 Dec, 11:00–11:30am" privateSeller kiosk={false} />);
+        expect(screen.getByLabelText(/Share my name and contact details with the seller/)).not.toBeChecked();
+        expect(screen.getByRole('link', { name: 'Collection notice' })).toHaveAttribute('href', '/collection-notice');
+    });
+});

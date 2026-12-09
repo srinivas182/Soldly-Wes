@@ -2,6 +2,7 @@
 
 namespace App\Domain\Listing\Models;
 
+use App\Domain\Inspection\Models\InspectionBooking;
 use App\Domain\Listing\Enums\InspectionType;
 use App\Domain\Shared\Outbox\Outbox;
 use App\Domain\Shared\Outbox\SavesInTransaction;
@@ -9,6 +10,7 @@ use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 
 /**
@@ -23,12 +25,17 @@ use Illuminate\Support\Carbon;
  * @property int|null $host_user_id
  * @property string|null $notes
  * @property Carbon|null $cancelled_at
+ * @property bool $registration_required
+ * @property int|null $running_late_minutes
+ * @property Carbon|null $followed_up_at
+ * @property string|null $safety_token
+ * @property-read Listing|null $listing
  */
 class Inspection extends Model
 {
     use SavesInTransaction;
 
-    protected $fillable = ['listing_id', 'type', 'starts_at', 'ends_at', 'capacity', 'host_user_id', 'notes', 'cancelled_at'];
+    protected $fillable = ['listing_id', 'type', 'starts_at', 'ends_at', 'capacity', 'host_user_id', 'notes', 'cancelled_at', 'registration_required', 'running_late_minutes', 'followed_up_at', 'safety_token'];
 
     protected function casts(): array
     {
@@ -37,6 +44,8 @@ class Inspection extends Model
             'starts_at' => 'datetime',
             'ends_at' => 'datetime',
             'cancelled_at' => 'datetime',
+            'followed_up_at' => 'datetime',
+            'registration_required' => 'boolean',
         ];
     }
 
@@ -57,6 +66,24 @@ class Inspection extends Model
     public function listing(): BelongsTo
     {
         return $this->belongsTo(Listing::class);
+    }
+
+    /**
+     * @return HasMany<InspectionBooking, $this>
+     */
+    public function bookings(): HasMany
+    {
+        return $this->hasMany(InspectionBooking::class);
+    }
+
+    /** Places left, or null when there is no limit. */
+    public function placesLeft(): ?int
+    {
+        if ($this->capacity === null) {
+            return null;
+        }
+
+        return max(0, $this->capacity - (int) $this->bookings()->whereIn('status', ['booked', 'attended'])->sum('people'));
     }
 
     /**
