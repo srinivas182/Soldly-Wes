@@ -27,7 +27,7 @@ class SaleAdvice
         return [
             'Property' => $listing->displayAddress(),
             'Property type' => ucfirst(str_replace('_', ' ', $listing->property_type)),
-            'Seller' => $listing->seller?->name ?? ($listing->agency_id !== null ? 'Vendor of an agency listing' : null),
+            'Seller' => $listing->seller->name ?? ($listing->agency_id !== null ? 'Vendor of an agency listing' : null),
             'Selling agency' => $listing->agency_id !== null ? (string) $listing->agency?->name : 'Private sale through Soldly',
             'Buyer' => $version instanceof OfferVersion && $version->buyer_names !== null && $version->buyer_names !== [] ? implode(', ', $version->buyer_names) : $sale->buyer?->displayName(),
             'Buyer contact' => implode(' · ', array_filter([$sale->buyer?->email, $sale->buyer?->mobile])),

@@ -65,7 +65,7 @@ class Conveyancers
 
     public function send(SaleParty $party, ?User $by): void
     {
-        $from = $by?->name ?? ($party->listing->agency?->name ?? 'The seller');
+        $from = $by->name ?? ($party->listing->agency->name ?? 'The seller');
         Notification::route('mail', $party->email)->notify(new ConveyancerInvited($party, $from));
         $party->forceFill(['invited_at' => now()])->save();
     }

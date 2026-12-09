@@ -227,7 +227,14 @@ class LegalController extends Controller
             'licence' => ['nullable', 'string', 'max:60'],
             'note' => ['nullable', 'string', 'max:1000'],
         ]);
-        $party = $conveyancers->invite($model, (string) $data['side'], $data, $this->authUser($request));
+        $party = $conveyancers->invite($model, (string) $data['side'], [
+            'name' => (string) $data['name'],
+            'firm' => $data['firm'] ?? null,
+            'email' => (string) $data['email'],
+            'mobile' => $data['mobile'] ?? null,
+            'licence' => $data['licence'] ?? null,
+            'note' => $data['note'] ?? null,
+        ], $this->authUser($request));
 
         return back()->with('status', $party->name.' has been emailed a private link.');
     }
