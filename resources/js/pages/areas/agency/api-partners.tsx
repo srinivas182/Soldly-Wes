@@ -102,6 +102,12 @@ export default function ApiPartners({ clients, scopes, events, newWebhookSecret,
                 title="Partners and API"
                 description="Let a partner’s website or app read your listings. You choose what each partner can do and can switch any of them off at once."
             />
+            <p className="mb-4 text-sm">
+                Need a file of listings on a schedule instead?{' '}
+                <a href="/agency/feeds" className="underline">
+                    Scheduled feeds
+                </a>
+            </p>
 
             {flash?.status && (
                 <p role="status" className="bg-tone-green-bg text-tone-green-fg mb-4 rounded-xl px-4 py-3 text-sm">

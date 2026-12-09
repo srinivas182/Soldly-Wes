@@ -63,6 +63,7 @@ use App\Http\Controllers\Developer\AuthorizeController;
 use App\Http\Controllers\Developer\DeveloperPortalController;
 use App\Http\Controllers\DisclosurePublicController;
 use App\Http\Controllers\Feeds\ReaxmlFeedController;
+use App\Http\Controllers\Feeds\ScheduledFeedsController;
 use App\Http\Controllers\HealthController;
 use App\Http\Controllers\Help\FullServiceController;
 use App\Http\Controllers\Help\SellerHelpController;
@@ -224,6 +225,7 @@ Route::get('brand-fonts/{file}', BrandFontController::class)->where('file', '[a-
 Route::get('robots.txt', [SiteFilesController::class, 'robots'])->name('robots');
 Route::get('sitemap.xml', [SiteFilesController::class, 'sitemap'])->name('sitemap');
 Route::get('llms.txt', [SiteFilesController::class, 'llms'])->name('llms');
+Route::get('feeds/{token}.{ext}', [ScheduledFeedsController::class, 'pull'])->where(['token' => '[A-Za-z0-9]{48}', 'ext' => 'xml|json'])->middleware(['site:platform', 'throttle:60,1'])->name('feeds.scheduled');
 Route::get('feeds/reaxml/{token}.xml', ReaxmlFeedController::class)->where('token', '[A-Za-z0-9]{48}')->middleware('throttle:60,1')->name('feeds.reaxml');
 Route::post('webhooks/stripe', StripeWebhookController::class)->middleware('site:platform')->name('webhooks.stripe');
 Route::controller(InspectionPublicController::class)->middleware('throttle:public-forms')->group(function () {
@@ -617,6 +619,13 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::delete('import/{import}', [ListingImportController::class, 'cancel'])->name('import.cancel');
             Route::post('import/{import}/undo', [ListingImportController::class, 'undo'])->middleware('throttle:5,1')->name('import.undo');
             Route::get('api', [ApiPartnersController::class, 'index'])->name('api.index');
+            Route::get('feeds', [ScheduledFeedsController::class, 'index'])->name('feeds.index');
+            Route::post('feeds', [ScheduledFeedsController::class, 'store'])->middleware('throttle:20,1')->name('feeds.store');
+            Route::put('feeds/{feed}', [ScheduledFeedsController::class, 'update'])->whereNumber('feed')->name('feeds.update');
+            Route::post('feeds/{feed}/run', [ScheduledFeedsController::class, 'run'])->whereNumber('feed')->middleware('throttle:10,1')->name('feeds.run');
+            Route::post('feeds/{feed}/pause', [ScheduledFeedsController::class, 'pause'])->whereNumber('feed')->name('feeds.pause');
+            Route::post('feeds/{feed}/token', [ScheduledFeedsController::class, 'token'])->whereNumber('feed')->middleware('throttle:10,1')->name('feeds.token');
+            Route::delete('feeds/{feed}', [ScheduledFeedsController::class, 'destroy'])->whereNumber('feed')->name('feeds.destroy');
             Route::post('api', [ApiPartnersController::class, 'store'])->middleware('throttle:10,1')->name('api.store');
             Route::post('api/{client}/secret', [ApiPartnersController::class, 'rotate'])->middleware('throttle:10,1')->name('api.rotate');
             Route::post('api/{client}/toggle', [ApiPartnersController::class, 'toggle'])->name('api.toggle');
