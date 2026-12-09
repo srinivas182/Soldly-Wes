@@ -1,3 +1,4 @@
+import { AgencyCard, type AgencyCardData } from '@/components/soldly/agency-card';
 import { Link, router, usePage } from '@inertiajs/react';
 import { Check, DollarSign, MapPin, Sparkles } from 'lucide-react';
 import { type FormEventHandler, useState } from 'react';
@@ -32,6 +33,7 @@ interface StorefrontHomeProps {
     sold?: PropertyCardData[];
     team?: TeamMember[];
     srePercent?: number;
+    helpers?: AgencyCardData[];
 }
 
 const steps = [
@@ -54,6 +56,7 @@ export default function StorefrontHome({
     sold = [],
     team = [],
     srePercent = 0,
+    helpers = [],
 }: StorefrontHomeProps) {
     const { storefront } = usePage<SharedData>().props;
     const [address, setAddress] = useState('');
@@ -224,7 +227,21 @@ export default function StorefrontHome({
                     {storefront.is_house ? 'Help when you want it, from local agents' : `Help when you want it, from ${helpFrom}`}
                 </h2>
                 <p className="text-brand-muted mt-3 text-lg">Pick one task or full service. Fixed prices, shown before you book.</p>
-                {partners.length > 0 ? (
+                {helpers.length > 0 ? (
+                    <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                        {helpers.map((h) => (
+                            <li key={h.id}>
+                                <AgencyCard agency={h}>
+                                    {storefront.is_house && (
+                                        <a href={`/local-agents/${h.slug}`} className="sf-text text-sm font-medium underline">
+                                            See {h.name}
+                                        </a>
+                                    )}
+                                </AgencyCard>
+                            </li>
+                        ))}
+                    </ul>
+                ) : partners.length > 0 ? (
                     <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                         {partners.map((p) => (
                             <li key={p.url} className="border-brand-line rounded-2xl border bg-white p-6">

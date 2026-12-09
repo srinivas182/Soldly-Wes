@@ -103,9 +103,14 @@ export default function AgencyHelp({ settings, services, agents, checks, card, f
                     Jobs
                 </Link>
                 {can_edit && (
-                    <Link href="/agency/help/reports" className="underline">
-                        Reports
-                    </Link>
+                    <>
+                        <Link href="/agency/help/reports" className="underline">
+                            Reports
+                        </Link>
+                        <Link href="/agency/help/full-service" className="underline">
+                            Full service requests
+                        </Link>
+                    </>
                 )}
             </nav>
 

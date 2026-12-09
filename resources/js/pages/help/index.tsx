@@ -285,6 +285,14 @@ export default function HelpIndex({ area, properties, tasks, chosen, shortlist, 
                 </SectionCard>
             )}
 
+            {area === 'seller' && (
+                <p className="text-sm">
+                    Want an agency to take over the whole sale?{' '}
+                    <Link href="/get-help/full-service" className="underline">
+                        Change to full service
+                    </Link>
+                </p>
+            )}
             <SectionCard title="Your jobs">
                 {jobs.length === 0 ? (
                     <p className="text-brand-muted">No jobs yet.</p>

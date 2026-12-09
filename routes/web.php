@@ -18,6 +18,7 @@ use App\Http\Controllers\Agency\ApiPartnersController;
 use App\Http\Controllers\Agency\ApprovalController as AgencyApprovalController;
 use App\Http\Controllers\Agency\BillingController;
 use App\Http\Controllers\Agency\ContactsController;
+use App\Http\Controllers\Agency\FullServiceRequestsController as AgencyFullServiceController;
 use App\Http\Controllers\Agency\HelpController as AgencyHelpController;
 use App\Http\Controllers\Agency\HelpJobsController as AgencyHelpJobsController;
 use App\Http\Controllers\Agency\HelpReportsController as AgencyHelpReportsController;
@@ -49,6 +50,7 @@ use App\Http\Controllers\ConveyancerWorkspaceController;
 use App\Http\Controllers\DisclosurePublicController;
 use App\Http\Controllers\Feeds\ReaxmlFeedController;
 use App\Http\Controllers\HealthController;
+use App\Http\Controllers\Help\FullServiceController;
 use App\Http\Controllers\Help\SellerHelpController;
 use App\Http\Controllers\InboxController;
 use App\Http\Controllers\InspectionPublicController;
@@ -295,6 +297,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
     });
     Route::get('buyer', BuyerHomeController::class)->middleware('area:buyer')->name('buyer.home');
     Route::get('get-help', [SellerHelpController::class, 'index'])->name('help.index');
+    Route::get('get-help/full-service', [FullServiceController::class, 'index'])->name('help.full-service');
+    Route::post('get-help/full-service', [FullServiceController::class, 'store'])->middleware('throttle:10,1')->name('help.full-service.store');
+    Route::post('get-help/full-service/{move}/cancel', [FullServiceController::class, 'cancel'])->whereNumber('move')->name('help.full-service.cancel');
     Route::post('get-help/tasks', [SellerHelpController::class, 'book'])->middleware('throttle:20,1')->name('help.book');
     Route::get('get-help/tasks/{task}', [SellerHelpController::class, 'show'])->whereNumber('task')->name('help.show');
     Route::post('get-help/tasks/{task}/card', [SellerHelpController::class, 'card'])->whereNumber('task')->name('help.card');
@@ -450,6 +455,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
         AgencyHelpJobsController::routes('agency', 'help/jobs');
         Route::middleware('agency.role:principal,admin')->group(function () {
             Route::get('help/reports', [AgencyHelpReportsController::class, 'show'])->name('help.reports');
+            Route::get('help/full-service', [AgencyFullServiceController::class, 'index'])->name('help.full-service');
+            Route::get('help/full-service/{move}', [AgencyFullServiceController::class, 'index'])->whereNumber('move')->name('help.full-service.show');
+            Route::post('help/full-service/{move}/accept', [AgencyFullServiceController::class, 'accept'])->whereNumber('move')->name('help.full-service.accept');
+            Route::post('help/full-service/{move}/decline', [AgencyFullServiceController::class, 'decline'])->whereNumber('move')->name('help.full-service.decline');
             Route::post('help/reviews/{review}/reply', [AgencyHelpReportsController::class, 'reply'])->whereNumber('review')->name('help.reviews.reply');
             Route::post('help/reviews/{review}/report', [AgencyHelpReportsController::class, 'report'])->whereNumber('review')->name('help.reviews.report');
             Route::put('help/settings', [AgencyHelpController::class, 'update'])->name('help.settings');

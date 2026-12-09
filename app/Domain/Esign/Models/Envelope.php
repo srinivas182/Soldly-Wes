@@ -39,7 +39,7 @@ use Illuminate\Support\Carbon;
  */
 class Envelope extends Model
 {
-    public const KINDS = ['contract' => 'Contract of sale', 'offer_acceptance' => 'Offer and Acceptance', 'disclosure' => 'Disclosure statement', 'task_agreement' => 'Get Help task agreement', 'other' => 'Other document'];
+    public const KINDS = ['contract' => 'Contract of sale', 'offer_acceptance' => 'Offer and Acceptance', 'disclosure' => 'Disclosure statement', 'task_agreement' => 'Get Help task agreement', 'full_service' => 'Change to full service', 'other' => 'Other document'];
 
     public const STATUSES = ['sent' => 'Out for signing', 'completed' => 'Signed by everyone', 'declined' => 'Declined', 'voided' => 'Cancelled'];
 

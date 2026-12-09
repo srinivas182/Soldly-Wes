@@ -40,6 +40,29 @@ class MarketplaceDirectory
             ->values();
     }
 
+    /**
+     * Real agencies with real prices for the storefront home (Sprint 10.5): the busiest and
+     * best-rated first, or just this agency on its own storefront.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function featured(int $limit = 3, ?int $agencyId = null): array
+    {
+        $agencies = AgencyMarketplace::query()
+            ->where('active', true)->whereNotNull('terms_accepted_at')
+            ->when($agencyId !== null, fn ($q) => $q->where('agency_id', $agencyId))
+            ->whereHas('agency', fn ($q) => $q->whereNotNull('licence_verified_at')->where('status', 'active')
+                ->whereHas('subscription', fn ($q) => $q->whereIn('status', [SubscriptionStatus::Trialing->value, SubscriptionStatus::Active->value, SubscriptionStatus::PastDue->value])))
+            ->whereIn('agency_id', AgencyService::query()->where('active', true)->select('agency_id'))
+            ->with('agency')->get()
+            ->map(fn (AgencyMarketplace $m) => $this->card($m->agency))
+            ->filter(fn (array $card) => $card['prices'] !== [])
+            ->sort(fn (array $a, array $b): int => [$b['jobs'], $b['rating'] ?? 0, $a['name']] <=> [$a['jobs'], $a['rating'] ?? 0, $b['name']])
+            ->take($limit);
+
+        return array_values($agencies->all());
+    }
+
     /** Kilometres from the agency's base to the suburb when the agency covers it; null when it doesn't. */
     public function distanceKm(AgencyMarketplace $marketplace, Suburb $suburb): ?float
     {

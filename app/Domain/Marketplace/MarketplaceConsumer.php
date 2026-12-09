@@ -10,7 +10,7 @@ use App\Domain\Shared\Outbox\OutboxEvent;
 /** A signed (or declined) task agreement books (or cancels) its Get Help task; a closed listing has its signboard taken down. */
 class MarketplaceConsumer implements OutboxConsumer
 {
-    public function __construct(private readonly HelpBookings $bookings, private readonly HelpWork $work) {}
+    public function __construct(private readonly HelpBookings $bookings, private readonly HelpWork $work, private readonly FullServiceMoves $moves) {}
 
     public function key(): string
     {
@@ -31,12 +31,15 @@ class MarketplaceConsumer implements OutboxConsumer
             if ($listing !== null && in_array($to, ['sold', 'leased', 'withdrawn', 'off_market', 'archived'], true)) {
                 $this->work->listingClosed($listing);
             }
+            if ($listing !== null && $to === 'sold') {
+                $this->moves->sold($listing);
+            }
 
             return;
         }
         $envelope = Envelope::query()->find($event->aggregate_id);
         if ($envelope !== null) {
-            $this->bookings->envelopeFinished($envelope);
+            $envelope->kind === 'full_service' ? $this->moves->envelopeFinished($envelope) : $this->bookings->envelopeFinished($envelope);
         }
     }
 }

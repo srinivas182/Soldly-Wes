@@ -34,6 +34,51 @@ interface SellerListing {
     enquiries?: SellerEnquiry[];
     portals?: PortalRow[];
     buyers?: BuyerPanel | null;
+    report?: WeeklyReport | null;
+}
+
+interface WeeklyReport {
+    week: string;
+    soldly_views: number;
+    soldly_enquiries: number;
+    portal_enquiries: number;
+    portals: { portal: string; views: number }[];
+    inspections: number;
+    attendees: number;
+    offers: number;
+    buyers: number;
+    suggestion: string;
+}
+
+function WeeklyReportCard({ report }: { report: WeeklyReport }) {
+    const rows: [string, string][] = [
+        ['Views on Soldly', String(report.soldly_views)],
+        ...report.portals.map((p): [string, string] => [`Views on ${p.portal}`, String(p.views)]),
+        ['Enquiries', `${report.soldly_enquiries + report.portal_enquiries} (${report.portal_enquiries} from portals)`],
+        ['Inspections', `${report.inspections}, with ${report.attendees} people through`],
+        ['New offers', String(report.offers)],
+        ['Buyers looking for a home like yours', String(report.buyers)],
+    ];
+
+    return (
+        <div className="border-brand-line mt-4 rounded-xl border p-3 text-sm">
+            <p className="font-semibold">Your weekly report: {report.week}</p>
+            <dl className="mt-2 grid gap-1">
+                {rows.map(([k, v]) => (
+                    <div key={k} className="flex justify-between gap-3">
+                        <dt className="text-brand-muted">{k}</dt>
+                        <dd className="font-medium">{v}</dd>
+                    </div>
+                ))}
+            </dl>
+            {report.portals.length === 0 && (
+                <p className="text-brand-muted mt-1 text-xs">
+                    The portals don't share views with us for your listing yet, so these are Soldly's figures.
+                </p>
+            )}
+            <p className="mt-2">Our suggestion: {report.suggestion}</p>
+        </div>
+    );
 }
 
 interface SellerEnquiry {
@@ -69,6 +114,7 @@ export default function SellerHome({
     week = null,
     nextInspection = null,
     feedback = null,
+    moved = [],
 }: {
     listings: SellerListing[];
     checklist: Checklist;
@@ -77,11 +123,18 @@ export default function SellerHome({
     week?: WeekNumbers | null;
     nextInspection?: NextInspection | null;
     feedback?: BuyerFeedback | null;
+    moved?: { address: string; agency: string; agent: string | null }[];
 }) {
     return (
         <BackOfficeShell area="seller" title="My sale">
             <PageHeader title="My sale" description="Everything about selling your home, in one place." />
             <SetupChecklist checklist={checklist} title="Get ready to sell" />
+            {moved.map((m) => (
+                <p key={m.address} className="bg-brand-mint mb-5 rounded-xl p-3 text-sm">
+                    {m.address} is now with {m.agency}
+                    {m.agent ? `, with ${m.agent} as your agent` : ''}. They look after the sale from here.
+                </p>
+            ))}
             {listings.length > 0 && <TodayActions actions={actions} />}
             {week && <WeekTiles week={week} />}
             {listings.length > 0 && (
@@ -258,6 +311,7 @@ export default function SellerHome({
                                     />
                                 )}
                                 {listing.buyers && <BuyerDemandPanel panel={listing.buyers} base={`/seller/listings/${listing.id}`} />}
+                                {listing.report && <WeeklyReportCard report={listing.report} />}
                                 {(listing.enquiryCount ?? 0) > 0 && (
                                     <details className="border-brand-line mt-3 rounded-xl border bg-white p-3">
                                         <summary className="flex cursor-pointer items-center gap-2 text-sm font-semibold">

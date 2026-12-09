@@ -3,6 +3,7 @@
 namespace App\Domain\Identity;
 
 use App\Domain\Listing\Models\Listing;
+use App\Domain\Marketplace\Models\FullServiceMove;
 use App\Domain\Shared\Tenancy\CurrentAgency;
 use App\Models\User;
 
@@ -57,6 +58,8 @@ class AreaResolver
 
     private function isSeller(User $user): bool
     {
-        return Listing::acrossAgencies()->where('seller_id', $user->id)->exists();
+        // A seller who moved their listing to an agency (Sprint 10.5) still sees where it went.
+        return Listing::acrossAgencies()->where('seller_id', $user->id)->exists()
+            || FullServiceMove::query()->where('seller_id', $user->id)->where('status', 'moved')->exists();
     }
 }
