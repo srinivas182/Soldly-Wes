@@ -22,10 +22,13 @@ use Illuminate\Database\Eloquent\Model;
  * @property list<string>|null $kinds
  * @property list<string>|null $states
  * @property bool $default_on
+ * @property string $group
+ * @property string $directory_status
+ * @property string $connector
  */
 class Portal extends Model
 {
-    protected $fillable = ['key', 'name', 'method', 'website', 'is_active', 'sort_order', 'settings', 'kinds', 'states', 'default_on'];
+    protected $fillable = ['key', 'name', 'method', 'website', 'is_active', 'sort_order', 'settings', 'kinds', 'states', 'default_on', 'group', 'directory_status', 'connector'];
 
     protected function casts(): array
     {
@@ -47,6 +50,24 @@ class Portal extends Model
         }
 
         return $listing->category->value;
+    }
+
+    public const GROUPS = [
+        'main' => 'Main portals',
+        'commercial' => 'Commercial',
+        'business' => 'Businesses for sale',
+        'rural' => 'Rural and farms',
+        'new_homes' => 'New homes and land',
+        'overseas' => 'Overseas buyers',
+        'auction' => 'Online auctions',
+        'rental' => 'Rentals and applications',
+        'marketing' => 'Marketing tools',
+        'new_zealand' => 'New Zealand',
+    ];
+
+    public function isReady(): bool
+    {
+        return $this->directory_status === 'ready';
     }
 
     /** Whether this portal takes this kind of listing in this state. */

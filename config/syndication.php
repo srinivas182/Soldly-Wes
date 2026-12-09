@@ -15,4 +15,32 @@ return [
 
     /* Withdrawn and sold listings stay in pull feeds this long so portals see the change. */
     'feed_tail_days' => 30,
+
+    /*
+    | realestate.com.au partner platform (Soldly as an approved listing provider). Addresses are
+    | confirmed from REA's partner documentation when access is granted; until the keys are set,
+    | listings for REA stay queued with "Waiting for realestate.com.au access".
+    */
+    'rea' => [
+        'token_url' => env('REA_TOKEN_URL', 'https://api.realestate.com.au/oauth/token'),
+        'upload_url' => env('REA_UPLOAD_URL', 'https://api.realestate.com.au/listing/v1/upload'),
+        'report_url' => env('REA_REPORT_URL', 'https://api.realestate.com.au/listing/v1/upload'),
+        'leads_url' => env('REA_LEADS_URL', 'https://api.realestate.com.au/lead/v1/enquiries'),
+        'client_id' => env('REA_CLIENT_ID'),
+        'client_secret' => env('REA_CLIENT_SECRET'),
+    ],
+
+    /* Domain Listing Management API (also Allhomes and commercialrealestate.com.au). */
+    'domain' => [
+        'token_url' => env('DOMAIN_TOKEN_URL', 'https://auth.domain.com.au/v1/connect/token'),
+        'api_url' => env('DOMAIN_API_URL', 'https://api.domain.com.au'),
+        'client_id' => env('DOMAIN_CLIENT_ID'),
+        'client_secret' => env('DOMAIN_CLIENT_SECRET'),
+        // Part of the webhook address registered with Domain; requests without it are refused.
+        'webhook_token' => env('DOMAIN_WEBHOOK_TOKEN'),
+    ],
+
+    /* Sending: attempts and the wait before each retry (seconds). */
+    'tries' => 5,
+    'backoff' => [60, 300, 900, 3600],
 ];

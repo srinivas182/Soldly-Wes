@@ -21,19 +21,27 @@ class ListingEnquiries
 {
     /**
      * @param  array{name: string, email: string, phone?: string|null, message?: string|null, documents?: bool}  $data
+     * @param  string|null  $externalId  the portal's id for the enquiry; the same enquiry is never stored twice
      */
-    public function receive(Listing $listing, array $data): Enquiry
+    public function receive(Listing $listing, array $data, EnquirySource $source = EnquirySource::Storefront, ?string $externalId = null): Enquiry
     {
+        if ($externalId !== null) {
+            $existing = Enquiry::acrossAgencies()->where('listing_id', $listing->id)->where('source', $source->value)->where('meta->external_id', $externalId)->first();
+            if ($existing !== null) {
+                return $existing;
+            }
+        }
+
         $enquiry = Enquiry::acrossAgencies()->create([
             'listing_id' => $listing->id,
             'agency_id' => $listing->agency_id,
-            'source' => EnquirySource::Storefront,
+            'source' => $source,
             'status' => EnquiryStatus::New,
             'name' => $data['name'],
             'email' => $data['email'],
             'phone' => $data['phone'] ?? null,
             'message' => $data['message'] ?? null,
-            'meta' => ['documents' => (bool) ($data['documents'] ?? false)],
+            'meta' => array_filter(['documents' => (bool) ($data['documents'] ?? false), 'external_id' => $externalId], fn ($v) => $v !== null),
             'received_at' => now(),
         ]);
 

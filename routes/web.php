@@ -6,6 +6,7 @@ use App\Http\Controllers\Admin\BillingController as AdminBillingController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\EnquiryController as AdminEnquiryController;
 use App\Http\Controllers\Admin\FunnelController;
+use App\Http\Controllers\Admin\PortalDirectoryController;
 use App\Http\Controllers\Admin\PricingController;
 use App\Http\Controllers\Admin\PromoCodeController as AdminPromoCodeController;
 use App\Http\Controllers\Admin\StudioController as AdminStudioController;
@@ -31,6 +32,7 @@ use App\Http\Controllers\MediaController;
 use App\Http\Controllers\Platform\EnquiryController as PlatformEnquiryController;
 use App\Http\Controllers\Platform\JoinController;
 use App\Http\Controllers\Platform\PageController;
+use App\Http\Controllers\PortalsController;
 use App\Http\Controllers\Seller\CheckoutController as SellerCheckoutController;
 use App\Http\Controllers\Seller\StudioController as SellerStudioController;
 use App\Http\Controllers\Seller\SubmitListingController;
@@ -48,6 +50,7 @@ use App\Http\Controllers\Storefront\TrackController;
 use App\Http\Controllers\StorefrontEditorController;
 use App\Http\Controllers\StripeWebhookController;
 use App\Http\Controllers\UnsubscribeController;
+use App\Http\Controllers\Webhooks\DomainEnquiryController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -118,6 +121,7 @@ Route::get('sitemap.xml', [SiteFilesController::class, 'sitemap'])->name('sitema
 Route::get('llms.txt', [SiteFilesController::class, 'llms'])->name('llms');
 Route::get('feeds/reaxml/{token}.xml', ReaxmlFeedController::class)->where('token', '[A-Za-z0-9]{48}')->middleware('throttle:60,1')->name('feeds.reaxml');
 Route::post('webhooks/stripe', StripeWebhookController::class)->middleware('site:platform')->name('webhooks.stripe');
+Route::post('webhooks/portals/domain/{token}', DomainEnquiryController::class)->middleware(['site:platform', 'throttle:120,1'])->name('webhooks.domain');
 Route::get('media/{path}', MediaController::class)->where('path', '.*')->middleware('signed')->name('media.show');
 Route::get('email/unsubscribe/{user}', UnsubscribeController::class)->middleware('signed')->name('email.unsubscribe');
 
@@ -181,6 +185,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::get('storefront', [StorefrontEditorController::class, 'agencyShow'])->name('storefront.edit');
             Route::post('storefront', [StorefrontEditorController::class, 'agencyUpdate'])->name('storefront.update');
             Route::put('storefront/team', [StorefrontEditorController::class, 'agencyTeam'])->name('storefront.team');
+            Route::get('portals', [PortalsController::class, 'agencyIndex'])->name('portals.index');
+            Route::put('portals/{portal}', [PortalsController::class, 'agencyUpdate'])->name('portals.update');
+            Route::post('portals/{portal}/feed', [PortalsController::class, 'agencyFeed'])->name('portals.feed');
+            Route::post('portals/{portal}/resend', [PortalsController::class, 'agencyResend'])->middleware('throttle:10,1')->name('portals.resend');
+            Route::post('portal-requests', [PortalsController::class, 'agencyRequest'])->middleware('throttle:5,1')->name('portals.request');
             Route::post('setup/brand', [SetupController::class, 'updateBrand'])->name('setup.brand');
             Route::post('team/invitations', [TeamController::class, 'invite'])->middleware('throttle:public-forms')->name('team.invite');
             Route::delete('team/invitations/{invitation}', [TeamController::class, 'revoke'])->name('team.revoke');
@@ -224,6 +233,12 @@ Route::middleware(['site:platform', 'auth', 'verified', 'platform'])->prefix('ad
     Route::get('design-system', fn () => Inertia::render('admin/design-system'))->name('design-system');
     Route::get('storefront', [StorefrontEditorController::class, 'adminShow'])->name('storefront.edit');
     Route::post('storefront', [StorefrontEditorController::class, 'adminUpdate'])->name('storefront.update');
+    Route::get('portals', [PortalDirectoryController::class, 'index'])->name('portals.index');
+    Route::post('portals', [PortalDirectoryController::class, 'store'])->name('portals.store');
+    Route::put('portals/{portal}', [PortalDirectoryController::class, 'update'])->name('portals.update');
+    Route::get('storefront/portals', [PortalsController::class, 'adminIndex'])->name('storefront.portals');
+    Route::put('storefront/portals/{portal}', [PortalsController::class, 'adminUpdate'])->name('storefront.portals.update');
+    Route::post('storefront/portals/{portal}/feed', [PortalsController::class, 'adminFeed'])->name('storefront.portals.feed');
     Route::get('funnel', FunnelController::class)->name('funnel');
     Route::get('pricing', [PricingController::class, 'index'])->name('pricing.index');
     Route::put('pricing/plans/{plan}', [PricingController::class, 'updatePlan'])->name('pricing.plans.update');

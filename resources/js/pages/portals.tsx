@@ -1,0 +1,302 @@
+import { router, useForm, usePage } from '@inertiajs/react';
+import { CheckCircle2, Copy, ExternalLink } from 'lucide-react';
+import { type FormEventHandler, useState } from 'react';
+
+import InputError from '@/components/input-error';
+import { PageHeader } from '@/components/soldly/page-header';
+import { SectionCard } from '@/components/soldly/section-card';
+import BackOfficeShell from '@/layouts/back-office-shell';
+import { type SharedData } from '@/types';
+
+export interface PortalConnection {
+    key: string;
+    name: string;
+    website: string | null;
+    group: string;
+    group_label: string;
+    ready: boolean;
+    connector: string;
+    states: string[] | null;
+    connected: boolean;
+    portal_agency_id: string | null;
+    default: boolean;
+    delivery: 'feed' | 'ftp';
+    ftp: { host: string; username: string; directory: string; has_password: boolean };
+    feed_url: string | null;
+    last_synced_at: string | null;
+    last_error: string | null;
+    live: number;
+    needs_fix: number;
+    waiting: number;
+}
+
+interface PortalsProps {
+    area: 'agency' | 'admin';
+    agency: string;
+    portals: PortalConnection[];
+    groups: Record<string, string>;
+}
+
+const field =
+    'border-brand-line focus-visible:ring-brand-green mt-1 block w-full rounded-lg border bg-white px-3 py-2 text-sm outline-none focus-visible:ring-2';
+const button = 'bg-brand-ink inline-flex min-h-10 items-center rounded-full px-4 text-sm font-semibold text-white disabled:opacity-60';
+const ghost = 'border-brand-line inline-flex min-h-10 items-center rounded-full border bg-white px-4 text-sm font-medium';
+
+function PortalCard({ portal, base, area }: { portal: PortalConnection; base: string; area: 'agency' | 'admin' }) {
+    const form = useForm({
+        portal_agency_id: portal.portal_agency_id ?? '',
+        default: portal.default,
+        delivery: portal.delivery,
+        ftp: { host: portal.ftp.host, username: portal.ftp.username, password: '', directory: portal.ftp.directory },
+    });
+    const [copied, setCopied] = useState(false);
+    const errors = form.errors as Record<string, string | undefined>;
+    const reaxml = portal.connector === 'reaxml';
+    const save: FormEventHandler = (e) => {
+        e.preventDefault();
+        form.put(`${base}/${portal.key}`, { preserveScroll: true });
+    };
+
+    return (
+        <li className="border-brand-line rounded-2xl border bg-white p-4">
+            <div className="flex flex-wrap items-start justify-between gap-2">
+                <div>
+                    <h3 className="font-semibold">
+                        {portal.name}
+                        {portal.states && portal.states.length > 0 && (
+                            <span className="text-brand-muted ml-1 text-xs font-normal">({portal.states.join(', ')} only)</span>
+                        )}
+                    </h3>
+                    {portal.website && (
+                        <a
+                            href={portal.website}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="text-brand-muted inline-flex items-center gap-1 text-xs underline"
+                        >
+                            {portal.website.replace(/^https?:\/\/(www\.)?/, '')} <ExternalLink className="size-3" aria-hidden="true" />
+                            <span className="sr-only">(opens in a new tab)</span>
+                        </a>
+                    )}
+                </div>
+                <span
+                    className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${portal.connected ? 'bg-tone-green-bg text-tone-green-fg' : portal.ready ? 'bg-gray-100 text-gray-700' : 'bg-tone-orange-bg text-tone-orange-fg'}`}
+                >
+                    {portal.connected ? 'Connected' : portal.ready ? 'Not connected' : 'Not confirmed by the portal yet'}
+                </span>
+            </div>
+            {portal.connected && (
+                <p className="mt-2 text-sm">
+                    {portal.live} live · {portal.waiting} waiting · {portal.needs_fix} need a fix
+                    {portal.last_synced_at && (
+                        <span className="text-brand-muted">
+                            {' '}
+                            · last sent{' '}
+                            {new Date(portal.last_synced_at).toLocaleString('en-AU', {
+                                day: 'numeric',
+                                month: 'short',
+                                hour: 'numeric',
+                                minute: '2-digit',
+                            })}
+                        </span>
+                    )}
+                </p>
+            )}
+            {portal.last_error && (
+                <p role="alert" className="bg-tone-red-bg text-tone-red-fg mt-2 rounded-lg p-2 text-sm">
+                    {portal.last_error}
+                </p>
+            )}
+            <form onSubmit={save} className="mt-3 space-y-3" noValidate>
+                <label className="block text-sm font-medium">
+                    Your {portal.name} agency ID
+                    <input
+                        className={field}
+                        value={form.data.portal_agency_id}
+                        onChange={(e) => form.setData('portal_agency_id', e.target.value)}
+                        placeholder="As the portal gives it"
+                    />
+                    <InputError message={errors.portal_agency_id} />
+                </label>
+                <label className="flex items-center gap-2 text-sm">
+                    <input
+                        type="checkbox"
+                        className="size-4"
+                        checked={form.data.default}
+                        onChange={(e) => form.setData('default', e.target.checked)}
+                    />
+                    Send new listings here by default
+                </label>
+                {reaxml && (
+                    <fieldset className="space-y-2">
+                        <legend className="text-sm font-medium">How {portal.name} gets listings</legend>
+                        <label className="flex items-center gap-2 text-sm">
+                            <input
+                                type="radio"
+                                name={`delivery-${portal.key}`}
+                                className="size-4"
+                                checked={form.data.delivery === 'feed'}
+                                onChange={() => form.setData('delivery', 'feed')}
+                            />
+                            It collects them from our feed address
+                        </label>
+                        <label className="flex items-center gap-2 text-sm">
+                            <input
+                                type="radio"
+                                name={`delivery-${portal.key}`}
+                                className="size-4"
+                                checked={form.data.delivery === 'ftp'}
+                                onChange={() => form.setData('delivery', 'ftp')}
+                            />
+                            We upload them by FTP
+                        </label>
+                        {form.data.delivery === 'ftp' && (
+                            <div className="grid gap-2 sm:grid-cols-2">
+                                {(['host', 'username', 'password', 'directory'] as const).map((key) => (
+                                    <label key={key} className="text-sm">
+                                        {{ host: 'FTP server', username: 'User name', password: 'Password', directory: 'Folder (optional)' }[key]}
+                                        <input
+                                            className={field}
+                                            type={key === 'password' ? 'password' : 'text'}
+                                            autoComplete="off"
+                                            placeholder={key === 'password' && portal.ftp.has_password ? 'Saved; leave empty to keep it' : ''}
+                                            value={form.data.ftp[key]}
+                                            onChange={(e) => form.setData('ftp', { ...form.data.ftp, [key]: e.target.value })}
+                                        />
+                                        <InputError message={errors[`ftp.${key}`]} />
+                                    </label>
+                                ))}
+                            </div>
+                        )}
+                    </fieldset>
+                )}
+                {portal.feed_url && form.data.delivery === 'feed' && (
+                    <div className="text-sm">
+                        <p className="font-medium">Feed address for {portal.name}</p>
+                        <div className="mt-1 flex flex-wrap items-center gap-2">
+                            <code className="bg-brand-cream rounded px-2 py-1 text-xs break-all">{portal.feed_url}</code>
+                            <button
+                                type="button"
+                                className={ghost}
+                                onClick={() => {
+                                    void navigator.clipboard?.writeText(portal.feed_url ?? '');
+                                    setCopied(true);
+                                }}
+                            >
+                                {copied ? (
+                                    <CheckCircle2 className="mr-1 size-4" aria-hidden="true" />
+                                ) : (
+                                    <Copy className="mr-1 size-4" aria-hidden="true" />
+                                )}
+                                {copied ? 'Copied' : 'Copy'}
+                            </button>
+                            <button
+                                type="button"
+                                className={ghost}
+                                onClick={() => {
+                                    if (window.confirm(`Make a new feed address? ${portal.name} will need the new one; the old one stops working.`)) {
+                                        router.post(`${base}/${portal.key}/feed`, {}, { preserveScroll: true });
+                                    }
+                                }}
+                            >
+                                New address
+                            </button>
+                        </div>
+                    </div>
+                )}
+                <div className="flex flex-wrap gap-2">
+                    <button type="submit" disabled={form.processing} className={button}>
+                        Save
+                    </button>
+                    {area === 'agency' && portal.connected && portal.needs_fix + portal.waiting > 0 && (
+                        <button
+                            type="button"
+                            className={ghost}
+                            onClick={() => router.post(`${base}/${portal.key}/resend`, {}, { preserveScroll: true })}
+                        >
+                            Send again
+                        </button>
+                    )}
+                </div>
+            </form>
+        </li>
+    );
+}
+
+/** Portals: connect each portal, choose the defaults, and see how sending is going. */
+export default function Portals({ area, agency, portals, groups }: PortalsProps) {
+    const { flash } = usePage<SharedData>().props;
+    const base = area === 'agency' ? '/agency/portals' : '/admin/storefront/portals';
+    const request = useForm({ name: '', website: '' });
+    const grouped = Object.entries(groups)
+        .map(([key, label]) => ({ key, label, items: portals.filter((p) => p.group === key) }))
+        .filter((g) => g.items.length > 0);
+
+    return (
+        <BackOfficeShell area={area} title="Portals">
+            <PageHeader
+                title={area === 'agency' ? 'Portals' : `Portals for Soldly's storefront (${agency})`}
+                description={`${portals.length} destinations. Connect the ones you use; new listings go to the ticked ones, and you can untick any for a listing.`}
+            />
+            {typeof flash.status === 'string' && (
+                <p role="status" className="bg-tone-green-bg text-tone-green-fg mb-4 rounded-xl p-3 text-sm">
+                    {flash.status}
+                </p>
+            )}
+            <div className="space-y-6">
+                {grouped.map((group, i) =>
+                    i === 0 ? (
+                        <SectionCard key={group.key} title={group.label}>
+                            <ul className="grid gap-4 lg:grid-cols-2">
+                                {group.items.map((p) => (
+                                    <PortalCard key={p.key} portal={p} base={base} area={area} />
+                                ))}
+                            </ul>
+                        </SectionCard>
+                    ) : (
+                        <details key={group.key} className="border-brand-line rounded-2xl border bg-white p-4">
+                            <summary className="cursor-pointer font-semibold">
+                                {group.label} <span className="text-brand-muted font-normal">({group.items.length})</span>
+                            </summary>
+                            <ul className="mt-4 grid gap-4 lg:grid-cols-2">
+                                {group.items.map((p) => (
+                                    <PortalCard key={p.key} portal={p} base={base} area={area} />
+                                ))}
+                            </ul>
+                        </details>
+                    ),
+                )}
+                {area === 'agency' && (
+                    <SectionCard title="Missing a portal?">
+                        <form
+                            className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end"
+                            onSubmit={(e) => {
+                                e.preventDefault();
+                                request.post('/agency/portal-requests', { preserveScroll: true, onSuccess: () => request.reset() });
+                            }}
+                        >
+                            <label className="text-sm font-medium">
+                                Portal name
+                                <input className={field} value={request.data.name} onChange={(e) => request.setData('name', e.target.value)} />
+                                <InputError message={request.errors.name} />
+                            </label>
+                            <label className="text-sm font-medium">
+                                Website (optional)
+                                <input
+                                    className={field}
+                                    type="url"
+                                    value={request.data.website}
+                                    onChange={(e) => request.setData('website', e.target.value)}
+                                />
+                                <InputError message={request.errors.website} />
+                            </label>
+                            <button type="submit" disabled={request.processing} className={button}>
+                                Ask us to add it
+                            </button>
+                        </form>
+                    </SectionCard>
+                )}
+            </div>
+        </BackOfficeShell>
+    );
+}

@@ -5,6 +5,7 @@ namespace App\Domain\Syndication;
 use App\Domain\Listing\Enums\ListingStatus;
 use App\Domain\Listing\Models\Listing;
 use App\Domain\Syndication\Enums\PortalListingStatus;
+use App\Domain\Syndication\Models\AgencyPortalAccount;
 use App\Domain\Syndication\Models\ListingPortalState;
 use App\Domain\Syndication\Models\Portal;
 use App\Domain\Syndication\Reaxml\PortalChecks;
@@ -35,8 +36,17 @@ class PortalStatus
      */
     public function defaults(Listing $listing): array
     {
-        return array_values(Portal::query()->where('is_active', true)->where('default_on', true)->orderBy('sort_order')->get()
-            ->filter(fn (Portal $p) => $p->suits($listing))->all());
+        // The agency's own choices: a main portal it switched off, a directory portal it switched on.
+        $agencyId = PortalAccounts::agencyIdFor($listing);
+        $choices = $agencyId === null ? collect() : AgencyPortalAccount::query()->withoutGlobalScopes()->where('agency_id', $agencyId)->get()
+            ->mapWithKeys(fn (AgencyPortalAccount $a) => [$a->portal_id => $a->settings['default'] ?? null]);
+
+        return array_values(Portal::query()->where('is_active', true)->orderBy('sort_order')->get()
+            ->filter(function (Portal $p) use ($listing, $choices): bool {
+                $choice = $choices->get($p->id);
+
+                return $p->suits($listing) && ($choice === null ? $p->default_on : (bool) $choice);
+            })->all());
     }
 
     /**

@@ -43,6 +43,9 @@ class ReaxmlTest extends TestCase
         $this->agency = Agency::factory()->create(['name' => 'Harbour Realty', 'phone' => '02 9999 0000', 'email' => 'sales@harbour.test']);
         Storefront::query()->create(['agency_id' => $this->agency->id, 'name' => 'Harbour', 'slug' => 'harbour']);
         Storefront::query()->create(['is_house' => true, 'name' => 'Soldly Homes', 'slug' => 'house']);
+        foreach (Portal::query()->where('directory_status', 'ready')->get() as $portal) {
+            AgencyPortalAccount::query()->withoutGlobalScopes()->create(['agency_id' => $this->agency->id, 'portal_id' => $portal->id, 'portal_agency_id' => 'HARB01', 'status' => 'connected']);
+        }
     }
 
     /**
@@ -149,6 +152,9 @@ class ReaxmlTest extends TestCase
         $this->assertFalse($problems['pdf_floor_plan']['blocks']); // sent anyway, without the plan
         $this->assertStringContainsString('realestate.com.au needs a price', $problems['price']['message']);
 
+        $other = Agency::factory()->create();
+        $this->assertSame(['not_connected'], collect($checks->for($this->listing(['agency_id' => $other->id]), $rea))->pluck('key')->all());
+
         $unverified = Agency::factory()->pending()->create();
         $problems = collect($checks->for($this->listing(['agency_id' => $unverified->id]), $rea))->pluck('key')->all();
         $this->assertSame(['licence'], $problems);
@@ -189,7 +195,8 @@ class ReaxmlTest extends TestCase
     public function test_the_pull_feed_serves_selected_listings_by_secret_address(): void
     {
         $homely = Portal::query()->where('key', 'homely')->sole();
-        $account = AgencyPortalAccount::query()->withoutGlobalScopes()->create(['agency_id' => $this->agency->id, 'portal_id' => $homely->id, 'portal_agency_id' => 'H-55', 'status' => 'connected']);
+        $account = AgencyPortalAccount::query()->withoutGlobalScopes()->where('portal_id', $homely->id)->sole();
+        $account->update(['portal_agency_id' => 'H-55']);
         $token = $account->rotateFeedToken();
 
         $live = $this->listing();
