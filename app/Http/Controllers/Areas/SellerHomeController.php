@@ -13,6 +13,8 @@ use App\Domain\Listing\Public\PublicListings;
 use App\Domain\Listing\Review\ListingReview;
 use App\Domain\Listing\Review\ReviewStatus;
 use App\Domain\Listing\Score\ListingScore;
+use App\Domain\Marketplace\Models\FullServiceMove;
+use App\Domain\Marketplace\Models\SellerReport;
 use App\Domain\Shared\Checklist\ChecklistRegistry;
 use App\Domain\Sre\SreMemberships;
 use App\Domain\Syndication\PortalStatus;
@@ -64,6 +66,8 @@ class SellerHomeController extends Controller
                 'portals' => array_map(fn (array $p) => ['name' => $p['name'], 'status' => $p['status'], 'label' => $p['label'], 'ad_url' => $p['ad_url']], $portals->for($listing)),
                 // Buyer demand and "send to matched buyers" (Sprint 9.3).
                 'buyers' => $listing->listing_type === ListingType::Sale ? app(Invitations::class)->panel($listing) : null,
+                // The weekly report (Sprint 10.5).
+                'report' => SellerReport::query()->where('listing_id', $listing->id)->latest('week_starting')->first()?->toDisplay(),
                 'enquiryCount' => ($forListing = $enquiries->get($listing->id, collect()))->count(),
                 'enquiries' => array_values($forListing->take(5)->map(fn (Enquiry $e) => [
                     'id' => $e->id,
@@ -86,6 +90,8 @@ class SellerHomeController extends Controller
             'listings' => $listings,
             'checklist' => $checklists->evaluate('seller_onboarding', $user),
             'sre' => app(SreMemberships::class)->panel(app(SreMemberships::class)->forUser($user->id)),
+            'moved' => FullServiceMove::query()->with(['agency', 'listing'])->where('seller_id', $user->id)->where('status', 'moved')->latest('id')->get()
+                ->map(fn (FullServiceMove $m) => ['address' => $m->listing->displayAddress(), 'agency' => $m->agency->name, 'agent' => $m->agent?->name])->values(),
         ]);
     }
 }

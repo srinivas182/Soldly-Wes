@@ -6,6 +6,7 @@ use App\Domain\Agency\Models\AgentProfile;
 use App\Domain\Marketplace\MarketplaceReports;
 use App\Domain\Marketplace\Models\AgencyReview;
 use App\Domain\Marketplace\Models\AgencyService;
+use App\Domain\Marketplace\Models\FullServiceMove;
 use App\Domain\Marketplace\Models\MarketplaceStatement;
 use App\Domain\Marketplace\Reviews;
 use App\Domain\Shared\Tenancy\CurrentAgency;
@@ -73,7 +74,7 @@ class HelpReportsController extends Controller
     /** Sellers who moved from a Get Help job to full service with the agency (Sprint 10.5). */
     protected function fullService(int $agencyId): int
     {
-        return 0;
+        return FullServiceMove::query()->where('agency_id', $agencyId)->where('status', 'moved')->count();
     }
 
     private function user(Request $request): User

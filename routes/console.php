@@ -53,3 +53,4 @@ Schedule::command('soldly:briefs:expire')->dailyAt('03:25')->timezone('Australia
 Schedule::command('soldly:help:run')->everyFiveMinutes()->withoutOverlapping()->onOneServer();
 Schedule::command('soldly:help:snapshot')->dailyAt('02:20')->timezone('Australia/Sydney')->onOneServer();
 Schedule::command('soldly:help:statements')->monthlyOn(1, '06:40')->timezone('Australia/Sydney')->onOneServer();
+Schedule::command('soldly:sellers:weekly-report')->weeklyOn(1, '07:40')->timezone('Australia/Sydney')->onOneServer();

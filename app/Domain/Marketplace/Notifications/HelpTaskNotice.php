@@ -8,7 +8,7 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
-/** A plain update about a Get Help task, to the seller or to the agency. */
+/** A plain update about Get Help (a task, or a move to full service), to the seller or to the agency. */
 class HelpTaskNotice extends Notification implements ShouldQueue
 {
     use Queueable;
@@ -16,7 +16,7 @@ class HelpTaskNotice extends Notification implements ShouldQueue
     /**
      * @param  list<string>  $lines
      */
-    public function __construct(public readonly HelpTask $task, public readonly string $subject, public readonly array $lines, public readonly string $url, public readonly string $button = 'Open') {}
+    public function __construct(public readonly ?HelpTask $task, public readonly string $subject, public readonly array $lines, public readonly string $url, public readonly string $button = 'Open') {}
 
     /**
      * @return list<string>

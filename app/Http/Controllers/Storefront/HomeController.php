@@ -9,6 +9,7 @@ use App\Domain\Listing\Public\PublicListings;
 use App\Domain\Marketing\Analytics\Funnel;
 use App\Domain\Marketing\Models\SellerPackage;
 use App\Domain\Marketing\Seo\Seo;
+use App\Domain\Marketplace\MarketplaceDirectory;
 use App\Domain\Shared\Settings\Settings;
 use App\Domain\Sre\SreDiscounts;
 use App\Domain\Storefront\Branding\StorefrontEditor;
@@ -76,6 +77,8 @@ class HomeController extends Controller
                 'package_price_cents' => $compare?->price_cents,
             ],
             'partners' => $this->partners($storefront, $settings),
+            // Real Get Help agencies and prices instead of the example card (Sprint 10.5).
+            'helpers' => app(MarketplaceDirectory::class)->featured(3, $storefront->is_house ? null : $storefront->agency_id),
             'startUrl' => '/estimate',
             'hero_url' => $storefront->heroUrl(),
             'about' => $storefront->about !== null ? Str::limit(Str::squish($storefront->about), 320) : null,

@@ -1,6 +1,6 @@
 # Sprint 10: Get Help marketplace
 
-Status: **approved by the owner, 9 December 2026, with all eleven recommendations.**
+Status: **complete.** Approved by the owner on 9 December 2026 with all eleven recommendations; built in sub-sprints 10.1 to 10.5 (PRs #70 to #74).
 Backlog entry: `docs/backlog/sprints-01-15.md`, Sprint 10 (agency shortlist with the top 3 and
 their prices, task booking and payments through Stripe Connect, auto-dispatch for urgent jobs,
 reviews, scorecards).
@@ -344,32 +344,73 @@ Parity items are marked **P**; items that fix a leader's weakness are marked **A
 
 ## Acceptance checklist
 
-- [ ] Agencies publish fixed-price tasks, areas, availability and marketplace agents; only verified,
+- [x] Agencies publish fixed-price tasks, areas, availability and marketplace agents; only verified,
       licensed agencies that accepted the terms appear
-- [ ] A seller sees the top 3 agencies with all-in prices, rating with count, response time and
+- [x] A seller sees the top 3 agencies with all-in prices, rating with count, response time and
       distance, and can see why they are ranked that way and every other eligible agency
-- [ ] Booking waits for the agency's acceptance, passes to the next agency when one doesn't answer
+- [x] Booking waits for the agency's acceptance, passes to the next agency when one doesn't answer
       in time, and sends a state task agreement for e-sign before the task
-- [ ] The card is checked at booking and the agency's own Stripe account is charged only when the
+- [x] The card is checked at booking and the agency's own Stripe account is charged only when the
       job is confirmed (or 48 hours after done with no answer), with Soldly's fee as the application
       fee
-- [ ] Assisted sellers book included tasks at no charge, and agencies are paid on a monthly
+- [x] Assisted sellers book included tasks at no charge, and agencies are paid on a monthly
       statement
-- [ ] Cancellations follow the agreed rules for both sides
-- [ ] Urgent jobs go to five agencies at once, the first to accept wins, and nobody accepting is
+- [x] Cancellations follow the agreed rules for both sides
+- [x] Urgent jobs go to five agencies at once, the first to accept wins, and nobody accepting is
       handled
-- [ ] Agencies get access to the listing's inspections, offers or legal page only for the length of
+- [x] Agencies get access to the listing's inspections, offers or legal page only for the length of
       the task, with every action recorded
-- [ ] Task workspace with messages, checklist and proof; disputes hold the charge until resolved
-- [ ] Signboard jobs are booked from the add-on and completed with photo proof
-- [ ] Only booking sellers review completed tasks; counts are always shown; agency replies;
+- [x] Task workspace with messages, checklist and proof; disputes hold the charge until resolved
+- [x] Signboard jobs are booked from the add-on and completed with photo proof
+- [x] Only booking sellers review completed tasks; counts are always shown; agency replies;
       removals are logged with a reason
-- [ ] Nightly ranking from the published formula, with fair rotation for new agencies
-- [ ] Agent scorecard, agency reports and the admin marketplace view
-- [ ] Change to full service moves the listing with a new agreement, shows the referral fee and
+- [x] Nightly ranking from the published formula, with fair rotation for new agencies
+- [x] Agent scorecard, agency reports and the admin marketplace view
+- [x] Change to full service moves the listing with a new agreement, shows the referral fee and
       returns the unused package within 30 days
-- [ ] Weekly seller report, with portal figures where available
-- [ ] The storefront home shows real local agencies and prices; the estimate's price review link
+- [x] Weekly seller report, with portal figures where available
+- [x] The storefront home shows real local agencies and prices; the estimate's price review link
       books a task
-- [ ] Accessible (WCAG 2.2 AA) and mobile-first; tests for every item; CI green; each sub-sprint
+- [x] Accessible (WCAG 2.2 AA) and mobile-first; tests for every item; CI green; each sub-sprint
       merged before the next starts
+
+## Completion record
+
+Each item was checked against the code and its tests before the sprint was called complete.
+
+| Item | Where | Tests |
+| --- | --- | --- |
+| Fixed-price tasks, areas, availability, marketplace agents, terms; only verified, licensed, paid-plan agencies appear | `HelpController`, `AgencyMarketplace`, `AgencyService`, `MarketplaceDirectory::eligible` | `AgencyServicesTest` |
+| Top 3 with all-in price, rating with count, response time, distance, score breakdown, "Why these three?", every other eligible agency | `MarketplaceRanking`, `SellerHelpController::index`, `help/index.tsx` | `BookingTest` |
+| Booking waits for acceptance, hands on after 4 business hours (state time) or a decline, task agreement e-signed before the task (NSW guide first) | `HelpBookings`, `TaskAgreements`, `MarketplaceConsumer` | `BookingTest` |
+| Card saved at booking; direct charge on the agency's Standard account with the 15% application fee, on confirm or 48 hours after done | `HelpPayments`, `HelpBookings::confirm`, `soldly:help:run` | `BookingTest` |
+| Assisted tasks at no charge; agencies paid on a monthly statement | `HelpBookings::included`, `MarketplaceReports::statements`, `soldly:help:statements` | `BookingTest`, `ReviewsTest` |
+| Cancellations: free until 24 hours, then 50%; agency cancel refunds in full and counts against completion | `HelpBookings::cancel`, `AgencyStats` | `BookingTest` |
+| Urgent jobs to five agencies, first to accept wins (seller confirms another agency), next five until 2 hours, then given up | `HelpBookings::startOffering`, `moveOn`, `approve` | `BookingTest`, `WorkTest` |
+| Inspections, offers room or legal page only while booked, as the agency or that agent; actions recorded under the agent | `HelpAccess`, `InspectionAccess::listings` | `WorkTest` |
+| Workspace: messages, checklist, proof per task; disputes hold the charge until Soldly settles them | `HelpWork`, `HelpJobsController`, `help-job.tsx`, Trust & safety | `WorkTest` |
+| Signboard jobs from the add-on, photo proof, removal booked on sale | `HelpWork::orderPaid`, `listingClosed` | `WorkTest` |
+| Verified reviews (booking seller, confirmed job, 30 days), count always shown, one reply, logged removals for three reasons only | `Reviews`, `AgencyReview`, `HelpReportsController`, `Admin\MarketplaceController` | `ReviewsTest` |
+| Published formula, newcomers rotate into third place, nightly snapshot | `MarketplaceRanking::explanation`, `MarketplaceReports::snapshot` | `BookingTest`, `ReviewsTest` |
+| Agent scorecard, agency reports, admin marketplace view | `ScorecardController`, `HelpReportsController`, `Admin\MarketplaceController` | `ReviewsTest` |
+| Change to full service with a signed agreement, referral fee shown, listing and its documents, inspections, offers and buyers moved, unused package refunded within 30 days, referral due on sale | `FullServiceMoves`, `FullServiceController`, `FullServiceRequestsController` | `FullServiceTest` |
+| Weekly seller report by email and on the dashboard, with portal figures where the portal gives them | `SellerReports`, `SellerWeeklyReport`, `soldly:sellers:weekly-report` | `FullServiceTest` |
+| Real agencies and prices on the storefront home; the estimate's price review link | `MarketplaceDirectory::featured`, `storefront/home.tsx`, `EstimateController` | `FullServiceTest`, `storefront-home.test.tsx` |
+
+Deliberate differences from the spec:
+
+- **Seller routes live at `/get-help`.** `/help` is already the public help page on the Soldly site.
+- **The agency's acceptance in Soldly is its electronic signature** on the task agreement, so only the seller signs. Task agreements and the full-service agreement are Soldly's documents: they don't need the seller's e-signing package and aren't counted against it.
+- **Urgent jobs in NSW send the guide with the agreement** instead of waiting a business day, because an urgent job can't wait that long. The lawyer to confirm.
+- **"The unused part of the package" is worked out by days**: the package price times the days left of the 30, refunded to the card. Add-ons already provided are not refunded.
+- **The referral fee is recorded when a moved listing sells** (20% of the commission the agency named) and shown to the agency and the Soldly team; invoicing it is manual until billing gains an agency invoice type.
+- **Get Help disputes are settled in Trust & safety**, and the admin marketplace view replaces the "Analytics" placeholder in the admin menu, which is at its 16-item limit.
+- **A seller who moved to full service keeps the seller area** to see where the listing went; the agency gives them its own vendor access from then on.
+
+Before launch:
+
+- The property lawyer drafts the task agreements and the full-service agreement for each state, and confirms the NSW guide timing for urgent jobs.
+- Stripe: confirm Standard accounts allow cloning the platform customer's card for direct charges (`/v1/payment_methods` on the connected account) in live mode.
+- Agree the payout run for monthly statements (Assisted and signboard jobs) with finance.
+- Recruit signboard partners or agencies in launch suburbs, or the signboard add-on stays unmatched (the Soldly team sees it in the audit log).
+

@@ -103,6 +103,29 @@ describe('Storefront home page', () => {
         expect(screen.getAllByText('Example')).toHaveLength(1);
     });
 
+    it('shows real Get Help agencies and their prices instead of the example card', () => {
+        const helper = {
+            id: 7,
+            slug: 'harbour-realty',
+            name: 'Harbour Realty',
+            logo: null,
+            licence: 'VIC 012345',
+            rating: 4.8,
+            reviews: 23,
+            jobs: 40,
+            response: 'an hour',
+            new: false,
+            agents: [],
+            prices: [{ task: 'host_open_home', label: 'Host an open home', price: '$220' }],
+        };
+        render(<StorefrontHome {...props} helpers={[helper]} />);
+
+        expect(screen.getByText('Harbour Realty')).toBeInTheDocument();
+        expect(screen.getByText('$220')).toBeInTheDocument();
+        expect(screen.getByRole('link', { name: 'See Harbour Realty' })).toHaveAttribute('href', '/local-agents/harbour-realty');
+        expect(screen.getAllByText('Example')).toHaveLength(1);
+    });
+
     it('speaks for the agency on an agency storefront and hides pricing without packages', () => {
         page.props.storefront = {
             ...page.props.storefront,
