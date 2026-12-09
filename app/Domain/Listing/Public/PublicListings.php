@@ -53,6 +53,16 @@ class PublicListings
         return '/property/'.Str::slug("{$listing->suburb_name} {$listing->state} {$listing->postcode}").'-'.Str::lower($listing->public_id);
     }
 
+    /** The full page address on the storefront that shows the listing. */
+    public function absoluteUrl(Listing $listing): string
+    {
+        $storefront = $listing->agency_id !== null
+            ? Storefront::query()->where('agency_id', $listing->agency_id)->first()
+            : Storefront::query()->where('is_house', true)->first();
+
+        return $storefront !== null ? $storefront->url($this->path($listing)) : url($this->path($listing));
+    }
+
     /** Find a listing from its page address on this storefront (any status; callers decide). */
     public function find(Storefront $storefront, string $slug): ?Listing
     {

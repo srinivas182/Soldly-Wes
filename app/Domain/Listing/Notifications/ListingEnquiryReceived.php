@@ -3,6 +3,8 @@
 namespace App\Domain\Listing\Notifications;
 
 use App\Domain\Enquiry\Models\Enquiry;
+use App\Domain\Inbox\InboxAccess;
+use App\Domain\Inbox\Models\Conversation;
 use App\Domain\Listing\Models\Listing;
 use App\Models\User;
 use Illuminate\Bus\Queueable;
@@ -15,7 +17,7 @@ class ListingEnquiryReceived extends Notification implements ShouldQueue
 {
     use Queueable;
 
-    public function __construct(public readonly Enquiry $enquiry, public readonly Listing $listing) {}
+    public function __construct(public readonly Enquiry $enquiry, public readonly Listing $listing, public readonly ?Conversation $conversation = null) {}
 
     /**
      * @return list<string>
@@ -29,11 +31,11 @@ class ListingEnquiryReceived extends Notification implements ShouldQueue
     {
         $e = $this->enquiry;
         $address = $this->listing->displayAddress();
-        $home = $notifiable instanceof User && $this->listing->seller_id === $notifiable->id ? '/seller' : '/agency';
+        $reply = $this->conversation?->replyAddress();
 
         $mail = (new MailMessage)
             ->subject("New enquiry about {$address}")
-            ->replyTo((string) $e->email, (string) $e->name)
+            ->replyTo($reply ?? (string) $e->email, $reply !== null ? null : (string) $e->name)
             ->line("{$e->name} has asked about {$address}.")
             ->line('Email: '.$e->email);
 
@@ -47,8 +49,12 @@ class ListingEnquiryReceived extends Notification implements ShouldQueue
             $mail->line('Message: '.$e->message);
         }
 
+        $url = $notifiable instanceof User && $this->conversation !== null
+            ? InboxAccess::url($notifiable, $this->conversation)
+            : rtrim((string) config('app.url'), '/').($notifiable instanceof User && $this->listing->seller_id === $notifiable->id ? '/seller/inbox' : '/agency/inbox');
+
         return $mail
-            ->line('Reply to this email to answer them. Buyers who hear back within the hour are far more likely to inspect.')
-            ->action('See all enquiries', rtrim((string) config('app.url'), '/').$home);
+            ->line('Reply to this email to answer them'.($reply !== null ? ' through Soldly; your own email address is not shown' : '').'. Buyers who hear back within the hour are far more likely to inspect.')
+            ->action('Open the conversation', $url);
     }
 }

@@ -1,0 +1,77 @@
+<?php
+
+namespace App\Domain\Inbox\Mail;
+
+use App\Domain\Agency\Models\Agency;
+use App\Domain\Inbox\Models\Message;
+use App\Domain\Listing\Public\PublicListings;
+use Illuminate\Bus\Queueable;
+use Illuminate\Mail\Mailable;
+use Illuminate\Mail\Mailables\Address;
+use Illuminate\Mail\Mailables\Content;
+use Illuminate\Mail\Mailables\Envelope;
+use Illuminate\Mail\Mailables\Headers;
+use Illuminate\Queue\SerializesModels;
+
+/**
+ * A reply to a buyer. Sent from Soldly's address in the agency's or seller's name; replies go to
+ * the conversation's own address. A private seller's own email never appears.
+ */
+class ConversationMessageMail extends Mailable
+{
+    use Queueable, SerializesModels;
+
+    public function __construct(public readonly Message $message) {}
+
+    public function envelope(): Envelope
+    {
+        $conversation = $this->message->conversation;
+        $reply = $conversation?->replyAddress();
+
+        return new Envelope(
+            from: new Address((string) config('mail.from.address'), $this->senderName()),
+            replyTo: $reply !== null ? [new Address($reply, $this->senderName())] : [],
+            subject: 'Re: '.($conversation->subject ?? 'Your enquiry'),
+        );
+    }
+
+    public function headers(): Headers
+    {
+        $domain = (string) (config('inbox.inbound_domain') ?: parse_url((string) config('app.url'), PHP_URL_HOST));
+
+        return new Headers(messageId: "m-{$this->message->id}@{$domain}", text: ['X-Soldly-Conversation' => (string) $this->message->conversation_id]);
+    }
+
+    public function content(): Content
+    {
+        $conversation = $this->message->conversation;
+        $listing = $conversation?->listing;
+        $url = null;
+        if ($listing !== null && in_array($listing->status, PublicListings::VISIBLE, true)) {
+            $url = app(PublicListings::class)->absoluteUrl($listing);
+        }
+
+        return new Content(text: 'mail.conversation-message', with: [
+            'body' => $this->message->body,
+            'sender' => $this->senderName(),
+            'listingUrl' => $url,
+            'address' => $listing?->displayAddress(),
+        ]);
+    }
+
+    private function senderName(): string
+    {
+        $conversation = $this->message->conversation;
+        $listing = $conversation?->listing;
+        if ($conversation?->owner_user_id !== null) {
+            return 'Seller of '.($listing?->displayAddress() ?? 'the property').' via Soldly';
+        }
+        $agency = $conversation?->agency_id !== null ? Agency::query()->find($conversation->agency_id) : null;
+        $person = $this->message->sender?->name;
+        if ($this->message->sender_kind === 'ai') {
+            return ($agency->name ?? 'Soldly').' assistant';
+        }
+
+        return trim(($person !== null ? $person.', ' : '').($agency->name ?? 'Soldly'), ', ');
+    }
+}

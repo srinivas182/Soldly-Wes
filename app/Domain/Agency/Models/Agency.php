@@ -37,6 +37,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $licence_verified_at
  * @property int|null $licence_verified_by
  * @property string|null $stripe_customer_id
+ * @property int $response_target_minutes
  * @property-read AgencySubscription|null $subscription
  * @property-read Storefront|null $storefront
  * @property Carbon|null $created_at

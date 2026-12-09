@@ -15,7 +15,6 @@ import {
     Layers,
     LayoutGrid,
     type LucideIcon,
-    MessageSquare,
     Palette,
     Receipt,
     Search,
@@ -60,7 +59,7 @@ export const navigation: Record<AreaKey, ShellNavGroup[]> = {
             items: [
                 { title: 'My sale', href: '/seller', icon: LayoutGrid },
                 { title: 'Listing Studio', href: '/seller/studio', icon: Sparkles, soon: true },
-                { title: 'Enquiries', href: '/seller/enquiries', icon: MessageSquare, soon: true },
+                { title: 'Inbox', href: '/seller/inbox', icon: Inbox },
                 { title: 'Inspections', href: '/seller/inspections', icon: Calendar, soon: true },
                 { title: 'Offers', href: '/seller/offers', icon: Tag, soon: true },
                 { title: 'Documents', href: '/seller/documents', icon: FileText, soon: true },
@@ -99,7 +98,7 @@ export const navigation: Record<AreaKey, ShellNavGroup[]> = {
         {
             items: [
                 { title: 'My day', href: '/agent', icon: LayoutGrid },
-                { title: 'Inbox', href: '/agent/inbox', icon: Inbox, soon: true },
+                { title: 'Inbox', href: '/agent/inbox', icon: Inbox },
                 { title: 'My pipeline', href: '/agent/pipeline', icon: KanbanSquare, soon: true },
                 { title: 'My listings', href: '/agent/listings', icon: Home, soon: true },
                 { title: 'Job requests', href: '/agent/jobs', icon: Briefcase, soon: true },
@@ -120,8 +119,8 @@ export const navigation: Record<AreaKey, ShellNavGroup[]> = {
                 { title: 'Dashboard', href: '/agency', icon: LayoutGrid },
                 { title: 'Approvals', href: '/agency/approvals', icon: CheckSquare },
                 { title: 'Listings', href: '/agency/listings', icon: Home, soon: true },
-                { title: 'Enquiries', href: '/agency/enquiries', icon: MessageSquare, soon: true },
-                { title: 'Private sellers', href: '/agency/sellers', icon: Users, soon: true },
+                { title: 'Inbox', href: '/agency/inbox', icon: Inbox },
+                { title: 'Contacts', href: '/agency/contacts', icon: Users },
                 { title: 'Jobs & tasks', href: '/agency/jobs', icon: Briefcase, soon: true },
                 { title: 'Pipeline', href: '/agency/pipeline', icon: KanbanSquare, soon: true },
             ],

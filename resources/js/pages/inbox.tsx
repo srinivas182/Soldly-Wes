@@ -1,0 +1,409 @@
+import { Link, router, useForm, usePage } from '@inertiajs/react';
+import { ArrowLeft, Mail, MessageCircle, MessageSquare, Search, StickyNote } from 'lucide-react';
+import { type FormEventHandler, useState } from 'react';
+
+import InputError from '@/components/input-error';
+import { PageHeader } from '@/components/soldly/page-header';
+import BackOfficeShell from '@/layouts/back-office-shell';
+import { type SharedData } from '@/types';
+
+export type InboxArea = 'agency' | 'agent' | 'seller';
+
+export interface ConversationRow {
+    id: number;
+    name: string;
+    subject: string | null;
+    status: string;
+    channel: string;
+    snippet: string;
+    from_buyer: boolean;
+    waiting_minutes: number | null;
+    last_at: string | null;
+    assignee: string | null;
+}
+
+export interface InboxMessage {
+    id: number;
+    direction: 'in' | 'out' | 'note';
+    channel: string;
+    body: string;
+    sender: string;
+    status: string;
+    error: string | null;
+    source: string | null;
+    unverified: boolean;
+    at: string;
+}
+
+export interface CurrentConversation {
+    id: number;
+    status: string;
+    subject: string | null;
+    channel: string;
+    assigned_to: number | null;
+    waiting_minutes: number | null;
+    contact: { id: number; name: string; email: string | null; mobile: string | null; opted_out: boolean; can_market: boolean } | null;
+    listing: { id: string; address: string; status: string } | null;
+    messages: InboxMessage[];
+}
+
+export interface SavedReplyRow {
+    id: number | null;
+    title: string;
+    body: string;
+    filled?: string;
+}
+
+interface InboxProps {
+    area: InboxArea;
+    filters: { status: string; q: string };
+    counts: { open: number; waiting: number; done: number; spam: number };
+    statuses: Record<string, string>;
+    conversations: ConversationRow[];
+    current: CurrentConversation | null;
+    team: { id: number; name: string }[];
+    savedReplies: SavedReplyRow[];
+    channels: string[];
+    target: number;
+}
+
+const channelLabel: Record<string, string> = { email: 'Email', sms: 'SMS', whatsapp: 'WhatsApp', web: 'Website', portal: 'Portal', note: 'Note' };
+const field =
+    'border-brand-line focus-visible:ring-brand-green block w-full rounded-lg border bg-white px-3 py-2 text-sm outline-none focus-visible:ring-2';
+const button = 'bg-brand-ink inline-flex min-h-10 items-center rounded-full px-4 text-sm font-semibold text-white disabled:opacity-60';
+
+export function waitingText(minutes: number | null): string | null {
+    if (minutes === null) return null;
+    if (minutes < 1) return 'just now';
+    if (minutes < 60) return `${minutes} min`;
+    if (minutes < 60 * 24) return `${Math.floor(minutes / 60)} h`;
+    return `${Math.floor(minutes / 1440)} d`;
+}
+
+function when(iso: string): string {
+    return new Date(iso).toLocaleString('en-AU', { dateStyle: 'medium', timeStyle: 'short' });
+}
+
+/** The unified inbox: every buyer conversation, from every channel, in one place. */
+export default function InboxPage(props: InboxProps) {
+    const { area, filters, counts, statuses, conversations, current, target } = props;
+    const { flash } = usePage<SharedData>().props;
+    const base = `/${area}/inbox`;
+    const [q, setQ] = useState(filters.q);
+    const tabs: [string, string, number | null][] = [
+        ['open', statuses.open, counts.open],
+        ['waiting', statuses.waiting, counts.waiting],
+        ['done', statuses.done, null],
+        ['spam', statuses.spam, null],
+        ['all', 'All', null],
+    ];
+    const go = (params: Record<string, string>) => router.get(base, { ...filters, ...params }, { preserveState: true, preserveScroll: true });
+
+    return (
+        <BackOfficeShell area={area} title="Inbox">
+            <PageHeader
+                title="Inbox"
+                description={`Every buyer, from your listing pages, the portals, email${props.channels.includes('sms') ? ', SMS and WhatsApp' : ''}. Aim to answer within ${target} minutes.`}
+            />
+            {typeof flash.status === 'string' && (
+                <p role="status" className="bg-tone-green-bg text-tone-green-fg mb-4 rounded-xl p-3 text-sm">
+                    {flash.status}
+                </p>
+            )}
+            {area === 'agency' && <TargetSetting target={target} />}
+            <div className="grid gap-4 lg:grid-cols-[minmax(280px,380px)_1fr]">
+                <section aria-label="Conversations" className={current ? 'hidden lg:block' : ''}>
+                    <div className="flex flex-wrap gap-1" role="tablist" aria-label="Show">
+                        {tabs.map(([key, label, count]) => (
+                            <button
+                                key={key}
+                                type="button"
+                                role="tab"
+                                aria-selected={filters.status === key}
+                                onClick={() => go({ status: key })}
+                                className={`rounded-full px-3 py-1.5 text-sm ${filters.status === key ? 'bg-brand-ink text-white' : 'border-brand-line border bg-white'}`}
+                            >
+                                {label}
+                                {count !== null && count > 0 && <span className="ml-1 font-semibold">{count}</span>}
+                            </button>
+                        ))}
+                    </div>
+                    <form
+                        className="relative mt-3"
+                        onSubmit={(e) => {
+                            e.preventDefault();
+                            go({ q });
+                        }}
+                    >
+                        <Search className="text-brand-muted absolute top-2.5 left-3 size-4" aria-hidden />
+                        <label htmlFor="inbox-search" className="sr-only">
+                            Search buyers and listings
+                        </label>
+                        <input
+                            id="inbox-search"
+                            className={`${field} pl-9`}
+                            placeholder="Name, email, mobile or address"
+                            value={q}
+                            onChange={(e) => setQ(e.target.value)}
+                        />
+                    </form>
+                    {conversations.length === 0 ? (
+                        <p className="text-brand-muted mt-6 text-sm">Nothing here. New enquiries appear as soon as they arrive.</p>
+                    ) : (
+                        <ul className="divide-brand-line border-brand-line mt-3 divide-y rounded-2xl border bg-white">
+                            {conversations.map((c) => {
+                                const late = c.waiting_minutes !== null && c.waiting_minutes > target;
+                                return (
+                                    <li key={c.id}>
+                                        <Link
+                                            href={`${base}/${c.id}`}
+                                            preserveState
+                                            className={`hover:bg-brand-cream block px-4 py-3 ${current?.id === c.id ? 'bg-brand-cream' : ''}`}
+                                            aria-current={current?.id === c.id ? 'page' : undefined}
+                                        >
+                                            <span className="flex items-center justify-between gap-2">
+                                                <span className="font-semibold">{c.name}</span>
+                                                {c.waiting_minutes !== null && (
+                                                    <span className={`text-xs font-medium ${late ? 'text-tone-red-fg' : 'text-brand-muted'}`}>
+                                                        waiting {waitingText(c.waiting_minutes)}
+                                                    </span>
+                                                )}
+                                            </span>
+                                            <span className="text-brand-muted block truncate text-xs">
+                                                {c.subject} · {channelLabel[c.channel] ?? c.channel}
+                                                {c.assignee && ` · ${c.assignee}`}
+                                            </span>
+                                            <span className="mt-0.5 block truncate text-sm">
+                                                {!c.from_buyer && 'You: '}
+                                                {c.snippet}
+                                            </span>
+                                        </Link>
+                                    </li>
+                                );
+                            })}
+                        </ul>
+                    )}
+                </section>
+
+                {current ? (
+                    <ConversationPane {...props} current={current} base={base} />
+                ) : (
+                    <p className="text-brand-muted hidden self-center text-center text-sm lg:block">Choose a conversation to read and reply.</p>
+                )}
+            </div>
+        </BackOfficeShell>
+    );
+}
+
+function ConversationPane({
+    area,
+    current,
+    team,
+    savedReplies,
+    channels,
+    statuses,
+    base,
+}: InboxProps & { current: CurrentConversation; base: string }) {
+    const usable = channels.filter((c) => (c === 'email' ? current.contact?.email : current.contact?.mobile));
+    const start = usable.includes(current.channel) ? current.channel : (usable[0] ?? 'email');
+    const form = useForm({ body: '', channel: start });
+    const [mode, setMode] = useState<'reply' | 'note'>('reply');
+
+    const send: FormEventHandler = (e) => {
+        e.preventDefault();
+        form.post(`${base}/${current.id}/${mode === 'reply' ? 'reply' : 'note'}`, { preserveScroll: true, onSuccess: () => form.reset('body') });
+    };
+    const patch = (data: Record<string, string | number | null>) => router.patch(`${base}/${current.id}`, data, { preserveScroll: true });
+
+    return (
+        <section
+            aria-label={`Conversation with ${current.contact?.name ?? 'buyer'}`}
+            className="border-brand-line flex min-h-[60vh] flex-col rounded-2xl border bg-white"
+        >
+            <header className="border-brand-line flex flex-wrap items-start justify-between gap-3 border-b p-4">
+                <div>
+                    <Link href={base} className="text-brand-muted mb-1 inline-flex items-center gap-1 text-sm lg:hidden">
+                        <ArrowLeft className="size-4" aria-hidden /> All conversations
+                    </Link>
+                    <h2 className="text-lg font-semibold">{current.contact?.name ?? 'Buyer'}</h2>
+                    <p className="text-brand-muted text-sm">
+                        {[current.contact?.email, current.contact?.mobile].filter(Boolean).join(' · ')}
+                        {current.contact?.opted_out && ' · opted out of marketing'}
+                    </p>
+                    {current.listing && <p className="text-sm">About {current.listing.address}</p>}
+                </div>
+                <div className="flex flex-wrap gap-2">
+                    <label className="text-xs font-medium">
+                        Status
+                        <select className={`${field} mt-1`} value={current.status} onChange={(e) => patch({ status: e.target.value })}>
+                            {Object.entries(statuses).map(([key, label]) => (
+                                <option key={key} value={key}>
+                                    {label}
+                                </option>
+                            ))}
+                        </select>
+                    </label>
+                    {area === 'agency' && (
+                        <label className="text-xs font-medium">
+                            Assigned to
+                            <select
+                                className={`${field} mt-1`}
+                                value={current.assigned_to ?? ''}
+                                onChange={(e) => patch({ assigned_to: e.target.value === '' ? null : Number(e.target.value) })}
+                            >
+                                <option value="">Nobody</option>
+                                {team.map((t) => (
+                                    <option key={t.id} value={t.id}>
+                                        {t.name}
+                                    </option>
+                                ))}
+                            </select>
+                        </label>
+                    )}
+                </div>
+            </header>
+
+            <ol className="flex-1 space-y-3 overflow-y-auto p-4" aria-label="Messages">
+                {current.messages.map((m) => (
+                    <li key={m.id} className={`flex ${m.direction === 'in' ? 'justify-start' : 'justify-end'}`}>
+                        <div
+                            className={`max-w-[85%] rounded-2xl px-4 py-2.5 text-sm ${
+                                m.direction === 'in'
+                                    ? 'bg-brand-cream'
+                                    : m.direction === 'note'
+                                      ? 'border border-dashed border-amber-400 bg-amber-50'
+                                      : 'bg-brand-mint'
+                            }`}
+                        >
+                            <p className="text-brand-muted mb-1 text-xs">
+                                {m.direction === 'note' ? 'Note for the team · ' : ''}
+                                {m.sender} · {m.source ?? channelLabel[m.channel] ?? m.channel} · {when(m.at)}
+                                {m.status === 'queued' && ' · sending'}
+                            </p>
+                            <p className="whitespace-pre-wrap">{m.body}</p>
+                            {m.unverified && <p className="text-tone-red-fg mt-1 text-xs">Sent from a different email address than the buyer’s.</p>}
+                            {m.status === 'failed' && <p className="text-tone-red-fg mt-1 text-xs">Not delivered: {m.error}</p>}
+                        </div>
+                    </li>
+                ))}
+            </ol>
+
+            <form onSubmit={send} className="border-brand-line grid gap-2 border-t p-4">
+                <div className="flex flex-wrap items-center gap-2" role="radiogroup" aria-label="Reply or note">
+                    <button
+                        type="button"
+                        role="radio"
+                        aria-checked={mode === 'reply'}
+                        onClick={() => setMode('reply')}
+                        className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-sm ${mode === 'reply' ? 'bg-brand-ink text-white' : 'border-brand-line border'}`}
+                    >
+                        <MessageSquare className="size-4" aria-hidden /> Reply to buyer
+                    </button>
+                    <button
+                        type="button"
+                        role="radio"
+                        aria-checked={mode === 'note'}
+                        onClick={() => setMode('note')}
+                        className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-sm ${mode === 'note' ? 'bg-brand-ink text-white' : 'border-brand-line border'}`}
+                    >
+                        <StickyNote className="size-4" aria-hidden /> Note for the team
+                    </button>
+                    {mode === 'reply' && usable.length > 1 && (
+                        <label className="ml-auto text-sm">
+                            <span className="sr-only">Send by</span>
+                            <select className={field} value={form.data.channel} onChange={(e) => form.setData('channel', e.target.value)}>
+                                {usable.map((c) => (
+                                    <option key={c} value={c}>
+                                        {channelLabel[c]}
+                                    </option>
+                                ))}
+                            </select>
+                        </label>
+                    )}
+                </div>
+                {mode === 'reply' && savedReplies.length > 0 && (
+                    <label className="text-sm">
+                        <span className="sr-only">Insert a saved reply</span>
+                        <select
+                            className={field}
+                            value=""
+                            onChange={(e) => {
+                                const reply = savedReplies[Number(e.target.value)];
+                                if (reply) form.setData('body', reply.filled ?? reply.body);
+                            }}
+                        >
+                            <option value="">Insert a saved reply…</option>
+                            {savedReplies.map((r, i) => (
+                                <option key={`${r.title}-${i}`} value={i}>
+                                    {r.title}
+                                </option>
+                            ))}
+                        </select>
+                    </label>
+                )}
+                <label htmlFor="inbox-body" className="sr-only">
+                    {mode === 'reply' ? 'Your reply' : 'Your note'}
+                </label>
+                <textarea
+                    id="inbox-body"
+                    rows={4}
+                    className={field}
+                    value={form.data.body}
+                    onChange={(e) => form.setData('body', e.target.value)}
+                    placeholder={mode === 'reply' ? `Reply by ${channelLabel[form.data.channel] ?? 'email'}` : 'Only your team sees notes'}
+                />
+                <InputError message={form.errors.body} />
+                <div className="flex items-center justify-between gap-2">
+                    <span className="text-brand-muted inline-flex items-center gap-1 text-xs">
+                        {mode === 'reply' &&
+                            (form.data.channel === 'email' ? (
+                                <Mail className="size-3.5" aria-hidden />
+                            ) : (
+                                <MessageCircle className="size-3.5" aria-hidden />
+                            ))}
+                        {mode === 'reply' &&
+                            (area === 'seller' ? 'Sent from Soldly; your own email and number stay private.' : 'Sent from Soldly in your name.')}
+                    </span>
+                    <button
+                        type="submit"
+                        className={button}
+                        disabled={form.processing || form.data.body.trim() === '' || (mode === 'reply' && usable.length === 0)}
+                    >
+                        {mode === 'reply' ? 'Send' : 'Add note'}
+                    </button>
+                </div>
+            </form>
+        </section>
+    );
+}
+
+function TargetSetting({ target }: { target: number }) {
+    const form = useForm({ minutes: String(target) });
+
+    return (
+        <details className="mb-4 text-sm">
+            <summary className="cursor-pointer font-medium">Response target: {target} minutes in business hours</summary>
+            <form
+                className="mt-2 flex items-end gap-2"
+                onSubmit={(e) => {
+                    e.preventDefault();
+                    form.put('/agency/inbox-target', { preserveScroll: true });
+                }}
+            >
+                <label className="text-sm">
+                    Minutes
+                    <input
+                        inputMode="numeric"
+                        className={`${field} mt-1 w-28`}
+                        value={form.data.minutes}
+                        onChange={(e) => form.setData('minutes', e.target.value)}
+                    />
+                </label>
+                <button type="submit" className={button} disabled={form.processing}>
+                    Save
+                </button>
+                <InputError message={form.errors.minutes} />
+            </form>
+        </details>
+    );
+}
