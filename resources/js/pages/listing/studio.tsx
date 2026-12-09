@@ -65,6 +65,7 @@ interface StudioProps {
     media: MediaItem[];
     mediaLimits: { max_photos: number; max_floor_plans: number; max_documents: number; max_upload_kb: number };
     docKinds: Record<string, string>;
+    legal?: { done: number; total: number; blocking_live: number; blocking_signing: number };
 }
 
 const field =
@@ -250,7 +251,17 @@ function FieldInput({
  * The Listing Studio: one form for every kind of property, in short steps, saved as you go.
  * Sellers, agency staff and the Soldly team all use it.
  */
-export default function Studio({ area, base, listing: initial, canEdit, lockReason, media: initialMedia, mediaLimits, docKinds }: StudioProps) {
+export default function Studio({
+    area,
+    base,
+    listing: initial,
+    canEdit,
+    lockReason,
+    media: initialMedia,
+    mediaLimits,
+    docKinds,
+    legal,
+}: StudioProps) {
     const [media, setMedia] = useState(initialMedia);
     const [listing, setListing] = useState(initial);
     const [values, setValues] = useState(initial.values);
@@ -358,6 +369,29 @@ export default function Studio({ area, base, listing: initial, canEdit, lockReas
                         <ListingStatusControls base={base} options={listing.statusOptions} address={listing.address} />
                     )}
                 </div>
+            )}
+
+            {legal && legal.total > 0 && area !== 'admin' && (
+                <Link
+                    href={`${base}/legal`}
+                    className={`mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border px-5 py-4 ${legal.blocking_live > 0 ? 'bg-tone-orange-bg text-tone-orange-fg border-transparent' : 'border-brand-line bg-white'}`}
+                >
+                    <span className="flex items-center gap-2 font-semibold">
+                        {legal.blocking_live > 0 ? (
+                            <AlertTriangle className="size-5" aria-hidden="true" />
+                        ) : (
+                            <CheckCircle2 className="text-brand-green size-5" aria-hidden="true" />
+                        )}
+                        Legal and documents: {legal.done} of {legal.total} done
+                    </span>
+                    <span className="text-sm">
+                        {legal.blocking_live > 0
+                            ? `${legal.blocking_live} needed before it can go live`
+                            : legal.blocking_signing > 0
+                              ? `${legal.blocking_signing} needed before a buyer signs`
+                              : 'See your state checklist'}
+                    </span>
+                </Link>
             )}
 
             {listing.photos > 0 && <MarketingPieces base={base} hasPhotos={listing.photos > 0} />}

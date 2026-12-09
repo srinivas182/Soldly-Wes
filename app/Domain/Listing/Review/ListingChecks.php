@@ -3,6 +3,7 @@
 namespace App\Domain\Listing\Review;
 
 use App\Domain\Ai\WordingChecks;
+use App\Domain\Compliance\ComplianceChecklist;
 use App\Domain\Listing\Enums\ListingStatus;
 use App\Domain\Listing\Enums\ListingType;
 use App\Domain\Listing\Enums\MediaType;
@@ -23,14 +24,6 @@ class ListingChecks
 
     /** How far the asking price may sit from the estimate before it is flagged. */
     public const PRICE_GAP = 0.25;
-
-    /** States where a disclosure document must be ready before marketing starts. */
-    private const DISCLOSURE = [
-        'VIC' => 'Vendor statement (Section 32)',
-        'NSW' => 'Contract of sale',
-        'QLD' => 'Seller disclosure statement (Form 2)',
-        'ACT' => 'Required documents (building and pest, energy rating)',
-    ];
 
     /**
      * @return list<array{key: string, label: string, passed: bool, detail: string|null}>
@@ -123,14 +116,17 @@ class ListingChecks
      */
     private function disclosure(Listing $listing): array
     {
-        $needed = self::DISCLOSURE[strtoupper($listing->state)] ?? null;
-        if ($needed === null) {
-            return $this->result('disclosure', 'Disclosure document', true, null);
+        $checklist = app(ComplianceChecklist::class);
+        $live = $checklist->blocking($listing, 'live');
+        $signing = $checklist->blocking($listing, 'signing');
+        if ($live === [] && $signing === []) {
+            return $this->result('disclosure', 'State documents', true, null);
         }
 
-        $has = $listing->media()->where('type', MediaType::Document->value)->where('doc_kind', 'disclosure')->exists();
+        $detail = $live !== [] ? 'Needed before it goes live: '.ComplianceChecklist::describe($live) : '';
+        $detail .= $signing !== [] ? ($detail !== '' ? ' ' : '').'Needed before a buyer signs: '.ComplianceChecklist::describe($signing) : '';
 
-        return $this->result('disclosure', 'Disclosure document', $has, $has ? null : "{$needed} not uploaded ({$listing->state})");
+        return $this->result('disclosure', 'State documents ('.$listing->state.')', false, $detail);
     }
 
     /**

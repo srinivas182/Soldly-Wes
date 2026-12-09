@@ -2,6 +2,7 @@
 
 namespace App\Domain\Dashboard;
 
+use App\Domain\Compliance\ComplianceChecklist;
 use App\Domain\Inbox\InboxAccess;
 use App\Domain\Inbox\Models\Conversation;
 use App\Domain\Inspection\Feedback;
@@ -70,6 +71,9 @@ class ActionDashboard
 
         // 2. Offers: to answer, expiring today, best-and-final deadlines, counters out, Victorian price updates.
         array_push($actions, ...$this->offerActions($area, $listingIds));
+
+        // 2b. State compliance: live listings without the documents their state needs.
+        array_push($actions, ...$this->complianceActions($area, $listingIds));
 
         // 3. Private inspection requests to confirm.
         $requests = InspectionRequest::query()->with(['contact', 'listing'])->whereIn('listing_id', $listingIds)->where('status', 'requested')->oldest('id')->get();
@@ -153,6 +157,30 @@ class ActionDashboard
                     'label' => 'Review',
                 ];
             }
+        }
+
+        return $actions;
+    }
+
+    /**
+     * @param  Collection<int, int>  $listingIds
+     * @return list<Action>
+     */
+    private function complianceActions(string $area, Collection $listingIds): array
+    {
+        $actions = [];
+        foreach (app(ComplianceChecklist::class)->overdue($listingIds) as $o) {
+            $listing = $o['listing'];
+            $actions[] = [
+                'key' => 'compliance-'.$listing->id.'-'.$o['rule'],
+                'tone' => 'red',
+                'title' => $o['kind'] === 'late'
+                    ? "Make the {$o['label']} available: it is past 14 days since the first advert"
+                    : "Advertised without the {$o['label']}",
+                'detail' => $listing->displayAddress(),
+                'href' => "/{$area}/listings/{$listing->public_id}/legal",
+                'label' => 'Open the checklist',
+            ];
         }
 
         return $actions;

@@ -9,7 +9,6 @@ use App\Domain\Listing\Media\MediaStore;
 use App\Domain\Listing\Media\SpacesMediaStore;
 use App\Domain\Listing\Models\Listing;
 use App\Domain\Listing\Models\ListingMedia;
-use App\Domain\Listing\Review\ListingChecks;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request as HttpRequest;
@@ -145,9 +144,8 @@ class ListingMediaTest extends TestCase
         $plan = ListingMedia::query()->where('type', MediaType::FloorPlan->value)->sole();
         $this->assertSame('application/pdf', $plan->mime_type);
 
-        $this->assertFalse(collect(app(ListingChecks::class)->run($this->listing))->firstWhere('key', 'disclosure')['passed']);
         $this->upload('document', UploadedFile::fake()->createWithContent('section32.pdf', "%PDF-1.4\ns32"), ['doc_kind' => 'disclosure', 'visibility' => 'on_request'])->assertOk();
-        $this->assertTrue(collect(app(ListingChecks::class)->run($this->listing))->firstWhere('key', 'disclosure')['passed']);
+        $this->assertSame(1, ListingMedia::query()->where('type', MediaType::Document->value)->count());
 
         $base = "/seller/listings/{$this->listing->public_id}/media/links";
         $this->actingAs($this->seller)->postJson($base, ['type' => 'video', 'url' => 'https://example.com/video'])->assertStatus(422)->assertJsonValidationErrors('url');

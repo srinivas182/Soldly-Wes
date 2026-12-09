@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Concerns;
 
 use App\Domain\Ai\ListingWriter;
+use App\Domain\Compliance\ComplianceChecklist;
 use App\Domain\Listing\Enums\MediaType;
 use App\Domain\Listing\Jobs\CoachPhoto;
 use App\Domain\Listing\Media\MediaLibrary;
@@ -48,6 +49,7 @@ trait EditsListings
             'media' => $library->present($model),
             'mediaLimits' => config('listing.media'),
             'docKinds' => MediaLibrary::DOC_KINDS,
+            'legal' => app(ComplianceChecklist::class)->summary($model),
         ]);
     }
 

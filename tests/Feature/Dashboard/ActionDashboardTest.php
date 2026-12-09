@@ -4,6 +4,7 @@ namespace Tests\Feature\Dashboard;
 
 use App\Domain\Agency\Enums\AgencyRole;
 use App\Domain\Agency\Models\Agency;
+use App\Domain\Compliance\Models\ComplianceItem;
 use App\Domain\Contact\Contacts;
 use App\Domain\Contact\Models\Contact;
 use App\Domain\Inbox\Inbox;
@@ -83,6 +84,9 @@ class ActionDashboardTest extends TestCase
         $seller = User::factory()->create();
         $listing = Listing::factory()->create(['agency_id' => null, 'seller_id' => $seller->id, 'status' => ListingStatus::Active, 'listed_at' => now()->subDays(10),
             'street_number' => '12', 'street_name' => 'Harbour St', 'suburb_name' => 'Manly', 'state' => 'NSW', 'postcode' => '2095']);
+        foreach (['nsw_contract', 'nsw_pool'] as $rule) { // the contract is ready (Sprint 8 checklist)
+            ComplianceItem::query()->create(['listing_id' => $listing->id, 'rule' => $rule, 'status' => 'done', 'done_at' => now()]);
+        }
         $this->buyerWrites($listing, 'Bea Buyer', 130);
         $this->buyerWrites($listing, 'Cal Buyer', 20);
         $contact = Contact::query()->where('email', 'cal-buyer@buyer.test')->firstOrFail();

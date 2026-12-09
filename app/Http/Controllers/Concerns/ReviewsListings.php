@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Concerns;
 
 use App\Domain\Agency\Enums\MembershipStatus;
 use App\Domain\Agency\Models\AgencyMembership;
+use App\Domain\Compliance\ComplianceChecklist;
 use App\Domain\Listing\Enums\MediaType;
 use App\Domain\Listing\Review\ListingApprovals;
 use App\Domain\Listing\Review\ListingReview;
@@ -49,6 +50,10 @@ trait ReviewsListings
                 'due_at' => $r->due_at->toIso8601String(),
                 'overdue' => $r->isOverdue(),
                 'checks' => $r->checks ?? [],
+                'compliance' => [
+                    'blocking' => app(ComplianceChecklist::class)->blocking($r->listing, 'live'),
+                    'can_override' => app(ComplianceChecklist::class)->canOverride($r->listing, $this->reviewer(request())),
+                ],
                 'listing' => [
                     'id' => $r->listing->public_id,
                     'address' => $r->listing->displayAddress(),
@@ -92,6 +97,7 @@ trait ReviewsListings
             'contact_agent_id' => ['nullable', 'integer'],
             'portals' => ['array'],
             'portals.*' => ['string', 'exists:portals,key'],
+            'compliance_override' => ['nullable', 'string', 'max:500'],
         ]);
 
         $approvals->approve(
@@ -100,6 +106,7 @@ trait ReviewsListings
             ['headline' => $data['headline'] ?? null, 'description' => $data['description'] ?? null, 'price_display' => $data['price_display'] ?? null],
             isset($data['contact_agent_id']) ? (int) $data['contact_agent_id'] : null,
             array_values($data['portals'] ?? []),
+            $data['compliance_override'] ?? null,
         );
 
         return back()->with('status', 'listing-approved');

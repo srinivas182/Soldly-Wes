@@ -100,7 +100,13 @@ export default function OfferRoom(props: RoomProps) {
                 </Link>
             </p>
             <PageHeader title={listing.address} description={`${listing.status}${listing.price_display ? ` · ${listing.price_display}` : ''}`} />
-            <div className="mb-4">
+            <div className="mb-4 flex flex-wrap gap-2">
+                <Link
+                    href={`${base}/listings/${listing.id}/legal`}
+                    className="border-brand-line inline-flex min-h-10 items-center gap-1 rounded-full border bg-white px-4 text-sm font-semibold"
+                >
+                    Legal and documents
+                </Link>
                 <a
                     href={`${base}/offers/${listing.id}/register.pdf`}
                     className="border-brand-line inline-flex min-h-10 items-center gap-1 rounded-full border bg-white px-4 text-sm font-semibold"
