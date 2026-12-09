@@ -42,13 +42,13 @@ class AgencyPrivateSaleTest extends BillingTestCase
 
     public function test_new_storefronts_start_with_an_editable_copy_of_soldlys_packages(): void
     {
-        $this->assertSame(7, app(PackageTemplates::class)->copyTo($this->storefront));
+        $this->assertSame(8, app(PackageTemplates::class)->copyTo($this->storefront));
         $this->assertSame(0, app(PackageTemplates::class)->copyTo($this->storefront)); // nothing twice
 
         $own = $this->storefront->ownPackages()->get();
         $this->assertSame(4, $own->where('is_addon', false)->count());
-        $this->assertSame(3, $own->where('is_addon', true)->count());
-        $this->assertSame(7, SellerPackage::query()->whereNull('storefront_id')->count()); // templates untouched
+        $this->assertSame(4, $own->where('is_addon', true)->count());
+        $this->assertSame(8, SellerPackage::query()->whereNull('storefront_id')->count()); // templates untouched
 
         // The storefront shows the agency's packages, not add-ons and not Soldly's.
         $this->storefront->ownPackages()->where('slug', 'plus')->update(['price_cents' => 99900]);
@@ -97,7 +97,7 @@ class AgencyPrivateSaleTest extends BillingTestCase
         $this->actingAs($this->principal)->get('/agency/packages')->assertInertia(fn (AssertableInertia $page) => $page
             ->component('areas/agency/packages')
             ->has('packages', 1)
-            ->where('missingTemplates', 7)
+            ->where('missingTemplates', 8)
             ->where('signupUrl', 'http://harbour.stores.soldly.test/register'));
     }
 
@@ -214,7 +214,7 @@ class AgencyPrivateSaleTest extends BillingTestCase
         $this->assertSame(2000, $promo->amount);
         $this->assertSame('LAUNCH', app(PromoCodes::class)->find(null, 'launch', ['plus'])->code);
 
-        $this->actingAs($admin)->get('/admin/promo-codes')->assertInertia(fn (AssertableInertia $page) => $page->where('area', 'admin')->has('codes', 1)->has('packages', 7));
+        $this->actingAs($admin)->get('/admin/promo-codes')->assertInertia(fn (AssertableInertia $page) => $page->where('area', 'admin')->has('codes', 1)->has('packages', 8));
         $this->actingAs($this->principal)->get('/admin/promo-codes')->assertForbidden();
     }
 
@@ -227,7 +227,7 @@ class AgencyPrivateSaleTest extends BillingTestCase
             'password' => 'a-long-Passw0rd!', 'password_confirmation' => 'a-long-Passw0rd!',
         ])->assertRedirect();
 
-        $this->assertSame(7, Storefront::query()->where('slug', 'bay-realty')->sole()->ownPackages()->count());
+        $this->assertSame(8, Storefront::query()->where('slug', 'bay-realty')->sole()->ownPackages()->count());
         $this->assertSame(0, Order::query()->count());
     }
 }

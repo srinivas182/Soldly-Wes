@@ -161,6 +161,7 @@ final class PdfSyntax
     public static function write(mixed $v): string
     {
         return match (true) {
+            $v instanceof PdfRaw => $v->syntax,
             $v instanceof PdfDict => '<< '.implode(' ', array_map(fn ($k, $x) => self::name((string) $k).' '.self::write($x), array_keys($v->items), $v->items)).' >>',
             is_array($v) => '['.implode(' ', array_map(self::write(...), $v)).']',
             $v instanceof PdfName => self::name($v->name),

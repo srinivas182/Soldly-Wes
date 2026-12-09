@@ -12,7 +12,7 @@ final class PdfStamper
     /**
      * @throws PdfException when the PDF can't be read or changed (damaged or password protected)
      */
-    public function stamp(string $pdf, string $text): string
+    public function stamp(string $pdf, string $text, string $align = 'center'): string
     {
         $reader = new PdfReader($pdf);
         $update = new PdfUpdate($reader);
@@ -34,8 +34,9 @@ final class PdfStamper
             [$x0, $y0, $x1] = [min($box[0], $box[2]), min($box[1], $box[3]), max($box[0], $box[2])];
             $size = 7.0;
             $width = strlen($line) * $size * 0.5;
-            $x = max($x0 + 12, ($x0 + $x1 - $width) / 2);
-            $draw = sprintf("Q\nq 0.35 g BT /SoldlyStamp %.1F Tf %.2F %.2F Td (%s) Tj ET Q\n", $size, $x, $y0 + 8, strtr($line, ['\\' => '\\\\', '(' => '\\(', ')' => '\\)']));
+            $x = $align === 'right' ? max($x0 + 12, $x1 - $width - 24) : max($x0 + 12, ($x0 + $x1 - $width) / 2);
+            $y = $align === 'right' ? $y0 + 20 : $y0 + 8;
+            $draw = sprintf("Q\nq 0.35 g BT /SoldlyStamp %.1F Tf %.2F %.2F Td (%s) Tj ET Q\n", $size, $x, $y, strtr($line, ['\\' => '\\\\', '(' => '\\(', ')' => '\\)']));
             $after = $update->addStream($draw);
 
             $contents = $reader->resolve($page->get('Contents'));

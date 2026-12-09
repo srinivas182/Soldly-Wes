@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Domain\Esign\EsignUsage;
 use App\Domain\Messaging\MessageUsage;
 use App\Domain\Verification\IdCheckUsage;
 use Illuminate\Console\Command;
@@ -13,11 +14,12 @@ class BillMessages extends Command
 
     protected $description = 'Bill agencies for messages beyond their plan allowance';
 
-    public function handle(MessageUsage $usage, IdCheckUsage $checks): int
+    public function handle(MessageUsage $usage, IdCheckUsage $checks, EsignUsage $esign): int
     {
         $period = (string) ($this->argument('period') ?? now()->setTimezone('Australia/Sydney')->subMonthNoOverflow()->format('Y-m'));
         $this->info($usage->bill($period)." agencies billed for {$period}.");
         $this->info($checks->bill($period)." agencies billed for ID checks in {$period}.");
+        $this->info($esign->bill($period)." agencies billed for e-signing in {$period}.");
 
         return self::SUCCESS;
     }

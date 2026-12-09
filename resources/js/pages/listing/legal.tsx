@@ -57,6 +57,7 @@ export interface LegalDocument {
     kind_label: string;
     title: string;
     sharing: string;
+    pdf?: boolean;
     versions: LegalVersion[];
 }
 
@@ -85,6 +86,37 @@ export interface LegalProps {
     conveyancers?: ConveyancerRow[];
     directory?: DirectoryRow[];
     buyerConveyancerHint?: string | null;
+    esign?: EsignOptions;
+    envelopes?: EnvelopeRow[];
+}
+
+export type SignerInput = {
+    role: string;
+    name: string;
+    email: string;
+    mobile: string;
+    contact_id: number | null;
+};
+
+export interface EsignOptions {
+    allowed: boolean;
+    upgrade: string | null;
+    kinds: Record<string, string>;
+    roles: Record<string, string>;
+    state: string;
+    defaults: SignerInput[];
+}
+
+export interface EnvelopeRow {
+    id: number;
+    title: string;
+    kind: string;
+    status: string;
+    status_label: string;
+    sent_at: string | null;
+    completed_at: string | null;
+    signed_version_id: number | null;
+    signers: { name: string; role: string; signed_at: string | null; viewed_at: string | null; declined: string | null; notified: boolean }[];
 }
 
 export interface LegalSale {
@@ -171,6 +203,8 @@ export default function Legal({
     conveyancers = [],
     directory = [],
     buyerConveyancerHint = null,
+    esign,
+    envelopes = [],
 }: LegalProps) {
     const { flash } = usePage<SharedData>().props;
     const groups = Object.keys(when)
@@ -232,6 +266,7 @@ export default function Legal({
             <div className="space-y-6">
                 {sale && <SaleCard base={base} sale={sale} />}
                 <ConveyancersCard base={base} sale={sale} conveyancers={conveyancers} directory={directory} hint={buyerConveyancerHint} />
+                {esign && <SigningCard base={base} esign={esign} envelopes={envelopes} documents={documents} candidates={candidates} />}
                 {groups.map((g) => (
                     <SectionCard key={g.key} title={g.label}>
                         <ul className="divide-brand-line divide-y">
@@ -1024,6 +1059,259 @@ function ConveyancersCard({
                         </button>
                         <button type="button" className="px-3 text-sm underline" onClick={() => setAdding(null)}>
                             Cancel
+                        </button>
+                    </div>
+                </form>
+            )}
+        </SectionCard>
+    );
+}
+
+function SigningCard({
+    base,
+    esign,
+    envelopes,
+    documents,
+    candidates,
+}: {
+    base: string;
+    esign: EsignOptions;
+    envelopes: EnvelopeRow[];
+    documents: LegalDocument[];
+    candidates: BuyerOption[];
+}) {
+    const pdfs = documents.filter((d) => d.pdf);
+    const blank: SignerInput = { role: 'buyer', name: '', email: '', mobile: '', contact_id: null };
+    const form = useForm<{ document_id: string; kind: string; initial_pages: boolean; signers: SignerInput[] }>({
+        document_id: pdfs[0] ? String(pdfs[0].id) : '',
+        kind: esign.state === 'WA' ? 'offer_acceptance' : 'contract',
+        initial_pages: true,
+        signers: esign.defaults.length > 0 ? esign.defaults : [blank],
+    });
+    const [voiding, setVoiding] = useState<number | null>(null);
+    const voidForm = useForm({ reason: '' });
+    const errors = form.errors as Record<string, string>;
+    const setSigner = (i: number, patch: Partial<SignerInput>) =>
+        form.setData(
+            'signers',
+            form.data.signers.map((s, j) => (j === i ? { ...s, ...patch } : s)),
+        );
+    const submit: FormEventHandler = (e) => {
+        e.preventDefault();
+        form.post(`${base}/envelopes`, { preserveScroll: true });
+    };
+
+    return (
+        <SectionCard title="Signing">
+            {envelopes.length > 0 && (
+                <ul className="mb-5 space-y-3">
+                    {envelopes.map((env) => (
+                        <li key={env.id} className="border-brand-line rounded-xl border p-4 text-sm">
+                            <div className="flex flex-wrap items-start justify-between gap-2">
+                                <p className="font-semibold">
+                                    {env.title}{' '}
+                                    <span className="text-brand-muted font-normal">
+                                        · {env.kind} · {env.status_label}
+                                    </span>
+                                </p>
+                                <div className="flex flex-wrap gap-2">
+                                    {env.signed_version_id && (
+                                        <a href={`${base}/versions/${env.signed_version_id}`} className={pill}>
+                                            <Download className="size-4" aria-hidden /> Signed copy
+                                        </a>
+                                    )}
+                                    {env.status === 'sent' && (
+                                        <button
+                                            type="button"
+                                            className={pill}
+                                            onClick={() => setVoiding(voiding === env.id ? null : env.id)}
+                                            aria-expanded={voiding === env.id}
+                                        >
+                                            Cancel signing
+                                        </button>
+                                    )}
+                                </div>
+                            </div>
+                            <ol className="mt-2 space-y-1">
+                                {env.signers.map((s, i) => (
+                                    <li key={i}>
+                                        {i + 1}. {s.name} ({s.role.toLowerCase()}):{' '}
+                                        {s.signed_at
+                                            ? `signed ${dateText(s.signed_at)}`
+                                            : s.declined
+                                              ? `declined: ${s.declined}`
+                                              : s.viewed_at
+                                                ? `opened ${dateText(s.viewed_at)}, not signed yet`
+                                                : s.notified
+                                                  ? 'asked to sign, not opened yet'
+                                                  : 'waiting for their turn'}
+                                    </li>
+                                ))}
+                            </ol>
+                            {voiding === env.id && (
+                                <form
+                                    className="mt-3 grid gap-2"
+                                    onSubmit={(e) => {
+                                        e.preventDefault();
+                                        voidForm.post(`${base}/envelopes/${env.id}/void`, {
+                                            preserveScroll: true,
+                                            onSuccess: () => setVoiding(null),
+                                        });
+                                    }}
+                                    noValidate
+                                >
+                                    <label className="font-medium">
+                                        Why? Signers are told.
+                                        <input
+                                            className={field}
+                                            value={voidForm.data.reason}
+                                            onChange={(e) => voidForm.setData('reason', e.target.value)}
+                                        />
+                                    </label>
+                                    <InputError message={voidForm.errors.reason ?? (voidForm.errors as Record<string, string>).envelope} />
+                                    <div>
+                                        <button type="submit" className="bg-brand-ink min-h-10 rounded-full px-4 font-semibold text-white">
+                                            Cancel signing
+                                        </button>
+                                    </div>
+                                </form>
+                            )}
+                        </li>
+                    ))}
+                </ul>
+            )}
+
+            {!esign.allowed ? (
+                <p className="text-sm">
+                    Electronic signing comes with the Plus and Assisted packages
+                    {esign.upgrade ? (
+                        <>
+                            , or{' '}
+                            <a href={esign.upgrade} className="text-brand-green-dark font-medium underline">
+                                add it for this sale
+                            </a>
+                        </>
+                    ) : null}
+                    .
+                </p>
+            ) : pdfs.length === 0 ? (
+                <p className="text-sm">Upload the document as a PDF to send it for signing.</p>
+            ) : (
+                <form onSubmit={submit} className="bg-brand-cream grid gap-3 rounded-xl p-4" noValidate>
+                    <p className="font-medium">Send a document for signing</p>
+                    <div className="grid gap-3 sm:grid-cols-2">
+                        <label className="text-sm font-medium">
+                            Document
+                            <select className={field} value={form.data.document_id} onChange={(e) => form.setData('document_id', e.target.value)}>
+                                {pdfs.map((d) => (
+                                    <option key={d.id} value={d.id}>
+                                        {d.title}
+                                    </option>
+                                ))}
+                            </select>
+                        </label>
+                        <label className="text-sm font-medium">
+                            What it is
+                            <select className={field} value={form.data.kind} onChange={(e) => form.setData('kind', e.target.value)}>
+                                {Object.entries(esign.kinds)
+                                    .filter(([k]) => k !== 'offer_acceptance' || esign.state === 'WA')
+                                    .map(([k, l]) => (
+                                        <option key={k} value={k}>
+                                            {l}
+                                        </option>
+                                    ))}
+                            </select>
+                        </label>
+                    </div>
+                    <fieldset className="grid gap-3">
+                        <legend className="text-sm font-medium">Signers, in order</legend>
+                        {form.data.signers.map((s, i) => (
+                            <div key={i} className="border-brand-line grid gap-2 rounded-xl border bg-white p-3 sm:grid-cols-5">
+                                <label className="text-sm">
+                                    Role
+                                    <select className={field} value={s.role} onChange={(e) => setSigner(i, { role: e.target.value })}>
+                                        {Object.entries(esign.roles).map(([k, l]) => (
+                                            <option key={k} value={k}>
+                                                {l}
+                                            </option>
+                                        ))}
+                                    </select>
+                                </label>
+                                {s.role === 'buyer' && (
+                                    <label className="text-sm">
+                                        Buyer
+                                        <select
+                                            className={field}
+                                            value={s.contact_id ?? ''}
+                                            onChange={(e) => {
+                                                const c = candidates.find((x) => String(x.id) === e.target.value);
+                                                setSigner(i, { contact_id: c ? c.id : null, name: c ? c.name : s.name });
+                                            }}
+                                        >
+                                            <option value="">Choose</option>
+                                            {candidates.map((c) => (
+                                                <option key={c.id} value={c.id}>
+                                                    {c.name}
+                                                </option>
+                                            ))}
+                                        </select>
+                                    </label>
+                                )}
+                                {(['name', 'email', 'mobile'] as const).map((k) => (
+                                    <label key={k} className="text-sm capitalize">
+                                        {k}
+                                        <input className={field} value={s[k]} onChange={(e) => setSigner(i, { [k]: e.target.value })} />
+                                        <InputError message={errors[`signers.${i}.${k}`]} />
+                                    </label>
+                                ))}
+                                <InputError message={errors[`signers.${i}.contact_id`]} className="sm:col-span-5" />
+                                {form.data.signers.length > 1 && (
+                                    <button
+                                        type="button"
+                                        className="text-left text-sm underline"
+                                        onClick={() =>
+                                            form.setData(
+                                                'signers',
+                                                form.data.signers.filter((_, j) => j !== i),
+                                            )
+                                        }
+                                    >
+                                        Remove signer {i + 1}
+                                    </button>
+                                )}
+                            </div>
+                        ))}
+                        {form.data.signers.length < 8 && (
+                            <button
+                                type="button"
+                                className={pill}
+                                onClick={() => form.setData('signers', [...form.data.signers, { ...blank, role: 'other' }])}
+                            >
+                                Add a signer
+                            </button>
+                        )}
+                    </fieldset>
+                    <label className="flex items-center gap-2 text-sm">
+                        <input
+                            type="checkbox"
+                            className="size-4"
+                            checked={form.data.initial_pages}
+                            onChange={(e) => form.setData('initial_pages', e.target.checked)}
+                        />
+                        Add everyone's initials to every page
+                    </label>
+                    <p className="text-brand-muted text-sm">
+                        Soldly adds a signature page and a signing certificate, and seals the finished PDF. Deeds, transfers and anything that needs a
+                        witness can't be signed here: your conveyancer handles those.
+                    </p>
+                    <InputError message={errors.esign ?? errors.document ?? errors.kind ?? errors.signers} />
+                    <div>
+                        <button
+                            type="submit"
+                            disabled={form.processing}
+                            className="bg-brand-ink min-h-10 rounded-full px-4 text-sm font-semibold text-white"
+                        >
+                            Send for signing
                         </button>
                     </div>
                 </form>

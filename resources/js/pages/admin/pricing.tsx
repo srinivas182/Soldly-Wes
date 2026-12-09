@@ -51,6 +51,7 @@ interface PricingProps {
     sre: SreReport;
     messaging: { allowance: Record<string, number>; overage_cents: Record<string, number>; seller_cap: number };
     id_checks?: { allowance: Record<string, number>; overage_cents: number };
+    esign?: { allowance: Record<string, number>; overage_cents: number };
 }
 
 const input =
@@ -384,7 +385,19 @@ function SreEditor({ sre }: { sre: SreReport }) {
     );
 }
 
-function IdCheckEditor({ idChecks, plans }: { idChecks: NonNullable<PricingProps['id_checks']>; plans: PlanRow[] }) {
+function IdCheckEditor({
+    idChecks,
+    plans,
+    url = '/admin/pricing/id-checks',
+    unit = 'ID checks',
+    one = 'ID check',
+}: {
+    idChecks: NonNullable<PricingProps['id_checks']>;
+    plans: PlanRow[];
+    url?: string;
+    unit?: string;
+    one?: string;
+}) {
     const { data, setData, put, processing, errors } = useForm({
         allowance: Object.fromEntries(plans.map((p) => [p.slug, String(idChecks.allowance[p.slug] ?? 0)])),
         overage_cents: String(idChecks.overage_cents),
@@ -395,13 +408,13 @@ function IdCheckEditor({ idChecks, plans }: { idChecks: NonNullable<PricingProps
             className="grid gap-3 sm:grid-cols-3"
             onSubmit={(e) => {
                 e.preventDefault();
-                put('/admin/pricing/id-checks', { preserveScroll: true });
+                put(url, { preserveScroll: true });
             }}
         >
             {plans.map((p) => (
-                <Field key={p.slug} id={`id-allow-${p.slug}`} label={`${p.name}: ID checks a month`} error={undefined}>
+                <Field key={p.slug} id={`${url}-${p.slug}`} label={`${p.name}: ${unit} a month`} error={undefined}>
                     <input
-                        id={`id-allow-${p.slug}`}
+                        id={`${url}-${p.slug}`}
                         inputMode="numeric"
                         className={input}
                         value={data.allowance[p.slug] ?? '0'}
@@ -409,9 +422,9 @@ function IdCheckEditor({ idChecks, plans }: { idChecks: NonNullable<PricingProps
                     />
                 </Field>
             ))}
-            <Field id="id-over" label="Each extra ID check (cents)" error={errors.overage_cents}>
+            <Field id={`${url}-over`} label={`Each extra ${one} (cents)`} error={errors.overage_cents}>
                 <input
-                    id="id-over"
+                    id={`${url}-over`}
                     inputMode="numeric"
                     className={input}
                     value={data.overage_cents}
@@ -424,7 +437,7 @@ function IdCheckEditor({ idChecks, plans }: { idChecks: NonNullable<PricingProps
                     disabled={processing}
                     className="bg-brand-ink min-h-10 rounded-full px-5 text-sm font-semibold text-white disabled:opacity-60"
                 >
-                    Save ID checks
+                    Save {unit}
                 </button>
             </div>
         </form>
@@ -498,7 +511,7 @@ function MessagingEditor({ messaging, plans }: { messaging: PricingProps['messag
 }
 
 /** Super admin: agency plans, seller packages and the savings calculator. */
-export default function Pricing({ plans, packages, savings, sre, messaging, id_checks }: PricingProps) {
+export default function Pricing({ plans, packages, savings, sre, messaging, id_checks, esign }: PricingProps) {
     const { flash } = usePage<SharedData>().props;
 
     return (
@@ -533,6 +546,11 @@ export default function Pricing({ plans, packages, savings, sre, messaging, id_c
                 {id_checks && (
                     <SectionCard title="Buyer ID checks">
                         <IdCheckEditor idChecks={id_checks} plans={plans} />
+                    </SectionCard>
+                )}
+                {esign && (
+                    <SectionCard title="Electronic signing">
+                        <IdCheckEditor idChecks={esign} plans={plans} url="/admin/pricing/esign" unit="documents for signing" one="document" />
                     </SectionCard>
                 )}
                 <SectionCard title="socialrealestate.ai member prices">
