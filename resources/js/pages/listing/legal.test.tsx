@@ -1,0 +1,184 @@
+import { fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+
+const post = vi.fn();
+const put = vi.fn();
+const routerPut = vi.fn();
+const routerDelete = vi.fn();
+
+vi.mock('@inertiajs/react', async () => {
+    const React = await import('react');
+    return {
+        Head: () => null,
+        Link: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => (
+            <a href={href} {...rest}>
+                {children}
+            </a>
+        ),
+        router: { put: (...a: unknown[]) => routerPut(...a), delete: (...a: unknown[]) => routerDelete(...a) },
+        usePage: () => ({
+            url: '/seller/listings/x/legal',
+            props: { auth: { user: { name: 'Kate', email: 'k@x.test' } }, areas: [], errors: {}, flash: { status: null } },
+        }),
+        useForm: <T extends Record<string, unknown>>(initial: T) => {
+            const [data, setState] = React.useState(initial);
+            return {
+                data,
+                setData: (k: keyof T, v: unknown) => setState((d) => ({ ...d, [k]: v })),
+                post: (...a: unknown[]) => post(...a, data),
+                put: (...a: unknown[]) => put(...a, data),
+                reset: vi.fn(),
+                processing: false,
+                errors: {},
+            };
+        },
+    };
+});
+
+import Legal, { type LegalItem, type LegalProps } from './legal';
+
+const item = (over: Partial<LegalItem>): LegalItem => ({
+    id: 1,
+    rule: 'nsw_contract',
+    label: 'Contract for sale, with the prescribed documents',
+    about: 'The contract must be ready before you advertise.',
+    who: 'Your conveyancer or solicitor',
+    when: 'before_marketing',
+    when_label: 'Before the property is advertised',
+    consequence: 'The buyer may cancel within 14 days of exchange.',
+    gate: 'live',
+    document: true,
+    kind: 'contract',
+    optional: false,
+    link: null,
+    source: 'Conveyancing Act 1919 s52A',
+    checked: '2026-12-09',
+    status: 'todo',
+    status_label: 'To do',
+    reason: null,
+    problem: 'not uploaded',
+    document_id: null,
+    document_title: null,
+    overridden: null,
+    can_override: false,
+    ...over,
+});
+
+const props = (over: Partial<LegalProps> = {}): LegalProps => ({
+    area: 'seller',
+    base: '/seller/listings/x/legal',
+    listing: {
+        id: 'x',
+        address: '12 Harbour St, Manly NSW 2095',
+        state: 'NSW',
+        status: 'Draft',
+        live: false,
+        agency: false,
+        studio: '/seller/listings/x/edit',
+    },
+    items: [
+        item({
+            id: 3,
+            rule: 'clearance_certificate',
+            label: 'ATO clearance certificate',
+            when: 'at_listing',
+            gate: null,
+            link: 'https://www.ato.gov.au/clearancecertificate',
+        }),
+        item({}),
+        item({ id: 2, rule: 'nsw_pool', label: 'Swimming pool certificate', optional: true }),
+    ],
+    summary: { done: 0, total: 3, blocking_live: 2, blocking_signing: 0 },
+    blocking: {
+        live: [
+            { rule: 'nsw_contract', label: 'Contract for sale, with the prescribed documents', problem: 'not uploaded' },
+            { rule: 'nsw_pool', label: 'Swimming pool certificate', problem: 'not uploaded' },
+        ],
+        signing: [],
+    },
+    when: {
+        at_listing: 'Start now',
+        before_marketing: 'Before the property is advertised',
+        before_signing: 'Before a buyer signs',
+        before_settlement: 'Before settlement',
+    },
+    kinds: { contract: 'Contract of sale', other: 'Other' },
+    documents: [
+        {
+            id: 9,
+            kind: 'contract',
+            kind_label: 'Contract of sale',
+            title: 'Contract of sale',
+            versions: [
+                {
+                    id: 21,
+                    version: 1,
+                    name: 'contract.pdf',
+                    size: 20480,
+                    sha256: 'abcdef0123456789',
+                    issued_on: null,
+                    by: 'Kate',
+                    role: 'seller',
+                    scanned: true,
+                    at: '2026-12-09T00:00:00Z',
+                },
+            ],
+        },
+    ],
+    maxKb: 20480,
+    ...over,
+});
+
+describe('Legal and documents', () => {
+    it('groups the checklist by when it is due and shows what holds the listing back', () => {
+        render(<Legal {...props()} />);
+
+        expect(screen.getByRole('heading', { name: 'Start now' })).toBeInTheDocument();
+        expect(screen.getByRole('heading', { name: 'Before the property is advertised' })).toBeInTheDocument();
+        expect(screen.getByText('0 of 3 done')).toBeInTheDocument();
+        expect(screen.getByText('Needed before this listing can go live.')).toBeInTheDocument();
+        expect(screen.getByText('Buyers can be sent the contract to sign.')).toBeInTheDocument();
+        expect(screen.getByRole('link', { name: /Apply online/ })).toHaveAttribute('href', 'https://www.ato.gov.au/clearancecertificate');
+        expect(screen.getByRole('link', { name: /Version 1/ })).toHaveAttribute('href', '/seller/listings/x/legal/versions/21');
+        expect(screen.getByText(/virus checked/)).toBeInTheDocument();
+    });
+
+    it('uploads a document against an item and marks optional items not needed', () => {
+        render(<Legal {...props()} />);
+
+        fireEvent.click(screen.getAllByRole('button', { name: 'Upload' })[1]);
+        const file = new File(['%PDF'], 'contract.pdf', { type: 'application/pdf' });
+        fireEvent.change(screen.getByLabelText(/File \(PDF, Word/), { target: { files: [file] } });
+        fireEvent.click(screen.getByRole('button', { name: 'Save to the vault' }));
+        expect(post).toHaveBeenCalledWith(
+            '/seller/listings/x/legal/documents',
+            expect.objectContaining({ forceFormData: true }),
+            expect.objectContaining({ item: 1, kind: 'contract', file }),
+        );
+
+        fireEvent.click(screen.getByRole('button', { name: 'Not needed' }));
+        fireEvent.change(screen.getByLabelText("Why isn't it needed?"), { target: { value: 'No pool' } });
+        fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+        expect(put).toHaveBeenCalledWith('/seller/listings/x/legal/items/2', expect.anything(), { status: 'not_applicable', reason: 'No pool' });
+
+        fireEvent.click(screen.getAllByRole('button', { name: 'Ordered, waiting for it' })[0]);
+        expect(routerPut).toHaveBeenCalledWith('/seller/listings/x/legal/items/3', { status: 'ordered' }, expect.anything());
+    });
+
+    it('lets a principal record why a listing goes ahead without an item', () => {
+        render(<Legal {...props({ area: 'agency', base: '/agency/listings/x/legal', items: [item({ can_override: true })] })} />);
+
+        fireEvent.click(screen.getByRole('button', { name: 'Let it through' }));
+        fireEvent.change(screen.getByLabelText(/Why can this listing go ahead/), { target: { value: 'Off-market sale, contract with the buyer.' } });
+        fireEvent.click(screen.getAllByRole('button', { name: 'Let it through' })[1]);
+        expect(post).toHaveBeenCalledWith('/agency/listings/x/legal/items/1/override', expect.anything(), {
+            override_reason: 'Off-market sale, contract with the buyer.',
+        });
+    });
+
+    it('shows an item that was let through', () => {
+        render(<Legal {...props({ items: [item({ overridden: { by: 'Pat', at: '2026-12-09T00:00:00Z', reason: 'Off-market sale.' } })] })} />);
+
+        expect(screen.getByText(/Let through by Pat/)).toBeInTheDocument();
+    });
+});

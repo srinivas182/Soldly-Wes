@@ -5,6 +5,7 @@ namespace App\Domain\Listing\Review;
 use App\Domain\Agency\Enums\AgencyRole;
 use App\Domain\Agency\Enums\MembershipStatus;
 use App\Domain\Agency\Models\AgencyMembership;
+use App\Domain\Compliance\ComplianceChecklist;
 use App\Domain\Listing\Enums\ListingStatus;
 use App\Domain\Listing\Models\Listing;
 use App\Domain\Listing\Review\Notifications\ListingReviewed;
@@ -25,7 +26,7 @@ use Illuminate\Validation\ValidationException;
  */
 class ListingApprovals
 {
-    public function __construct(private readonly ListingChecks $checks, private readonly AuditLogger $audit) {}
+    public function __construct(private readonly ListingChecks $checks, private readonly AuditLogger $audit, private readonly ComplianceChecklist $compliance) {}
 
     /** One business day from now (weekends skipped), in Sydney time. */
     public static function dueFrom(Carbon $from): Carbon
@@ -75,10 +76,19 @@ class ListingApprovals
      * @param  array{headline?: string|null, description?: string|null, price_display?: string|null}  $edits
      * @param  list<string>  $portals  ticked by the approver; empty means the default portals
      */
-    public function approve(ListingReview $review, User $by, array $edits = [], ?int $contactAgentId = null, array $portals = []): void
+    public function approve(ListingReview $review, User $by, array $edits = [], ?int $contactAgentId = null, array $portals = [], ?string $complianceOverride = null): void
     {
         $this->assertPending($review);
         $listing = $review->listing;
+
+        // NSW and ACT: the required documents must be ready before the listing is advertised.
+        $blocking = $this->compliance->blocking($listing, 'live');
+        if ($blocking !== [] && blank($complianceOverride)) {
+            throw ValidationException::withMessages(['compliance' => 'This listing can\'t go live yet. '.ComplianceChecklist::describe($blocking)]);
+        }
+        if ($blocking !== []) {
+            $this->compliance->overrideGate($listing, 'live', $by, (string) $complianceOverride);
+        }
 
         if ($contactAgentId !== null && ($listing->agency_id === null || ! $this->isAgent($listing->agency_id, $contactAgentId))) {
             throw ValidationException::withMessages(['contact_agent_id' => 'Choose someone from the agency team.']);

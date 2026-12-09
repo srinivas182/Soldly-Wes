@@ -1,0 +1,539 @@
+import { Link, router, useForm, usePage } from '@inertiajs/react';
+import { AlertTriangle, CheckCircle2, Circle, Clock, Download, ExternalLink, FileText, Lock, ShieldCheck, Trash2 } from 'lucide-react';
+import { type FormEventHandler, useState } from 'react';
+
+import InputError from '@/components/input-error';
+import { PageHeader } from '@/components/soldly/page-header';
+import { SectionCard } from '@/components/soldly/section-card';
+import BackOfficeShell from '@/layouts/back-office-shell';
+import { type SharedData } from '@/types';
+
+export type LegalArea = 'seller' | 'agent' | 'agency';
+
+export interface LegalItem {
+    id: number;
+    rule: string;
+    label: string;
+    about: string;
+    who: string;
+    when: string;
+    when_label: string;
+    consequence: string;
+    gate: 'live' | 'signing' | null;
+    document: boolean;
+    kind: string;
+    optional: boolean;
+    link: string | null;
+    source: string;
+    checked: string;
+    status: 'todo' | 'ordered' | 'done' | 'not_applicable';
+    status_label: string;
+    reason: string | null;
+    problem: string | null;
+    document_id: number | null;
+    document_title: string | null;
+    overridden: { by: string | null; at: string; reason: string | null } | null;
+    can_override: boolean;
+}
+
+export interface LegalVersion {
+    id: number;
+    version: number;
+    name: string;
+    size: number;
+    sha256: string;
+    issued_on: string | null;
+    by: string | null;
+    role: string;
+    scanned: boolean;
+    at: string | null;
+}
+
+export interface LegalDocument {
+    id: number;
+    kind: string;
+    kind_label: string;
+    title: string;
+    versions: LegalVersion[];
+}
+
+interface Blocking {
+    rule: string;
+    label: string;
+    problem: string;
+}
+
+export interface LegalProps {
+    area: LegalArea;
+    base: string;
+    listing: { id: string; address: string; state: string; status: string; live: boolean; agency: boolean; studio: string | null };
+    items: LegalItem[];
+    summary: { done: number; total: number; blocking_live: number; blocking_signing: number };
+    blocking: { live: Blocking[]; signing: Blocking[] };
+    when: Record<string, string>;
+    kinds: Record<string, string>;
+    documents: LegalDocument[];
+    maxKb: number;
+}
+
+const field = 'border-brand-line mt-1 block w-full rounded-xl border bg-white px-3 py-2 text-sm';
+const pill = 'border-brand-line inline-flex min-h-10 items-center gap-1.5 rounded-full border bg-white px-3 text-sm font-medium disabled:opacity-50';
+
+const dateText = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' }) : '');
+const sizeText = (bytes: number) => (bytes >= 1048576 ? `${(bytes / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`);
+
+/** The state compliance checklist and document vault for one listing. */
+export default function Legal({ area, base, listing, items, summary, blocking, when, kinds, documents, maxKb }: LegalProps) {
+    const { flash } = usePage<SharedData>().props;
+    const groups = Object.keys(when)
+        .map((key) => ({ key, label: when[key], items: items.filter((i) => i.when === key) }))
+        .filter((g) => g.items.length > 0);
+
+    return (
+        <BackOfficeShell area={area} title={`Legal and documents: ${listing.address}`}>
+            {listing.studio && (
+                <p className="mb-2 text-sm">
+                    <Link href={listing.studio} className="underline">
+                        Back to the listing
+                    </Link>
+                </p>
+            )}
+            <PageHeader title="Legal and documents" description={`${listing.address} · ${listing.state} · ${listing.status}`} />
+
+            {typeof flash.status === 'string' && (
+                <p role="status" className="bg-tone-green-bg text-tone-green-fg mb-4 rounded-xl p-3 text-sm">
+                    {flash.status}
+                </p>
+            )}
+
+            <div className="mb-6 grid gap-4 md:grid-cols-3">
+                <div className="border-brand-line rounded-2xl border bg-white p-5">
+                    <p className="text-brand-muted text-sm">Checklist</p>
+                    <p className="mt-1 text-2xl font-bold">
+                        {summary.done} of {summary.total} done
+                    </p>
+                    <div
+                        className="bg-brand-line mt-3 h-2 overflow-hidden rounded-full"
+                        role="progressbar"
+                        aria-valuemin={0}
+                        aria-valuemax={summary.total}
+                        aria-valuenow={summary.done}
+                        aria-label="Checklist progress"
+                    >
+                        <div className="bg-brand-green h-full" style={{ width: `${summary.total ? (summary.done / summary.total) * 100 : 0}%` }} />
+                    </div>
+                </div>
+                <GateCard
+                    title={listing.live ? 'Advertising' : 'Before it goes live'}
+                    items={blocking.live}
+                    ok={listing.live ? 'Everything your state needs before advertising is here.' : 'Nothing holds this listing back from going live.'}
+                    warn={
+                        listing.live
+                            ? `This listing is being advertised without these. ${listing.state} law needs them first.`
+                            : 'Needed before this listing can go live.'
+                    }
+                />
+                <GateCard
+                    title="Before a buyer signs"
+                    items={blocking.signing}
+                    ok="Buyers can be sent the contract to sign."
+                    warn="A contract can't be sent to a buyer for signing until each buyer has these."
+                />
+            </div>
+
+            <div className="space-y-6">
+                {groups.map((g) => (
+                    <SectionCard key={g.key} title={g.label}>
+                        <ul className="divide-brand-line divide-y">
+                            {g.items.map((item) => (
+                                <ChecklistItem key={item.id} item={item} base={base} kinds={kinds} maxKb={maxKb} />
+                            ))}
+                        </ul>
+                    </SectionCard>
+                ))}
+
+                <Vault base={base} documents={documents} kinds={kinds} maxKb={maxKb} />
+
+                <p className="text-brand-muted text-sm">
+                    This checklist explains what the law in {listing.state} asks for, in plain words. It isn't legal advice: your conveyancer or
+                    solicitor can prepare or check every document.
+                </p>
+            </div>
+        </BackOfficeShell>
+    );
+}
+
+function GateCard({ title, items, ok, warn }: { title: string; items: Blocking[]; ok: string; warn: string }) {
+    const clear = items.length === 0;
+
+    return (
+        <div
+            className={`rounded-2xl border p-5 ${clear ? 'border-brand-line bg-white' : 'bg-tone-orange-bg text-tone-orange-fg border-transparent'}`}
+        >
+            <p className="flex items-center gap-2 text-sm font-semibold">
+                {clear ? <CheckCircle2 className="text-brand-green size-4" aria-hidden /> : <Lock className="size-4" aria-hidden />}
+                {title}
+            </p>
+            <p className="mt-1 text-sm">{clear ? ok : warn}</p>
+            {!clear && (
+                <ul className="mt-2 list-disc pl-5 text-sm">
+                    {items.map((b) => (
+                        <li key={b.rule}>
+                            {b.label}: {b.problem}
+                        </li>
+                    ))}
+                </ul>
+            )}
+        </div>
+    );
+}
+
+function StatusIcon({ item }: { item: LegalItem }) {
+    if (item.overridden) {
+        return <ShieldCheck className="text-tone-orange-fg size-5 shrink-0" aria-hidden />;
+    }
+    if (item.problem === null) {
+        return <CheckCircle2 className="text-brand-green size-5 shrink-0" aria-hidden />;
+    }
+    if (item.status === 'ordered') {
+        return <Clock className="text-tone-blue-fg size-5 shrink-0" aria-hidden />;
+    }
+    if (item.status === 'done') {
+        return <AlertTriangle className="text-tone-orange-fg size-5 shrink-0" aria-hidden />;
+    }
+
+    return <Circle className="text-brand-muted size-5 shrink-0" aria-hidden />;
+}
+
+function ChecklistItem({ item, base, kinds, maxKb }: { item: LegalItem; base: string; kinds: Record<string, string>; maxKb: number }) {
+    const [mode, setMode] = useState<'none' | 'upload' | 'na' | 'override'>('none');
+    const upload = useForm<{ file: File | null; kind: string; issued_on: string; item: number }>({
+        file: null,
+        kind: item.kind,
+        issued_on: '',
+        item: item.id,
+    });
+    const na = useForm({ status: 'not_applicable', reason: '' });
+    const override = useForm({ override_reason: '' });
+    const { errors } = usePage<SharedData & { errors: Record<string, string> }>().props;
+    const headingId = `item-${item.id}`;
+
+    const set = (status: string) => router.put(`${base}/items/${item.id}`, { status }, { preserveScroll: true });
+    const submitUpload: FormEventHandler = (e) => {
+        e.preventDefault();
+        upload.post(`${base}/documents`, { preserveScroll: true, forceFormData: true, onSuccess: () => setMode('none') });
+    };
+    const submitNa: FormEventHandler = (e) => {
+        e.preventDefault();
+        na.put(`${base}/items/${item.id}`, { preserveScroll: true, onSuccess: () => setMode('none') });
+    };
+    const submitOverride: FormEventHandler = (e) => {
+        e.preventDefault();
+        override.post(`${base}/items/${item.id}/override`, { preserveScroll: true, onSuccess: () => setMode('none') });
+    };
+
+    return (
+        <li className="py-4 first:pt-0 last:pb-0" aria-labelledby={headingId}>
+            <div className="flex items-start gap-3">
+                <StatusIcon item={item} />
+                <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                        <h3 id={headingId} className="font-semibold">
+                            {item.label}
+                        </h3>
+                        <span className="bg-brand-cream rounded-full px-2 py-0.5 text-xs font-medium">{item.status_label}</span>
+                        {item.gate === 'live' && (
+                            <span className="bg-tone-orange-bg text-tone-orange-fg rounded-full px-2 py-0.5 text-xs">Needed to go live</span>
+                        )}
+                        {item.gate === 'signing' && (
+                            <span className="bg-tone-blue-bg text-tone-blue-fg rounded-full px-2 py-0.5 text-xs">Needed before signing</span>
+                        )}
+                    </div>
+                    <p className="mt-1 text-sm">{item.about}</p>
+                    <dl className="text-brand-muted mt-2 grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
+                        <div>
+                            <dt className="inline font-medium">Who: </dt>
+                            <dd className="inline">{item.who}</dd>
+                        </div>
+                        <div>
+                            <dt className="inline font-medium">If it's missing: </dt>
+                            <dd className="inline">{item.consequence}</dd>
+                        </div>
+                    </dl>
+                    {item.problem && item.status === 'done' && (
+                        <p className="text-tone-orange-fg mt-2 text-sm font-medium">Check this: {item.problem}.</p>
+                    )}
+                    {item.status === 'not_applicable' && item.reason && <p className="mt-2 text-sm">Not needed: {item.reason}</p>}
+                    {item.document_title && (
+                        <p className="mt-2 flex items-center gap-1.5 text-sm">
+                            <FileText className="size-4" aria-hidden /> {item.document_title}
+                        </p>
+                    )}
+                    {item.overridden && (
+                        <p className="text-tone-orange-fg mt-2 text-sm">
+                            Let through by {item.overridden.by ?? 'a principal'} on {dateText(item.overridden.at)}: {item.overridden.reason}
+                        </p>
+                    )}
+                    {item.link && (
+                        <a
+                            href={item.link}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-brand-green-dark mt-2 inline-flex items-center gap-1 text-sm underline"
+                        >
+                            Apply online <ExternalLink className="size-3.5" aria-hidden />
+                            <span className="sr-only">(opens in a new tab)</span>
+                        </a>
+                    )}
+                    <p className="text-brand-muted mt-1 text-xs">
+                        Source: {item.source}. Checked {dateText(item.checked)}.
+                    </p>
+
+                    <div className="mt-3 flex flex-wrap gap-2">
+                        {item.document && (
+                            <button
+                                type="button"
+                                className={pill}
+                                onClick={() => setMode(mode === 'upload' ? 'none' : 'upload')}
+                                aria-expanded={mode === 'upload'}
+                            >
+                                {item.document_id ? 'Upload a new version' : 'Upload'}
+                            </button>
+                        )}
+                        {!item.document && item.status !== 'done' && (
+                            <button type="button" className={pill} onClick={() => set('done')}>
+                                Mark done
+                            </button>
+                        )}
+                        {item.status === 'todo' && (
+                            <button type="button" className={pill} onClick={() => set('ordered')}>
+                                Ordered, waiting for it
+                            </button>
+                        )}
+                        {item.optional && item.status !== 'not_applicable' && (
+                            <button
+                                type="button"
+                                className={pill}
+                                onClick={() => setMode(mode === 'na' ? 'none' : 'na')}
+                                aria-expanded={mode === 'na'}
+                            >
+                                Not needed
+                            </button>
+                        )}
+                        {item.status !== 'todo' && (
+                            <button type="button" className={pill} onClick={() => set('todo')}>
+                                Back to do
+                            </button>
+                        )}
+                        {item.can_override && !item.overridden && item.problem && (
+                            <button
+                                type="button"
+                                className={pill}
+                                onClick={() => setMode(mode === 'override' ? 'none' : 'override')}
+                                aria-expanded={mode === 'override'}
+                            >
+                                Let it through
+                            </button>
+                        )}
+                    </div>
+                    <InputError message={errors.status} className="mt-2" />
+
+                    {mode === 'upload' && (
+                        <form onSubmit={submitUpload} className="bg-brand-cream mt-3 grid gap-3 rounded-xl p-4 sm:grid-cols-3" noValidate>
+                            <label className="text-sm font-medium sm:col-span-3">
+                                File (PDF, Word, JPEG or PNG, up to {Math.round(maxKb / 1024)} MB)
+                                <input
+                                    type="file"
+                                    accept=".pdf,.docx,.jpg,.jpeg,.png"
+                                    className={field}
+                                    onChange={(e) => upload.setData('file', e.target.files?.[0] ?? null)}
+                                />
+                            </label>
+                            <label className="text-sm font-medium">
+                                Kind
+                                <select className={field} value={upload.data.kind} onChange={(e) => upload.setData('kind', e.target.value)}>
+                                    {Object.entries(kinds).map(([k, l]) => (
+                                        <option key={k} value={k}>
+                                            {l}
+                                        </option>
+                                    ))}
+                                </select>
+                            </label>
+                            <label className="text-sm font-medium">
+                                Date issued (optional)
+                                <input
+                                    type="date"
+                                    className={field}
+                                    value={upload.data.issued_on}
+                                    onChange={(e) => upload.setData('issued_on', e.target.value)}
+                                />
+                            </label>
+                            <div className="flex items-end">
+                                <button
+                                    type="submit"
+                                    disabled={upload.processing || !upload.data.file}
+                                    className="bg-brand-ink min-h-10 rounded-full px-4 text-sm font-semibold text-white disabled:opacity-50"
+                                >
+                                    Save to the vault
+                                </button>
+                            </div>
+                            <InputError message={upload.errors.file ?? upload.errors.issued_on} className="sm:col-span-3" />
+                        </form>
+                    )}
+
+                    {mode === 'na' && (
+                        <form onSubmit={submitNa} className="bg-brand-cream mt-3 space-y-2 rounded-xl p-4" noValidate>
+                            <label className="block text-sm font-medium">
+                                Why isn't it needed?
+                                <input
+                                    className={field}
+                                    value={na.data.reason}
+                                    onChange={(e) => na.setData('reason', e.target.value)}
+                                    placeholder="For example: no pool"
+                                />
+                            </label>
+                            <InputError message={na.errors.reason ?? na.errors.status} />
+                            <button
+                                type="submit"
+                                disabled={na.processing}
+                                className="bg-brand-ink min-h-10 rounded-full px-4 text-sm font-semibold text-white"
+                            >
+                                Save
+                            </button>
+                        </form>
+                    )}
+
+                    {mode === 'override' && (
+                        <form onSubmit={submitOverride} className="bg-tone-orange-bg mt-3 space-y-2 rounded-xl p-4" noValidate>
+                            <label className="block text-sm font-medium">
+                                Why can this listing go ahead without it? This is recorded in the audit log.
+                                <textarea
+                                    className={field}
+                                    rows={2}
+                                    value={override.data.override_reason}
+                                    onChange={(e) => override.setData('override_reason', e.target.value)}
+                                />
+                            </label>
+                            <InputError message={override.errors.override_reason ?? (override.errors as Record<string, string>).override} />
+                            <button
+                                type="submit"
+                                disabled={override.processing}
+                                className="bg-brand-ink min-h-10 rounded-full px-4 text-sm font-semibold text-white"
+                            >
+                                Let it through
+                            </button>
+                        </form>
+                    )}
+                </div>
+            </div>
+        </li>
+    );
+}
+
+function Vault({ base, documents, kinds, maxKb }: { base: string; documents: LegalDocument[]; kinds: Record<string, string>; maxKb: number }) {
+    const add = useForm<{ file: File | null; kind: string; title: string; issued_on: string }>({
+        file: null,
+        kind: 'other',
+        title: '',
+        issued_on: '',
+    });
+    const submit: FormEventHandler = (e) => {
+        e.preventDefault();
+        add.post(`${base}/documents`, { preserveScroll: true, forceFormData: true, onSuccess: () => add.reset() });
+    };
+
+    return (
+        <SectionCard title="Document vault">
+            <p className="text-brand-muted mb-4 text-sm">
+                Stored encrypted in Sydney. Every upload is kept as a new version, with a fingerprint (SHA-256) that proves which copy anyone
+                received.
+            </p>
+            {documents.length === 0 ? (
+                <p className="text-sm">No documents yet. Upload them from the checklist above, or add others here.</p>
+            ) : (
+                <ul className="space-y-3">
+                    {documents.map((d) => (
+                        <li key={d.id} className="border-brand-line rounded-xl border p-4">
+                            <div className="flex flex-wrap items-start justify-between gap-2">
+                                <div>
+                                    <p className="font-semibold">{d.title}</p>
+                                    <p className="text-brand-muted text-sm">{d.kind_label}</p>
+                                </div>
+                                <button
+                                    type="button"
+                                    className={pill}
+                                    onClick={() => {
+                                        if (window.confirm(`Remove ${d.title} from the vault? Earlier copies stay in the sale record.`)) {
+                                            router.delete(`${base}/documents/${d.id}`, { preserveScroll: true });
+                                        }
+                                    }}
+                                >
+                                    <Trash2 className="size-4" aria-hidden /> Remove<span className="sr-only"> {d.title}</span>
+                                </button>
+                            </div>
+                            <ol className="mt-2 space-y-1 text-sm">
+                                {d.versions.map((v) => (
+                                    <li key={v.id} className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                                        <a
+                                            href={`${base}/versions/${v.id}`}
+                                            className="text-brand-green-dark inline-flex items-center gap-1 font-medium underline"
+                                        >
+                                            <Download className="size-3.5" aria-hidden /> Version {v.version}
+                                            <span className="sr-only"> of {d.title}</span>
+                                        </a>
+                                        <span>{v.name}</span>
+                                        <span className="text-brand-muted">
+                                            {sizeText(v.size)} · {v.by ?? v.role} · {dateText(v.at)}
+                                            {v.issued_on ? ` · issued ${dateText(v.issued_on)}` : ''}
+                                            {v.scanned ? ' · virus checked' : ''}
+                                        </span>
+                                        <code className="text-brand-muted text-xs" title="SHA-256 fingerprint">
+                                            {v.sha256.slice(0, 12)}…
+                                        </code>
+                                    </li>
+                                ))}
+                            </ol>
+                        </li>
+                    ))}
+                </ul>
+            )}
+
+            <form onSubmit={submit} className="border-brand-line mt-4 grid gap-3 border-t pt-4 sm:grid-cols-2" noValidate>
+                <p className="font-medium sm:col-span-2">Add another document</p>
+                <label className="text-sm font-medium sm:col-span-2">
+                    File (up to {Math.round(maxKb / 1024)} MB)
+                    <input
+                        type="file"
+                        accept=".pdf,.docx,.jpg,.jpeg,.png"
+                        className={field}
+                        onChange={(e) => add.setData('file', e.target.files?.[0] ?? null)}
+                    />
+                </label>
+                <label className="text-sm font-medium">
+                    Kind
+                    <select className={field} value={add.data.kind} onChange={(e) => add.setData('kind', e.target.value)}>
+                        {Object.entries(kinds).map(([k, l]) => (
+                            <option key={k} value={k}>
+                                {l}
+                            </option>
+                        ))}
+                    </select>
+                </label>
+                <label className="text-sm font-medium">
+                    Title (optional)
+                    <input className={field} value={add.data.title} onChange={(e) => add.setData('title', e.target.value)} />
+                </label>
+                <InputError message={add.errors.file ?? add.errors.kind} className="sm:col-span-2" />
+                <div className="sm:col-span-2">
+                    <button
+                        type="submit"
+                        disabled={add.processing || !add.data.file}
+                        className="bg-brand-ink min-h-10 rounded-full px-4 text-sm font-semibold text-white disabled:opacity-50"
+                    >
+                        Add to the vault
+                    </button>
+                </div>
+            </form>
+        </SectionCard>
+    );
+}

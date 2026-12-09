@@ -186,7 +186,7 @@ describe('Photos and documents', () => {
         expect(screen.getByText('Cover')).toBeInTheDocument();
         expect(screen.getByText('Very dark.')).toBeInTheDocument();
         expect(screen.getByText('Digitally altered')).toBeInTheDocument();
-        expect(screen.getByText(/Section 32/)).toBeInTheDocument();
+        expect(screen.getByRole('link', { name: 'Legal and documents' })).toHaveAttribute('href', '/seller/listings/l1/legal');
 
         await act(async () => {
             fireEvent.click(screen.getByRole('button', { name: 'Make photo 2 the cover' }));

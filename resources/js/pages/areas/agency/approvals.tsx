@@ -23,6 +23,7 @@ interface PendingReview {
     due_at: string;
     overdue: boolean;
     checks: Check[];
+    compliance?: { blocking: { rule: string; label: string; problem: string }[]; can_override: boolean };
     listing: {
         id: string;
         address: string;
@@ -83,7 +84,9 @@ function Review({
         price_display: l.price_display ?? '',
         contact_agent_id: '' as string,
         portals: l.portal_defaults ?? portals.map((p) => p.key),
+        compliance_override: '',
     });
+    const blocking = review.compliance?.blocking ?? [];
     const back = useForm({ reason: '' });
     const failed = review.checks.filter((c) => !c.passed).length;
 
@@ -277,6 +280,34 @@ function Review({
                             </div>
                         </fieldset>
                     )}
+                    {blocking.length > 0 && (
+                        <div className="bg-tone-orange-bg text-tone-orange-fg rounded-xl p-4 text-sm" role="note">
+                            <p className="font-semibold">Required before this listing goes live</p>
+                            <ul className="mt-1 list-disc pl-5">
+                                {blocking.map((b) => (
+                                    <li key={b.rule}>
+                                        {b.label}: {b.problem}
+                                    </li>
+                                ))}
+                            </ul>
+                            {review.compliance?.can_override ? (
+                                <label className="mt-3 block font-medium">
+                                    Publish anyway: say why (recorded in the audit log)
+                                    <textarea
+                                        className={field}
+                                        rows={2}
+                                        value={approve.data.compliance_override}
+                                        onChange={(e) => approve.setData('compliance_override', e.target.value)}
+                                    />
+                                </label>
+                            ) : (
+                                <p className="mt-2">Send it back so the seller can add these, or ask a principal to approve it.</p>
+                            )}
+                        </div>
+                    )}
+                    <InputError message={(approve.errors as Record<string, string>).compliance} />
+                    <InputError message={(approve.errors as Record<string, string>).override_reason} />
+                    <InputError message={(approve.errors as Record<string, string>).override} />
                     <InputError message={(approve.errors as Record<string, string>).review} />
                     <div className="flex gap-3">
                         <button

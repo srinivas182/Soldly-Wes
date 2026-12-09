@@ -191,6 +191,13 @@ export default function SellerHome({
                                     >
                                         {listing.package ? `${listing.package} package: upgrade or add extras` : 'Choose a package'}
                                     </Link>
+                                    <Link
+                                        href={`/seller/listings/${listing.id}/legal`}
+                                        className="text-brand-green text-sm font-medium underline"
+                                        aria-label={`Legal and documents for ${listing.address}`}
+                                    >
+                                        Legal and documents
+                                    </Link>
                                 </div>
                                 {listing.score !== undefined && (
                                     <p className="mt-2 flex items-center gap-2 text-sm">

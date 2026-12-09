@@ -35,6 +35,7 @@ use App\Http\Controllers\InspectionPublicController;
 use App\Http\Controllers\InspectionsController;
 use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\InvoiceController;
+use App\Http\Controllers\LegalController;
 use App\Http\Controllers\MediaController;
 use App\Http\Controllers\OfferPublicController;
 use App\Http\Controllers\OfferRoomController;
@@ -204,6 +205,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('inspections', [InspectionsController::class, 'index'])->defaults('area', 'seller')->name('inspections.index');
         Route::get('listings/{listing}/inspection-report', [InspectionsController::class, 'report'])->defaults('area', 'seller')->where('listing', '[0-9a-z]{26}')->name('inspections.report');
         Route::post('listings/{listing}/inspection-report/share', [InspectionsController::class, 'shareReport'])->defaults('area', 'seller')->where('listing', '[0-9a-z]{26}')->middleware('throttle:10,1')->name('inspections.report.share');
+        LegalController::routes('seller');
         Route::post('inspections', [InspectionsController::class, 'store'])->defaults('area', 'seller')->middleware('throttle:30,1')->name('inspections.store');
         Route::get('inspections/{inspection}', [InspectionsController::class, 'show'])->defaults('area', 'seller')->whereNumber('inspection')->name('inspections.show');
         Route::patch('inspections/{inspection}', [InspectionsController::class, 'update'])->defaults('area', 'seller')->whereNumber('inspection')->name('inspections.update');
@@ -261,6 +263,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('inspections', [InspectionsController::class, 'index'])->defaults('area', 'agent')->name('inspections.index');
         Route::get('listings/{listing}/inspection-report', [InspectionsController::class, 'report'])->defaults('area', 'agent')->where('listing', '[0-9a-z]{26}')->name('inspections.report');
         Route::post('listings/{listing}/inspection-report/share', [InspectionsController::class, 'shareReport'])->defaults('area', 'agent')->where('listing', '[0-9a-z]{26}')->middleware('throttle:10,1')->name('inspections.report.share');
+        LegalController::routes('agent');
         Route::post('inspections', [InspectionsController::class, 'store'])->defaults('area', 'agent')->middleware('throttle:30,1')->name('inspections.store');
         Route::get('inspections/{inspection}', [InspectionsController::class, 'show'])->defaults('area', 'agent')->whereNumber('inspection')->name('inspections.show');
         Route::patch('inspections/{inspection}', [InspectionsController::class, 'update'])->defaults('area', 'agent')->whereNumber('inspection')->name('inspections.update');
@@ -300,6 +303,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('inspections', [InspectionsController::class, 'index'])->defaults('area', 'agency')->name('inspections.index');
         Route::get('listings/{listing}/inspection-report', [InspectionsController::class, 'report'])->defaults('area', 'agency')->where('listing', '[0-9a-z]{26}')->name('inspections.report');
         Route::post('listings/{listing}/inspection-report/share', [InspectionsController::class, 'shareReport'])->defaults('area', 'agency')->where('listing', '[0-9a-z]{26}')->middleware('throttle:10,1')->name('inspections.report.share');
+        LegalController::routes('agency');
         Route::post('inspections', [InspectionsController::class, 'store'])->defaults('area', 'agency')->middleware('throttle:30,1')->name('inspections.store');
         Route::get('inspections/{inspection}', [InspectionsController::class, 'show'])->defaults('area', 'agency')->whereNumber('inspection')->name('inspections.show');
         Route::patch('inspections/{inspection}', [InspectionsController::class, 'update'])->defaults('area', 'agency')->whereNumber('inspection')->name('inspections.update');

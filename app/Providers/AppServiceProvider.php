@@ -32,6 +32,9 @@ use App\Domain\Storefront\CurrentStorefront;
 use App\Domain\Valuation\EstimateService;
 use App\Domain\Valuation\Providers\DomainPriceEstimator;
 use App\Domain\Valuation\Providers\SuburbMedianEstimator;
+use App\Domain\Vault\ClamdScanner;
+use App\Domain\Vault\DocumentScanner;
+use App\Domain\Vault\NullScanner;
 use App\Domain\Verification\DocumentCheck;
 use App\Domain\Verification\HostedDocumentCheck;
 use App\Models\User;
@@ -61,6 +64,9 @@ class AppServiceProvider extends ServiceProvider
         $this->app->scoped(FeatureManager::class);
         $this->app->singleton(Outbox::class);
         $this->app->bind(DocumentCheck::class, HostedDocumentCheck::class);
+        $this->app->bind(DocumentScanner::class, fn (): DocumentScanner => filled(config('compliance.vault.clamd'))
+            ? new ClamdScanner((string) config('compliance.vault.clamd'))
+            : new NullScanner);
         $this->registerValuation();
         $this->app->singleton(AiClient::class, fn (): AiClient => config('ai.driver') === 'bedrock'
             ? new BedrockClient((string) config('ai.bedrock.region'), (string) config('ai.bedrock.key'), (string) config('ai.bedrock.secret'))

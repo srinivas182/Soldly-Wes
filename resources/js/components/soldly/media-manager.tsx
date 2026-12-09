@@ -43,13 +43,6 @@ interface MediaManagerProps {
     onChange: (media: MediaItem[], listing: unknown) => void;
 }
 
-const disclosure: Record<string, string> = {
-    VIC: 'In Victoria, the vendor statement (Section 32) must be ready before you advertise.',
-    NSW: 'In NSW, the contract of sale must be ready before you advertise.',
-    QLD: 'In Queensland, the seller disclosure statement (Form 2) must be given to buyers before they sign.',
-    ACT: 'In the ACT, the required documents (including building and pest reports) must be ready before you advertise.',
-};
-
 const button =
     'border-brand-line inline-flex min-h-10 items-center gap-1.5 rounded-full border bg-white px-3 text-sm font-medium disabled:opacity-40';
 
@@ -61,7 +54,7 @@ function csrf(): string {
 export function MediaManager({ base, media, limits, docKinds, state, disabled, coach, onChange }: MediaManagerProps) {
     const [busy, setBusy] = useState<string | null>(null);
     const [error, setError] = useState<string | null>(null);
-    const [docKind, setDocKind] = useState('disclosure');
+    const [docKind, setDocKind] = useState('building_report');
     const [visibility, setVisibility] = useState('on_request');
     const photoInput = useRef<HTMLInputElement>(null);
     const planInput = useRef<HTMLInputElement>(null);
@@ -418,9 +411,13 @@ export function MediaManager({ base, media, limits, docKinds, state, disabled, c
                 <h3 id="docs-title" className="mb-2 font-semibold">
                     Documents ({docs.length} of {limits.max_documents})
                 </h3>
-                {disclosure[state] && !docs.some((d) => d.doc_kind === 'disclosure') && (
-                    <p className="bg-tone-orange-bg text-tone-orange-fg mb-3 rounded-xl p-3 text-sm">{disclosure[state]} Upload it here.</p>
-                )}
+                <p className="text-brand-muted mb-3 text-sm">
+                    Contracts, disclosure statements ({state}) and certificates go in{' '}
+                    <a href={`${base}/legal`} className="text-brand-green-dark font-medium underline">
+                        Legal and documents
+                    </a>
+                    , where Soldly checks what your state needs and records which buyers received them.
+                </p>
                 <div className="mb-3 flex flex-wrap items-end gap-3">
                     <label className="text-sm font-medium">
                         Document
