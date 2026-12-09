@@ -51,9 +51,10 @@ interface OfferShowProps {
     identity?: BuyerIdentityOptions;
     id_required?: 'offer' | 'accept' | null;
     finance?: BuyerFinance[];
+    documents_url?: string | null;
 }
 
-export default function OfferShow({ token, offer, conditions, identity, id_required = null, finance = [] }: OfferShowProps) {
+export default function OfferShow({ token, offer, conditions, identity, id_required = null, finance = [], documents_url = null }: OfferShowProps) {
     const { flash } = usePage<SharedData>().props;
     const [editing, setEditing] = useState(false);
     const form = useForm(termsFrom(offer.current));
@@ -67,6 +68,13 @@ export default function OfferShow({ token, offer, conditions, identity, id_requi
         <SimplePage title="Your offer">
             <h1 className="text-2xl font-bold">Your offer</h1>
             <p className="mt-1 font-semibold">{offer.address}</p>
+            {documents_url && (
+                <p className="mt-3">
+                    <a href={documents_url} className="text-brand-green-dark font-semibold underline">
+                        Contract and disclosure documents
+                    </a>
+                </p>
+            )}
             {typeof flash.status === 'string' && (
                 <p role="status" className="bg-tone-green-bg text-tone-green-fg mt-4 rounded-xl p-4">
                     {flash.status}

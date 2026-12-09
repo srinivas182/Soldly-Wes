@@ -11,6 +11,7 @@ use App\Domain\Offer\Models\OfferVersion;
 use App\Domain\Offer\OfferRoom;
 use App\Domain\Offer\Offers;
 use App\Domain\Offer\OfferTerms;
+use App\Domain\Vault\Models\DisclosureLink;
 use App\Domain\Verification\BuyerIdentity;
 use App\Domain\Verification\FinanceProofs;
 use App\Domain\Verification\Models\FinanceProof;
@@ -36,8 +37,11 @@ class OfferPublicController extends Controller
         $round = $offer->offer_round_id !== null ? OfferRound::query()->find($offer->offer_round_id) : null;
         $round = $round?->isRunning() && $offer->isOpen() ? $round : null;
 
+        $disclosure = DisclosureLink::query()->where('listing_id', $offer->listing_id)->where('contact_id', $offer->contact_id)->whereNull('revoked_at')->latest('id')->first();
+
         return Inertia::render('offer/show', [
             'token' => $token,
+            'documents_url' => $disclosure?->usable() ? $disclosure->url() : null,
             'offer' => [
                 'status' => $offer->status,
                 'label' => $offer->held_for_id_at !== null && $offer->isOpen() ? Offer::HELD_LABEL : $offer->statusLabel(),

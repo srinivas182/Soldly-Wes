@@ -19,6 +19,7 @@ use App\Domain\Listing\Studio\ListingSchema;
 use App\Domain\Listing\Studio\PriceRules;
 use App\Domain\Offer\Offers;
 use App\Domain\Storefront\Models\Storefront;
+use App\Domain\Vault\Models\Document;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Str;
@@ -178,7 +179,10 @@ class PublicListings
             'video' => $video?->url !== null ? $this->embed($video->url) : null,
             'tour' => $tour?->url,
             'documents' => array_values($media->where('type', MediaType::Document)->where('visibility', 'on_request')
-                ->map(fn (ListingMedia $m) => MediaLibrary::DOC_KINDS[$m->doc_kind ?? 'other'] ?? 'Document')->unique()->all()),
+                ->map(fn (ListingMedia $m) => MediaLibrary::DOC_KINDS[$m->doc_kind ?? 'other'] ?? 'Document')->toBase()
+                ->merge(Document::query()->where('listing_id', $listing->id)->whereIn('sharing', ['on_request', 'buyers'])->whereNotNull('current_version_id')->get()
+                    ->map(fn (Document $d) => $d->kindLabel()))
+                ->unique()->values()->all()),
             'map' => $listing->display_street_address && $listing->latitude !== null && $listing->longitude !== null
                 ? 'https://www.openstreetmap.org/?mlat='.$listing->latitude.'&mlon='.$listing->longitude.'#map=17/'.$listing->latitude.'/'.$listing->longitude
                 : null,

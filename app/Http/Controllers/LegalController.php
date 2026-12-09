@@ -4,10 +4,16 @@ namespace App\Http\Controllers;
 
 use App\Domain\Compliance\ComplianceChecklist;
 use App\Domain\Compliance\Models\ComplianceItem;
+use App\Domain\Contact\Models\Contact;
+use App\Domain\Contact\Phone;
 use App\Domain\Inspection\InspectionAccess;
 use App\Domain\Listing\Models\Listing;
 use App\Domain\Shared\Audit\AuditLogger;
+use App\Domain\Vault\Disclosure;
+use App\Domain\Vault\DisclosureRecord;
+use App\Domain\Vault\Models\DisclosureLink;
 use App\Domain\Vault\Models\Document;
+use App\Domain\Vault\Models\DocumentShare;
 use App\Domain\Vault\Models\DocumentVersion;
 use App\Domain\Vault\Vault;
 use Illuminate\Http\RedirectResponse;
@@ -15,6 +21,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response as HttpResponse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -29,6 +36,7 @@ class LegalController extends Controller
         private readonly InspectionAccess $listings,
         private readonly ComplianceChecklist $checklist,
         private readonly Vault $vault,
+        private readonly Disclosure $disclosure,
     ) {}
 
     /** The same routes in each area. */
@@ -41,6 +49,11 @@ class LegalController extends Controller
         Route::delete('listings/{listing}/legal/documents/{document}', [self::class, 'remove'])->defaults('area', $area)->where('listing', $id)->whereNumber('document')->name('legal.remove');
         Route::put('listings/{listing}/legal/items/{item}', [self::class, 'mark'])->defaults('area', $area)->where('listing', $id)->whereNumber('item')->name('legal.mark');
         Route::post('listings/{listing}/legal/items/{item}/override', [self::class, 'override'])->defaults('area', $area)->where('listing', $id)->whereNumber('item')->middleware('throttle:20,1')->name('legal.override');
+        Route::put('listings/{listing}/legal/documents/{document}/sharing', [self::class, 'sharing'])->defaults('area', $area)->where('listing', $id)->whereNumber('document')->name('legal.sharing');
+        Route::post('listings/{listing}/legal/share', [self::class, 'share'])->defaults('area', $area)->where('listing', $id)->middleware('throttle:30,1')->name('legal.share');
+        Route::post('listings/{listing}/legal/links/{link}/resend', [self::class, 'resend'])->defaults('area', $area)->where('listing', $id)->whereNumber('link')->middleware('throttle:10,1')->name('legal.resend');
+        Route::delete('listings/{listing}/legal/links/{link}', [self::class, 'revoke'])->defaults('area', $area)->where('listing', $id)->whereNumber('link')->name('legal.revoke');
+        Route::get('listings/{listing}/legal/links/{link}/record.pdf', [self::class, 'record'])->defaults('area', $area)->where('listing', $id)->whereNumber('link')->name('legal.record');
     }
 
     public function show(Request $request, string $listing): Response
@@ -71,6 +84,7 @@ class LegalController extends Controller
                 'kind' => $d->kind,
                 'kind_label' => $d->kindLabel(),
                 'title' => $d->title,
+                'sharing' => $d->sharing,
                 'versions' => $d->versions->map(fn (DocumentVersion $v) => [
                     'id' => $v->id,
                     'version' => $v->version,
@@ -85,6 +99,93 @@ class LegalController extends Controller
                 ])->values(),
             ])->values(),
             'maxKb' => (int) config('compliance.vault.max_kb'),
+            'sharingOptions' => Document::SHARING,
+            'buyers' => DisclosureLink::query()->with(['shares.document', 'shares.version'])->where('listing_id', $model->id)->orderByDesc('id')->get()
+                ->map(fn (DisclosureLink $l) => [
+                    'id' => $l->id,
+                    'name' => $l->name,
+                    'mobile' => '•••• '.substr($l->mobile, -3),
+                    'email' => $l->email,
+                    'url' => $l->usable() ? $l->url() : null,
+                    'revoked' => $l->revoked_at !== null,
+                    'first_opened_at' => $l->first_opened_at?->toIso8601String(),
+                    'shares' => $l->shares->sortByDesc('id')->map(fn (DocumentShare $s) => [
+                        'id' => $s->id,
+                        'title' => $s->document->title,
+                        'version' => $s->version->version,
+                        'given_at' => $s->given_at->toIso8601String(),
+                        'opened_at' => $s->opened_at?->toIso8601String(),
+                        'downloaded_at' => $s->downloaded_at?->toIso8601String(),
+                        'acknowledged_at' => $s->acknowledged_at?->toIso8601String(),
+                        'superseded' => $s->superseded_at !== null,
+                    ])->values(),
+                ])->values(),
+            'candidates' => $this->disclosure->candidates($model)->map(fn (Contact $c) => ['id' => $c->id, 'name' => $c->displayName(), 'has_mobile' => Phone::isMobile(Phone::normalise((string) $c->mobile))])->values(),
+            'requests' => $this->disclosure->requests($model)->map(fn (Contact $c) => ['id' => $c->id, 'name' => $c->displayName(), 'has_mobile' => Phone::isMobile(Phone::normalise((string) $c->mobile))])->values(),
+        ]);
+    }
+
+    public function sharing(Request $request, string $listing, int $document): RedirectResponse
+    {
+        $model = $this->listing($request, $listing);
+        $row = Document::query()->where('listing_id', $model->id)->findOrFail($document);
+        $data = $request->validate(['sharing' => ['required', Rule::in(array_keys(Document::SHARING))]]);
+        $row->forceFill(['sharing' => $data['sharing']])->save();
+        app(AuditLogger::class)->log('document.sharing_changed', $model, [], ['document' => $row->id, 'sharing' => $data['sharing']], $this->authUser($request));
+
+        // Switching to "every buyer" gives it to everyone who already has a link.
+        if ($data['sharing'] === 'buyers') {
+            DisclosureLink::query()->with('contact')->where('listing_id', $model->id)->whereNull('revoked_at')->get()
+                ->each(fn (DisclosureLink $l) => $l->contact !== null ? $this->disclosure->share($model, $l->contact, [$row], null, $this->authUser($request)) : null);
+        }
+
+        return back()->with('status', 'Sharing updated.');
+    }
+
+    public function share(Request $request, string $listing): RedirectResponse
+    {
+        $model = $this->listing($request, $listing);
+        $data = $request->validate([
+            'contact_id' => ['required', 'integer'],
+            'documents' => ['required', 'array', 'min:1'],
+            'documents.*' => ['integer'],
+        ], ['documents.required' => 'Choose at least one document.', 'contact_id.required' => 'Choose a buyer.']);
+        $contact = $this->disclosure->candidates($model)->firstWhere('id', (int) $data['contact_id']);
+        abort_if($contact === null, 404);
+        $documents = Document::query()->where('listing_id', $model->id)->whereIn('id', array_map('intval', $data['documents']))->get();
+        $this->disclosure->share($model, $contact, $documents, null, $this->authUser($request));
+
+        return back()->with('status', 'Shared with '.$contact->displayName().'. They have been emailed their private link.');
+    }
+
+    public function resend(Request $request, string $listing, int $link): RedirectResponse
+    {
+        $model = $this->listing($request, $listing);
+        $row = DisclosureLink::query()->where('listing_id', $model->id)->whereNull('revoked_at')->findOrFail($link);
+        $this->disclosure->resend($row, $this->authUser($request));
+
+        return back()->with('status', 'Link sent again to '.$row->name.'.');
+    }
+
+    public function revoke(Request $request, string $listing, int $link): RedirectResponse
+    {
+        $model = $this->listing($request, $listing);
+        $row = DisclosureLink::query()->where('listing_id', $model->id)->findOrFail($link);
+        $this->disclosure->revoke($row, $this->authUser($request));
+
+        return back()->with('status', $row->name.'\'s link no longer works. Their record is kept.');
+    }
+
+    public function record(Request $request, string $listing, int $link): HttpResponse
+    {
+        $model = $this->listing($request, $listing);
+        $row = DisclosureLink::query()->where('listing_id', $model->id)->findOrFail($link);
+        app(AuditLogger::class)->log('disclosure.record_downloaded', $model, [], ['link' => $row->id], $this->authUser($request));
+
+        return response(app(DisclosureRecord::class)->pdf($row), 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'attachment; filename="disclosure-record-'.Str::slug($row->name).'.pdf"',
+            'Cache-Control' => 'private, no-store',
         ]);
     }
 
@@ -116,8 +217,9 @@ class LegalController extends Controller
         if ($item !== null) {
             $this->checklist->attach($item, $version, $user);
         }
+        $reshared = $document !== null ? $this->disclosure->reshare($version) : 0;
 
-        return back()->with('status', $document !== null ? 'New version saved.' : 'Document saved.');
+        return $reshared > 0 ? back()->with('status', "New version saved and sent to {$reshared} buyer".($reshared === 1 ? '' : 's').' to acknowledge again.') : back()->with('status', $document !== null ? 'New version saved.' : 'Document saved.');
     }
 
     public function download(Request $request, string $listing, int $version): HttpResponse

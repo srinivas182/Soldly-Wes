@@ -18,6 +18,7 @@ use Illuminate\Support\Carbon;
  * @property int|null $agency_id
  * @property string $kind
  * @property string $title
+ * @property string $sharing private | on_request | buyers
  * @property int|null $current_version_id
  * @property int|null $created_by
  * @property Carbon $created_at
@@ -29,7 +30,9 @@ class Document extends Model
 {
     use SoftDeletes;
 
-    protected $fillable = ['listing_id', 'agency_id', 'kind', 'title', 'current_version_id', 'created_by'];
+    public const SHARING = ['private' => 'Only you', 'on_request' => 'Buyers who ask (you approve)', 'buyers' => 'Every buyer who asks or makes an offer'];
+
+    protected $fillable = ['listing_id', 'agency_id', 'kind', 'title', 'sharing', 'current_version_id', 'created_by'];
 
     /**
      * @return BelongsTo<Listing, $this>
