@@ -46,7 +46,7 @@ class StorefrontResolver
         // Agencies' own domains (Sprint 12.4), exactly as connected (bare or www).
         $own = StorefrontDomain::query()->where('host', $host)->whereIn('status', ['active', 'failing'])->value('storefront_id');
         if ($own !== null) {
-            return Storefront::query()->find($own);
+            return Storefront::query()->whereKey((int) $own)->first();
         }
 
         return Storefront::query()->whereIn('domain', [$host, $bare])->first();

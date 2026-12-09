@@ -22,7 +22,7 @@ class CheckDomains extends Command
             ->orWhere(fn ($q) => $q->where('status', '!=', 'pending')->where(fn ($q) => $q->whereNull('last_checked_at')->orWhere('last_checked_at', '<=', now()->subDay())))
             ->pluck('agency_id');
         foreach ($due as $id) {
-            if (($agency = Agency::query()->find($id)) !== null) {
+            if (($agency = Agency::query()->whereKey((int) $id)->first()) !== null) {
                 $email->check($agency);
             }
         }

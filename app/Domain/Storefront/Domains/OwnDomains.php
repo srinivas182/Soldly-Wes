@@ -209,7 +209,7 @@ class OwnDomains
             ->orWhere(fn ($q) => $q->whereIn('status', ['active', 'failing'])->where(fn ($q) => $q->whereNull('last_checked_at')->orWhere('last_checked_at', '<=', now()->subDay())))
             ->distinct()->pluck('storefront_id');
         foreach ($ids as $id) {
-            $storefront = Storefront::query()->find($id);
+            $storefront = Storefront::query()->whereKey((int) $id)->first();
             if ($storefront !== null) {
                 $this->check($storefront);
             }
