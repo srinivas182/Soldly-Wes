@@ -16,6 +16,7 @@ use App\Domain\Listing\Enums\InspectionType;
 use App\Domain\Listing\Models\Inspection;
 use App\Domain\Listing\Models\Listing;
 use App\Domain\Listing\Public\PublicListings;
+use App\Domain\Marketing\Seo\SuburbPages;
 use App\Models\User;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Notification;
@@ -45,6 +46,7 @@ class BuyerAssistant
         private readonly PublicListings $public,
         private readonly Inbox $inbox,
         private readonly Inspections $inspections,
+        private readonly SuburbPages $suburbs,
     ) {}
 
     /** Is the assistant switched on for this listing? On by default for private sellers. */
@@ -110,7 +112,8 @@ class BuyerAssistant
 
         $answer = trim((string) ($result['answer'] ?? ''));
         $sources = array_values(array_filter((array) ($result['sources'] ?? []), 'is_string'));
-        if (($result['handover'] ?? false) === true || $answer === '' || ($sources === [] && ($result['book_inspection_id'] ?? null) === null)) {
+        $private = ($result['private_inspection'] ?? false) === true;
+        if (($result['handover'] ?? false) === true || $answer === '' || ($sources === [] && ($result['book_inspection_id'] ?? null) === null && ! $private)) {
             return $this->handOver($conversation, (string) ($result['reason'] ?? 'unknown'), $channel);
         }
         if ($this->checks->check($answer, $listing) !== []) {
@@ -129,6 +132,13 @@ class BuyerAssistant
                     $answer .= "\n\nI couldn't book that time (it may be full). The {$owner} will be in touch.";
                 }
             }
+        }
+
+        if ($private && $bookId === null) {
+            // The request itself goes through the listing page form, which confirms the buyer's
+            // mobile with a code first (safety for sellers showing strangers through).
+            $answer .= "\n\nTo ask for a private inspection, choose \"Ask for a private inspection\" on the listing page: ".$this->public->absoluteUrl($listing)
+                ." . We'll text you a code to confirm your mobile, then the {$owner} will offer you a time.";
         }
 
         return $this->send($conversation, $this->withDisclosure($conversation, $answer, $owner), $channel, 'active');
@@ -216,7 +226,9 @@ Rules:
 - Never give out phone numbers, email addresses or the street number if the details do not show it.
 - Be brief, friendly and plain: two to four short sentences, Australian English, no marketing claims.
 - If the buyer clearly asks to book one of the listed open home times, set "book_inspection_id" to that time's id. Otherwise null.
-Reply with JSON only: {"answer": string, "sources": [the detail names you used], "handover": boolean, "reason": "not_in_details|price|legal|finance|person|null", "book_inspection_id": number|null}
+- If the buyer wants to see the home at another time, set "private_inspection": true and say a private time can be requested.
+- Suburb figures come from public data: say where they come from and that they are for the suburb, not this home.
+Reply with JSON only: {"answer": string, "sources": [the detail names you used], "handover": boolean, "reason": "not_in_details|price|legal|finance|person|null", "book_inspection_id": number|null, "private_inspection": boolean}
 TXT;
     }
 
@@ -228,6 +240,7 @@ TXT;
         $facts['price as advertised'] = $this->public->price($listing);
         $facts['status'] = $listing->status->label();
         $facts['documents available on request'] = $this->public->page($listing)['documents'];
+        $facts['suburb data'] = $this->suburbData($listing);
         $times = Inspection::query()->with('listing')->where('listing_id', $listing->id)->where('type', InspectionType::OpenHome->value)->upcoming()->limit(6)->get()
             ->map(fn (Inspection $i) => ['id' => $i->id, 'when' => InspectionTimes::label($i), 'places_left' => $i->placesLeft()])->values()->all();
         $history = $conversation->messages()->where('direction', '!=', 'note')->latest('id')->limit(8)->get()->reverse()
@@ -237,5 +250,28 @@ TXT;
         return "LISTING DETAILS:\n".json_encode($facts, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)
             ."\n\nINSPECTION TIMES:\n".json_encode($times, JSON_UNESCAPED_UNICODE)
             ."\n\nCONVERSATION SO FAR:\n{$history}\n\nLATEST BUYER MESSAGE:\n{$question}";
+    }
+
+    /**
+     * Public suburb figures Soldly already holds (open-data medians), labelled with their source.
+     *
+     * @return list<string>
+     */
+    private function suburbData(Listing $listing): array
+    {
+        $suburb = $listing->suburb;
+        if ($suburb === null) {
+            return [];
+        }
+        $lines = [];
+        foreach (['house' => 'houses', 'unit' => 'units'] as $type => $label) {
+            $median = $this->suburbs->latestMedian($suburb, $type);
+            if ($median !== null) {
+                $lines[] = "Median sale price for {$label} in {$suburb->name}: $".number_format($median->median_price)
+                    .' (year to '.$median->period_end->format('F Y').', source: '.$median->source.')';
+            }
+        }
+
+        return $lines;
     }
 }

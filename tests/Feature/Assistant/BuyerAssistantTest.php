@@ -7,6 +7,7 @@ use App\Domain\Agency\Models\Agency;
 use App\Domain\Ai\AiClient;
 use App\Domain\Ai\FakeAiClient;
 use App\Domain\Assistant\BuyerAssistant;
+use App\Domain\Geo\Models\Suburb;
 use App\Domain\Inbox\Models\Conversation;
 use App\Domain\Inbox\Models\Message;
 use App\Domain\Inbox\Notifications\BuyerMessageReceived;
@@ -16,6 +17,7 @@ use App\Domain\Listing\Models\Inspection;
 use App\Domain\Listing\Models\Listing;
 use App\Domain\Listing\Public\PublicListings;
 use App\Domain\Storefront\Models\Storefront;
+use App\Domain\Valuation\Models\SuburbMedian;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
@@ -227,5 +229,20 @@ class BuyerAssistantTest extends TestCase
         $this->deleteJson($this->page()."/assistant/{$token}")->assertOk();
         $this->assertSame(0, Conversation::query()->count());
         $this->getJson($this->page()."/assistant/{$token}")->assertNotFound();
+    }
+
+    public function test_it_uses_suburb_data_and_points_buyers_to_a_private_inspection_request(): void
+    {
+        $suburb = Suburb::factory()->create(['name' => 'Manly', 'state' => 'NSW', 'postcode' => '2095']);
+        $this->listing->forceFill(['suburb_id' => $suburb->id])->saveQuietly();
+        SuburbMedian::query()->create(['suburb_id' => $suburb->id, 'property_type' => 'house', 'median_price' => 3150000, 'period_end' => now()->subMonths(2)->endOfMonth()->toDateString(), 'source' => 'NSW Valuer General']);
+        $this->ai->push((string) json_encode(['answer' => 'Happy to arrange another time.', 'sources' => [], 'handover' => false, 'reason' => null, 'book_inspection_id' => null, 'private_inspection' => true]));
+
+        $body = (string) $this->ask('Can I see it on Tuesday evening?')->assertOk()->json('messages.1.body');
+
+        $this->assertStringContainsString('Median sale price for houses in Manly: $3,150,000', $this->ai->calls[0]['content'][0]['text']);
+        $this->assertStringContainsString('NSW Valuer General', $this->ai->calls[0]['content'][0]['text']);
+        $this->assertStringContainsString('choose "Ask for a private inspection" on the listing page: http://homes.soldly.test/property/', $body);
+        $this->assertSame('active', $this->conversation()->assistant_state);
     }
 }

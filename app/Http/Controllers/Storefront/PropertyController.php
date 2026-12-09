@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Storefront;
 
+use App\Domain\Dashboard\ListingViews;
 use App\Domain\Inspection\Inspections;
 use App\Domain\Inspection\MobileVerification;
 use App\Domain\Listing\Enums\ListingStatus;
@@ -89,6 +90,7 @@ class PropertyController extends Controller
             return redirect($path, 301); // the suburb changed, or an old address was used
         }
 
+        app(ListingViews::class)->record($request, $listing);
         $page = $this->listings->page($listing);
         // Link previews use the branded social image when it has been made, else the cover photo.
         $image = $assets->sharePath($listing) !== null
