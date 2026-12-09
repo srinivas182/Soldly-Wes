@@ -128,13 +128,22 @@ final class PdfUpdate
     {
         sort($nums);
         $runs = [];
+        $first = null;
+        $count = 0;
         foreach ($nums as $n) {
-            $last = count($runs) - 1;
-            if ($last >= 0 && $runs[$last][0] + $runs[$last][1] === $n) {
-                $runs[$last][1]++;
-            } else {
-                $runs[] = [$n, 1];
+            if ($first !== null && $first + $count === $n) {
+                $count++;
+
+                continue;
             }
+            if ($first !== null) {
+                $runs[] = [$first, $count];
+            }
+            $first = $n;
+            $count = 1;
+        }
+        if ($first !== null) {
+            $runs[] = [$first, $count];
         }
 
         return $runs;

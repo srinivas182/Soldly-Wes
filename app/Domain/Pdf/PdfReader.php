@@ -31,13 +31,12 @@ final class PdfReader
             throw new PdfException('No startxref');
         }
         $this->startxref = (int) $m[1];
-        $trailer = null;
+        $this->trailer = $this->section($this->startxref);
         $seen = [];
         $offset = $this->startxref;
         while ($offset !== null && ! isset($seen[$offset])) {
             $seen[$offset] = true;
-            $section = $this->section($offset);
-            $trailer ??= $section;
+            $section = $offset === $this->startxref ? $this->trailer : $this->section($offset);
             $hybrid = $section->get('XRefStm');
             if (is_int($hybrid) && ! isset($seen[$hybrid])) {
                 $seen[$hybrid] = true;
@@ -46,7 +45,6 @@ final class PdfReader
             $prev = $section->get('Prev');
             $offset = is_int($prev) ? $prev : null;
         }
-        $this->trailer = $trailer ?? throw new PdfException('No trailer');
         $this->xrefStream = ! str_starts_with(ltrim(substr($bytes, $this->startxref, 20)), 'xref');
     }
 
@@ -107,13 +105,13 @@ final class PdfReader
             return ['value' => null, 'stream' => null];
         }
         if ($entry['type'] === 2) {
-            $text = $this->objectStream((int) $entry['stream'])[(int) $entry['index']] ?? throw new PdfException("Object {$num} missing from its object stream");
+            $text = $this->objectStream((int) ($entry['stream'] ?? 0))[(int) ($entry['index'] ?? 0)] ?? throw new PdfException("Object {$num} missing from its object stream");
             $pos = 0;
 
             return ['value' => PdfSyntax::parse($text, $pos), 'stream' => null];
         }
 
-        return $this->objectAt((int) $entry['offset']);
+        return $this->objectAt((int) ($entry['offset'] ?? 0));
     }
 
     /**
