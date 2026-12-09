@@ -72,7 +72,7 @@ export const navigation: Record<AreaKey, ShellNavGroup[]> = {
             title: 'Help',
             items: [
                 { title: 'Receipts', href: '/seller/receipts', icon: Receipt },
-                { title: 'Get help from an agent', href: '/seller/help', icon: Users, soon: true },
+                { title: 'Get help from an agent', href: '/get-help', icon: Users },
                 { title: 'Settings', href: '/settings/profile', icon: Settings },
             ],
         },

@@ -18,6 +18,7 @@ use App\Http\Controllers\Agency\ApprovalController as AgencyApprovalController;
 use App\Http\Controllers\Agency\BillingController;
 use App\Http\Controllers\Agency\ContactsController;
 use App\Http\Controllers\Agency\HelpController as AgencyHelpController;
+use App\Http\Controllers\Agency\HelpJobsController as AgencyHelpJobsController;
 use App\Http\Controllers\Agency\ListingImportController;
 use App\Http\Controllers\Agency\PackageController;
 use App\Http\Controllers\Agency\PaymentsController;
@@ -45,6 +46,7 @@ use App\Http\Controllers\ConveyancerWorkspaceController;
 use App\Http\Controllers\DisclosurePublicController;
 use App\Http\Controllers\Feeds\ReaxmlFeedController;
 use App\Http\Controllers\HealthController;
+use App\Http\Controllers\Help\SellerHelpController;
 use App\Http\Controllers\InboxController;
 use App\Http\Controllers\InspectionPublicController;
 use App\Http\Controllers\InspectionsController;
@@ -289,6 +291,13 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('listings/{listing}/submit', SubmitListingController::class)->middleware('throttle:checkout')->name('submit');
     });
     Route::get('buyer', BuyerHomeController::class)->middleware('area:buyer')->name('buyer.home');
+    Route::get('get-help', [SellerHelpController::class, 'index'])->name('help.index');
+    Route::post('get-help/tasks', [SellerHelpController::class, 'book'])->middleware('throttle:20,1')->name('help.book');
+    Route::get('get-help/tasks/{task}', [SellerHelpController::class, 'show'])->whereNumber('task')->name('help.show');
+    Route::post('get-help/tasks/{task}/card', [SellerHelpController::class, 'card'])->whereNumber('task')->name('help.card');
+    Route::get('get-help/tasks/{task}/card/return', [SellerHelpController::class, 'cardReturned'])->whereNumber('task')->name('help.card.return');
+    Route::post('get-help/tasks/{task}/confirm', [SellerHelpController::class, 'confirm'])->whereNumber('task')->middleware('throttle:10,1')->name('help.confirm');
+    Route::post('get-help/tasks/{task}/cancel', [SellerHelpController::class, 'cancel'])->whereNumber('task')->name('help.cancel');
     Route::post('saved-homes', [SavedHomesController::class, 'toggle'])->middleware('throttle:60,1')->name('saved-homes.toggle');
     Route::get('saved-homes/{listing}/save', [SavedHomesController::class, 'saveAndReturn'])->where('listing', '[0-9a-z]{26}')->name('saved-homes.save');
     Route::middleware('area:buyer')->prefix('buyer')->name('buyer.')->group(function () {
@@ -427,6 +436,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('listings/{listing}/marketing', [AgencyStudioController::class, 'marketingGenerate'])->middleware('throttle:checkout')->name('listings.marketing.generate');
 
         Route::get('help', [AgencyHelpController::class, 'show'])->name('help');
+        Route::get('help/jobs', [AgencyHelpJobsController::class, 'index'])->defaults('area', 'agency')->name('help.jobs');
+        Route::post('help/jobs/{task}/accept', [AgencyHelpJobsController::class, 'accept'])->whereNumber('task')->middleware('throttle:30,1')->name('help.jobs.accept');
+        Route::post('help/jobs/{task}/decline', [AgencyHelpJobsController::class, 'decline'])->whereNumber('task')->name('help.jobs.decline');
+        Route::post('help/jobs/{task}/done', [AgencyHelpJobsController::class, 'done'])->whereNumber('task')->name('help.jobs.done');
+        Route::post('help/jobs/{task}/cancel', [AgencyHelpJobsController::class, 'cancel'])->whereNumber('task')->name('help.jobs.cancel');
         Route::middleware('agency.role:principal,admin')->group(function () {
             Route::put('help/settings', [AgencyHelpController::class, 'update'])->name('help.settings');
             Route::put('help/services', [AgencyHelpController::class, 'services'])->name('help.services');

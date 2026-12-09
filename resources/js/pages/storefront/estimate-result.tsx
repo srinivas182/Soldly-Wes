@@ -39,6 +39,7 @@ interface EstimateResultProps {
     startUrl: string;
     buyers?: Demand | null;
     alertsUrl?: string;
+    reviewUrl?: string | null;
 }
 
 const confidenceTone: Record<string, string> = {
@@ -203,6 +204,7 @@ export default function EstimateResult({
     startUrl,
     buyers = null,
     alertsUrl = '/buyer-alerts',
+    reviewUrl = null,
 }: EstimateResultProps) {
     const hasFigure = estimate.low !== null && estimate.high !== null;
     const details = [
@@ -297,6 +299,20 @@ export default function EstimateResult({
                         </h2>
                         <p className="text-brand-muted mt-1 mb-4 text-sm">Correct the details and we'll work it out again.</p>
                         <DetailsForm estimate={estimate} addressRef={addressRef} propertyTypes={propertyTypes} />
+                    </section>
+                )}
+
+                {reviewUrl && (
+                    <section aria-labelledby="review-title" className="border-brand-line mt-6 rounded-2xl border bg-white p-6">
+                        <h2 id="review-title" className="text-lg font-semibold">
+                            Want a licensed agent to check this price?
+                        </h2>
+                        <p className="text-brand-muted mt-1 mb-4 text-sm">
+                            Book a price review from a local agent at a fixed price you see first. You pay only when it's done.
+                        </p>
+                        <a href={reviewUrl} className="underline">
+                            Book a price review
+                        </a>
                     </section>
                 )}
 

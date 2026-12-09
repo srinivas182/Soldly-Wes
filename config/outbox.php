@@ -5,6 +5,7 @@ use App\Domain\Assistant\AssistantConsumer;
 use App\Domain\Buyer\AlertsConsumer;
 use App\Domain\Buyer\Matching\MatchingConsumer;
 use App\Domain\Marketing\Consumers\MarketingConsumer;
+use App\Domain\Marketplace\MarketplaceConsumer;
 use App\Domain\Offer\OfferConsumer;
 use App\Domain\Sale\SaleConsumer;
 use App\Domain\Syndication\Consumers\SyndicationConsumer;
@@ -26,6 +27,7 @@ return [
         SaleConsumer::class,
         AlertsConsumer::class,
         MatchingConsumer::class,
+        MarketplaceConsumer::class,
     ],
 
     /* Attempts before a delivery is marked failed. */
