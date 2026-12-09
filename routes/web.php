@@ -57,6 +57,8 @@ use App\Http\Controllers\InspectionPublicController;
 use App\Http\Controllers\InspectionsController;
 use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\InvoiceController;
+use App\Http\Controllers\Leads\DealsController;
+use App\Http\Controllers\Leads\RoutingController;
 use App\Http\Controllers\LegalController;
 use App\Http\Controllers\ListingBuyersController;
 use App\Http\Controllers\MediaController;
@@ -75,6 +77,7 @@ use App\Http\Controllers\SiteFilesController;
 use App\Http\Controllers\SiteHomeController;
 use App\Http\Controllers\SreConnectController;
 use App\Http\Controllers\Storefront\AddressController;
+use App\Http\Controllers\Storefront\AppraisalRequestController;
 use App\Http\Controllers\Storefront\AssistantChatController;
 use App\Http\Controllers\Storefront\BuyerAlertController;
 use App\Http\Controllers\Storefront\EstimateController;
@@ -113,6 +116,7 @@ Route::middleware('site:storefront')->group(function () {
     Route::post('estimate', [EstimateController::class, 'store'])->middleware('throttle:estimates')->name('estimate.store');
     Route::get('estimate/{estimate}', [EstimateController::class, 'show'])->name('estimate.show');
     Route::post('estimate/{estimate}/track', [TrackController::class, 'store'])->middleware('throttle:public-forms')->name('track.store');
+    Route::post('estimate/{estimate}/appraisal', AppraisalRequestController::class)->middleware('throttle:public-forms')->name('estimate.appraisal');
     Route::get('track/{token}/confirm', [TrackController::class, 'confirm'])->name('track.confirm');
     Route::get('track/{token}/stop', [TrackController::class, 'stop'])->name('track.stop');
 
@@ -354,6 +358,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('agent', AgentHomeController::class)->middleware('area:agent')->name('agent.home');
     Route::middleware('area:agent')->prefix('agent')->name('agent.')->group(function () {
         AgencyHelpJobsController::routes('agent', 'jobs');
+        DealsController::routes('agent');
+        Route::post('availability', [RoutingController::class, 'availability'])->name('availability');
         Route::get('scorecard', AgentScorecardController::class)->name('scorecard');
         Route::get('inbox', [InboxController::class, 'index'])->defaults('area', 'agent')->name('inbox.index');
         Route::get('inspections', [InspectionsController::class, 'index'])->defaults('area', 'agent')->name('inspections.index');
@@ -452,6 +458,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('listings/{listing}/marketing', [AgencyStudioController::class, 'marketingGenerate'])->middleware('throttle:checkout')->name('listings.marketing.generate');
 
         Route::get('help', [AgencyHelpController::class, 'show'])->name('help');
+        DealsController::routes('agency');
+        Route::get('team/routing', [RoutingController::class, 'show'])->name('routing');
+        Route::post('team/routing/test', [RoutingController::class, 'test'])->middleware('throttle:60,1')->name('routing.test');
+        Route::put('team/routing/agents/{user}', [RoutingController::class, 'agent'])->whereNumber('user')->name('routing.agent');
+        Route::put('team/routing/rules', [RoutingController::class, 'rules'])->name('routing.rules');
+        Route::post('availability', [RoutingController::class, 'availability'])->name('availability');
         AgencyHelpJobsController::routes('agency', 'help/jobs');
         Route::middleware('agency.role:principal,admin')->group(function () {
             Route::get('help/reports', [AgencyHelpReportsController::class, 'show'])->name('help.reports');

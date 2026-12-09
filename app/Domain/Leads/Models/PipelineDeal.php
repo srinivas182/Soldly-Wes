@@ -1,0 +1,89 @@
+<?php
+
+namespace App\Domain\Leads\Models;
+
+use App\Domain\Geo\Models\Suburb;
+use App\Domain\Listing\Models\Listing;
+use App\Models\User;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
+
+/**
+ * A seller prospect in the agency's pipeline, from first contact to settlement.
+ *
+ * @property int $id
+ * @property int $agency_id
+ * @property int|null $office_id
+ * @property int|null $agent_id
+ * @property int|null $contact_id
+ * @property string $name
+ * @property string|null $email
+ * @property string|null $phone
+ * @property string $address
+ * @property int|null $suburb_id
+ * @property string|null $property_type
+ * @property string $source
+ * @property string $stage
+ * @property int|null $expected_price
+ * @property string|null $commission_percent
+ * @property string|null $next_action
+ * @property Carbon|null $next_action_at
+ * @property string|null $lost_reason
+ * @property int|null $listing_id
+ * @property int|null $price_estimate_id
+ * @property int|null $full_service_move_id
+ * @property string|null $message
+ * @property Carbon|null $first_contacted_at
+ * @property Carbon|null $stage_changed_at
+ * @property Carbon $created_at
+ * @property-read User|null $agent
+ * @property-read Suburb|null $suburb
+ * @property-read Listing|null $listing
+ */
+class PipelineDeal extends Model
+{
+    public const STAGES = [
+        'new' => 'New lead',
+        'appraisal_booked' => 'Appraisal booked',
+        'appraised' => 'Appraised',
+        'proposal_sent' => 'Proposal sent',
+        'authority_signed' => 'Authority signed',
+        'listed' => 'Listed',
+        'under_offer' => 'Under offer',
+        'sold' => 'Sold',
+        'settled' => 'Settled',
+        'lost' => 'Lost',
+    ];
+
+    protected $fillable = ['agency_id', 'office_id', 'agent_id', 'contact_id', 'name', 'email', 'phone', 'address', 'suburb_id', 'property_type', 'source', 'stage',
+        'expected_price', 'commission_percent', 'next_action', 'next_action_at', 'lost_reason', 'listing_id', 'price_estimate_id', 'full_service_move_id', 'message'];
+
+    protected function casts(): array
+    {
+        return ['expected_price' => 'integer', 'next_action_at' => 'datetime', 'first_contacted_at' => 'datetime', 'stage_changed_at' => 'datetime'];
+    }
+
+    /** @return BelongsTo<User, $this> */
+    public function agent(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'agent_id');
+    }
+
+    /** @return BelongsTo<Suburb, $this> */
+    public function suburb(): BelongsTo
+    {
+        return $this->belongsTo(Suburb::class);
+    }
+
+    /** @return BelongsTo<Listing, $this> */
+    public function listing(): BelongsTo
+    {
+        return $this->belongsTo(Listing::class)->withoutGlobalScopes();
+    }
+
+    public function stageLabel(): string
+    {
+        return self::STAGES[$this->stage] ?? $this->stage;
+    }
+}

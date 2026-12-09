@@ -80,6 +80,8 @@ class EstimateController extends Controller
                 : null,
             'alertsUrl' => '/buyer-alerts'.($suburb !== null ? '?suburb='.$suburb->id : ''),
             // Sprint 10: a price review from a local agent, for an estimate the person owns.
+            // An agency's own storefront: ask the agency for an appraisal (Sprint 11.1).
+            'appraisalAgency' => ($sf = $storefront->get()) !== null && ! $sf->is_house && $sf->agency !== null ? $sf->agency->name : null,
             'reviewUrl' => $estimate->user_id !== null && $estimate->user_id === $this->userId($request) && $suburb !== null
                 ? '/get-help?task=price_review&estimate='.$estimate->public_id : null,
         ]);

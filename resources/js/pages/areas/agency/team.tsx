@@ -1,4 +1,4 @@
-import { router, useForm, usePage } from '@inertiajs/react';
+import { Link, router, useForm, usePage } from '@inertiajs/react';
 import { type FormEventHandler } from 'react';
 
 import InputError from '@/components/input-error';
@@ -33,6 +33,11 @@ export default function Team({ members, invitations, roles, limit, used, canMana
     return (
         <BackOfficeShell area="agency" title="Team">
             <PageHeader title="Team" description={limit === null ? `${used} people` : `${used} of ${limit} places on your plan used`} />
+            <p className="mb-4">
+                <Link href="/agency/team/routing" className="underline">
+                    Lead routing: who gets each enquiry and seller lead
+                </Link>
+            </p>
             <div className="grid gap-5 xl:grid-cols-[1.3fr_1fr]">
                 <SectionCard title="Members">
                     <ul className="divide-brand-line divide-y">
