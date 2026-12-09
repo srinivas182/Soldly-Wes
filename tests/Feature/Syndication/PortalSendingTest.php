@@ -82,10 +82,10 @@ class PortalSendingTest extends TestCase
         return ListingPortalState::query()->firstOrCreate(['listing_id' => $listing->id, 'portal_id' => Portal::query()->where('key', $key)->value('id')], ['status' => PortalListingStatus::Queued]);
     }
 
-    public function test_the_directory_lists_sixty_destinations(): void
+    public function test_the_directory_lists_more_than_sixty_destinations(): void
     {
-        $this->assertSame(60, Portal::query()->count());
-        $this->assertSame(8, Portal::query()->where('directory_status', 'ready')->count());
+        $this->assertSame(61, Portal::query()->count());
+        $this->assertSame(9, Portal::query()->where('directory_status', 'ready')->count());
         $this->assertSame(['rea', 'domain', 'allhomes', 'homely', 'view'], array_map(fn (Portal $p) => $p->key, app(PortalStatus::class)->defaults($this->listing())));
     }
 
@@ -239,7 +239,7 @@ class PortalSendingTest extends TestCase
     public function test_agencies_connect_portals_and_choose_defaults(): void
     {
         $this->actingAs($this->principal)->get('/agency/portals')->assertInertia(fn (AssertableInertia $page) => $page
-            ->component('portals')->has('portals', 57)->where('portals.0.key', 'rea')->where('portals.0.connected', false)); // New Zealand portals are hidden for now
+            ->component('portals')->has('portals', 58)->where('portals.0.key', 'socialrealestate')->where('portals.1.key', 'rea')->where('portals.0.connected', false)); // New Zealand portals are hidden for now
 
         $this->actingAs($this->principal)->put('/agency/portals/rea', ['portal_agency_id' => 'HARB01', 'default' => true])->assertSessionHasNoErrors();
         $this->actingAs($this->principal)->put('/agency/portals/view', ['portal_agency_id' => 'V-9', 'default' => false])->assertSessionHasNoErrors();
@@ -266,7 +266,7 @@ class PortalSendingTest extends TestCase
     public function test_the_soldly_team_manages_the_directory(): void
     {
         $admin = User::factory()->superAdmin()->withTwoFactor()->create();
-        $this->actingAs($admin)->get('/admin/portals')->assertInertia(fn (AssertableInertia $page) => $page->component('admin/portal-directory')->has('portals', 60));
+        $this->actingAs($admin)->get('/admin/portals')->assertInertia(fn (AssertableInertia $page) => $page->component('admin/portal-directory')->has('portals', 61));
         $this->actingAs($admin)->post('/admin/portals', ['name' => 'Ozproperty', 'website' => 'https://ozproperty.test', 'group' => 'main', 'kinds' => ['residential'], 'ready' => true, 'default_on' => false, 'ftp_host' => 'ftp.ozproperty.test'])->assertSessionHasNoErrors();
         $portal = Portal::query()->where('key', 'ozproperty')->sole();
         $this->assertTrue($portal->isReady());

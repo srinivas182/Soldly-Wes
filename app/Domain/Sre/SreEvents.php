@@ -1,0 +1,134 @@
+<?php
+
+namespace App\Domain\Sre;
+
+use App\Domain\Enquiry\Enums\EnquirySource;
+use App\Domain\Listing\Models\Listing;
+use App\Domain\Listing\Public\ListingEnquiries;
+use App\Domain\Syndication\Models\Portal;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\ValidationException;
+
+/**
+ * Events socialrealestate.ai sends Soldly: plan changes, buyer enquiries and daily listing
+ * statistics. Each event id is handled once.
+ */
+class SreEvents
+{
+    public const TYPES = ['account.plan_changed', 'enquiry.created', 'listing.stats'];
+
+    public function __construct(private readonly SreMemberships $memberships, private readonly ListingEnquiries $enquiries) {}
+
+    /** Signature check: Soldly-Signature t=<unix>,v1=<hex>, within five minutes. */
+    public static function verify(string $body, ?string $header, string $secret, ?int $now = null): bool
+    {
+        if ($secret === '' || $header === null || preg_match('/^t=(\d+),v1=([0-9a-f]{64})$/', $header, $m) !== 1) {
+            return false;
+        }
+        if (abs(($now ?? time()) - (int) $m[1]) > 300) {
+            return false;
+        }
+
+        return hash_equals(hash_hmac('sha256', $m[1].'.'.$body, $secret), $m[2]);
+    }
+
+    /**
+     * @param  array<string, mixed>  $event
+     * @return string what happened, for the response
+     *
+     * @throws ValidationException
+     */
+    public function handle(string $eventId, array $event): string
+    {
+        $type = (string) ($event['type'] ?? '');
+        if (! in_array($type, self::TYPES, true)) {
+            throw ValidationException::withMessages(['type' => 'Unknown event type.']);
+        }
+        if (DB::table('partner_inbound_events')->where('partner', 'sre')->where('event_id', $eventId)->exists()) {
+            return 'duplicate';
+        }
+        /** @var array<string, mixed> $data */
+        $data = is_array($event['data'] ?? null) ? $event['data'] : [];
+
+        $result = match ($type) {
+            'account.plan_changed' => $this->planChanged($data),
+            'enquiry.created' => $this->enquiry($data, $eventId),
+            default => $this->stats($data),
+        };
+        DB::table('partner_inbound_events')->insertOrIgnore(['partner' => 'sre', 'event_id' => $eventId, 'type' => $type, 'created_at' => now()]);
+
+        return $result;
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    private function planChanged(array $data): string
+    {
+        $membership = SreMembership::query()->where('account_id', (string) ($data['account_id'] ?? ''))->first();
+        if ($membership === null) {
+            return 'not_linked'; // linked later through sign-in
+        }
+        $this->memberships->applyPlan($membership, $data);
+
+        return 'updated';
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    private function enquiry(array $data, string $eventId): string
+    {
+        $valid = Validator::make($data, [
+            'listing_id' => ['required', 'string'],
+            'name' => ['required', 'string', 'max:120'],
+            'email' => ['required', 'email', 'max:190'],
+            'phone' => ['nullable', 'string', 'max:30'],
+            'message' => ['nullable', 'string', 'max:5000'],
+        ])->validate();
+        $listing = $this->listing((string) $valid['listing_id']);
+        if ($listing === null) {
+            return 'unknown_listing';
+        }
+        $this->enquiries->receive($listing, [
+            'name' => (string) $valid['name'],
+            'email' => (string) $valid['email'],
+            'phone' => isset($valid['phone']) ? (string) $valid['phone'] : null,
+            'message' => isset($valid['message']) ? (string) $valid['message'] : null,
+        ], EnquirySource::SocialRealEstate, $eventId);
+
+        return 'enquiry_saved';
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    private function stats(array $data): string
+    {
+        $valid = Validator::make($data, [
+            'listing_id' => ['required', 'string'],
+            'date' => ['required', 'date_format:Y-m-d'],
+            'views' => ['integer', 'min:0'], 'saves' => ['integer', 'min:0'], 'shares' => ['integer', 'min:0'], 'video_plays' => ['integer', 'min:0'],
+        ])->validate();
+        $listing = $this->listing((string) $valid['listing_id']);
+        $portal = Portal::query()->where('connector', 'sre')->value('id');
+        if ($listing === null || $portal === null) {
+            return 'unknown_listing';
+        }
+        DB::table('listing_portal_stats')->upsert([[
+            'listing_id' => $listing->id, 'portal_id' => $portal, 'date' => $valid['date'],
+            'views' => (int) ($valid['views'] ?? 0), 'saves' => (int) ($valid['saves'] ?? 0), 'shares' => (int) ($valid['shares'] ?? 0), 'video_plays' => (int) ($valid['video_plays'] ?? 0),
+        ]], ['listing_id', 'portal_id', 'date'], ['views', 'saves', 'shares', 'video_plays']);
+
+        return 'stats_saved';
+    }
+
+    /** Only listings SRE may see (a member's) are accepted. */
+    private function listing(string $publicId): ?Listing
+    {
+        $listing = Listing::acrossAgencies()->where('public_id', strtolower($publicId))->first();
+
+        return $listing !== null && $this->memberships->memberFor($listing) !== null ? $listing : null;
+    }
+}

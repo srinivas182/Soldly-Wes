@@ -2,10 +2,15 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Domain\Agency\Models\Agency;
+use App\Domain\Billing\Models\Order;
 use App\Domain\Marketing\Models\AgencyPlan;
 use App\Domain\Marketing\Models\SellerPackage;
 use App\Domain\Shared\Settings\Settings;
+use App\Domain\Sre\SreDiscounts;
+use App\Domain\Sre\SreMembership;
 use App\Http\Controllers\Controller;
+use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -31,6 +36,7 @@ class PricingController extends Controller
                 'active' => $package->active,
                 ...$package->toPublicArray(),
             ]),
+            'sre' => $this->sreReport($settings),
             'savings' => [
                 'commission_rate' => $settings->float('savings.commission_rate'),
                 'compare_package' => $settings->string('savings.compare_package'),
@@ -107,6 +113,56 @@ class PricingController extends Controller
         $settings->set('savings.compare_package', $data['compare_package']);
 
         return back()->with('status', 'savings-saved');
+    }
+
+    public function updateSre(Request $request, Settings $settings): RedirectResponse
+    {
+        $data = $request->validate([
+            'agency_discount_percent' => ['required', 'integer', 'min:0', 'max:90'],
+            'seller_discount_percent' => ['required', 'integer', 'min:0', 'max:90'],
+        ]);
+        $settings->set('sre.agency_discount_percent', (int) $data['agency_discount_percent']);
+        $settings->set('sre.seller_discount_percent', (int) $data['seller_discount_percent']);
+
+        // New agency percentage: move members' subscriptions to the new coupon.
+        foreach (SreMembership::query()->whereNotNull('agency_id')->get() as $membership) {
+            try {
+                app(SreDiscounts::class)->syncAgency($membership);
+            } catch (\Throwable $e) {
+                report($e);
+            }
+        }
+
+        return back()->with('status', 'sre-saved');
+    }
+
+    /**
+     * socialrealestate.ai members and what the member price has given away.
+     *
+     * @return array<string, mixed>
+     */
+    private function sreReport(Settings $settings): array
+    {
+        $memberships = SreMembership::query()->orderByDesc('id')->limit(200)->get();
+        $agencies = Agency::query()->whereIn('id', $memberships->pluck('agency_id')->filter())->pluck('name', 'id');
+        $users = User::query()->whereIn('id', $memberships->pluck('user_id')->filter())->pluck('name', 'id');
+
+        return [
+            'agency_discount_percent' => (int) $settings->get('sre.agency_discount_percent', 20),
+            'seller_discount_percent' => (int) $settings->get('sre.seller_discount_percent', 15),
+            'members' => $memberships->filter(fn (SreMembership $m) => $m->isMember())->count(),
+            'linked' => $memberships->count(),
+            'seller_discount_cents' => (int) Order::query()->sum('member_discount_cents'),
+            'rows' => $memberships->map(fn (SreMembership $m) => [
+                'id' => $m->id,
+                'name' => $m->agency_id !== null ? (string) $agencies->get($m->agency_id) : (string) $users->get((int) $m->user_id),
+                'kind' => $m->agency_id !== null ? 'Agency' : 'Private seller',
+                'account' => $m->account_name ?? $m->account_id,
+                'summary' => $m->summary(),
+                'member' => $m->isMember(),
+                'checked_at' => $m->checked_at?->toIso8601String(),
+            ])->values(),
+        ];
     }
 
     private function cents(mixed $dollars): int

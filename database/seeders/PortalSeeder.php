@@ -16,6 +16,9 @@ class PortalSeeder extends Seeder
     public function run(): void
     {
         $portals = [
+            // socialrealestate.ai (MCS's own portal) comes first: on for paid SRE members, who also
+            // get a discount on Soldly (Sprint 5.2b).
+            ['key' => 'socialrealestate', 'name' => 'socialrealestate.ai', 'method' => PortalMethod::Api, 'connector' => 'sre', 'website' => 'https://socialrealestate.ai', 'kinds' => ['residential', 'rental', 'land', 'rural', 'commercial', 'business'], 'default_on' => true],
             ['key' => 'rea', 'name' => 'realestate.com.au', 'method' => PortalMethod::Reaxml, 'connector' => 'rea', 'website' => 'https://www.realestate.com.au', 'kinds' => ['residential', 'rental', 'land', 'rural'], 'default_on' => true],
             ['key' => 'realcommercial', 'name' => 'realcommercial.com.au', 'method' => PortalMethod::Reaxml, 'connector' => 'rea', 'group' => 'commercial', 'website' => 'https://www.realcommercial.com.au', 'kinds' => ['commercial', 'business'], 'default_on' => true],
             ['key' => 'domain', 'name' => 'Domain', 'method' => PortalMethod::Api, 'connector' => 'domain', 'website' => 'https://www.domain.com.au', 'kinds' => ['residential', 'rental', 'land', 'rural'], 'default_on' => true],

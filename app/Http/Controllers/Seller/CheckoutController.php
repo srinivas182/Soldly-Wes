@@ -10,6 +10,9 @@ use App\Domain\Billing\Payments;
 use App\Domain\Listing\Models\Listing;
 use App\Domain\Marketing\Models\SellerPackage;
 use App\Domain\Seller\Checkout\SellerCheckout;
+use App\Domain\Sre\SreDiscounts;
+use App\Domain\Sre\SreMemberships;
+use App\Domain\Storefront\Models\Storefront;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
@@ -24,7 +27,7 @@ use Symfony\Component\HttpFoundation\Response as HttpResponse;
  */
 class CheckoutController extends Controller
 {
-    public function __construct(private readonly SellerCheckout $checkout) {}
+    public function __construct(private readonly SellerCheckout $checkout, private readonly SreDiscounts $sre) {}
 
     public function show(Request $request, string $listing): Response
     {
@@ -44,6 +47,7 @@ class CheckoutController extends Controller
             'canPay' => $storefront->is_house || $account?->canTakePayments() === true,
             'refundPolicy' => $storefront->refundPolicyText(),
             'cancelled' => $request->query('checkout') === 'cancelled',
+            'member' => $this->memberOffer($storefront, $this->seller($request)),
         ]);
     }
 
@@ -65,6 +69,22 @@ class CheckoutController extends Controller
         return $url === $done ? redirect($done) : Inertia::location($url);
     }
 
+    /**
+     * The socialrealestate.ai member price on Soldly's own storefront: applied for members,
+     * offered to everyone else.
+     *
+     * @return array{percent: int, member: bool, join_url: string}|null
+     */
+    private function memberOffer(Storefront $storefront, User $seller): ?array
+    {
+        $percent = $this->sre->sellerPercent();
+        if (! $storefront->is_house || $percent === 0) {
+            return null;
+        }
+
+        return ['percent' => $percent, 'member' => app(SreMemberships::class)->forUser($seller->id)?->isMember() === true, 'join_url' => '/seller/socialrealestate/join'];
+    }
+
     /** Promo code check while the seller is still choosing. */
     public function quote(Request $request, string $listing): JsonResponse
     {
@@ -80,7 +100,7 @@ class CheckoutController extends Controller
 
         return response()->json([
             'code' => $quote['promo']?->code,
-            'label' => $quote['promo']?->label(),
+            'label' => $quote['member_discount'] > 0 ? 'Your socialrealestate.ai member price saves more than this code' : $quote['promo']?->label(),
             'discount_cents' => $quote['discount'],
             'total_cents' => $quote['total'],
         ]);

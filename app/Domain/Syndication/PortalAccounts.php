@@ -29,7 +29,14 @@ class PortalAccounts
             return null;
         }
 
-        return AgencyPortalAccount::query()->withoutGlobalScopes()
-            ->where('agency_id', $agencyId)->where('portal_id', $portal->id)->where('status', 'connected')->first();
+        $account = AgencyPortalAccount::query()->withoutGlobalScopes()
+            ->where('agency_id', $agencyId)->where('portal_id', $portal->id)->first();
+
+        // socialrealestate.ai needs no connecting: membership decides (Sprint 5.2b).
+        if ($portal->connector === 'sre' && $account === null) {
+            $account = AgencyPortalAccount::query()->withoutGlobalScopes()->create(['agency_id' => $agencyId, 'portal_id' => $portal->id, 'status' => 'connected']);
+        }
+
+        return $account !== null && $account->status === 'connected' ? $account : null;
     }
 }

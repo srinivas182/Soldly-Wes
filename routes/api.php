@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\V1\ListingsController;
+use App\Http\Controllers\Api\V1\SreEventsController;
 use App\Http\Controllers\Api\V1\TokenController;
 use Illuminate\Support\Facades\Route;
 
@@ -11,6 +12,7 @@ use Illuminate\Support\Facades\Route;
 */
 Route::prefix('v1')->name('api.v1.')->group(function () {
     Route::post('oauth/token', TokenController::class)->middleware('throttle:30,1')->name('token');
+    Route::post('partners/sre/events', SreEventsController::class)->middleware('throttle:600,1')->name('partners.sre.events');
 
     Route::middleware('api.client:listings:read')->group(function () {
         Route::get('listings', [ListingsController::class, 'index'])->name('listings.index');

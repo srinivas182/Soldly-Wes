@@ -35,10 +35,20 @@ interface PackageRow {
     active: boolean;
 }
 
+interface SreReport {
+    agency_discount_percent: number;
+    seller_discount_percent: number;
+    members: number;
+    linked: number;
+    seller_discount_cents: number;
+    rows: { id: number; name: string; kind: string; account: string; summary: string; member: boolean; checked_at: string | null }[];
+}
+
 interface PricingProps {
     plans: PlanRow[];
     packages: PackageRow[];
     savings: { commission_rate: number; compare_package: string };
+    sre: SreReport;
 }
 
 const input =
@@ -48,6 +58,7 @@ const statusText: Record<string, string> = {
     'plan-saved': 'Agency plan saved.',
     'package-saved': 'Seller package saved.',
     'savings-saved': 'Savings calculator saved.',
+    'sre-saved': 'socialrealestate.ai member prices saved. Members’ subscriptions move to the new price at their next renewal.',
 };
 
 function lines(text: string): string[] {
@@ -300,8 +311,77 @@ function SavingsEditor({ savings, packages }: { savings: PricingProps['savings']
     );
 }
 
+function SreEditor({ sre }: { sre: SreReport }) {
+    const { data, setData, put, processing, errors } = useForm({
+        agency_discount_percent: String(sre.agency_discount_percent),
+        seller_discount_percent: String(sre.seller_discount_percent),
+    });
+
+    const submit: FormEventHandler = (e) => {
+        e.preventDefault();
+        put('/admin/pricing/socialrealestate', { preserveScroll: true });
+    };
+
+    return (
+        <div className="grid gap-4">
+            <form onSubmit={submit} className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+                <Field id="sre-agency" label="Off agency subscriptions (%)" error={errors.agency_discount_percent}>
+                    <input
+                        id="sre-agency"
+                        inputMode="numeric"
+                        className={input}
+                        value={data.agency_discount_percent}
+                        onChange={(e) => setData('agency_discount_percent', e.target.value)}
+                    />
+                </Field>
+                <Field id="sre-seller" label="Off seller packages (%)" error={errors.seller_discount_percent}>
+                    <input
+                        id="sre-seller"
+                        inputMode="numeric"
+                        className={input}
+                        value={data.seller_discount_percent}
+                        onChange={(e) => setData('seller_discount_percent', e.target.value)}
+                    />
+                </Field>
+                <button
+                    type="submit"
+                    disabled={processing}
+                    className="bg-brand-ink min-h-10 rounded-full px-5 text-sm font-semibold text-white disabled:opacity-60"
+                >
+                    Save member prices
+                </button>
+            </form>
+            <p className="text-brand-muted text-sm">
+                {sre.members} members of {sre.linked} linked accounts · seller packages discounted by {formatCents(sre.seller_discount_cents)} so far
+            </p>
+            {sre.rows.length > 0 && (
+                <table className="w-full text-left text-sm">
+                    <thead>
+                        <tr className="text-brand-muted">
+                            <th className="py-1 font-medium">Who</th>
+                            <th className="py-1 font-medium">socialrealestate.ai account</th>
+                            <th className="py-1 font-medium">Plan</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {sre.rows.map((r) => (
+                            <tr key={r.id} className="border-brand-line border-t">
+                                <td className="py-1.5">
+                                    {r.name} <span className="text-brand-muted">({r.kind})</span>
+                                </td>
+                                <td className="py-1.5">{r.account}</td>
+                                <td className={`py-1.5 ${r.member ? 'text-tone-green-fg' : ''}`}>{r.summary}</td>
+                            </tr>
+                        ))}
+                    </tbody>
+                </table>
+            )}
+        </div>
+    );
+}
+
 /** Super admin: agency plans, seller packages and the savings calculator. */
-export default function Pricing({ plans, packages, savings }: PricingProps) {
+export default function Pricing({ plans, packages, savings, sre }: PricingProps) {
     const { flash } = usePage<SharedData>().props;
 
     return (
@@ -329,6 +409,9 @@ export default function Pricing({ plans, packages, savings }: PricingProps) {
                 </SectionCard>
                 <SectionCard title="Savings calculator">
                     <SavingsEditor savings={savings} packages={packages} />
+                </SectionCard>
+                <SectionCard title="socialrealestate.ai member prices">
+                    <SreEditor sre={sre} />
                 </SectionCard>
             </div>
         </BackOfficeShell>

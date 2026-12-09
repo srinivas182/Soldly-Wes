@@ -10,6 +10,7 @@ use App\Domain\Marketing\Analytics\Funnel;
 use App\Domain\Marketing\Models\SellerPackage;
 use App\Domain\Marketing\Seo\Seo;
 use App\Domain\Shared\Settings\Settings;
+use App\Domain\Sre\SreDiscounts;
 use App\Domain\Storefront\Branding\StorefrontEditor;
 use App\Domain\Storefront\CurrentStorefront;
 use App\Domain\Storefront\Models\Storefront;
@@ -67,6 +68,7 @@ class HomeController extends Controller
         return Inertia::render('storefront/home', [
             'faqs' => $faqs,
             'packages' => $packages->map->toPublicArray()->values(),
+            'srePercent' => $storefront->is_house ? app(SreDiscounts::class)->sellerPercent() : 0,
             'savings' => [
                 'commission_rate' => $settings->float('savings.commission_rate'),
                 'default_price' => (int) $settings->float('savings.default_price'),

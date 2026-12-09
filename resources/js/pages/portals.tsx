@@ -5,6 +5,7 @@ import { type FormEventHandler, useState } from 'react';
 import InputError from '@/components/input-error';
 import { PageHeader } from '@/components/soldly/page-header';
 import { SectionCard } from '@/components/soldly/section-card';
+import { SrePanel, type SrePanelData } from '@/components/soldly/sre-panel';
 import BackOfficeShell from '@/layouts/back-office-shell';
 import { type SharedData } from '@/types';
 
@@ -35,6 +36,7 @@ interface PortalsProps {
     agency: string;
     portals: PortalConnection[];
     groups: Record<string, string>;
+    sre?: SrePanelData | null;
 }
 
 const field =
@@ -224,12 +226,12 @@ function PortalCard({ portal, base, area }: { portal: PortalConnection; base: st
 }
 
 /** Portals: connect each portal, choose the defaults, and see how sending is going. */
-export default function Portals({ area, agency, portals, groups }: PortalsProps) {
+export default function Portals({ area, agency, portals, groups, sre = null }: PortalsProps) {
     const { flash } = usePage<SharedData>().props;
     const base = area === 'agency' ? '/agency/portals' : '/admin/storefront/portals';
     const request = useForm({ name: '', website: '' });
     const grouped = Object.entries(groups)
-        .map(([key, label]) => ({ key, label, items: portals.filter((p) => p.group === key) }))
+        .map(([key, label]) => ({ key, label, items: portals.filter((p) => p.group === key && !(sre && p.connector === 'sre')) }))
         .filter((g) => g.items.length > 0);
 
     return (
@@ -252,6 +254,7 @@ export default function Portals({ area, agency, portals, groups }: PortalsProps)
                 </p>
             )}
             <div className="space-y-6">
+                {sre && <SrePanel sre={sre} area="agency" />}
                 {grouped.map((group, i) =>
                     i === 0 ? (
                         <SectionCard key={group.key} title={group.label}>

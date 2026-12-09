@@ -39,6 +39,7 @@ use App\Http\Controllers\Seller\StudioController as SellerStudioController;
 use App\Http\Controllers\Seller\SubmitListingController;
 use App\Http\Controllers\SiteFilesController;
 use App\Http\Controllers\SiteHomeController;
+use App\Http\Controllers\SreConnectController;
 use App\Http\Controllers\Storefront\AddressController;
 use App\Http\Controllers\Storefront\BuyerAlertController;
 use App\Http\Controllers\Storefront\EstimateController;
@@ -142,6 +143,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('listings/{listing}/quote', [SellerCheckoutController::class, 'quote'])->middleware('throttle:checkout')->name('quote');
         Route::get('orders/{order}', [SellerCheckoutController::class, 'order'])->name('order');
         Route::get('receipts', [SellerCheckoutController::class, 'receipts'])->name('receipts');
+        Route::get('socialrealestate/connect', [SreConnectController::class, 'start'])->defaults('area', 'seller')->name('sre.connect');
+        Route::get('socialrealestate/callback', [SreConnectController::class, 'callback'])->defaults('area', 'seller')->name('sre.callback');
+        Route::get('socialrealestate/join', [SreConnectController::class, 'join'])->defaults('area', 'seller')->name('sre.join');
+        Route::delete('socialrealestate', [SreConnectController::class, 'disconnect'])->defaults('area', 'seller')->name('sre.disconnect');
         Route::get('listings/{listing}/edit', [SellerStudioController::class, 'edit'])->name('listings.edit');
         Route::post('listings/{listing}/media', [SellerStudioController::class, 'mediaStore'])->middleware('throttle:studio')->name('listings.media.store');
         Route::post('listings/{listing}/media/links', [SellerStudioController::class, 'mediaLink'])->middleware('throttle:studio')->name('listings.media.link');
@@ -192,6 +197,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::post('portals/{portal}/feed', [PortalsController::class, 'agencyFeed'])->name('portals.feed');
             Route::post('portals/{portal}/resend', [PortalsController::class, 'agencyResend'])->middleware('throttle:10,1')->name('portals.resend');
             Route::post('portal-requests', [PortalsController::class, 'agencyRequest'])->middleware('throttle:5,1')->name('portals.request');
+            Route::get('socialrealestate/connect', [SreConnectController::class, 'start'])->defaults('area', 'agency')->name('sre.connect');
+            Route::get('socialrealestate/callback', [SreConnectController::class, 'callback'])->defaults('area', 'agency')->name('sre.callback');
+            Route::get('socialrealestate/join', [SreConnectController::class, 'join'])->defaults('area', 'agency')->name('sre.join');
+            Route::delete('socialrealestate', [SreConnectController::class, 'disconnect'])->defaults('area', 'agency')->name('sre.disconnect');
             Route::get('api', [ApiPartnersController::class, 'index'])->name('api.index');
             Route::post('api', [ApiPartnersController::class, 'store'])->middleware('throttle:10,1')->name('api.store');
             Route::post('api/{client}/secret', [ApiPartnersController::class, 'rotate'])->middleware('throttle:10,1')->name('api.rotate');
@@ -256,6 +265,7 @@ Route::middleware(['site:platform', 'auth', 'verified', 'platform'])->prefix('ad
     Route::put('pricing/plans/{plan}', [PricingController::class, 'updatePlan'])->name('pricing.plans.update');
     Route::put('pricing/packages/{package}', [PricingController::class, 'updatePackage'])->name('pricing.packages.update');
     Route::put('pricing/savings', [PricingController::class, 'updateSavings'])->name('pricing.savings.update');
+    Route::put('pricing/socialrealestate', [PricingController::class, 'updateSre'])->name('pricing.sre.update');
     Route::get('enquiries', [AdminEnquiryController::class, 'index'])->name('enquiries.index');
     Route::get('agencies', [AdminAgencyController::class, 'index'])->name('agencies.index');
     Route::post('agencies/{agency}/licence', [AdminAgencyController::class, 'verifyLicence'])->name('agencies.licence.verify');

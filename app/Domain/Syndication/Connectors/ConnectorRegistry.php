@@ -13,6 +13,7 @@ class ConnectorRegistry
         return match ($portal->connector) {
             'rea' => app(ReaConnector::class),
             'domain' => app(DomainConnector::class),
+            'sre' => app(SreConnector::class),
             default => ($account?->settings['delivery'] ?? $portal->settings['delivery'] ?? 'feed') === 'ftp'
                 ? app(ReaxmlFtpConnector::class)
                 : app(PullFeedConnector::class),

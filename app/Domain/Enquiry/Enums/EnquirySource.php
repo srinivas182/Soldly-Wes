@@ -9,6 +9,7 @@ enum EnquirySource: string
     case RealEstateComAu = 'realestate_com_au';
     case Domain = 'domain';
     case Homely = 'homely';
+    case SocialRealEstate = 'socialrealestate';
     case Email = 'email';
     case Sms = 'sms';
     case WhatsApp = 'whatsapp';
@@ -22,6 +23,7 @@ enum EnquirySource: string
             self::RealEstateComAu => 'realestate.com.au',
             self::Domain => 'Domain',
             self::Homely => 'Homely',
+            self::SocialRealEstate => 'socialrealestate.ai',
             self::Email => 'Email',
             self::Sms => 'SMS',
             self::WhatsApp => 'WhatsApp',

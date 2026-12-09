@@ -1,0 +1,47 @@
+<?php
+
+namespace App\Domain\Syndication\Connectors;
+
+use App\Domain\Listing\Models\Listing;
+use App\Domain\Listing\Public\PublicListings;
+use App\Domain\Sre\SreDiscounts;
+use App\Domain\Sre\SreMemberships;
+use App\Domain\Syndication\Enums\PortalListingStatus;
+use App\Domain\Syndication\Models\AgencyPortalAccount;
+use App\Domain\Syndication\Models\ListingPortalState;
+use App\Domain\Syndication\Models\Portal;
+
+/**
+ * socialrealestate.ai takes members' listings through Soldly's signed webhooks and Listings API
+ * (Sprint 5.3, 5.4), applies its own rules and quotas, and reports back with the status endpoint.
+ * So "sending" here only checks membership: SRE already has access when the owner is a member.
+ */
+class SreConnector implements PortalConnector
+{
+    public function __construct(private readonly SreMemberships $memberships, private readonly SreDiscounts $discounts) {}
+
+    public function configured(): bool
+    {
+        return SreMemberships::apiClient() !== null;
+    }
+
+    public function send(Listing $listing, Portal $portal, AgencyPortalAccount $account, ListingPortalState $state): DeliveryResult
+    {
+        if (! in_array($listing->status, PublicListings::VISIBLE, true)) {
+            return DeliveryResult::removed();
+        }
+        if ($this->memberships->memberFor($listing) === null) {
+            return DeliveryResult::waiting("Only members on a paid socialrealestate.ai plan list there. Join to list there and pay {$this->discounts->agencyPercent()}% less for Soldly.");
+        }
+        if ($state->status === PortalListingStatus::Live) {
+            return DeliveryResult::live($state->ad_url, $state->external_id, 'Updated on socialrealestate.ai.');
+        }
+
+        return new DeliveryResult(PortalListingStatus::Sending, 'Sent to socialrealestate.ai; waiting for it to confirm.', null, $listing->public_id, null);
+    }
+
+    public function report(Listing $listing, Portal $portal, AgencyPortalAccount $account, ListingPortalState $state): ?DeliveryResult
+    {
+        return null; // socialrealestate.ai reports through POST /api/v1/listings/{id}/portal-status
+    }
+}

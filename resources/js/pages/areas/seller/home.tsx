@@ -8,6 +8,7 @@ import { PageHeader } from '@/components/soldly/page-header';
 import { type PortalRow } from '@/components/soldly/portal-status';
 import { SectionCard } from '@/components/soldly/section-card';
 import { type Checklist, SetupChecklist } from '@/components/soldly/setup-checklist';
+import { SrePanel, type SrePanelData } from '@/components/soldly/sre-panel';
 import { listingStatusTone, StatusBadge } from '@/components/soldly/status-badge';
 import BackOfficeShell from '@/layouts/back-office-shell';
 
@@ -42,7 +43,15 @@ interface SellerEnquiry {
     received_at: string;
 }
 
-export default function SellerHome({ listings, checklist }: { listings: SellerListing[]; checklist: Checklist }) {
+export default function SellerHome({
+    listings,
+    checklist,
+    sre = null,
+}: {
+    listings: SellerListing[];
+    checklist: Checklist;
+    sre?: SrePanelData | null;
+}) {
     return (
         <BackOfficeShell area="seller" title="My sale">
             <PageHeader title="My sale" description="Everything about selling your home, in one place." />
@@ -228,6 +237,11 @@ export default function SellerHome({ listings, checklist }: { listings: SellerLi
                     Browse homes for sale
                 </Link>
             </p>
+            {sre && (
+                <div className="mt-6">
+                    <SrePanel sre={sre} area="seller" />
+                </div>
+            )}
         </BackOfficeShell>
     );
 }

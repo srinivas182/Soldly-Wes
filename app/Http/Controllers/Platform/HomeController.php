@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Platform;
 use App\Domain\Marketing\Analytics\Funnel;
 use App\Domain\Marketing\Models\AgencyPlan;
 use App\Domain\Marketing\Seo\Seo;
+use App\Domain\Sre\SreDiscounts;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -46,6 +47,7 @@ class HomeController extends Controller
         return Inertia::render('platform/home', [
             'plans' => $plans->map->toPublicArray()->values(),
             'faqs' => $faqs,
+            'srePercent' => app(SreDiscounts::class)->agencyPercent(),
         ]);
     }
 }
