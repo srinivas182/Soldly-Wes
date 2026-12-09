@@ -13,6 +13,7 @@ use App\Domain\Billing\Stripe\Handlers\InvoicePaid;
 use App\Domain\Billing\Stripe\Handlers\InvoicePaymentFailed;
 use App\Domain\Billing\Stripe\Handlers\SubscriptionChanged;
 use App\Domain\Billing\Stripe\StripeEventRouter;
+use App\Domain\Feeds\Transports\FeedTransports;
 use App\Domain\Geo\Address\AddressfinderLookup;
 use App\Domain\Geo\Address\AddressLookup;
 use App\Domain\Geo\Address\GnafAddressLookup;
@@ -60,6 +61,7 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->scoped(CurrentAgency::class);
+        $this->app->singleton(FeedTransports::class);
         $this->app->scoped(CurrentStorefront::class);
         $this->app->scoped(Seo::class);
         $this->app->scoped(FeatureManager::class);

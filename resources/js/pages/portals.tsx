@@ -246,6 +246,10 @@ export default function Portals({ area, agency, portals, groups, sre = null }: P
                     <a href="/agency/api" className="text-brand-green font-semibold underline">
                         Approve partners on Partners and API
                     </a>
+                    {' · '}Your website needs a file of listings?{' '}
+                    <a href="/agency/feeds" className="text-brand-green font-semibold underline">
+                        Scheduled feeds
+                    </a>
                     {' · '}Moving from another CRM?{' '}
                     <a href="/agency/import" className="text-brand-green font-semibold underline">
                         Switch to Soldly
