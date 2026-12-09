@@ -4,6 +4,7 @@ namespace App\Domain\Api\Webhooks;
 
 use App\Domain\Agency\Models\Agency;
 use App\Domain\Api\Webhooks\Notifications\WebhookEndpointPaused;
+use App\Domain\Developer\WebhookTester;
 use App\Domain\Shared\Http\SafeUrl;
 use App\Http\Middleware\AuthenticateApiClient;
 use Illuminate\Support\Facades\Http;
@@ -46,10 +47,18 @@ class WebhookSender
         RateLimiter::hit($key, 60);
 
         $body = (string) json_encode($delivery->payload, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
-        $options = $this->safeUrl->options($endpoint->url);
+        $inbox = WebhookTester::inboxFor($endpoint->url);
+        $options = $inbox !== null ? null : $this->safeUrl->options($endpoint->url);
         $status = null;
         $error = null;
-        if ($options === null) {
+        if ($inbox !== null) {
+            // A developer's test inbox (Sprint 13.1): saved here, no network call.
+            app(WebhookTester::class)->receive($inbox, 'POST', [
+                'Content-Type' => 'application/json', 'User-Agent' => 'Soldly-Webhooks/1', 'Soldly-Event-Id' => $delivery->event_id, 'Soldly-Event-Type' => $delivery->event_type,
+                'Soldly-Signature' => Webhooks::signature($endpoint->secret, now()->getTimestamp(), $body),
+            ], $body);
+            $status = 200;
+        } elseif ($options === null) {
             $error = (string) $this->safeUrl->problem($endpoint->url);
         } else {
             try {

@@ -5,12 +5,13 @@ interface DevelopersProps {
     scopes: Record<string, string>;
     events: string[];
     rate: number;
+    developersUrl: string;
 }
 
 const code = 'bg-brand-cream mt-3 block overflow-x-auto rounded-xl p-4 text-xs leading-relaxed';
 
 /** The partner guide for the Listings API and webhooks. The full contract is the OpenAPI file. */
-export default function Developers({ baseUrl, scopes, events, rate }: DevelopersProps) {
+export default function Developers({ baseUrl, scopes, events, rate, developersUrl }: DevelopersProps) {
     return (
         <PlatformLayout
             title="Listings API for partners"
@@ -21,6 +22,13 @@ export default function Developers({ baseUrl, scopes, events, rate }: Developers
                 <p className="mt-6 text-lg leading-relaxed">
                     The Listings API lets a partner’s website or app show an agency’s listings and keep them up to date. Each agency approves its own
                     partners, chooses what they can do, and can switch them off at any time.
+                </p>
+                <p className="bg-brand-cream mt-4 rounded-xl p-4 leading-relaxed">
+                    Building an app for many agencies? Sign up on the{' '}
+                    <a href={developersUrl} className="font-semibold underline">
+                        developer portal
+                    </a>{' '}
+                    for sandbox keys, docs and a webhook tester. Agencies then connect your app in one click.
                 </p>
                 <p className="mt-3 leading-relaxed">
                     Partners see exactly what buyers see on the listing page. The API never returns seller details, and it never returns a street

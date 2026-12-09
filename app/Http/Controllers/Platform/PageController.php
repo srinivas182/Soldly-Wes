@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Platform;
 
 use App\Domain\Api\ApiClients;
 use App\Domain\Api\PartnerEvents;
+use App\Domain\Developer\WebhookTester;
 use App\Domain\Marketing\Seo\Seo;
 use App\Http\Controllers\Controller;
 use App\Http\Middleware\AuthenticateApiClient;
@@ -47,6 +48,7 @@ class PageController extends Controller
             'scopes' => ApiClients::SCOPES,
             'events' => PartnerEvents::TYPES,
             'rate' => AuthenticateApiClient::RATE_PER_MINUTE,
+            'developersUrl' => WebhookTester::portalUrl('/'),
         ]);
     }
 
@@ -69,6 +71,13 @@ class PageController extends Controller
         $this->legalSeo('Terms of use', 'The terms that apply when you use Soldly.');
 
         return Inertia::render('legal/terms', ['legal' => $this->legal(), 'contact' => $this->contactDetails()]);
+    }
+
+    public function partnerTerms(): Response
+    {
+        $this->legalSeo('Partner terms', 'The terms for developers and partners who use Soldly’s API, widgets and feeds.');
+
+        return Inertia::render('legal/partner-terms', ['legal' => $this->legal(), 'contact' => $this->contactDetails()]);
     }
 
     public function collectionNotice(): Response

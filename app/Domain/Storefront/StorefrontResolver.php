@@ -12,14 +12,18 @@ use Illuminate\Support\Str;
  * - The platform domain (and its www.) is Soldly for agencies.
  * - The house domain is Soldly's own storefront.
  * - <slug>.<storefront base domain> is that storefront.
+ * - The developers domain is the developer portal.
  * - Any other host is matched against storefronts' own domains.
  */
 class StorefrontResolver
 {
     public const PLATFORM = 'platform';
 
+    /** The developer portal (Sprint 13.1), on its own host with its own sign-in. */
+    public const DEVELOPERS = 'developers';
+
     /**
-     * @return Storefront|self::PLATFORM|null null when the host is unknown
+     * @return Storefront|self::PLATFORM|self::DEVELOPERS|null null when the host is unknown
      */
     public function resolve(string $host): Storefront|string|null
     {
@@ -28,6 +32,11 @@ class StorefrontResolver
 
         if (in_array($bare, $this->platformHosts(), true)) {
             return self::PLATFORM;
+        }
+
+        $developers = Str::lower((string) config('soldly.domains.developers'));
+        if ($developers !== '' && $bare === $developers) {
+            return self::DEVELOPERS;
         }
 
         $house = Str::lower((string) config('soldly.domains.house'));

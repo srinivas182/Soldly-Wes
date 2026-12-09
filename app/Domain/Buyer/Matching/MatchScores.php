@@ -68,7 +68,7 @@ class MatchScores
 
         $matcher = $this->matcher->fresh();
         $rows = [];
-        Listing::acrossAgencies()->where('status', ListingStatus::Active->value)->where('listing_type', ListingType::Sale->value)
+        Listing::acrossAgencies()->where('is_sandbox', false)->where('status', ListingStatus::Active->value)->where('listing_type', ListingType::Sale->value)
             ->whereIn('suburb_id', array_unique($suburbIds))
             ->each(function (Listing $listing) use ($matcher, $search, &$rows): void {
                 $match = $matcher->match($search, $listing);

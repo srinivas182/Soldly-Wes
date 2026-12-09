@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Agency;
 
 use App\Domain\Api\ApiClients;
+use App\Domain\Api\ApiScopes;
 use App\Domain\Api\Models\ApiClient;
 use App\Domain\Api\Webhooks\WebhookDelivery;
 use App\Domain\Api\Webhooks\WebhookEndpoint;
@@ -28,7 +29,9 @@ class ApiPartnersController extends Controller
     {
         $agency = $this->current->get();
         abort_if($agency === null, 404);
-        $clients = ApiClient::query()->where('agency_id', $agency->id)->orderBy('name')->get();
+        $clients = ApiClient::query()->with('developerApp.developer')->where('agency_id', $agency->id)->orderBy('name')->get();
+        $month = DB::table('api_request_logs')->whereIn('api_client_id', $clients->pluck('id'))->where('created_at', '>=', now()->startOfMonth())
+            ->selectRaw('api_client_id, count(*) as n')->groupBy('api_client_id')->pluck('n', 'api_client_id');
         $endpoints = WebhookEndpoint::query()->whereIn('api_client_id', $clients->pluck('id'))->orderBy('id')->get()->groupBy('api_client_id');
         $deliveries = WebhookDelivery::query()->whereIn('webhook_endpoint_id', $endpoints->flatten()->pluck('id'))->orderByDesc('id')->limit(200)->get()->groupBy('webhook_endpoint_id');
         $logs = DB::table('api_request_logs')->whereIn('api_client_id', $clients->pluck('id'))->orderByDesc('id')->limit(100)->get()->groupBy('api_client_id');
@@ -41,6 +44,12 @@ class ApiPartnersController extends Controller
                 'scopes' => $c->scopes,
                 'active' => $c->isActive(),
                 'last_used_at' => $c->last_used_at?->toIso8601String(),
+                'calls_this_month' => (int) ($month[$c->id] ?? 0),
+                // Apps from the developer portal (Sprint 13.1): who made it and where they are.
+                'app' => ($app = $c->developerApp) !== null ? [
+                    'developer' => $app->developer->business_name ?? '', 'country' => $app->developer->country ?? '', 'overseas' => $app->developer?->isOverseas() ?? false,
+                    'website' => $app->website, 'granted_at' => $c->granted_at?->toDateString(), 'scopes' => ApiScopes::describe($c->scopes),
+                ] : null,
                 'webhooks' => collect($endpoints->get($c->id, []))->map(fn (WebhookEndpoint $e) => [
                     'id' => $e->id,
                     'url' => $e->url,
@@ -83,6 +92,7 @@ class ApiPartnersController extends Controller
     public function rotate(Request $request, int $client): RedirectResponse
     {
         $model = $this->find($client);
+        abort_if($model->developer_app_id !== null, 422, 'Apps you connected manage their own keys. Switch the app off to stop its access.');
         $secret = $this->clients->rotate($model, $this->authUser($request));
 
         return back()->with('api_secret', ['client_id' => $model->client_id, 'secret' => $secret, 'name' => $model->name]);

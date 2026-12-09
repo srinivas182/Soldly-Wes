@@ -21,10 +21,10 @@ class DashboardController extends Controller
     {
         return Inertia::render('admin/dashboard', [
             'stats' => [
-                'agencies' => Agency::query()->count(),
+                'agencies' => Agency::query()->where('is_sandbox', false)->count(),
                 'users' => User::query()->count(),
                 'new_enquiries' => PartnerEnquiry::query()->where('status', EnquiryStatus::New)->count(),
-                'licences_to_check' => Agency::query()->whereNull('licence_verified_at')->count(),
+                'licences_to_check' => Agency::query()->where('is_sandbox', false)->whereNull('licence_verified_at')->count(),
                 'approvals_waiting' => ListingReview::query()->pending()->whereNull('agency_id')->count(),
             ],
             'billing' => $metrics->summary(),

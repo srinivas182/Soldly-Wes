@@ -9,7 +9,7 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Limits a route to one kind of site: `site:platform` (Soldly for agencies and back offices)
- * or `site:storefront`. Anything else gets a 404, so each site only shows its own pages.
+ * or `site:storefront`, or `site:developers` (the developer portal). Anything else gets a 404, so each site only shows its own pages.
  */
 class RequireSite
 {
@@ -18,9 +18,11 @@ class RequireSite
     public function handle(Request $request, Closure $next, string $site): Response
     {
         $onStorefront = $this->current->has();
+        $onDevelopers = $request->attributes->get('site') === 'developers';
 
-        abort_if($site === 'platform' && $onStorefront, 404);
+        abort_if($site === 'platform' && ($onStorefront || $onDevelopers), 404);
         abort_if($site === 'storefront' && ! $onStorefront, 404);
+        abort_if($site === 'developers' && ! $onDevelopers, 404);
 
         return $next($request);
     }
