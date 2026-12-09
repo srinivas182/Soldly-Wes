@@ -4,6 +4,7 @@ use App\Domain\Api\Webhooks\WebhookConsumer;
 use App\Domain\Assistant\AssistantConsumer;
 use App\Domain\Buyer\AlertsConsumer;
 use App\Domain\Buyer\Matching\MatchingConsumer;
+use App\Domain\Campaigns\CampaignsConsumer;
 use App\Domain\Marketing\Consumers\MarketingConsumer;
 use App\Domain\Marketplace\MarketplaceConsumer;
 use App\Domain\Offer\OfferConsumer;
@@ -28,6 +29,7 @@ return [
         AlertsConsumer::class,
         MatchingConsumer::class,
         MarketplaceConsumer::class,
+        CampaignsConsumer::class,
     ],
 
     /* Attempts before a delivery is marked failed. */

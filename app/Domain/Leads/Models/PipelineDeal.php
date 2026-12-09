@@ -17,6 +17,7 @@ use Illuminate\Support\Carbon;
  * @property int $id
  * @property int $agency_id
  * @property int|null $office_id
+ * @property int|null $campaign_id the campaign the lead came from (Sprint 12.5)
  * @property int|null $agent_id
  * @property int|null $contact_id
  * @property string $name

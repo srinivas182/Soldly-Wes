@@ -14,11 +14,13 @@ use App\Domain\Listing\Media\MediaLibrary;
 use App\Domain\Listing\Media\PhotoCoach;
 use App\Domain\Listing\Models\Listing;
 use App\Domain\Listing\Public\ListingStatusChanges;
+use App\Domain\Listing\Public\PublicListings;
 use App\Domain\Listing\Studio\ListingAccess;
 use App\Domain\Listing\Studio\ListingStudio;
 use App\Domain\Marketing\Models\MarketingTemplate;
 use App\Domain\Marketing\Templates\Layout;
 use App\Domain\Marketing\Templates\MarketingAssets;
+use App\Domain\Marketing\Templates\MarketingData;
 use App\Domain\Marketing\Templates\Templates;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
@@ -213,7 +215,14 @@ trait EditsListings
         $model = $this->find($request, $listing);
         abort_unless($access->canView($this->editor($request), $model, $this->area()), 403);
 
-        return response()->json(['assets' => $assets->present($model), 'templates' => $this->listingTemplates($model)]);
+        // A share kit for the listing once it's live (Sprint 12.5): link and words to post anywhere.
+        $share = null;
+        if (in_array($model->status, PublicListings::VISIBLE, true)) {
+            $d = app(MarketingData::class)->for($model)['listing'];
+            $share = ['url' => $d['url'], 'text' => MarketingData::banner(MarketingData::moments($model)[0], $d['rental']).' in '.$d['suburb'].': '.$d['headline'].'. '.implode(' · ', $d['facts']).'. '.$d['price'].'.'];
+        }
+
+        return response()->json(['assets' => $assets->present($model), 'templates' => $this->listingTemplates($model), 'share' => $share]);
     }
 
     /** This listing's own template for a kind of piece, or back to the agency's (Sprint 12.2). */

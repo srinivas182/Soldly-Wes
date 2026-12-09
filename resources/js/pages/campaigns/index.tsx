@@ -1,0 +1,47 @@
+import { FlashStatus } from '@/components/soldly/flash-status';
+import { PageHeader } from '@/components/soldly/page-header';
+import { SectionCard } from '@/components/soldly/section-card';
+import BackOfficeShell from '@/layouts/back-office-shell';
+import { type AreaKey } from '@/lib/navigation';
+
+import { statusLabels } from '../areas/agency/marketing/campaigns';
+
+type Props = { area: AreaKey; campaigns: { id: number; moment: string; status: string; address: string | null; created_at: string | null }[] };
+
+/** Campaigns for the agent's listings, or the whole agency (Sprint 12.5). */
+export default function CampaignList({ area, campaigns }: Props) {
+    const waiting = campaigns.filter((c) => c.status === 'waiting');
+
+    return (
+        <BackOfficeShell area={area} title="Campaigns">
+            <PageHeader title="Campaigns" description="Posts, emails and letterbox drops for your listings. Check the words, then approve." />
+            <FlashStatus />
+            {waiting.length > 0 && (
+                <p className="bg-tone-amber-bg text-tone-amber-fg mb-4 rounded-xl p-3 text-sm">
+                    {waiting.length} {waiting.length === 1 ? 'campaign is' : 'campaigns are'} waiting for you to approve.
+                </p>
+            )}
+            <SectionCard title="All campaigns">
+                {campaigns.length === 0 ? (
+                    <p className="text-brand-muted text-sm">
+                        None yet. A campaign is ready when a listing goes live, changes price, has an open home or sells.
+                    </p>
+                ) : (
+                    <ul className="divide-y">
+                        {campaigns.map((c) => (
+                            <li key={c.id} className="py-3 text-sm">
+                                <a href={`/${area}/campaigns/${c.id}`} className="font-medium underline">
+                                    {c.moment}: {c.address}
+                                </a>
+                                <span className="text-brand-muted">
+                                    {' '}
+                                    · {statusLabels[c.status] ?? c.status} · {c.created_at}
+                                </span>
+                            </li>
+                        ))}
+                    </ul>
+                )}
+            </SectionCard>
+        </BackOfficeShell>
+    );
+}

@@ -65,6 +65,12 @@ export default function Marketplace({ by_state, unanswered, disputes, month, mon
     return (
         <BackOfficeShell area="admin" title="Get Help marketplace">
             <PageHeader title="Get Help marketplace" description="Jobs, requests nobody answered, problems, statements and reviews to look at." />
+            <p className="mb-4 text-sm">
+                <a href="/admin/letterbox-partners" className="font-medium underline">
+                    Letterbox partners
+                </a>{' '}
+                print and deliver agencies' letterbox drops.
+            </p>
             <FlashStatus />
             <div className="grid gap-5">
                 <SectionCard title="Jobs by state (last 90 days)">

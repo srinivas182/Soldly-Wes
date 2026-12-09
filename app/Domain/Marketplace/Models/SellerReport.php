@@ -11,7 +11,7 @@ use Illuminate\Support\Carbon;
  * @property int $id
  * @property int $listing_id
  * @property Carbon $week_starting
- * @property array{soldly_views: int, soldly_enquiries: int, portal_enquiries: int, portals: list<array{portal: string, views: int}>, inspections: int, attendees: int, offers: int, buyers: int} $figures
+ * @property array{soldly_views: int, soldly_enquiries: int, portal_enquiries: int, portals: list<array{portal: string, views: int}>, inspections: int, attendees: int, offers: int, buyers: int, campaign_reach?: int, campaign_emails?: int} $figures
  * @property string $suggestion
  * @property Carbon|null $sent_at
  * @property string|null $agent_note

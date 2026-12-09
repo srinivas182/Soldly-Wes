@@ -6,6 +6,8 @@ use App\Domain\Billing\Models\Order;
 use App\Domain\Billing\Models\StripeEvent;
 use App\Domain\Billing\Payments;
 use App\Domain\Billing\Stripe\StripeEventHandler;
+use App\Domain\Campaigns\LetterboxOrders;
+use App\Domain\Campaigns\Models\LetterboxOrder;
 use App\Domain\Marketing\Marketplace\TemplateLibrary;
 use App\Domain\Marketing\Models\TemplatePurchase;
 
@@ -25,6 +27,16 @@ class CheckoutCompleted implements StripeEventHandler
         }
 
         $metadata = is_array($session['metadata'] ?? null) ? $session['metadata'] : [];
+
+        // A letterbox drop (Sprint 12.5).
+        if (isset($metadata['letterbox_order_id'])) {
+            $order = LetterboxOrder::query()->whereKey((int) $metadata['letterbox_order_id'])->where('stripe_session_id', (string) ($session['id'] ?? ''))->first();
+            if ($order !== null) {
+                app(LetterboxOrders::class)->paid($order);
+            }
+
+            return;
+        }
 
         // A template bought from the library (Sprint 12.3).
         if (isset($metadata['template_purchase_id'])) {

@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Domain\Campaigns\Campaigns;
 use App\Domain\Storefront\CurrentStorefront;
 use App\Domain\Storefront\Models\Storefront;
 use App\Domain\Storefront\StorefrontResolver;
@@ -43,6 +44,15 @@ class IdentifyStorefront
                 return redirect()->away($request->getScheme().'://'.$canonical.$request->getRequestUri(), 301);
             }
             $this->current->set($site);
+            // Campaign links and just-sold cards (Sprint 12.5): count the visit once per
+            // session and remember the campaign, so a lead from this visit is traced to it.
+            if ($request->isMethodSafe() && ($request->query->has('c') || $request->query('from') === 'just-sold') && $request->hasSession()) {
+                $campaign = Campaigns::fromReference(is_string($request->query('c')) ? $request->query('c') : null, is_string($request->query('listing')) ? $request->query('listing') : null);
+                if ($campaign !== null && $campaign->agency_id === $site->agency_id && $request->session()->get('campaign_ref') !== $campaign->id) {
+                    $request->session()->put('campaign_ref', $campaign->id);
+                    $campaign->increment('visits');
+                }
+            }
         }
 
         return $next($request);

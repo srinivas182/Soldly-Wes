@@ -26,6 +26,11 @@ class MarketingData
 {
     public function __construct(private readonly MediaStore $store, private readonly PublicListings $public, private readonly BrandKits $brands) {}
 
+    private function soldWithoutConsent(Listing $listing): bool
+    {
+        return $listing->agency_id !== null && $listing->status === ListingStatus::Sold && $listing->just_sold_consent !== true;
+    }
+
     public function storefrontFor(Listing $listing): ?Storefront
     {
         return $listing->agency_id !== null
@@ -127,8 +132,9 @@ class MarketingData
             ],
             'listing' => [
                 'headline' => (string) ($listing->headline ?? $this->public->typeLabel($listing).' in '.$listing->suburb_name),
-                'price' => $this->public->price($listing),
-                'address' => $listing->displayAddress(),
+                'price' => $this->soldWithoutConsent($listing) ? 'Sold' : $this->public->price($listing),
+                // Just sold: the address and price only when the vendor agreed (Sprint 12.5).
+                'address' => $this->soldWithoutConsent($listing) ? 'Sold in '.$listing->suburb_name : $listing->displayAddress(),
                 'suburb' => $listing->suburb_name,
                 'type' => $this->public->typeLabel($listing),
                 'status' => $listing->status->value,

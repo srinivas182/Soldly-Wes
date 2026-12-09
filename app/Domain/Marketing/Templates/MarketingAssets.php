@@ -45,7 +45,7 @@ class MarketingAssets
 
         return md5((string) json_encode([
             self::RENDER_VERSION,
-            $listing->only(['headline', 'description', 'price_mode', 'price_min', 'price_max', 'price_display', 'rent_per_week', 'status', 'sale_method', 'bedrooms', 'bathrooms', 'car_spaces', 'land_area', 'features', 'highlights', 'display_street_address', 'street_number', 'street_name', 'suburb_name', 'sold_price', 'sold_price_disclosed']),
+            $listing->only(['headline', 'description', 'price_mode', 'price_min', 'price_max', 'price_display', 'rent_per_week', 'status', 'sale_method', 'bedrooms', 'bathrooms', 'car_spaces', 'land_area', 'features', 'highlights', 'display_street_address', 'street_number', 'street_name', 'suburb_name', 'sold_price', 'sold_price_disclosed', 'just_sold_consent']),
             $media,
             $storefront?->only(['name', 'primary_color', 'logo_path', 'slug', 'domain', 'brochure_layout']),
             $agency?->only(['name', 'legal_name', 'licence_number', 'phone', 'email']),

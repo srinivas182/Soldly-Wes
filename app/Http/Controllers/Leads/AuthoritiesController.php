@@ -49,7 +49,7 @@ class AuthoritiesController extends DealsController
             'authority' => [
                 'id' => $a->id, 'state' => $a->state, 'form' => $a->form, 'authority_type' => $a->authority_type, 'starts_on' => $a->starts_on->toDateString(), 'ends_on' => $a->ends_on->toDateString(),
                 'price_low' => $a->price_low, 'price_high' => $a->price_high, 'comparables' => $a->comparables ?? [], 'commission_percent' => $a->commission_percent,
-                'commission_note' => $a->commission_note, 'marketing' => $a->marketing ?? [], 'disclosures' => $a->disclosures, 'owners' => $a->owners, 'title_reference' => $a->title_reference,
+                'commission_note' => $a->commission_note, 'marketing' => $a->marketing ?? [], 'disclosures' => $a->disclosures, 'just_sold_consent' => $a->just_sold_consent, 'owners' => $a->owners, 'title_reference' => $a->title_reference,
                 'cooling_off_waived' => $a->cooling_off_waived, 'guide_confirmed' => $a->guide_confirmed, 'uploaded' => $a->upload_path !== null,
                 'status' => $a->status, 'status_label' => ListingAuthority::STATUSES[$a->status] ?? $a->status,
                 'signing_opens_at' => $a->signing_opens_at?->setTimezone($tz)->format('g:ia l j F'), 'cooling_off_ends_at' => $a->cooling_off_ends_at?->setTimezone($tz)->format('g:ia l j F'),
@@ -74,7 +74,7 @@ class AuthoritiesController extends DealsController
             'marketing' => ['array', 'max:20'], 'marketing.*.item' => ['required', 'string', 'max:120'], 'marketing.*.cost' => ['required', 'numeric', 'min:0', 'max:100000'],
             'disclosures' => ['nullable', 'string', 'max:3000'], 'title_reference' => ['nullable', 'string', 'max:60'],
             'owners' => ['required', 'array', 'min:1', 'max:6'], 'owners.*.name' => ['required', 'string', 'max:120'], 'owners.*.email' => ['required', 'email', 'max:190'], 'owners.*.mobile' => ['required', 'string', 'max:32'],
-            'cooling_off_waived' => ['boolean'], 'guide_confirmed' => ['boolean'],
+            'cooling_off_waived' => ['boolean'], 'guide_confirmed' => ['boolean'], 'just_sold_consent' => ['nullable', 'boolean'],
         ]);
         $a->fill([
             ...collect($data)->only(['form', 'authority_type', 'starts_on', 'ends_on', 'commission_note', 'disclosures', 'title_reference'])->all(),
@@ -83,7 +83,7 @@ class AuthoritiesController extends DealsController
             'marketing' => array_values(array_map(fn ($m) => ['item' => $m['item'], 'cost_cents' => (int) round((float) $m['cost'] * 100)], (array) ($data['marketing'] ?? []))),
             'owners' => array_values(array_map(fn ($o) => ['name' => trim($o['name']), 'email' => mb_strtolower(trim($o['email'])), 'mobile' => trim($o['mobile'])], (array) $data['owners'])),
             'cooling_off_waived' => (bool) ($data['cooling_off_waived'] ?? false), 'guide_confirmed' => (bool) ($data['guide_confirmed'] ?? false),
-        ])->save();
+        ])->forceFill(['just_sold_consent' => isset($data['just_sold_consent']) ? (bool) $data['just_sold_consent'] : null])->save();
 
         return back()->with('status', 'Saved.');
     }
