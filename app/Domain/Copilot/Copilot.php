@@ -58,7 +58,7 @@ class Copilot
     /** A reply to a buyer's conversation, in the agency's tone, for the agent to edit and send. */
     public function draftReply(User $user, int $agencyId, string $area, Conversation $conversation): CopilotRequest
     {
-        $listing = $conversation->listing_id !== null ? $this->listing($user, $area, $conversation->listing_id) : null;
+        $listing = $this->listing($user, $area, (int) $conversation->listing_id);
         $contact = $conversation->contact_id !== null ? Contact::query()->find($conversation->contact_id) : null;
         $messages = $conversation->messages()->where('direction', '!=', 'note')->latest('id')->limit(10)->get()->reverse()
             ->map(fn ($m) => ($m->direction === 'in' ? 'Buyer' : 'Agent').': '.Str::limit((string) $m->body, 600))->implode("\n");
@@ -82,13 +82,22 @@ class Copilot
     public function followUps(User $user, int $agencyId, string $area, Inspection $inspection): array
     {
         $listing = $this->listing($user, $area, $inspection->listing_id) ?? throw ValidationException::withMessages(['copilot' => 'You can’t see that listing.']);
+        /** @var list<array{score: int, contact: Contact, reason: string, feedback: string}> $people */
         $people = [];
         foreach (InspectionAttendance::query()->where('inspection_id', $inspection->id)->with('contact')->get() as $a) {
-            if ($a->contact === null) {
+            $contact = $a->contact;
+            if (! $contact instanceof Contact) {
                 continue;
             }
             $visits = InspectionAttendance::query()->where('listing_id', $listing->id)->where('contact_id', $a->contact_id)->count();
-            $askedPrice = preg_match('/price|how much|offer|range|expect/i', (string) $a->feedback.' '.(string) $a->notes) === 1;
+            $fb = $a->feedback ?? [];
+            $feedback = implode(' ', array_filter([
+                isset($fb['opinion']) ? 'Thought: '.$fb['opinion'].'.' : null,
+                isset($fb['price']) ? 'On price: '.$fb['price'].'.' : null,
+                $fb['comments'] ?? null,
+                ($fb['wants_contract'] ?? false) ? 'Asked for the contract.' : null,
+            ]));
+            $askedPrice = isset($fb['price']) || preg_match('/price|how much|offer|range|expect/i', $feedback.' '.(string) $a->notes) === 1;
             $score = ['hot' => 3, 'warm' => 2, 'cold' => 0][$a->interest ?? ''] ?? 1;
             $score += $askedPrice ? 2 : 0;
             $score += $visits > 1 ? 2 : 0;
@@ -97,7 +106,7 @@ class Copilot
                 $askedPrice ? 'asked about price' : null,
                 $visits > 1 ? "came {$visits} times" : null,
             ])) ?: 'came to the open home';
-            $people[] = ['score' => $score, 'contact' => $a->contact, 'reason' => $reason, 'feedback' => (string) $a->feedback];
+            $people[] = ['score' => $score, 'contact' => $contact, 'reason' => $reason, 'feedback' => $feedback];
         }
         usort($people, fn ($x, $y) => $y['score'] <=> $x['score']);
         $people = array_slice($people, 0, 12);
@@ -113,10 +122,10 @@ class Copilot
             $request = $this->record($user, $agencyId, 'follow_ups', 'Nobody has checked in at this inspection yet.', $sources, null, counted: false);
         }
 
-        return ['request' => $request, 'people' => array_values(array_map(fn ($p, $i) => [
+        return ['request' => $request, 'people' => array_map(fn ($p, $i) => [
             'name' => $p['contact']->displayName(), 'reason' => $p['reason'], 'phone' => $p['contact']->mobile, 'email' => $p['contact']->email,
             'href' => "/agency/contacts/{$p['contact']->id}", 'draft' => Guard::figures($drafts[$i] ?? '', $amounts)[0],
-        ], $people, array_keys($people)))];
+        ], $people, array_keys($people))];
     }
 
     /** Every current offer side by side, in plain words, for the vendor. */
@@ -339,7 +348,7 @@ class Copilot
             $acts = $d->activities()->latest('id')->limit(8)->get()->map(fn ($a) => $a->happened_at->timezone('Australia/Sydney')->format('j M').': '.Str::limit((string) $a->body, 300))->implode("\n");
 
             return ["Prospect: {$d->name}, {$d->address}\nStage: ".(PipelineDeal::STAGES[$d->stage] ?? $d->stage)."\nExpected price: ".($d->expected_price !== null ? '$'.number_format((int) $d->expected_price) : 'not set')."\nHistory:\n{$acts}",
-                array_values(array_filter([$d->expected_price])), [['type' => 'deal', 'label' => 'Prospect: '.$d->name, 'href' => "/{$area}/pipeline/{$d->id}"]]];
+                $d->expected_price !== null ? [(int) $d->expected_price] : [], [['type' => 'deal', 'label' => 'Prospect: '.$d->name, 'href' => "/{$area}/pipeline/{$d->id}"]]];
         }
 
         return ['', [], []];

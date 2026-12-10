@@ -236,7 +236,7 @@ class CopilotTest extends TestCase
         $cold = $this->contact('Cora Cold', 'cora@example.test');
         $hot = $this->contact('Hal Hot', 'hal@example.test');
         InspectionAttendance::query()->create(['listing_id' => $listing->id, 'inspection_id' => $inspection->id, 'contact_id' => $cold->id, 'method' => 'kiosk', 'feedback_token' => Str::random(40), 'interest' => 'cold', 'checked_in_at' => now()->subHours(2)]);
-        InspectionAttendance::query()->create(['listing_id' => $listing->id, 'inspection_id' => $inspection->id, 'contact_id' => $hot->id, 'method' => 'kiosk', 'feedback_token' => Str::random(40), 'interest' => 'hot', 'feedback' => 'What price do they expect?', 'checked_in_at' => now()->subHours(2)]);
+        InspectionAttendance::query()->create(['listing_id' => $listing->id, 'inspection_id' => $inspection->id, 'contact_id' => $hot->id, 'method' => 'kiosk', 'feedback_token' => Str::random(40), 'interest' => 'hot', 'feedback' => ['opinion' => 'Loved it', 'comments' => 'What price do they expect?'], 'checked_in_at' => now()->subHours(2)]);
         $this->ai->push((string) json_encode(['drafts' => ['Hi Hal, thanks for coming. Keen to talk price?', 'Hi Cora, thanks for coming today.']]));
 
         $people = $this->actingAs($this->agent)->postJson("/agent/copilot/follow-ups/{$inspection->id}")->assertOk()->json('people');

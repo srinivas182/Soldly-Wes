@@ -43,13 +43,11 @@ class CopilotDaily extends Command
                 continue;
             }
             try {
+                /** @var CopilotRequest $brief */
                 $brief = app(CurrentAgency::class)->actingAs($agency, fn () => $copilot->brief($user, $agency->id), $m->role);
             } catch (Throwable $e) {
                 report($e);
 
-                continue;
-            }
-            if (! $brief instanceof CopilotRequest) {
                 continue;
             }
             if (($brief->meta['top'] ?? []) === [] && ($brief->meta['appointments'] ?? []) === []) {
