@@ -29,7 +29,8 @@ class Sales
     public function open(Offer $offer): Sale
     {
         return DB::transaction(function () use ($offer): Sale {
-            $existing = Sale::query()->where('offer_id', $offer->id)->whereIn('status', ['open', 'unconditional'])->lockForUpdate()->first();
+            // A replayed event never opens a second sale for the same offer, even after settlement.
+            $existing = Sale::query()->where('offer_id', $offer->id)->whereIn('status', ['open', 'unconditional', 'settled'])->lockForUpdate()->first();
             if ($existing !== null) {
                 return $existing;
             }
@@ -53,7 +54,7 @@ class Sales
             $this->audit->log('sale.created', $listing, [], ['sale' => $sale->id, 'offer' => $offer->id, 'price' => $sale->price_cents]);
             $this->outbox->record('sale', $sale->id, 'sale.created', ['listing_id' => $listing->id, 'offer_id' => $offer->id], $listing->agency_id);
 
-            return $sale;
+            return $sale->refresh(); // with the table's defaults (show_price), for anything that follows in the same request
         });
     }
 

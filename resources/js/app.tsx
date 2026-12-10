@@ -4,6 +4,7 @@ import { createInertiaApp } from '@inertiajs/react';
 import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers';
 import { createRoot } from 'react-dom/client';
 import { type Config, route as routeFn } from 'ziggy-js';
+import { DemoBanner, type DemoInfo } from './components/soldly/demo-banner';
 import { initializeTheme } from './hooks/use-appearance';
 import { pageTitle } from './lib/page-title';
 
@@ -24,7 +25,16 @@ createInertiaApp({
 
         const root = createRoot(el);
 
-        root.render(<App {...props} />);
+        root.render(
+            <App {...props}>
+                {({ Component, props: pageProps, key }) => (
+                    <>
+                        <DemoBanner demo={pageProps.demo as DemoInfo | null} />
+                        <Component key={key} {...pageProps} />
+                    </>
+                )}
+            </App>,
+        );
     },
     progress: {
         color: '#4B5563',

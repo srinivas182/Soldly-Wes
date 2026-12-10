@@ -1,8 +1,9 @@
-import { Head, useForm } from '@inertiajs/react';
+import { Head, useForm, usePage } from '@inertiajs/react';
 import { LoaderCircle } from 'lucide-react';
 import { FormEventHandler } from 'react';
 
 import InputError from '@/components/input-error';
+import { DemoSignIn, type DemoInfo } from '@/components/soldly/demo-banner';
 import { EmailLinkForm, GoogleButton } from '@/components/soldly/passwordless';
 import TextLink from '@/components/text-link';
 import { Button } from '@/components/ui/button';
@@ -24,6 +25,7 @@ interface LoginProps {
 }
 
 export default function Login({ status, canResetPassword, googleEnabled = false }: LoginProps) {
+    const { demo } = usePage<{ demo?: DemoInfo | null }>().props;
     const { data, setData, post, processing, errors, reset } = useForm<LoginForm>({
         email: '',
         password: '',
@@ -40,6 +42,7 @@ export default function Login({ status, canResetPassword, googleEnabled = false 
     return (
         <AuthLayout title="Log in to your account" description="Enter your email and password below to log in">
             <Head title="Log in" />
+            <DemoSignIn demo={demo} />
 
             <form className="flex flex-col gap-6" onSubmit={submit}>
                 <div className="grid gap-6">

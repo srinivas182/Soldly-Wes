@@ -1,0 +1,107 @@
+<?php
+
+namespace App\Domain\Demo;
+
+use App\Domain\Demo\Models\DemoMessage;
+use GuzzleHttp\Promise\Create;
+use GuzzleHttp\Psr7\Response;
+use Illuminate\Support\Str;
+use Psr\Http\Message\RequestInterface;
+use Throwable;
+
+/**
+ * Guzzle middleware for every Http-facade request in demo mode (Sprint 14.6). A request to a host
+ * that isn't allowed is recorded in "Messages sent" and answered with a harmless success, so
+ * nothing reaches Twilio, the portals, CRMs, calendars, SES or live Stripe.
+ */
+class DemoHttpGuard
+{
+    public static function middleware(): callable
+    {
+        return fn (callable $handler) => function (RequestInterface $request, array $options) use ($handler) {
+            $host = $request->getUri()->getHost();
+            if (Demo::mayReach($request->getMethod(), $host)) {
+                return $handler($request, $options);
+            }
+
+            return Create::promiseFor(self::capture($request));
+        };
+    }
+
+    public static function capture(RequestInterface $request): Response
+    {
+        $host = $request->getUri()->getHost();
+        $path = $request->getUri()->getPath();
+        $raw = (string) $request->getBody();
+        $request->getBody()->rewind();
+        $payload = json_decode($raw, true);
+        if (! is_array($payload)) {
+            parse_str($raw, $form);
+            $payload = $form !== [] ? $form : ($raw !== '' ? ['body' => mb_substr($raw, 0, 4000)] : []);
+        }
+        $kind = Demo::kind($host, $path, $payload);
+        $id = 'demo_'.Str::lower(Str::random(16));
+        try {
+            DemoMessage::query()->create([
+                'kind' => $kind,
+                'to' => self::to($kind, $payload),
+                'subject' => self::subject($kind, $request->getMethod(), $path, $payload),
+                'body' => is_string($payload['Body'] ?? null) ? $payload['Body'] : null,
+                'host' => mb_substr($host, 0, 190),
+                'method' => $request->getMethod(),
+                'path' => mb_substr($path, 0, 500),
+                'payload' => Demo::redact(array_merge($payload, ['_demo_id' => $id])),
+            ]);
+        } catch (Throwable) {
+            // never let recording break the page
+        }
+
+        return new Response(200, ['Content-Type' => 'application/json'], (string) json_encode(self::answer($host, $request->getMethod(), $path, $id)));
+    }
+
+    /** @param  array<mixed>  $payload */
+    private static function to(string $kind, array $payload): ?string
+    {
+        $to = $payload['To'] ?? $payload['to'] ?? $payload['email'] ?? $payload['customer_email'] ?? null;
+
+        return is_string($to) ? mb_substr(str_replace('whatsapp:', '', $to), 0, 255) : null;
+    }
+
+    /** @param  array<mixed>  $payload */
+    private static function subject(string $kind, string $method, string $path, array $payload): string
+    {
+        return match ($kind) {
+            'sms' => 'Text message',
+            'whatsapp' => 'WhatsApp message',
+            'payment' => str_contains($path, 'checkout/sessions') ? 'Card payment page opened' : 'Stripe: '.$method.' '.$path,
+            'crm' => 'CRM update: '.$method.' '.$path,
+            'portal' => 'Listing sent to a property portal',
+            'calendar' => 'Calendar event saved',
+            default => $method.' '.$path,
+        };
+    }
+
+    /**
+     * A believable success for the caller.
+     *
+     * @return array<string, mixed>
+     */
+    private static function answer(string $host, string $method, string $path, string $id): array
+    {
+        if (str_contains($host, 'twilio')) {
+            return ['sid' => 'SM'.Str::lower(Str::random(32)), 'status' => 'queued'];
+        }
+        if (str_contains($host, 'stripe')) {
+            if (str_contains($path, '/checkout/sessions')) {
+                $session = $method === 'GET' ? (string) Str::afterLast($path, '/') : 'cs_'.$id;
+
+                return ['id' => $session, 'object' => 'checkout.session', 'url' => url('/demo/checkout/'.$session), 'status' => 'complete', 'payment_status' => 'paid',
+                    'payment_intent' => 'pi_'.$id, 'setup_intent' => ['id' => 'seti_'.$id, 'payment_method' => 'pm_'.$id], 'mode' => 'payment'];
+            }
+
+            return ['id' => $id, 'object' => 'demo', 'status' => 'succeeded', 'url' => url('/demo/messages'), 'data' => [], 'has_more' => false];
+        }
+
+        return ['id' => $id, 'ok' => true, 'success' => true, 'status' => 'ok', 'data' => [], 'value' => [], 'items' => [], 'results' => [], 'MessageId' => $id];
+    }
+}

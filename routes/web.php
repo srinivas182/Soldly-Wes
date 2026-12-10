@@ -64,6 +64,7 @@ use App\Http\Controllers\ConveyancerWorkspaceController;
 use App\Http\Controllers\Copilot\CopilotController;
 use App\Http\Controllers\Crm\CrmController;
 use App\Http\Controllers\Crm\CrmWebhookController;
+use App\Http\Controllers\Demo\DemoController;
 use App\Http\Controllers\Designer\DesignerController;
 use App\Http\Controllers\Developer\AuthorizeController;
 use App\Http\Controllers\Developer\DeveloperPortalController;
@@ -229,6 +230,7 @@ Route::get('letterbox/{token}', [CampaignPublicController::class, 'partner'])->w
 Route::post('letterbox/{token}', [CampaignPublicController::class, 'progress'])->where('token', '[a-z0-9]{32}')->middleware('throttle:20,1')->name('letterbox.progress');
 Route::get('internal/tls/allow', TlsAllowController::class)->middleware('throttle:600,1')->name('internal.tls.allow');
 Route::get('brand-fonts/{file}', BrandFontController::class)->where('file', '[a-z\-]+-(Regular|Bold)\.ttf')->name('brand-fonts.show');
+DemoController::routes(); // the demo site's own pages (Sprint 14.6); 404 unless demo mode is on
 Route::get('robots.txt', [SiteFilesController::class, 'robots'])->name('robots');
 Route::get('sitemap.xml', [SiteFilesController::class, 'sitemap'])->name('sitemap');
 Route::get('llms.txt', [SiteFilesController::class, 'llms'])->name('llms');

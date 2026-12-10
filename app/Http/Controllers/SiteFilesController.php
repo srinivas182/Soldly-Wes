@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Domain\Demo\Demo;
 use App\Domain\Marketing\Seo\SiteIdentity;
 use App\Domain\Marketing\Seo\Sitemap;
 use App\Domain\Storefront\CurrentStorefront;
@@ -21,6 +22,9 @@ class SiteFilesController extends Controller
 
     public function robots(Request $request): Response
     {
+        if (Demo::enabled()) { // the demo site stays out of search engines (Sprint 14.6)
+            return response("User-agent: *\nDisallow: /\n", 200, ['Content-Type' => 'text/plain; charset=UTF-8']);
+        }
         $lines = [];
         foreach (['*', ...self::ANSWER_ENGINES] as $agent) {
             $lines[] = "User-agent: {$agent}";

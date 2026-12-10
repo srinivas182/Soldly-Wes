@@ -1,0 +1,289 @@
+<?php
+
+namespace App\Domain\Demo;
+
+use App\Domain\Ai\AiClient;
+use App\Domain\Ai\AiResult;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Str;
+
+/**
+ * Sample AI answers for the demo site when Bedrock isn't set up (Sprint 14.6). Each answer is
+ * written from the facts in the request, in the shape each feature expects, so every AI feature
+ * can be tried. The demo banner says AI answers are samples; the model is reported as
+ * "demo-sample" in logs and usage.
+ */
+class DemoAiClient implements AiClient
+{
+    public const MODEL = 'demo-sample';
+
+    public function available(): bool
+    {
+        return true;
+    }
+
+    public function complete(string $model, string $system, array $content, int $maxTokens = 1500): AiResult
+    {
+        $text = '';
+        $images = [];
+        foreach ($content as $c) {
+            if ($c['type'] === 'text') {
+                $text .= $c['text']."\n";
+            } else {
+                $images[] = $c;
+            }
+        }
+        $reply = match (true) {
+            str_contains($system, '"headlines"') => $this->listing($text),
+            str_contains($system, '"highlights"') => $this->photoFeatures($text),
+            str_contains($system, '"room"') => $this->photoCoach($images),
+            str_contains($system, 'book_inspection_id') => $this->assistant($text),
+            str_contains($system, '"issued_on"') => $this->json(['issued_on' => now('Australia/Sydney')->subDays(12)->toDateString()]),
+            str_contains($system, '"preapproval"') => $this->json(['kind' => 'preapproval', 'lender' => 'Harbour Bank (demo)', 'amount' => 950000,
+                'expires_on' => now('Australia/Sydney')->addDays(75)->toDateString(), 'names' => []]),
+            str_contains($system, 'search filters') => $this->searchFromWords($text),
+            str_starts_with($system, 'Translate') => $text."\n\n[In the demo this is a sample. The live site translates the message into English.]",
+            str_contains($system, 'weekly note') => $this->vendorNote($text),
+            str_contains($system, 'social media post') => $this->socialPost($text),
+            str_contains($system, 'Classify a real estate agent') => $this->json(['type' => null, 'listing' => null, 'days' => null]),
+            str_contains($system, 'copilot') => $this->copilot($text),
+            default => 'This is a sample AI answer on the Soldly demo site.',
+        };
+
+        return new AiResult($reply, self::MODEL, (int) (mb_strlen($system.$text) / 4), (int) (mb_strlen($reply) / 4));
+    }
+
+    // ---- Listing Studio -------------------------------------------------------------------------
+
+    private function listing(string $text): string
+    {
+        $f = $this->firstJson($text, 'Facts (JSON):') ?? [];
+        $suburb = (string) ($f['suburb'] ?? 'the area');
+        $type = strtolower((string) ($f['property type'] ?? 'home'));
+        $beds = (int) ($f['bedrooms'] ?? 0);
+        $baths = (int) ($f['bathrooms'] ?? 0);
+        $cars = (int) ($f['car spaces'] ?? 0);
+        $features = array_values(array_slice(array_map('strval', (array) ($f['features'] ?? [])), 0, 4));
+        $highlights = array_values(array_slice(array_map('strval', (array) ($f['details seen in photos and confirmed by the seller'] ?? [])), 0, 3));
+        $size = $beds > 0 ? "{$beds}-bedroom {$type}" : $type;
+        $headlines = [
+            ucfirst($size).' in the heart of '.$suburb,
+            'Easy living in '.$suburb.($features !== [] ? ' with '.strtolower($features[0]) : ''),
+            'Room to grow: '.$size.' close to everything in '.$suburb,
+        ];
+        $para = [
+            "This {$size} in {$suburb} offers comfortable, easy living".($baths > 0 ? " with {$baths} bathroom".($baths > 1 ? 's' : '') : '').($cars > 0 ? " and parking for {$cars}" : '').'.',
+            $features !== [] ? 'Features include '.$this->list(array_map('strtolower', $features)).'.' : null,
+            $highlights !== [] ? 'Inside you’ll find '.$this->list(array_map(fn ($h) => lcfirst($h), $highlights)).'.' : null,
+            isset($f['land size']) ? "It sits on {$f['land size']}." : null,
+            isset($f['price shown to buyers']) ? "Price guide: {$f['price shown to buyers']}." : null,
+            'Book an inspection to see it for yourself.',
+        ];
+
+        return $this->json(['headlines' => $headlines, 'description' => implode(' ', array_filter($para))]);
+    }
+
+    private function photoFeatures(string $text): string
+    {
+        $allowed = $this->firstJson($text, 'Allowed feature keys and names:') ?? [];
+        $pick = array_values(array_filter(['air_conditioning', 'dishwasher', 'built_in_wardrobes', 'ensuite', 'outdoor_entertaining', 'floorboards'], fn ($k) => array_key_exists($k, $allowed)));
+        if ($pick === []) {
+            $pick = array_slice(array_keys($allowed), 0, 2);
+        }
+
+        return $this->json(['features' => array_slice($pick, 0, 3), 'highlights' => ['Light-filled open-plan living', 'Kitchen with stone benchtops', 'Covered deck off the living area']]);
+    }
+
+    /** @param  list<array{type: string, media_type?: string, data?: string}>  $images */
+    private function photoCoach(array $images): string
+    {
+        $rooms = ['exterior', 'living', 'kitchen', 'bedroom', 'bathroom', 'outdoor'];
+        $seed = crc32((string) ($images[0]['data'] ?? Str::random()));
+
+        return $this->json(['room' => $rooms[$seed % count($rooms)], 'confidence' => 70 + $seed % 25, 'privacy' => []]);
+    }
+
+    // ---- Buyer assistant ------------------------------------------------------------------------
+
+    private function assistant(string $text): string
+    {
+        $details = $this->firstJson($text, 'LISTING DETAILS:') ?? [];
+        $times = json_decode(trim(Str::between($text, 'INSPECTION TIMES:', 'CONVERSATION SO FAR:')), true);
+        $times = is_array($times) ? $times : [];
+        $question = Str::lower(trim(Str::after($text, 'LATEST BUYER MESSAGE:')));
+        if (preg_match('/inspect|open home|view|see it|when can/', $question) === 1 && $times !== []) {
+            $first = $times[0];
+
+            return $this->json(['answer' => 'The next inspection is '.($first['when'] ?? 'coming up').'. Would you like me to book you in?', 'sources' => ['inspection times'],
+                'handover' => false, 'reason' => null, 'book_inspection_id' => null, 'private_inspection' => false]);
+        }
+        foreach (['bedrooms' => 'bedroom', 'bathrooms' => 'bathroom', 'car spaces' => 'car|park|garage', 'land size' => 'land|block|size', 'features' => 'pool|solar|air|feature|heating'] as $key => $pattern) {
+            if (preg_match("/{$pattern}/", $question) === 1 && isset($details[$key])) {
+                $value = is_array($details[$key]) ? implode(', ', $details[$key]) : (string) $details[$key];
+
+                return $this->json(['answer' => ucfirst($key).': '.$value.'. Happy to help with anything else about the home.', 'sources' => [$key],
+                    'handover' => false, 'reason' => null, 'book_inspection_id' => null, 'private_inspection' => false]);
+            }
+        }
+
+        return $this->json(['answer' => '', 'sources' => [], 'handover' => true, 'reason' => 'not_in_details', 'book_inspection_id' => null, 'private_inspection' => false]);
+    }
+
+    private function searchFromWords(string $text): string
+    {
+        $words = Str::after($text, 'The buyer wrote:');
+        $lower = Str::lower($words);
+        $money = function (string $pattern) use ($lower): ?int {
+            if (preg_match($pattern, $lower, $m) !== 1) {
+                return null;
+            }
+            $n = (float) str_replace(',', '', $m[1]);
+
+            return (int) ($n * match ($m[2] ?? '') {
+                'k' => 1000, 'm', 'mil', 'million' => 1_000_000, default => 1,
+            });
+        };
+        preg_match_all('/\b(?:in|near|around)\s+([A-Z][a-z]+(?:\s[A-Z][a-z]+)?)/', $words, $places);
+
+        return $this->json([
+            'suburbs' => array_values(array_unique($places[1])),
+            'property_types' => array_keys(array_filter(['house' => 'house', 'unit' => 'unit|apartment|flat', 'townhouse' => 'townhouse', 'land' => 'land|block'], fn ($p) => preg_match("/\\b({$p})/", $lower) === 1)),
+            'min_price' => $money('/(?:over|above|from|at least)\s*\$?\s*([\d.,]+)\s*(k|m|mil|million)?/'),
+            'max_price' => $money('/(?:under|below|up to|max(?:imum)?|less than)\s*\$?\s*([\d.,]+)\s*(k|m|mil|million)?/'),
+            'min_bedrooms' => preg_match('/(\d)\s*(?:\+\s*)?(?:bed|br|bedroom)/', $lower, $m) === 1 ? (int) $m[1] : null,
+            'min_bathrooms' => preg_match('/(\d)\s*(?:\+\s*)?(?:bath)/', $lower, $m) === 1 ? (int) $m[1] : null,
+            'min_car_spaces' => preg_match('/(\d)\s*(?:car|garage|parking)/', $lower, $m) === 1 ? (int) $m[1] : null,
+            'features' => array_values(array_filter(['pool', 'air_conditioning', 'solar_panels', 'study'], fn ($k) => str_contains($lower, str_replace('_', ' ', explode('_', $k)[0])))),
+            'keywords' => '',
+        ]);
+    }
+
+    // ---- Agency writing --------------------------------------------------------------------------
+
+    private function vendorNote(string $text): string
+    {
+        $get = fn (string $label) => preg_match('/'.preg_quote($label, '/').':\s*([^.]+)\./', $text, $m) === 1 ? trim($m[1]) : null;
+
+        return 'Here’s how the week went for '.($get('Property') ?? 'your home').'. We had '.($get('Views on Soldly') ?? 'steady').' views on Soldly and '
+            .($get('Enquiries') ?? 'a few').' enquiries, and '.($get('Inspections') ?? 'our').' inspections went ahead. '
+            .'Buyers have responded well to the photos and the floor plan. I’ll follow up everyone who came through and let you know what they say.';
+    }
+
+    private function socialPost(string $text): string
+    {
+        $suburb = preg_match('/Suburb:\s*([^.]+)\./', $text, $m) === 1 ? trim($m[1]) : 'the area';
+        $headline = preg_match('/Headline:\s*([^.]+)\./', $text, $m) === 1 ? trim($m[1]) : 'A great new home';
+        $link = preg_match('/Link:\s*(\S+?)\.?$/m', $text, $m) === 1 ? $m[1] : '';
+
+        return "{$headline} 🏡\nNow on the market in {$suburb}. Come and see it at our next open home.\n{$link}";
+    }
+
+    // ---- Copilot ---------------------------------------------------------------------------------
+
+    private function copilot(string $text): string
+    {
+        $facts = trim(Str::before(Str::after($text, 'Listing facts:'), "\n\n"));
+        $line = fn (string $label) => preg_match('/^'.preg_quote($label, '/').':\s*(.+)$/m', $facts, $m) === 1 ? trim($m[1]) : null;
+        $agent = preg_match('/Sign it from ([^.]+)\./', $text, $m) === 1 ? trim($m[1]) : (preg_match('/from ([A-Z][a-z]+ [A-Z][a-z]+)/', $text, $m) === 1 ? $m[1] : 'Your agent');
+
+        if (str_contains($text, 'Draft the agent’s next reply')) {
+            $buyer = preg_match('/^Buyer: (.+)$/m', $text, $m) === 1 ? $m[1] : '';
+            $parts = ['Hi there,', '', 'Thanks for your message about '.($line('Address') ?? 'the property').'.'];
+            if (preg_match('/price|offer|how much/i', $buyer) === 1 && $line('Advertised price') !== null) {
+                $parts[] = 'The price guide is '.$line('Advertised price').'. The vendor will consider all offers, and you can make one online through Soldly.';
+            }
+            if (preg_match('/inspect|open|see|view|when/i', $buyer) === 1 || $line('Next inspection') !== null) {
+                $parts[] = $line('Next inspection') !== null ? 'The next open home is '.$line('Next inspection').'. I can also arrange a private inspection if that suits better.' : 'I can arrange a private inspection at a time that suits you.';
+            }
+            $parts[] = '';
+            $parts[] = 'Kind regards,';
+            $parts[] = $agent;
+
+            return implode("\n", $parts);
+        }
+        if (str_contains($text, 'follow-up text message')) {
+            preg_match_all('/^\d+\.\s+([^(\n]+?)\s*\(([^)]*)\)/m', Str::after($text, 'Buyers:'), $buyers, PREG_SET_ORDER);
+            $address = $line('Address') ?? 'the property';
+
+            return $this->json(['drafts' => array_map(fn ($b) => 'Hi '.Str::before(trim($b[1]), ' ').', thanks for coming through '.Str::before($address, ',').' today. '
+                .(str_contains($b[2], 'price') ? 'Happy to talk through price and what the vendor is looking for. ' : 'Keen to hear what you thought. ')
+                .'Any questions, just reply here. '.Str::before($agent, ' '), $buyers)]);
+        }
+        if (str_contains($text, 'summary of these offers')) {
+            preg_match_all('/^Offer (\d+): (.+)$/m', $text, $offers, PREG_SET_ORDER);
+            $out = array_map(fn ($o) => "Offer {$o[1]}: ".rtrim($o[2], '.').'.', $offers);
+            $out[] = count($offers) > 1 ? 'The offers differ mainly in price, deposit and conditions; a shorter settlement and fewer conditions usually mean more certainty.' : 'This is the only current offer.';
+            $out[] = 'Your conveyancer can advise on the contract terms.';
+
+            return implode("\n\n", $out);
+        }
+        if (str_contains($text, 'Turn the agent’s notes into JSON')) {
+            $notes = trim(Str::after($text, 'Notes:'));
+            $tasks = [];
+            foreach (preg_split('/[,.;]|\band\b/i', $notes) ?: [] as $bit) {
+                $bit = trim($bit);
+                if (preg_match('/^(send|call|email|book|follow up|arrange|text|ring|chase|prepare)\b/i', $bit) === 1) {
+                    $due = match (true) {
+                        (bool) preg_match('/tomorrow|tmrw/i', $bit) => now('Australia/Sydney')->addDay()->toDateString(),
+                        (bool) preg_match('/next week/i', $bit) => now('Australia/Sydney')->addWeek()->startOfWeek()->toDateString(),
+                        (bool) preg_match('/(monday|tuesday|wednesday|thursday|friday|saturday|sunday)/i', $bit, $d) => Carbon::parse('next '.$d[1], 'Australia/Sydney')->toDateString(),
+                        default => null,
+                    };
+                    $tasks[] = ['title' => ucfirst(trim((string) preg_replace(['/\b(tomorrow|tmrw|next week|on (monday|tuesday|wednesday|thursday|friday|saturday|sunday))\b/i', '/\s{2,}/'], ['', ' '], $bit))), 'due' => $due];
+                }
+            }
+            $stage = preg_match('/signed|authority/i', $notes) === 1 ? 'authority_signed' : (preg_match('/apprais/i', $notes) === 1 ? 'appraised' : null);
+
+            return $this->json(['note' => ucfirst(rtrim($notes, '.')).'.', 'tasks' => $tasks, 'stage' => $stage, 'next_action' => $tasks[0]['title'] ?? null]);
+        }
+        if (str_contains($text, 'For each appointment')) {
+            preg_match_all('/^\d+\.\s+(.+)\n(.*)$/m', $text, $items, PREG_SET_ORDER);
+
+            return $this->json(['paragraphs' => array_map(fn ($i) => trim($i[2]) !== '' ? trim($i[2]).' Have the contract and your notes ready.' : 'Check the details before you go.', $items)]);
+        }
+        $known = array_filter(array_map('trim', explode("\n", Str::before(Str::after($text, 'Facts:'), 'Question:'))));
+
+        return $known === [] || str_contains(implode(' ', $known), 'None on this page')
+            ? 'Open a listing, prospect or conversation and ask again, and I’ll answer from what Soldly has on it.'
+            : 'From what Soldly has here: '.implode('; ', array_slice($known, 0, 4)).'.';
+    }
+
+    // ---- Helpers --------------------------------------------------------------------------------
+
+    /** @param  array<mixed>  $data */
+    private function json(array $data): string
+    {
+        return (string) json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    }
+
+    /** @return array<mixed>|null the first JSON object after a marker */
+    private function firstJson(string $text, string $marker): ?array
+    {
+        $start = strpos($text, '{', (int) strpos($text, $marker));
+        if ($start === false) {
+            return null;
+        }
+        $depth = 0;
+        $inString = false;
+        for ($i = $start, $n = strlen($text); $i < $n; $i++) {
+            $c = $text[$i];
+            if ($c === '"' && $text[$i - 1] !== '\\') {
+                $inString = ! $inString;
+            } elseif (! $inString && $c === '{') {
+                $depth++;
+            } elseif (! $inString && $c === '}' && --$depth === 0) {
+                $json = json_decode(substr($text, $start, $i - $start + 1), true);
+
+                return is_array($json) ? $json : null;
+            }
+        }
+
+        return null;
+    }
+
+    /** @param  list<string>  $items */
+    private function list(array $items): string
+    {
+        return count($items) < 2 ? implode('', $items) : implode(', ', array_slice($items, 0, -1)).' and '.end($items);
+    }
+}
