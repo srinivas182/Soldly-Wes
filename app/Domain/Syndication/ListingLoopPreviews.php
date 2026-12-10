@@ -3,6 +3,7 @@
 namespace App\Domain\Syndication;
 
 use App\Domain\Listing\Models\Listing;
+use App\Domain\Syndication\Connectors\ListingLoopConnector;
 use App\Domain\Syndication\Enums\PortalListingStatus;
 use App\Domain\Syndication\Jobs\SendToPortal;
 use App\Domain\Syndication\Models\ListingPortalState;
@@ -21,7 +22,7 @@ class ListingLoopPreviews
     public function queue(Listing $listing): bool
     {
         $portal = Portal::query()->where('connector', 'listingloop')->where('is_active', true)->first();
-        if ($portal === null || $this->accounts->for($listing, $portal) === null) {
+        if ($portal === null || $this->accounts->for($listing, $portal) === null || ListingLoopConnector::eagleSends($listing->agency_id)) {
             return false;
         }
         $state = ListingPortalState::query()->firstOrCreate(['listing_id' => $listing->id, 'portal_id' => $portal->id], ['status' => PortalListingStatus::Queued]);

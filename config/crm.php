@@ -19,6 +19,11 @@ return [
         'url' => env('AGENTBOX_API_URL', 'https://api.agentboxcrm.com.au'),
         'enabled' => (bool) env('AGENTBOX_ENABLED', false), // after Reapit approves Soldly's integrator application
     ],
+    'eagle' => [
+        'url' => env('EAGLE_API_URL', 'https://www.eagleagent.com.au'),
+        'client_id' => env('EAGLE_CLIENT_ID'), // Soldly's partner client, from MRI's partner agreement
+        'client_secret' => env('EAGLE_CLIENT_SECRET'),
+    ],
     // Calls per agency per hour, so one agency's first sync can't use everyone's allowance.
     'agency_hourly' => (int) env('CRM_AGENCY_HOURLY', 1200),
 ];

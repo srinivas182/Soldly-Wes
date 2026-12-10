@@ -43,6 +43,7 @@ export type Connection = {
     staff: { remote_id: string; name: string | null; email: string | null; user_id: number | null }[];
     preview: { counts: Record<string, number>; reviews: { crm: string; soldly: string | null }[]; at: string } | null;
     recheck: { at: string; lines: string[] } | null;
+    listing_loop: 'eagle' | 'soldly' | 'unset' | null;
     first_sync_at: string | null;
     undo_until: string | null;
     last_success_at: string | null;
@@ -253,6 +254,35 @@ function Directions({ c }: { c: Connection }) {
             >
                 Save
             </button>
+        </SectionCard>
+    );
+}
+
+function ListingLoopChoice({ c }: { c: Connection }) {
+    if (c.listing_loop === null) return null;
+
+    return (
+        <SectionCard title="Listing Loop">
+            <fieldset>
+                <legend className="text-sm">
+                    Eagle and Soldly can both send your off-market listings to Listing Loop. Which one should, so they don’t arrive twice?
+                </legend>
+                <div className="mt-2 flex flex-wrap gap-4 text-sm">
+                    {(['eagle', 'soldly'] as const).map((who) => (
+                        <label key={who} className="flex min-h-11 items-center gap-2">
+                            <input
+                                type="radio"
+                                name={`listing-loop-${c.id}`}
+                                checked={c.listing_loop === who}
+                                onChange={() =>
+                                    router.put(`/agency/crm/${c.id}/directions`, { directions: { listing_loop: who } }, { preserveScroll: true })
+                                }
+                            />
+                            {who === 'eagle' ? 'Eagle sends them' : 'Soldly sends them (including pre-market previews)'}
+                        </label>
+                    ))}
+                </div>
+            </fieldset>
         </SectionCard>
     );
 }
@@ -487,6 +517,7 @@ function ConnectionPanel({ c, members }: { c: Connection; members: CrmProps['mem
                     </button>
                 </div>
             </SectionCard>
+            <ListingLoopChoice c={c} />
             <Reviews c={c} />
             <Conflicts c={c} />
             <FirstSync c={c} />

@@ -4,6 +4,7 @@ namespace App\Domain\Syndication\Connectors;
 
 use App\Domain\Api\V2\ApiV2;
 use App\Domain\Buyer\Models\BuyerInvitation;
+use App\Domain\Crm\Models\CrmConnection;
 use App\Domain\Listing\Enums\ListingStatus;
 use App\Domain\Listing\Models\Listing;
 use App\Domain\Syndication\Models\AgencyPortalAccount;
@@ -36,10 +37,20 @@ class ListingLoopConnector implements PortalConnector
             && BuyerInvitation::query()->withoutGlobalScopes()->where('listing_id', $listing->id)->where('kind', 'preview')->exists();
     }
 
+    /**
+     * The agency's MRI Eagle already sends its off-market listings to Listing Loop, and the agency
+     * chose Eagle to do it (Sprint 14.3), so Soldly doesn't send them too.
+     */
+    public static function eagleSends(?int $agencyId): bool
+    {
+        return $agencyId !== null && CrmConnection::query()->where('agency_id', $agencyId)->where('crm', 'eagle')->whereIn('status', CrmConnection::LIVE)->get()
+            ->contains(fn (CrmConnection $c) => ($c->directions['listing_loop'] ?? null) === 'eagle');
+    }
+
     public function send(Listing $listing, Portal $portal, AgencyPortalAccount $account, ListingPortalState $state): DeliveryResult
     {
         $ref = 'soldly-'.$listing->public_id;
-        if (! self::eligible($listing)) {
+        if (! self::eligible($listing) || self::eagleSends($listing->agency_id)) {
             if ($state->external_id === null) {
                 return DeliveryResult::removed();
             }
