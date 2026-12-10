@@ -38,6 +38,7 @@ class DemoAiClient implements AiClient
             str_contains($system, '"highlights"') => $this->photoFeatures($text),
             str_contains($system, '"room"') => $this->photoCoach($images),
             str_contains($system, 'book_inspection_id') => $this->assistant($text),
+            str_contains($system, 'answer phone calls') => $this->voice($text),
             str_contains($system, '"issued_on"') => $this->json(['issued_on' => now('Australia/Sydney')->subDays(12)->toDateString()]),
             str_contains($system, '"preapproval"') => $this->json(['kind' => 'preapproval', 'lender' => 'Harbour Bank (demo)', 'amount' => 950000,
                 'expires_on' => now('Australia/Sydney')->addDays(75)->toDateString(), 'names' => []]),
@@ -127,6 +128,34 @@ class DemoAiClient implements AiClient
         }
 
         return $this->json(['answer' => '', 'sources' => [], 'handover' => true, 'reason' => 'not_in_details', 'book_inspection_id' => null, 'private_inspection' => false]);
+    }
+
+    /** The AI phone line (Sprint 16.2): short spoken answers from the listing. */
+    private function voice(string $text): string
+    {
+        $details = $this->firstJson($text, 'LISTING DETAILS:') ?? [];
+        $times = json_decode(trim(Str::between($text, 'INSPECTION TIMES:', 'THE CALLER SAID:')), true);
+        $times = is_array($times) ? $times : [];
+        $said = Str::lower(trim(Str::after($text, 'THE CALLER SAID:')));
+        $reply = fn (string $say, string $intent = 'answer', ?int $id = null) => $this->json(['say' => $say, 'intent' => $intent, 'inspection_id' => $id]);
+        if (preg_match('/\b(bye|that\'s all|thanks|thank you|no thanks)\b/', $said) === 1) {
+            return $reply('No worries.', 'goodbye');
+        }
+        if (preg_match('/book|come (to|along)|inspect|open home|see it|viewing/', $said) === 1) {
+            return $times === [] ? $reply('There are no open homes booked yet. I\'ll ask the seller to call you about a private time.', 'handover')
+                : (preg_match('/book|come|put me down/', $said) === 1 ? $reply('Sure, the next open home is '.$times[0]['when'].'.', 'book', (int) $times[0]['id'])
+                    : $reply('The next open home is '.$times[0]['when'].'. Would you like me to book you in?'));
+        }
+        foreach (['bedrooms' => 'bedroom', 'bathrooms' => 'bathroom', 'car spaces' => 'car|park|garage', 'land size' => 'land|block|size', 'features' => 'pool|solar|air|feature|heating'] as $key => $pattern) {
+            if (preg_match("/{$pattern}/", $said) === 1 && isset($details[$key])) {
+                return $reply(ucfirst($key).': '.(is_array($details[$key]) ? implode(', ', $details[$key]) : $details[$key]).'.');
+            }
+        }
+        if (str_contains($said, 'price') && isset($details['price shown to buyers'])) {
+            return $reply('The price guide is '.$details['price shown to buyers'].'.');
+        }
+
+        return $reply('', 'handover');
     }
 
     private function searchFromWords(string $text): string

@@ -37,6 +37,7 @@ class SellerPackageSeeder extends Seeder
             ],
             [
                 'slug' => 'plus',
+                'includes_phone_line' => true, // the AI phone line (Sprint 16.2)
                 'name' => 'Plus',
                 'summary' => 'Look your best and handle offers with confidence.',
                 'price_cents' => 129500,
@@ -47,6 +48,7 @@ class SellerPackageSeeder extends Seeder
             ],
             [
                 'slug' => 'assisted',
+                'includes_phone_line' => true, // the AI phone line (Sprint 16.2)
                 'name' => 'Assisted',
                 'summary' => 'A local agent helps at the moments that matter.',
                 'price_cents' => 299500,

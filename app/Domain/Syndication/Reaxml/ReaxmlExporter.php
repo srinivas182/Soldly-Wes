@@ -4,6 +4,7 @@ namespace App\Domain\Syndication\Reaxml;
 
 use App\Domain\Agency\Models\Agency;
 use App\Domain\Agency\Models\AgentProfile;
+use App\Domain\Contact\Phone;
 use App\Domain\Listing\Enums\ListingStatus;
 use App\Domain\Listing\Enums\ListingType;
 use App\Domain\Listing\Enums\MediaType;
@@ -13,6 +14,7 @@ use App\Domain\Listing\Models\Listing;
 use App\Domain\Listing\Models\ListingMedia;
 use App\Domain\Listing\Public\PublicListings;
 use App\Domain\Storefront\Models\Storefront;
+use App\Domain\Voice\Models\ListingPhoneLine;
 use Carbon\CarbonInterface;
 use DOMDocument;
 use DOMElement;
@@ -177,6 +179,11 @@ class ReaxmlExporter
             $contacts[] = ['name' => (string) $agency->name, 'phone' => $agency->phone, 'email' => $relayEmail ?? $agency->email];
         }
 
+        // A dedicated AI phone line (Sprint 16.2) answers buyers' calls from the portals too.
+        $line = ListingPhoneLine::query()->where('listing_id', $listing->id)->where('status', 'active')->where('kind', 'dedicated')->value('number');
+        if (is_string($line)) {
+            $contacts = $contacts === [] ? [['name' => 'Private seller', 'phone' => Phone::display($line), 'email' => $relayEmail]] : array_map(fn (array $c) => [...$c, 'phone' => Phone::display($line)], $contacts);
+        }
         foreach ($contacts as $i => $contact) {
             $agentEl = $doc->createElement('listingAgent');
             $agentEl->setAttribute('id', (string) ($i + 1));

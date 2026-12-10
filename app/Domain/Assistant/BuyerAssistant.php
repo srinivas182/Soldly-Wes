@@ -33,7 +33,7 @@ class BuyerAssistant
     public const DISCLOSURE = "Hi, I'm the AI assistant for this listing. I answer from the listing's details and can book inspections. The %s sees this conversation and can step in at any time.";
 
     /** Questions that always go to a person. */
-    private const HANDOVER = [
+    public const HANDOVER = [
         'price' => '/\b(offer|offers|negotiat|lowest|best price|accept|take less|vendor(?:\'s)? (?:expect|want)|how much (?:would|will) (?:they|the (?:seller|owner|vendor)))/i',
         'legal' => '/\b(contract terms|section 32|cooling[- ]off|vendor statement|legal|lawyer|solicitor|conveyanc|strata dispute|easement)/i',
         'finance' => '/\b(loan|mortgage|deposit bond|finance|pre-?approval|stamp duty|borrow|interest rate|first home (?:buyer|owner) grant)/i',
@@ -81,8 +81,8 @@ class BuyerAssistant
         }
         $last = $conversation->messages()->where('direction', '!=', 'note')->latest('id')->first();
 
-        // Offers are for the seller or agent, never the assistant.
-        return $last !== null && $last->direction === 'in' && $last->sender_kind === 'contact' && ($last->meta['offer_id'] ?? null) === null;
+        // Offers are for the seller or agent, never the assistant. Phone calls have their own voice (Sprint 16.2).
+        return $last !== null && $last->direction === 'in' && $last->sender_kind === 'contact' && ($last->meta['offer_id'] ?? null) === null && $last->channel !== 'voice';
     }
 
     /** Answer the buyer's latest message through the conversation's channel. Returns the reply, if any. */

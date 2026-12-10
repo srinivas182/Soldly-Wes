@@ -48,6 +48,9 @@ export default function Listings({ area, listings }: { area: 'agency' | 'agent';
                                     <th>Next inspection</th>
                                     <th>Coach</th>
                                     <th>
+                                        <span className="sr-only">Phone line</span>
+                                    </th>
+                                    <th>
                                         <span className="sr-only">Vendor report</span>
                                     </th>
                                 </tr>
@@ -72,6 +75,11 @@ export default function Listings({ area, listings }: { area: 'agency' | 'agent';
                                         <td>{l.next_inspection ?? 'None booked'}</td>
                                         <td>
                                             <CoachBadge coach={l.coach} />
+                                        </td>
+                                        <td>
+                                            <Link href={`/${area}/listings/${l.id}/phone-line`} className="underline">
+                                                Phone line
+                                            </Link>
                                         </td>
                                         <td>
                                             <Link href={`/${area}/listings/${l.id}/vendor-report`} className="underline">
