@@ -229,7 +229,7 @@ class CrmSync
                 $toLocal[$f] = $rv;
             } elseif ($lc && ! $rc) {
                 $toRemote[$f] = $lv;
-            } elseif ($lc && $rc && ! self::same($lv, $rv)) {
+            } elseif ($lc && ! self::same($lv, $rv)) {
                 $remoteNewer = $r->updatedAt === null || ! ($model->getAttribute('updated_at') instanceof Carbon) || $r->updatedAt->greaterThanOrEqualTo($model->getAttribute('updated_at'));
                 $remoteNewer ? $toLocal[$f] = $rv : $toRemote[$f] = $lv;
                 $conflicts[$f] = [$lv, $rv, $remoteNewer ? 'remote' : 'local'];

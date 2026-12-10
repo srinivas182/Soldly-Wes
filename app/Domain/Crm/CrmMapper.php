@@ -74,7 +74,7 @@ class CrmMapper
             ];
         }
         if ($model instanceof PipelineActivity) {
-            return ['about_type' => 'deal', 'about' => $this->remoteId($c, 'deal', $model->pipeline_deal_id), 'body' => $model->body, 'kind' => $model->kind, 'at' => $model->happened_at?->toIso8601String()];
+            return ['about_type' => 'deal', 'about' => $this->remoteId($c, 'deal', $model->pipeline_deal_id), 'body' => $model->body, 'kind' => $model->kind, 'at' => $model->happened_at->toIso8601String()];
         }
 
         return [];

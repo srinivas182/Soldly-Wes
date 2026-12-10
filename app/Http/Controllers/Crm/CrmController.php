@@ -188,7 +188,7 @@ class CrmController extends Controller
 
     private function recordLabel(CrmConflict $x): string
     {
-        $values = $x->link?->local_values ?? [];
+        $values = $x->link !== null ? ($x->link->local_values ?? []) : [];
 
         return (string) ($values['name'] ?? trim(($values['street_number'] ?? '').' '.($values['street_name'] ?? '')) ?: 'A record');
     }
@@ -196,7 +196,7 @@ class CrmController extends Controller
     /** @return list<int> */
     private function ids(): array
     {
-        return CrmConnection::query()->where('agency_id', $this->agency()->id)->pluck('id')->map(fn ($id) => (int) $id)->all();
+        return CrmConnection::query()->where('agency_id', $this->agency()->id)->pluck('id')->map(fn ($id) => (int) $id)->values()->all();
     }
 
     private function find(int $id): CrmConnection
