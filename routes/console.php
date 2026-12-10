@@ -101,3 +101,4 @@ Schedule::command('soldly:agent-sites:domains')->everyTenMinutes()->withoutOverl
 // Agent networks (Sprint 18.3): referrals not answered in 48 hours go back to the network; payout runs daily at 06:10 when due.
 Schedule::command('soldly:network:referrals')->hourlyAt(35)->withoutOverlapping()->onOneServer();
 Schedule::command('soldly:network:referrals --payouts')->dailyAt('06:10')->withoutOverlapping()->onOneServer();
+Schedule::command('soldly:projects:holds')->everyFiveMinutes()->withoutOverlapping()->onOneServer(); // Sprint 18.4

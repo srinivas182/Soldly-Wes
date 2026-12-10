@@ -44,6 +44,12 @@ export default function AgentNetwork({ member }: { member: Membership | null }) 
                     member ? (
                         <span className="flex flex-wrap gap-2">
                             <a
+                                href="/agent/projects"
+                                className="border-brand-ink inline-flex min-h-11 items-center rounded-full border px-4 text-sm font-semibold"
+                            >
+                                Projects
+                            </a>
+                            <a
                                 href="/agent/referrals"
                                 className="border-brand-ink inline-flex min-h-11 items-center rounded-full border px-4 text-sm font-semibold"
                             >

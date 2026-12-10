@@ -377,12 +377,20 @@ export default function Network({ available, network, types, licensees, team, st
                 title="Network"
                 description="Independent agents who join your network, pay their own fee and work under your brand."
                 actions={
-                    <a
-                        href="/agency/network/earnings"
-                        className="border-brand-ink inline-flex min-h-11 items-center rounded-full border px-4 text-sm font-semibold"
-                    >
-                        Referrals and payouts
-                    </a>
+                    <span className="flex flex-wrap gap-2">
+                        <a
+                            href="/agency/network/earnings"
+                            className="border-brand-ink inline-flex min-h-11 items-center rounded-full border px-4 text-sm font-semibold"
+                        >
+                            Referrals and payouts
+                        </a>
+                        <a
+                            href="/agency/projects"
+                            className="border-brand-ink inline-flex min-h-11 items-center rounded-full border px-4 text-sm font-semibold"
+                        >
+                            Projects
+                        </a>
+                    </span>
                 }
             />
             <FlashStatus />

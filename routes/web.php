@@ -109,6 +109,10 @@ use App\Http\Controllers\Platform\EnquiryController as PlatformEnquiryController
 use App\Http\Controllers\Platform\JoinController;
 use App\Http\Controllers\Platform\PageController;
 use App\Http\Controllers\PortalsController;
+use App\Http\Controllers\Projects\AgentProjectsController;
+use App\Http\Controllers\Projects\NetworkProjectsController;
+use App\Http\Controllers\Projects\ProjectPageController;
+use App\Http\Controllers\Projects\ProjectPartnerController;
 use App\Http\Controllers\ProposalPublicController;
 use App\Http\Controllers\Rental\ApplicationsController as RentalApplicationsController;
 use App\Http\Controllers\Rental\NewRentalController;
@@ -197,6 +201,7 @@ Route::middleware('site:storefront')->group(function () {
     NetworkJoinController::routes(); // "Join our network" (Sprint 18.1)
     AgentSiteController::routes(); // agents' own pages (Sprint 18.2)
     ReferController::routes(); // "Refer someone" (Sprint 18.3)
+    ProjectPageController::routes(); // project pages (Sprint 18.4)
     Route::get('staying-safe', [StorefrontPageController::class, 'safety'])->name('storefront.safety'); // scam advice (Sprint 17.6)
     Route::get('our-team', [StorefrontPageController::class, 'team'])->name('storefront.team');
     Route::get('local-agents/{slug}', LocalAgencyController::class)->where('slug', '[a-z0-9-]+')->name('local-agents.show');
@@ -253,6 +258,7 @@ Route::middleware('site:platform')->group(function () {
     // Team invitations.
     Route::get('invitations/{token}', [InvitationController::class, 'show'])->name('invitations.show');
     FinishJoiningController::routes(); // network agents finish joining (Sprint 18.1)
+    ProjectPartnerController::routes(); // developers' logins (Sprint 18.4)
     Route::post('invitations/{token}/accept', [InvitationController::class, 'accept'])->middleware('auth')->name('invitations.accept');
     Route::post('invitations/{token}/register', [InvitationController::class, 'register'])->middleware(['guest', 'throttle:public-forms'])->name('invitations.register');
 });
@@ -493,6 +499,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         NetworkMembershipController::routes(); // my network membership (Sprint 18.1)
         AgentWebsiteController::routes(); // my website (Sprint 18.2)
         AgentReferralsController::routes(); // referrals and earnings (Sprint 18.3)
+        AgentProjectsController::routes(); // project stock (Sprint 18.4)
         AgencyHelpJobsController::routes('agent', 'jobs');
         DealsController::routes('agent');
         ProposalsController::routes('agent');
@@ -627,6 +634,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::get('reviews', [ManageReviewsController::class, 'agency'])->name('reviews.index'); // verified reviews (Sprint 17.2)
             AgencyNetworkController::routes(); // agent networks (Sprint 18.1)
             NetworkEarningsController::routes(); // referrals, revenue share and payouts (Sprint 18.3)
+            NetworkProjectsController::routes(); // project stock (Sprint 18.4)
             Route::post('reviews/{review}/reply', [ManageReviewsController::class, 'reply'])->whereNumber('review')->middleware('throttle:30,1')->name('reviews.reply');
             Route::post('reviews/{review}/report', [ManageReviewsController::class, 'report'])->whereNumber('review')->middleware('throttle:10,1')->name('reviews.report');
             Route::get('help/reports', [AgencyHelpReportsController::class, 'show'])->name('help.reports');
