@@ -3,6 +3,7 @@ import { useState } from 'react';
 
 import InputError from '@/components/input-error';
 import { FlashStatus } from '@/components/soldly/flash-status';
+import { RecordTasks } from '@/components/soldly/my-day';
 import { PageHeader } from '@/components/soldly/page-header';
 import { SectionCard } from '@/components/soldly/section-card';
 import BackOfficeShell from '@/layouts/back-office-shell';
@@ -42,6 +43,8 @@ interface DealProps {
     authorities?: { id: number; status: string; type: string; ends_on: string }[];
     team: { id: number; name: string }[];
     assignments: { agent: string; reason: string; at: string; moved: string | null }[];
+    tasks?: { id: number; title: string; due_at: string | null; who: string | null }[];
+    repeats?: Record<string, string>;
 }
 
 const input = 'border-brand-line mt-1 block w-full rounded-xl border bg-white px-3 py-2';
@@ -264,6 +267,8 @@ export default function Deal({
     authorities = [],
     team,
     assignments,
+    tasks = [],
+    repeats = {},
 }: DealProps) {
     const note = useForm({ kind: 'call', body: '' });
     const lost = useForm({ stage: 'lost', lost_reason: '' });
@@ -390,6 +395,7 @@ export default function Deal({
                     Prepare the listing authority
                 </button>
             </SectionCard>
+            <RecordTasks area={area as 'agent' | 'agency'} about={{ type: 'deal', id: deal.id, label: deal.name }} tasks={tasks} repeats={repeats} />
             <SectionCard title="What happened">
                 <form
                     className="mb-4 grid gap-2 sm:grid-cols-[10rem_1fr_auto] sm:items-end"

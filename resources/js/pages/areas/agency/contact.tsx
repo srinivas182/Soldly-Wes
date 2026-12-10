@@ -2,6 +2,7 @@ import { Link, router, useForm, usePage } from '@inertiajs/react';
 import { type FormEventHandler, useState } from 'react';
 
 import InputError from '@/components/input-error';
+import { RecordTasks } from '@/components/soldly/my-day';
 import { PageHeader } from '@/components/soldly/page-header';
 import { SectionCard } from '@/components/soldly/section-card';
 import BackOfficeShell from '@/layouts/back-office-shell';
@@ -22,6 +23,8 @@ interface ContactProps {
     kinds: Record<string, string>;
     consents: { purpose: string; channel: string | null; source: string; given_at: string; withdrawn_at: string | null }[];
     conversations: { id: number; subject: string | null; status: string; last_at: string | null; messages: number }[];
+    tasks?: { id: number; title: string; due_at: string | null; who: string | null }[];
+    repeats?: Record<string, string>;
 }
 
 const field =
@@ -34,7 +37,7 @@ function day(iso: string): string {
 }
 
 /** One contact: details, marketing consent with its record, and every conversation. */
-export default function ContactPage({ contact, kinds, consents, conversations }: ContactProps) {
+export default function ContactPage({ contact, kinds, consents, conversations, tasks = [], repeats = {} }: ContactProps) {
     const { flash, errors } = usePage<SharedData & { errors: Record<string, string> }>().props;
     const form = useForm({
         name: contact.name ?? '',
@@ -197,6 +200,14 @@ export default function ContactPage({ contact, kinds, consents, conversations }:
                         </div>
                     </SectionCard>
                 </div>
+            </div>
+            <div className="mt-5">
+                <RecordTasks
+                    area="agency"
+                    about={{ type: 'contact', id: contact.id, label: contact.name ?? contact.email ?? 'this contact' }}
+                    tasks={tasks}
+                    repeats={repeats}
+                />
             </div>
         </BackOfficeShell>
     );

@@ -480,6 +480,7 @@ class CrmSync
             'contact' => 'Contact: '.($values['name'] ?? $values['email'] ?? 'no name'),
             'listing' => 'Listing: '.trim(($values['street_number'] ?? '').' '.($values['street_name'] ?? '').', '.($values['suburb_name'] ?? ''), ' ,'),
             'deal' => 'Prospect: '.($values['name'] ?? $values['address'] ?? 'no name'),
+            'task' => 'Task: '.($values['title'] ?? ''),
             default => ucfirst($type),
         };
     }

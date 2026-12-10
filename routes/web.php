@@ -33,7 +33,10 @@ use App\Http\Controllers\Agency\SetupController;
 use App\Http\Controllers\Agency\StudioController as AgencyStudioController;
 use App\Http\Controllers\Agency\SwitchAgencyController;
 use App\Http\Controllers\Agency\TeamController;
+use App\Http\Controllers\Agent\CalendarController;
+use App\Http\Controllers\Agent\EarningsController;
 use App\Http\Controllers\Agent\ScorecardController as AgentScorecardController;
+use App\Http\Controllers\Agent\TasksController;
 use App\Http\Controllers\AlertClickController;
 use App\Http\Controllers\Areas\AgencyDemandController;
 use App\Http\Controllers\Areas\AgencyHomeController;
@@ -281,6 +284,10 @@ Route::get('media/{path}', MediaController::class)->where('path', '.*')->middlew
 Route::get('email/unsubscribe/{user}', UnsubscribeController::class)->middleware('signed')->name('email.unsubscribe');
 
 Route::middleware(['auth'])->group(function () {
+    // Agents' own calendars (Sprint 14.4)
+    Route::get('calendar/{provider}/connect', [CalendarController::class, 'connect'])->where('provider', 'google|microsoft')->middleware('throttle:10,1')->name('calendar.connect');
+    Route::get('calendar/{provider}/callback', [CalendarController::class, 'callback'])->where('provider', 'google|microsoft')->name('calendar.callback');
+    Route::delete('calendar/{provider}', [CalendarController::class, 'destroy'])->where('provider', 'google|microsoft')->name('calendar.destroy');
     Route::get('dashboard', HomeController::class)->name('dashboard');
 
     Route::post('agencies/{agency}/switch', SwitchAgencyController::class)->name('agencies.switch');
@@ -425,6 +432,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     });
     Route::get('agent', AgentHomeController::class)->middleware('area:agent')->name('agent.home');
     Route::middleware('area:agent')->prefix('agent')->name('agent.')->group(function () {
+        TasksController::routes('agent'); // Sprint 14.4
         AgencyHelpJobsController::routes('agent', 'jobs');
         DealsController::routes('agent');
         ProposalsController::routes('agent');
@@ -476,6 +484,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('agency', AgencyHomeController::class)->middleware('area:agency')->name('agency.home');
 
     Route::middleware('area:agency')->prefix('agency')->name('agency.')->group(function () {
+        TasksController::routes('agency'); // Sprint 14.4
         Route::get('setup', [SetupController::class, 'show'])->name('setup');
         Route::get('inbox', [InboxController::class, 'index'])->defaults('area', 'agency')->name('inbox.index');
         Route::get('inspections', [InspectionsController::class, 'index'])->defaults('area', 'agency')->name('inspections.index');
@@ -622,6 +631,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::post('import/{import}/run', [ListingImportController::class, 'run'])->middleware('throttle:5,1')->name('import.run');
             Route::delete('import/{import}', [ListingImportController::class, 'cancel'])->name('import.cancel');
             Route::post('import/{import}/undo', [ListingImportController::class, 'undo'])->middleware('throttle:5,1')->name('import.undo');
+            // Earnings and splits (Sprint 14.4)
+            Route::get('earnings', [EarningsController::class, 'index'])->name('earnings.index');
+            Route::get('earnings/export', [EarningsController::class, 'export'])->middleware('throttle:10,1')->name('earnings.export');
+            Route::put('earnings/{user}/split', [EarningsController::class, 'split'])->whereNumber('user')->name('earnings.split');
             // Your CRM (Sprint 14.1)
             Route::get('crm', [CrmController::class, 'index'])->name('crm.index');
             Route::post('crm', [CrmController::class, 'connect'])->middleware('throttle:10,1')->name('crm.connect');

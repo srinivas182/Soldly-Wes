@@ -54,7 +54,7 @@ class VaultReConnector implements CrmConnector
     /** @return list<string> */
     public function types(): array
     {
-        return ['contact', 'listing', 'note'];
+        return ['contact', 'listing', 'note', 'task'];
     }
 
     public function pushesChanges(): bool
@@ -98,6 +98,7 @@ class VaultReConnector implements CrmConnector
         $path = match ($type) {
             'contact' => '/contacts',
             'listing' => '/properties/residential/sale',
+            'task' => '/tasks',
             default => null,
         };
         if ($path === null) {
@@ -107,7 +108,11 @@ class VaultReConnector implements CrmConnector
         $body = $this->call($connection, 'GET', $path, $query);
         $records = [];
         foreach ((array) ($body['items'] ?? []) as $item) {
-            $records[] = $type === 'contact' ? $this->contact((array) $item) : $this->listing((array) $item);
+            $records[] = match ($type) {
+                'contact' => $this->contact((array) $item),
+                'task' => $this->task((array) $item),
+                default => $this->listing((array) $item),
+            };
         }
 
         return ['records' => $records, 'more' => $page < (int) ($body['totalPages'] ?? 1)];
@@ -118,6 +123,10 @@ class VaultReConnector implements CrmConnector
         [$path, $body] = match ($type) {
             'contact' => ['/contacts', $this->contactBody($values)],
             'listing' => ['/properties/residential/sale', $this->listingBody($values)],
+            'task' => ['/tasks', array_filter(['title' => $values['title'] ?? null, 'dueDate' => $values['due_at'] ?? null, 'completed' => array_key_exists('done', $values) ? (bool) $values['done'] : null,
+                'assignee' => isset($values['owner']) ? ['id' => (int) $values['owner']] : null,
+                'contacts' => ($values['about_type'] ?? null) === 'contact' && isset($values['about']) ? [['id' => (int) $values['about']]] : null,
+                'properties' => ($values['about_type'] ?? null) === 'listing' && isset($values['about']) ? [['id' => (int) $values['about']]] : null], fn ($v) => $v !== null)],
             'note' => [($values['about_type'] ?? 'contact') === 'listing' ? '/properties/'.$values['about'].'/notes' : '/contacts/'.$values['about'].'/notes', ['note' => (string) ($values['body'] ?? '')]],
             default => throw new CrmRejected('VaultRE doesn’t take this kind of record from Soldly.'),
         };
@@ -164,6 +173,17 @@ class VaultReConnector implements CrmConnector
         }
 
         return $records;
+    }
+
+    /** @param  array<string, mixed>  $t */
+    private function task(array $t): CrmRecord
+    {
+        [$aboutType, $about] = isset($t['contacts'][0]['id']) ? ['contact', (string) $t['contacts'][0]['id']] : (isset($t['properties'][0]['id']) ? ['listing', (string) $t['properties'][0]['id']] : [null, null]);
+
+        return new CrmRecord('task', (string) $t['id'], [
+            'title' => $t['title'] ?? null, 'due_at' => $t['dueDate'] ?? null, 'done' => (bool) ($t['completed'] ?? false),
+            'owner' => isset($t['assignee']['id']) ? (string) $t['assignee']['id'] : null, 'about_type' => $aboutType, 'about' => $about,
+        ], isset($t['modified']) ? Carbon::parse((string) $t['modified']) : null);
     }
 
     /** @param  array<string, mixed>  $c */

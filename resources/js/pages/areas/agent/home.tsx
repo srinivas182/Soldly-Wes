@@ -3,16 +3,17 @@ import { Calendar } from 'lucide-react';
 
 import {
     type DashboardAction,
-    type TodayGroup,
-    type WaitingBuyer,
-    type WeekNumbers,
     TodayActions,
+    type TodayGroup,
     TodayInspections,
+    type WaitingBuyer,
     WaitingList,
+    type WeekNumbers,
     WeekTiles,
 } from '@/components/soldly/action-dashboard';
 import { ActionItem } from '@/components/soldly/action-item';
 import { EmptyState } from '@/components/soldly/empty-state';
+import { Calendars, Earnings, type MyDayData, MyDayTasks, NextUp, PipelineAndListings, Timeline, useOfflineMyDay } from '@/components/soldly/my-day';
 import { PageHeader } from '@/components/soldly/page-header';
 import { SectionCard } from '@/components/soldly/section-card';
 import BackOfficeShell from '@/layouts/back-office-shell';
@@ -48,10 +49,12 @@ interface AgentHomeProps {
     today?: TodayGroup[];
     week?: WeekNumbers;
     availability?: Availability | null;
+    myDay?: MyDayData | null;
 }
 
-export default function AgentHome({ inspections, actions = [], waiting = [], today = [], week, availability = null }: AgentHomeProps) {
+export default function AgentHome({ inspections, actions = [], waiting = [], today = [], week, availability = null, myDay = null }: AgentHomeProps) {
     const { auth } = usePage<SharedData>().props;
+    useOfflineMyDay();
 
     return (
         <BackOfficeShell area="agent" title="My day">
@@ -60,12 +63,32 @@ export default function AgentHome({ inspections, actions = [], waiting = [], tod
                 description={`${inspections.length} upcoming inspections · ${waiting.length} buyers waiting`}
             />
             {availability && <AvailabilityCard availability={availability} url="/agent/availability" />}
+            {myDay?.next_inspection && (
+                <div className="mb-5">
+                    <NextUp next={myDay.next_inspection} />
+                </div>
+            )}
             <TodayActions actions={actions} />
+            {myDay && (
+                <div className="mb-5 grid gap-5 xl:grid-cols-2">
+                    <Timeline items={myDay.timeline} />
+                    <MyDayTasks tasks={myDay.tasks} repeats={myDay.repeats} />
+                </div>
+            )}
             <div className="mb-5 grid gap-5 xl:grid-cols-2">
                 <WaitingList waiting={waiting} area="agent" />
                 <TodayInspections groups={today} />
             </div>
             {week && <WeekTiles week={week} />}
+            {myDay && (
+                <div className="mb-5 space-y-5">
+                    <PipelineAndListings pipeline={myDay.pipeline} listings={myDay.listings} />
+                    <div className="grid gap-5 xl:grid-cols-2">
+                        <Earnings earnings={myDay.earnings} />
+                        <Calendars calendars={myDay.calendars} />
+                    </div>
+                </div>
+            )}
 
             <SectionCard title="Upcoming inspections">
                 {inspections.length === 0 ? (

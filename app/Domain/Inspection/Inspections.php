@@ -2,6 +2,7 @@
 
 namespace App\Domain\Inspection;
 
+use App\Domain\Agent\Calendar\CalendarSync;
 use App\Domain\Contact\Contacts;
 use App\Domain\Contact\Models\Contact;
 use App\Domain\Inbox\Inbox;
@@ -56,6 +57,7 @@ class Inspections
         if ($data['ends_at']->lte($data['starts_at'])) {
             throw ValidationException::withMessages(['ends_at' => 'The inspection must end after it starts.']);
         }
+        CalendarSync::ensureFree($by->id, $data['starts_at'], $data['ends_at']); // the agent's own calendar (Sprint 14.4)
         $this->ensureCheckinToken($listing);
         $inspection = Inspection::query()->create([
             'listing_id' => $listing->id,
@@ -80,6 +82,7 @@ class Inspections
         if ($endsAt->lte($startsAt) || $startsAt->isPast()) {
             throw ValidationException::withMessages(['starts_at' => 'Choose a future time that ends after it starts.']);
         }
+        CalendarSync::ensureFree($by->id, $startsAt, $endsAt);
         $inspection->forceFill(['starts_at' => $startsAt, 'ends_at' => $endsAt, 'running_late_minutes' => null])->save();
         InspectionBooking::query()->where('inspection_id', $inspection->id)->where('status', 'booked')->update(['reminded_day_at' => null, 'reminded_soon_at' => null]);
         $this->tellBooked($inspection, 'moved');

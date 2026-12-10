@@ -2,6 +2,8 @@
 
 namespace App\Providers;
 
+use App\Domain\Agent\Calendar\CalendarProviders;
+use App\Domain\Agent\Models\Task;
 use App\Domain\Ai\AiClient;
 use App\Domain\Ai\BedrockClient;
 use App\Domain\Ai\NoAiClient;
@@ -68,6 +70,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->scoped(CurrentAgency::class);
         $this->app->singleton(FeedTransports::class);
         $this->app->singleton(CrmConnectors::class); // tests swap in fake CRMs (Sprint 14)
+        $this->app->singleton(CalendarProviders::class); // tests swap in fake calendars (Sprint 14.4)
         $this->app->scoped(CurrentStorefront::class);
         $this->app->scoped(Seo::class);
         $this->app->scoped(FeatureManager::class);
@@ -154,6 +157,7 @@ class AppServiceProvider extends ServiceProvider
         Contact::observe(CrmEvents::class);
         PipelineDeal::observe(CrmEvents::class);
         PipelineActivity::observe(CrmEvents::class);
+        Task::observe(CrmEvents::class);
     }
 
     /**
