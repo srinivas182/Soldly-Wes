@@ -123,7 +123,7 @@ class TrustSignals
             'level' => match (true) {
                 $score >= 3 => 'high', $score === 2 => 'medium', $score === 1 => 'low', default => null
             },
-            'reasons' => array_values(array_map(fn (string $k) => TrustSignal::WORDS[$k] ?? $k, array_intersect(array_keys(TrustSignal::WORDS), $kinds))),
+            'reasons' => array_values(array_map(fn (string $k) => TrustSignal::WORDS[$k], array_intersect(array_keys(TrustSignal::WORDS), $kinds))),
         ];
     }
 
