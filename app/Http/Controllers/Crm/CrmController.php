@@ -14,6 +14,8 @@ use App\Domain\Crm\Models\CrmReview;
 use App\Domain\Crm\Models\CrmUserLink;
 use App\Domain\Shared\Outbox\OutboxDelivery;
 use App\Domain\Shared\Tenancy\CurrentAgency;
+use App\Domain\Syndication\Models\AgencyPortalAccount;
+use App\Domain\Syndication\Models\Portal;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
@@ -173,6 +175,9 @@ class CrmController extends Controller
             'directions' => array_merge(CrmConnection::DEFAULT_DIRECTIONS, $c->directions ?? []), 'pushes' => $connector->pushesChanges(),
             'staff' => CrmUserLink::query()->where('crm_connection_id', $c->id)->orderBy('name')->get()->map(fn (CrmUserLink $u) => ['remote_id' => $u->remote_id, 'name' => $u->name, 'email' => $u->email, 'user_id' => $u->user_id])->values(),
             'preview' => $c->preview, 'recheck' => $c->progress['recheck'] ?? null,
+            // Eagle sends off-market listings to Listing Loop itself: ask who does, so it isn't sent twice (Sprint 14.3).
+            'listing_loop' => $c->crm === 'eagle' && AgencyPortalAccount::query()->withoutGlobalScopes()->where('agency_id', $agency->id)
+                ->whereIn('portal_id', Portal::query()->where('connector', 'listingloop')->pluck('id'))->exists() ? ($c->directions['listing_loop'] ?? 'unset') : null,
             'first_sync_at' => $c->first_sync_at?->toIso8601String(), 'undo_until' => $c->undo_until?->toIso8601String(),
             'last_success_at' => $c->last_success_at?->toIso8601String(), 'last_error' => $c->failing_since !== null ? $c->last_error : null, 'failed' => $failed,
             'changes' => CrmChange::query()->where('crm_connection_id', $c->id)->latest('id')->limit(40)->get()->map(fn (CrmChange $ch) => [

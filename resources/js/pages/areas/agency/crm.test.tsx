@@ -65,6 +65,7 @@ const connection = (over: Partial<Connection> = {}): Connection => ({
         at: '2026-12-10T00:00:00Z',
     },
     recheck: null,
+    listing_loop: null,
     first_sync_at: null,
     undo_until: null,
     last_success_at: null,
@@ -114,6 +115,19 @@ describe('Your CRM', () => {
         fireEvent.click(screen.getByRole('radio', { name: /AgentBox/ }));
         expect(screen.getByText('To: support@reapit.com.au')).toBeInTheDocument();
         expect(screen.getByLabelText('Office')).toBeInTheDocument();
+    });
+
+    it('asks whether Eagle or Soldly sends off-market listings to Listing Loop', () => {
+        render(
+            <CrmPage
+                crms={crms}
+                connections={[connection({ crm: 'eagle', label: 'MRI Eagle', listing_loop: 'unset' })]}
+                members={members}
+                offices={[]}
+            />,
+        );
+        fireEvent.click(screen.getByLabelText('Eagle sends them'));
+        expect(router.put).toHaveBeenCalledWith('/agency/crm/7/directions', { directions: { listing_loop: 'eagle' } }, { preserveScroll: true });
     });
 
     it('previews the first sync in plain words and starts it', () => {

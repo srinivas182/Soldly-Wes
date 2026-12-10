@@ -90,7 +90,7 @@ class CrmConnections
     /** @param  array<string, string>  $directions */
     public function directions(CrmConnection $c, array $directions, User $by): void
     {
-        $allowed = ['contact' => ['both', 'to_crm', 'from_crm', 'off'], 'listing' => ['to_crm', 'from_crm', 'off'], 'deal' => ['both', 'to_crm', 'from_crm', 'off'], 'note' => ['both', 'to_crm', 'from_crm', 'off'], 'activity' => ['to_crm', 'off'], 'task' => ['both', 'to_crm', 'from_crm', 'off']];
+        $allowed = ['contact' => ['both', 'to_crm', 'from_crm', 'off'], 'listing' => ['to_crm', 'from_crm', 'off'], 'deal' => ['both', 'to_crm', 'from_crm', 'off'], 'note' => ['both', 'to_crm', 'from_crm', 'off'], 'activity' => ['to_crm', 'off'], 'task' => ['both', 'to_crm', 'from_crm', 'off'], 'listing_loop' => ['eagle', 'soldly']];
         $next = $c->directions ?? CrmConnection::DEFAULT_DIRECTIONS;
         foreach ($directions as $type => $way) {
             if (isset($allowed[$type]) && in_array($way, $allowed[$type], true)) {
