@@ -392,6 +392,24 @@ export default function Network({ available, network, types, licensees, team, st
                         >
                             Projects
                         </a>
+                        <a
+                            href="/agency/network/recruiting"
+                            className="border-brand-ink inline-flex min-h-11 items-center rounded-full border px-4 text-sm font-semibold"
+                        >
+                            Recruiting
+                        </a>
+                        <a
+                            href="/agency/network/compliance"
+                            className="border-brand-ink inline-flex min-h-11 items-center rounded-full border px-4 text-sm font-semibold"
+                        >
+                            Compliance
+                        </a>
+                        <a
+                            href="/agency/network/performance"
+                            className="border-brand-ink inline-flex min-h-11 items-center rounded-full border px-4 text-sm font-semibold"
+                        >
+                            Performance and fees
+                        </a>
                     </span>
                 }
             />

@@ -86,6 +86,7 @@ class NetworkMembers
             $member->forceFill(['sponsor_member_id' => $sponsor?->id])->save();
         }
         $this->audit->log('network.applied', $network->agency, [], ['member' => $member->id, 'email' => $email]);
+        app(NetworkAdmin::class)->prospectProgress($network->agency_id, $email, 'applied'); // recruiting pipeline (Sprint 18.6)
         Notification::send($network->agency->principals(), new NetworkNotice('applied', 'New network application: '.$member->name, [
             "{$member->name} has applied to join as a {$type->name}.",
             'Check their licence on the '.(LicenceRules::states($network->agency_id)[$member->state]['regulator'] ?? 'state').' public register, then approve or decline.',
@@ -311,6 +312,8 @@ class NetworkMembers
             $member->forceFill(['status' => 'active', 'joined_at' => $member->joined_at ?? now(), 'token_hash' => null, 'paused_reason' => null, 'paused_at' => null])->save();
         });
         $this->audit->log('network.joined', $member->agency, [], ['member' => $member->id], $user);
+        app(NetworkAdmin::class)->prospectProgress($member->agency_id, $member->email, 'joined'); // Sprint 18.6
+        app(NetworkAdmin::class)->assignImported($member); // listings from the network's old system follow them (Sprint 18.6)
         $user->notify(new NetworkNotice('joined', 'Welcome to '.$member->agency->name, [
             "You're now a {$member->type->name} of {$member->agency->name}.",
             $member->type->can_list ? 'You can add listings, and your enquiries, inbox and pipeline are ready.' : 'You can refer buyers, sellers and agents to the network.',
@@ -414,6 +417,7 @@ class NetworkMembers
 
                     continue;
                 }
+                $this->remindInsurance($member);
                 $due = collect($days)->filter(fn (int $d) => $left <= $d)->min();
                 if ($due === null || ($member->licence_reminded_days !== null && $member->licence_reminded_days <= $due)) {
                     continue;
@@ -426,6 +430,24 @@ class NetworkMembers
         });
 
         return $paused;
+    }
+
+    /** Professional indemnity insurance: reminders 30 and 7 days before it runs out (Sprint 18.6). */
+    private function remindInsurance(NetworkMember $member): void
+    {
+        $expires = $member->pi_expires_at;
+        if ($expires === null) {
+            return;
+        }
+        $left = (int) now()->startOfDay()->diffInDays($expires->copy()->startOfDay(), false);
+        $due = collect([30, 7])->filter(fn (int $d) => $left >= 0 && $left <= $d)->min();
+        if ($due === null || ($member->pi_reminded_days !== null && $member->pi_reminded_days <= $due)) {
+            return;
+        }
+        $member->forceFill(['pi_reminded_days' => $due])->save();
+        $line = "{$member->name}'s professional indemnity insurance with {$member->pi_insurer} ends on {$expires->format('j F Y')}.";
+        $member->user?->notify(new NetworkNotice('insurance_expiring', 'Your insurance ends soon', [$line, 'Renew it and send the network the new certificate.']));
+        Notification::send($member->agency->principals(), new NetworkNotice('insurance_expiring', 'Insurance ending: '.$member->name, [$line]));
     }
 
     /**
