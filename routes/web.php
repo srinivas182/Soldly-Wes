@@ -102,6 +102,9 @@ use App\Http\Controllers\Platform\JoinController;
 use App\Http\Controllers\Platform\PageController;
 use App\Http\Controllers\PortalsController;
 use App\Http\Controllers\ProposalPublicController;
+use App\Http\Controllers\Results\ManageReviewsController;
+use App\Http\Controllers\Results\ResultsController;
+use App\Http\Controllers\Results\WriteReviewController;
 use App\Http\Controllers\SearchController;
 use App\Http\Controllers\Seller\CheckoutController as SellerCheckoutController;
 use App\Http\Controllers\Seller\StudioController as SellerStudioController;
@@ -175,6 +178,7 @@ Route::middleware('site:storefront')->group(function () {
     Route::get('buyer-alerts/{token}/keep', [BuyerAlertController::class, 'keep'])->where('token', '[A-Za-z0-9]{48}')->name('buyer-alerts.keep');
     Route::get('suburb-suggestions', [BuyerAlertController::class, 'suburbs'])->middleware('throttle:address-lookup')->name('suburbs.suggest');
 
+    Route::get('results', ResultsController::class)->name('storefront.results'); // verified results and reviews (Sprint 17.2)
     Route::get('our-team', [StorefrontPageController::class, 'team'])->name('storefront.team');
     Route::get('local-agents/{slug}', LocalAgencyController::class)->where('slug', '[a-z0-9-]+')->name('local-agents.show');
     Route::get('about-us', [StorefrontPageController::class, 'about'])->name('storefront.about');
@@ -264,6 +268,8 @@ Route::controller(InspectionPublicController::class)->middleware('throttle:publi
 DisclosurePublicController::routes();
 ConveyancerWorkspaceController::routes();
 PartnerContractController::routes(); // the contract bundle partner's job page (Sprint 17.1)
+Route::get('reviews/{token}', [WriteReviewController::class, 'show'])->where('token', '[A-Za-z0-9]{40}')->middleware('throttle:60,1')->name('reviews.write'); // Sprint 17.2
+Route::post('reviews/{token}', [WriteReviewController::class, 'store'])->where('token', '[A-Za-z0-9]{40}')->middleware('throttle:public-forms')->name('reviews.store');
 SigningController::routes();
 HomeForYouController::routes();
 Route::get('alerts/go/{token}', AlertClickController::class)->where('token', '[A-Za-z0-9]{32}')->middleware('throttle:60,1')->name('alerts.go');
@@ -588,6 +594,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('availability', [RoutingController::class, 'availability'])->name('availability');
         AgencyHelpJobsController::routes('agency', 'help/jobs');
         Route::middleware('agency.role:principal,admin')->group(function () {
+            Route::get('reviews', [ManageReviewsController::class, 'agency'])->name('reviews.index'); // verified reviews (Sprint 17.2)
+            Route::post('reviews/{review}/reply', [ManageReviewsController::class, 'reply'])->whereNumber('review')->middleware('throttle:30,1')->name('reviews.reply');
+            Route::post('reviews/{review}/report', [ManageReviewsController::class, 'report'])->whereNumber('review')->middleware('throttle:10,1')->name('reviews.report');
             Route::get('help/reports', [AgencyHelpReportsController::class, 'show'])->name('help.reports');
             Route::get('proposal-template', [ProposalsController::class, 'template'])->name('proposals.template');
             Route::put('proposal-template', [ProposalsController::class, 'saveTemplate'])->name('proposals.template.save');
@@ -776,6 +785,8 @@ Route::middleware(['site:platform', 'auth', 'verified', 'platform'])->prefix('ad
     Route::post('trust/briefs/{brief}', [AdminTrustController::class, 'brief'])->whereNumber('brief')->name('trust.brief');
     Route::post('trust/replies/{reply}', [AdminTrustController::class, 'reply'])->whereNumber('reply')->name('trust.reply');
     Route::post('trust/help/{task}', [AdminTrustController::class, 'resolveHelp'])->whereNumber('task')->name('trust.help');
+    Route::post('trust/reviews/{review}', [ManageReviewsController::class, 'moderate'])->whereNumber('review')->name('trust.review'); // Sprint 17.2
+    Route::post('trust/reviews/{review}/reply', [ManageReviewsController::class, 'soldlyReply'])->whereNumber('review')->name('trust.review.reply');
     Route::get('marketplace', [AdminMarketplaceController::class, 'index'])->name('marketplace.index');
     Route::post('marketplace/statements', [AdminMarketplaceController::class, 'statements'])->name('marketplace.statements');
     Route::post('marketplace/statements/{statement}/paid', [AdminMarketplaceController::class, 'paid'])->whereNumber('statement')->name('marketplace.paid');

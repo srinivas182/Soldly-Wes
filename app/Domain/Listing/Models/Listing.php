@@ -59,6 +59,8 @@ use Illuminate\Support\Carbon;
  * @property string|null $price_display
  * @property int|null $price_min
  * @property int|null $price_max
+ * @property int|null $first_price_min the price guide when first live (Sprint 17.2)
+ * @property int|null $first_price_max
  * @property bool $show_price
  * @property bool|null $just_sold_consent
  * @property bool $show_seller_phone
@@ -350,8 +352,10 @@ class Listing extends Model
 
         $this->status = $next;
 
+        if ($next === ListingStatus::Active) {
+            $this->firstLive();
+        }
         match ($next) {
-            ListingStatus::Active => $this->listed_at ??= now(),
             ListingStatus::UnderOffer => $this->under_offer_at = now(),
             ListingStatus::Sold, ListingStatus::Leased => $this->sold_at ??= now(),
             ListingStatus::Withdrawn => $this->withdrawn_at = now(),
@@ -359,6 +363,16 @@ class Listing extends Model
         };
 
         $this->save();
+    }
+
+    /** First time live: the listing date, and the price guide results compare the sale with (Sprint 17.2). */
+    private function firstLive(): void
+    {
+        if ($this->listed_at === null) {
+            $this->listed_at = now();
+            $this->first_price_min ??= $this->price_min;
+            $this->first_price_max ??= $this->price_max;
+        }
     }
 
     /**

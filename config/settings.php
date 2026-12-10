@@ -7,6 +7,18 @@
 
 return [
 
+    'results' => [
+        /** Published results and verified reviews (Sprint 17.2). Nothing shows below this many sales. */
+        'min_sales' => 5,
+        /** "Sold within" this many days counts as on time. */
+        'expected_days' => 60,
+        /** Commission saved for private sales: this rate of the price, plus typical marketing. */
+        'commission_rate' => 0.022,
+        'marketing_cents' => 400000,
+        /** Ask buyers for a review too, as well as sellers. */
+        'ask_buyers' => true,
+    ],
+
     'contracts' => [
         /** The partner conveyancing firm for the contract bundle (Sprint 17.1). No email: "available soon". */
         'partner_name' => env('CONTRACT_PARTNER_NAME', 'Wes Gelong'),

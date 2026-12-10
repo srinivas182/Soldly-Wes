@@ -159,6 +159,24 @@ target that number and the trust a private seller needs.
 - **Results appear on the listing pages and the storefront,** and in the search-engine data on
   the page (schema.org).
 
+**17.2 detail (written at the start of the sub-sprint):**
+
+| | Market | Soldly |
+| --- | --- | --- |
+| realestate.com.au / Domain | Agent profiles list sales and ratings | Every figure is worked out from sales recorded in Soldly, per agency |
+| Buymyplace, Purplebricks-style sites | Headline claims, not per period, not checkable | Shown only from 5 sales, each figure with its count and period |
+| Review sites | Anyone can review; agencies chase good ones | Only the seller and buyer of a settled sale are asked, and complaints stay up |
+
+- Figures (last 12 months, unconditional or settled sales, no rentals): median days from first live
+  to unconditional; median sale price as a share of the first price guide (kept when a listing first
+  goes live); share sold within 60 days; for private sales, the saving against 2.2% commission plus
+  $4,000 marketing, less what was paid to Soldly. All four are platform settings.
+- Reviews: asked the day after settlement, reminded once after 7 days, by private link (no account).
+  First name and initial shown. The agency (or Soldly for private sales) can reply and report; a
+  moderator keeps or removes with the rule it breaks; every step is audit-logged.
+- Shown on `/results` (with schema.org AggregateRating), in the storefront menu once there's
+  something to show, and as a small box on each listing page.
+
 ### 17.3 Rentals and leasing
 
 - **Rental listings** in the studio and on the portals. The rental fields already exist, and the

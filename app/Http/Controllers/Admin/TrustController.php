@@ -7,6 +7,7 @@ use App\Domain\Buyer\Models\BuyerBrief;
 use App\Domain\Marketplace\HelpWork;
 use App\Domain\Marketplace\Models\AgencyService;
 use App\Domain\Marketplace\Models\HelpTask;
+use App\Domain\Sale\Results\SaleReview;
 use App\Domain\Shared\Audit\AuditLogger;
 use App\Http\Controllers\Controller;
 use App\Models\User;
@@ -35,7 +36,15 @@ class TrustController extends Controller
             'licence' => $b->posted_as === 'agent' ? trim("{$b->agent_licence_state} {$b->agent_licence}") : null,
         ];
 
+        $review = fn (SaleReview $r) => [...$r->toPublicArray(), 'agency' => $r->agency?->name ?? 'Soldly', 'address' => $r->listing?->displayAddress(),
+            'report_reason' => $r->report_reason, 'soldly' => $r->agency_id === null];
+
         return Inertia::render('admin/trust', [
+            // Verified sale reviews (Sprint 17.2): reported ones to decide, and Soldly's own to reply to.
+            'sale_reviews' => [
+                'reported' => SaleReview::query()->with(['listing', 'agency'])->where('status', 'live')->whereNotNull('reported_at')->oldest('reported_at')->get()->map($review)->values(),
+                'soldly' => SaleReview::query()->with('listing')->where('status', 'live')->whereNull('agency_id')->whereNull('reply')->latest('submitted_at')->limit(20)->get()->map($review)->values(),
+            ],
             'licences' => BuyerBrief::query()->where('posted_as', 'agent')->whereNull('licence_verified_at')->whereIn('status', ['live', 'paused'])->with(['user', 'suburbs'])->oldest('id')->get()->map($brief)->values(),
             'briefs' => BuyerBrief::query()->where('reports', '>', 0)->with(['user', 'suburbs'])->latest('updated_at')->limit(50)->get()->map($brief)->values(),
             'replies' => BriefReply::query()->where('status', 'reported')->with(['sender', 'brief.suburbs'])->latest('updated_at')->limit(50)->get()->map(fn (BriefReply $r) => [

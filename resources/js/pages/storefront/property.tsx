@@ -7,6 +7,7 @@ import { InspectionBooking, type PublicInspection } from '@/components/soldly/in
 import { ListingChat } from '@/components/soldly/listing-chat';
 import { ListingMediaExtras, type ListingReel, type TourEmbed, type VideoPlayer } from '@/components/soldly/listing-media-extras';
 import { KeyFacts, type PropertyCardData } from '@/components/soldly/property-card';
+import { Stars } from '@/components/soldly/results-figures';
 import StorefrontLayout from '@/layouts/storefront-layout';
 import { type SharedData } from '@/types';
 
@@ -38,6 +39,7 @@ export interface PropertyPageData extends PropertyCardData {
     tour_embed?: TourEmbed | null;
     video_player?: VideoPlayer | null;
     reel?: ListingReel | null;
+    track_record?: { name: string; median_days: number | null; count: number; rating: number | null; reviews: number; ready: boolean } | null;
     documents: string[];
     map: string | null;
     can_enquire: boolean;
@@ -339,6 +341,32 @@ export default function Property({ listing, saved = null }: { listing: PropertyP
                                         referrerPolicy="strict-origin-when-cross-origin"
                                     />
                                 </section>
+                            )}
+                            {listing.track_record && (
+                                <aside
+                                    aria-label={`${listing.track_record.name} results`}
+                                    className="border-brand-line rounded-2xl border bg-white p-4 text-sm"
+                                >
+                                    <p className="font-semibold">
+                                        {listing.private_seller ? 'Selling privately with Soldly' : `Sold by ${listing.track_record.name}`}
+                                    </p>
+                                    <p className="mt-1 flex flex-wrap items-center gap-2">
+                                        {listing.track_record.rating !== null && (
+                                            <>
+                                                <Stars rating={listing.track_record.rating} /> {listing.track_record.rating} from{' '}
+                                                {listing.track_record.reviews} verified {listing.track_record.reviews === 1 ? 'review' : 'reviews'}
+                                            </>
+                                        )}
+                                        {listing.track_record.median_days !== null && (
+                                            <span>
+                                                · Median {listing.track_record.median_days} days to sell ({listing.track_record.count} sales)
+                                            </span>
+                                        )}
+                                    </p>
+                                    <Link href="/results" className="text-brand-green mt-1 inline-block font-medium underline">
+                                        See verified results
+                                    </Link>
+                                </aside>
                             )}
                             <ListingMediaExtras
                                 address={listing.address}
