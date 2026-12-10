@@ -61,6 +61,44 @@ export default function Privacy({ legal, contact }: Props) {
                 </li>
             </ul>
 
+            <h2 id="automated-decisions">Computer programs that help make decisions</h2>
+            <p>
+                Since 10 December 2026 the Privacy Act asks us to say when a computer program uses personal information to make, or substantially help
+                make, decisions that could significantly affect you. These are the ones Soldly uses. None of them decides whether you can buy, sell or
+                rent a home, or the price.
+            </p>
+            <ul>
+                <li>
+                    <strong>Buyer matching</strong> decides which homes we tell you about and in what order. It's explained above, under "How matching
+                    works".
+                </li>
+                <li>
+                    <strong>Lead routing</strong> decides which agent at an agency answers your enquiry first. It uses the listing, the suburb and
+                    which agents are working, never anything about you except the home you asked about. The agency can reassign your enquiry at any
+                    time.
+                </li>
+                <li>
+                    <strong>Listing checks</strong> use AI to point out missing or risky details in a listing before a person at Soldly or the agency
+                    approves it. A person always makes the decision.
+                </li>
+                <li>
+                    <strong>The agent copilot</strong> uses AI to draft messages, summaries and suggestions for agents, from the enquiries,
+                    inspections and offers you've made with that agency. It never sends anything or decides anything itself: the agent reads it,
+                    changes it if needed, and decides.
+                </li>
+            </ul>
+            <p>
+                The AI runs on Amazon Bedrock in Australia and isn't trained on your information. To ask about a decision, or to have a person look at
+                it again, contact us at the address below.
+            </p>
+
+            <h2>Syncing with your agency's CRM</h2>
+            <p>
+                If the agency you deal with uses Rex, VaultRE, AgentBox or MRI Eagle, it can have Soldly keep your contact details and your enquiries,
+                inspections and offers with that agency in step with its CRM. The CRM company acts for the agency, as we do. If you unsubscribe in
+                either place, the other is updated within a minute.
+            </p>
+
             <h2>Who we share it with</h2>
             <ul>
                 <li>The agency that runs the storefront you use, or that you ask for help.</li>

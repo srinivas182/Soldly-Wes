@@ -138,7 +138,7 @@ export const navigation: Record<AreaKey, ShellNavGroup[]> = {
                 { title: 'Storefront', href: '/agency/storefront', icon: Globe },
                 { title: 'Packages & pricing', href: '/agency/packages', icon: Tag },
                 { title: 'Brand and marketing', href: '/agency/marketing', icon: Layers },
-                { title: 'Portals & API', href: '/agency/portals', icon: Send },
+                { title: 'Portals, API & CRM', href: '/agency/portals', icon: Send },
             ],
         },
         {

@@ -1,7 +1,6 @@
 # Sprint 14: CRM sync and agent tools
 
-Status: **draft for the owner's approval.** Nothing in this sprint is built until the decisions
-below are agreed.
+Status: **approved by the owner on 10 December 2026 with all nine recommendations; in build.**
 
 Backlog entry: `docs/backlog/sprints-01-15.md`, Sprint 14. The backlog lists these deliverables:
 

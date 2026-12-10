@@ -262,6 +262,10 @@ export default function Portals({ area, agency, portals, groups, sre = null }: P
                     <a href="/agency/feeds" className="text-brand-green font-semibold underline">
                         Scheduled feeds
                     </a>
+                    {' · '}Keep Rex, VaultRE, AgentBox or Eagle in step?{' '}
+                    <a href="/agency/crm" className="text-brand-green font-semibold underline">
+                        Your CRM
+                    </a>
                     {' · '}Moving from another CRM?{' '}
                     <a href="/agency/import" className="text-brand-green font-semibold underline">
                         Switch to Soldly

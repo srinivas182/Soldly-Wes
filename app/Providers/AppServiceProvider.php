@@ -13,12 +13,17 @@ use App\Domain\Billing\Stripe\Handlers\InvoicePaid;
 use App\Domain\Billing\Stripe\Handlers\InvoicePaymentFailed;
 use App\Domain\Billing\Stripe\Handlers\SubscriptionChanged;
 use App\Domain\Billing\Stripe\StripeEventRouter;
+use App\Domain\Contact\Models\Contact;
+use App\Domain\Crm\Connectors\CrmConnectors;
+use App\Domain\Crm\CrmEvents;
 use App\Domain\Feeds\Transports\FeedTransports;
 use App\Domain\Geo\Address\AddressfinderLookup;
 use App\Domain\Geo\Address\AddressLookup;
 use App\Domain\Geo\Address\GnafAddressLookup;
 use App\Domain\Geo\Address\ResilientAddressLookup;
 use App\Domain\Geo\Address\SuburbAddressLookup;
+use App\Domain\Leads\Models\PipelineActivity;
+use App\Domain\Leads\Models\PipelineDeal;
 use App\Domain\Listing\Media\LocalMediaStore;
 use App\Domain\Listing\Media\MediaStore;
 use App\Domain\Listing\Media\SpacesMediaStore;
@@ -62,6 +67,7 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->app->scoped(CurrentAgency::class);
         $this->app->singleton(FeedTransports::class);
+        $this->app->singleton(CrmConnectors::class); // tests swap in fake CRMs (Sprint 14)
         $this->app->scoped(CurrentStorefront::class);
         $this->app->scoped(Seo::class);
         $this->app->scoped(FeatureManager::class);
@@ -144,6 +150,10 @@ class AppServiceProvider extends ServiceProvider
         $this->registerSecurityAudit();
         $this->registerGates();
         $this->registerRateLimits();
+        // Contacts, prospects and pipeline notes feed the agency's CRM (Sprint 14).
+        Contact::observe(CrmEvents::class);
+        PipelineDeal::observe(CrmEvents::class);
+        PipelineActivity::observe(CrmEvents::class);
     }
 
     /**
