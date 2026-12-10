@@ -13,9 +13,11 @@ use App\Domain\Listing\Enums\MediaType;
 use App\Domain\Listing\Enums\SaleMethod;
 use App\Domain\Listing\Media\MediaLibrary;
 use App\Domain\Listing\Media\PhotoCoach;
+use App\Domain\Listing\Media\TourLinks;
 use App\Domain\Listing\Models\Inspection;
 use App\Domain\Listing\Models\Listing;
 use App\Domain\Listing\Models\ListingMedia;
+use App\Domain\Listing\Reels\ListingReels;
 use App\Domain\Listing\Studio\ListingSchema;
 use App\Domain\Listing\Studio\PriceRules;
 use App\Domain\Offer\Offers;
@@ -180,6 +182,10 @@ class PublicListings
             ])->all()),
             'video' => $video?->url !== null ? $this->embed($video->url) : null,
             'tour' => $tour?->url,
+            // Sprint 16.4: iGUIDE and Matterport tours embedded; walkthrough videos with a cover; the reel.
+            'tour_embed' => TourLinks::tour($tour?->url),
+            'video_player' => $video?->url !== null ? TourLinks::video($video->url) : null,
+            'reel' => app(ListingReels::class)->publicReel($listing),
             'documents' => array_values($media->where('type', MediaType::Document)->where('visibility', 'on_request')
                 ->map(fn (ListingMedia $m) => MediaLibrary::DOC_KINDS[$m->doc_kind ?? 'other'] ?? 'Document')->toBase()
                 ->merge(Document::query()->where('listing_id', $listing->id)->whereIn('sharing', ['on_request', 'buyers'])->whereNotNull('current_version_id')->get()

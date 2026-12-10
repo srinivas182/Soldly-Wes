@@ -226,15 +226,28 @@ target that number and the trust a private seller needs.
 | 17.3 | `sprint-17.3-rentals-leasing` |
 | 17.4 | `sprint-17.4-trust-safety` |
 
+## Sprint 16 completion record
+
+| Sub-sprint | PR | What shipped |
+| --- | --- | --- |
+| 16.1 | #97 | Weekly price and speed coach (rules only, never an advertised price), stale alerts at days 21 and 35, coach card and pipeline column |
+| 16.2 | #98 | AI phone line per listing (own number or shared number plus code), open-home booking, handover by SMS and call transfer in the seller's hours, transcripts in the inbox, numbers sent to portals |
+| 16.3 | #99 | Public MCP server at `/mcp` for ChatGPT and Claude: search, home details, open homes, and enquiries sent only after the buyer confirms; admin switch and usage page. Also fixed the business-hours loop behind the CI hangs |
+| 16.4 | this PR | Automatic 1080 × 1920 reels with ffmpeg (captions, brand end card, no music), shown on the listing page and downloadable; iGUIDE and Matterport tours embedded and sent to portals; walkthrough videos with a cover and captions, loaded only on play |
+
+Before launch: install ffmpeg on the app servers (in the deploy notes), list the MCP server in the
+OpenAI app directory and the Anthropic connector directory, and buy the Twilio AU regulatory bundle
+for dedicated phone numbers.
+
 ## Acceptance checklist
 
-- [ ] Each live private sale gets a weekly check with one plain recommendation, its reasons and
+- [x] Each live private sale gets a weekly check with one plain recommendation, its reasons and
       figures, a stale alert at days 21 and 35, and never a suggested advertised price
-- [ ] Each listing can have a phone line that answers from the listing, books inspections, passes
+- [x] Each listing can have a phone line that answers from the listing, books inspections, passes
       hot buyers on, keeps the seller's number private and logs a transcript in the inbox
-- [ ] ChatGPT and Claude can search and open Soldly listings through `/mcp`, and send an enquiry
+- [x] ChatGPT and Claude can search and open Soldly listings through `/mcp`, and send an enquiry
       only after the buyer confirms
-- [ ] Every listing with photos gets a branded vertical reel. iGUIDE and Matterport tours show on
+- [x] Every listing with photos gets a branded vertical reel. iGUIDE and Matterport tours show on
       the listing and go to the portals
 - [ ] A seller can buy a fixed-price contract at checkout. The partner uploads it to the vault,
       and the listing goes live when it's in

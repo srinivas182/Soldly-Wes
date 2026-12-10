@@ -5,6 +5,7 @@ import { type FormEventHandler, type KeyboardEvent, useRef, useState } from 'rea
 import InputError from '@/components/input-error';
 import { InspectionBooking, type PublicInspection } from '@/components/soldly/inspection-booking';
 import { ListingChat } from '@/components/soldly/listing-chat';
+import { ListingMediaExtras, type ListingReel, type TourEmbed, type VideoPlayer } from '@/components/soldly/listing-media-extras';
 import { KeyFacts, type PropertyCardData } from '@/components/soldly/property-card';
 import StorefrontLayout from '@/layouts/storefront-layout';
 import { type SharedData } from '@/types';
@@ -34,6 +35,9 @@ export interface PropertyPageData extends PropertyCardData {
     floor_plans: { id: number; src: string; pdf: boolean }[];
     video: string | null;
     tour: string | null;
+    tour_embed?: TourEmbed | null;
+    video_player?: VideoPlayer | null;
+    reel?: ListingReel | null;
     documents: string[];
     map: string | null;
     can_enquire: boolean;
@@ -321,7 +325,7 @@ export default function Property({ listing, saved = null }: { listing: PropertyP
                                     )}
                                 </section>
                             )}
-                            {listing.video && (
+                            {listing.video && !listing.video_player && (
                                 <section aria-labelledby="video-title">
                                     <h2 id="video-title" className="text-xl font-bold">
                                         Video
@@ -336,8 +340,15 @@ export default function Property({ listing, saved = null }: { listing: PropertyP
                                     />
                                 </section>
                             )}
+                            <ListingMediaExtras
+                                address={listing.address}
+                                reel={listing.reel}
+                                video={listing.video_player}
+                                tour={listing.tour_embed}
+                                fallbackCover={listing.photos[0]?.src ?? null}
+                            />
                             <ul className="space-y-2">
-                                {listing.tour && (
+                                {listing.tour && !listing.tour_embed && (
                                     <li>
                                         <a
                                             href={listing.tour}

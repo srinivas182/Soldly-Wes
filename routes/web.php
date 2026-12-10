@@ -116,6 +116,7 @@ use App\Http\Controllers\Storefront\DomainController;
 use App\Http\Controllers\Storefront\EstimateController;
 use App\Http\Controllers\Storefront\GuideController;
 use App\Http\Controllers\Storefront\ListingPhotoController;
+use App\Http\Controllers\Storefront\ListingReelController;
 use App\Http\Controllers\Storefront\LocalAgencyController;
 use App\Http\Controllers\Storefront\OfferFormController;
 use App\Http\Controllers\Storefront\PropertyController;
@@ -191,6 +192,7 @@ Route::middleware('site:storefront')->group(function () {
     Route::post('property/{slug}/assistant/{token}', [AssistantChatController::class, 'message'])->where(['slug' => '[a-z0-9-]+', 'token' => '[a-z0-9]{24}'])->middleware('throttle:20,1')->name('properties.assistant.message');
     Route::delete('property/{slug}/assistant/{token}', [AssistantChatController::class, 'destroy'])->where(['slug' => '[a-z0-9-]+', 'token' => '[a-z0-9]{24}'])->middleware('throttle:10,1')->name('properties.assistant.destroy');
     Route::get('listing-share/{listing}.jpg', [ListingPhotoController::class, 'share'])->where('listing', '[0-9a-z]{26}')->name('listing-share.show');
+    Route::get('listing-reels/{listing}/{version}.{ext}', [ListingReelController::class, 'show'])->where(['listing' => '[0-9a-z]{26}', 'version' => '[0-9a-f]{16}', 'ext' => 'mp4|jpg'])->name('listing-reels.show'); // Sprint 16.4
     Route::get('listing-photos/{listing}/{media}/{file}', ListingPhotoController::class)->where(['listing' => '[0-9a-z]{26}', 'media' => '[0-9]+', 'file' => '(thumb|medium|large)\.jpg|file\.pdf'])->name('listing-photos.show');
 
     Route::get('guides', [GuideController::class, 'index'])->name('guides.index');
@@ -375,6 +377,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('listings/{listing}/status', [SellerStudioController::class, 'changeStatus'])->middleware('throttle:studio')->name('listings.status');
         Route::get('listings/{listing}/marketing', [SellerStudioController::class, 'marketing'])->name('listings.marketing');
         Route::post('listings/{listing}/marketing', [SellerStudioController::class, 'marketingGenerate'])->middleware('throttle:checkout')->name('listings.marketing.generate');
+        Route::post('listings/{listing}/marketing/reel', [SellerStudioController::class, 'marketingReel'])->middleware('throttle:10,60')->name('listings.marketing.reel'); // Sprint 16.4
         Route::post('listings/{listing}/submit', SubmitListingController::class)->middleware('throttle:checkout')->name('submit');
     });
     Route::get('buyer', BuyerHomeController::class)->middleware('area:buyer')->name('buyer.home');
@@ -563,6 +566,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('listings/{listing}/status', [AgencyStudioController::class, 'changeStatus'])->middleware('throttle:studio')->name('listings.status');
         Route::get('listings/{listing}/marketing', [AgencyStudioController::class, 'marketing'])->name('listings.marketing');
         Route::post('listings/{listing}/marketing', [AgencyStudioController::class, 'marketingGenerate'])->middleware('throttle:checkout')->name('listings.marketing.generate');
+        Route::post('listings/{listing}/marketing/reel', [AgencyStudioController::class, 'marketingReel'])->middleware('throttle:10,60')->name('listings.marketing.reel'); // Sprint 16.4
         Route::post('listings/{listing}/marketing/templates', [AgencyStudioController::class, 'marketingTemplate'])->middleware('throttle:30,1')->name('listings.marketing.templates');
 
         Route::get('help', [AgencyHelpController::class, 'show'])->name('help');
@@ -736,6 +740,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
     });
 });
 
+// Listing reels for their owners (Sprint 16.4): short-lived signed links to watch or download.
+Route::get('reels/{reel}.{ext}', [ListingReelController::class, 'file'])->whereNumber('reel')->where('ext', 'mp4|jpg')->middleware('signed')->name('listing-reels.file');
+
 // Soldly homes in ChatGPT, Claude and other AI assistants (Sprint 16.3): the public MCP server.
 Route::middleware('throttle:120,1')->group(function () {
     Route::post('mcp', [McpController::class, 'post'])->name('mcp');
@@ -808,6 +815,7 @@ Route::middleware(['site:platform', 'auth', 'verified', 'platform'])->prefix('ad
     Route::post('listings/{listing}/status', [AdminStudioController::class, 'changeStatus'])->middleware('throttle:studio')->name('listings.status');
     Route::get('listings/{listing}/marketing', [AdminStudioController::class, 'marketing'])->name('listings.marketing');
     Route::post('listings/{listing}/marketing', [AdminStudioController::class, 'marketingGenerate'])->middleware('throttle:checkout')->name('listings.marketing.generate');
+    Route::post('listings/{listing}/marketing/reel', [AdminStudioController::class, 'marketingReel'])->middleware('throttle:10,60')->name('listings.marketing.reel'); // Sprint 16.4
     Route::get('billing', [AdminBillingController::class, 'index'])->name('billing.index');
     Route::post('billing/orders/{order}/refund', [AdminBillingController::class, 'refund'])->name('billing.refund');
     Route::get('approvals', [AdminApprovalController::class, 'index'])->name('approvals.index');

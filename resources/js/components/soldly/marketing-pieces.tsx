@@ -27,6 +27,18 @@ const groups: { kind: MarketingAsset['kind']; title: string; help: string }[] = 
     { kind: 'social', title: 'Social images', help: 'Post them on Facebook, Instagram or anywhere else; link to the listing page.' },
 ];
 
+/** The listing's vertical video reel (Sprint 16.4). */
+export interface OwnerReel {
+    status: 'none' | 'pending' | 'ready' | 'failed';
+    poster: string | null;
+    video: string | null;
+    download: string | null;
+    seconds: number | null;
+    made_at: string | null;
+    due: boolean;
+    error: string | null;
+}
+
 /** A kind of piece this listing can use its own template for (agency listings, Sprint 12.2). */
 export interface ListingTemplate {
     kind: string;
@@ -41,6 +53,8 @@ export function MarketingPieces({ base, hasPhotos }: { base: string; hasPhotos: 
     const [assets, setAssets] = useState<MarketingAsset[] | null>(null);
     const [templates, setTemplates] = useState<ListingTemplate[] | null>(null);
     const [share, setShare] = useState<{ url: string; text: string } | null>(null);
+    const [reel, setReel] = useState<OwnerReel | null>(null);
+    const [reelBusy, setReelBusy] = useState(false);
     const [copied, setCopied] = useState(false);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
@@ -57,6 +71,7 @@ export function MarketingPieces({ base, hasPhotos }: { base: string; hasPhotos: 
                 setAssets(json.assets as MarketingAsset[]);
                 setTemplates((json.templates as ListingTemplate[] | null | undefined) ?? null);
                 setShare((json.share as { url: string; text: string } | null | undefined) ?? null);
+                setReel((json.reel as OwnerReel | null | undefined) ?? null);
             })
             .catch(() => setAssets([]));
     }, [base, open, assets]);
@@ -78,6 +93,26 @@ export function MarketingPieces({ base, hasPhotos }: { base: string; hasPhotos: 
             setError(e instanceof Error ? e.message : 'Something went wrong.');
         } finally {
             setBusy(false);
+        }
+    };
+
+    const makeReel = async () => {
+        setReelBusy(true);
+        setError(null);
+        try {
+            const response = await fetch(`${base}/marketing/reel`, {
+                method: 'POST',
+                headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'X-XSRF-TOKEN': csrf() },
+            });
+            const json = await response.json();
+            if (!response.ok) {
+                throw new Error(json.message ?? 'Something went wrong. Please try again.');
+            }
+            setReel(json.reel as OwnerReel);
+        } catch (e) {
+            setError(e instanceof Error ? e.message : 'Something went wrong.');
+        } finally {
+            setReelBusy(false);
         }
     };
 
@@ -131,6 +166,57 @@ export function MarketingPieces({ base, hasPhotos }: { base: string; hasPhotos: 
                 <p role="alert" className="text-tone-red-fg mt-2 text-sm">
                     {error}
                 </p>
+            )}
+            {reel && (
+                <div className="border-brand-line mt-4 rounded-xl border p-4">
+                    <h3 className="font-semibold">Video reel</h3>
+                    <p className="text-brand-muted mt-1 text-sm">
+                        A vertical video for Instagram, TikTok and Facebook, made from your photos with the key facts as captions. No music. It
+                        updates itself when the photos or price change.
+                    </p>
+                    {reel.status === 'ready' && reel.video ? (
+                        <div className="mt-3 flex flex-wrap items-start gap-4">
+                            <video
+                                src={reel.video}
+                                poster={reel.poster ?? undefined}
+                                controls
+                                muted
+                                playsInline
+                                preload="none"
+                                className="aspect-[9/16] w-36 rounded-lg bg-black"
+                                aria-label="Your listing reel"
+                            />
+                            <div className="space-y-2 text-sm">
+                                {reel.seconds !== null && <p>{Math.round(reel.seconds)} seconds, 1080 × 1920</p>}
+                                {reel.download && (
+                                    <a
+                                        href={reel.download}
+                                        className="bg-brand-ink inline-flex min-h-10 items-center gap-2 rounded-full px-4 font-medium text-white"
+                                    >
+                                        <Download className="size-4" aria-hidden="true" /> Download the reel
+                                    </a>
+                                )}
+                                {reel.due && <p className="text-brand-muted">Your listing has changed, so a new reel is on its way.</p>}
+                            </div>
+                        </div>
+                    ) : (
+                        <p className="mt-2 text-sm" role="status">
+                            {reel.status === 'failed'
+                                ? (reel.error ?? 'We couldn’t make the reel just now.')
+                                : 'Your reel is being made. It takes a few minutes.'}
+                        </p>
+                    )}
+                    {reel.due && reel.status !== 'pending' && (
+                        <button
+                            type="button"
+                            disabled={reelBusy}
+                            onClick={() => void makeReel()}
+                            className="border-brand-line mt-3 inline-flex min-h-10 items-center rounded-full border px-4 text-sm font-medium disabled:opacity-40"
+                        >
+                            {reelBusy ? 'Starting…' : reel.status === 'ready' ? 'Update the reel now' : 'Make the reel now'}
+                        </button>
+                    )}
+                </div>
             )}
             {share && (
                 <div className="border-brand-line mt-4 rounded-xl border p-3">

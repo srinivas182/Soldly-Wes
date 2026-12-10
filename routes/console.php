@@ -82,3 +82,6 @@ Schedule::command('soldly:coach')->weeklyOn(1, '07:15')->timezone('Australia/Syd
 Schedule::command('soldly:coach --alerts')->dailyAt('09:05')->timezone('Australia/Sydney')->onOneServer();
 // AI phone lines (Sprint 16.2): closed listings' lines say "sold", and numbers go back after 30 days.
 Schedule::command('soldly:phone-lines:tidy')->dailyAt('04:10')->timezone('Australia/Sydney')->onOneServer();
+
+// Listing reels (Sprint 16.4): remade within the hour when photos, price or words change.
+Schedule::command('soldly:reels')->hourlyAt(25)->withoutOverlapping()->onOneServer();

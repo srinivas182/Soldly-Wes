@@ -32,6 +32,8 @@ use App\Domain\Leads\Models\PipelineDeal;
 use App\Domain\Listing\Media\LocalMediaStore;
 use App\Domain\Listing\Media\MediaStore;
 use App\Domain\Listing\Media\SpacesMediaStore;
+use App\Domain\Listing\Reels\FfmpegReelRenderer;
+use App\Domain\Listing\Reels\ReelRenderer;
 use App\Domain\Marketing\Seo\Seo;
 use App\Domain\Marketplace\HelpWork;
 use App\Domain\Seller\Checkout\ApplyPaidPackage;
@@ -83,6 +85,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->scoped(Seo::class);
         $this->app->scoped(FeatureManager::class);
         $this->app->singleton(Outbox::class);
+        $this->app->bind(ReelRenderer::class, FfmpegReelRenderer::class); // listing reels (Sprint 16.4); tests swap in a fake
         $this->app->bind(DocumentCheck::class, HostedDocumentCheck::class);
         $this->app->bind(DocumentScanner::class, fn (): DocumentScanner => filled(config('compliance.vault.clamd'))
             ? new ClamdScanner((string) config('compliance.vault.clamd'))
