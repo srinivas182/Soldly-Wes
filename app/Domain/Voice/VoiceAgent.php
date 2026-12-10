@@ -204,6 +204,9 @@ class VoiceAgent
     private function handover(ListingPhoneLine $line, string $callSid, array $state, string $speech, string $why): string
     {
         $listing = $line->listing;
+        if ($listing === null) {
+            return $this->closed(null);
+        }
         $from = (string) ($state['from'] ?? '');
         $who = $line->transfer_to ?? Phone::normalise(User::query()->find($listing->seller_id ?? $listing->lead_agent_id)?->phone);
         $text = "Soldly: a buyer called about {$this->address($listing)} and wants to talk to you ({$why}). They said: \"".Str::limit($speech, 140).'" Call them back on '.(Phone::display($from) ?? 'the number in your Soldly inbox').'.';
@@ -235,8 +238,8 @@ class VoiceAgent
     /** @return list<array{id: int, when: string}> */
     private function times(Listing $listing): array
     {
-        return Inspection::query()->where('listing_id', $listing->id)->whereNull('cancelled_at')->where('starts_at', '>', now())->orderBy('starts_at')->limit(5)->get()
-            ->map(fn (Inspection $i) => ['id' => $i->id, 'when' => InspectionTimes::label($i)])->values()->all();
+        return array_values(Inspection::query()->where('listing_id', $listing->id)->whereNull('cancelled_at')->where('starts_at', '>', now())->orderBy('starts_at')->limit(5)->get()
+            ->map(fn (Inspection $i) => ['id' => $i->id, 'when' => InspectionTimes::label($i)])->all());
     }
 
     /** Writes a line of the call to the listing's inbox: what the caller said, or what the voice said. */

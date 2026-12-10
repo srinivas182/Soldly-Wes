@@ -95,7 +95,7 @@ class PhoneLines
             throw ValidationException::withMessages(['transfer_to' => 'Enter an Australian mobile number to put calls through to.']);
         }
         $line->forceFill(['transfer_enabled' => $data['transfer_enabled'], 'transfer_to' => $mobile,
-            'transfer_hours' => ['from' => $data['from'], 'to' => $data['to'], 'days' => array_values(array_map('intval', $data['days']))]])->save();
+            'transfer_hours' => ['from' => $data['from'], 'to' => $data['to'], 'days' => array_map('intval', $data['days'])]])->save();
         $this->audit->log('phone_line.updated', $line->listing ?? $line, [], ['transfer' => $data['transfer_enabled']], $by);
     }
 
@@ -135,7 +135,7 @@ class PhoneLines
             if (! $live && $line->closed_at === null) {
                 $line->forceFill(['closed_at' => now()])->save();
                 $n++;
-            } elseif (! $live && $line->closed_at !== null && $line->closed_at->lt(now()->subDays((int) config('messaging.voice.release_after_days', 30)))) {
+            } elseif (! $live && $line->closed_at->lt(now()->subDays((int) config('messaging.voice.release_after_days', 30)))) {
                 if ($line->twilio_sid !== null) {
                     try {
                         $this->twilio->releaseNumber($line->twilio_sid);
