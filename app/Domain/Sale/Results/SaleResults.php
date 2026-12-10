@@ -15,6 +15,8 @@ use Illuminate\Support\Facades\Cache;
  * Published results (Sprint 17.2), worked out only from sales recorded in Soldly over the last
  * 12 months: Soldly's own (private sales) or one agency's. Nothing is shown below the minimum
  * number of sales, and every figure says how many sales it's based on.
+ *
+ * @phpstan-type Figures array{ready: bool, needed: int, count: int, from: string, to: string, median_days: int|null, days_count: int, price_vs_guide: float|null, guide_count: int, on_time: int|null, on_time_count: int, expected_days: int, saved_total_cents: int|null, saved_median_cents: int|null, saved_count: int, rating: float|null, reviews: int, commission_rate: float}
  */
 class SaleResults
 {
@@ -22,11 +24,7 @@ class SaleResults
 
     public function __construct(private readonly Settings $settings) {}
 
-    /**
-     * @return array{ready: bool, needed: int, count: int, from: string, to: string, median_days: int|null, days_count: int, price_vs_guide: float|null, guide_count: int,
-     *     on_time: int|null, on_time_count: int, expected_days: int, saved_total_cents: int|null, saved_median_cents: int|null, saved_count: int,
-     *     rating: float|null, reviews: int, commission_rate: float}
-     */
+    /** @return Figures */
     public function for(?int $agencyId): array
     {
         return Cache::remember('results:'.($agencyId ?? 'soldly'), now()->addHour(), fn (): array => $this->compute($agencyId));
@@ -50,11 +48,11 @@ class SaleResults
             ->when($agencyId === null, fn ($q) => $q->whereNull('agency_id')->whereHas('listing', fn ($l) => $l->withoutGlobalScopes()->whereNotNull('seller_id')))
             ->when($agencyId !== null, fn ($q) => $q->where('agency_id', $agencyId))
             ->get()
-            ->filter(fn (Sale $s) => $s->listing !== null && $s->listing->listing_type !== ListingType::Rental)
+            ->filter(fn (Sale $s) => $s->listing->listing_type !== ListingType::Rental)
             ->values();
     }
 
-    /** @return array<string, mixed> */
+    /** @return Figures */
     private function compute(?int $agencyId): array
     {
         $sales = $this->sales($agencyId);
@@ -63,10 +61,10 @@ class SaleResults
         $rate = $this->settings->float('results.commission_rate') ?: 0.022;
         $marketing = (int) $this->settings->get('results.marketing_cents', 400000);
 
-        $days = $sales->map(fn (Sale $s) => $s->listing?->listed_at !== null && $s->unconditional_at !== null ? max(0, (int) $s->listing->listed_at->diffInDays($s->unconditional_at)) : null)->filter(fn ($d) => $d !== null)->values();
+        $days = $sales->map(fn (Sale $s) => $s->listing->listed_at !== null && $s->unconditional_at !== null ? max(0, (int) $s->listing->listed_at->diffInDays($s->unconditional_at)) : null)->filter(fn ($d) => $d !== null)->values();
         $guide = $sales->map(function (Sale $s): ?float {
             $l = $s->listing;
-            if ($l === null || $l->first_price_min === null || $l->first_price_min <= 0) {
+            if ($l->first_price_min === null || $l->first_price_min <= 0) {
                 return null;
             }
             $mid = ($l->first_price_min + ($l->first_price_max ?? $l->first_price_min)) / 2;
@@ -90,15 +88,15 @@ class SaleResults
             'count' => $sales->count(),
             'from' => ($oldest instanceof Carbon ? $oldest : now()->subMonths(self::MONTHS))->toDateString(),
             'to' => now()->toDateString(),
-            'median_days' => $days->isNotEmpty() ? (int) round($this->median($days)) : null,
+            'median_days' => $days->isNotEmpty() ? (int) round($this->median($days->all())) : null,
             'days_count' => $days->count(),
-            'price_vs_guide' => $guide->count() >= $min ? round($this->median($guide), 1) : null,
+            'price_vs_guide' => $guide->count() >= $min ? round($this->median($guide->all()), 1) : null,
             'guide_count' => $guide->count(),
             'on_time' => $days->isNotEmpty() ? (int) round($days->filter(fn (int $d) => $d <= $expected)->count() / $days->count() * 100) : null,
             'on_time_count' => $days->count(),
             'expected_days' => $expected,
             'saved_total_cents' => $saved->isNotEmpty() ? (int) $saved->sum() : null,
-            'saved_median_cents' => $saved->isNotEmpty() ? (int) round($this->median($saved)) : null,
+            'saved_median_cents' => $saved->isNotEmpty() ? (int) round($this->median($saved->all())) : null,
             'saved_count' => $saved->count(),
             'rating' => $count > 0 ? round((float) (clone $reviews)->avg('rating'), 1) : null,
             'reviews' => $count,
@@ -106,11 +104,12 @@ class SaleResults
         ];
     }
 
-    /** @param  Collection<int, int|float>  $values */
-    private function median(Collection $values): float
+    /** @param  array<int, int|float>  $values */
+    private function median(array $values): float
     {
-        $sorted = $values->sort()->values();
-        $n = $sorted->count();
+        $sorted = array_values($values);
+        sort($sorted);
+        $n = count($sorted);
 
         return $n % 2 === 1 ? (float) $sorted[intdiv($n, 2)] : ((float) $sorted[$n / 2 - 1] + (float) $sorted[$n / 2]) / 2;
     }

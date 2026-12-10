@@ -36,7 +36,7 @@ class TrustController extends Controller
             'licence' => $b->posted_as === 'agent' ? trim("{$b->agent_licence_state} {$b->agent_licence}") : null,
         ];
 
-        $review = fn (SaleReview $r) => [...$r->toPublicArray(), 'agency' => $r->agency?->name ?? 'Soldly', 'address' => $r->listing?->displayAddress(),
+        $review = fn (SaleReview $r) => [...$r->toPublicArray(), 'agency' => $r->agency->name ?? 'Soldly', 'address' => $r->listing?->displayAddress(),
             'report_reason' => $r->report_reason, 'soldly' => $r->agency_id === null];
 
         return Inertia::render('admin/trust', [
