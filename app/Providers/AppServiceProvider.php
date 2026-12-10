@@ -16,6 +16,9 @@ use App\Domain\Billing\Stripe\Handlers\InvoicePaymentFailed;
 use App\Domain\Billing\Stripe\Handlers\SubscriptionChanged;
 use App\Domain\Billing\Stripe\StripeEventRouter;
 use App\Domain\Contact\Models\Contact;
+use App\Domain\Copilot\Transcribe\AwsTranscribe;
+use App\Domain\Copilot\Transcribe\NoTranscriber;
+use App\Domain\Copilot\Transcribe\Transcriber;
 use App\Domain\Crm\Connectors\CrmConnectors;
 use App\Domain\Crm\CrmEvents;
 use App\Domain\Feeds\Transports\FeedTransports;
@@ -71,6 +74,9 @@ class AppServiceProvider extends ServiceProvider
         $this->app->singleton(FeedTransports::class);
         $this->app->singleton(CrmConnectors::class); // tests swap in fake CRMs (Sprint 14)
         $this->app->singleton(CalendarProviders::class); // tests swap in fake calendars (Sprint 14.4)
+        $this->app->singleton(Transcriber::class, fn (): Transcriber => config('copilot.transcribe.driver') === 'aws' // voice notes (Sprint 14.5)
+            ? new AwsTranscribe((string) config('copilot.transcribe.region'), (string) config('copilot.transcribe.bucket'), (string) config('copilot.transcribe.key'), (string) config('copilot.transcribe.secret'))
+            : new NoTranscriber);
         $this->app->scoped(CurrentStorefront::class);
         $this->app->scoped(Seo::class);
         $this->app->scoped(FeatureManager::class);
@@ -177,6 +183,8 @@ class AppServiceProvider extends ServiceProvider
         ]);
 
         // Address suggestions while typing.
+        // The copilot (Sprint 14.5): generous for an agent at work, tight enough to stop a runaway script.
+        RateLimiter::for('copilot', fn (Request $request): Limit => Limit::perMinute(30)->by('copilot:'.($request->user()?->getAuthIdentifier() ?? $request->ip())));
         RateLimiter::for('address-lookup', fn (Request $request): Limit => Limit::perMinute(60)->by('addr:'.$request->ip()));
 
         // Listing Studio autosave: generous, since every change saves.

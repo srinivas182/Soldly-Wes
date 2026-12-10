@@ -1,6 +1,6 @@
 # Sprint 14: CRM sync and agent tools
 
-Status: **approved by the owner on 10 December 2026 with all nine recommendations; in build.**
+Status: **complete.** Approved by the owner on 10 December 2026 with all nine recommendations; built in PRs #90 to #94. See the completion record below.
 
 Backlog entry: `docs/backlog/sprints-01-15.md`, Sprint 14. The backlog lists these deliverables:
 
@@ -467,32 +467,77 @@ screen and what Soldly holds. It drafts, summarises and suggests. The agent chec
 
 ## Acceptance checklist
 
-- [ ] An agency connects VaultRE, Rex, AgentBox or Eagle in one screen, matches its staff, previews
+- [x] An agency connects VaultRE, Rex, AgentBox or Eagle in one screen, matches its staff, previews
       the first sync and can undo it for 7 days
-- [ ] Contacts sync both ways; listings sync in the chosen direction; enquiries, inspection
+- [x] Contacts sync both ways; listings sync in the chosen direction; enquiries, inspection
       attendees, offers and sale dates reach the CRM; CRM changes come back within 5 minutes (or
       at once by webhook)
-- [ ] People are matched by email, mobile, then name and address; anything uncertain goes to
+- [x] People are matched by email, mobile, then name and address; anything uncertain goes to
       review, never merged automatically
-- [ ] Changes merge field by field; same-field conflicts keep both values and the newest wins;
+- [x] Changes merge field by field; same-field conflicts keep both values and the newest wins;
       unsubscribes always win; deletions are reviewed, never synced blindly
-- [ ] Every change is logged with a plain-English result, failures can be sent again, a re-check
+- [x] Every change is logged with a plain-English result, failures can be sent again, a re-check
       lists differences, and the principal is emailed when a CRM is failing
-- [ ] Each CRM's rate limit is respected and large syncs show progress
-- [ ] "My day" shows actions, tasks, appointments (with the agent's calendar), pipeline and earnings
+- [x] Each CRM's rate limit is respected and large syncs show progress
+- [x] "My day" shows actions, tasks, appointments (with the agent's calendar), pipeline and earnings
       on a phone, with one-tap actions and offline viewing
-- [ ] Tasks repeat, link to records and sync with the CRM where it has tasks
-- [ ] Google and Microsoft calendars sync both ways, and busy times block booking slots without
+- [x] Tasks repeat, link to records and sync with the CRM where it has tasks
+- [x] Google and Microsoft calendars sync both ways, and busy times block booking slots without
       reading private events
-- [ ] The copilot drafts replies and follow-ups, answers database questions, writes the morning
+- [x] The copilot drafts replies and follow-ups, answers database questions, writes the morning
       brief, turns notes into tasks and pipeline updates, and summarises offers. Each output shows
       its sources and is sent only by the agent
-- [ ] The copilot reads with the agent's own permissions, gives no legal or financial advice, and
+- [x] The copilot reads with the agent's own permissions, gives no legal or financial advice, and
       takes prices only from the listing
-- [ ] Copilot usage is metered by agent and feature, with plan allowances
-- [ ] Privacy policy updated for automated decisions; WCAG 2.2 AA on new pages
-- [ ] Tests for every item (each CRM, Google, Microsoft, Transcribe and Bedrock faked); CI green;
+- [x] Copilot usage is metered by agent and feature, with plan allowances
+- [x] Privacy policy updated for automated decisions; WCAG 2.2 AA on new pages
+- [x] Tests for every item (each CRM, Google, Microsoft, Transcribe and Bedrock faked); CI green;
       each sub-sprint merged before the next starts
+
+## Completion record
+
+Every item was checked against the code and its tests before this sprint was closed.
+
+| Sub-sprint | PR | What was built | Tests |
+| --- | --- | --- | --- |
+| 14.1 | #90 | Sync engine, "Your CRM" page, VaultRE connector with signed webhooks, privacy section on automated decisions | `Crm/CrmSyncTest`, `Crm/VaultReConnectorTest` |
+| 14.2 | #91 | Rex (login token, webhooks, 3,600 calls an hour) and AgentBox (per-office keys, polling) | `Crm/RexAgentBoxConnectorTest` |
+| 14.3 | #92 | MRI Eagle (GraphQL partner API, polling), Listing Loop overlap choice, "available soon" state | `Crm/EagleConnectorTest` |
+| 14.4 | #93 | My day, tasks with repeats and CRM sync, Google and Microsoft calendars, busy times in booking, running-late texts, earnings and splits, offline viewing | `Agent/MyDayTest`, `my-day.test.tsx` |
+| 14.5 | #94 | Copilot panel, reply drafts, follow-ups, offer summary, notes (typed and voice via Amazon Transcribe in Sydney), plain-language and saved searches, morning brief (page and 7am email), usage by agent and feature, allowances and top-ups, 30-day text deletion | `Copilot/CopilotTest`, `copilot.test.tsx` |
+
+How each checklist item is met:
+
+- **Connect, match staff, preview, undo**: `CrmConnections::connect`, `staff`, `preview`, `undo` (7 days); `crm.tsx`.
+- **Directions and timing**: `CrmConnection::DEFAULT_DIRECTIONS`, `CrmConsumer` (outbox events to the CRM),
+  `soldly:crm:sync` every 5 minutes, webhooks for VaultRE and Rex.
+- **Matching**: `CrmSync::match` (email, then mobile, then name and address to review).
+- **Merging**: `CrmSync::merge` field by field; `crm_conflicts`; `opted_out` always wins; deletions go to `crm_reviews`.
+- **Log, retry, re-check, failure email**: `crm_changes`, `CrmConnections::retry` and `recheck`, `CrmFailing`.
+- **Rate limits and progress**: `CrmSync::spend` per connection and per agency; `progress` on the connection.
+- **My day**: `MyDay`, `my-day.tsx`, service worker cache of `/agent` only, cleared on sign-out.
+- **Tasks**: `Tasks` (repeats, links), mapper `task` for VaultRE and Rex (AgentBox and Eagle have no task API).
+- **Calendars**: `CalendarSync` with Google and Microsoft; `ensureFree` blocks booking; private events are stored as busy times only.
+- **Copilot outputs**: `Copilot::draftReply`, `followUps`, `ask`, `brief`, `notes` and `applyNotes`, `offerSummary`; sources on every answer; nothing is sent by Soldly.
+- **Copilot guard rails**: listings through `ActionDashboard::listingIds`, conversations through `InboxAccess`,
+  inspections through `InspectionAccess`, prospects through the agent scope; `Guard::needsAdviser` and `Guard::figures`.
+- **Metering**: `copilot_requests` (agent, feature, counted, tokens, outcome); `CopilotUsage`; Team → Copilot use.
+- **Privacy and accessibility**: privacy page sections; new pages use labelled controls, live status
+  messages, `role="alert"` errors, 40px+ targets and table captions.
+- **Tests**: every CRM, Google, Microsoft, Transcribe, Stripe and Bedrock faked; CI green for each sub-sprint before the next started.
+
+Deliberate differences from the spec:
+
+- Earnings are worked out from pipeline stages and sale dates, so `pipeline_deals` didn't get
+  `commission_status` and `commission_settled_at` columns.
+- Eagle syncs contacts and listings only: its partner API has no notes or tasks.
+- An inspection moved in the agent's calendar becomes a task to confirm the move, so buyers are never
+  told a new time without the agent checking it.
+- Connectors are built against each vendor's documented examples until live access is granted.
+- The morning brief is written from Soldly's own rules; the AI only polishes the appointment
+  paragraphs, and the brief still works when the AI is unavailable.
+- Copilot searches are fixed search types that Soldly runs itself; the model only chooses the type,
+  so it can never read outside the agent's permissions.
 
 ## Before launch (known now)
 
@@ -503,7 +548,11 @@ screen and what Soldly holds. It drafts, summarises and suggests. The agent chec
   - the MRI Eagle partner agreement and partner credentials.
 - **Calendar verifications:** Google app verification for calendar access, and Microsoft publisher
   verification.
-- **AWS:** Amazon Transcribe enabled in `ap-southeast-2` on Soldly's AWS account.
+- **AWS:**
+  - Amazon Transcribe enabled in `ap-southeast-2` on Soldly's AWS account;
+  - a Sydney S3 bucket for voice notes with a 1-day lifecycle rule, and an IAM user limited to it;
+  - Bedrock model access in Sydney for the copilot models.
+- **Stripe:** the copilot top-up pack price (500 requests for $25) confirmed with Wes.
 - **Lawyer review:**
   - the automated-decisions section of the privacy policy, and the suggested wording for agencies;
   - the copilot's guard-rail wording.

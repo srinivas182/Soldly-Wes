@@ -1,3 +1,4 @@
+import { CopilotPanel } from '@/components/soldly/copilot';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { LogOut, Menu } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
@@ -164,6 +165,7 @@ export default function BackOfficeShell({ area, title, children }: BackOfficeShe
                     <main id="main" tabIndex={-1} className="flex-1 px-4 py-6 md:px-8 md:py-7">
                         {children}
                     </main>
+                    {(area === 'agent' || area === 'agency') && <CopilotPanel area={area} />}
                 </div>
             </div>
         </>

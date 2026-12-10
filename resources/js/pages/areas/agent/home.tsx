@@ -12,6 +12,7 @@ import {
     WeekTiles,
 } from '@/components/soldly/action-dashboard';
 import { ActionItem } from '@/components/soldly/action-item';
+import { MorningBriefCard, NotesCapture } from '@/components/soldly/copilot';
 import { EmptyState } from '@/components/soldly/empty-state';
 import { Calendars, Earnings, type MyDayData, MyDayTasks, NextUp, PipelineAndListings, Timeline, useOfflineMyDay } from '@/components/soldly/my-day';
 import { PageHeader } from '@/components/soldly/page-header';
@@ -50,9 +51,20 @@ interface AgentHomeProps {
     week?: WeekNumbers;
     availability?: Availability | null;
     myDay?: MyDayData | null;
+    /** Whether voice notes are switched on for the copilot (Sprint 14.5). */
+    copilotVoice?: boolean;
 }
 
-export default function AgentHome({ inspections, actions = [], waiting = [], today = [], week, availability = null, myDay = null }: AgentHomeProps) {
+export default function AgentHome({
+    inspections,
+    actions = [],
+    waiting = [],
+    today = [],
+    week,
+    availability = null,
+    myDay = null,
+    copilotVoice = false,
+}: AgentHomeProps) {
     const { auth } = usePage<SharedData>().props;
     useOfflineMyDay();
 
@@ -68,6 +80,10 @@ export default function AgentHome({ inspections, actions = [], waiting = [], tod
                     <NextUp next={myDay.next_inspection} />
                 </div>
             )}
+            <div className="mb-5 grid gap-5 xl:grid-cols-2">
+                <MorningBriefCard area="agent" />
+                <NotesCapture area="agent" voice={copilotVoice} />
+            </div>
             <TodayActions actions={actions} />
             {myDay && (
                 <div className="mb-5 grid gap-5 xl:grid-cols-2">

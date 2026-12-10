@@ -61,6 +61,7 @@ use App\Http\Controllers\Campaigns\CampaignController;
 use App\Http\Controllers\Campaigns\CampaignPublicController;
 use App\Http\Controllers\Campaigns\CampaignSettingsController;
 use App\Http\Controllers\ConveyancerWorkspaceController;
+use App\Http\Controllers\Copilot\CopilotController;
 use App\Http\Controllers\Crm\CrmController;
 use App\Http\Controllers\Crm\CrmWebhookController;
 use App\Http\Controllers\Designer\DesignerController;
@@ -433,6 +434,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('agent', AgentHomeController::class)->middleware('area:agent')->name('agent.home');
     Route::middleware('area:agent')->prefix('agent')->name('agent.')->group(function () {
         TasksController::routes('agent'); // Sprint 14.4
+        CopilotController::routes('agent'); // Sprint 14.5
         AgencyHelpJobsController::routes('agent', 'jobs');
         DealsController::routes('agent');
         ProposalsController::routes('agent');
@@ -485,6 +487,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::middleware('area:agency')->prefix('agency')->name('agency.')->group(function () {
         TasksController::routes('agency'); // Sprint 14.4
+        CopilotController::routes('agency'); // Sprint 14.5
         Route::get('setup', [SetupController::class, 'show'])->name('setup');
         Route::get('inbox', [InboxController::class, 'index'])->defaults('area', 'agency')->name('inbox.index');
         Route::get('inspections', [InspectionsController::class, 'index'])->defaults('area', 'agency')->name('inspections.index');
@@ -632,6 +635,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::delete('import/{import}', [ListingImportController::class, 'cancel'])->name('import.cancel');
             Route::post('import/{import}/undo', [ListingImportController::class, 'undo'])->middleware('throttle:5,1')->name('import.undo');
             // Earnings and splits (Sprint 14.4)
+            Route::get('copilot-usage', [CopilotController::class, 'usagePage'])->name('copilot.usage');
+            Route::post('copilot-usage/top-up', [CopilotController::class, 'topUp'])->middleware('throttle:5,1')->name('copilot.top-up');
             Route::get('earnings', [EarningsController::class, 'index'])->name('earnings.index');
             Route::get('earnings/export', [EarningsController::class, 'export'])->middleware('throttle:10,1')->name('earnings.export');
             Route::put('earnings/{user}/split', [EarningsController::class, 'split'])->whereNumber('user')->name('earnings.split');

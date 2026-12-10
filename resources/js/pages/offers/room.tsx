@@ -10,6 +10,7 @@ import { SectionCard } from '@/components/soldly/section-card';
 import BackOfficeShell from '@/layouts/back-office-shell';
 import { type SharedData } from '@/types';
 
+import { OfferSummary } from '@/components/soldly/copilot';
 import { type OffersArea } from './index';
 
 export interface RoomOffer {
@@ -162,6 +163,12 @@ export default function OfferRoom(props: RoomProps) {
                         ))}
                     </ul>
                 </>
+            )}
+
+            {(area === 'agent' || area === 'agency') && offers.length > 0 && (
+                <div className="mb-5">
+                    <OfferSummary area={area} listingId={listing.id} />
+                </div>
             )}
 
             <div className="grid gap-5 xl:grid-cols-2">
