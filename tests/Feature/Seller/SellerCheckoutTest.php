@@ -51,7 +51,7 @@ class SellerCheckoutTest extends BillingTestCase
             ->assertInertia(fn (AssertableInertia $page) => $page
                 ->component('areas/seller/package')
                 ->has('packages', 4)
-                ->has('addons', 4)
+                ->has('addons', 5) // with the contract bundle (Sprint 17.1)
                 ->where('current', null)
                 ->where('canPay', true));
 

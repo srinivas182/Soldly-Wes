@@ -10,6 +10,7 @@ use App\Domain\Billing\Models\Order;
 use App\Domain\Billing\Models\OrderItem;
 use App\Domain\Billing\Promo\PromoCode;
 use App\Domain\Billing\Promo\PromoCodes;
+use App\Domain\Compliance\Contracts\ContractBundles;
 use App\Domain\Listing\Models\Listing;
 use App\Domain\Marketing\Models\SellerPackage;
 use App\Domain\Sre\SreDiscounts;
@@ -102,6 +103,16 @@ class SellerCheckout
             }
             if (in_array($slug, $bought, true)) {
                 throw ValidationException::withMessages(['addons' => "You already have {$addon->name}."]);
+            }
+            if ($slug === ContractBundles::SLUG) {
+                // The contract bundle (Sprint 17.1): priced by state, and only once the partner is set up.
+                $contracts = app(ContractBundles::class);
+                if (! $contracts->available($listing)) {
+                    throw ValidationException::withMessages(['addons' => 'The contract bundle is coming soon for your state.']);
+                }
+                $lines[] = [$addon->name.' ('.strtoupper((string) $listing->state).')', $contracts->price($listing), $addon, true];
+
+                continue;
             }
             $lines[] = [$addon->name, $addon->price_cents, $addon, true];
         }

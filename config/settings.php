@@ -7,6 +7,14 @@
 
 return [
 
+    'contracts' => [
+        /** The partner conveyancing firm for the contract bundle (Sprint 17.1). No email: "available soon". */
+        'partner_name' => env('CONTRACT_PARTNER_NAME', 'Wes Gelong'),
+        'partner_email' => env('CONTRACT_PARTNER_EMAIL'),
+        /** Fixed bundle prices including GST, in cents, by state. */
+        'prices_cents' => ['NSW' => 66000, 'ACT' => 79000, 'VIC' => 79000, 'QLD' => 69000, 'SA' => 69000, 'WA' => 39000, 'TAS' => 59000, 'NT' => 59000],
+    ],
+
     'mcp' => [
         /** Soldly homes in ChatGPT, Claude and other AI assistants, through /mcp (Sprint 16.3). */
         'enabled' => true,

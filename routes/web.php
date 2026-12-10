@@ -62,6 +62,8 @@ use App\Http\Controllers\Campaigns\CampaignController;
 use App\Http\Controllers\Campaigns\CampaignPublicController;
 use App\Http\Controllers\Campaigns\CampaignSettingsController;
 use App\Http\Controllers\Coach\CoachController;
+use App\Http\Controllers\Contracts\PartnerContractController;
+use App\Http\Controllers\Contracts\SellerContractController;
 use App\Http\Controllers\ConveyancerWorkspaceController;
 use App\Http\Controllers\Copilot\CopilotController;
 use App\Http\Controllers\Crm\CrmController;
@@ -261,6 +263,7 @@ Route::controller(InspectionPublicController::class)->middleware('throttle:publi
 });
 DisclosurePublicController::routes();
 ConveyancerWorkspaceController::routes();
+PartnerContractController::routes(); // the contract bundle partner's job page (Sprint 17.1)
 SigningController::routes();
 HomeForYouController::routes();
 Route::get('alerts/go/{token}', AlertClickController::class)->where('token', '[A-Za-z0-9]{32}')->middleware('throttle:60,1')->name('alerts.go');
@@ -317,6 +320,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         CoachController::routes('seller'); // the price and speed coach (Sprint 16.1)
         PhoneLineController::routes('seller'); // the AI phone line (Sprint 16.2)
         Route::get('listings/{listing}/package', [SellerCheckoutController::class, 'show'])->name('package');
+        Route::get('listings/{listing}/contract', [SellerContractController::class, 'show'])->name('listings.contract'); // Sprint 17.1
+        Route::put('listings/{listing}/contract', [SellerContractController::class, 'details'])->middleware('throttle:20,60')->name('listings.contract.details');
         Route::post('listings/{listing}/checkout', [SellerCheckoutController::class, 'store'])->middleware('throttle:checkout')->name('checkout');
         Route::post('listings/{listing}/quote', [SellerCheckoutController::class, 'quote'])->middleware('throttle:checkout')->name('quote');
         Route::get('orders/{order}', [SellerCheckoutController::class, 'order'])->name('order');
@@ -793,6 +798,8 @@ Route::middleware(['site:platform', 'auth', 'verified', 'platform'])->prefix('ad
     Route::put('pricing/id-checks', [PricingController::class, 'updateIdChecks'])->name('pricing.id-checks.update');
     Route::put('pricing/esign', [PricingController::class, 'updateEsign'])->name('pricing.esign.update');
     Route::put('pricing/proceeds', [PricingController::class, 'updateProceeds'])->name('pricing.proceeds.update');
+    Route::put('pricing/contracts', [PricingController::class, 'updateContracts'])->name('pricing.contracts.update'); // Sprint 17.1
+    Route::post('contracts/{contract}/resend', [PricingController::class, 'resendContract'])->whereNumber('contract')->middleware('throttle:10,1')->name('contracts.resend');
     Route::get('enquiries', [AdminEnquiryController::class, 'index'])->name('enquiries.index');
     Route::get('privacy', [AdminPrivacyRequestController::class, 'index'])->name('privacy.index');
     Route::post('privacy/export', [AdminPrivacyRequestController::class, 'export'])->middleware('throttle:10,1')->name('privacy.export');

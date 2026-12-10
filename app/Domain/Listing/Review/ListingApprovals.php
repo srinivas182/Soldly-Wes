@@ -7,8 +7,10 @@ use App\Domain\Agency\Enums\MembershipStatus;
 use App\Domain\Agency\Models\AgencyMembership;
 use App\Domain\Authorities\Models\ListingAuthority;
 use App\Domain\Compliance\ComplianceChecklist;
+use App\Domain\Compliance\Contracts\ContractBundles;
 use App\Domain\Listing\Enums\ListingStatus;
 use App\Domain\Listing\Models\Listing;
+use App\Domain\Listing\Review\Notifications\ListingHeldForContract;
 use App\Domain\Listing\Review\Notifications\ListingReviewed;
 use App\Domain\Listing\Review\Notifications\ListingSubmitted;
 use App\Domain\Shared\Audit\AuditLogger;
@@ -91,6 +93,12 @@ class ListingApprovals
         }
         // NSW and ACT: the required documents must be ready before the listing is advertised.
         $blocking = $this->compliance->blocking($listing, 'live');
+        // Waiting only for a contract bundle that's been ordered (Sprint 17.1): approved now, live when it arrives.
+        if ($blocking !== [] && blank($complianceOverride) && app(ContractBundles::class)->coversBlocking($listing, $blocking)) {
+            $this->holdForContract($review, $by, $edits, $contactAgentId, $portals);
+
+            return;
+        }
         if ($blocking !== [] && blank($complianceOverride)) {
             throw ValidationException::withMessages(['compliance' => 'This listing can\'t go live yet. '.ComplianceChecklist::describe($blocking)]);
         }
@@ -121,6 +129,24 @@ class ListingApprovals
         });
 
         $this->notifySeller($review);
+    }
+
+    /**
+     * @param  array<string, mixed>  $edits
+     * @param  list<string>  $portals
+     */
+    private function holdForContract(ListingReview $review, User $by, array $edits, ?int $contactAgentId, array $portals): void
+    {
+        $listing = $review->listing;
+        if ($contactAgentId !== null && ($listing->agency_id === null || ! $this->isAgent($listing->agency_id, $contactAgentId))) {
+            throw ValidationException::withMessages(['contact_agent_id' => 'Choose someone from the agency team.']);
+        }
+        DB::transaction(function () use ($review, $by, $edits, $contactAgentId, $portals, $listing): void {
+            $listing->fill(array_filter($edits, fn ($v) => $v !== null))->save();
+            $review->forceFill(['contact_agent_id' => $contactAgentId, 'portals' => $portals, 'held_for_contract_at' => now(), 'held_by' => $by->id])->save();
+            $this->audit->log('listing.approved_waiting_for_contract', $listing, [], ['review' => $review->id], $by);
+        });
+        $listing->seller?->notify(new ListingHeldForContract($listing));
     }
 
     public function sendBack(ListingReview $review, User $by, string $reason): void

@@ -124,7 +124,25 @@ target that number and the trust a private seller needs.
 - **The listing goes to the portals the moment the contract is ready,** with no extra step.
 - **In other states,** the bundle prepares the contract and vendor statement in time for buyers
   (for example the Section 32 in Victoria).
-- **The partner firm** is chosen by the owner. Until then the bundle shows as "available soon".
+- **The partner firm** is chosen by the owner: Wes Gelong to start, editable in admin. The bundle
+  shows as "available soon" until the partner has an email address for the secure link.
+
+**17.1 detail (written at the start of the sub-sprint):**
+
+| | Market | Soldly |
+| --- | --- | --- |
+| Buymyplace | Lawlab contract sold separately; listing can go live without it | Bundle at checkout, priced per state |
+| Mantis | Contracts module for agents to fill in | The partner firm prepares it; the seller does nothing legal |
+| Gap | Nobody ties the contract to going live | A listing the reviewer has approved waits only for the contract, then goes live by itself |
+
+- Bundle contents by state: NSW contract with prescribed documents; ACT draft contract and building
+  enquiry documents; VIC Section 32 and contract; QLD Form 2, certificates and contract; SA Form 1
+  and contract; WA Offer and Acceptance; TAS and NT contract.
+- Steps: paid → the seller confirms the owners' names and title reference → the partner gets a
+  private link (plus an emailed code) → in progress → each document is uploaded into the vault and
+  ticks its checklist item → ready when every item in the bundle is in. Due in 5 business days.
+- The reviewer can approve a listing that is only waiting for the bundle: it goes live, with its
+  portals, the moment the last document arrives.
 
 ### 17.2 Published, verified results
 
@@ -223,8 +241,13 @@ target that number and the trust a private seller needs.
 | 16.4 | `sprint-16.4-reels-tours` |
 | 17.1 | `sprint-17.1-contract-bundle` |
 | 17.2 | `sprint-17.2-results-reviews` |
-| 17.3 | `sprint-17.3-rentals-leasing` |
-| 17.4 | `sprint-17.4-trust-safety` |
+| 17.3 | `sprint-17.3-rental-applications` (rental listings, inspections, reusable applications, private landlords) |
+| 17.4 | `sprint-17.4-tenant-selection` (shortlist, approve or decline, 90-day deletion, PropertyMe and Console hand-off) |
+| 17.5 | `sprint-17.5-scam-detection` (risk warnings, bank-detail detector, duplicate listings) |
+| 17.6 | `sprint-17.6-trust-queue` (report button, admin trust queue, scam advice) |
+
+Approved on 10 December 2026: Sprint 17 is split into these six sub-sprints. The contract
+partner firm starts as **Wes Gelong** (name editable by the super admin, with its email address).
 
 ## Sprint 16 completion record
 
@@ -233,7 +256,7 @@ target that number and the trust a private seller needs.
 | 16.1 | #97 | Weekly price and speed coach (rules only, never an advertised price), stale alerts at days 21 and 35, coach card and pipeline column |
 | 16.2 | #98 | AI phone line per listing (own number or shared number plus code), open-home booking, handover by SMS and call transfer in the seller's hours, transcripts in the inbox, numbers sent to portals |
 | 16.3 | #99 | Public MCP server at `/mcp` for ChatGPT and Claude: search, home details, open homes, and enquiries sent only after the buyer confirms; admin switch and usage page. Also fixed the business-hours loop behind the CI hangs |
-| 16.4 | this PR | Automatic 1080 × 1920 reels with ffmpeg (captions, brand end card, no music), shown on the listing page and downloadable; iGUIDE and Matterport tours embedded and sent to portals; walkthrough videos with a cover and captions, loaded only on play |
+| 16.4 | #100 | Automatic 1080 × 1920 reels with ffmpeg (captions, brand end card, no music), shown on the listing page and downloadable; iGUIDE and Matterport tours embedded and sent to portals; walkthrough videos with a cover and captions, loaded only on play |
 
 Before launch: install ffmpeg on the app servers (in the deploy notes), list the MCP server in the
 OpenAI app directory and the Anthropic connector directory, and buy the Twilio AU regulatory bundle

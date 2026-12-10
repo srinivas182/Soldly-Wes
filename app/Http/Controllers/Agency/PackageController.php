@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Agency;
 
 use App\Domain\Billing\Models\OrderItem;
 use App\Domain\Billing\RefundPolicy;
+use App\Domain\Compliance\Contracts\ContractBundles;
 use App\Domain\Marketing\Models\SellerPackage;
 use App\Domain\Shared\Audit\AuditLogger;
 use App\Domain\Storefront\PackageTemplates;
@@ -28,7 +29,7 @@ class PackageController extends Controller
     {
         $storefront = $this->storefront();
         $packages = $storefront->ownPackages()->ordered()->get();
-        $templates = SellerPackage::query()->whereNull('storefront_id')->active()->pluck('slug');
+        $templates = SellerPackage::query()->whereNull('storefront_id')->active()->where('slug', '!=', ContractBundles::SLUG)->pluck('slug'); // Soldly's own (Sprint 17.1)
 
         return Inertia::render('areas/agency/packages', [
             'packages' => $packages->map(fn (SellerPackage $p) => ['id' => $p->id, 'active' => $p->active, 'sort_order' => $p->sort_order, ...$p->toPublicArray()])->values(),
