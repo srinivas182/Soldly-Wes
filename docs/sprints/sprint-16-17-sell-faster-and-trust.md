@@ -221,6 +221,19 @@ target that number and the trust a private seller needs.
   rent, work, history, ID status and documents (each viewing is audit-logged). Shortlisting,
   comparing, decisions and hand-off follow in 17.4.
 
+**17.4 detail (written at the start of the sub-sprint):**
+
+- Shortlist, then compare side by side (the shortlist, or all open applications): income against
+  rent, ID, references, people, pets, move-in, lease, rent offered, documents.
+- Approve with a message to the applicant; optionally mark the home leased (it comes off the
+  portals) and let the other applicants know. Decline keeps a private note; applicants only ever get
+  a kind, general message. Decisions are audit-logged and start the 90-day document deletion.
+- Hand-off of the approved tenancy (agency listings): PropertyMe and Console Cloud through one
+  connector (OAuth client credentials, tenant contact, then the tenancy). Both APIs are open to
+  integration partners only, so each shows "available soon" until Soldly's credentials are set
+  (`config/tenancy.php`); the endpoint paths are confirmed when access is granted. A tenancy summary
+  (CSV, spreadsheet-formula safe) can always be downloaded for any other system.
+
 ### 17.4 Scam and fake-buyer protection
 
 - **A risk score for each buyer contact,** from these signals:
