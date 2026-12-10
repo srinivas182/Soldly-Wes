@@ -81,7 +81,11 @@ class DemoHttpGuard
         };
     }
 
-    /** A believable success for the caller. @return array<string, mixed> */
+    /**
+     * A believable success for the caller.
+     *
+     * @return array<string, mixed>
+     */
     private static function answer(string $host, string $method, string $path, string $id): array
     {
         if (str_contains($host, 'twilio')) {

@@ -51,7 +51,11 @@ class Demo
         return strtoupper($method) === 'GET' && in_array($host, self::READ_ONLY, true);
     }
 
-    /** What kind of message or call a request is, for "Messages sent". */
+    /**
+     * What kind of message or call a request is, for "Messages sent".
+     *
+     * @param  array<mixed>  $payload
+     */
     public static function kind(string $host, string $path, array $payload): string
     {
         $h = strtolower($host);

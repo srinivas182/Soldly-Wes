@@ -7,6 +7,7 @@ use Symfony\Component\Mailer\SentMessage;
 use Symfony\Component\Mailer\Transport\AbstractTransport;
 use Symfony\Component\Mime\Address;
 use Symfony\Component\Mime\Email;
+use Symfony\Component\Mime\Message;
 use Symfony\Component\Mime\MessageConverter;
 
 /** In demo mode, emails are kept for "Messages sent" instead of being sent (Sprint 14.6). */
@@ -14,7 +15,11 @@ class DemoMailTransport extends AbstractTransport
 {
     protected function doSend(SentMessage $message): void
     {
-        $email = MessageConverter::toEmail($message->getOriginalMessage());
+        $original = $message->getOriginalMessage();
+        if (! $original instanceof Message) {
+            return;
+        }
+        $email = MessageConverter::toEmail($original);
         DemoMessage::query()->create([
             'kind' => 'email',
             'to' => mb_substr(implode(', ', array_map(fn (Address $a) => $a->getAddress(), $email->getTo())), 0, 255),

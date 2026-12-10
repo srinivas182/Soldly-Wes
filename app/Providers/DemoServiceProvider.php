@@ -62,7 +62,9 @@ class DemoServiceProvider extends ServiceProvider
             }
         });
         $this->app->afterResolving(ReaxmlFtpConnector::class, function (ReaxmlFtpConnector $connector): void {
-            $connector->useUploader(fn (array $settings, string $name, string $xml) => (new DemoFeedTransport)->upload(['host' => (string) ($settings['host'] ?? '')], $name, $xml));
+            $connector->useUploader(function (array $settings, string $name, string $xml): void {
+                (new DemoFeedTransport)->upload(['host' => (string) ($settings['host'] ?? '')], $name, $xml);
+            });
         });
     }
 }

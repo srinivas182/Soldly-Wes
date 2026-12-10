@@ -24,8 +24,15 @@ class DemoAiClient implements AiClient
 
     public function complete(string $model, string $system, array $content, int $maxTokens = 1500): AiResult
     {
-        $text = implode("\n", array_map(fn (array $c) => (string) ($c['text'] ?? ''), array_filter($content, fn ($c) => ($c['type'] ?? '') === 'text')));
-        $images = array_values(array_filter($content, fn ($c) => in_array($c['type'] ?? '', ['image', 'document'], true)));
+        $text = '';
+        $images = [];
+        foreach ($content as $c) {
+            if ($c['type'] === 'text') {
+                $text .= $c['text']."\n";
+            } else {
+                $images[] = $c;
+            }
+        }
         $reply = match (true) {
             str_contains($system, '"headlines"') => $this->listing($text),
             str_contains($system, '"highlights"') => $this->photoFeatures($text),
@@ -56,8 +63,8 @@ class DemoAiClient implements AiClient
         $beds = (int) ($f['bedrooms'] ?? 0);
         $baths = (int) ($f['bathrooms'] ?? 0);
         $cars = (int) ($f['car spaces'] ?? 0);
-        $features = array_slice(array_map('strval', (array) ($f['features'] ?? [])), 0, 4);
-        $highlights = array_slice(array_map('strval', (array) ($f['details seen in photos and confirmed by the seller'] ?? [])), 0, 3);
+        $features = array_values(array_slice(array_map('strval', (array) ($f['features'] ?? [])), 0, 4));
+        $highlights = array_values(array_slice(array_map('strval', (array) ($f['details seen in photos and confirmed by the seller'] ?? [])), 0, 3));
         $size = $beds > 0 ? "{$beds}-bedroom {$type}" : $type;
         $headlines = [
             ucfirst($size).' in the heart of '.$suburb,
@@ -66,8 +73,8 @@ class DemoAiClient implements AiClient
         ];
         $para = [
             "This {$size} in {$suburb} offers comfortable, easy living".($baths > 0 ? " with {$baths} bathroom".($baths > 1 ? 's' : '') : '').($cars > 0 ? " and parking for {$cars}" : '').'.',
-            $features !== [] ? 'Features include '.$this->list(array_map('strtolower', $features)).'.' : null,
-            $highlights !== [] ? 'Inside you’ll find '.$this->list(array_map(fn ($h) => lcfirst($h), $highlights)).'.' : null,
+            $features !== [] ? 'Features include '.$this->list(array_values(array_map('strtolower', $features))).'.' : null,
+            $highlights !== [] ? 'Inside you’ll find '.$this->list(array_values(array_map(fn ($h) => lcfirst($h), $highlights))).'.' : null,
             isset($f['land size']) ? "It sits on {$f['land size']}." : null,
             isset($f['price shown to buyers']) ? "Price guide: {$f['price shown to buyers']}." : null,
             'Book an inspection to see it for yourself.',
@@ -87,7 +94,7 @@ class DemoAiClient implements AiClient
         return $this->json(['features' => array_slice($pick, 0, 3), 'highlights' => ['Light-filled open-plan living', 'Kitchen with stone benchtops', 'Covered deck off the living area']]);
     }
 
-    /** @param  list<array<string, mixed>>  $images */
+    /** @param  list<array{type: string, media_type?: string, data?: string}>  $images */
     private function photoCoach(array $images): string
     {
         $rooms = ['exterior', 'living', 'kitchen', 'bedroom', 'bathroom', 'outdoor'];
@@ -139,7 +146,7 @@ class DemoAiClient implements AiClient
         preg_match_all('/\b(?:in|near|around)\s+([A-Z][a-z]+(?:\s[A-Z][a-z]+)?)/', $words, $places);
 
         return $this->json([
-            'suburbs' => array_values(array_unique($places[1] ?? [])),
+            'suburbs' => array_values(array_unique($places[1])),
             'property_types' => array_keys(array_filter(['house' => 'house', 'unit' => 'unit|apartment|flat', 'townhouse' => 'townhouse', 'land' => 'land|block'], fn ($p) => preg_match("/\\b({$p})/", $lower) === 1)),
             'min_price' => $money('/(?:over|above|from|at least)\s*\$?\s*([\d.,]+)\s*(k|m|mil|million)?/'),
             'max_price' => $money('/(?:under|below|up to|max(?:imum)?|less than)\s*\$?\s*([\d.,]+)\s*(k|m|mil|million)?/'),
