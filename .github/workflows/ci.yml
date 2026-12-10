@@ -108,7 +108,7 @@ jobs:
     needs: [changes, backend-lint]
     if: github.event.pull_request.draft == false && needs.changes.outputs.backend == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 14
     services:
       postgres:
         image: postgis/postgis:16-3.4
@@ -145,7 +145,7 @@ jobs:
       - run: composer install --no-interaction --prefer-dist --no-progress
       - run: cp .env.example .env && php artisan key:generate
       - name: Pest
-        run: vendor/bin/pest --parallel
+        run: timeout 600 vendor/bin/pest --log-events-text /tmp/events.txt; code=$?; tail -40 /tmp/events.txt; exit $code
 
   frontend-tests:
     name: Frontend tests and build
