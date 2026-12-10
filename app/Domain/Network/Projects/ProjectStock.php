@@ -152,7 +152,7 @@ class ProjectStock
     /**
      * The agent reserves a lot for their buyer. The developer (or the network) accepts or declines.
      *
-     * @param  array{buyer_name: string, buyer_email: string, buyer_phone?: string|null, buyer_solicitor?: string|null, foreign_buyer?: bool, notes?: string|null}  $buyer
+     * @param  array<string, mixed>  $buyer  buyer_name, buyer_email, buyer_phone, buyer_solicitor, foreign_buyer, notes
      */
     public function reserve(Lot $lot, User $agent, array $buyer): Reservation
     {
@@ -165,8 +165,8 @@ class ProjectStock
             $locked->forceFill(['status' => 'reserved', 'held_by' => $agent->id, 'held_until' => null])->save();
 
             return Reservation::query()->create([
-                'project_id' => $lot->project_id, 'lot_id' => $lot->id, 'agent_user_id' => $agent->id, 'buyer_name' => trim($buyer['buyer_name']),
-                'buyer_email' => Str::lower(trim($buyer['buyer_email'])), 'buyer_phone' => $buyer['buyer_phone'] ?? null, 'buyer_solicitor' => $buyer['buyer_solicitor'] ?? null,
+                'project_id' => $lot->project_id, 'lot_id' => $lot->id, 'agent_user_id' => $agent->id, 'buyer_name' => trim((string) $buyer['buyer_name']),
+                'buyer_email' => Str::lower(trim((string) $buyer['buyer_email'])), 'buyer_phone' => $buyer['buyer_phone'] ?? null, 'buyer_solicitor' => $buyer['buyer_solicitor'] ?? null,
                 'foreign_buyer' => (bool) ($buyer['foreign_buyer'] ?? false), 'notes' => $buyer['notes'] ?? null, 'price_cents' => $locked->price_cents,
                 'commission_cents' => $lot->project->commissionFor($locked->price_cents), 'status' => 'requested',
             ]);
@@ -190,10 +190,10 @@ class ProjectStock
             }
         });
         $this->audit->log('project.reservation_'.($accept ? 'accepted' : 'declined'), $reservation->project->agency, [], ['reservation' => $reservation->id], $by);
-        $reservation->agent->notify(new NetworkNotice('reservation_decided', "Lot {$reservation->lot->lot_number}: reservation ".($accept ? 'accepted' : 'declined'), array_values(array_filter([
+        $reservation->agent->notify(new NetworkNotice('reservation_decided', "Lot {$reservation->lot->lot_number}: reservation ".($accept ? 'accepted' : 'declined'), array_filter([
             $accept ? "{$reservation->project->name} has accepted the reservation for {$reservation->buyer_name}. The contract goes to their solicitor next." : "{$reservation->project->name} declined the reservation for {$reservation->buyer_name}.",
             ! $accept && filled($reason) ? 'Reason: '.$reason : null,
-        ])), 'Open the project', url('/agent/projects/'.$reservation->project_id)));
+        ]), 'Open the project', url('/agent/projects/'.$reservation->project_id)));
     }
 
     /** Contracts exchanged: the sale goes into the agent's pipeline, so settlement pays fees and revenue share. */
