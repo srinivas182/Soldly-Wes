@@ -178,7 +178,6 @@ export const navigation: Record<AreaKey, ShellNavGroup[]> = {
                 { title: 'Enquiries', href: '/admin/enquiries', icon: Inbox },
                 { title: 'Privacy requests', href: '/admin/privacy', icon: Shield },
                 { title: 'Public site funnel', href: '/admin/funnel', icon: TrendingUp },
-                { title: 'AI assistants', href: '/admin/ai-assistants', icon: Sparkles },
                 { title: 'Plans & pricing', href: '/admin/pricing', icon: Tags },
                 { title: 'Promo codes', href: '/admin/promo-codes', icon: Ticket },
                 { title: 'Billing', href: '/admin/billing', icon: CreditCard },
