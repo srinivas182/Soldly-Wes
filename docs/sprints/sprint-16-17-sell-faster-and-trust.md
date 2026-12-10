@@ -273,6 +273,29 @@ target that number and the trust a private seller needs.
   agency, checked on submission and hourly (`soldly:trust:duplicates`); the trust team sees them
   and can mark "not a duplicate", which isn't raised again. Full actions come in 17.6.
 
+**17.6 detail (written at the start of the sub-sprint):**
+
+| | Market | Soldly |
+| --- | --- | --- |
+| realestate.com.au / Domain | "Report listing" form; no word back, and no reports on messages | Report on listings, messages, agent profiles and agency storefronts; the person reported is told why when the team acts |
+| Mantis / Buymyplace | Contact form only | A trust queue with the evidence captured at the time of the report |
+| Rex, VaultRE, AgentBox (CRMs) | Nothing for scam reports from the public | Paused agents and storefronts come off the public site straight away |
+
+- **Report button:** on every property page, each agent on "Our team", the agency's storefront
+  footer, and every message received in the inbox (seller, agent and agency). Reasons: scam, not
+  real, wrong details, offensive, harassment, other. Guests give an email; at most 10 reports a
+  day per person; a message can be reported once by each person.
+- **Evidence** is copied when the report is made (listing address, status and seller; the
+  message text and the sender's warnings; the agent's or agency's name and licence; how many
+  reports there are), so it survives later edits.
+- **Trust queue** (`/admin/trust`): dismiss, warn, pause or remove, with a note (required except
+  to dismiss) that is kept and sent in the email. Listings are withdrawn (pause) or archived
+  (remove); messages are hidden and the conversation marked spam; agents come off the storefront;
+  agencies' storefronts are paused. Duplicate reports ask which listing is the problem. Other open
+  reports about the same thing close with the decision. Everything is audit-logged.
+- **Scam advice:** a "Staying safe from scams" page on every storefront (linked in the footer),
+  and a question in the platform help.
+
 ## Decisions (recommended options, approved on 10 December 2026)
 
 1. The coach uses rules only, with no AI. It never suggests an advertised price.
@@ -332,6 +355,17 @@ Before launch: install ffmpeg on the app servers (in the deploy notes), list the
 OpenAI app directory and the Anthropic connector directory, and buy the Twilio AU regulatory bundle
 for dedicated phone numbers.
 
+## Sprint 17 completion record
+
+| Sub-sprint | PR | What shipped |
+| --- | --- | --- |
+| 17.1 | #101 | Fixed-price contract of sale add-on; the partner firm (Wes Gelong, editable) uploads to the vault; the listing waits for the contract before going live |
+| 17.2 | #102 | Results pages with verified figures (from 5 sales), verified reviews from buyers and sellers, agency replies, reporting and moderation |
+| 17.3 | #103 | Rental listings (agencies and private landlords) and one reusable online application with ID check and documents |
+| 17.4 | #104 | Shortlist, compare, approve or decline, 90-day deletion, and hand-off to PropertyMe or Console |
+| 17.5 | #105 | Buyer risk warnings, bank-details banner and send check, duplicate listing detection |
+| 17.6 | #106 | Report button, trust queue with evidence and actions, scam advice page and help |
+
 ## Acceptance checklist
 
 - [x] Each live private sale gets a weekly check with one plain recommendation, its reasons and
@@ -342,15 +376,15 @@ for dedicated phone numbers.
       only after the buyer confirms
 - [x] Every listing with photos gets a branded vertical reel. iGUIDE and Matterport tours show on
       the listing and go to the portals
-- [ ] A seller can buy a fixed-price contract at checkout. The partner uploads it to the vault,
+- [x] A seller can buy a fixed-price contract at checkout. The partner uploads it to the vault,
       and the listing goes live when it's in
-- [ ] Results pages show verified figures (only once there are 5 sales), and verified reviews with
+- [x] Results pages show verified figures (only once there are 5 sales), and verified reviews with
       agency replies
-- [ ] Agencies can list rentals, take reusable online applications, shortlist, approve, and hand off
+- [x] Agencies can list rentals, take reusable online applications, shortlist, approve, and hand off
       to PropertyMe or Console
-- [ ] Risky buyers and bank details in messages are flagged with plain warnings, duplicates and
+- [x] Risky buyers and bank details in messages are flagged with plain warnings, duplicates and
       reports reach an admin queue, and every action is logged
-- [ ] Tests for every item, with Twilio, AI, ffmpeg and partners faked; WCAG 2.2 AA; CI green;
+- [x] Tests for every item, with Twilio, AI, ffmpeg and partners faked; WCAG 2.2 AA; CI green;
       each sub-sprint merged before the next
 
 ## Before launch

@@ -5,6 +5,7 @@ import { type FormEventHandler, useState } from 'react';
 
 import InputError from '@/components/input-error';
 import { PageHeader } from '@/components/soldly/page-header';
+import { ReportButton } from '@/components/soldly/report-button';
 import BackOfficeShell from '@/layouts/back-office-shell';
 import { bankBanner, hasBankDetails } from '@/lib/bank-details';
 import { type SharedData } from '@/types';
@@ -361,6 +362,11 @@ function ConversationPane({
                                 <p className="text-tone-red-fg bg-tone-red-bg mt-2 rounded-lg p-2 text-xs font-semibold">{bankBanner}</p>
                             )}
                             {m.status === 'failed' && <p className="text-tone-red-fg mt-1 text-xs">Not delivered: {m.error}</p>}
+                            {m.direction === 'in' && (
+                                <div className="mt-1">
+                                    <ReportButton url={`${base}/${current.id}/messages/${m.id}/report`} what="message" />
+                                </div>
+                            )}
                         </div>
                     </li>
                 ))}

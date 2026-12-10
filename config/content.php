@@ -27,6 +27,7 @@ return [
             ['question' => 'How do I sign in?', 'answer' => 'Choose Sign in at the top of any page. Use your email and password, ask for a sign-in link by email, or continue with Google if you signed up that way. You can also turn on two-step login in Settings.'],
             ['question' => 'I forgot my password. What do I do?', 'answer' => 'Choose Sign in, then "Forgot password", or ask for a sign-in link instead. Password reset links work for 60 minutes and sign-in links for 15 minutes. If the email does not arrive, check your junk folder or contact us.'],
             ['question' => 'Where is my data stored?', 'answer' => 'In Australia. Soldly stores account, listing and enquiry data in Sydney data centres, and only shares it as our privacy policy explains.'],
+            ['question' => 'How do I spot and report a scam?', 'answer' => 'Never pay a deposit to bank details sent in a message: call your conveyancer on a number you already know first. Soldly warns you when a message contains bank details or something about a buyer looks unusual. Use "Report" on any listing, message, agent or agency, and our trust team will look at it. See "Staying safe from scams" at the foot of any property page.'],
             ['question' => 'How do I close my account?', 'answer' => 'Open Settings, then Profile, and choose Delete account. Agencies with an active plan should cancel the plan first. Some records, such as invoices, are kept as the law requires.'],
         ],
 

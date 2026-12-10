@@ -3,6 +3,7 @@ import { Home, Mail, MapPin, Menu, Phone } from 'lucide-react';
 import { type CSSProperties, type ReactNode, useState } from 'react';
 
 import { BrandFontFaces } from '@/components/soldly/brand-fonts';
+import { ReportButton } from '@/components/soldly/report-button';
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { readableTextOn } from '@/lib/brand';
 import { type SharedData, type StorefrontInfo } from '@/types';
@@ -199,6 +200,9 @@ export default function StorefrontLayout({ title, startUrl = '/estimate', childr
                             <Link href="/renter" className="hover:text-brand-ink">
                                 My rental application
                             </Link>
+                            <Link href="/staying-safe" className="hover:text-brand-ink">
+                                Staying safe from scams
+                            </Link>
                             {legal.map((link) => (
                                 <Link key={link.href} href={link.href} className="hover:text-brand-ink">
                                     {link.label}
@@ -210,6 +214,7 @@ export default function StorefrontLayout({ title, startUrl = '/estimate', childr
                                 ? 'Portal listings are published through a licensed partner agency.'
                                 : `Private sale service by ${storefront.agency_name ?? storefront.name}. Powered by Soldly.`}
                         </span>
+                        {!storefront.is_house && <ReportButton url="/report-agency" label="Report this agency to Soldly" what="agency" />}
                         {gnafCredit && (
                             <span className="w-full text-xs">
                                 Incorporates or developed using G-NAF © Geoscape Australia, licensed by the Commonwealth of Australia.

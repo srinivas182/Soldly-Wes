@@ -1,5 +1,7 @@
 import { Phone, UserRound } from 'lucide-react';
 
+import { ReportButton } from '@/components/soldly/report-button';
+
 export interface TeamMember {
     user_id: number;
     name: string;
@@ -10,7 +12,7 @@ export interface TeamMember {
 }
 
 /** Team members on a storefront: photo, name, title, phone and licence number. */
-export function TeamGrid({ team }: { team: TeamMember[] }) {
+export function TeamGrid({ team, reportable = false }: { team: TeamMember[]; reportable?: boolean }) {
     return (
         <ul className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
             {team.map((member) => (
@@ -33,6 +35,11 @@ export function TeamGrid({ team }: { team: TeamMember[] }) {
                         </a>
                     )}
                     {member.licence && <p className="text-brand-muted mt-1 text-xs">Licence {member.licence}</p>}
+                    {reportable && (
+                        <div className="mt-2">
+                            <ReportButton url={`/our-team/${member.user_id}/report`} what="profile" />
+                        </div>
+                    )}
                 </li>
             ))}
         </ul>

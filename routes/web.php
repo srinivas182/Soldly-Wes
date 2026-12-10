@@ -135,6 +135,7 @@ use App\Http\Controllers\Storefront\TrackController;
 use App\Http\Controllers\StorefrontEditorController;
 use App\Http\Controllers\StripeWebhookController;
 use App\Http\Controllers\ToursController;
+use App\Http\Controllers\Trust\ReportController;
 use App\Http\Controllers\UnsubscribeController;
 use App\Http\Controllers\VendorOffersController;
 use App\Http\Controllers\VendorPageController;
@@ -183,6 +184,8 @@ Route::middleware('site:storefront')->group(function () {
 
     Route::get('results', ResultsController::class)->name('storefront.results'); // verified results and reviews (Sprint 17.2)
     RenterController::routes(); // online rental applications (Sprint 17.3)
+    ReportController::storefrontRoutes(); // the report button (Sprint 17.6)
+    Route::get('staying-safe', [StorefrontPageController::class, 'safety'])->name('storefront.safety'); // scam advice (Sprint 17.6)
     Route::get('our-team', [StorefrontPageController::class, 'team'])->name('storefront.team');
     Route::get('local-agents/{slug}', LocalAgencyController::class)->where('slug', '[a-z0-9-]+')->name('local-agents.show');
     Route::get('about-us', [StorefrontPageController::class, 'about'])->name('storefront.about');
@@ -357,6 +360,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('inspection-requests/{inspectionRequest}/decline', [InspectionsController::class, 'declineRequest'])->defaults('area', 'seller')->name('inspections.request.decline');
         Route::get('inbox/{conversation}', [InboxController::class, 'show'])->defaults('area', 'seller')->whereNumber('conversation')->name('inbox.show');
         Route::post('inbox/{conversation}/reply', [InboxController::class, 'reply'])->defaults('area', 'seller')->middleware('throttle:60,1')->name('inbox.reply');
+        ReportController::inboxRoutes('seller'); // report a message (Sprint 17.6)
         Route::post('inbox/{conversation}/note', [InboxController::class, 'note'])->defaults('area', 'seller')->middleware('throttle:60,1')->name('inbox.note');
         Route::patch('inbox/{conversation}', [InboxController::class, 'update'])->defaults('area', 'seller')->name('inbox.update');
         Route::post('inbox/{conversation}/take-over', [InboxController::class, 'takeOver'])->defaults('area', 'seller')->name('inbox.take-over');
@@ -502,6 +506,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('inspection-requests/{inspectionRequest}/decline', [InspectionsController::class, 'declineRequest'])->defaults('area', 'agent')->name('inspections.request.decline');
         Route::get('inbox/{conversation}', [InboxController::class, 'show'])->defaults('area', 'agent')->whereNumber('conversation')->name('inbox.show');
         Route::post('inbox/{conversation}/reply', [InboxController::class, 'reply'])->defaults('area', 'agent')->middleware('throttle:60,1')->name('inbox.reply');
+        ReportController::inboxRoutes('agent'); // report a message (Sprint 17.6)
         Route::post('inbox/{conversation}/note', [InboxController::class, 'note'])->defaults('area', 'agent')->middleware('throttle:60,1')->name('inbox.note');
         Route::patch('inbox/{conversation}', [InboxController::class, 'update'])->defaults('area', 'agent')->name('inbox.update');
         Route::post('inbox/{conversation}/take-over', [InboxController::class, 'takeOver'])->defaults('area', 'agent')->name('inbox.take-over');
@@ -551,6 +556,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('inspection-requests/{inspectionRequest}/decline', [InspectionsController::class, 'declineRequest'])->defaults('area', 'agency')->name('inspections.request.decline');
         Route::get('inbox/{conversation}', [InboxController::class, 'show'])->defaults('area', 'agency')->whereNumber('conversation')->name('inbox.show');
         Route::post('inbox/{conversation}/reply', [InboxController::class, 'reply'])->defaults('area', 'agency')->middleware('throttle:60,1')->name('inbox.reply');
+        ReportController::inboxRoutes('agency'); // report a message (Sprint 17.6)
         Route::post('inbox/{conversation}/note', [InboxController::class, 'note'])->defaults('area', 'agency')->middleware('throttle:60,1')->name('inbox.note');
         Route::patch('inbox/{conversation}', [InboxController::class, 'update'])->defaults('area', 'agency')->name('inbox.update');
         Route::post('inbox/{conversation}/take-over', [InboxController::class, 'takeOver'])->defaults('area', 'agency')->name('inbox.take-over');
@@ -796,6 +802,7 @@ Route::middleware(['site:platform', 'auth', 'verified', 'platform'])->prefix('ad
     Route::post('trust/briefs/{brief}', [AdminTrustController::class, 'brief'])->whereNumber('brief')->name('trust.brief');
     Route::post('trust/replies/{reply}', [AdminTrustController::class, 'reply'])->whereNumber('reply')->name('trust.reply');
     Route::post('trust/help/{task}', [AdminTrustController::class, 'resolveHelp'])->whereNumber('task')->name('trust.help');
+    Route::post('trust/reports/{report}', [AdminTrustController::class, 'decide'])->whereNumber('report')->name('trust.reports.decide'); // Sprint 17.6
     Route::post('trust/duplicates/{report}/dismiss', [AdminTrustController::class, 'dismissDuplicate'])->whereNumber('report')->name('trust.duplicates.dismiss'); // Sprint 17.5
     Route::post('trust/reviews/{review}', [ManageReviewsController::class, 'moderate'])->whereNumber('review')->name('trust.review'); // Sprint 17.2
     Route::post('trust/reviews/{review}/reply', [ManageReviewsController::class, 'soldlyReply'])->whereNumber('review')->name('trust.review.reply');
