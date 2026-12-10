@@ -1,3 +1,4 @@
+import { NotesCapture } from '@/components/soldly/copilot';
 import { Link, router, useForm } from '@inertiajs/react';
 import { useState } from 'react';
 
@@ -33,6 +34,7 @@ export interface DealData {
 }
 
 interface DealProps {
+    copilotVoice?: boolean;
     area: 'agency' | 'agent';
     deal: DealData;
     stages: Record<string, string>;
@@ -269,6 +271,7 @@ export default function Deal({
     assignments,
     tasks = [],
     repeats = {},
+    copilotVoice = false,
 }: DealProps) {
     const note = useForm({ kind: 'call', body: '' });
     const lost = useForm({ stage: 'lost', lost_reason: '' });
@@ -277,6 +280,9 @@ export default function Deal({
         <BackOfficeShell area={area} title={deal.address}>
             <PageHeader title={deal.name} description={`${deal.address} · ${deal.source} · ${deal.stage_label}`} />
             <FlashStatus />
+            <div className="mb-5">
+                <NotesCapture area={area} dealId={deal.id} voice={copilotVoice} stages={stages} />
+            </div>
             <p className="mb-4">
                 <Link href={`/${area}/pipeline`} className="underline">
                     Back to the pipeline

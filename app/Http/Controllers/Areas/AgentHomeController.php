@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Areas;
 
 use App\Domain\Agency\Models\Agency;
 use App\Domain\Agent\MyDay;
+use App\Domain\Copilot\Transcribe\Transcriber;
 use App\Domain\Dashboard\ActionDashboard;
 use App\Domain\Enquiry\Enums\EnquiryStatus;
 use App\Domain\Enquiry\Models\Enquiry;
@@ -68,6 +69,7 @@ class AgentHomeController extends Controller
             'enquiries' => $enquiries,
             'inspections' => $inspections,
             'availability' => $this->availability($user),
+            'copilotVoice' => app(Transcriber::class)->available(),
             'myDay' => ($agencyId = app(CurrentAgency::class)->id()) !== null ? app(MyDay::class)->for($user, (int) $agencyId) : null,
         ]);
     }

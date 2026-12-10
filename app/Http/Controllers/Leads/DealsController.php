@@ -7,6 +7,7 @@ use App\Domain\Agency\Models\Agency;
 use App\Domain\Agency\Models\Office;
 use App\Domain\Agent\Models\Task;
 use App\Domain\Authorities\Models\ListingAuthority;
+use App\Domain\Copilot\Transcribe\Transcriber;
 use App\Domain\Leads\Models\Appraisal;
 use App\Domain\Leads\Models\LeadAssignment;
 use App\Domain\Leads\Models\LeadContext;
@@ -80,6 +81,7 @@ class DealsController extends Controller
                 'next_action_at' => $d->next_action_at?->setTimezone('Australia/Sydney')->format('D j M'), 'overdue' => $d->next_action_at !== null && $d->next_action_at->isPast(),
             ])->values(),
             'stages' => PipelineDeal::STAGES,
+            'copilotVoice' => app(Transcriber::class)->available(),
             'forecast' => $forecast,
             'filters' => $filters,
             'agents' => $area === 'agency' ? Agency::query()->findOrFail($agencyId)->members()->orderBy('name')->get(['users.id', 'users.name']) : [],

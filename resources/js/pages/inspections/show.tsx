@@ -1,3 +1,4 @@
+import { FollowUps } from '@/components/soldly/copilot';
 import { Link, router, useForm, usePage } from '@inertiajs/react';
 import { Copy, Printer, Tablet } from 'lucide-react';
 import { type FormEventHandler, useMemo, useState } from 'react';
@@ -336,6 +337,11 @@ export default function InspectionShow({ area, inspection, checkinUrl, shareUrl,
                     )}
                 </div>
             </div>
+            {area !== 'seller' && attendees.length > 0 && (
+                <div className="mt-5">
+                    <FollowUps area={area} inspectionId={inspection.id} />
+                </div>
+            )}
         </BackOfficeShell>
     );
 }

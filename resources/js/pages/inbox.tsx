@@ -1,3 +1,4 @@
+import { DraftReplyButton } from '@/components/soldly/copilot';
 import { Link, router, useForm, usePage } from '@inertiajs/react';
 import { ArrowLeft, Mail, MessageCircle, MessageSquare, Search, StickyNote } from 'lucide-react';
 import { type FormEventHandler, useState } from 'react';
@@ -395,6 +396,9 @@ function ConversationPane({
                             ))}
                         </select>
                     </label>
+                )}
+                {mode === 'reply' && (area === 'agent' || area === 'agency') && (
+                    <DraftReplyButton area={area} conversationId={current.id} onDraft={(text) => form.setData('body', text)} />
                 )}
                 <label htmlFor="inbox-body" className="sr-only">
                     {mode === 'reply' ? 'Your reply' : 'Your note'}

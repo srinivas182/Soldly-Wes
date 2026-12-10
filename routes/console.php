@@ -70,3 +70,6 @@ Schedule::command('soldly:vendors:weekly-report')->weeklyOn(1, '07:50')->timezon
 Schedule::command('soldly:crm:sync')->everyFiveMinutes()->withoutOverlapping()->onOneServer();
 // Agents' own calendars (Sprint 14.4).
 Schedule::command('soldly:calendar:sync')->everyFiveMinutes()->withoutOverlapping()->onOneServer();
+// The copilot (Sprint 14.5): the 7am brief, and old prompts and answers cleared after 30 days.
+Schedule::command('soldly:copilot --brief')->dailyAt('07:00')->timezone('Australia/Sydney')->withoutOverlapping()->onOneServer();
+Schedule::command('soldly:copilot')->dailyAt('03:20')->timezone('Australia/Sydney')->onOneServer();
