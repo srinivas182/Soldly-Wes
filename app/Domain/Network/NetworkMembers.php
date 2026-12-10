@@ -135,10 +135,10 @@ class NetworkMembers
         abort_unless(in_array($member->status, ['applied', 'approved'], true), 422, 'This application has already been decided.');
         $member->forceFill(['status' => 'declined', 'decided_by' => $by->id, 'decision_note' => filled($note) ? Str::limit(trim((string) $note), 500, '') : null, 'token_hash' => null])->save();
         $this->audit->log('network.declined', $member->agency, [], ['member' => $member->id], $by);
-        Notification::route('mail', $member->email)->notify(new NetworkNotice('declined', 'Your application to '.$member->agency->name, array_values(array_filter([
+        Notification::route('mail', $member->email)->notify(new NetworkNotice('declined', 'Your application to '.$member->agency->name, array_filter([
             "Hi {$member->name}, {$member->agency->name} isn't able to accept your application at the moment.",
             filled($note) ? 'Their note: '.$note : null,
-        ]))));
+        ])));
     }
 
     /** An approved member, from their "finish joining" link. */
@@ -212,7 +212,7 @@ class NetworkMembers
             'success_url' => $successUrl,
             'cancel_url' => $cancelUrl,
         ];
-        $session = $this->stripe->post('/v1/checkout/sessions', $params, $account, 'soldly-network-'.$member->id.'-'.$member->agreement_signed_at?->timestamp);
+        $session = $this->stripe->post('/v1/checkout/sessions', $params, $account, 'soldly-network-'.$member->id.'-'.$member->agreement_signed_at->timestamp);
         $member->forceFill(['stripe_session_id' => (string) $session['id']])->save();
 
         return (string) $session['url'];
@@ -295,7 +295,7 @@ class NetworkMembers
         DB::transaction(function () use ($member, $user): void {
             $membership = AgencyMembership::query()->firstOrNew(['agency_id' => $member->agency_id, 'user_id' => $user->id]);
             if (! $membership->exists || $membership->status !== MembershipStatus::Active) {
-                $membership->forceFill(['role' => $membership->exists && $membership->status === MembershipStatus::Active ? $membership->role : AgencyRole::Agent,
+                $membership->forceFill(['role' => $membership->exists ? $membership->role : AgencyRole::Agent,
                     'status' => MembershipStatus::Active, 'joined_at' => now()])->save();
             }
             app(AgentBranding::class)->profile($member->agency, $user)->forceFill([
