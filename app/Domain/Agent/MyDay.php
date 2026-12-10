@@ -61,7 +61,7 @@ class MyDay
         }
         foreach (Appraisal::query()->where('agent_id', $user->id)->whereBetween('starts_at', [$start, $end])->get() as $a) {
             $deal = PipelineDeal::query()->withoutGlobalScopes()->whereKey($a->pipeline_deal_id)->first();
-            $items[] = ['kind' => 'Appraisal', 'title' => $deal?->name ?? 'Appraisal', 'starts_at' => $a->starts_at->toIso8601String(), 'ends_at' => $a->starts_at->copy()->addMinutes($a->minutes)->toIso8601String(),
+            $items[] = ['kind' => 'Appraisal', 'title' => $deal->name ?? 'Appraisal', 'starts_at' => $a->starts_at->toIso8601String(), 'ends_at' => $a->starts_at->copy()->addMinutes($a->minutes)->toIso8601String(),
                 'where' => $a->location, 'href' => $deal !== null ? "/agent/pipeline/{$deal->id}" : null, 'phone' => $deal?->phone];
         }
         foreach (Listing::acrossAgencies()->where('agency_id', $agencyId)->where('lead_agent_id', $user->id)->whereBetween('auction_at', [$start, $end])->get() as $l) {

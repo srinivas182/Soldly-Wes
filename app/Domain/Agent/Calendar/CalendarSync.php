@@ -140,7 +140,7 @@ class CalendarSync
         }
         foreach (Appraisal::query()->where('agent_id', $userId)->whereNull('outcome')->where('starts_at', '>', now())->where('starts_at', '<', $until)->get() as $a) {
             $deal = PipelineDeal::query()->withoutGlobalScopes()->whereKey($a->pipeline_deal_id)->first();
-            $out["appraisal:{$a->id}"] = ['type' => 'appraisal', 'id' => $a->id, 'title' => 'Appraisal: '.($deal?->name ?? $a->location), 'starts_at' => $a->starts_at,
+            $out["appraisal:{$a->id}"] = ['type' => 'appraisal', 'id' => $a->id, 'title' => 'Appraisal: '.($deal->name ?? $a->location), 'starts_at' => $a->starts_at,
                 'ends_at' => $a->starts_at->copy()->addMinutes($a->minutes), 'location' => (string) $a->location, 'details' => 'From Soldly. Move it here or in Soldly.'];
         }
 

@@ -100,7 +100,10 @@ class GoogleCalendar implements CalendarProvider
         $this->call($connection, 'DELETE', '/calendars/'.rawurlencode($connection->calendar_id).'/events/'.rawurlencode($eventId));
     }
 
-    /** @param  array<string, mixed>  $data @return array{access: string, refresh: string, expires_at: int} */
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array{access: string, refresh: string, expires_at: int}
+     */
     private function token(array $data): array
     {
         try {

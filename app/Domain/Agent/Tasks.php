@@ -51,7 +51,11 @@ class Tasks
         $task->forceFill(['done_at' => null])->save();
     }
 
-    /** What a task is about, in words, with its link. @return array{label: string, href: string}|null */
+    /**
+     * What a task is about, in words, with its link.
+     *
+     * @return array{label: string, href: string}|null
+     */
     public static function describe(Task $task, string $area): ?array
     {
         return match ($task->about_type) {

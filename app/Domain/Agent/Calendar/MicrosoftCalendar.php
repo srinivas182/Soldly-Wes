@@ -96,7 +96,10 @@ class MicrosoftCalendar implements CalendarProvider
         return 'https://login.microsoftonline.com/'.config('calendar.microsoft.tenant', 'common').'/oauth2/v2.0';
     }
 
-    /** @param  array<string, mixed>  $data @return array{access: string, refresh: string, expires_at: int} */
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array{access: string, refresh: string, expires_at: int}
+     */
     private function token(array $data): array
     {
         try {

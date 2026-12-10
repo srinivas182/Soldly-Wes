@@ -59,6 +59,6 @@ class Earnings
     {
         $now = now('Australia/Sydney');
 
-        return Carbon::create($now->month >= 7 ? $now->year : $now->year - 1, 7, 1, 0, 0, 0, 'Australia/Sydney')->utc();
+        return Carbon::parse(($now->month >= 7 ? $now->year : $now->year - 1).'-07-01 00:00:00', 'Australia/Sydney')->utc();
     }
 }
