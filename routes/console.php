@@ -94,3 +94,6 @@ Schedule::command('soldly:rentals:purge')->dailyAt('03:40')->timezone('Australia
 
 // Scam protection (Sprint 17.5): the same home listed by different sellers or agencies goes to the trust team.
 Schedule::command('soldly:trust:duplicates')->hourlyAt(40)->withoutOverlapping()->onOneServer();
+
+// Agent networks (Sprint 18.1): licence reminders at 60, 30 and 7 days, and pausing expired licences.
+Schedule::command('soldly:network:licences')->dailyAt('07:15')->withoutOverlapping()->onOneServer();

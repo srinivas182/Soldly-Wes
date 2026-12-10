@@ -64,7 +64,8 @@ export default function AgentHome({
     availability = null,
     myDay = null,
     copilotVoice = false,
-}: AgentHomeProps) {
+    network = null,
+}: AgentHomeProps & { network?: { status: string; label: string; name: string } | null }) {
     const { auth } = usePage<SharedData>().props;
     useOfflineMyDay();
 
@@ -74,6 +75,14 @@ export default function AgentHome({
                 title={`Your day, ${auth.user.name.split(' ')[0]}`}
                 description={`${inspections.length} upcoming inspections · ${waiting.length} buyers waiting`}
             />
+            {network && (
+                <p className={`mb-5 rounded-xl p-3 text-sm ${network.status === 'paused' ? 'bg-tone-amber-bg' : 'bg-brand-cream'}`}>
+                    {network.name} membership: {network.label}.{' '}
+                    <a href="/agent/network" className="font-semibold underline">
+                        Your membership
+                    </a>
+                </p>
+            )}
             {availability && (
                 <div className="mb-5">
                     <AvailabilityCard availability={availability} url="/agent/availability" />

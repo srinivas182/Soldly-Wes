@@ -599,7 +599,7 @@ class DemoWorldSeeder extends Seeder
     private function tasks(array $l): void
     {
         $tasks = app(Tasks::class);
-        $tz = 'Australia/Brisbane';
+        $tz = 'Australia/Sydney'; // Tasks reads due times as Sydney time; Brisbane's date lags by an hour in summer
         foreach ([
             ['sam', 'Call Liam about his offer on Fig Tree Lane', now($tz)->setTime(9, 30), 'listing', $l['fig']->id, null],
             ['sam', 'Send vendor report to the Fig Tree Lane owners', now($tz)->setTime(15, 0), 'listing', $l['fig']->id, 'weekly'],

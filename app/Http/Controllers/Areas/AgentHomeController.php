@@ -11,6 +11,7 @@ use App\Domain\Enquiry\Models\Enquiry;
 use App\Domain\Leads\Models\AgentSetting;
 use App\Domain\Listing\Models\Inspection;
 use App\Domain\Listing\Models\Listing;
+use App\Domain\Network\NetworkMembers;
 use App\Domain\Shared\Tenancy\CurrentAgency;
 use App\Http\Controllers\Controller;
 use App\Models\User;
@@ -71,6 +72,7 @@ class AgentHomeController extends Controller
             'availability' => $this->availability($user),
             'copilotVoice' => app(Transcriber::class)->available(),
             'myDay' => ($agencyId = app(CurrentAgency::class)->id()) !== null ? app(MyDay::class)->for($user, (int) $agencyId) : null,
+            'network' => $agencyId !== null && ($m = app(NetworkMembers::class)->memberFor($user, (int) $agencyId)) !== null ? ['status' => $m->status, 'label' => $m->statusLabel(), 'name' => $m->agency->name] : null, // Sprint 18.1
         ]);
     }
 

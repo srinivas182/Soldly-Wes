@@ -37,6 +37,7 @@ use App\Domain\Listing\Reels\FfmpegReelRenderer;
 use App\Domain\Listing\Reels\ReelRenderer;
 use App\Domain\Marketing\Seo\Seo;
 use App\Domain\Marketplace\HelpWork;
+use App\Domain\Network\Stripe\NetworkStripeEvents;
 use App\Domain\Seller\Checkout\ApplyPaidPackage;
 use App\Domain\Shared\Audit\AuditLogger;
 use App\Domain\Shared\Features\FeatureManager;
@@ -112,6 +113,7 @@ class AppServiceProvider extends ServiceProvider
             $router->on(['invoice.paid'], InvoicePaid::class);
             $router->on(['invoice.payment_failed'], InvoicePaymentFailed::class);
             $router->on(['account.updated', 'account.application.deauthorized'], ConnectAccountChanged::class);
+            $router->on(['checkout.session.completed', 'customer.subscription.created', 'customer.subscription.updated', 'customer.subscription.deleted', 'invoice.payment_failed'], NetworkStripeEvents::class); // Sprint 18.1
 
             return $router;
         });
