@@ -50,6 +50,7 @@ type Props = {
     network: {
         enabled: boolean;
         join_open: boolean;
+        countries?: string[];
         intro: string | null;
         agreement_title: string;
         agreement_body: string | null;
@@ -70,7 +71,7 @@ const field = 'border-brand-line mt-1 block w-full rounded-xl border bg-white px
 const button = 'min-h-11 rounded-full border border-brand-ink px-4 text-sm font-semibold';
 const primary = 'bg-brand-ink min-h-11 rounded-full px-5 text-sm font-semibold text-white';
 
-type SettingsForm = { enabled: boolean; join_open: boolean; intro: string; agreement_title: string; agreement_body: string };
+type SettingsForm = { enabled: boolean; join_open: boolean; intro: string; agreement_title: string; agreement_body: string; countries: string[] };
 type TypeForm = { name: string; description: string; monthly_fee: string; trial_days: string; can_list: boolean; active: boolean };
 type LicenseeRow = { state: string; user_id: string; licence_number: string };
 
@@ -366,6 +367,7 @@ export default function Network({ available, network, types, licensees, team, st
         intro: network.intro ?? '',
         agreement_title: network.agreement_title,
         agreement_body: network.agreement_body ?? '',
+        countries: network.countries ?? ['AU'],
     });
     const [editing, setEditing] = useState<number | null>(null);
     const regulators = Object.fromEntries(states.map((s) => [s.code, s.regulator]));
@@ -423,6 +425,14 @@ export default function Network({ available, network, types, licensees, team, st
                             Run this agency as a network of independent agents
                         </label>
                         <InputError message={settings.errors.enabled} />
+                        <label className="flex min-h-11 items-center gap-2">
+                            <input
+                                type="checkbox"
+                                checked={settings.data.countries.includes('US')}
+                                onChange={(e) => settings.setData('countries', e.target.checked ? ['AU', 'US'] : ['AU'])}
+                            />{' '}
+                            Also take agents in the United States (US states, broker and salesperson licences, US dollars and square feet)
+                        </label>
                         <label className="flex min-h-11 items-center gap-2">
                             <input
                                 type="checkbox"

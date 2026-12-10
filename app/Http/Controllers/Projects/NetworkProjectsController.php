@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Projects;
 
 use App\Domain\Agency\Models\Agency;
 use App\Domain\Agency\Models\AgencyMembership;
+use App\Domain\Network\Models\Network;
 use App\Domain\Network\Projects\Models\DeveloperAccess;
 use App\Domain\Network\Projects\Models\Lot;
 use App\Domain\Network\Projects\Models\Project;
@@ -53,7 +54,20 @@ class NetworkProjectsController extends Controller
                 'progress' => $this->stock->progress($p),
             ])->values(),
             'kinds' => Project::KINDS,
+            'countries' => $this->countries(),
         ]);
+    }
+
+    /** @return array<string, array{name: string, states: array<string, string>}> the countries this network works in (Sprint 18.5) */
+    private function countries(): array
+    {
+        $network = Network::query()->where('agency_id', $this->agency()->id)->first();
+        $out = [];
+        foreach ($network->countries ?? ['AU'] as $code) {
+            $out[$code] = ['name' => (string) config("countries.{$code}.name"), 'states' => (array) config("countries.{$code}.states")];
+        }
+
+        return $out;
     }
 
     public function store(Request $request): RedirectResponse
@@ -70,10 +84,10 @@ class NetworkProjectsController extends Controller
 
         return Inertia::render('areas/agency/project', [
             'project' => [...$model->only(['id', 'name', 'developer_name', 'kind', 'address', 'suburb_name', 'state', 'postcode', 'description', 'status', 'hold_hours',
-                'max_holds_per_agent', 'sell_scope', 'commission_type', 'paid_on_exchange_percent']), 'commission_value' => (float) $model->commission_value,
+                'max_holds_per_agent', 'sell_scope', 'commission_type', 'paid_on_exchange_percent', 'country', 'currency']), 'commission_value' => (float) $model->commission_value,
                 'completion_date' => $model->completion_date?->toDateString(), 'public_url' => $agency->storefront?->url($model->path())],
             'progress' => $this->stock->progress($model),
-            'lots' => $model->lots()->with(['stage', 'holder'])->get()->map(fn (Lot $l) => $l->toRow(null, true))->values(),
+            'lots' => $model->lots()->with(['stage', 'holder', 'project'])->get()->map(fn (Lot $l) => $l->toRow(null, true))->values(),
             'reservations' => $model->reservations()->with(['lot', 'agent'])->latest('id')->get()->map(fn (Reservation $r) => $r->toRow())->values(),
             'documents' => $model->documents()->get()->map(fn (ProjectDocument $d) => ['id' => $d->id, 'title' => $d->title, 'size' => $d->size, 'url' => "/project-documents/{$d->id}"])->values(),
             'agents' => AgencyMembership::query()->where('agency_id', $agency->id)->where('status', 'active')->with('user')->get()
@@ -81,6 +95,7 @@ class NetworkProjectsController extends Controller
             'selected' => DB::table('project_agents')->where('project_id', $model->id)->pluck('user_id'),
             'developers' => DeveloperAccess::query()->where('project_id', $model->id)->get()->map(fn (DeveloperAccess $d) => ['email' => $d->email, 'accepted' => $d->accepted_at !== null])->values(),
             'kinds' => Project::KINDS,
+            'countries' => $this->countries(),
             'csv_columns' => ProjectStock::CSV_COLUMNS,
         ]);
     }
@@ -188,15 +203,21 @@ class NetworkProjectsController extends Controller
     /** @return array<string, mixed> */
     private function data(Request $request): array
     {
-        return $request->validate([
+        $network = Network::query()->where('agency_id', $this->agency()->id)->first();
+        $countries = $network->countries ?? ['AU'];
+        $country = in_array($request->input('country'), $countries, true) ? (string) $request->input('country') : 'AU';
+        $data = $request->validate([
+            'country' => ['sometimes', Rule::in($countries)],
             'name' => ['required', 'string', 'max:120'], 'developer_name' => ['nullable', 'string', 'max:120'], 'kind' => ['required', Rule::in(array_keys(Project::KINDS))],
-            'address' => ['nullable', 'string', 'max:200'], 'suburb_name' => ['required', 'string', 'max:80'], 'state' => ['required', Rule::in(['NSW', 'VIC', 'QLD', 'WA', 'SA', 'TAS', 'ACT', 'NT'])],
-            'postcode' => ['nullable', 'digits:4'], 'description' => ['nullable', 'string', 'max:5000'], 'status' => ['sometimes', Rule::in(['draft', 'selling', 'closed'])],
+            'address' => ['nullable', 'string', 'max:200'], 'suburb_name' => ['required', 'string', 'max:80'], 'state' => ['required', Rule::in(array_keys((array) config('countries.'.$country.'.states')))],
+            'postcode' => ['nullable', 'regex:'.config('countries.'.$country.'.postcode')], 'description' => ['nullable', 'string', 'max:5000'], 'status' => ['sometimes', Rule::in(['draft', 'selling', 'closed'])],
             'hold_hours' => ['sometimes', 'integer', 'min:1', 'max:168'], 'max_holds_per_agent' => ['sometimes', 'integer', 'min:1', 'max:20'],
             'sell_scope' => ['sometimes', Rule::in(['network', 'selected'])], 'commission_type' => ['sometimes', Rule::in(['percent', 'flat'])],
             'commission_value' => ['sometimes', 'numeric', 'min:0', 'max:1000000'], 'paid_on_exchange_percent' => ['sometimes', 'integer', 'min:0', 'max:100'],
             'completion_date' => ['nullable', 'date'],
-        ]);
+        ], ['postcode.regex' => 'Enter a '.strtolower((string) config('countries.'.$country.'.postcode_label')).'.']);
+
+        return [...$data, 'country' => $country, 'currency' => (string) config('countries.'.$country.'.currency')]; // Sprint 18.5
     }
 
     private function find(int $id): Project

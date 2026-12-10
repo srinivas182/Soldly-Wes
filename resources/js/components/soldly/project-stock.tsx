@@ -21,7 +21,21 @@ export type LotRow = {
     held_until: string | null;
     mine: boolean;
     held_by: string | null;
+    currency?: string;
+    country?: string;
 };
+
+/** Money in the project's currency: AUD as $, others with their code (Sprint 18.5). */
+export function formatMoney(cents: number, currency = 'AUD'): string {
+    return currency === 'AUD'
+        ? formatCentsExact(cents)
+        : new Intl.NumberFormat('en-AU', { style: 'currency', currency, maximumFractionDigits: 0 }).format(cents / 100);
+}
+
+/** Areas are kept in square metres; US projects show square feet. */
+function area(m2: number, country?: string): string {
+    return country === 'US' ? `${Math.round(m2 * 10.7639).toLocaleString('en-US')} sq ft` : `${m2} m²`;
+}
 
 export type ReservationRow = {
     id: number;
@@ -58,9 +72,9 @@ export function lotSummary(l: LotRow): string {
         l.bedrooms !== null ? `${l.bedrooms} bed` : null,
         l.bathrooms !== null ? `${l.bathrooms} bath` : null,
         l.car_spaces !== null ? `${l.car_spaces} car` : null,
-        l.internal_m2 !== null ? `${l.internal_m2} m² inside` : null,
-        l.external_m2 ? `${l.external_m2} m² outside` : null,
-        l.land_m2 !== null ? `${l.land_m2} m² land` : null,
+        l.internal_m2 !== null ? `${area(l.internal_m2, l.country)} inside` : null,
+        l.external_m2 ? `${area(l.external_m2, l.country)} outside` : null,
+        l.land_m2 !== null ? `${area(l.land_m2, l.country)} land` : null,
         l.level ? `level ${l.level}` : null,
         l.aspect,
     ]
@@ -127,7 +141,7 @@ export function LotTable({ lots, actions }: { lots: LotRow[]; actions?: (lot: Lo
                     <li key={l.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
                         <span>
                             <span className="font-semibold">Lot {l.lot_number}</span>
-                            {l.stage ? ` · ${l.stage}` : ''} · {formatCentsExact(l.price_cents)}
+                            {l.stage ? ` · ${l.stage}` : ''} · {formatMoney(l.price_cents, l.currency)}
                             <span className="text-brand-muted block">{lotSummary(l)}</span>
                         </span>
                         <span className="flex flex-wrap items-center gap-2">

@@ -36,7 +36,7 @@ class JoinController extends Controller
         return Inertia::render('storefront/network-join', [
             'network' => ['name' => $network->agency->name, 'intro' => $network->intro],
             'types' => MembershipType::query()->where('agency_id', $network->agency_id)->where('active', true)->orderBy('position')->orderBy('id')->get()->map->toPublicArray()->values(),
-            'states' => collect(LicenceRules::states())->map(fn (array $s, string $code) => ['code' => $code, 'name' => $s['name'], 'own' => $s['own'], 'registered' => $s['registered']])->values(),
+            'states' => collect(LicenceRules::states($network->agency_id))->map(fn (array $s, string $code) => ['code' => $code, 'name' => $s['name'], 'own' => $s['own'], 'registered' => $s['registered']])->values(),
             'licensed_states' => $network->licensees()->pluck('state')->values(),
             'ref' => is_string(request()->query('ref')) ? Str::limit(request()->query('ref'), 12, '') : null,
         ]);
@@ -50,7 +50,7 @@ class JoinController extends Controller
             'name' => ['required', 'string', 'max:120'],
             'email' => ['required', 'email', 'max:190'],
             'mobile' => ['required', 'string', 'max:30', 'regex:/^[0-9 +()-]{8,}$/'],
-            'state' => ['required', Rule::in(array_keys(LicenceRules::states()))],
+            'state' => ['required', Rule::in(array_keys(LicenceRules::states($network->agency_id)))],
             'licence_basis' => ['required', Rule::in(['own', 'registered'])],
             'licence_kind' => ['required', 'string', 'max:40'],
             'licence_number' => ['required', 'string', 'max:40'],

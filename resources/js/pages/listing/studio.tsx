@@ -404,6 +404,13 @@ export default function Studio({
             )}
 
             {listing.photos > 0 && <MarketingPieces base={base} hasPhotos={listing.photos > 0} />}
+            {area !== 'admin' && (
+                <p className="mb-5 text-sm">
+                    <Link href={`${base}/languages`} className="underline">
+                        Other languages for overseas buyers
+                    </Link>
+                </p>
+            )}
 
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-[15rem_minmax(0,1fr)]">
                 <div className="space-y-4">

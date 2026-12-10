@@ -24,7 +24,7 @@ export type Feed = {
     format: string;
     schedule: string;
     delivery: string;
-    filters: { statuses?: string[]; categories?: string[]; office_ids?: number[]; include_sold?: boolean };
+    filters: { statuses?: string[]; categories?: string[]; office_ids?: number[]; include_sold?: boolean; established?: boolean };
     status: string;
     last_run_at: string | null;
     next_run_at: string | null;
@@ -36,6 +36,7 @@ export type Feed = {
 export type FeedsProps = {
     feeds: Feed[];
     formats: Record<string, string>;
+    overseas_formats?: string[];
     categories: string[];
     offices: { id: number; name: string }[];
     rate: { rate: number; date: string | null };
@@ -56,6 +57,7 @@ function FeedForm({ feed, props, onDone }: { feed?: Feed; props: FeedsProps; onD
         categories: feed?.filters.categories ?? [],
         office_ids: feed?.filters.office_ids ?? [],
         include_sold: feed?.filters.include_sold ?? false,
+        established: feed?.filters.established ?? false,
         schedule: feed?.schedule ?? 'hourly',
         delivery: feed?.delivery ?? 'pull',
         settings: {
@@ -119,7 +121,21 @@ function FeedForm({ feed, props, onDone }: { feed?: Feed; props: FeedsProps; onD
                         {v}
                     </label>
                 ))}
-                {form.data.format !== 'juwai' && (
+                {(props.overseas_formats ?? []).includes(form.data.format) && (
+                    <label className="mt-1 flex items-start gap-2">
+                        <input
+                            type="checkbox"
+                            className="mt-0.5 size-4"
+                            checked={form.data.established}
+                            onChange={(e) => form.setData('established', e.target.checked)}
+                        />
+                        <span>
+                            Include established homes. Foreign buyers generally can’t buy them until 30 June 2029, so overseas feeds send new homes,
+                            off-the-plan and land unless you choose this.
+                        </span>
+                    </label>
+                )}
+                {!(props.overseas_formats ?? []).includes(form.data.format) && (
                     <label className="mt-1 flex items-center gap-2">
                         <input
                             type="checkbox"

@@ -16,7 +16,7 @@ use Illuminate\Support\Carbon;
  * @property int $agency_id
  * @property string $name
  * @property string $format reaxml, juwai or json
- * @property array{statuses?: list<string>, categories?: list<string>, office_ids?: list<int>, include_sold?: bool} $filters
+ * @property array{statuses?: list<string>, categories?: list<string>, office_ids?: list<int>, include_sold?: bool, established?: bool} $filters
  * @property string $schedule every15, hourly or daily
  * @property string $delivery pull, sftp or ftps
  * @property array{host?: string, port?: int, username?: string, password?: string, directory?: string, zip_images?: bool}|null $settings
@@ -31,7 +31,24 @@ use Illuminate\Support\Carbon;
  */
 class ScheduledFeed extends Model
 {
-    public const FORMATS = ['reaxml' => 'REAXML', 'juwai' => 'Juwai XML', 'json' => 'JSON (API v2 listings)'];
+    public const FORMATS = ['reaxml' => 'REAXML', 'juwai' => 'Juwai XML', 'json' => 'JSON (API v2 listings)', 'kyero' => 'Kyero XML'];
+
+    /** @return array<string, string> every format, with the overseas portals set up in config/feeds.php (Sprint 18.5) */
+    public static function formats(): array
+    {
+        $out = self::FORMATS;
+        foreach ((array) config('feeds.overseas') as $key => $profile) {
+            $out[(string) $key] = (string) ($profile['name'] ?? $key).' XML';
+        }
+
+        return $out;
+    }
+
+    /** Formats for overseas buyers: homes for sale only, and the foreign-buyer rule applies. */
+    public static function overseas(string $format): bool
+    {
+        return in_array($format, ['juwai', 'kyero'], true) || array_key_exists($format, (array) config('feeds.overseas'));
+    }
 
     public const SCHEDULES = ['every15' => 15, 'hourly' => 60, 'daily' => 1440];
 

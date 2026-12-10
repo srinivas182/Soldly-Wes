@@ -89,6 +89,7 @@ class ListingSchema
                 $category !== PropertyCategory::Land ? ['key' => 'building_area', 'label' => 'Floor area', 'type' => 'decimal', 'help' => 'Internal living or floor area in m².'] : null,
                 in_array($category, [PropertyCategory::Land, PropertyCategory::Rural, PropertyCategory::Commercial], true) ? ['key' => 'zoning', 'label' => 'Zoning', 'type' => 'text', 'help' => 'As shown on the council planning certificate, for example R2 or B4.'] : null,
                 $home || $category === PropertyCategory::Commercial ? ['key' => 'year_built', 'label' => 'Year built', 'type' => 'number'] : null,
+                $home ? ['key' => 'new_dwelling', 'label' => 'Brand new: never lived in', 'type' => 'checkbox', 'help' => 'Foreign buyers can generally buy only new homes and land. Overseas portals get new homes by default.'] : null,
                 $category === PropertyCategory::Residential ? ['key' => 'energy_rating', 'label' => 'Energy rating (stars)', 'type' => 'decimal', 'help' => 'Required on ads in the ACT.'] : null,
             ])),
         ]];
@@ -189,6 +190,7 @@ class ListingSchema
             'building_area' => $area,
             'zoning' => ['nullable', 'string', 'max:60'],
             'year_built' => ['nullable', 'integer', 'min:1788', 'max:'.(now()->year + 2)],
+            'new_dwelling' => ['boolean'], // Sprint 18.5
             'energy_rating' => ['nullable', 'numeric', 'min:0', 'max:10'],
             'lease_details.tenanted' => ['boolean'],
             'lease_details.annual_rent' => $money,

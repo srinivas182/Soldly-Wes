@@ -41,7 +41,8 @@ class ScheduledFeedsController extends Controller
                     'message' => $r->message, 'problems' => $r->problems ?? [], 'seconds' => $r->finished_at !== null ? round($r->started_at->diffInMilliseconds($r->finished_at) / 1000, 1) : null,
                 ])->values(),
             ])->values(),
-            'formats' => ScheduledFeed::FORMATS,
+            'formats' => ScheduledFeed::formats(),
+            'overseas_formats' => array_values(array_filter(array_keys(ScheduledFeed::formats()), fn (string $f) => ScheduledFeed::overseas($f))),
             'categories' => collect(PropertyCategory::cases())->map(fn (PropertyCategory $c) => $c->value)->values(),
             'offices' => Office::query()->withoutGlobalScopes()->where('agency_id', $agency->id)->orderBy('name')->get(['id', 'name']),
             'rate' => $rates->latest(),
@@ -108,13 +109,14 @@ class ScheduledFeedsController extends Controller
     }
 
     /**
-     * @return array{name: string, format: string, statuses: list<string>, categories?: list<string>, office_ids?: list<int>, include_sold: bool, schedule: string, delivery: string, settings?: array<string, mixed>}
+     * @return array{name: string, format: string, statuses: list<string>, categories?: list<string>, office_ids?: list<int>, include_sold: bool, schedule: string, delivery: string, settings?: array<string, mixed>, established: bool}
      */
     private function data(Request $request): array
     {
         $data = $request->validate([
             'name' => ['required', 'string', 'max:80'],
-            'format' => ['required', Rule::in(array_keys(ScheduledFeed::FORMATS))],
+            'format' => ['required', Rule::in(array_keys(ScheduledFeed::formats()))],
+            'established' => ['boolean'],
             'statuses' => ['array'], 'statuses.*' => ['in:active,under_offer'],
             'categories' => ['array'], 'categories.*' => [Rule::in(array_map(fn (PropertyCategory $c) => $c->value, PropertyCategory::cases()))],
             'office_ids' => ['array'], 'office_ids.*' => ['integer'],
@@ -134,6 +136,7 @@ class ScheduledFeedsController extends Controller
             'name' => (string) $data['name'], 'format' => (string) $data['format'], 'statuses' => array_values($data['statuses'] ?? ['active', 'under_offer']),
             'categories' => array_values($data['categories'] ?? []), 'office_ids' => array_values(array_map('intval', $data['office_ids'] ?? [])),
             'include_sold' => (bool) ($data['include_sold'] ?? false), 'schedule' => (string) $data['schedule'], 'delivery' => (string) $data['delivery'], 'settings' => (array) ($data['settings'] ?? []),
+            'established' => (bool) ($data['established'] ?? false),
         ];
     }
 

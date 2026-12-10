@@ -88,7 +88,7 @@ class NetworkMembers
         $this->audit->log('network.applied', $network->agency, [], ['member' => $member->id, 'email' => $email]);
         Notification::send($network->agency->principals(), new NetworkNotice('applied', 'New network application: '.$member->name, [
             "{$member->name} has applied to join as a {$type->name}.",
-            'Check their licence on the '.(LicenceRules::states()[$member->state]['regulator'] ?? 'state').' public register, then approve or decline.',
+            'Check their licence on the '.(LicenceRules::states($network->agency_id)[$member->state]['regulator'] ?? 'state').' public register, then approve or decline.',
         ], 'Review the application', url('/agency/network')));
 
         return $member;

@@ -13,11 +13,14 @@ const field = 'border-brand-line mt-1 block w-full rounded-xl border bg-white px
 export default function Projects({
     projects,
     kinds,
+    countries,
 }: {
     projects: { id: number; name: string; suburb: string; state: string; kind: string; status: string; progress: Progress }[];
     kinds: Record<string, string>;
+    countries: Record<string, { name: string; states: Record<string, string> }>;
 }) {
-    const form = useForm({ name: '', developer_name: '', kind: 'apartments', suburb_name: '', state: 'NSW', postcode: '' });
+    const form = useForm({ name: '', developer_name: '', kind: 'apartments', country: 'AU', suburb_name: '', state: 'NSW', postcode: '' });
+    const states = countries[form.data.country]?.states ?? {};
 
     return (
         <BackOfficeShell area="agency" title="Projects">
@@ -82,16 +85,41 @@ export default function Projects({
                             <input className={field} value={form.data.suburb_name} onChange={(e) => form.setData('suburb_name', e.target.value)} />
                             <InputError message={form.errors.suburb_name} />
                         </label>
+                        {Object.keys(countries).length > 1 && (
+                            <label className="font-medium">
+                                Country
+                                <select
+                                    className={field}
+                                    value={form.data.country}
+                                    onChange={(e) =>
+                                        form.setData((d) => ({
+                                            ...d,
+                                            country: e.target.value,
+                                            state: Object.keys(countries[e.target.value]?.states ?? {})[0] ?? '',
+                                        }))
+                                    }
+                                >
+                                    {Object.entries(countries).map(([code, c]) => (
+                                        <option key={code} value={code}>
+                                            {c.name}
+                                        </option>
+                                    ))}
+                                </select>
+                            </label>
+                        )}
                         <label className="font-medium">
                             State
                             <select className={field} value={form.data.state} onChange={(e) => form.setData('state', e.target.value)}>
-                                {['NSW', 'VIC', 'QLD', 'WA', 'SA', 'TAS', 'ACT', 'NT'].map((s) => (
-                                    <option key={s}>{s}</option>
+                                {Object.entries(states).map(([code, name]) => (
+                                    <option key={code} value={code}>
+                                        {name}
+                                    </option>
                                 ))}
                             </select>
+                            <InputError message={form.errors.state} />
                         </label>
                         <label className="font-medium">
-                            Postcode
+                            {form.data.country === 'US' ? 'ZIP code' : 'Postcode'}
                             <input
                                 className={field}
                                 inputMode="numeric"

@@ -48,9 +48,9 @@ class AgentProjectsController extends Controller
         $model = $this->find($project, $user);
 
         return Inertia::render('areas/agent/project', [
-            'project' => [...$model->only(['id', 'name', 'developer_name', 'suburb_name', 'state', 'description', 'hold_hours', 'max_holds_per_agent', 'paid_on_exchange_percent', 'commission_type']),
+            'project' => [...$model->only(['id', 'name', 'developer_name', 'suburb_name', 'state', 'description', 'hold_hours', 'max_holds_per_agent', 'paid_on_exchange_percent', 'commission_type', 'currency']),
                 'kind' => Project::KINDS[$model->kind] ?? $model->kind, 'commission_value' => (float) $model->commission_value, 'completion_date' => $model->completion_date?->toDateString()],
-            'lots' => $model->lots()->with('stage')->where('status', '!=', 'withdrawn')->get()->map(fn (Lot $l) => $l->toRow($user->id))->values(),
+            'lots' => $model->lots()->with(['stage', 'project'])->where('status', '!=', 'withdrawn')->get()->map(fn (Lot $l) => $l->toRow($user->id))->values(),
             'reservations' => $model->reservations()->with(['lot', 'agent'])->where('agent_user_id', $user->id)->latest('id')->get()->map(fn (Reservation $r) => $r->toRow())->values(),
             'documents' => $model->documents()->get()->map(fn (ProjectDocument $d) => ['id' => $d->id, 'title' => $d->title, 'url' => '/project-documents/'.$d->id])->values(),
         ]);

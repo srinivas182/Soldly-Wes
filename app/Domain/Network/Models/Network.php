@@ -29,6 +29,7 @@ use Illuminate\Support\Carbon;
  * @property string $payout_frequency
  * @property int $payout_min_cents
  * @property bool $payout_add_gst
+ * @property list<string>|null $countries AU, US (Sprint 18.5)
  * @property array{user_id: string, bank: string, user_name: string, bsb: string, account: string, account_name: string}|null $aba
  * @property Carbon|null $legal_review_confirmed_at
  * @property int|null $legal_review_by
@@ -39,13 +40,13 @@ use Illuminate\Support\Carbon;
 class Network extends Model
 {
     protected $fillable = ['agency_id', 'enabled', 'join_open', 'intro', 'agreement_title', 'agreement_body', 'agreement_version', 'referral_fees', 'network_share_percent', 'recruitment_enabled',
-        'recruitment_levels', 'recruitment_months', 'recruitment_cap_cents', 'payout_mode', 'payout_frequency', 'payout_min_cents', 'payout_add_gst'];
+        'recruitment_levels', 'recruitment_months', 'recruitment_cap_cents', 'payout_mode', 'payout_frequency', 'payout_min_cents', 'payout_add_gst', 'countries'];
 
     protected function casts(): array
     {
         return ['enabled' => 'boolean', 'join_open' => 'boolean', 'agreement_version' => 'integer', 'referral_fees' => 'array', 'recruitment_enabled' => 'boolean',
             'recruitment_levels' => 'array', 'recruitment_months' => 'integer', 'recruitment_cap_cents' => 'integer', 'payout_min_cents' => 'integer', 'payout_add_gst' => 'boolean',
-            'legal_review_confirmed_at' => 'datetime', 'aba' => 'encrypted:array'];
+            'legal_review_confirmed_at' => 'datetime', 'aba' => 'encrypted:array', 'countries' => 'array'];
     }
 
     /** @return BelongsTo<Agency, $this> */
