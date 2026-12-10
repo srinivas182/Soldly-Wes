@@ -200,6 +200,27 @@ target that number and the trust a private seller needs.
   show as "available soon" until partner access is granted.
 - **Private landlords** can lease their own home, with the same tools as private sellers.
 
+**17.3 detail (written at the start of the sub-sprint):**
+
+| | Market | Soldly |
+| --- | --- | --- |
+| 2Apply, Snug, Ignite | Free reusable renter profiles, run outside the agency's sales system; documents kept indefinitely | Built into the listing page, with the renter's ID check reused from buying, and documents deleted 90 days after a decision |
+| realestate.com.au Ignite | Agents only | Private landlords too |
+| Mantis | No rentals | Rental listings, applications and (17.4) hand-off to property management |
+
+- Start a rental listing: agencies from Listings, private landlords from their home page (or any
+  signed-in person). It opens in the studio as a draft; REAXML sends it as `<rental>` with rent
+  and bond.
+- Renters sign in with a code emailed to them (no password), save household, pets, work, income,
+  rental history and documents once, verify their ID (result only, shared with buyer checks for 12
+  months) and apply with a move-in date, lease length and offered rent.
+- Documents are encrypted. Removing one from the saved list keeps it only while an open application
+  uses it; withdrawn or decided applications' documents are deleted 90 days later
+  (`soldly:rentals:purge`).
+- The landlord or agency gets an email and sees each application: household, pets, income against
+  rent, work, history, ID status and documents (each viewing is audit-logged). Shortlisting,
+  comparing, decisions and hand-off follow in 17.4.
+
 ### 17.4 Scam and fake-buyer protection
 
 - **A risk score for each buyer contact,** from these signals:

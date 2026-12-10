@@ -196,6 +196,9 @@ export default function StorefrontLayout({ title, startUrl = '/estimate', childr
                             <Link href="/contact-us" className="hover:text-brand-ink">
                                 Contact
                             </Link>
+                            <Link href="/renter" className="hover:text-brand-ink">
+                                My rental application
+                            </Link>
                             {legal.map((link) => (
                                 <Link key={link.href} href={link.href} className="hover:text-brand-ink">
                                     {link.label}

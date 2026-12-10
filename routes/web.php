@@ -102,6 +102,9 @@ use App\Http\Controllers\Platform\JoinController;
 use App\Http\Controllers\Platform\PageController;
 use App\Http\Controllers\PortalsController;
 use App\Http\Controllers\ProposalPublicController;
+use App\Http\Controllers\Rental\ApplicationsController as RentalApplicationsController;
+use App\Http\Controllers\Rental\NewRentalController;
+use App\Http\Controllers\Rental\RenterController;
 use App\Http\Controllers\Results\ManageReviewsController;
 use App\Http\Controllers\Results\ResultsController;
 use App\Http\Controllers\Results\WriteReviewController;
@@ -179,6 +182,7 @@ Route::middleware('site:storefront')->group(function () {
     Route::get('suburb-suggestions', [BuyerAlertController::class, 'suburbs'])->middleware('throttle:address-lookup')->name('suburbs.suggest');
 
     Route::get('results', ResultsController::class)->name('storefront.results'); // verified results and reviews (Sprint 17.2)
+    RenterController::routes(); // online rental applications (Sprint 17.3)
     Route::get('our-team', [StorefrontPageController::class, 'team'])->name('storefront.team');
     Route::get('local-agents/{slug}', LocalAgencyController::class)->where('slug', '[a-z0-9-]+')->name('local-agents.show');
     Route::get('about-us', [StorefrontPageController::class, 'about'])->name('storefront.about');
@@ -324,7 +328,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('seller', SellerHomeController::class)->middleware('area:seller')->name('seller.home');
     Route::middleware('area:seller')->prefix('seller')->name('seller.')->group(function () {
         CoachController::routes('seller'); // the price and speed coach (Sprint 16.1)
-        PhoneLineController::routes('seller'); // the AI phone line (Sprint 16.2)
+        PhoneLineController::routes('seller');
+        RentalApplicationsController::routes('seller'); // Sprint 17.3 // the AI phone line (Sprint 16.2)
         Route::get('listings/{listing}/package', [SellerCheckoutController::class, 'show'])->name('package');
         Route::get('listings/{listing}/contract', [SellerContractController::class, 'show'])->name('listings.contract'); // Sprint 17.1
         Route::put('listings/{listing}/contract', [SellerContractController::class, 'details'])->middleware('throttle:20,60')->name('listings.contract.details');
@@ -466,7 +471,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         TasksController::routes('agent'); // Sprint 14.4
         CopilotController::routes('agent'); // Sprint 14.5
         CoachController::routes('agent'); // Sprint 16.1
-        PhoneLineController::routes('agent'); // Sprint 16.2
+        PhoneLineController::routes('agent');
+        RentalApplicationsController::routes('agent'); // Sprint 17.3 // Sprint 16.2
         AgencyHelpJobsController::routes('agent', 'jobs');
         DealsController::routes('agent');
         ProposalsController::routes('agent');
@@ -521,7 +527,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
         TasksController::routes('agency'); // Sprint 14.4
         CopilotController::routes('agency'); // Sprint 14.5
         CoachController::routes('agency'); // Sprint 16.1
-        PhoneLineController::routes('agency'); // Sprint 16.2
+        PhoneLineController::routes('agency');
+        RentalApplicationsController::routes('agency'); // Sprint 17.3
+        NewRentalController::routes('agency'); // Sprint 16.2
         Route::get('setup', [SetupController::class, 'show'])->name('setup');
         Route::get('inbox', [InboxController::class, 'index'])->defaults('area', 'agency')->name('inbox.index');
         Route::get('inspections', [InspectionsController::class, 'index'])->defaults('area', 'agency')->name('inspections.index');
@@ -753,6 +761,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
         });
     });
 });
+
+// A private landlord starts a rental listing (Sprint 17.3): any signed-in person, even before they have a listing.
+Route::middleware(['site:platform', 'auth', 'verified'])->prefix('seller')->name('seller.')->group(fn () => NewRentalController::routes('seller'));
 
 // Listing reels for their owners (Sprint 16.4): short-lived signed links to watch or download.
 Route::get('reels/{reel}.{ext}', [ListingReelController::class, 'file'])->whereNumber('reel')->where('ext', 'mp4|jpg')->middleware('signed')->name('listing-reels.file');

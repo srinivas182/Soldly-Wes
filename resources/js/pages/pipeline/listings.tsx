@@ -15,6 +15,8 @@ interface ListingRow {
     days: number | null;
     enquiries: number;
     next_inspection: string | null;
+    rental?: boolean;
+    applications?: number | null;
     coach: {
         recommendation: 'answer_offers' | 'hold' | 'review_price' | 'refresh_listing' | 'add_inspections' | 'get_help';
         label: string;
@@ -31,6 +33,16 @@ export default function Listings({ area, listings }: { area: 'agency' | 'agent';
             <PageHeader
                 title={area === 'agent' ? 'My listings' : 'Listings'}
                 description="Status, days on market, enquiries this week and the next inspection."
+                actions={
+                    area === 'agency' ? (
+                        <Link
+                            href="/agency/rentals/new"
+                            className="border-brand-line inline-flex min-h-10 items-center rounded-full border bg-white px-4 text-sm font-semibold"
+                        >
+                            New rental listing
+                        </Link>
+                    ) : undefined
+                }
             />
             <SectionCard title={`${listings.length} ${listings.length === 1 ? 'listing' : 'listings'}`}>
                 {listings.length === 0 ? (
@@ -77,9 +89,15 @@ export default function Listings({ area, listings }: { area: 'agency' | 'agent';
                                             <CoachBadge coach={l.coach} />
                                         </td>
                                         <td>
-                                            <Link href={`/${area}/listings/${l.id}/phone-line`} className="underline">
-                                                Phone line
-                                            </Link>
+                                            {l.rental ? (
+                                                <Link href={`/${area}/listings/${l.id}/applications`} className="underline">
+                                                    Applications ({l.applications ?? 0})
+                                                </Link>
+                                            ) : (
+                                                <Link href={`/${area}/listings/${l.id}/phone-line`} className="underline">
+                                                    Phone line
+                                                </Link>
+                                            )}
                                         </td>
                                         <td>
                                             <Link href={`/${area}/listings/${l.id}/vendor-report`} className="underline">

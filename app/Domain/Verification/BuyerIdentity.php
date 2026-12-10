@@ -6,6 +6,7 @@ use App\Domain\Contact\Models\Contact;
 use App\Domain\Contact\Phone;
 use App\Domain\Offer\Models\Offer;
 use App\Domain\Offer\Offers;
+use App\Domain\Rental\RentalIdentity;
 use App\Domain\Shared\Outbox\Outbox;
 use App\Domain\Verification\Models\BuyerVerification;
 use Illuminate\Support\Facades\Cache;
@@ -32,9 +33,19 @@ class BuyerIdentity
      */
     public static function keys(?Contact $contact): array
     {
+        return self::keysFor($contact?->email, $contact?->mobile);
+    }
+
+    /**
+     * The same keys from an email and mobile (renters have no contact record, Sprint 17.3).
+     *
+     * @return array{mobile_hash: string|null, email_hash: string|null}
+     */
+    public static function keysFor(?string $emailIn, ?string $mobileIn): array
+    {
         $key = (string) config('app.key');
-        $mobile = $contact !== null ? Phone::normalise($contact->mobile) : null;
-        $email = $contact?->email !== null ? mb_strtolower(trim($contact->email)) : null;
+        $mobile = Phone::normalise($mobileIn);
+        $email = $emailIn !== null ? mb_strtolower(trim($emailIn)) : null;
 
         return [
             'mobile_hash' => $mobile !== null ? hash_hmac('sha256', 'm:'.$mobile, $key) : null,
@@ -45,7 +56,13 @@ class BuyerIdentity
     /** The buyer's current verified ID, if any. */
     public static function current(?Contact $contact): ?BuyerVerification
     {
-        $keys = self::keys($contact);
+        return self::currentFor($contact?->email, $contact?->mobile);
+    }
+
+    /** A current verified ID for this email or mobile, if any (shared by buyers and renters). */
+    public static function currentFor(?string $email, ?string $mobile): ?BuyerVerification
+    {
+        $keys = self::keysFor($email, $mobile);
         if ($keys['mobile_hash'] === null && $keys['email_hash'] === null) {
             return null;
         }
@@ -128,6 +145,18 @@ class BuyerIdentity
         return $this->documents->start($reference, Offers::link($offer));
     }
 
+    /** Starts a document check for a renter (Sprint 17.3); returns the provider's page. */
+    public function startRenterDocument(int $applicantId, string $returnUrl): string
+    {
+        if (! $this->documents->available()) {
+            throw ValidationException::withMessages(['document' => 'ID checks are not available yet. You can still apply.']);
+        }
+        $reference = 'rental-'.$applicantId.'-'.Str::random(16);
+        Cache::put('document-check:'.$reference, $applicantId, now()->addDay());
+
+        return $this->documents->start($reference, $returnUrl);
+    }
+
     /**
      * The provider's signed result.
      *
@@ -135,6 +164,9 @@ class BuyerIdentity
      */
     public function documentResult(array $result): bool
     {
+        if (str_starts_with($result['reference'], 'rental-')) {
+            return app(RentalIdentity::class)->documentResult($result); // a renter's check (Sprint 17.3)
+        }
         $offerId = Cache::pull('document-check:'.$result['reference']);
         $offer = is_int($offerId) ? Offer::query()->with(['contact', 'listing'])->whereKey($offerId)->first() : null;
         if ($offer === null) {
