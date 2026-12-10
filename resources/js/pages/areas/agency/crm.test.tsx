@@ -42,8 +42,9 @@ const crms: CrmProps['crms'] = [
         types: ['contact', 'listing', 'note'],
         per_office: false,
         paid_api: false,
+        guide: null,
     },
-    { key: 'eagle', label: 'MRI Eagle', available: false, fields: [], types: [], per_office: false, paid_api: false },
+    { key: 'eagle', label: 'MRI Eagle', available: false, fields: [], types: [], per_office: false, paid_api: false, guide: null },
 ];
 
 const connection = (over: Partial<Connection> = {}): Connection => ({
@@ -85,6 +86,34 @@ describe('Your CRM', () => {
         expect(screen.getByText(/waiting for MRI Eagle to give Soldly access/)).toBeInTheDocument();
         fireEvent.click(screen.getByRole('radio', { name: /VaultRE/ }));
         expect(screen.getByLabelText(/Access token/)).toHaveAttribute('type', 'password');
+    });
+
+    it('shows Rex’s paid add-on and AgentBox’s ready-made email to Reapit support', () => {
+        render(
+            <CrmPage
+                crms={[
+                    { key: 'rex', label: 'Rex', available: true, fields: [], types: [], per_office: false, paid_api: true, guide: null },
+                    {
+                        key: 'agentbox',
+                        label: 'AgentBox (Reapit Sales)',
+                        available: true,
+                        fields: [],
+                        types: [],
+                        per_office: true,
+                        paid_api: false,
+                        guide: 'To: support@reapit.com.au',
+                    },
+                ]}
+                connections={[]}
+                members={members}
+                offices={[{ id: 2, name: 'Manly' }]}
+            />,
+        );
+        fireEvent.click(screen.getByRole('radio', { name: /Rex/ }));
+        expect(screen.getByText(/charges agencies for API access/)).toBeInTheDocument();
+        fireEvent.click(screen.getByRole('radio', { name: /AgentBox/ }));
+        expect(screen.getByText('To: support@reapit.com.au')).toBeInTheDocument();
+        expect(screen.getByLabelText('Office')).toBeInTheDocument();
     });
 
     it('previews the first sync in plain words and starts it', () => {

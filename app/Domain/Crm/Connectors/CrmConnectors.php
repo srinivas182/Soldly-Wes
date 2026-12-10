@@ -20,6 +20,8 @@ class CrmConnectors
 
         return match ($crm) {
             'vaultre' => app(VaultReConnector::class),
+            'rex' => app(RexConnector::class),
+            'agentbox' => app(AgentBoxConnector::class),
             default => throw new InvalidArgumentException("Unknown CRM {$crm}."),
         };
     }
