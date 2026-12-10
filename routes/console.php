@@ -91,3 +91,6 @@ Schedule::command('soldly:reviews:ask')->dailyAt('10:20')->timezone('Australia/S
 
 // Rental applications (Sprint 17.3): documents are deleted 90 days after a decision.
 Schedule::command('soldly:rentals:purge')->dailyAt('03:40')->timezone('Australia/Sydney')->onOneServer();
+
+// Scam protection (Sprint 17.5): the same home listed by different sellers or agencies goes to the trust team.
+Schedule::command('soldly:trust:duplicates')->hourlyAt(40)->withoutOverlapping()->onOneServer();

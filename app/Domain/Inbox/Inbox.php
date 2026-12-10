@@ -19,6 +19,8 @@ use App\Domain\Messaging\MessageUsage;
 use App\Domain\Messaging\Segments;
 use App\Domain\Messaging\SmsRules;
 use App\Domain\Shared\Outbox\Outbox;
+use App\Domain\Trust\BankDetails;
+use App\Domain\Trust\TrustSignals;
 use App\Models\User;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -101,6 +103,8 @@ class Inbox
     public function receive(Conversation $conversation, string $body, string $channel, string $senderKind = 'contact', array $meta = [], ?int $enquiryId = null, bool $notify = true): Conversation
     {
         $message = DB::transaction(function () use ($conversation, $body, $channel, $senderKind, $meta, $enquiryId): Message {
+            // Bank details in a message get a scam warning for whoever reads it (Sprint 17.5).
+            $meta = BankDetails::found($body) ? [...$meta, 'bank_details' => true] : $meta;
             $message = $conversation->messages()->create([
                 'direction' => 'in', 'channel' => $channel, 'body' => mb_substr($body, 0, 20000), 'sender_kind' => $senderKind,
                 'enquiry_id' => $enquiryId, 'status' => 'received', 'meta' => $meta ?: null,
@@ -116,6 +120,7 @@ class Inbox
             return $message;
         });
         $this->outbox->record('conversation', $conversation->id, 'conversation.message_received', ['message_id' => $message->id, 'channel' => $channel], $conversation->agency_id);
+        app(TrustSignals::class)->message($message->setRelation('conversation', $conversation));
         if ($notify && $conversation->status !== 'spam') {
             $recipients = $this->recipients($conversation);
             if ($recipients->isNotEmpty()) {
@@ -145,7 +150,7 @@ class Inbox
         $message = DB::transaction(function () use ($conversation, $by, $body, $channel, $senderKind): Message {
             $message = $conversation->messages()->create([
                 'direction' => 'out', 'channel' => $channel, 'body' => mb_substr(trim($body), 0, 20000), 'sender_kind' => $senderKind,
-                'sender_user_id' => $senderKind === 'user' ? $by->id : null, 'status' => 'queued',
+                'sender_user_id' => $senderKind === 'user' ? $by->id : null, 'status' => 'queued', 'meta' => BankDetails::found($body) ? ['bank_details' => true] : null,
             ]);
             $first = $conversation->first_replied_at === null;
             $conversation->forceFill([

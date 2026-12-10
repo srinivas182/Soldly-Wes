@@ -255,6 +255,24 @@ target that number and the trust a private seller needs.
   is audit-logged.
 - **Scam advice** in the seller and buyer help pages.
 
+**17.5 detail (written at the start of the sub-sprint):**
+
+| | Market | Soldly |
+| --- | --- | --- |
+| realestate.com.au / Domain | Scam warnings in help pages; listings moderated by agents' own systems | Warnings where the seller is working: the inbox and the offer room |
+| Banks (scam-check prompts) | Warn at payment time, too late for a redirected deposit | Warn when bank details are typed into a message, and show the reader a banner |
+| Buymyplace and other private-sale sites | No buyer checks | Signals shared across Soldly by email and mobile (hashed), like ID checks |
+
+- Signals (kept 90 days): throwaway email domains (`config/trust.php`), 05 internet numbers,
+  overseas numbers, offers on 3+ homes over 150 km apart in a week, a failed ID check (buying or
+  renting), the same 40+ character message sent about 3+ homes in a week. A current verified ID
+  outweighs the email and number signals. Levels: low, medium, high, with the plain reasons.
+- Bank details (BSB with account, labelled account numbers, PayID, IBAN/SWIFT) in any message get
+  the banner; senders in the inbox must tick "I'm sure" first (checked on the server too).
+- Duplicate listings: same normalised address and type, live or waiting, different seller or
+  agency, checked on submission and hourly (`soldly:trust:duplicates`); the trust team sees them
+  and can mark "not a duplicate", which isn't raised again. Full actions come in 17.6.
+
 ## Decisions (recommended options, approved on 10 December 2026)
 
 1. The coach uses rules only, with no AI. It never suggests an advertised price.

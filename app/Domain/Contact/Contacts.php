@@ -4,6 +4,7 @@ namespace App\Domain\Contact;
 
 use App\Domain\Contact\Models\Contact;
 use App\Domain\Contact\Models\ContactConsent;
+use App\Domain\Trust\TrustSignals;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 
@@ -44,13 +45,15 @@ class Contacts
             $contact = self::owned($owner)->where('mobile', $mobile)->first();
         }
         if ($contact === null) {
-            return Contact::query()->create([...$owner, 'name' => $name, 'email' => $email, 'mobile' => $mobile, 'source' => $source, 'kind' => $kind]);
+            $contact = Contact::query()->create([...$owner, 'name' => $name, 'email' => $email, 'mobile' => $mobile, 'source' => $source, 'kind' => $kind]);
+        } else {
+            $contact->forceFill([
+                'name' => $contact->name ?? $name,
+                'email' => $contact->email ?? $email,
+                'mobile' => $contact->mobile ?? $mobile,
+            ])->save();
         }
-        $contact->forceFill([
-            'name' => $contact->name ?? $name,
-            'email' => $contact->email ?? $email,
-            'mobile' => $contact->mobile ?? $mobile,
-        ])->save();
+        app(TrustSignals::class)->contact($contact, $phone); // fake-buyer warnings (Sprint 17.5)
 
         return $contact;
     }

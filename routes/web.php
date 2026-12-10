@@ -796,6 +796,7 @@ Route::middleware(['site:platform', 'auth', 'verified', 'platform'])->prefix('ad
     Route::post('trust/briefs/{brief}', [AdminTrustController::class, 'brief'])->whereNumber('brief')->name('trust.brief');
     Route::post('trust/replies/{reply}', [AdminTrustController::class, 'reply'])->whereNumber('reply')->name('trust.reply');
     Route::post('trust/help/{task}', [AdminTrustController::class, 'resolveHelp'])->whereNumber('task')->name('trust.help');
+    Route::post('trust/duplicates/{report}/dismiss', [AdminTrustController::class, 'dismissDuplicate'])->whereNumber('report')->name('trust.duplicates.dismiss'); // Sprint 17.5
     Route::post('trust/reviews/{review}', [ManageReviewsController::class, 'moderate'])->whereNumber('review')->name('trust.review'); // Sprint 17.2
     Route::post('trust/reviews/{review}/reply', [ManageReviewsController::class, 'soldlyReply'])->whereNumber('review')->name('trust.review.reply');
     Route::get('marketplace', [AdminMarketplaceController::class, 'index'])->name('marketplace.index');

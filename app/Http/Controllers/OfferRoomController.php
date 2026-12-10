@@ -16,6 +16,7 @@ use App\Domain\Offer\OfferRoom;
 use App\Domain\Offer\OfferTerms;
 use App\Domain\Sale\NetProceeds;
 use App\Domain\Shared\Audit\AuditLogger;
+use App\Domain\Trust\TrustSignals;
 use App\Domain\Verification\BuyerIdentity;
 use App\Domain\Verification\FinanceProofs;
 use App\Models\User;
@@ -81,6 +82,7 @@ class OfferRoomController extends Controller
                 'source' => $o->source,
                 'confirmed' => $o->buyer_confirmed_at !== null,
                 'mobile_verified' => $o->mobile_verified_at !== null,
+                'risk' => app(TrustSignals::class)->riskFor($o->contact), // fake-buyer warning (Sprint 17.5)
                 'visits' => (int) ($visits[$o->contact_id] ?? 0),
                 'final_confirmed' => $o->final_confirmed_at !== null,
                 'in_round' => $round !== null && $o->offer_round_id === $round->id,

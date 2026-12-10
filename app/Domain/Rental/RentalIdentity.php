@@ -4,6 +4,7 @@ namespace App\Domain\Rental;
 
 use App\Domain\Rental\Models\RentalApplicant;
 use App\Domain\Shared\Audit\AuditLogger;
+use App\Domain\Trust\TrustSignals;
 use App\Domain\Verification\BuyerIdentity;
 use App\Domain\Verification\Models\BuyerVerification;
 use Illuminate\Support\Facades\Cache;
@@ -34,6 +35,8 @@ class RentalIdentity
         ]);
         if ($verified) {
             $applicant->forceFill(['buyer_verification_id' => $verification->id])->save();
+        } else {
+            app(TrustSignals::class)->idFailed($applicant->email, $applicant->mobile, null); // Sprint 17.5
         }
         app(AuditLogger::class)->log($verified ? 'rental.id_verified' : 'rental.id_failed', null, [], ['applicant' => $applicant->id, 'name_matched' => $matches]);
 

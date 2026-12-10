@@ -213,12 +213,20 @@ export default function Trust({
     replies,
     disputes = [],
     sale_reviews,
+    duplicates = [],
 }: {
     licences: BriefRow[];
     briefs: BriefRow[];
     replies: ReplyRow[];
     disputes?: DisputeRow[];
     sale_reviews?: { reported: SaleReviewRow[]; soldly: SaleReviewRow[] };
+    duplicates?: {
+        id: number;
+        address: string | null;
+        details: string | null;
+        listings: { id: string; status: string; by: string; listed_at: string | null }[];
+        at: string;
+    }[];
 }) {
     const post = (url: string, data: Record<string, string> = {}) => router.post(url, data, { preserveScroll: true });
 
@@ -230,6 +238,38 @@ export default function Trust({
             />
             <FlashStatus />
             <div className="grid gap-5">
+                <SectionCard title={`Possible duplicate listings (${duplicates.length})`}>
+                    {duplicates.length === 0 ? (
+                        <p className="text-brand-muted text-sm">Nothing waiting.</p>
+                    ) : (
+                        <ul className="divide-brand-line divide-y text-sm">
+                            {duplicates.map((d) => (
+                                <li key={d.id} className="grid gap-2 py-3">
+                                    <p className="font-semibold">{d.address}</p>
+                                    <p>{d.details}</p>
+                                    <ul className="text-brand-muted">
+                                        {d.listings.map((l) => (
+                                            <li key={l.id}>
+                                                <a href={`/admin/listings/${l.id}/edit`} className="underline">
+                                                    {l.id}
+                                                </a>{' '}
+                                                · {l.status} · {l.by}
+                                                {l.listed_at ? ` · listed ${l.listed_at}` : ''}
+                                            </li>
+                                        ))}
+                                    </ul>
+                                    <button
+                                        type="button"
+                                        className={`${button} w-fit`}
+                                        onClick={() => post(`/admin/trust/duplicates/${d.id}/dismiss`)}
+                                    >
+                                        Not a duplicate
+                                    </button>
+                                </li>
+                            ))}
+                        </ul>
+                    )}
+                </SectionCard>
                 {sale_reviews && <SaleReviews reviews={sale_reviews} />}
                 <SectionCard title={`Get Help problems (${disputes.length})`}>
                     {disputes.length === 0 ? (

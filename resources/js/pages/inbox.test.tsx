@@ -113,7 +113,35 @@ describe('Inbox', () => {
         fireEvent.change(screen.getByLabelText('Insert a saved reply'), { target: { value: '0' } });
         expect(screen.getByLabelText('Your reply')).toHaveValue('Hi Bea, yes it is.');
         fireEvent.click(screen.getByRole('button', { name: 'Send' }));
-        expect(post).toHaveBeenCalledWith('/seller/inbox/5/reply', expect.anything(), { body: 'Hi Bea, yes it is.', channel: 'email' });
+        expect(post).toHaveBeenCalledWith('/seller/inbox/5/reply', expect.anything(), {
+            body: 'Hi Bea, yes it is.',
+            channel: 'email',
+            confirm_bank_details: false,
+        });
+    });
+
+    it('warns before sending bank details and shows the scam banner and buyer warnings', () => {
+        render(
+            <InboxPage
+                {...base}
+                current={{
+                    ...current,
+                    contact: current.contact
+                        ? { ...current.contact, risk: { level: 'medium', reasons: ['Their email address is from a throwaway email service.'] } }
+                        : null,
+                    messages: current.messages.map((m) => ({ ...m, bank_details: true })),
+                }}
+                savedReplies={[]}
+            />,
+        );
+        expect(screen.getByText('Things to check about this buyer')).toBeInTheDocument();
+        expect(screen.getByText('Their email address is from a throwaway email service.')).toBeInTheDocument();
+        expect(screen.getAllByText(/Never pay a deposit to bank details sent in a message/).length).toBeGreaterThan(0);
+        fireEvent.change(screen.getByLabelText('Your reply'), { target: { value: 'Our BSB is 123-456, account 99887766' } });
+        expect(screen.getByRole('alert')).toHaveTextContent('This message has bank details in it.');
+        fireEvent.click(screen.getByLabelText(/I'm sure: send these bank details/));
+        fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+        expect(post).toHaveBeenLastCalledWith('/seller/inbox/5/reply', expect.anything(), expect.objectContaining({ confirm_bank_details: true }));
     });
 
     it('adds team notes and changes the status', () => {
@@ -121,7 +149,11 @@ describe('Inbox', () => {
         fireEvent.click(screen.getByRole('radio', { name: /Note for the team/ }));
         fireEvent.change(screen.getByLabelText('Your note'), { target: { value: 'Called her' } });
         fireEvent.click(screen.getByRole('button', { name: 'Add note' }));
-        expect(post).toHaveBeenLastCalledWith('/seller/inbox/5/note', expect.anything(), { body: 'Called her', channel: 'email' });
+        expect(post).toHaveBeenLastCalledWith('/seller/inbox/5/note', expect.anything(), {
+            body: 'Called her',
+            channel: 'email',
+            confirm_bank_details: false,
+        });
         fireEvent.change(screen.getByLabelText('Status'), { target: { value: 'done' } });
         expect(patch).toHaveBeenCalledWith('/seller/inbox/5', { status: 'done' }, { preserveScroll: true });
     });

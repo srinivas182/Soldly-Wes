@@ -15,6 +15,7 @@ use App\Domain\Listing\Review\Notifications\ListingReviewed;
 use App\Domain\Listing\Review\Notifications\ListingSubmitted;
 use App\Domain\Shared\Audit\AuditLogger;
 use App\Domain\Syndication\PortalSelection;
+use App\Domain\Trust\DuplicateListings;
 use App\Models\User;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -69,6 +70,7 @@ class ListingApprovals
 
             return $review;
         });
+        app(DuplicateListings::class)->check($listing); // the same home listed by someone else goes to the trust team (Sprint 17.5)
 
         $this->notifyApprovers($review, overdue: false);
 
