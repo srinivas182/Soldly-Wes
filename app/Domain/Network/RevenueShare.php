@@ -48,8 +48,8 @@ class RevenueShare
             foreach ($referrals as $referral) {
                 $percent = (float) $referral->fee_percent;
                 if ($percent > 0) {
-                    $this->add($network, $deal, 'referral', 0, $referral->referrer, $referral->referrer?->name ?? (string) $referral->referrer_name,
-                        $referral->referrer?->email ?? $referral->referrer_email, $gross, $percent, $seller, $referral->id);
+                    $this->add($network, $deal, 'referral', 0, $referral->referrer, $referral->referrer->name ?? (string) $referral->referrer_name,
+                        $referral->referrer->email ?? $referral->referrer_email, $gross, $percent, $seller, $referral->id);
                 }
                 $referral->forceFill(['status' => 'converted', 'converted_at' => $referral->converted_at ?? now()])->save();
             }
@@ -75,7 +75,11 @@ class RevenueShare
         });
     }
 
-    /** What typical members earn from revenue share, for the plain disclosure every agent sees. */
+    /**
+     * What typical members earn from revenue share, for the plain disclosure every agent sees.
+     *
+     * @return array{members: int, median_cents: int, earning_any: int}
+     */
     public function disclosure(int $agencyId): array
     {
         $members = NetworkMember::query()->where('agency_id', $agencyId)->where('status', 'active')->where('joined_at', '<=', now()->subYear())->pluck('id');

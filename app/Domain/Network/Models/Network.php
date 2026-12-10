@@ -75,7 +75,7 @@ class Network extends Model
     /** @return list<float> recruitment share percents, level 1 first (empty when switched off) */
     public function levels(): array
     {
-        return $this->recruitment_enabled && $this->legal_review_confirmed_at !== null ? array_values(array_map('floatval', $this->recruitment_levels ?? [])) : [];
+        return $this->recruitment_enabled && $this->legal_review_confirmed_at !== null ? array_map('floatval', array_values($this->recruitment_levels ?? [])) : [];
     }
 
     /** The agreement text as signed: the network's own wording, or Soldly's plain starting draft. */

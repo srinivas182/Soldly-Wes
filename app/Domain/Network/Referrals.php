@@ -30,27 +30,28 @@ class Referrals
     public function __construct(private readonly Contacts $contacts, private readonly AuditLogger $audit) {}
 
     /**
-     * @param  array{kind: string, client_name: string, client_email?: string|null, client_phone?: string|null, address?: string|null, notes?: string|null, receiver_user_id?: int|null}  $data
+     * @param  array<string, mixed>  $data  kind, client_name, client_email, client_phone, address, notes, receiver_user_id
      * @param  array{name: string, email: string}|null  $outsider  a referrer who isn't in the network
      */
     public function make(Network $network, array $data, ?NetworkMember $referrer, ?array $outsider = null): Referral
     {
-        if (! array_key_exists($data['kind'], Referral::KINDS)) {
+        $kind = (string) ($data['kind'] ?? '');
+        if (! array_key_exists($kind, Referral::KINDS)) {
             throw ValidationException::withMessages(['kind' => 'Choose buyer, seller or landlord.']);
         }
-        if (in_array($data['kind'], ['seller', 'landlord'], true) && blank($data['address'] ?? null)) {
+        if (in_array($kind, ['seller', 'landlord'], true) && blank($data['address'] ?? null)) {
             throw ValidationException::withMessages(['address' => 'Add the address of their property.']);
         }
-        $receiver = isset($data['receiver_user_id']) ? (int) $data['receiver_user_id'] : null;
+        $receiver = isset($data['receiver_user_id']) && is_numeric($data['receiver_user_id']) ? (int) $data['receiver_user_id'] : null;
         if ($receiver !== null && ($receiver === $referrer?->user_id || ! $this->canReceive($network->agency_id, $receiver))) {
             throw ValidationException::withMessages(['receiver_user_id' => 'Choose another agent in the network.']);
         }
         $referral = Referral::query()->create([
-            'agency_id' => $network->agency_id, 'kind' => $data['kind'], 'referrer_member_id' => $referrer?->id,
+            'agency_id' => $network->agency_id, 'kind' => $kind, 'referrer_member_id' => $referrer?->id,
             'referrer_name' => $outsider !== null ? trim($outsider['name']) : null, 'referrer_email' => $outsider !== null ? Str::lower(trim($outsider['email'])) : null,
-            'receiver_user_id' => $receiver, 'client_name' => trim($data['client_name']), 'client_email' => filled($data['client_email'] ?? null) ? Str::lower(trim((string) $data['client_email'])) : null,
+            'receiver_user_id' => $receiver, 'client_name' => trim((string) $data['client_name']), 'client_email' => filled($data['client_email'] ?? null) ? Str::lower(trim((string) $data['client_email'])) : null,
             'client_phone' => $data['client_phone'] ?? null, 'address' => $data['address'] ?? null, 'notes' => filled($data['notes'] ?? null) ? Str::limit(trim(strip_tags((string) $data['notes'])), 2000, '') : null,
-            'fee_percent' => $network->referralFee($data['kind']), 'status' => 'offered', 'respond_by' => $receiver !== null ? now()->addHours(self::RESPOND_HOURS) : null,
+            'fee_percent' => $network->referralFee($kind), 'status' => 'offered', 'respond_by' => $receiver !== null ? now()->addHours(self::RESPOND_HOURS) : null,
         ]);
         $this->audit->log('network.referral_made', $network->agency, [], ['referral' => $referral->id, 'kind' => $referral->kind]);
         $receiver !== null ? $this->offer($referral) : $this->toNetwork($referral, 'A new referral needs an agent.');
