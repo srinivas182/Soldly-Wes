@@ -161,7 +161,7 @@ class CrmMapper
                 $task->about_type = $type;
                 $task->about_id = $this->localId($c, $type, (string) $values['about']);
             }
-            if ($task->user_id === null || $task->title === '') {
+            if ((int) ($task->getAttribute('user_id') ?? 0) === 0 || $task->title === '') {
                 return null; // nobody in Soldly to give it to
             }
             $task->save();

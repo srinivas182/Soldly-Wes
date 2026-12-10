@@ -170,7 +170,11 @@ class DealsController extends Controller
         return back()->with('status', 'Appraisal recorded. Next: send a proposal.');
     }
 
-    /** Open tasks about a record (Sprint 14.4). @return list<array{id: int, title: string, due_at: string|null, who: string|null}> */
+    /**
+     * Open tasks about a record (Sprint 14.4).
+     *
+     * @return list<array{id: int, title: string, due_at: string|null, who: string|null}>
+     */
     public static function openTasks(string $type, int $id): array
     {
         return array_values(Task::query()->where('about_type', $type)->where('about_id', $id)->whereNull('done_at')->orderByRaw('due_at is null')->orderBy('due_at')->get()

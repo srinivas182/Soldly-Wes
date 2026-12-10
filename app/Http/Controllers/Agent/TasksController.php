@@ -35,7 +35,10 @@ class TasksController extends Controller
             'about_type' => ['nullable', Rule::in(Task::ABOUT)],
             'about_id' => ['nullable', 'integer'],
         ]);
-        $this->tasks->create((int) $this->current->id(), $this->user($request), $data);
+        $this->tasks->create((int) $this->current->id(), $this->user($request), [
+            'title' => (string) $data['title'], 'notes' => $data['notes'] ?? null, 'due_at' => $data['due_at'] ?? null, 'repeat' => $data['repeat'] ?? null,
+            'about_type' => $data['about_type'] ?? null, 'about_id' => isset($data['about_id']) ? (int) $data['about_id'] : null,
+        ]);
 
         return back()->with('status', 'Task added.');
     }
