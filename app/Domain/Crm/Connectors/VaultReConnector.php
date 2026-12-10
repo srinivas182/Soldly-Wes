@@ -46,6 +46,7 @@ class VaultReConnector implements CrmConnector
         return [['key' => 'token', 'label' => 'Access token', 'help' => 'In VaultRE, open Integrations, find Soldly, tick what it may see and change, and copy the token it shows.', 'secret' => true]];
     }
 
+    /** @return list<string> */
     public function types(): array
     {
         return ['contact', 'listing', 'note'];
@@ -181,7 +182,10 @@ class VaultReConnector implements CrmConnector
         ], isset($c['modified']) ? Carbon::parse((string) $c['modified']) : null);
     }
 
-    /** @param  array<string, mixed>  $values @return array<string, mixed> */
+    /**
+     * @param  array<string, mixed>  $values
+     * @return array<string, mixed>
+     */
     private function contactBody(array $values): array
     {
         $name = trim((string) ($values['name'] ?? ''));
@@ -191,8 +195,8 @@ class VaultReConnector implements CrmConnector
         return array_filter([
             'firstName' => array_key_exists('name', $values) ? $first : null,
             'lastName' => array_key_exists('name', $values) ? $last : null,
-            'emails' => array_key_exists('email', $values) ? array_values(array_filter([$values['email']])) : null,
-            'phoneNumbers' => array_key_exists('mobile', $values) ? array_values(array_filter([$values['mobile'] !== null ? ['number' => $values['mobile'], 'typeCode' => 'M'] : null])) : null,
+            'emails' => array_key_exists('email', $values) ? array_filter([$values['email']]) : null,
+            'phoneNumbers' => array_key_exists('mobile', $values) ? ($values['mobile'] !== null ? [['number' => $values['mobile'], 'typeCode' => 'M']] : []) : null,
             'doNotContact' => array_key_exists('opted_out', $values) ? (bool) $values['opted_out'] : null,
             'contactStaff' => isset($values['owner']) ? [['id' => (int) $values['owner']]] : null,
         ], fn ($v) => $v !== null);
@@ -232,7 +236,10 @@ class VaultReConnector implements CrmConnector
         ], isset($p['modified']) ? Carbon::parse((string) $p['modified']) : null);
     }
 
-    /** @param  array<string, mixed>  $v @return array<string, mixed> */
+    /**
+     * @param  array<string, mixed>  $v
+     * @return array<string, mixed>
+     */
     private function listingBody(array $v): array
     {
         return array_filter([

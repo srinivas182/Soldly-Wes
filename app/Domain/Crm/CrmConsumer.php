@@ -79,7 +79,7 @@ class CrmConsumer implements OutboxConsumer
         if ($e === null) {
             return;
         }
-        $listing = Listing::acrossAgencies()->find($e->listing_id);
+        $listing = Listing::acrossAgencies()->whereKey($e->listing_id)->first();
         $contact = $this->contact($c, $e->email, $e->phone);
         $source = $e->source->label();
         $this->sync->activity($c, $contact, $listing, "Enquiry ({$source}) from {$e->name} about ".($listing?->displayAddress() ?? 'a listing').': '.trim((string) $e->message));
@@ -91,7 +91,7 @@ class CrmConsumer implements OutboxConsumer
         if ($a === null) {
             return;
         }
-        $listing = Listing::acrossAgencies()->find($a->listing_id);
+        $listing = Listing::acrossAgencies()->whereKey($a->listing_id)->first();
         $this->sync->activity($c, Contact::query()->find($a->contact_id), $listing, 'Came to the open home at '.($listing?->displayAddress() ?? 'a listing').' on '.Carbon::now('Australia/Sydney')->format('j M Y').'.'
             .($a->interest !== null ? ' Interest: '.$a->interest.'.' : ''));
     }
@@ -102,7 +102,7 @@ class CrmConsumer implements OutboxConsumer
         if ($o === null) {
             return;
         }
-        $listing = Listing::acrossAgencies()->find($o->listing_id);
+        $listing = Listing::acrossAgencies()->whereKey($o->listing_id)->first();
         $price = $o->current?->price_cents !== null ? '$'.number_format(intdiv((int) $o->current->price_cents, 100)) : 'an amount';
         $this->sync->activity($c, Contact::query()->find($o->contact_id), $listing, ($accepted ? 'Offer accepted: ' : 'Offer made: ').$price.' for '.($listing?->displayAddress() ?? 'a listing').'.');
     }
@@ -110,7 +110,7 @@ class CrmConsumer implements OutboxConsumer
     private function sale(CrmConnection $c, int $saleId, bool $settled): void
     {
         $listingId = Sale::query()->withoutGlobalScopes()->whereKey($saleId)->value('listing_id');
-        $listing = $listingId !== null ? Listing::acrossAgencies()->find($listingId) : null;
+        $listing = $listingId !== null ? Listing::acrossAgencies()->whereKey((int) $listingId)->first() : null;
         if ($listing === null) {
             return;
         }

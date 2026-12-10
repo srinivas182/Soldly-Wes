@@ -26,7 +26,11 @@ interface CrmConnector
      */
     public function fields(): array;
 
-    /** Record types this CRM can sync. @return list<string> */
+    /**
+     * Record types this CRM can sync.
+     *
+     * @return list<string>
+     */
     public function types(): array;
 
     /** True when the CRM tells Soldly about changes itself; otherwise Soldly asks every 5 minutes. */
