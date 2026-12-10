@@ -2,6 +2,7 @@
 
 namespace App\Domain\Crm;
 
+use App\Domain\Agent\Models\Task;
 use App\Domain\Contact\Models\Contact;
 use App\Domain\Crm\Models\CrmConnection;
 use App\Domain\Leads\Models\PipelineActivity;
@@ -47,6 +48,7 @@ class CrmEvents
         return match (true) {
             $model instanceof Contact => ['contact', $model->agency_id, $model->id],
             $model instanceof PipelineDeal => ['deal', $model->agency_id, $model->id],
+            $model instanceof Task => ['task', $model->agency_id, $model->id],
             $model instanceof PipelineActivity => ['note', PipelineDeal::query()->withoutGlobalScopes()->whereKey($model->pipeline_deal_id)->value('agency_id'), $model->id],
             default => [null, null, 0],
         };

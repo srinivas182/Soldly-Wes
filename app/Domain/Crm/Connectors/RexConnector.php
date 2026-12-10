@@ -24,7 +24,7 @@ class RexConnector implements CrmConnector
 {
     private const PAGE = 100;
 
-    private const SERVICES = ['contact' => 'contacts', 'listing' => 'listings', 'deal' => 'appraisals', 'note' => 'notes'];
+    private const SERVICES = ['contact' => 'contacts', 'listing' => 'listings', 'deal' => 'appraisals', 'note' => 'notes', 'task' => 'reminders'];
 
     public function key(): string
     {
@@ -57,7 +57,7 @@ class RexConnector implements CrmConnector
     /** @return list<string> */
     public function types(): array
     {
-        return ['contact', 'listing', 'deal', 'note'];
+        return ['contact', 'listing', 'deal', 'note', 'task'];
     }
 
     public function pushesChanges(): bool
@@ -109,6 +109,9 @@ class RexConnector implements CrmConnector
         $data = match ($type) {
             'contact' => $this->contactData($values),
             'listing' => $this->listingData($values),
+            'task' => array_filter(['details' => $values['title'] ?? null, 'remind_date' => isset($values['due_at']) ? Carbon::parse((string) $values['due_at'])->timezone('Australia/Sydney')->toDateString() : null,
+                'completed' => array_key_exists('done', $values) ? (bool) $values['done'] : null, 'assignee_id' => $values['owner'] ?? null,
+                'related' => isset($values['about']) ? [($values['about_type'] ?? 'contact') === 'listing' ? 'listing_id' : (($values['about_type'] ?? '') === 'deal' ? 'appraisal_id' : 'contact_id') => $values['about']] : null], fn ($v) => $v !== null),
             'deal' => array_filter(['contact_id' => $values['contact'] ?? null, 'property_address' => $values['address'] ?? null, 'appraisal_status' => $values['stage'] ?? null,
                 'price_estimate' => $values['expected_price'] ?? null, 'agent_id' => $values['owner'] ?? null], fn ($v) => $v !== null),
             default => ['note' => (string) ($values['body'] ?? ''), 'related' => [($values['about_type'] ?? 'contact') === 'listing' ? 'listing_id' : (($values['about_type'] ?? '') === 'deal' ? 'appraisal_id' : 'contact_id') => $values['about'] ?? null]],
@@ -194,6 +197,17 @@ class RexConnector implements CrmConnector
                     'current' => 'active', 'under_contract', 'conditional' => 'under_offer', 'sold', 'settled' => 'sold', 'withdrawn' => 'withdrawn', 'off_market' => 'off_market', default => 'draft',
                 },
                 'owner' => isset($row['listing_agent_1_id']) ? (string) $row['listing_agent_1_id'] : null,
+            ], $updated);
+        }
+
+        if ($type === 'task') {
+            $related = (array) ($row['related'] ?? []);
+            [$aboutType, $about] = isset($related['listing_id']) ? ['listing', $related['listing_id']] : (isset($related['appraisal_id']) ? ['deal', $related['appraisal_id']] : (isset($related['contact_id']) ? ['contact', $related['contact_id']] : [null, null]));
+
+            return new CrmRecord('task', $id, [
+                'title' => $row['details'] ?? null, 'due_at' => isset($row['remind_date']) ? Carbon::parse((string) $row['remind_date'], 'Australia/Sydney')->setTime(9, 0)->utc()->toIso8601String() : null,
+                'done' => (bool) ($row['completed'] ?? false), 'owner' => isset($row['assignee_id']) ? (string) $row['assignee_id'] : null,
+                'about_type' => $aboutType, 'about' => $about !== null ? (string) $about : null,
             ], $updated);
         }
 

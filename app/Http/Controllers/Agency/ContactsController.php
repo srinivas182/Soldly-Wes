@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Agency;
 
+use App\Domain\Agent\Models\Task;
 use App\Domain\Contact\Contacts;
 use App\Domain\Contact\Import\ContactImport;
 use App\Domain\Contact\Import\ContactImports;
@@ -11,6 +12,7 @@ use App\Domain\Inbox\Models\Conversation;
 use App\Domain\Shared\Audit\AuditLogger;
 use App\Domain\Shared\Tenancy\CurrentAgency;
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Leads\DealsController;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -71,6 +73,7 @@ class ContactsController extends Controller
                 'notes' => $model->notes, 'source' => $model->source, 'created_at' => $model->created_at?->toIso8601String(), 'opted_out_at' => $model->opted_out_at?->toIso8601String(),
             ],
             'kinds' => Contact::KINDS,
+            'tasks' => DealsController::openTasks('contact', $model->id), 'repeats' => Task::REPEATS, // Sprint 14.4
             'consents' => $model->consents()->orderByDesc('given_at')->get()->map(fn ($c) => [
                 'purpose' => $c->purpose, 'channel' => $c->channel, 'source' => $c->source, 'given_at' => $c->given_at->toIso8601String(), 'withdrawn_at' => $c->withdrawn_at?->toIso8601String(),
             ])->values(),

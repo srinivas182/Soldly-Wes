@@ -23,7 +23,7 @@ use Illuminate\Support\Carbon;
 class CrmConsumer implements OutboxConsumer
 {
     private const EVENTS = [
-        'contact.changed', 'contact.deleted', 'deal.changed', 'note.added',
+        'contact.changed', 'contact.deleted', 'deal.changed', 'note.added', 'task.changed',
         'listing.created', 'listing.updated', 'listing.status_changed',
         'enquiry.received', 'inspection.checked_in', 'offer.submitted', 'offer.accepted', 'sale.unconditional', 'sale.settled',
     ];
@@ -63,6 +63,7 @@ class CrmConsumer implements OutboxConsumer
             'contact.changed' => $this->sync->push($c, 'contact', $id),
             'contact.deleted' => $this->sync->deletedHere($c, 'contact', $id),
             'deal.changed' => $this->sync->push($c, 'deal', $id),
+            'task.changed' => $this->sync->push($c, 'task', $id),
             'note.added' => ($note = PipelineActivity::query()->find($id)) !== null ? $this->sync->pushNote($c, $note) : null,
             'listing.created', 'listing.updated', 'listing.status_changed' => $this->sync->push($c, 'listing', $id),
             'enquiry.received' => $this->enquiry($c, $id),

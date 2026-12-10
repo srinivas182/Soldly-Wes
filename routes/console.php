@@ -68,3 +68,5 @@ Schedule::command('soldly:vendors:weekly-report')->weeklyOn(1, '07:50')->timezon
 
 // Agencies' own CRMs (Sprint 14): changes in, first syncs carried on, failure emails.
 Schedule::command('soldly:crm:sync')->everyFiveMinutes()->withoutOverlapping()->onOneServer();
+// Agents' own calendars (Sprint 14.4).
+Schedule::command('soldly:calendar:sync')->everyFiveMinutes()->withoutOverlapping()->onOneServer();

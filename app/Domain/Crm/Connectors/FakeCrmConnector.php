@@ -31,7 +31,7 @@ class FakeCrmConnector implements CrmConnector
     private int $next = 1000;
 
     /** @param  list<string>  $types */
-    public function __construct(private readonly string $crmKey = 'vaultre', private readonly array $types = ['contact', 'listing', 'deal', 'note'], private readonly bool $pushes = true, private readonly int $limit = 1000) {}
+    public function __construct(private readonly string $crmKey = 'vaultre', private readonly array $types = ['contact', 'listing', 'deal', 'note', 'task'], private readonly bool $pushes = true, private readonly int $limit = 1000) {}
 
     public function key(): string
     {

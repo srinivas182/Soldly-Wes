@@ -32,7 +32,18 @@ export default function Team({ members, invitations, roles, limit, used, canMana
 
     return (
         <BackOfficeShell area="agency" title="Team">
-            <PageHeader title="Team" description={limit === null ? `${used} people` : `${used} of ${limit} places on your plan used`} />
+            <PageHeader
+                title="Team"
+                description={limit === null ? `${used} people` : `${used} of ${limit} places on your plan used`}
+                actions={
+                    <a
+                        className="border-brand-line inline-flex min-h-11 items-center rounded-full border px-4 text-sm font-medium"
+                        href="/agency/earnings"
+                    >
+                        Earnings and splits
+                    </a>
+                }
+            />
             <p className="mb-4">
                 <Link href="/agency/team/routing" className="underline">
                     Lead routing: who gets each enquiry and seller lead

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Areas;
 
 use App\Domain\Agency\Models\Agency;
+use App\Domain\Agent\MyDay;
 use App\Domain\Dashboard\ActionDashboard;
 use App\Domain\Enquiry\Enums\EnquiryStatus;
 use App\Domain\Enquiry\Models\Enquiry;
@@ -17,8 +18,9 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * Agent back office home ("My day"): the agency action dashboard limited to the agent's own
- * listings and conversations. Pipeline and copilot (mockup 04) come in later sprints.
+ * Agent back office home ("My day", mockup 04): the action dashboard limited to the agent's own
+ * listings and conversations (Sprint 6), plus tasks, today's timeline with the agent's calendar,
+ * pipeline, listings and earnings (Sprint 14.4).
  */
 class AgentHomeController extends Controller
 {
@@ -66,6 +68,7 @@ class AgentHomeController extends Controller
             'enquiries' => $enquiries,
             'inspections' => $inspections,
             'availability' => $this->availability($user),
+            'myDay' => ($agencyId = app(CurrentAgency::class)->id()) !== null ? app(MyDay::class)->for($user, (int) $agencyId) : null,
         ]);
     }
 

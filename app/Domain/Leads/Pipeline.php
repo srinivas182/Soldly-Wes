@@ -2,6 +2,7 @@
 
 namespace App\Domain\Leads;
 
+use App\Domain\Agent\Calendar\CalendarSync;
 use App\Domain\Leads\Models\Appraisal;
 use App\Domain\Leads\Models\PipelineActivity;
 use App\Domain\Leads\Models\PipelineDeal;
@@ -60,6 +61,7 @@ class Pipeline
         if ($at->isPast()) {
             throw ValidationException::withMessages(['starts_at' => 'Choose a time in the future.']);
         }
+        CalendarSync::ensureFree($agent->id, $at->copy()->utc(), $at->copy()->utc()->addMinutes($minutes)); // the agent's own calendar (Sprint 14.4)
         $appraisal = $deal->appraisals()->create(['agent_id' => $agent->id, 'starts_at' => $at->utc(), 'minutes' => $minutes, 'location' => $location]);
         $this->activity($deal, $agent, 'appraisal', 'Appraisal booked for '.$at->format('l j F, g:ia'));
         if (in_array($deal->stage, ['new', 'lost'], true)) {

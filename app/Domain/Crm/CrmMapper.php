@@ -2,6 +2,7 @@
 
 namespace App\Domain\Crm;
 
+use App\Domain\Agent\Models\Task;
 use App\Domain\Contact\Contacts;
 use App\Domain\Contact\Models\Contact;
 use App\Domain\Contact\Phone;
@@ -16,6 +17,7 @@ use App\Domain\Listing\Enums\PropertyCategory;
 use App\Domain\Listing\Models\Listing;
 use App\Domain\Syndication\Reaxml\ReaxmlExporter;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Carbon;
 
 /**
  * Soldly's records in the shared field names of CrmRecord, and back (Sprint 14.1).
@@ -28,6 +30,7 @@ class CrmMapper
         'listing' => ['listing_type', 'property_type', 'unit_number', 'street_number', 'street_name', 'suburb_name', 'state', 'postcode', 'headline', 'description',
             'price_min', 'price_max', 'price_display', 'bedrooms', 'bathrooms', 'car_spaces', 'land_area', 'status', 'owner'],
         'deal' => ['name', 'email', 'phone', 'address', 'stage', 'expected_price', 'owner', 'contact'],
+        'task' => ['title', 'due_at', 'done', 'owner', 'about_type', 'about'],
     ];
 
     /** Fields a CRM may change on a listing that is already published in Soldly. */
@@ -42,6 +45,7 @@ class CrmMapper
             'listing' => Listing::acrossAgencies()->find($id),
             'deal' => PipelineDeal::query()->withoutGlobalScopes()->find($id),
             'note' => PipelineActivity::query()->find($id),
+            'task' => Task::query()->find($id),
             default => null,
         };
     }
@@ -71,6 +75,12 @@ class CrmMapper
                 'name' => $model->name, 'email' => $model->email, 'phone' => $model->phone, 'address' => $model->address, 'stage' => $model->stage,
                 'expected_price' => $model->expected_price, 'owner' => $this->remoteUser($c, $model->agent_id),
                 'contact' => $model->contact_id !== null ? $this->remoteId($c, 'contact', $model->contact_id) : null,
+            ];
+        }
+        if ($model instanceof Task) {
+            return [
+                'title' => $model->title, 'due_at' => $model->due_at?->toIso8601String(), 'done' => $model->done_at !== null, 'owner' => $this->remoteUser($c, $model->user_id),
+                'about_type' => $model->about_type, 'about' => $model->about_type !== null ? $this->remoteId($c, $model->about_type, $model->about_id) : null,
             ];
         }
         if ($model instanceof PipelineActivity) {
@@ -134,6 +144,29 @@ class CrmMapper
             $listing->save();
 
             return $listing;
+        }
+        if ($type === 'task') {
+            $task = $model instanceof Task ? $model : new Task(['agency_id' => $c->agency_id, 'source' => 'crm', 'repeat' => 'none', 'user_id' => $c->connected_by]);
+            foreach ($values as $field => $value) {
+                match ($field) {
+                    'title' => $task->title = mb_substr((string) $value, 0, 200),
+                    'due_at' => $task->due_at = $value !== null && $value !== '' ? Carbon::parse((string) $value)->utc() : null,
+                    'done' => $task->done_at = $value ? ($task->done_at ?? now()) : null,
+                    'owner' => $task->user_id = $this->localUser($c, $value) ?? $task->user_id,
+                    default => null,
+                };
+            }
+            $type = (string) ($values['about_type'] ?? $task->about_type ?? '');
+            if (isset($values['about']) && $type !== '') {
+                $task->about_type = $type;
+                $task->about_id = $this->localId($c, $type, (string) $values['about']);
+            }
+            if ((int) ($task->getAttribute('user_id') ?? 0) === 0 || $task->title === '') {
+                return null; // nobody in Soldly to give it to
+            }
+            $task->save();
+
+            return $task;
         }
         if ($type === 'deal') {
             $deal = $model instanceof PipelineDeal ? $model : new PipelineDeal(['agency_id' => $c->agency_id, 'source' => 'crm', 'stage' => 'new']);

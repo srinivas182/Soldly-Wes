@@ -310,7 +310,7 @@ class CrmSyncTest extends TestCase
 
     public function test_limits_are_respected_and_large_syncs_resume(): void
     {
-        $crm = new FakeCrmConnector(limit: 3);
+        $crm = new FakeCrmConnector(types: ['contact'], limit: 3);
         $crm->pageSize = 2;
         app(CrmConnectors::class)->fake('vaultre', $crm);
         foreach (range(1, 9) as $i) {
