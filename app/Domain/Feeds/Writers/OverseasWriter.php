@@ -100,7 +100,7 @@ abstract class OverseasWriter implements FeedWriter
                     'aud' => $aud, 'price' => $this->rates->convert($aud, $this->currency()), 'beds' => $lot->bedrooms, 'baths' => $lot->bathrooms, 'cars' => $lot->car_spaces,
                     'built_m2' => $lot->internal_m2, 'land_m2' => $lot->land_m2, 'town' => $project->suburb_name, 'region' => $project->state, 'postcode' => $project->postcode,
                     'lat' => null, 'lng' => null, 'title' => ['en' => "{$project->name}, lot {$lot->lot_number}"], 'description' => ['en' => (string) $project->description],
-                    'images' => array_values(array_filter([$project->heroUrl()])), 'url' => $storefront?->url($project->path()) ?? '',
+                    'images' => array_filter([$project->heroUrl()]), 'url' => $storefront?->url($project->path()) ?? '',
                 ];
             }
         }

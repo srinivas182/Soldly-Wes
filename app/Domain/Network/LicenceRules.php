@@ -19,9 +19,10 @@ class LicenceRules
         $states = (array) config('network.states');
         $network = $agencyId !== null ? Network::query()->where('agency_id', $agencyId)->first() : null;
         if ($network !== null && in_array('US', $network->countries ?? ['AU'], true)) {
-            $us = (array) config('countries.US.licence');
+            $own = array_values(array_map('strval', (array) config('countries.US.licence.own')));
+            $registered = (string) config('countries.US.licence.registered');
             foreach ((array) config('countries.US.states') as $code => $name) {
-                $states['US-'.$code] = ['name' => $name.' (US)', 'regulator' => (string) $name.' real estate commission', 'own' => (array) $us['own'], 'registered' => (string) $us['registered']];
+                $states['US-'.$code] = ['name' => ((string) $name).' (US)', 'regulator' => ((string) $name).' real estate commission', 'own' => $own, 'registered' => $registered];
             }
         }
 
