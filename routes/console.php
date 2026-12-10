@@ -73,3 +73,7 @@ Schedule::command('soldly:calendar:sync')->everyFiveMinutes()->withoutOverlappin
 // The copilot (Sprint 14.5): the 7am brief, and old prompts and answers cleared after 30 days.
 Schedule::command('soldly:copilot --brief')->dailyAt('07:00')->timezone('Australia/Sydney')->withoutOverlapping()->onOneServer();
 Schedule::command('soldly:copilot')->dailyAt('03:20')->timezone('Australia/Sydney')->onOneServer();
+// The demo site (Sprint 14.6): rebuilt every night at 3am so prospects always start fresh.
+if (config('soldly.demo.enabled')) {
+    Schedule::command('soldly:demo:reset --force')->dailyAt('03:00')->timezone('Australia/Sydney')->onOneServer();
+}

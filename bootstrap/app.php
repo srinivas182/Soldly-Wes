@@ -4,6 +4,7 @@ use App\Domain\Api\V2\Problem;
 use App\Http\Middleware\ApiEtag;
 use App\Http\Middleware\ApiIdempotency;
 use App\Http\Middleware\AuthenticateApiClient;
+use App\Http\Middleware\DemoHeaders;
 use App\Http\Middleware\EnsureAgencyRole;
 use App\Http\Middleware\EnsureArea;
 use App\Http\Middleware\EnsureDeveloper;
@@ -36,6 +37,7 @@ return Application::configure(basePath: dirname(__DIR__))
             SetCurrentAgency::class,
             HandleInertiaRequests::class,
             AddLinkHeadersForPreloadedAssets::class,
+            DemoHeaders::class,
         ]);
 
         // Stripe signs its webhooks; they carry no CSRF token.

@@ -9,6 +9,7 @@ use App\Domain\Shared\Features\FeatureManager;
 use App\Domain\Shared\Security\Turnstile;
 use App\Domain\Shared\Tenancy\CurrentAgency;
 use App\Domain\Storefront\CurrentStorefront;
+use App\Http\Controllers\Demo\DemoController;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
@@ -71,6 +72,7 @@ class HandleInertiaRequests extends Middleware
             'storefront' => fn () => app(CurrentStorefront::class)->get()?->toPublicArray(),
             // Route list for server-side rendering (the browser gets it from @routes).
             'ziggy' => fn (): array => [...(new Ziggy)->toArray(), 'location' => $request->url()],
+            'demo' => fn () => DemoController::shared(),
             'gnafCredit' => config('valuation.address.driver') === 'gnaf',
             'turnstileSiteKey' => fn () => app(Turnstile::class)->siteKey(),
             'flash' => [

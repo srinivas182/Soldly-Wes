@@ -6,6 +6,7 @@ import createServer from '@inertiajs/react/server';
 import ReactDOMServer from 'react-dom/server';
 import { route } from 'ziggy-js';
 
+import { DemoBanner } from './components/soldly/demo-banner';
 import { pageTitle } from './lib/page-title';
 
 createServer((page) =>
@@ -25,7 +26,16 @@ createServer((page) =>
             global.route = (name, params, absolute) =>
                 route(name, params, absolute, { ...page.props.ziggy, location: new URL(page.props.ziggy.location) });
 
-            return <App {...props} />;
+            return (
+                <App {...props}>
+                    {({ Component, props: pageProps, key }) => (
+                        <>
+                            <DemoBanner demo={pageProps.demo} />
+                            <Component key={key} {...pageProps} />
+                        </>
+                    )}
+                </App>
+            );
         },
     }),
 );

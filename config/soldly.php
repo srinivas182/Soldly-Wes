@@ -17,6 +17,20 @@ return [
     'demo_data' => (bool) env('SOLDLY_DEMO_DATA', false),
 
     /*
+    | Demo mode for the prospect test site (Sprint 14.6). Captures every email, text, WhatsApp,
+    | portal, CRM, calendar, feed and payment call instead of sending it, adds one-click sign-in
+    | and a banner, uses sample AI answers when Bedrock isn't set up, and resets nightly.
+    | Refuses to run with APP_ENV=production unless explicitly allowed.
+    */
+    'demo' => [
+        'enabled' => (bool) env('SOLDLY_DEMO', false),
+        'allowed_in_production' => (bool) env('SOLDLY_DEMO_ALLOWED_IN_PRODUCTION', false),
+        // Web requests that may leave the demo. Stripe only with test keys (checked in code).
+        'allow_hosts' => array_values(array_filter(explode(',', (string) env('SOLDLY_DEMO_ALLOW_HOSTS', '')))),
+        'password' => env('SOLDLY_DEMO_PASSWORD', 'demo-password'),
+    ],
+
+    /*
     | Where enquiries from the public site are sent.
     */
     'contact' => [
