@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\AgencyController as AdminAgencyController;
+use App\Http\Controllers\Admin\AiAssistantsController as AdminAiAssistantsController;
 use App\Http\Controllers\Admin\ApprovalController as AdminApprovalController;
 use App\Http\Controllers\Admin\BillingController as AdminBillingController;
 use App\Http\Controllers\Admin\ConveyancerDirectoryController as AdminConveyancerDirectoryController;
@@ -88,6 +89,7 @@ use App\Http\Controllers\Leads\RoutingController;
 use App\Http\Controllers\Leads\VendorReportsController;
 use App\Http\Controllers\LegalController;
 use App\Http\Controllers\ListingBuyersController;
+use App\Http\Controllers\Mcp\McpController;
 use App\Http\Controllers\MediaController;
 use App\Http\Controllers\NotificationsController;
 use App\Http\Controllers\OfferPublicController;
@@ -734,8 +736,17 @@ Route::middleware(['auth', 'verified'])->group(function () {
     });
 });
 
+// Soldly homes in ChatGPT, Claude and other AI assistants (Sprint 16.3): the public MCP server.
+Route::middleware('throttle:120,1')->group(function () {
+    Route::post('mcp', [McpController::class, 'post'])->name('mcp');
+    Route::get('mcp', [McpController::class, 'get'])->name('mcp.get');
+    Route::delete('mcp', [McpController::class, 'delete'])->name('mcp.delete');
+});
+
 Route::middleware(['site:platform', 'auth', 'verified', 'platform'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('/', AdminDashboardController::class)->name('dashboard');
+    Route::get('ai-assistants', [AdminAiAssistantsController::class, 'index'])->name('ai-assistants.index');
+    Route::put('ai-assistants', [AdminAiAssistantsController::class, 'update'])->name('ai-assistants.update');
     Route::get('design-system', fn () => Inertia::render('admin/design-system'))->name('design-system');
     Route::get('templates', [TemplateReviewController::class, 'index'])->name('templates.index');
     Route::get('developers', [AdminDevelopersController::class, 'index'])->name('developers.index');

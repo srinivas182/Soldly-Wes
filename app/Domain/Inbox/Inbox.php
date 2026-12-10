@@ -53,7 +53,7 @@ class Inbox
     {
         $owner = self::ownerFor($listing, $enquiry->agency_id);
         $contact = $this->contacts->match($owner, $enquiry->name, $enquiry->email, $enquiry->phone, 'enquiry:'.$enquiry->source->value);
-        $channel = in_array($enquiry->source, [EnquirySource::Storefront, EnquirySource::Soldly], true) ? 'web' : 'portal';
+        $channel = in_array($enquiry->source, [EnquirySource::Storefront, EnquirySource::Soldly, EnquirySource::AiAssistant], true) ? 'web' : 'portal';
         $body = trim((string) $enquiry->message) !== '' ? (string) $enquiry->message : 'Asked about '.($listing?->displayAddress() ?? 'your listing').' (no message).';
         if (($enquiry->meta['documents'] ?? false) === true) {
             $body .= "\n\n(Would like the contract or disclosure documents.)";

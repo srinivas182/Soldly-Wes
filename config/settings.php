@@ -7,6 +7,11 @@
 
 return [
 
+    'mcp' => [
+        /** Soldly homes in ChatGPT, Claude and other AI assistants, through /mcp (Sprint 16.3). */
+        'enabled' => true,
+    ],
+
     'savings' => [
         /** Typical agent commission used by the savings calculator (2.5%). */
         'commission_rate' => 0.025,
