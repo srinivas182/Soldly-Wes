@@ -196,7 +196,7 @@ class CrmController extends Controller
     /** @return list<int> */
     private function ids(): array
     {
-        return CrmConnection::query()->where('agency_id', $this->agency()->id)->pluck('id')->map(fn ($id) => (int) $id)->values()->all();
+        return array_values(array_map(intval(...), CrmConnection::query()->where('agency_id', $this->agency()->id)->pluck('id')->all()));
     }
 
     private function find(int $id): CrmConnection
