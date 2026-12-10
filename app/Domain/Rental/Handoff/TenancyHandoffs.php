@@ -98,6 +98,9 @@ class TenancyHandoffs
             }
         }
         $out = fopen('php://temp', 'r+');
+        if ($out === false) {
+            throw new RuntimeException('Could not make the summary.');
+        }
         foreach ($rows as $row) {
             // Neutralise spreadsheet formulas in what renters typed.
             fputcsv($out, array_map(fn (string $c) => preg_match('/^[=+\-@]/', $c) === 1 ? "'".$c : $c, $row), ',', '"', '');
