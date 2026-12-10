@@ -39,7 +39,7 @@ class InAppNotifications
             'id' => (string) Str::uuid(),
             'type' => $event->notification::class,
             'data' => [
-                'title' => Str::limit((string) ($mail->subject ?? 'Update from Soldly'), 160),
+                'title' => Str::limit($mail->subject !== '' ? $mail->subject : 'Update from Soldly', 160),
                 'body' => Str::limit(trim(str_replace(['**', '__'], '', (string) ($mail->introLines[0] ?? ''))), 240),
                 'url' => self::path($mail->actionUrl),
                 'action' => $mail->actionText,
