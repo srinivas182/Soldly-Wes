@@ -13,6 +13,7 @@ use App\Domain\Listing\Models\Listing;
 use App\Domain\Listing\Review\Notifications\ListingHeldForContract;
 use App\Domain\Listing\Review\Notifications\ListingReviewed;
 use App\Domain\Listing\Review\Notifications\ListingSubmitted;
+use App\Domain\Network\NetworkMembers;
 use App\Domain\Shared\Audit\AuditLogger;
 use App\Domain\Syndication\PortalSelection;
 use App\Domain\Trust\DuplicateListings;
@@ -49,6 +50,7 @@ class ListingApprovals
         if (! in_array($listing->status, [ListingStatus::Draft, ListingStatus::Withdrawn], true)) {
             throw ValidationException::withMessages(['listing' => 'This listing is already '.strtolower($listing->status->label()).'.']);
         }
+        app(NetworkMembers::class)->assertCanPublish($listing); // paused network agents (Sprint 18.1)
 
         $review = DB::transaction(function () use ($listing, $by): ListingReview {
             ListingReview::query()->where('listing_id', $listing->id)->pending()->update(['status' => ReviewStatus::Withdrawn->value]);
@@ -85,6 +87,7 @@ class ListingApprovals
     {
         $this->assertPending($review);
         $listing = $review->listing;
+        app(NetworkMembers::class)->assertCanPublish($listing); // paused network agents (Sprint 18.1)
 
         // A listing made from an online authority waits until it is signed and (NSW) its cooling-off has ended (Sprint 11.4).
         $authority = ListingAuthority::query()->where('listing_id', $listing->id)->where('status', '!=', 'cancelled')->latest('id')->first();

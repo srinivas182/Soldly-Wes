@@ -39,6 +39,12 @@ export default function Team({ members, invitations, roles, limit, used, canMana
                     <span className="flex flex-wrap gap-2">
                         <a
                             className="border-brand-line inline-flex min-h-11 items-center rounded-full border px-4 text-sm font-medium"
+                            href="/agency/network"
+                        >
+                            Network agents
+                        </a>
+                        <a
+                            className="border-brand-line inline-flex min-h-11 items-center rounded-full border px-4 text-sm font-medium"
                             href="/agency/earnings"
                         >
                             Earnings and splits

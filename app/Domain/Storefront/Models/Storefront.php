@@ -7,6 +7,7 @@ use App\Domain\Agency\Models\AgentProfile;
 use App\Domain\Brand\BrandKits;
 use App\Domain\Brand\Fonts;
 use App\Domain\Marketing\Models\SellerPackage;
+use App\Domain\Network\Models\Network;
 use App\Domain\Sale\Results\SaleResults;
 use App\Domain\Shared\Audit\Auditable;
 use App\Domain\Storefront\Branding\Colours;
@@ -189,6 +190,7 @@ class Storefront extends Model
             'social_links' => $this->social_links ?? [],
             'has_team' => $agency !== null && AgentProfile::query()->withoutGlobalScopes()->where('agency_id', $agency->id)->where('show_on_storefront', true)->exists(),
             'has_about' => $this->about !== null && $this->about !== '',
+            'has_network_join' => $agency !== null && Network::query()->where('agency_id', $agency->id)->where('enabled', true)->where('join_open', true)->exists(), // Sprint 18.1
             'has_results' => (fn (array $r) => $r['ready'] || $r['reviews'] > 0)(app(SaleResults::class)->for($this->is_house ? null : $this->agency_id)), // Sprint 17.2
             'fonts' => $brand !== null ? ['heading' => $brand->headingFont, 'body' => $brand->bodyFont, 'heading_css' => Fonts::LIST[$brand->headingFont]['css'], 'body_css' => Fonts::LIST[$brand->bodyFont]['css']] : null,
             'secondary_color' => $brand?->secondary,
