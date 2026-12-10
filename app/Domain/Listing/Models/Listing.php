@@ -85,6 +85,9 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $listed_at
  * @property Carbon|null $under_offer_at
  * @property Carbon|null $sold_at
+ * @property bool $new_dwelling never lived in (Sprint 18.5)
+ * @property string $country AU or US (Sprint 18.5)
+ * @property string $currency AUD or USD (Sprint 18.5)
  * @property int|null $sold_price
  * @property bool $sold_price_disclosed
  * @property Carbon|null $withdrawn_at
@@ -126,13 +129,16 @@ class Listing extends Model
         'postcode', 'display_street_address', 'latitude', 'longitude', 'headline', 'description',
         'price_display', 'price_min', 'price_max', 'show_price', 'show_seller_phone', 'rent_per_week', 'bond', 'bedrooms',
         'bathrooms', 'ensuites', 'toilets', 'car_spaces', 'garages', 'carports', 'land_area',
-        'land_area_unit', 'building_area', 'building_area_unit', 'year_built', 'energy_rating', 'features',
+        'land_area_unit', 'building_area', 'building_area_unit', 'year_built', 'energy_rating', 'features', 'new_dwelling', 'country', 'currency',
         'auction_at', 'available_from', 'sold_price', 'sold_price_disclosed', 'source', 'reaxml_unique_id',
         'external_ids', 'price_mode', 'zoning', 'lease_details', 'business_details', 'highlights',
     ];
 
     protected $attributes = [
         'status' => 'draft',
+        'country' => 'AU',
+        'currency' => 'AUD',
+        'new_dwelling' => false,
         'source' => 'soldly',
         'display_street_address' => true,
         'show_price' => true,
@@ -163,6 +169,7 @@ class Listing extends Model
             'listed_at' => 'datetime',
             'under_offer_at' => 'datetime',
             'sold_at' => 'datetime',
+            'new_dwelling' => 'boolean',
             'withdrawn_at' => 'datetime',
             'package_paid_at' => 'datetime',
         ];

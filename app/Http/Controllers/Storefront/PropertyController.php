@@ -4,14 +4,18 @@ namespace App\Http\Controllers\Storefront;
 
 use App\Domain\Buyer\Models\SavedHome;
 use App\Domain\Dashboard\ListingViews;
+use App\Domain\Feeds\ExchangeRates;
 use App\Domain\Inspection\Inspections;
 use App\Domain\Inspection\MobileVerification;
 use App\Domain\Listing\Enums\ListingStatus;
+use App\Domain\Listing\Enums\ListingType;
+use App\Domain\Listing\Enums\PropertyCategory;
 use App\Domain\Listing\Models\Inspection;
 use App\Domain\Listing\Models\Listing;
 use App\Domain\Listing\Public\ListingEnquiries;
 use App\Domain\Listing\Public\PublicListings;
 use App\Domain\Listing\Studio\ListingSchema;
+use App\Domain\Listing\Translations\ListingTranslations;
 use App\Domain\Marketing\Analytics\Funnel;
 use App\Domain\Marketing\Seo\Seo;
 use App\Domain\Marketing\Templates\MarketingAssets;
@@ -118,6 +122,13 @@ class PropertyController extends Controller
             'listing' => $page,
             // Saved homes (Sprint 9.2): null for guests, who sign in first.
             'saved' => $user instanceof User ? SavedHome::query()->where('user_id', $user->id)->where('listing_id', $listing->id)->exists() : null,
+            // Overseas buyers (Sprint 18.5): approved translations, and the price in their currency.
+            'translations' => app(ListingTranslations::class)->approved($listing),
+            'languages' => ListingTranslations::LOCALES,
+            'lang' => is_string($request->query('lang')) && array_key_exists($request->query('lang'), ListingTranslations::LOCALES) ? $request->query('lang') : null,
+            'money' => $listing->listing_type !== ListingType::Rental && $listing->show_price && $listing->price_mode !== 'hidden' && $listing->price_min !== null
+                ? ['aud' => (int) ($listing->currency === 'AUD' ? $listing->price_min : 0), 'currency' => $listing->currency, 'rates' => app(ExchangeRates::class)->all(), 'foreign_buyers' => $listing->new_dwelling || $listing->category === PropertyCategory::Land]
+                : null,
         ])->toResponse($request);
     }
 

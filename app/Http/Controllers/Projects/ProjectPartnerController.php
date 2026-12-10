@@ -92,7 +92,7 @@ class ProjectPartnerController extends Controller
         return Inertia::render('project-partner/show', [
             'project' => ['id' => $model->id, 'name' => $model->name, 'network' => $model->agency->name, 'status' => $model->status],
             'progress' => $this->stock->progress($model),
-            'lots' => $model->lots()->with(['stage', 'holder'])->get()->map(fn (Lot $l) => $l->toRow(null, true))->values(),
+            'lots' => $model->lots()->with(['stage', 'holder', 'project'])->get()->map(fn (Lot $l) => $l->toRow(null, true))->values(),
             'reservations' => $model->reservations()->with(['lot', 'agent'])->latest('id')->get()->map(fn (Reservation $r) => $r->toRow())->values(),
             'documents' => $model->documents()->get()->map(fn (ProjectDocument $d) => ['id' => $d->id, 'title' => $d->title, 'url' => '/project-documents/'.$d->id])->values(),
         ]);

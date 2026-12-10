@@ -7,12 +7,47 @@ use Illuminate\Support\Facades\Http;
 use Throwable;
 
 /**
- * The Australian dollar in US dollars, from the Reserve Bank of Australia's daily rates, for
- * feeds that need US prices (Juwai). The latest stored rate is used; if there has never been
- * one, the configured fallback.
+ * The Australian dollar in other currencies, from the Reserve Bank of Australia's daily rates, for
+ * overseas feeds (Juwai, Sprint 13.3; others, Sprint 18.5) and prices shown to overseas buyers. The
+ * latest stored rate is used; if there has never been one, the configured fallback.
  */
 class ExchangeRates
 {
+    /** Currencies overseas buyers can see prices in, with a rough fallback for one AUD. */
+    public const CURRENCIES = [
+        'USD' => 0.65, 'CNY' => 4.7, 'GBP' => 0.52, 'EUR' => 0.6, 'SGD' => 0.87, 'HKD' => 5.1, 'MYR' => 3.0, 'JPY' => 98.0,
+        'INR' => 55.0, 'NZD' => 1.1, 'KRW' => 900.0, 'VND' => 16500.0, 'CAD' => 0.9, 'AED' => 2.4,
+    ];
+
+    /** One AUD in this currency. */
+    public function rate(string $currency): float
+    {
+        $currency = strtoupper($currency);
+        if ($currency === 'AUD') {
+            return 1.0;
+        }
+        $rate = DB::table('currency_rates')->where('currency', $currency)->orderByDesc('date')->value('rate');
+        if ($rate !== null) {
+            return (float) $rate;
+        }
+
+        return $currency === 'USD' ? $this->audUsd() : (float) (self::CURRENCIES[$currency] ?? 1.0);
+    }
+
+    /** @return array<string, float> every currency's latest rate */
+    public function all(): array
+    {
+        return array_map(fn (string $c) => $this->rate($c), array_combine(array_keys(self::CURRENCIES), array_keys(self::CURRENCIES)));
+    }
+
+    /** An amount in AUD converted, rounded to a sensible figure for display. */
+    public function convert(int $aud, string $currency): int
+    {
+        $value = $aud * $this->rate($currency);
+
+        return (int) round($value, $value >= 1000000 ? -3 : -2);
+    }
+
     public const RBA_FEED = 'https://www.rba.gov.au/rss/rss-cb-exchange-rates.xml';
 
     public function audUsd(): float
@@ -40,12 +75,20 @@ class ExchangeRates
 
             return null;
         }
-        // Each item is one currency, with cb:targetCurrency and cb:value: find the USD item.
+        // Each item is one currency, with cb:targetCurrency and cb:value.
         $value = null;
+        $today = now('Australia/Sydney')->toDateString();
         foreach (preg_split('/<item[\s>]/', $xml) ?: [] as $item) {
-            if (str_contains($item, '<cb:targetCurrency>USD</cb:targetCurrency>') && preg_match('/<cb:value[^>]*>([0-9.]+)<\/cb:value>/', $item, $m)) {
+            if (! preg_match('/<cb:targetCurrency>([A-Z]{3})<\/cb:targetCurrency>/', $item, $c) || ! preg_match('/<cb:value[^>]*>([0-9.]+)<\/cb:value>/', $item, $m)) {
+                continue;
+            }
+            if ($c[1] === 'USD') {
                 $value = $m[1];
-                break;
+            }
+            $fallback = self::CURRENCIES[$c[1]] ?? null;
+            // Stored when believable: within a factor of three of the usual rate.
+            if ($fallback !== null && (float) $m[1] > $fallback / 3 && (float) $m[1] < $fallback * 3) {
+                DB::table('currency_rates')->updateOrInsert(['date' => $today, 'currency' => $c[1]], ['rate' => (float) $m[1], 'updated_at' => now(), 'created_at' => now()]);
             }
         }
         if ($value === null) {

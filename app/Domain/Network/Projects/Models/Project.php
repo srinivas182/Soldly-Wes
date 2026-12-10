@@ -32,6 +32,8 @@ use Illuminate\Support\Facades\Storage;
  * @property int $paid_on_exchange_percent
  * @property Carbon|null $completion_date
  * @property string|null $hero_path
+ * @property string $country AU or US (Sprint 18.5)
+ * @property string $currency AUD or USD (Sprint 18.5)
  * @property-read Agency $agency
  */
 class Project extends Model

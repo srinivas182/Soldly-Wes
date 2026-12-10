@@ -20,6 +20,8 @@ use App\Domain\Listing\Reels\ListingReels;
 use App\Domain\Listing\Reels\MakeListingReel;
 use App\Domain\Listing\Studio\ListingAccess;
 use App\Domain\Listing\Studio\ListingStudio;
+use App\Domain\Listing\Translations\ListingTranslation;
+use App\Domain\Listing\Translations\ListingTranslations;
 use App\Domain\Marketing\Models\MarketingTemplate;
 use App\Domain\Marketing\Templates\Layout;
 use App\Domain\Marketing\Templates\MarketingAssets;
@@ -31,6 +33,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -83,6 +86,56 @@ trait EditsListings
             'listing' => $state,
             'form_changed' => $before !== $state['sections'],
         ]);
+    }
+
+    /** The listing in other languages (Sprint 18.5): AI drafts, checked and approved by a person. */
+    public function languages(Request $request, string $listing, ListingAccess $access, ListingTranslations $translations): Response
+    {
+        $model = $this->editable($request, $listing, $access);
+
+        return Inertia::render('listing/languages', [
+            'listing' => ['id' => $model->public_id, 'address' => $model->displayAddress(), 'headline' => $model->headline, 'description' => $model->description],
+            'locales' => ListingTranslations::LOCALES,
+            'translations' => ListingTranslation::query()->where('listing_id', $model->id)->get()->map(fn (ListingTranslation $t) => [
+                'locale' => $t->locale, 'headline' => $t->headline, 'description' => $t->description, 'status' => $t->status, 'updated_at' => $t->updated_at?->toIso8601String(),
+            ])->values(),
+            'available' => $translations->available(),
+            'base' => '/'.$this->area().'/listings/'.$model->public_id,
+        ]);
+    }
+
+    public function translate(Request $request, string $listing, ListingAccess $access, ListingTranslations $translations): RedirectResponse
+    {
+        $model = $this->editable($request, $listing, $access);
+        $translations->translate($model, (string) $request->validate(['locale' => ['required', Rule::in(array_keys(ListingTranslations::LOCALES))]])['locale'], $this->editor($request));
+
+        return back()->with('status', 'Translated. Check it, then approve it.');
+    }
+
+    public function approveTranslation(Request $request, string $listing, string $locale, ListingAccess $access, ListingTranslations $translations): RedirectResponse
+    {
+        $model = $this->editable($request, $listing, $access);
+        $data = $request->validate(['headline' => ['nullable', 'string', 'max:200'], 'description' => ['required', 'string', 'max:10000'], 'checked' => ['accepted']],
+            ['checked.accepted' => 'Confirm someone who reads the language has checked it.']);
+        $translations->approve($model, $locale, $data['headline'] ?? null, $data['description'], $this->editor($request));
+
+        return back()->with('status', 'Approved. Buyers can read it on the property page, and overseas portals get it.');
+    }
+
+    public function removeTranslation(Request $request, string $listing, string $locale, ListingAccess $access, ListingTranslations $translations): RedirectResponse
+    {
+        $translations->remove($this->editable($request, $listing, $access), $locale, $this->editor($request));
+
+        return back()->with('status', 'Translation removed.');
+    }
+
+    /** Routes for the languages page, in each area that edits listings. */
+    public static function languageRoutes(string $controller): void
+    {
+        Route::get('listings/{listing}/languages', [$controller, 'languages'])->name('listings.languages');
+        Route::post('listings/{listing}/languages', [$controller, 'translate'])->middleware('throttle:20,60')->name('listings.languages.translate');
+        Route::put('listings/{listing}/languages/{locale}', [$controller, 'approveTranslation'])->where('locale', '[a-zA-Z-]{2,8}')->name('listings.languages.approve');
+        Route::delete('listings/{listing}/languages/{locale}', [$controller, 'removeTranslation'])->where('locale', '[a-zA-Z-]{2,8}')->name('listings.languages.remove');
     }
 
     private function editor(Request $request): User

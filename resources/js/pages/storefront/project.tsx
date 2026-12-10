@@ -1,9 +1,8 @@
 import { useForm, usePage } from '@inertiajs/react';
 
 import InputError from '@/components/input-error';
-import { lotSummary, type LotRow } from '@/components/soldly/project-stock';
+import { formatMoney, lotSummary, type LotRow } from '@/components/soldly/project-stock';
 import StorefrontLayout from '@/layouts/storefront-layout';
-import { formatCentsExact } from '@/lib/money';
 import { type SharedData } from '@/types';
 
 const field = 'border-brand-line mt-1.5 block w-full rounded-xl border bg-white px-4 py-3 font-normal';
@@ -51,7 +50,7 @@ export default function ProjectPublic({
                                 <span className="font-semibold">Lot {l.lot_number}</span>
                                 <span className="text-brand-muted block text-sm">{lotSummary(l)}</span>
                             </span>
-                            <span className="font-semibold">{formatCentsExact(l.price_cents)}</span>
+                            <span className="font-semibold">{formatMoney(l.price_cents, l.currency)}</span>
                         </li>
                     ))}
                 </ul>

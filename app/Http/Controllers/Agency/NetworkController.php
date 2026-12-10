@@ -47,7 +47,7 @@ class NetworkController extends Controller
 
         return Inertia::render('areas/agency/network', [
             'available' => $this->members->available($agency),
-            'network' => ['enabled' => $network->enabled, 'join_open' => $network->join_open, 'intro' => $network->intro, 'agreement_title' => $network->agreement_title,
+            'network' => ['enabled' => $network->enabled, 'join_open' => $network->join_open, 'countries' => $network->countries ?? ['AU'], 'intro' => $network->intro, 'agreement_title' => $network->agreement_title,
                 'agreement_body' => $network->agreement_body, 'default_agreement' => (string) config('network.default_agreement'), 'agreement_version' => $network->agreement_version,
                 'join_url' => $agency->storefront?->url('/join-our-network'), 'payments_ready' => $this->members->connectedAccount($agency) !== null,
                 'platform_fee_percent' => (float) config('network.platform_fee_percent')],
@@ -55,7 +55,7 @@ class NetworkController extends Controller
             'licensees' => NetworkLicensee::query()->where('agency_id', $agency->id)->with('user')->get()
                 ->map(fn (NetworkLicensee $l) => ['state' => $l->state, 'user_id' => $l->user_id, 'name' => $l->user->name, 'licence_number' => $l->licence_number])->values(),
             'team' => $team,
-            'states' => collect(LicenceRules::states())->map(fn (array $s, string $code) => ['code' => $code, 'name' => $s['name'], 'regulator' => $s['regulator']])->values(),
+            'states' => collect(LicenceRules::states($agency->id))->map(fn (array $s, string $code) => ['code' => $code, 'name' => $s['name'], 'regulator' => $s['regulator']])->values(),
             'members' => NetworkMember::query()->where('agency_id', $agency->id)->whereNotIn('status', ['declined', 'left'])->with(['type', 'supervisor'])
                 ->orderByRaw("case status when 'applied' then 0 when 'approved' then 1 when 'paused' then 2 else 3 end")->orderBy('name')->get()
                 ->map(fn (NetworkMember $m) => $this->row($m))->values(),
@@ -68,7 +68,9 @@ class NetworkController extends Controller
         $data = $request->validate([
             'enabled' => ['boolean'], 'join_open' => ['boolean'], 'intro' => ['nullable', 'string', 'max:3000'],
             'agreement_title' => ['required', 'string', 'max:160'], 'agreement_body' => ['nullable', 'string', 'max:30000'],
+            'countries' => ['array'], 'countries.*' => [Rule::in(['AU', 'US'])],
         ]);
+        $data['countries'] = array_values(array_unique(['AU', ...($data['countries'] ?? [])]));
         if (($data['enabled'] ?? false) && ! $this->members->available($agency)) {
             return back()->withErrors(['enabled' => 'Running a network is part of the Network plan. Change your plan in Billing first.']);
         }
@@ -105,7 +107,7 @@ class NetworkController extends Controller
         $agency = $this->agency();
         $data = $request->validate([
             'licensees' => ['present', 'array', 'max:8'],
-            'licensees.*.state' => ['required', 'distinct', Rule::in(array_keys(LicenceRules::states()))],
+            'licensees.*.state' => ['required', 'distinct', Rule::in(array_keys(LicenceRules::states($agency->id)))],
             'licensees.*.user_id' => ['required', 'integer'],
             'licensees.*.licence_number' => ['required', 'string', 'max:40'],
         ]);

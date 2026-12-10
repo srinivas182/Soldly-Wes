@@ -34,7 +34,7 @@ class NetworkMembershipController extends Controller
             'member' => $member === null ? null : [
                 'network' => $member->agency->name, 'type' => $member->type->name, 'can_list' => $member->type->can_list, 'fee_cents' => $member->type->monthly_fee_cents,
                 'status' => $member->status, 'status_label' => $member->statusLabel(), 'state' => $member->state,
-                'regulator' => LicenceRules::states()[$member->state]['regulator'] ?? null, 'licence_basis' => $member->licence_basis, 'licence_kind' => $member->licence_kind,
+                'regulator' => LicenceRules::states($member->agency_id)[$member->state]['regulator'] ?? null, 'licence_basis' => $member->licence_basis, 'licence_kind' => $member->licence_kind,
                 'licence_number' => $member->licence_number, 'licence_expires_at' => $member->licence_expires_at->toDateString(), 'licence_checked' => $member->licence_checked_at !== null,
                 'supervisor' => $member->supervisor?->name, 'joined_at' => $member->joined_at?->toIso8601String(),
                 'agreement_signed_at' => $member->agreement_signed_at?->toIso8601String(), 'agreement_version' => $member->agreement_version,

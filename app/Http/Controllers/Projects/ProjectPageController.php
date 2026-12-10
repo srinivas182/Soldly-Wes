@@ -40,7 +40,7 @@ class ProjectPageController extends Controller
         return Inertia::render('storefront/project', [
             'project' => ['slug' => $project->slug, 'name' => $project->name, 'developer' => $project->developer_name, 'kind' => Project::KINDS[$project->kind] ?? $project->kind,
                 'suburb' => $project->suburb_name, 'state' => $project->state, 'description' => $project->description, 'completion_date' => $project->completion_date?->toDateString(), 'hero_url' => $project->heroUrl()],
-            'lots' => $project->lots()->with('stage')->where('status', 'available')->get()->map(fn (Lot $l) => $l->toRow())->values(),
+            'lots' => $project->lots()->with(['stage', 'project'])->where('status', 'available')->get()->map(fn (Lot $l) => $l->toRow())->values(),
         ]);
     }
 

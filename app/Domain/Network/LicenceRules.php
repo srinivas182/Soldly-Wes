@@ -2,6 +2,7 @@
 
 namespace App\Domain\Network;
 
+use App\Domain\Network\Models\Network;
 use App\Domain\Network\Models\NetworkLicensee;
 use App\Domain\Network\Models\NetworkMember;
 
@@ -11,17 +12,32 @@ use App\Domain\Network\Models\NetworkMember;
  */
 class LicenceRules
 {
-    /** @return array<string, array{name: string, regulator: string, own: list<string>, registered: string}> */
-    public static function states(): array
+    /** @return array<string, array{name: string, regulator: string, own: list<string>, registered: string}> Australian states, and US states when the network works there (Sprint 18.5) */
+    public static function states(?int $agencyId = null): array
     {
-        /** @var array<string, array{name: string, regulator: string, own: list<string>, registered: string}> */
-        return (array) config('network.states');
+        /** @var array<string, array{name: string, regulator: string, own: list<string>, registered: string}> $states */
+        $states = (array) config('network.states');
+        $network = $agencyId !== null ? Network::query()->where('agency_id', $agencyId)->first() : null;
+        if ($network !== null && in_array('US', $network->countries ?? ['AU'], true)) {
+            $us = (array) config('countries.US.licence');
+            foreach ((array) config('countries.US.states') as $code => $name) {
+                $states['US-'.$code] = ['name' => $name.' (US)', 'regulator' => (string) $name.' real estate commission', 'own' => (array) $us['own'], 'registered' => (string) $us['registered']];
+            }
+        }
+
+        return $states;
+    }
+
+    /** The country a state code belongs to: US states are stored as US-TX and so on. */
+    public static function country(string $state): string
+    {
+        return str_starts_with($state, 'US-') ? 'US' : 'AU';
     }
 
     /** @return list<string> */
     public function problems(NetworkMember $member): array
     {
-        $states = self::states();
+        $states = self::states($member->agency_id);
         $rules = $states[$member->state] ?? null;
         if ($rules === null) {
             return ['Choose the state the licence is for.'];

@@ -417,6 +417,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('listings/{listing}/marketing', [SellerStudioController::class, 'marketing'])->name('listings.marketing');
         Route::post('listings/{listing}/marketing', [SellerStudioController::class, 'marketingGenerate'])->middleware('throttle:checkout')->name('listings.marketing.generate');
         Route::post('listings/{listing}/marketing/reel', [SellerStudioController::class, 'marketingReel'])->middleware('throttle:10,60')->name('listings.marketing.reel'); // Sprint 16.4
+        SellerStudioController::languageRoutes(SellerStudioController::class); // other languages (Sprint 18.5)
         Route::post('listings/{listing}/submit', SubmitListingController::class)->middleware('throttle:checkout')->name('submit');
     });
     Route::get('buyer', BuyerHomeController::class)->middleware('area:buyer')->name('buyer.home');
@@ -615,6 +616,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('listings/{listing}/marketing', [AgencyStudioController::class, 'marketing'])->name('listings.marketing');
         Route::post('listings/{listing}/marketing', [AgencyStudioController::class, 'marketingGenerate'])->middleware('throttle:checkout')->name('listings.marketing.generate');
         Route::post('listings/{listing}/marketing/reel', [AgencyStudioController::class, 'marketingReel'])->middleware('throttle:10,60')->name('listings.marketing.reel'); // Sprint 16.4
+        AgencyStudioController::languageRoutes(AgencyStudioController::class); // other languages (Sprint 18.5)
         Route::post('listings/{listing}/marketing/templates', [AgencyStudioController::class, 'marketingTemplate'])->middleware('throttle:30,1')->name('listings.marketing.templates');
 
         Route::get('help', [AgencyHelpController::class, 'show'])->name('help');

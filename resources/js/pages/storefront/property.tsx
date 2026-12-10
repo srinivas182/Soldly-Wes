@@ -6,6 +6,7 @@ import InputError from '@/components/input-error';
 import { InspectionBooking, type PublicInspection } from '@/components/soldly/inspection-booking';
 import { ListingChat } from '@/components/soldly/listing-chat';
 import { ListingMediaExtras, type ListingReel, type TourEmbed, type VideoPlayer } from '@/components/soldly/listing-media-extras';
+import { CurrencyPrice, LanguageLinks, type Money } from '@/components/soldly/overseas-buyer';
 import { KeyFacts, type PropertyCardData } from '@/components/soldly/property-card';
 import { ReportButton } from '@/components/soldly/report-button';
 import { Stars } from '@/components/soldly/results-figures';
@@ -225,7 +226,24 @@ function SaveHome({ id, saved }: { id: string; saved: boolean | null }) {
     );
 }
 
-export default function Property({ listing, saved = null }: { listing: PropertyPageData; saved?: boolean | null }) {
+export default function Property({
+    listing,
+    saved = null,
+    translations = {},
+    languages = {},
+    lang = null,
+    money = null,
+}: {
+    listing: PropertyPageData;
+    saved?: boolean | null;
+    translations?: Record<string, { headline: string | null; description: string }>;
+    languages?: Record<string, { name: string; native: string }>;
+    lang?: string | null;
+    money?: Money | null;
+}) {
+    const translated = lang !== null ? translations[lang] : undefined;
+    const headline = translated?.headline ?? listing.headline;
+    const description = translated?.description ?? listing.description;
     const facts = [
         listing.building && ['Building', listing.building],
         listing.ensuites ? ['Ensuites', String(listing.ensuites)] : null,
@@ -270,14 +288,25 @@ export default function Property({ listing, saved = null }: { listing: PropertyP
                                     </p>
                                 )}
                                 <p className="text-2xl font-bold">{listing.price}</p>
+                                {money && <CurrencyPrice money={money} />}
                                 <h1 className="text-xl font-semibold">{listing.address}</h1>
                                 <p className="text-brand-muted">{listing.type}</p>
                                 <KeyFacts beds={listing.beds} baths={listing.baths} cars={listing.cars} land={listing.land} />
                             </header>
-                            {listing.headline && <h2 className="text-2xl font-bold tracking-tight">{listing.headline}</h2>}
-                            {listing.description && (
-                                <div className="space-y-4 leading-relaxed">
-                                    {listing.description.split(/\n\s*\n/).map((paragraph, i) => (
+                            <LanguageLinks languages={languages} available={Object.keys(translations)} current={translated ? lang : null} />
+                            {headline && (
+                                <h2 className="text-2xl font-bold tracking-tight" lang={translated ? (lang ?? undefined) : undefined}>
+                                    {headline}
+                                </h2>
+                            )}
+                            {description && (
+                                <div className="space-y-4 leading-relaxed" lang={translated ? (lang ?? undefined) : undefined}>
+                                    {translated && (
+                                        <p className="text-brand-muted text-sm" lang="en">
+                                            Translated from English and checked by the agent.
+                                        </p>
+                                    )}
+                                    {description.split(/\n\s*\n/).map((paragraph, i) => (
                                         <p key={i}>{paragraph}</p>
                                     ))}
                                 </div>

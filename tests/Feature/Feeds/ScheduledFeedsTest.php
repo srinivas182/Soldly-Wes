@@ -152,7 +152,7 @@ class ScheduledFeedsTest extends TestCase
     public function test_juwai_feeds_use_us_dollars_and_leave_out_what_juwai_refuses(): void
     {
         DB::table('exchange_rates')->insert(['date' => now()->toDateString(), 'aud_usd' => 0.66, 'created_at' => now(), 'updated_at' => now()]);
-        $this->listing();
+        $this->listing(['new_dwelling' => true]); // foreign buyers can buy new homes (Sprint 18.5)
         $this->listing(['street_number' => '30', 'price_mode' => 'hidden']);
         $this->listing(['street_number' => '32', 'listing_type' => ListingType::Rental, 'rent_per_week' => 800, 'price_min' => null]);
         $feed = $this->feed(['format' => 'juwai', 'include_sold' => true]);

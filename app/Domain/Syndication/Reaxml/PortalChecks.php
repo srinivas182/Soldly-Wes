@@ -31,6 +31,9 @@ class PortalChecks
             $problems[] = ['key' => $key, 'message' => $message, 'fix' => $fix, 'blocks' => $blocks];
         };
         $name = $portal->name;
+        if ($listing->country !== 'AU') {
+            $add('country', "{$name} takes Australian homes only.", null); // US listings (Sprint 18.5)
+        }
 
         $agencyId = $listing->agency_id ?? (config('syndication.house_agency_id') !== null ? (int) config('syndication.house_agency_id') : null);
         $agency = $agencyId !== null ? Agency::query()->find($agencyId) : null;

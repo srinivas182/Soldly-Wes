@@ -71,6 +71,7 @@ class Lot extends Model
             'aspect' => $this->aspect, 'price_cents' => $this->price_cents, 'status' => $this->status, 'status_label' => self::STATUSES[$this->status] ?? $this->status,
             'held_until' => $this->held_until?->toIso8601String(), 'mine' => $viewerId !== null && $this->held_by === $viewerId,
             'held_by' => $showHolder ? $this->holder?->name : null,
+            'currency' => $this->project->currency, 'country' => $this->project->country, // Sprint 18.5
         ];
     }
 }
