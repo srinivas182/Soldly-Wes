@@ -8,6 +8,7 @@ use App\Domain\Offer\Models\Offer;
 use App\Domain\Offer\Offers;
 use App\Domain\Rental\RentalIdentity;
 use App\Domain\Shared\Outbox\Outbox;
+use App\Domain\Trust\TrustSignals;
 use App\Domain\Verification\Models\BuyerVerification;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
@@ -216,6 +217,7 @@ class BuyerIdentity
         }
         $this->outbox->record('offer', $offer->id, $verified ? 'offer.buyer_verified' : 'offer.buyer_verification_failed', ['listing_id' => $offer->listing_id, 'method' => $method], $offer->agency_id);
         if (! $verified) {
+            app(TrustSignals::class)->idFailed($offer->contact?->email, $offer->contact?->mobile, $listing?->id); // Sprint 17.5
             throw ValidationException::withMessages(['verification' => 'We could not verify your ID. Please check your details and try again.']);
         }
         foreach (Offer::query()->with(['listing', 'contact', 'conversation', 'current'])->whereNotNull('held_for_id_at')->whereIn('status', Offer::OPEN)->get() as $held) {

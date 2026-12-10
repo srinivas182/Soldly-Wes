@@ -17,6 +17,7 @@ use App\Domain\Offer\Notifications\OfferConfirmRequest;
 use App\Domain\Offer\Notifications\OfferSentToBuyer;
 use App\Domain\Shared\Audit\AuditLogger;
 use App\Domain\Shared\Outbox\Outbox;
+use App\Domain\Trust\TrustSignals;
 use App\Domain\Verification\BuyerIdentity;
 use App\Models\User;
 use Illuminate\Support\Carbon;
@@ -102,6 +103,7 @@ class Offers
 
             return $offer;
         });
+        app(TrustSignals::class)->offer($offer); // offers on homes far apart (Sprint 17.5)
 
         if ($held) {
             $this->messages->email($contact, new OfferSentToBuyer($offer, 'verify_needed', 'The seller asks buyers to verify their ID before an offer is sent. Verify with your bank from this link, and your offer goes to the seller straight away.'));

@@ -16,11 +16,14 @@ use App\Domain\Inbox\SavedReplies;
 use App\Domain\Inspection\InspectionAccess;
 use App\Domain\Listing\Models\Listing;
 use App\Domain\Shared\Tenancy\CurrentAgency;
+use App\Domain\Trust\BankDetails;
+use App\Domain\Trust\TrustSignals;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -58,7 +61,12 @@ class InboxController extends Controller
         $data = $request->validate([
             'body' => ['required', 'string', 'max:5000'],
             'channel' => ['nullable', Rule::in(array_keys(Message::CHANNELS))],
+            'confirm_bank_details' => ['boolean'],
         ]);
+        // Bank details: the sender confirms they mean it first (Sprint 17.5).
+        if (BankDetails::found((string) $data['body']) && ! ($data['confirm_bank_details'] ?? false)) {
+            throw ValidationException::withMessages(['confirm_bank_details' => 'This message has bank details in it. Scammers copy messages like this to redirect deposits. Send it only if you\'re sure, and tell the buyer to check by phone.']);
+        }
         $channel = $data['channel'] ?? $model->last_channel;
         abort_unless($channels->has($channel), 422, 'That channel is not available yet.');
         $this->inbox->reply($model, $this->authUser($request), $data['body'], $channel);
@@ -234,6 +242,7 @@ class InboxController extends Controller
                 'can_text' => Phone::isMobile($contact->mobile) && $contact->sms_opted_out_at === null,
                 'texts_stopped' => $contact->sms_opted_out_at !== null,
                 'can_market' => $contact->canMarket(),
+                'risk' => app(TrustSignals::class)->riskFor($contact), // fake-buyer warning (Sprint 17.5)
             ],
             'listing' => $c->listing === null ? null : ['id' => $c->listing->public_id, 'address' => $c->listing->displayAddress(), 'status' => $c->listing->status->value],
             'messages' => $c->messages()->with('sender')->orderBy('id')->limit(300)->get()->map(fn (Message $m) => [
@@ -251,6 +260,7 @@ class InboxController extends Controller
                 'error' => $m->error,
                 'source' => is_string($m->meta['source'] ?? null) ? $m->meta['source'] : null,
                 'unverified' => (bool) ($m->meta['unverified_sender'] ?? false),
+                'bank_details' => (bool) ($m->meta['bank_details'] ?? false), // scam banner (Sprint 17.5)
                 'at' => $m->created_at->toIso8601String(),
             ])->values(),
         ];

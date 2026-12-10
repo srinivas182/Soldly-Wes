@@ -6,6 +6,7 @@ import { type FormEventHandler, useState } from 'react';
 import InputError from '@/components/input-error';
 import { PageHeader } from '@/components/soldly/page-header';
 import BackOfficeShell from '@/layouts/back-office-shell';
+import { bankBanner, hasBankDetails } from '@/lib/bank-details';
 import { type SharedData } from '@/types';
 
 export type InboxArea = 'agency' | 'agent' | 'seller';
@@ -33,6 +34,7 @@ export interface InboxMessage {
     error: string | null;
     source: string | null;
     unverified: boolean;
+    bank_details?: boolean;
     at: string;
 }
 
@@ -53,6 +55,7 @@ export interface CurrentConversation {
         can_market: boolean;
         can_text?: boolean;
         texts_stopped?: boolean;
+        risk?: { level: 'low' | 'medium' | 'high' | null; reasons: string[] };
     } | null;
     listing: { id: string; address: string; status: string } | null;
     messages: InboxMessage[];
@@ -236,12 +239,16 @@ function ConversationPane({
         ...channels.filter((c) => (c === 'email' ? Boolean(current.contact?.email) : Boolean(current.contact?.can_text))),
     ];
     const start = usable.includes(current.channel) ? current.channel : (usable[0] ?? 'email');
-    const form = useForm({ body: '', channel: start });
+    const form = useForm<{ body: string; channel: string; confirm_bank_details: boolean }>({ body: '', channel: start, confirm_bank_details: false });
     const [mode, setMode] = useState<'reply' | 'note'>('reply');
+    const bank = mode === 'reply' && hasBankDetails(form.data.body);
 
     const send: FormEventHandler = (e) => {
         e.preventDefault();
-        form.post(`${base}/${current.id}/${mode === 'reply' ? 'reply' : 'note'}`, { preserveScroll: true, onSuccess: () => form.reset('body') });
+        form.post(`${base}/${current.id}/${mode === 'reply' ? 'reply' : 'note'}`, {
+            preserveScroll: true,
+            onSuccess: () => form.reset('body', 'confirm_bank_details'),
+        });
     };
     const patch = (data: Record<string, string | number | null>) => router.patch(`${base}/${current.id}`, data, { preserveScroll: true });
 
@@ -301,6 +308,18 @@ function ConversationPane({
                 </div>
             </header>
 
+            {current.contact?.risk?.level && (
+                <div className="border-brand-line border-b bg-amber-50 px-4 py-3 text-sm" role="note" aria-label="Things to check about this buyer">
+                    <p className="font-semibold">Things to check about this buyer</p>
+                    <ul className="mt-1 list-disc pl-5">
+                        {current.contact.risk.reasons.map((r) => (
+                            <li key={r}>{r}</li>
+                        ))}
+                    </ul>
+                    <p className="mt-1">This is a warning, not a block. Ask them to verify their ID before you share documents or accept an offer.</p>
+                </div>
+            )}
+
             {current.assistant?.state && current.assistant.state !== 'off' && (
                 <div className="border-brand-line flex flex-wrap items-center justify-between gap-2 border-b bg-sky-50 px-4 py-2 text-sm">
                     <span>
@@ -338,6 +357,9 @@ function ConversationPane({
                             </p>
                             <p className="whitespace-pre-wrap">{m.body}</p>
                             {m.unverified && <p className="text-tone-red-fg mt-1 text-xs">Sent from a different email address than the buyer’s.</p>}
+                            {m.bank_details && (
+                                <p className="text-tone-red-fg bg-tone-red-bg mt-2 rounded-lg p-2 text-xs font-semibold">{bankBanner}</p>
+                            )}
                             {m.status === 'failed' && <p className="text-tone-red-fg mt-1 text-xs">Not delivered: {m.error}</p>}
                         </div>
                     </li>
@@ -412,6 +434,24 @@ function ConversationPane({
                     placeholder={mode === 'reply' ? `Reply by ${channelLabel[form.data.channel] ?? 'email'}` : 'Only your team sees notes'}
                 />
                 <InputError message={form.errors.body} />
+                {bank && (
+                    <div className="bg-tone-red-bg text-tone-red-fg rounded-xl p-3 text-sm" role="alert">
+                        <p className="font-semibold">This message has bank details in it.</p>
+                        <p>
+                            Scammers copy messages like this to redirect deposits. Only send bank details if you must, and ask the buyer to check them
+                            by phone.
+                        </p>
+                        <label className="mt-2 flex items-center gap-2 font-medium">
+                            <input
+                                type="checkbox"
+                                checked={form.data.confirm_bank_details}
+                                onChange={(e) => form.setData('confirm_bank_details', e.target.checked)}
+                            />
+                            I'm sure: send these bank details
+                        </label>
+                    </div>
+                )}
+                <InputError message={(form.errors as Record<string, string | undefined>).confirm_bank_details} />
                 <div className="flex items-center justify-between gap-2">
                     <span className="text-brand-muted inline-flex items-center gap-1 text-xs">
                         {mode === 'reply' &&

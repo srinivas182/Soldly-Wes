@@ -9,6 +9,7 @@ use App\Domain\Marketplace\Models\AgencyService;
 use App\Domain\Marketplace\Models\HelpTask;
 use App\Domain\Sale\Results\SaleReview;
 use App\Domain\Shared\Audit\AuditLogger;
+use App\Domain\Trust\Models\TrustReport;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
@@ -23,6 +24,18 @@ use Inertia\Response;
 class TrustController extends Controller
 {
     public function __construct(private readonly AuditLogger $audit) {}
+
+    /** Not a duplicate after all (for example a unit and the whole building): closed, and not raised again for the same listings. */
+    public function dismissDuplicate(Request $request, TrustReport $report): RedirectResponse
+    {
+        abort_unless($report->kind === 'duplicate_listing' && $report->status === 'open', 404);
+        $user = $request->user();
+        abort_unless($user instanceof User, 403);
+        $report->forceFill(['status' => 'dismissed', 'decided_by' => $user->id, 'decided_at' => now(), 'decision_note' => $request->string('note')->limit(500)->toString() ?: null])->save();
+        $this->audit->log('trust.duplicate_dismissed', $report->listing, [], ['report' => $report->id], $user);
+
+        return back()->with('status', 'Marked as not a duplicate.');
+    }
 
     public function index(): Response
     {
@@ -40,6 +53,10 @@ class TrustController extends Controller
             'report_reason' => $r->report_reason, 'soldly' => $r->agency_id === null];
 
         return Inertia::render('admin/trust', [
+            // Scam protection (Sprint 17.5): the same home listed by different sellers or agencies.
+            'duplicates' => TrustReport::query()->where('kind', 'duplicate_listing')->where('status', 'open')->oldest('id')->limit(50)->get()->map(fn (TrustReport $r) => [
+                'id' => $r->id, 'address' => $r->evidence['address'] ?? null, 'details' => $r->details, 'listings' => $r->evidence['listings'] ?? [], 'at' => $r->created_at->toIso8601String(),
+            ])->values(),
             // Verified sale reviews (Sprint 17.2): reported ones to decide, and Soldly's own to reply to.
             'sale_reviews' => [
                 'reported' => SaleReview::query()->with(['listing', 'agency'])->where('status', 'live')->whereNotNull('reported_at')->oldest('reported_at')->get()->map($review)->values(),

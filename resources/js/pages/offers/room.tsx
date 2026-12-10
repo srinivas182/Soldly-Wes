@@ -34,6 +34,7 @@ export interface RoomOffer {
     identity?: { verified: boolean; method: string | null; record?: string | null } | null;
     finance?: { kind: string; text: string } | null;
     net_cents?: number | null;
+    risk?: { level: 'low' | 'medium' | 'high' | null; reasons: string[] };
 }
 
 export interface RoomProps {
@@ -226,6 +227,16 @@ function OfferCard({ offer, base, conditions, sealed }: { offer: RoomOffer; base
                     <Tick muted={!offer.final_confirmed}>{offer.final_confirmed ? 'Best and final in' : 'Best and final: not yet'}</Tick>
                 )}
             </ul>
+            {offer.risk?.level && (
+                <div className="mt-2 rounded-xl bg-amber-50 p-2 text-sm" role="note">
+                    <p className="font-semibold">Things to check about this buyer</p>
+                    <ul className="list-disc pl-5">
+                        {offer.risk.reasons.map((r) => (
+                            <li key={r}>{r}</li>
+                        ))}
+                    </ul>
+                </div>
+            )}
             {offer.open && offer.terms?.open_until && (
                 <p className="text-tone-orange-fg mt-2 text-sm font-medium">{timeLeft(offer.terms.open_until)}</p>
             )}
