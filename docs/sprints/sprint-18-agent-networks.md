@@ -245,6 +245,7 @@ and private sellers, with verified results and reviews (Sprint 17.2) on every ag
 
 | 18.2 | #108 | Agent pages at `/agents/<slug>` on the network's storefront (made on joining): listings, recent sales (figures only from 5 sales), verified reviews, message and appraisal request to the agent's inbox, RealEstateAgent schema, sitemap, team page links; the agent edits headline, bio, suburbs, languages, accent colour and banner; their own domain with DNS checks (TXT and A/CNAME), certificates allowed once live, and the page served at its home address |
 | 18.3 | #109 | Referrals from agents (to a chosen agent or the network) and from anyone on the storefront's "Refer someone" page; 48 hours to accept or it goes back to the network; accepted sellers and landlords go to the agent's pipeline; buyers are linked to the home they bought. On settlement: referral fees from the commission and revenue share from the network's cut only, any number of levels up to 10, months and yearly cap, legal-review confirmation required, GST for registered agents, plain earnings disclosure. Payout runs weekly or monthly (approve or automatic), paid by the network by card then sent to each agent's Stripe Express account, or an ABA bank file; sponsor links on the join page |
+| 18.4 | #110 | Projects with stages and lots (CSV price lists), selling rules (whole network or chosen agents, percent or flat commission, paid on exchange/settlement), live availability; time-limited holds with a per-agent limit and row locks against double booking; reservations with buyer, solicitor and foreign-buyer flag (deposits never through Soldly); the developer's own login to accept reservations and record exchange and settlement; exchange creates the agent's pipeline deal so settlement pays referral fees and revenue share; documents for agents; a public project page with enquiries. Portal and overseas feeds for projects come with 18.5 |
 
 Notes from 18.1: state licence registers have no public API, so the network records its own check
 (who, when, a note) against the regulator's register. Listings by paused or referral-only members
@@ -255,7 +256,7 @@ can't be submitted or approved; listings already on the market stay there.
 - [x] An agent can join a network, pass the state licence rules, sign the agreement and pay their own monthly fee
 - [x] Every active agent has a branded website with listings, verified results and reviews, on the network's domain or their own
 - [x] Referrals are tracked to settlement, earnings follow the network's rules (levels set by each network, from the network's share only), and Soldly pays out by Stripe Connect or ABA on the network's schedule
-- [ ] Project lots can be held, reserved and sold by any approved agent without double booking, and developers see progress
+- [x] Project lots can be held, reserved and sold by any approved agent without double booking, and developers see progress
 - [ ] Listings reach the overseas feeds with the foreign-buyer default, show other currencies and translated text, and US settings work
 - [ ] The network can recruit, onboard, check compliance, see performance, and suspend or offboard agents, and import a network from Mantis
 - [ ] Tests for every item with Stripe, translation and feeds faked; WCAG 2.2 AA; CI green; each sub-sprint merged before the next
