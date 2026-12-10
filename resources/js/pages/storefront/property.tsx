@@ -7,6 +7,7 @@ import { InspectionBooking, type PublicInspection } from '@/components/soldly/in
 import { ListingChat } from '@/components/soldly/listing-chat';
 import { ListingMediaExtras, type ListingReel, type TourEmbed, type VideoPlayer } from '@/components/soldly/listing-media-extras';
 import { KeyFacts, type PropertyCardData } from '@/components/soldly/property-card';
+import { ReportButton } from '@/components/soldly/report-button';
 import { Stars } from '@/components/soldly/results-figures';
 import StorefrontLayout from '@/layouts/storefront-layout';
 import { type SharedData } from '@/types';
@@ -438,6 +439,7 @@ export default function Property({ listing, saved = null }: { listing: PropertyP
                                 This property has been {listing.status_label.toLowerCase()}.
                             </p>
                         )}
+                        <ReportButton url={`${listing.url}/report`} label="Report this listing" what="listing" />
                         {listing.phone_line && (
                             <p className="border-brand-line rounded-2xl border bg-white p-5">
                                 Questions or a booking, any time:{' '}

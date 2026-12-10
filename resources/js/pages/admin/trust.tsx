@@ -106,6 +106,105 @@ function Dispute({ d }: { d: DisputeRow }) {
 
 const button = 'min-h-11 rounded-full border border-brand-ink px-4 text-sm font-semibold';
 
+interface ReportRow {
+    id: number;
+    kind: string;
+    subject: 'listing' | 'message' | 'agent' | 'agency';
+    reason: string | null;
+    details: string | null;
+    evidence: Record<string, unknown>;
+    reporter: string | null;
+    listing: string | null;
+    at: string;
+}
+
+interface DuplicateRow {
+    id: number;
+    address: string | null;
+    details: string | null;
+    listings: { id: string; key: number | null; status: string; by: string; listed_at: string | null }[];
+    at: string;
+}
+
+const actionLabels: Record<string, string> = { warn: 'Warn', suspend: 'Pause', remove: 'Remove' };
+
+/** The decision on one report: a note for the record (and the email), then the action (Sprint 17.6). */
+function Decision({ id, listings }: { id: number; listings?: DuplicateRow['listings'] }) {
+    const [note, setNote] = useState('');
+    const [listing, setListing] = useState<number | null>(null);
+    const decide = (action: string) =>
+        router.post(`/admin/trust/reports/${id}`, { action, note, ...(listing !== null ? { listing } : {}) }, { preserveScroll: true });
+
+    return (
+        <div className="grid gap-2">
+            {listings && (
+                <fieldset className="text-sm">
+                    <legend className="font-medium">Which listing is the problem?</legend>
+                    {listings.map(
+                        (l) =>
+                            l.key !== null && (
+                                <label key={l.id} className="mr-4 inline-flex min-h-11 items-center gap-2">
+                                    <input type="radio" name={`listing-${id}`} checked={listing === l.key} onChange={() => setListing(l.key)} />
+                                    {l.id}
+                                </label>
+                            ),
+                    )}
+                </fieldset>
+            )}
+            <label className="grid gap-1 text-sm">
+                <span>What you found (kept on record, and sent with a warning, pause or removal)</span>
+                <textarea rows={2} className="border-brand-line rounded-xl border px-3 py-2" value={note} onChange={(e) => setNote(e.target.value)} />
+            </label>
+            <div className="flex flex-wrap gap-2">
+                {Object.entries(actionLabels).map(([action, label]) => (
+                    <button
+                        key={action}
+                        type="button"
+                        className={button}
+                        disabled={listings !== undefined && listing === null}
+                        onClick={() => decide(action)}
+                    >
+                        {label}
+                    </button>
+                ))}
+                {!listings && (
+                    <button type="button" className={button} onClick={() => decide('dismiss')}>
+                        Dismiss
+                    </button>
+                )}
+            </div>
+        </div>
+    );
+}
+
+/** What the reporter saw: the message itself, or the facts about the listing, agent or agency. */
+function Evidence({ report }: { report: ReportRow }) {
+    const e = report.evidence;
+    const risk = e.risk as { level: string | null; reasons: string[] } | undefined;
+    const facts = Object.entries(e).filter(([, v]) => v !== null && v !== '' && typeof v !== 'object');
+
+    return (
+        <div className="bg-brand-cream grid gap-1 rounded-xl p-3">
+            {typeof e.body === 'string' && <p className="whitespace-pre-wrap">{e.body}</p>}
+            <dl className="grid gap-1 sm:grid-cols-2">
+                {facts
+                    .filter(([k]) => k !== 'body')
+                    .map(([k, v]) => (
+                        <div key={k}>
+                            <dt className="text-brand-muted inline">{k.replaceAll('_', ' ')}: </dt>
+                            <dd className="inline">{String(v)}</dd>
+                        </div>
+                    ))}
+            </dl>
+            {risk?.level && (
+                <p>
+                    Warnings ({risk.level}): {risk.reasons.join(' ')}
+                </p>
+            )}
+        </div>
+    );
+}
+
 interface SaleReviewRow {
     id: number;
     rating: number;
@@ -214,19 +313,15 @@ export default function Trust({
     disputes = [],
     sale_reviews,
     duplicates = [],
+    reports = [],
 }: {
     licences: BriefRow[];
     briefs: BriefRow[];
     replies: ReplyRow[];
     disputes?: DisputeRow[];
     sale_reviews?: { reported: SaleReviewRow[]; soldly: SaleReviewRow[] };
-    duplicates?: {
-        id: number;
-        address: string | null;
-        details: string | null;
-        listings: { id: string; status: string; by: string; listed_at: string | null }[];
-        at: string;
-    }[];
+    duplicates?: DuplicateRow[];
+    reports?: ReportRow[];
 }) {
     const post = (url: string, data: Record<string, string> = {}) => router.post(url, data, { preserveScroll: true });
 
@@ -238,6 +333,33 @@ export default function Trust({
             />
             <FlashStatus />
             <div className="grid gap-5">
+                <SectionCard title={`Reports (${reports.length})`}>
+                    {reports.length === 0 ? (
+                        <p className="text-brand-muted text-sm">Nothing waiting.</p>
+                    ) : (
+                        <ul className="divide-brand-line divide-y text-sm">
+                            {reports.map((r) => (
+                                <li key={r.id} className="grid gap-2 py-3">
+                                    <p>
+                                        <span className="font-semibold capitalize">{r.subject}</span> · {r.reason}
+                                        {r.reporter ? ` · from ${r.reporter}` : ''}
+                                        {r.listing && (
+                                            <>
+                                                {' · '}
+                                                <a href={`/admin/listings/${r.listing}/edit`} className="underline">
+                                                    {r.listing}
+                                                </a>
+                                            </>
+                                        )}
+                                    </p>
+                                    {r.details && <p className="whitespace-pre-wrap">“{r.details}”</p>}
+                                    <Evidence report={r} />
+                                    <Decision id={r.id} />
+                                </li>
+                            ))}
+                        </ul>
+                    )}
+                </SectionCard>
                 <SectionCard title={`Possible duplicate listings (${duplicates.length})`}>
                     {duplicates.length === 0 ? (
                         <p className="text-brand-muted text-sm">Nothing waiting.</p>
@@ -265,6 +387,7 @@ export default function Trust({
                                     >
                                         Not a duplicate
                                     </button>
+                                    <Decision id={d.id} listings={d.listings} />
                                 </li>
                             ))}
                         </ul>

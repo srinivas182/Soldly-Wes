@@ -4,16 +4,19 @@ namespace App\Http\Controllers\Admin;
 
 use App\Domain\Buyer\Models\BriefReply;
 use App\Domain\Buyer\Models\BuyerBrief;
+use App\Domain\Listing\Models\Listing;
 use App\Domain\Marketplace\HelpWork;
 use App\Domain\Marketplace\Models\AgencyService;
 use App\Domain\Marketplace\Models\HelpTask;
 use App\Domain\Sale\Results\SaleReview;
 use App\Domain\Shared\Audit\AuditLogger;
 use App\Domain\Trust\Models\TrustReport;
+use App\Domain\Trust\TrustReports;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -25,6 +28,19 @@ class TrustController extends Controller
 {
     public function __construct(private readonly AuditLogger $audit) {}
 
+    /** The trust team decides: dismiss, warn, suspend or remove (Sprint 17.6). */
+    public function decide(Request $request, TrustReport $report, TrustReports $reports): RedirectResponse
+    {
+        $user = $request->user();
+        abort_unless($user instanceof User, 403);
+        $data = $request->validate(['action' => ['required', Rule::in(TrustReports::ACTIONS)], 'note' => ['nullable', 'string', 'max:2000'], 'listing' => ['nullable', 'integer']]);
+        $reports->decide($report, (string) $data['action'], $data['note'] ?? null, $user, isset($data['listing']) ? (int) $data['listing'] : null);
+
+        return back()->with('status', match ($data['action']) {
+            'dismiss' => 'Dismissed.', 'warn' => 'Warning sent.', 'suspend' => 'Paused, and they have been told why.', default => 'Removed, and they have been told why.'
+        });
+    }
+
     /** Not a duplicate after all (for example a unit and the whole building): closed, and not raised again for the same listings. */
     public function dismissDuplicate(Request $request, TrustReport $report): RedirectResponse
     {
@@ -35,6 +51,20 @@ class TrustController extends Controller
         $this->audit->log('trust.duplicate_dismissed', $report->listing, [], ['report' => $report->id], $user);
 
         return back()->with('status', 'Marked as not a duplicate.');
+    }
+
+    /**
+     * The listings in a duplicate report, each with its internal key so the team can act on one of them.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function duplicateListings(TrustReport $report): array
+    {
+        /** @var list<array<string, mixed>> $listings */
+        $listings = array_values((array) ($report->evidence['listings'] ?? []));
+        $keys = Listing::acrossAgencies()->whereIn('id', (array) ($report->evidence['listing_ids'] ?? []))->pluck('id', 'public_id');
+
+        return array_map(fn (array $l) => [...$l, 'key' => $keys[(string) ($l['id'] ?? '')] ?? null], $listings);
     }
 
     public function index(): Response
@@ -53,9 +83,13 @@ class TrustController extends Controller
             'report_reason' => $r->report_reason, 'soldly' => $r->agency_id === null];
 
         return Inertia::render('admin/trust', [
-            // Scam protection (Sprint 17.5): the same home listed by different sellers or agencies.
+            // The trust queue (Sprint 17.5 and 17.6): duplicates and reports, with the evidence.
             'duplicates' => TrustReport::query()->where('kind', 'duplicate_listing')->where('status', 'open')->oldest('id')->limit(50)->get()->map(fn (TrustReport $r) => [
-                'id' => $r->id, 'address' => $r->evidence['address'] ?? null, 'details' => $r->details, 'listings' => $r->evidence['listings'] ?? [], 'at' => $r->created_at->toIso8601String(),
+                'id' => $r->id, 'address' => $r->evidence['address'] ?? null, 'details' => $r->details, 'listings' => $this->duplicateListings($r), 'at' => $r->created_at->toIso8601String(),
+            ])->values(),
+            'reports' => TrustReport::query()->with('listing')->where('kind', '!=', 'duplicate_listing')->where('status', 'open')->oldest('id')->limit(100)->get()->map(fn (TrustReport $r) => [
+                'id' => $r->id, 'kind' => $r->kind, 'subject' => $r->subject_type, 'reason' => TrustReports::REASONS[$r->reason ?? ''] ?? $r->reason, 'details' => $r->details,
+                'evidence' => $r->evidence ?? [], 'reporter' => $r->reporter_email, 'listing' => $r->listing?->public_id, 'at' => $r->created_at->toIso8601String(),
             ])->values(),
             // Verified sale reviews (Sprint 17.2): reported ones to decide, and Soldly's own to reply to.
             'sale_reviews' => [

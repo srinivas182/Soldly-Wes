@@ -45,6 +45,15 @@ class StorefrontPageController extends Controller
         return Inertia::render('storefront/about', ['about' => $storefront->about, 'hero_url' => $storefront->heroUrl()]);
     }
 
+    /** Scam advice for sellers, buyers and renters (Sprint 17.6). */
+    public function safety(Seo $seo): Response
+    {
+        $this->storefront();
+        $seo->set(['title' => 'Staying safe from scams', 'description' => 'How to spot and stop scams when you buy, sell or rent a home: deposits, fake buyers, fake listings and fake landlords.', 'indexable' => true, 'canonical' => '/staying-safe']);
+
+        return Inertia::render('storefront/safety');
+    }
+
     public function contact(Seo $seo): Response
     {
         $storefront = $this->storefront();
