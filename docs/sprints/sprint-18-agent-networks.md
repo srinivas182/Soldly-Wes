@@ -1,8 +1,8 @@
 # Sprint 18: agent networks
 
-Status: **scope approved by the owner on 10 December 2026. Detailed specification written at the start
+Status: **complete (10 December 2026): six sub-sprints, PRs #107 to #112.** Scope approved by the owner on 10 December 2026. Detailed specification written at the start
 of the sprint and approved the same day, with the owner's answers on revenue share, payouts,
-overseas portals and US scope.**
+overseas portals and US scope.
 
 ## Why
 
@@ -247,6 +247,7 @@ and private sellers, with verified results and reviews (Sprint 17.2) on every ag
 | 18.3 | #109 | Referrals from agents (to a chosen agent or the network) and from anyone on the storefront's "Refer someone" page; 48 hours to accept or it goes back to the network; accepted sellers and landlords go to the agent's pipeline; buyers are linked to the home they bought. On settlement: referral fees from the commission and revenue share from the network's cut only, any number of levels up to 10, months and yearly cap, legal-review confirmation required, GST for registered agents, plain earnings disclosure. Payout runs weekly or monthly (approve or automatic), paid by the network by card then sent to each agent's Stripe Express account, or an ABA bank file; sponsor links on the join page |
 | 18.4 | #110 | Projects with stages and lots (CSV price lists), selling rules (whole network or chosen agents, percent or flat commission, paid on exchange/settlement), live availability; time-limited holds with a per-agent limit and row locks against double booking; reservations with buyer, solicitor and foreign-buyer flag (deposits never through Soldly); the developer's own login to accept reservations and record exchange and settlement; exchange creates the agent's pipeline deal so settlement pays referral fees and revenue share; documents for agents; a public project page with enquiries. Portal and overseas feeds for projects come with 18.5 |
 | 18.5 | #111 | Overseas feeds: Kyero (version 3, euros) and a plain overseas XML for Rightmove Overseas (pounds), PropertyGuru (Singapore dollars) and any portal added in `config/feeds.php`, with the AUD price, approved translations and available project lots; overseas feeds (Juwai too) leave out established homes unless the agency chooses, with a "brand new" field in the studio. Daily Reserve Bank rates for 14 currencies; property pages show the price in the buyer's currency. Listing translations (Simplified Chinese, Vietnamese, Hindi, Korean) drafted by AI in Australia and approved by a person, shown with a language switcher. United States settings: networks can take US agents (US states, broker and salesperson licences, designated broker per state) and sell US projects (ZIP codes, US dollars, square feet); Australian portals and overseas feeds take Australian homes only |
+| 18.6 | #112 | Recruiting pipeline (lead, talking, invited, applied, joined, lost) with invitations to the join page and automatic moves when people apply and join; agents from a Mantis or other import invited in one step, and their imported listings follow them when they join; compliance report (licence and insurance expiry, register checks, CPD against a target, supervision) with CSV and insurance reminders; onboarding checklist; performance by agent and office (listings, sales, days to sell, first reply, reviews, referrals); membership income and overdue fees; offboarding that moves listings, open deals, contacts and referrals to another agent, tells sellers, and ends the membership |
 
 Notes from 18.1: state licence registers have no public API, so the network records its own check
 (who, when, a note) against the regulator's register. Listings by paused or referral-only members
@@ -259,8 +260,8 @@ can't be submitted or approved; listings already on the market stay there.
 - [x] Referrals are tracked to settlement, earnings follow the network's rules (levels set by each network, from the network's share only), and Soldly pays out by Stripe Connect or ABA on the network's schedule
 - [x] Project lots can be held, reserved and sold by any approved agent without double booking, and developers see progress
 - [x] Listings reach the overseas feeds with the foreign-buyer default, show other currencies and translated text, and US settings work
-- [ ] The network can recruit, onboard, check compliance, see performance, and suspend or offboard agents, and import a network from Mantis
-- [ ] Tests for every item with Stripe, translation and feeds faked; WCAG 2.2 AA; CI green; each sub-sprint merged before the next
+- [x] The network can recruit, onboard, check compliance, see performance, and suspend or offboard agents, and import a network from Mantis
+- [x] Tests for every item with Stripe, translation and feeds faked; WCAG 2.2 AA; CI green; each sub-sprint merged before the next
 
 Notes from 18.5: each overseas portal confirms its feed with a test agency before launch (as with
 Juwai), so element names may change in that step. US homes are created through US projects for

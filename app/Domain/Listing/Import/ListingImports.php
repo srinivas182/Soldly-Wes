@@ -164,7 +164,7 @@ class ListingImports
             $agentKey = isset($item['agents'][0]) ? ($item['agents'][0]['email'] ?? Str::lower($item['agents'][0]['name'])) : null;
             $attributes = $item['attributes'] + ['lead_agent_id' => $agentKey !== null ? ($map[$agentKey] ?? null) : null];
 
-            $record = DB::transaction(function () use ($import, $item, $attributes): ?ListingImportItem {
+            $record = DB::transaction(function () use ($import, $item, $attributes, $agentKey): ?ListingImportItem {
                 $listing = Listing::acrossAgencies()->where('agency_id', $import->agency_id)->where('reaxml_unique_id', $item['unique_id'])->lockForUpdate()->first();
                 if ($listing !== null && $listing->status !== ListingStatus::Draft) {
                     return null; // published since the dry run: left alone
@@ -184,6 +184,7 @@ class ListingImports
                     'action' => $previous === null ? 'created' : 'updated',
                     'previous' => $previous !== null ? $this->serialisable($previous) : null,
                     'photos_expected' => count($item['photos']) + count($item['floor_plans']),
+                    'agent_key' => $agentKey, // Sprint 18.6: listings follow their agent when they join a network
                 ]);
             });
             if ($record === null) {

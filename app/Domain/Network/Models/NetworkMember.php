@@ -55,6 +55,10 @@ use Illuminate\Support\Str;
  * @property Carbon|null $left_at
  * @property Carbon|null $created_at
  * @property int|null $sponsor_member_id
+ * @property Carbon|null $training_completed_at
+ * @property int|null $cpd_year
+ * @property string|null $cpd_points
+ * @property int|null $pi_reminded_days
  * @property string|null $referral_code
  * @property bool $gst_registered
  * @property string|null $payout_account_id
@@ -81,7 +85,7 @@ class NetworkMember extends Model
             'licence_expires_at' => 'date', 'licence_checked_at' => 'datetime', 'pi_expires_at' => 'date', 'agreement_signed_at' => 'datetime',
             'applied_at' => 'datetime', 'approved_at' => 'datetime', 'joined_at' => 'datetime', 'paused_at' => 'datetime', 'left_at' => 'datetime',
             'agreement_version' => 'integer', 'licence_reminded_days' => 'integer', 'gst_registered' => 'boolean', 'payout_account_ready' => 'boolean',
-            'bank_details' => 'encrypted:array',
+            'bank_details' => 'encrypted:array', 'training_completed_at' => 'datetime', 'cpd_year' => 'integer', 'pi_reminded_days' => 'integer',
         ];
     }
 

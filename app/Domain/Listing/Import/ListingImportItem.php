@@ -14,10 +14,11 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $photos_expected
  * @property int $photos_done
  * @property int $photos_failed
+ * @property string|null $agent_key
  */
 class ListingImportItem extends Model
 {
-    protected $fillable = ['listing_import_id', 'listing_id', 'unique_id', 'action', 'previous', 'photos_expected', 'photos_done', 'photos_failed'];
+    protected $fillable = ['listing_import_id', 'listing_id', 'unique_id', 'action', 'previous', 'photos_expected', 'photos_done', 'photos_failed', 'agent_key'];
 
     protected function casts(): array
     {

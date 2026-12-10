@@ -27,6 +27,7 @@ use App\Http\Controllers\Agency\HelpController as AgencyHelpController;
 use App\Http\Controllers\Agency\HelpJobsController as AgencyHelpJobsController;
 use App\Http\Controllers\Agency\HelpReportsController as AgencyHelpReportsController;
 use App\Http\Controllers\Agency\ListingImportController;
+use App\Http\Controllers\Agency\NetworkAdminController;
 use App\Http\Controllers\Agency\NetworkController as AgencyNetworkController;
 use App\Http\Controllers\Agency\NetworkEarningsController;
 use App\Http\Controllers\Agency\PackageController;
@@ -637,6 +638,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
             AgencyNetworkController::routes(); // agent networks (Sprint 18.1)
             NetworkEarningsController::routes(); // referrals, revenue share and payouts (Sprint 18.3)
             NetworkProjectsController::routes(); // project stock (Sprint 18.4)
+            NetworkAdminController::routes(); // running the network (Sprint 18.6)
             Route::post('reviews/{review}/reply', [ManageReviewsController::class, 'reply'])->whereNumber('review')->middleware('throttle:30,1')->name('reviews.reply');
             Route::post('reviews/{review}/report', [ManageReviewsController::class, 'report'])->whereNumber('review')->middleware('throttle:10,1')->name('reviews.report');
             Route::get('help/reports', [AgencyHelpReportsController::class, 'show'])->name('help.reports');

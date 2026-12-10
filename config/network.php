@@ -23,6 +23,9 @@ return [
         'NT' => ['name' => 'Northern Territory', 'regulator' => 'Agents Licensing Board NT', 'own' => ['Agent\'s licence'], 'registered' => 'Agent\'s representative registration'],
     ],
 
+    /** CPD points each agent needs a financial year. Set it to your state's requirement (Sprint 18.6). */
+    'cpd_points_target' => (float) env('NETWORK_CPD_POINTS', 12),
+
     /** Days before a licence expires that the agent and the network are reminded. */
     'licence_reminders' => [60, 30, 7],
 
