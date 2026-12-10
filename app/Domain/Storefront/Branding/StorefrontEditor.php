@@ -8,6 +8,7 @@ use App\Domain\Listing\Media\ImageProcessor;
 use App\Domain\Listing\Public\PublicListings;
 use App\Domain\Marketing\Jobs\RegenerateMarketingAssets;
 use App\Domain\Marketing\Templates\BrochureRenderer;
+use App\Domain\Network\Models\AgentSite;
 use App\Domain\Shared\Audit\AuditLogger;
 use App\Domain\Storefront\Models\Storefront;
 use App\Models\User;
@@ -161,7 +162,7 @@ class StorefrontEditor
     /**
      * Team members for the editor and the public team page.
      *
-     * @return list<array{user_id: int, name: string, title: string|null, phone: string|null, licence: string|null, photo_url: string|null, show: bool, role: string|null}>
+     * @return list<array{user_id: int, name: string, title: string|null, phone: string|null, licence: string|null, photo_url: string|null, show: bool, role: string|null, site: string|null}>
      */
     public function team(Storefront $storefront, bool $publicOnly): array
     {
@@ -170,6 +171,7 @@ class StorefrontEditor
             return [];
         }
         $profiles = AgentProfile::query()->withoutGlobalScopes()->where('agency_id', $agency->id)->get()->keyBy('user_id');
+        $sites = AgentSite::query()->where('agency_id', $agency->id)->where('published', true)->pluck('slug', 'user_id');
         $team = [];
         foreach ($agency->members()->get() as $user) {
             /** @var AgentProfile|null $profile */
@@ -187,6 +189,7 @@ class StorefrontEditor
                 'photo_url' => $profile?->photo_path !== null ? Storage::disk('public')->url($profile->photo_path) : null,
                 'show' => $show,
                 'role' => $publicOnly ? null : $user->roleIn($agency)?->value,
+                'site' => isset($sites[$user->id]) ? '/agents/'.$sites[$user->id] : null, // Sprint 18.2
             ]];
         }
         usort($team, fn (array $a, array $b) => [$a[0], $a[1]] <=> [$b[0], $b[1]]);

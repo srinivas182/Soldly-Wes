@@ -35,6 +35,7 @@ use App\Http\Controllers\Agency\SetupController;
 use App\Http\Controllers\Agency\StudioController as AgencyStudioController;
 use App\Http\Controllers\Agency\SwitchAgencyController;
 use App\Http\Controllers\Agency\TeamController;
+use App\Http\Controllers\Agent\AgentWebsiteController;
 use App\Http\Controllers\Agent\CalendarController;
 use App\Http\Controllers\Agent\EarningsController;
 use App\Http\Controllers\Agent\NetworkMembershipController;
@@ -121,6 +122,7 @@ use App\Http\Controllers\SiteFilesController;
 use App\Http\Controllers\SiteHomeController;
 use App\Http\Controllers\SreConnectController;
 use App\Http\Controllers\Storefront\AddressController;
+use App\Http\Controllers\Storefront\AgentSiteController;
 use App\Http\Controllers\Storefront\AppraisalRequestController;
 use App\Http\Controllers\Storefront\AssistantChatController;
 use App\Http\Controllers\Storefront\BuyerAlertController;
@@ -190,6 +192,7 @@ Route::middleware('site:storefront')->group(function () {
     RenterController::routes(); // online rental applications (Sprint 17.3)
     ReportController::storefrontRoutes(); // the report button (Sprint 17.6)
     NetworkJoinController::routes(); // "Join our network" (Sprint 18.1)
+    AgentSiteController::routes(); // agents' own pages (Sprint 18.2)
     Route::get('staying-safe', [StorefrontPageController::class, 'safety'])->name('storefront.safety'); // scam advice (Sprint 17.6)
     Route::get('our-team', [StorefrontPageController::class, 'team'])->name('storefront.team');
     Route::get('local-agents/{slug}', LocalAgencyController::class)->where('slug', '[a-z0-9-]+')->name('local-agents.show');
@@ -484,6 +487,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         PhoneLineController::routes('agent');
         RentalApplicationsController::routes('agent'); // Sprint 17.3 // Sprint 16.2
         NetworkMembershipController::routes(); // my network membership (Sprint 18.1)
+        AgentWebsiteController::routes(); // my website (Sprint 18.2)
         AgencyHelpJobsController::routes('agent', 'jobs');
         DealsController::routes('agent');
         ProposalsController::routes('agent');

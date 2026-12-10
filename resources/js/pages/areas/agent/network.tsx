@@ -37,7 +37,20 @@ export default function AgentNetwork({ member }: { member: Membership | null }) 
 
     return (
         <BackOfficeShell area="agent" title="My network membership">
-            <PageHeader title="My network membership" description={member ? `${member.type} of ${member.network}` : undefined} />
+            <PageHeader
+                title="My network membership"
+                description={member ? `${member.type} of ${member.network}` : undefined}
+                actions={
+                    member ? (
+                        <a
+                            href="/agent/website"
+                            className="border-brand-ink inline-flex min-h-11 items-center rounded-full border px-4 text-sm font-semibold"
+                        >
+                            My website
+                        </a>
+                    ) : undefined
+                }
+            />
             <FlashStatus />
             {member === null ? (
                 <p className="text-brand-muted">You’re not a member of a network in this agency.</p>
