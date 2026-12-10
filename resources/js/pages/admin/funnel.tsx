@@ -46,7 +46,7 @@ export default function Funnel({ days, steps, channels }: FunnelProps) {
                         ))}
                     </ul>
                 </SectionCard>
-                <SectionCard title="By channel">
+                <SectionCard title="By channel" action={{ href: '/admin/ai-assistants', label: 'AI assistants (ChatGPT, Claude)' }}>
                     {channels.length === 0 ? (
                         <p className="text-brand-muted">No visits recorded yet.</p>
                     ) : (

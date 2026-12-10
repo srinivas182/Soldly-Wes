@@ -19,6 +19,7 @@ enum EnquirySource: string
     case Widget = 'widget';
     case Juwai = 'juwai'; // Juwai's enquiry emails, often in Chinese (Sprint 13.5)
     case ListingLoop = 'listing_loop'; // Listing Loop (Sprint 13.5) // the website widget or WordPress plugin (Sprint 13.4)
+    case AiAssistant = 'ai_assistant'; // ChatGPT, Claude and other assistants through /mcp (Sprint 16.3)
 
     public function label(): string
     {
@@ -38,6 +39,7 @@ enum EnquirySource: string
             self::Widget => 'Website widget',
             self::Juwai => 'Juwai',
             self::ListingLoop => 'Listing Loop',
+            self::AiAssistant => 'AI assistant (ChatGPT, Claude)',
         };
     }
 }

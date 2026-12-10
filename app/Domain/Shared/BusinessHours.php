@@ -20,7 +20,9 @@ final class BusinessHours
             if ($t->hour < 8) {
                 $t = $t->setTime(8, 0);
             }
-            $step = min((int) $t->diffInMinutes($t->copy()->setTime(18, 0)), $minutes);
+            // At least a minute: within the last minute before 6pm (with seconds) the gap rounds to 0,
+            // which used to loop forever (seen as CI hangs between 5:45 and 6pm Brisbane time).
+            $step = min(max(1, (int) $t->diffInMinutes($t->copy()->setTime(18, 0))), $minutes);
             $t = $t->addMinutes($step);
             $minutes -= $step;
         }
