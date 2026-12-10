@@ -37,6 +37,7 @@ use App\Domain\Marketplace\HelpWork;
 use App\Domain\Seller\Checkout\ApplyPaidPackage;
 use App\Domain\Shared\Audit\AuditLogger;
 use App\Domain\Shared\Features\FeatureManager;
+use App\Domain\Shared\Notifications\InAppNotifications;
 use App\Domain\Shared\Outbox\Outbox;
 use App\Domain\Shared\Search\Meilisearch;
 use App\Domain\Shared\Tenancy\CurrentAgency;
@@ -58,6 +59,7 @@ use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Auth\Events\Verified;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Notifications\Events\NotificationSent;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
@@ -156,6 +158,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        Event::listen(NotificationSent::class, [InAppNotifications::class, 'handle']); // the notification bell (Sprint 14.7)
         $this->registerSecurityAudit();
         $this->registerGates();
         $this->registerRateLimits();

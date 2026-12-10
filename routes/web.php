@@ -88,6 +88,7 @@ use App\Http\Controllers\Leads\VendorReportsController;
 use App\Http\Controllers\LegalController;
 use App\Http\Controllers\ListingBuyersController;
 use App\Http\Controllers\MediaController;
+use App\Http\Controllers\NotificationsController;
 use App\Http\Controllers\OfferPublicController;
 use App\Http\Controllers\OfferRoomController;
 use App\Http\Controllers\OffersController;
@@ -96,6 +97,7 @@ use App\Http\Controllers\Platform\JoinController;
 use App\Http\Controllers\Platform\PageController;
 use App\Http\Controllers\PortalsController;
 use App\Http\Controllers\ProposalPublicController;
+use App\Http\Controllers\SearchController;
 use App\Http\Controllers\Seller\CheckoutController as SellerCheckoutController;
 use App\Http\Controllers\Seller\StudioController as SellerStudioController;
 use App\Http\Controllers\Seller\SubmitListingController;
@@ -120,6 +122,7 @@ use App\Http\Controllers\Storefront\TlsAllowController;
 use App\Http\Controllers\Storefront\TrackController;
 use App\Http\Controllers\StorefrontEditorController;
 use App\Http\Controllers\StripeWebhookController;
+use App\Http\Controllers\ToursController;
 use App\Http\Controllers\UnsubscribeController;
 use App\Http\Controllers\VendorOffersController;
 use App\Http\Controllers\VendorPageController;
@@ -298,6 +301,9 @@ Route::middleware(['auth'])->group(function () {
 });
 
 Route::middleware(['auth', 'verified'])->group(function () {
+    NotificationsController::routes(); // the notification bell (Sprint 14.7)
+    Route::get('search', SearchController::class)->middleware('throttle:90,1')->name('search');
+    Route::post('tours/{tour}/seen', [ToursController::class, 'seen'])->name('tours.seen');
     Route::get('seller', SellerHomeController::class)->middleware('area:seller')->name('seller.home');
     Route::middleware('area:seller')->prefix('seller')->name('seller.')->group(function () {
         Route::get('listings/{listing}/package', [SellerCheckoutController::class, 'show'])->name('package');

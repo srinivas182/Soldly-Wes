@@ -73,6 +73,9 @@ class HandleInertiaRequests extends Middleware
             // Route list for server-side rendering (the browser gets it from @routes).
             'ziggy' => fn (): array => [...(new Ziggy)->toArray(), 'location' => $request->url()],
             'demo' => fn () => DemoController::shared(),
+            // The notification bell and guided tours (Sprint 14.7).
+            'notificationsUnread' => fn () => $user instanceof User ? $user->unreadNotifications()->count() : 0,
+            'toursSeen' => fn () => $user instanceof User ? $user->tours_seen ?? [] : [],
             'gnafCredit' => config('valuation.address.driver') === 'gnaf',
             'turnstileSiteKey' => fn () => app(Turnstile::class)->siteKey(),
             'flash' => [

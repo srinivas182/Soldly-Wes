@@ -39,15 +39,23 @@ use App\Domain\Listing\Media\MediaLibrary;
 use App\Domain\Listing\Models\Inspection;
 use App\Domain\Listing\Models\Listing;
 use App\Domain\Marketing\Models\AgencyPlan;
+use App\Domain\Marketing\Models\SellerPackage;
 use App\Domain\Offer\OfferRoom;
 use App\Domain\Offer\Offers;
 use App\Domain\Sale\Sales;
+use App\Domain\Storefront\Models\Storefront;
+use App\Domain\Storefront\Models\StorefrontPaymentAccount;
+use App\Domain\Syndication\Enums\PortalListingStatus;
+use App\Domain\Syndication\Models\AgencyPortalAccount;
+use App\Domain\Syndication\Models\ListingPortalState;
+use App\Domain\Syndication\Models\Portal;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Throwable;
 
@@ -105,6 +113,7 @@ class DemoWorldSeeder extends Seeder
 
         $this->subscription();
         $listings = $this->listings();
+        $this->step('setup', fn () => $this->setup($listings));
         $this->step('photos', fn () => $this->photosFor($listings));
         $this->step('inspections', fn () => $this->inspections($listings));
         $this->step('conversations', fn () => $this->conversations($listings));
@@ -115,6 +124,37 @@ class DemoWorldSeeder extends Seeder
         $this->step('crm', fn () => $this->crm());
         $this->step('copilot', fn () => $this->copilot());
         $this->step('buyer', fn () => $this->buyer($listings));
+        $this->step('tidy', fn () => $this->tidy($listings));
+        $this->step('portals', fn () => $this->portals($listings)); // last: earlier steps re-queue portal sends
+    }
+
+    /** @param  array<string, Listing>  $l */
+    private function portals(array $l): void
+    {
+        foreach (Portal::query()->whereIn('key', ['rea', 'domain', 'homely'])->get() as $portal) {
+            foreach ($l as $key => $listing) {
+                if ($key === 'wattle' || $listing->seller_id !== null) {
+                    continue;
+                }
+                ListingPortalState::query()->updateOrCreate(['listing_id' => $listing->id, 'portal_id' => $portal->id], [
+                    'status' => PortalListingStatus::Live,
+                    'last_sent_at' => now()->subHours(3), 'last_live_at' => now()->subHours(3),
+                ]);
+            }
+        }
+    }
+
+    /**
+     * A working agency answers its buyers: conversations about sold homes, and anything older than
+     * three days, are marked done so the inbox shows a realistic handful waiting.
+     *
+     * @param  array<string, Listing>  $l
+     */
+    private function tidy(array $l): void
+    {
+        Conversation::query()->where('agency_id', $this->agency->id)
+            ->where(fn ($q) => $q->whereIn('listing_id', [$l['coral']->id, $l['kingfisher']->id, $l['banksia']->id])->orWhere('last_message_at', '<', now()->subDays(3))->orWhere('waiting_since', '<', now()->subDays(3)))
+            ->update(['status' => 'done', 'waiting_since' => null]);
     }
 
     /** Each part is independent: one failing doesn't stop the rest of the demo being built. */
@@ -160,6 +200,63 @@ class DemoWorldSeeder extends Seeder
             'agency_plan_id' => $plan->id, 'interval' => 'month', 'status' => SubscriptionStatus::Active,
             'current_period_ends_at' => now()->addDays(19),
         ]);
+    }
+
+    /**
+     * A fully set-up agency: brand logo, payments, portals connected, card on file, and listings
+     * live on the portals with a few weeks of views.
+     *
+     * @param  array<string, Listing>  $l
+     */
+    private function setup(array $l): void
+    {
+        $storefront = Storefront::query()->where('agency_id', $this->agency->id)->first();
+        if ($storefront !== null) {
+            $path = "storefronts/{$storefront->id}/northbank-logo.png";
+            Storage::disk('public')->put($path, $this->logo());
+            $storefront->forceFill(['logo_path' => $path])->save();
+            if (! SellerPackage::query()->where('storefront_id', $storefront->id)->exists()) {
+                foreach (SellerPackage::query()->where('storefront_id', '!=', $storefront->id)->orWhereNull('storefront_id')->orderBy('sort_order')->get()->unique('slug') as $package) {
+                    $copy = $package->replicate();
+                    $copy->storefront_id = $storefront->id;
+                    $copy->save(); // the agency sells the same packages as Soldly in the demo
+                }
+            }
+            StorefrontPaymentAccount::query()->updateOrCreate(['storefront_id' => $storefront->id], [
+                'stripe_account_id' => 'acct_demo_northbank', 'status' => 'active', 'charges_enabled' => true, 'payouts_enabled' => true, 'details_submitted' => true, 'connected_at' => now()->subMonths(6),
+            ]);
+        }
+        AgencySubscription::query()->where('agency_id', $this->agency->id)->update(['stripe_subscription_id' => 'sub_demo_northbank']);
+        $this->agency->forceFill(['stripe_customer_id' => 'cus_demo_northbank'])->save();
+        foreach (Portal::query()->whereIn('key', ['rea', 'domain', 'homely'])->get() as $portal) {
+            AgencyPortalAccount::acrossAgencies()->updateOrCreate(['agency_id' => $this->agency->id, 'portal_id' => $portal->id], [
+                'portal_agency_id' => 'NBK'.$portal->id, 'status' => 'connected', 'connected_at' => now()->subMonths(6), 'last_synced_at' => now()->subMinutes(12),
+            ]);
+        }
+        foreach ($l as $key => $listing) {
+            if ($listing->listed_at === null) {
+                continue;
+            }
+            $days = min(28, (int) $listing->listed_at->diffInDays(now()));
+            for ($d = 0; $d <= $days; $d++) {
+                DB::table('listing_views')->updateOrInsert(['listing_id' => $listing->id, 'date' => now('Australia/Sydney')->subDays($d)->toDateString()],
+                    ['views' => max(3, (int) (60 / ($d + 2)) + random_int(2, 14))]);
+            }
+        }
+    }
+
+    private function logo(): string
+    {
+        $img = imagecreatetruecolor(400, 400);
+        imagefill($img, 0, 0, (int) imagecolorallocate($img, 30, 58, 95));
+        $white = (int) imagecolorallocate($img, 255, 255, 255);
+        imagefilledpolygon($img, [80, 210, 200, 100, 320, 210], $white);
+        imagefilledrectangle($img, 115, 205, 285, 310, $white);
+        imagefilledrectangle($img, 180, 240, 220, 310, (int) imagecolorallocate($img, 30, 58, 95));
+        ob_start();
+        imagepng($img);
+
+        return (string) ob_get_clean();
     }
 
     // ---- Listings ---------------------------------------------------------------------------------
@@ -446,7 +543,7 @@ class DemoWorldSeeder extends Seeder
         $this->at(now()->subDays(3), fn () => $offers->submit($l['elm'], ['price' => 1150000, 'deposit' => 57500, 'settlement_days' => 60, 'conditions' => $finance], $buyer('mia'), 'web', null, true));
         $this->at(now()->subDays(2), fn () => $offers->submit($l['elm'], ['price' => 1170000, 'deposit' => 117000, 'settlement_days' => 45, 'conditions' => [['type' => 'building_pest', 'days' => 7]]], $buyer('priya'), 'web', null, true));
         $l['elm']->forceFill(['status' => ListingStatus::Active])->save();
-        rescue(fn () => $room->startRound($l['elm'], now()->addDay()->setTime(17, 0), false, 'Thanks for your offers. Please send your best and final offer by 5pm tomorrow.', $this->people['kate']), null, false);
+        rescue(fn () => $room->startRound($l['elm'], now('Australia/Brisbane')->addDay()->setTime(17, 0)->utc(), false, 'Thanks for your offers. Please send your best and final offer by 5pm tomorrow.', $this->people['kate']), null, false);
     }
 
     // ---- The seller pipeline, tasks and earnings --------------------------------------------------
@@ -556,6 +653,16 @@ class DemoWorldSeeder extends Seeder
     /** @param  array<string, Listing>  $l */
     private function buyer(array $l): void
     {
+        foreach (['kate', 'raj', 'grace', 'mia'] as $who) {
+            $this->people[$who]->forceFill(['phone' => '+6141255'.random_int(1000, 9999)])->save();
+        }
+        $elmOpen = Inspection::query()->where('listing_id', $l['elm']->id)->where('starts_at', '>', now())->orderBy('starts_at')->first();
+        if ($elmOpen !== null) {
+            foreach (['olivia', 'noah', 'lucas'] as $who) {
+                $b = $this->buyers()[$who];
+                rescue(fn () => app(Inspections::class)->book($elmOpen, ['name' => $b->displayName(), 'email' => $b->email, 'phone' => $b->mobile], 'web', $b), null, false);
+            }
+        }
         foreach (['fig' => 'Love the pool. Check the school catchment.', 'ocean' => 'Auction in three weeks.', 'elm' => 'Made an offer.'] as $key => $note) {
             SavedHome::query()->firstOrCreate(['user_id' => $this->people['mia']->id, 'listing_id' => $l[$key]->id], ['note' => $note, 'notify' => true]);
         }

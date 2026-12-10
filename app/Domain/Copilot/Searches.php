@@ -12,6 +12,7 @@ use App\Domain\Inspection\Models\InspectionAttendance;
 use App\Domain\Listing\Enums\ListingStatus;
 use App\Domain\Listing\Models\Listing;
 use App\Domain\Offer\Models\Offer;
+use App\Domain\Shared\Search\GlobalSearch;
 use App\Models\User;
 use Illuminate\Support\Str;
 
@@ -81,7 +82,7 @@ class Searches
         $mine = $this->dashboard->listingIds($user, $area);
         $listings = isset($query['listing_id']) ? $mine->intersect([(int) $query['listing_id']])->values() : $mine;
         $days = max(1, min(365, (int) ($query['days'] ?? 14)));
-        $contact = fn (?Contact $c, ?string $detail) => ['label' => $c?->displayName() ?? 'Buyer', 'detail' => $detail, 'href' => $c !== null ? "/agency/contacts/{$c->id}" : null];
+        $contact = fn (?Contact $c, ?string $detail) => ['label' => $c?->displayName() ?? 'Buyer', 'detail' => $detail, 'href' => $c !== null && $area === 'agency' ? "/agency/contacts/{$c->id}" : null]; // agents open people from the inbox
 
         $rows = match ($query['type']) {
             'inspected_no_offer' => InspectionAttendance::query()->with(['contact', 'listing'])->whereIn('listing_id', $listings)->get()
@@ -96,7 +97,7 @@ class Searches
                 ->map(fn (Enquiry $e) => ['label' => (string) $e->name, 'detail' => $e->source->label().' · '.$e->received_at->timezone('Australia/Sydney')->format('j M'), 'href' => "/{$area}/inbox"]),
             'listings_no_enquiry' => Listing::acrossAgencies()->whereIn('id', $mine)->whereIn('status', [ListingStatus::Active->value, ListingStatus::UnderOffer->value])->get()
                 ->filter(fn (Listing $l) => ! Enquiry::query()->withoutGlobalScopes()->where('listing_id', $l->id)->where('received_at', '>=', now()->subDays($days))->exists())
-                ->map(fn (Listing $l) => ['label' => $l->displayAddress(), 'detail' => "No enquiry in {$days} days", 'href' => "/{$area}/listings/{$l->public_id}/edit"]),
+                ->map(fn (Listing $l) => ['label' => $l->displayAddress(), 'detail' => "No enquiry in {$days} days", 'href' => GlobalSearch::listingUrl($area, $l)]),
             'buyers_waiting' => Conversation::query()->with('contact')->where('agency_id', $agencyId)->whereNotNull('waiting_since')->where('status', 'open')
                 ->where(fn ($q) => $q->whereIn('listing_id', $mine)->orWhere('assigned_to', $user->id))->orderBy('waiting_since')->get()
                 ->map(fn (Conversation $c) => ['label' => $c->contact?->displayName() ?? 'Buyer', 'detail' => 'Waiting since '.$c->waiting_since?->timezone('Australia/Sydney')->format('j M g:ia'), 'href' => "/{$area}/inbox/{$c->id}"]),

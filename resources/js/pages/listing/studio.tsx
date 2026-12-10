@@ -405,7 +405,7 @@ export default function Studio({
 
             {listing.photos > 0 && <MarketingPieces base={base} hasPhotos={listing.photos > 0} />}
 
-            <div className="grid gap-6 lg:grid-cols-[15rem_1fr]">
+            <div className="grid grid-cols-1 gap-6 lg:grid-cols-[15rem_minmax(0,1fr)]">
                 <div className="space-y-4">
                     {listing.score && <ListingScorePanel result={listing.score} />}
                     <nav aria-label="Listing steps">

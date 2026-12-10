@@ -138,8 +138,8 @@ export default function InboxPage(props: InboxProps) {
             )}
             {area === 'agency' && <TargetSetting target={target} />}
             {props.assistant && props.assistant.available && <AssistantSettingsPanel area={area} settings={props.assistant} />}
-            <div className="grid gap-4 lg:grid-cols-[minmax(280px,380px)_1fr]">
-                <section aria-label="Conversations" className={current ? 'hidden lg:block' : ''}>
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(280px,380px)_minmax(0,1fr)]">
+                <section aria-label="Conversations" className={current ? 'hidden min-w-0 lg:block' : 'min-w-0'}>
                     <div className="flex flex-wrap gap-1" role="tablist" aria-label="Show">
                         {tabs.map(([key, label, count]) => (
                             <button

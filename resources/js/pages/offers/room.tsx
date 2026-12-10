@@ -232,8 +232,9 @@ function OfferCard({ offer, base, conditions, sealed }: { offer: RoomOffer; base
             <div className="mt-3">{offer.terms ? <TermsSummary terms={offer.terms} /> : <p className="text-brand-muted text-sm">Sealed</p>}</div>
             {offer.net_cents !== undefined && offer.net_cents !== null && (
                 <p className="mt-2 text-sm">
-                    You'd receive about <b>${Math.round(offer.net_cents / 100).toLocaleString('en-AU')}</b>{' '}
-                    <span className="text-brand-muted">(estimate from your selling costs in Legal and documents)</span>
+                    {base.startsWith('/seller') ? 'You’d receive about' : 'The vendor would receive about'}{' '}
+                    <b>${Math.round(offer.net_cents / 100).toLocaleString('en-AU')}</b>{' '}
+                    <span className="text-brand-muted">(estimate from the selling costs in Legal and documents)</span>
                 </p>
             )}
             {offer.identity?.record && <p className="bg-brand-cream mt-3 rounded-xl p-3 text-xs">{offer.identity.record}</p>}
@@ -503,7 +504,10 @@ function VendorAccess({
     return (
         <SectionCard title="Vendor access">
             <form onSubmit={submit} className="grid gap-3 text-sm">
-                <p>Every offer is passed to the vendor with a secure link, as Victoria requires, unless they have told you otherwise in writing.</p>
+                <p>
+                    Every offer is passed to the vendor with a secure link unless they have told you otherwise in writing. (In Victoria, the law
+                    requires this.)
+                </p>
                 <div className="grid gap-3 sm:grid-cols-2">
                     <label className="font-medium">
                         Vendor's name
