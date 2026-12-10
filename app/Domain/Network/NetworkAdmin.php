@@ -19,7 +19,6 @@ use App\Domain\Network\Notifications\NetworkNotice;
 use App\Domain\Sale\Results\SaleReview;
 use App\Domain\Shared\Audit\AuditLogger;
 use App\Models\User;
-use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
@@ -137,7 +136,7 @@ class NetworkAdmin
         $fy = (int) now('Australia/Sydney')->subMonths(6)->year; // financial year starting 1 July
         $target = (float) config('network.cpd_points_target', 12);
 
-        return NetworkMember::query()->with(['type', 'supervisor'])->where('agency_id', $agencyId)->whereIn('status', NetworkMember::CURRENT)->orderBy('name')->get()
+        return array_values(NetworkMember::query()->with(['type', 'supervisor'])->where('agency_id', $agencyId)->whereIn('status', NetworkMember::CURRENT)->orderBy('name')->get()
             ->map(function (NetworkMember $m) use ($fy, $target) {
                 $licenceDays = (int) now()->startOfDay()->diffInDays($m->licence_expires_at->copy()->startOfDay(), false);
                 $piDays = $m->pi_expires_at !== null ? (int) now()->startOfDay()->diffInDays($m->pi_expires_at->copy()->startOfDay(), false) : null;
@@ -158,7 +157,7 @@ class NetworkAdmin
                         $cpd < $target ? 'CPD '.rtrim(rtrim(number_format($cpd, 1), '0'), '.').' of '.rtrim(rtrim(number_format($target, 1), '0'), '.').' points' : null,
                     ])),
                 ];
-            })->values()->all();
+            })->all());
     }
 
     /** CSV of the compliance report, for the regulator or an audit. */
@@ -206,7 +205,7 @@ class NetworkAdmin
 
             return $values === [] ? null : (int) $values[intdiv(count($values), 2)];
         };
-        $agents = $members->map(function (NetworkMember $m) use ($agencyId, $since, $median, $offices, $profiles) {
+        $agents = array_values($members->map(function (NetworkMember $m) use ($agencyId, $since, $median, $offices, $profiles) {
             $listings = Listing::acrossAgencies()->where('agency_id', $agencyId)->where('lead_agent_id', $m->user_id);
             $sold = (clone $listings)->whereIn('status', [ListingStatus::Sold->value, ListingStatus::Leased->value])->where('sold_at', '>=', $since)->get(['listed_at', 'sold_at']);
             $responses = PipelineDeal::query()->where('agency_id', $agencyId)->where('agent_id', $m->user_id)->whereNotNull('first_contacted_at')->where('created_at', '>=', now()->subDays(90))
@@ -224,10 +223,16 @@ class NetworkAdmin
                 'referrals_given' => Referral::query()->where('referrer_member_id', $m->id)->where('created_at', '>=', $since)->count(),
                 'referrals_received' => Referral::query()->where('receiver_user_id', $m->user_id)->where('agency_id', $agencyId)->where('created_at', '>=', $since)->count(),
             ];
-        })->values()->all();
-        $byOffice = collect($agents)->groupBy(fn (array $a) => $a['office'] ?? 'No office')->map(fn (Collection $g, string $name) => [
-            'office' => $name, 'agents' => $g->count(), 'live' => $g->sum('live'), 'sold' => $g->sum('sold'), 'reviews' => $g->sum('reviews'),
-        ])->values()->all();
+        })->all());
+        $groups = [];
+        foreach ($agents as $a) {
+            $groups[(string) ($a['office'] ?? 'No office')][] = $a;
+        }
+        $byOffice = [];
+        foreach ($groups as $name => $g) {
+            $byOffice[] = ['office' => (string) $name, 'agents' => count($g), 'live' => array_sum(array_column($g, 'live')), 'sold' => array_sum(array_column($g, 'sold')),
+                'reviews' => array_sum(array_column($g, 'reviews'))];
+        }
 
         return ['agents' => $agents, 'offices' => $byOffice];
     }
@@ -245,8 +250,8 @@ class NetworkAdmin
         return [
             'monthly_cents' => (int) $paying->sum(fn (NetworkMember $m) => $m->type->monthly_fee_cents),
             'members_paying' => $paying->count(),
-            'overdue' => $current->filter(fn (NetworkMember $m) => in_array($m->subscription_status, ['past_due', 'unpaid', 'incomplete', 'canceled'], true) || $m->paused_reason === 'payment')
-                ->map(fn (NetworkMember $m) => ['id' => $m->id, 'name' => $m->name, 'status' => (string) $m->subscription_status, 'fee_cents' => $m->type->monthly_fee_cents])->values()->all(),
+            'overdue' => array_values($current->filter(fn (NetworkMember $m) => in_array($m->subscription_status, ['past_due', 'unpaid', 'incomplete', 'canceled'], true) || $m->paused_reason === 'payment')
+                ->map(fn (NetworkMember $m) => ['id' => $m->id, 'name' => $m->name, 'status' => (string) $m->subscription_status, 'fee_cents' => $m->type->monthly_fee_cents])->all()),
         ];
     }
 

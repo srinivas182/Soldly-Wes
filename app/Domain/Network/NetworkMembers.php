@@ -435,16 +435,17 @@ class NetworkMembers
     /** Professional indemnity insurance: reminders 30 and 7 days before it runs out (Sprint 18.6). */
     private function remindInsurance(NetworkMember $member): void
     {
-        if ($member->pi_expires_at === null) {
+        $expires = $member->pi_expires_at;
+        if ($expires === null) {
             return;
         }
-        $left = (int) now()->startOfDay()->diffInDays($member->pi_expires_at->copy()->startOfDay(), false);
+        $left = (int) now()->startOfDay()->diffInDays($expires->copy()->startOfDay(), false);
         $due = collect([30, 7])->filter(fn (int $d) => $left >= 0 && $left <= $d)->min();
         if ($due === null || ($member->pi_reminded_days !== null && $member->pi_reminded_days <= $due)) {
             return;
         }
         $member->forceFill(['pi_reminded_days' => $due])->save();
-        $line = "{$member->name}'s professional indemnity insurance with {$member->pi_insurer} ends on {$member->pi_expires_at->format('j F Y')}.";
+        $line = "{$member->name}'s professional indemnity insurance with {$member->pi_insurer} ends on {$expires->format('j F Y')}.";
         $member->user?->notify(new NetworkNotice('insurance_expiring', 'Your insurance ends soon', [$line, 'Renew it and send the network the new certificate.']));
         Notification::send($member->agency->principals(), new NetworkNotice('insurance_expiring', 'Insurance ending: '.$member->name, [$line]));
     }
