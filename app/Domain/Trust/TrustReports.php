@@ -45,7 +45,7 @@ class TrustReports
         if (! array_key_exists($reason, self::REASONS)) {
             throw ValidationException::withMessages(['reason' => 'Choose what\'s wrong.']);
         }
-        $key = 'trust-reports:'.($reporter?->id ?? sha1(Str::lower((string) $email).'|'.$ip)).':'.now()->toDateString();
+        $key = 'trust-reports:'.($reporter->id ?? sha1(Str::lower((string) $email).'|'.$ip)).':'.now()->toDateString();
         if ((int) Cache::get($key, 0) >= (int) config('trust.reports_per_day', 10)) {
             throw ValidationException::withMessages(['reason' => 'You\'ve sent a lot of reports today. Please try again tomorrow, or contact us.']);
         }
@@ -53,7 +53,7 @@ class TrustReports
 
         $report = TrustReport::query()->create([
             'kind' => $kind, 'subject_type' => $subjectType, 'subject_id' => $subjectId, 'listing_id' => $listingId, 'reporter_user_id' => $reporter?->id,
-            'reporter_email' => $reporter?->email ?? ($email !== null ? Str::lower(trim($email)) : null), 'reason' => $reason,
+            'reporter_email' => $reporter->email ?? ($email !== null ? Str::lower(trim($email)) : null), 'reason' => $reason,
             'details' => filled($details) ? Str::limit(trim(strip_tags((string) $details)), 2000, '') : null,
             'evidence' => $this->evidence($subjectType, $subjectId),
         ]);
