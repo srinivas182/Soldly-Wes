@@ -79,9 +79,9 @@ class Searches
     public function run(User $user, int $agencyId, string $area, array $query): array
     {
         $mine = $this->dashboard->listingIds($user, $area);
-        $listings = isset($query['listing_id']) && $query['listing_id'] !== null ? $mine->intersect([(int) $query['listing_id']])->values() : $mine;
+        $listings = isset($query['listing_id']) ? $mine->intersect([(int) $query['listing_id']])->values() : $mine;
         $days = max(1, min(365, (int) ($query['days'] ?? 14)));
-        $contact = fn (Contact $c, ?string $detail) => ['label' => $c->displayName(), 'detail' => $detail, 'href' => "/agency/contacts/{$c->id}"];
+        $contact = fn (?Contact $c, ?string $detail) => ['label' => $c?->displayName() ?? 'Buyer', 'detail' => $detail, 'href' => $c !== null ? "/agency/contacts/{$c->id}" : null];
 
         $rows = match ($query['type']) {
             'inspected_no_offer' => InspectionAttendance::query()->with(['contact', 'listing'])->whereIn('listing_id', $listings)->get()

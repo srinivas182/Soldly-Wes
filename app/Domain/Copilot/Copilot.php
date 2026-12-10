@@ -59,7 +59,7 @@ class Copilot
     public function draftReply(User $user, int $agencyId, string $area, Conversation $conversation): CopilotRequest
     {
         $listing = $this->listing($user, $area, (int) $conversation->listing_id);
-        $contact = $conversation->contact_id !== null ? Contact::query()->find($conversation->contact_id) : null;
+        $contact = Contact::query()->find($conversation->contact_id);
         $messages = $conversation->messages()->where('direction', '!=', 'note')->latest('id')->limit(10)->get()->reverse()
             ->map(fn ($m) => ($m->direction === 'in' ? 'Buyer' : 'Agent').': '.Str::limit((string) $m->body, 600))->implode("\n");
         [$facts, $amounts, $sources] = $this->listingFacts($listing, $area);
@@ -216,7 +216,7 @@ class Copilot
      * A question from the copilot panel. Database questions become a Soldly search (shown as
      * results the agent can save); other questions are answered from what's on the screen.
      *
-     * @return array{request: CopilotRequest, results: list<array{label: string, detail: string|null, href: string|null}>|null, query: array<string, mixed>|null}
+     * @return array{request: CopilotRequest, results: list<array{label: string, detail: string|null, href: string|null}>|null, query: array{type: string, listing_id: int|null, listing: string|null, days: int|null}|null}
      */
     public function ask(User $user, int $agencyId, string $area, string $question, ?string $page): array
     {

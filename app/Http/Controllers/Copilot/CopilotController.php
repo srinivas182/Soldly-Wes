@@ -224,7 +224,7 @@ class CopilotController extends Controller
         $agents = User::query()->whereIn('id', $rows->pluck('user_id')->unique())->get(['id', 'name'])->keyBy('id');
         $people = [];
         foreach ($rows->groupBy('user_id') as $userId => $features) {
-            $people[] = ['name' => $agents->get($userId)?->name ?? 'Former staff', 'used' => (int) $features->sum('counted'),
+            $people[] = ['name' => ($agents->get($userId)->name ?? 'Former staff'), 'used' => (int) $features->sum('counted'),
                 'features' => $features->mapWithKeys(fn ($f) => [CopilotRequest::FEATURES[$f->getAttribute('feature')] ?? $f->getAttribute('feature') => (int) $f->getAttribute('n')])->all()];
         }
 
@@ -235,7 +235,7 @@ class CopilotController extends Controller
             'topupLeft' => $this->usage->topupLeft($agencyId),
             'topup' => ['requests' => (int) config('copilot.topup.requests'), 'price' => '$'.number_format(((int) config('copilot.topup.price_cents')) / 100, 2)],
             'topups' => CopilotTopup::query()->where('agency_id', $agencyId)->latest('id')->limit(12)->get()->map(fn (CopilotTopup $t) => [
-                'id' => $t->id, 'requests' => $t->requests, 'price' => '$'.number_format($t->price_cents / 100, 2), 'period' => $t->period, 'at' => $t->created_at->toIso8601String()]),
+                'id' => $t->id, 'requests' => $t->requests, 'price' => '$'.number_format($t->price_cents / 100, 2), 'period' => $t->period, 'at' => $t->created_at?->toIso8601String()]),
             'people' => $people,
             'outcomes' => ['used' => (int) ($outcomes['used'] ?? 0), 'edited' => (int) ($outcomes['edited'] ?? 0), 'discarded' => (int) ($outcomes['discarded'] ?? 0)],
             'canBuy' => $this->current->role() === AgencyRole::Principal,
