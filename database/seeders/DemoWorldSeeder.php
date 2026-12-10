@@ -124,7 +124,7 @@ class DemoWorldSeeder extends Seeder
             DB::transaction(fn () => $fn()); // a savepoint, so a failed step leaves nothing half-done
         } catch (Throwable $e) {
             Carbon::setTestNow();
-            $this->command?->warn("Demo world: {$name} skipped: ".$e->getMessage());
+            $this->command->warn("Demo world: {$name} skipped: ".$e->getMessage());
             report($e);
         } finally {
             Carbon::setTestNow();

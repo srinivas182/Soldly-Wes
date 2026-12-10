@@ -73,8 +73,8 @@ class DemoAiClient implements AiClient
         ];
         $para = [
             "This {$size} in {$suburb} offers comfortable, easy living".($baths > 0 ? " with {$baths} bathroom".($baths > 1 ? 's' : '') : '').($cars > 0 ? " and parking for {$cars}" : '').'.',
-            $features !== [] ? 'Features include '.$this->list(array_values(array_map('strtolower', $features))).'.' : null,
-            $highlights !== [] ? 'Inside you’ll find '.$this->list(array_values(array_map(fn ($h) => lcfirst($h), $highlights))).'.' : null,
+            $features !== [] ? 'Features include '.$this->list(array_map('strtolower', $features)).'.' : null,
+            $highlights !== [] ? 'Inside you’ll find '.$this->list(array_map(fn ($h) => lcfirst($h), $highlights)).'.' : null,
             isset($f['land size']) ? "It sits on {$f['land size']}." : null,
             isset($f['price shown to buyers']) ? "Price guide: {$f['price shown to buyers']}." : null,
             'Book an inspection to see it for yourself.',
