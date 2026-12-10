@@ -35,7 +35,7 @@ class CrmController extends Controller
         return Inertia::render('areas/agency/crm', [
             'crms' => collect($this->connectors->all())->map(fn (CrmConnector $c) => [
                 'key' => $c->key(), 'label' => $c->label(), 'available' => $c->available(), 'fields' => $c->fields(), 'types' => $c->types(),
-                'per_office' => $c->key() === 'agentbox', 'paid_api' => $c->key() === 'rex',
+                'per_office' => $c->key() === 'agentbox', 'paid_api' => $c->key() === 'rex', 'guide' => $c->guide(),
             ])->values(),
             'connections' => CrmConnection::query()->where('agency_id', $agency->id)->where('status', '!=', 'disconnected')->orderBy('id')->get()->map(fn (CrmConnection $c) => $this->present($c, $agency))->values(),
             'members' => $members->map(fn (User $u) => ['id' => $u->id, 'name' => $u->name, 'email' => $u->email])->values(),

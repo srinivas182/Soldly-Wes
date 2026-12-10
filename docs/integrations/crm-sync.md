@@ -50,12 +50,13 @@ serves every CRM; each CRM is a connector (`app/Domain/Crm/Connectors/`).
 | CRM | Status | Access | Changes |
 | --- | --- | --- | --- |
 | VaultRE (MRI Vault CRM) | Built (14.1) | Soldly's integrator key (`VAULTRE_API_KEY`) plus the agency's own token and scopes | Signed webhooks (HMAC-SHA512 over `timestamp.body`) |
-| Rex | 14.2 | | |
-| AgentBox (Reapit Sales) | 14.2 | | |
+| Rex | Built (14.2); on when `REX_ENABLED` is set after Rex's API terms | A Rex user the agency creates for Soldly (email and password, token kept encrypted and renewed when it expires). The Rex API is a paid add-on for agencies | Webhooks added on connect, to the connection's own address with a private key; Soldly reads the named record. 3,600 calls an hour |
+| AgentBox (Reapit Sales) | Built (14.2); on when `AGENTBOX_ENABLED` is set after Reapit approves Soldly | API key, client ID and office ID per office from Reapit support (the page has a ready-made email); each office connects separately | Every 5 minutes (`filter[modifiedAfter]`), no webhooks |
 | MRI Eagle | 14.3 | | |
 
-VaultRE's field names follow its published Swagger documents (v1.3). They're checked against the
-live API with a test agency before launch.
+VaultRE's field names follow its published Swagger documents (v1.3). Rex's and AgentBox's follow
+the formats their integrators publish. All are checked against the live APIs with a test agency
+before launch.
 
 ## Privacy
 

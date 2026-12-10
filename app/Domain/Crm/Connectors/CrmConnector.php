@@ -26,6 +26,9 @@ interface CrmConnector
      */
     public function fields(): array;
 
+    /** Steps the agency follows to get its details from the CRM vendor, when it needs help (or null). */
+    public function guide(): ?string;
+
     /**
      * Record types this CRM can sync.
      *

@@ -20,6 +20,7 @@ use App\Domain\Listing\Models\Listing;
 use App\Domain\Shared\Audit\AuditLogger;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -46,6 +47,7 @@ class CrmConnections
         }
         $connection = $existing ?? new CrmConnection(['agency_id' => $agency->id, 'office_id' => $officeId, 'crm' => $crm, 'directions' => CrmConnection::DEFAULT_DIRECTIONS]);
         $connection->forceFill(['credentials' => $credentials, 'connected_by' => $by->id]);
+        $connection->uuid ??= (string) Str::uuid(); // the connection's own webhook address (Rex)
         if (! $this->sync->connector($connection)->available()) {
             throw ValidationException::withMessages(['crm' => $this->sync->connector($connection)->label().' is available soon. We’re waiting for access from them and will let you know.']);
         }

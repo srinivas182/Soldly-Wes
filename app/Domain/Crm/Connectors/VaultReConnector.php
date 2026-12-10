@@ -46,6 +46,11 @@ class VaultReConnector implements CrmConnector
         return [['key' => 'token', 'label' => 'Access token', 'help' => 'In VaultRE, open Integrations, find Soldly, tick what it may see and change, and copy the token it shows.', 'secret' => true]];
     }
 
+    public function guide(): ?string
+    {
+        return null;
+    }
+
     /** @return list<string> */
     public function types(): array
     {

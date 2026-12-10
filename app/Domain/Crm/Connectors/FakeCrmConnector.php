@@ -53,6 +53,11 @@ class FakeCrmConnector implements CrmConnector
         return [['key' => 'token', 'label' => 'Access token', 'help' => 'From the CRM.', 'secret' => true]];
     }
 
+    public function guide(): ?string
+    {
+        return null;
+    }
+
     /** @return list<string> */
     public function types(): array
     {

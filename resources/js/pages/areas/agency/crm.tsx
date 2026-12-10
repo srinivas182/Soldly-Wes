@@ -15,6 +15,7 @@ type Crm = {
     types: string[];
     per_office: boolean;
     paid_api: boolean;
+    guide: string | null;
 };
 
 type Change = {
@@ -125,6 +126,17 @@ function ConnectForm({ crm, offices }: { crm: Crm; offices: CrmProps['offices'] 
                     {crm.label} charges agencies for API access (its Custom Integrations add-on). Check it’s on your {crm.label} plan before you
                     start.
                 </p>
+            )}
+            {crm.guide && (
+                <details className="rounded-xl bg-gray-50 p-3 text-sm">
+                    <summary className="text-brand-green cursor-pointer underline">
+                        Don’t have these yet? Email {crm.label.split(' ')[0]} support
+                    </summary>
+                    <pre className="mt-2 font-sans whitespace-pre-wrap">{crm.guide}</pre>
+                    <button type="button" className={`${ghost} mt-2`} onClick={() => void navigator.clipboard?.writeText(crm.guide ?? '')}>
+                        Copy the email
+                    </button>
+                </details>
             )}
             {crm.per_office && (
                 <label className="block text-sm font-medium">

@@ -10,6 +10,15 @@ return [
         'api_key' => env('VAULTRE_API_KEY'), // Soldly's integrator key; also signs VaultRE's webhooks
         'daily_limit' => (int) env('VAULTRE_DAILY_LIMIT', 10000), // per key, shared by every agency
     ],
+    'rex' => [
+        'url' => env('REX_API_URL', 'https://api.rexsoftware.com/v1/rex'),
+        'application' => env('REX_APPLICATION', 'Soldly'), // named in Rex's login, so agencies see who is calling
+        'enabled' => (bool) env('REX_ENABLED', false), // after Rex's API terms are accepted and tested with an agency
+    ],
+    'agentbox' => [
+        'url' => env('AGENTBOX_API_URL', 'https://api.agentboxcrm.com.au'),
+        'enabled' => (bool) env('AGENTBOX_ENABLED', false), // after Reapit approves Soldly's integrator application
+    ],
     // Calls per agency per hour, so one agency's first sync can't use everyone's allowance.
     'agency_hourly' => (int) env('CRM_AGENCY_HOURLY', 1200),
 ];
