@@ -243,6 +243,8 @@ and private sellers, with verified results and reviews (Sprint 17.2) on every ag
 | --- | --- | --- |
 | 18.1 | #107 | Network mode (Network plan), membership types and fees, licensees in charge per state, "Join our network" page, state licence rules, register check before approval, agreement signed by typed name (versioned, hashed, emailed), monthly fee by Stripe Checkout on the network's account with Soldly's application fee, pause for unpaid fees or expired licences (reminders at 60, 30 and 7 days), renewed licence re-check, leaving and ending memberships |
 
+| 18.2 | #108 | Agent pages at `/agents/<slug>` on the network's storefront (made on joining): listings, recent sales (figures only from 5 sales), verified reviews, message and appraisal request to the agent's inbox, RealEstateAgent schema, sitemap, team page links; the agent edits headline, bio, suburbs, languages, accent colour and banner; their own domain with DNS checks (TXT and A/CNAME), certificates allowed once live, and the page served at its home address |
+
 Notes from 18.1: state licence registers have no public API, so the network records its own check
 (who, when, a note) against the regulator's register. Listings by paused or referral-only members
 can't be submitted or approved; listings already on the market stay there.
@@ -250,7 +252,7 @@ can't be submitted or approved; listings already on the market stay there.
 ## Acceptance checklist
 
 - [x] An agent can join a network, pass the state licence rules, sign the agreement and pay their own monthly fee
-- [ ] Every active agent has a branded website with listings, verified results and reviews, on the network's domain or their own
+- [x] Every active agent has a branded website with listings, verified results and reviews, on the network's domain or their own
 - [ ] Referrals are tracked to settlement, earnings follow the network's rules (levels set by each network, from the network's share only), and Soldly pays out by Stripe Connect or ABA on the network's schedule
 - [ ] Project lots can be held, reserved and sold by any approved agent without double booking, and developers see progress
 - [ ] Listings reach the overseas feeds with the foreign-buyer default, show other currencies and translated text, and US settings work

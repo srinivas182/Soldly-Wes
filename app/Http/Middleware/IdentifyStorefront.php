@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Domain\Campaigns\Campaigns;
+use App\Domain\Network\AgentSites;
 use App\Domain\Storefront\CurrentStorefront;
 use App\Domain\Storefront\Models\Storefront;
 use App\Domain\Storefront\StorefrontResolver;
@@ -29,7 +30,10 @@ class IdentifyStorefront
             return $next($request);
         }
 
-        $site = $this->resolver->resolve($request->getHost());
+        // A network agent's own domain (Sprint 18.2): the network's storefront, with the agent's page at "/".
+        $agentSite = app(AgentSites::class)->forHost($request->getHost());
+        $request->attributes->set('agent_site', $agentSite);
+        $site = $agentSite !== null ? Storefront::query()->where('agency_id', $agentSite->agency_id)->first() : $this->resolver->resolve($request->getHost());
 
         if ($site === null) {
             abort(404);
@@ -41,7 +45,7 @@ class IdentifyStorefront
             // A storefront on its own domain (Sprint 12.4): every other address redirects to it,
             // so search ranking and links move with it.
             $canonical = $site->domain;
-            if ($canonical !== null && $canonical !== '' && strtolower($request->getHost()) !== strtolower($canonical) && $request->isMethodSafe()) {
+            if ($agentSite === null && $canonical !== null && $canonical !== '' && strtolower($request->getHost()) !== strtolower($canonical) && $request->isMethodSafe()) {
                 return redirect()->away($request->getScheme().'://'.$canonical.$request->getRequestUri(), 301);
             }
             $this->current->set($site);

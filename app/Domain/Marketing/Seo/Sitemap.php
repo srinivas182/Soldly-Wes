@@ -4,6 +4,8 @@ namespace App\Domain\Marketing\Seo;
 
 use App\Domain\Geo\Models\Suburb;
 use App\Domain\Listing\Public\PublicListings;
+use App\Domain\Network\AgentSites;
+use App\Domain\Network\Models\AgentSite;
 use App\Domain\Storefront\CurrentStorefront;
 use App\Domain\Storefront\Models\Storefront;
 use Illuminate\Http\Request;
@@ -54,6 +56,14 @@ class Sitemap
             }
             if ($storefront->toPublicArray()['has_team']) {
                 $add('/our-team', 'Our team', $today);
+            }
+            if ($storefront->agency_id !== null) { // network agents' pages (Sprint 18.2)
+                $sites = app(AgentSites::class);
+                foreach (AgentSite::query()->with('user')->where('agency_id', $storefront->agency_id)->where('published', true)->get() as $site) {
+                    if ($sites->current($site)) {
+                        $add($site->path(), $site->user->name, $site->updated_at?->toDateString() ?? $today);
+                    }
+                }
             }
             foreach ($this->listings->owned($storefront)->published()->latest('listed_at')->take(5000)->get() as $listing) {
                 $add($this->listings->path($listing), (string) ($listing->headline ?? $listing->displayAddress()), $listing->updated_at?->toDateString() ?? $today);

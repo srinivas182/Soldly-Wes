@@ -9,6 +9,7 @@ export interface TeamMember {
     phone: string | null;
     licence: string | null;
     photo_url: string | null;
+    site?: string | null;
 }
 
 /** Team members on a storefront: photo, name, title, phone and licence number. */
@@ -27,7 +28,15 @@ export function TeamGrid({ team, reportable = false }: { team: TeamMember[]; rep
                             <UserRound className="size-9" />
                         </span>
                     )}
-                    <h3 className="mt-4 text-lg font-semibold">{member.name}</h3>
+                    <h3 className="mt-4 text-lg font-semibold">
+                        {member.site ? (
+                            <a href={member.site} className="underline">
+                                {member.name}
+                            </a>
+                        ) : (
+                            member.name
+                        )}
+                    </h3>
                     {member.title && <p className="text-brand-muted text-sm">{member.title}</p>}
                     {member.phone && (
                         <a href={`tel:${member.phone.replace(/\s/g, '')}`} className="mt-2 inline-flex items-center gap-1.5 text-sm underline">

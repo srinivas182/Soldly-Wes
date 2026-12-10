@@ -5,6 +5,7 @@ namespace App\Domain\Storefront\Domains;
 use App\Domain\Agency\Models\Agency;
 use App\Domain\Agency\Subscriptions\PlanLimits;
 use App\Domain\Brand\BrandKits;
+use App\Domain\Network\Models\AgentSite;
 use App\Domain\Shared\Audit\AuditLogger;
 use App\Domain\Shared\Outbox\Outbox;
 use App\Domain\Storefront\Models\Storefront;
@@ -242,6 +243,10 @@ class OwnDomains
     {
         $host = Str::lower(rtrim($host, '.'));
         if (StorefrontDomain::query()->where('host', $host)->whereIn('status', ['active', 'failing'])->exists()) {
+            return true;
+        }
+        // Network agents' own domains (Sprint 18.2), bare and www.
+        if (AgentSite::query()->where('domain', Str::startsWith($host, 'www.') ? Str::after($host, 'www.') : $host)->whereIn('domain_status', ['active', 'failing'])->exists()) {
             return true;
         }
         $base = Str::lower((string) config('soldly.domains.storefront_base'));

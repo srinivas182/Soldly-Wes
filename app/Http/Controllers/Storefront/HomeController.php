@@ -10,6 +10,7 @@ use App\Domain\Marketing\Analytics\Funnel;
 use App\Domain\Marketing\Models\SellerPackage;
 use App\Domain\Marketing\Seo\Seo;
 use App\Domain\Marketplace\MarketplaceDirectory;
+use App\Domain\Network\Models\AgentSite;
 use App\Domain\Shared\Settings\Settings;
 use App\Domain\Sre\SreDiscounts;
 use App\Domain\Storefront\Branding\StorefrontEditor;
@@ -30,6 +31,10 @@ class HomeController extends Controller
     {
         $storefront = $current->get();
         abort_if($storefront === null, 404);
+        $agentSite = $request->attributes->get('agent_site');
+        if ($agentSite instanceof AgentSite) {
+            return app(AgentSiteController::class)->render($seo, $agentSite->load('user'), ownDomain: true); // an agent's own domain (Sprint 18.2)
+        }
 
         $packages = $storefront->sellerPackages()->packages()->active()->ordered()->get();
         $compareSlug = $settings->string('savings.compare_package');

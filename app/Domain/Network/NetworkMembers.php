@@ -302,6 +302,7 @@ class NetworkMembers
                 'licence_number' => $member->licence_number, 'licence_state' => $member->state, 'licence_expires_at' => $member->licence_expires_at,
                 'phone' => $member->mobile,
             ])->save();
+            app(AgentSites::class)->ensure($member->agency_id, $user); // their own page (Sprint 18.2)
             $member->forceFill(['status' => 'active', 'joined_at' => $member->joined_at ?? now(), 'token_hash' => null, 'paused_reason' => null, 'paused_at' => null])->save();
         });
         $this->audit->log('network.joined', $member->agency, [], ['member' => $member->id], $user);
