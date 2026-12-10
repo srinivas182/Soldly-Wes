@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Model;
  * Checkout is added in Sprint 2.
  *
  * @property int $id
+ * @property bool $includes_phone_line
  * @property string $slug
  * @property string $name
  * @property string $summary
@@ -27,12 +28,13 @@ class SellerPackage extends Model
 {
     use Auditable;
 
-    protected $fillable = ['storefront_id', 'slug', 'name', 'summary', 'price_cents', 'is_addon', 'billing_note', 'features', 'highlighted', 'sort_order', 'active'];
+    protected $fillable = ['storefront_id', 'slug', 'name', 'summary', 'price_cents', 'is_addon', 'billing_note', 'features', 'highlighted', 'sort_order', 'active', 'includes_phone_line'];
 
     protected function casts(): array
     {
         return [
             'price_cents' => 'integer',
+            'includes_phone_line' => 'boolean',
             'features' => 'array',
             'highlighted' => 'boolean',
             'is_addon' => 'boolean',

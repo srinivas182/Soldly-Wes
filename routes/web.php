@@ -128,9 +128,11 @@ use App\Http\Controllers\UnsubscribeController;
 use App\Http\Controllers\VendorOffersController;
 use App\Http\Controllers\VendorPageController;
 use App\Http\Controllers\VerificationController;
+use App\Http\Controllers\Voice\PhoneLineController;
 use App\Http\Controllers\Webhooks\DomainEnquiryController;
 use App\Http\Controllers\Webhooks\InboundEmailController;
 use App\Http\Controllers\Webhooks\TwilioController;
+use App\Http\Controllers\Webhooks\VoiceController;
 use App\Http\Controllers\Widget\WebsiteController;
 use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
 use Illuminate\Support\Facades\Route;
@@ -283,6 +285,7 @@ Route::controller(OfferPublicController::class)->middleware('throttle:public-for
 });
 Route::get('verification/connectid/callback', [VerificationController::class, 'connectIdCallback'])->middleware('throttle:30,1')->name('verification.connectid.callback');
 Route::post('webhooks/verification/document', [VerificationController::class, 'documentWebhook'])->middleware(['site:platform', 'throttle:120,1'])->name('webhooks.verification.document');
+VoiceController::routes(); // the AI phone line (Sprint 16.2)
 Route::post('webhooks/twilio/messages', [TwilioController::class, 'message'])->middleware(['site:platform', 'throttle:600,1'])->name('webhooks.twilio.messages');
 Route::post('webhooks/twilio/status', [TwilioController::class, 'status'])->middleware(['site:platform', 'throttle:1200,1'])->name('webhooks.twilio.status');
 Route::post('webhooks/inbound/email', InboundEmailController::class)->middleware(['site:platform', 'throttle:600,1'])->name('webhooks.inbound.email');
@@ -308,6 +311,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('seller', SellerHomeController::class)->middleware('area:seller')->name('seller.home');
     Route::middleware('area:seller')->prefix('seller')->name('seller.')->group(function () {
         CoachController::routes('seller'); // the price and speed coach (Sprint 16.1)
+        PhoneLineController::routes('seller'); // the AI phone line (Sprint 16.2)
         Route::get('listings/{listing}/package', [SellerCheckoutController::class, 'show'])->name('package');
         Route::post('listings/{listing}/checkout', [SellerCheckoutController::class, 'store'])->middleware('throttle:checkout')->name('checkout');
         Route::post('listings/{listing}/quote', [SellerCheckoutController::class, 'quote'])->middleware('throttle:checkout')->name('quote');
@@ -446,6 +450,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         TasksController::routes('agent'); // Sprint 14.4
         CopilotController::routes('agent'); // Sprint 14.5
         CoachController::routes('agent'); // Sprint 16.1
+        PhoneLineController::routes('agent'); // Sprint 16.2
         AgencyHelpJobsController::routes('agent', 'jobs');
         DealsController::routes('agent');
         ProposalsController::routes('agent');
@@ -500,6 +505,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         TasksController::routes('agency'); // Sprint 14.4
         CopilotController::routes('agency'); // Sprint 14.5
         CoachController::routes('agency'); // Sprint 16.1
+        PhoneLineController::routes('agency'); // Sprint 16.2
         Route::get('setup', [SetupController::class, 'show'])->name('setup');
         Route::get('inbox', [InboxController::class, 'index'])->defaults('area', 'agency')->name('inbox.index');
         Route::get('inspections', [InspectionsController::class, 'index'])->defaults('area', 'agency')->name('inspections.index');

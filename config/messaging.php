@@ -18,6 +18,21 @@ return [
     ],
 
     /*
+    | The AI phone line for each listing (Sprint 16.2). Dedicated Australian numbers need Twilio's
+    | regulatory bundle and address for Australia. The shared number takes a 4-digit listing code.
+    */
+    'voice' => [
+        'shared_number' => env('TWILIO_VOICE_SHARED_NUMBER'),
+        'bundle_sid' => env('TWILIO_AU_BUNDLE_SID'),
+        'address_sid' => env('TWILIO_AU_ADDRESS_SID'),
+        'voice' => env('TWILIO_VOICE', 'Polly.Olivia-Neural'), // Australian English neural voice
+        'language' => 'en-AU',
+        'minutes_included' => (int) env('VOICE_MINUTES_PER_LISTING', 300),
+        'max_turns' => 10,
+        'release_after_days' => 30, // keep a closed listing's number this long, saying it has sold
+    ],
+
+    /*
     | Alphanumeric sender name for one-way service messages (reminders). Only used once it is on the
     | ACMA SMS Sender ID Register; until then, the Soldly number sends them so they are not
     | marked "Unverified".

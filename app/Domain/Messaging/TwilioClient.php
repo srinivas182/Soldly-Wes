@@ -30,6 +30,40 @@ class TwilioClient
     }
 
     /**
+     * Buys an Australian mobile number for a listing's phone line (Sprint 16.2), pointing its calls
+     * at Soldly. Australian numbers need the regulatory bundle and address on file.
+     *
+     * @return array{sid: string, number: string}
+     */
+    public function buyVoiceNumber(string $voiceUrl, string $statusUrl): array
+    {
+        $sid = (string) config('messaging.twilio.account_sid');
+        $base = rtrim((string) config('messaging.twilio.base_url'), '/')."/2010-04-01/Accounts/{$sid}";
+        $auth = [$sid, (string) config('messaging.twilio.auth_token')];
+        $available = Http::timeout(20)->withBasicAuth(...$auth)->get("{$base}/AvailablePhoneNumbers/AU/Mobile.json", ['VoiceEnabled' => 'true', 'PageSize' => 1])->json('available_phone_numbers.0.phone_number');
+        if (! is_string($available)) {
+            throw new RuntimeException('No Australian numbers are available to buy right now.');
+        }
+        $bought = Http::asForm()->timeout(20)->withBasicAuth(...$auth)->post("{$base}/IncomingPhoneNumbers.json", array_filter([
+            'PhoneNumber' => $available, 'VoiceUrl' => $voiceUrl, 'VoiceMethod' => 'POST', 'StatusCallback' => $statusUrl,
+            'BundleSid' => config('messaging.voice.bundle_sid'), 'AddressSid' => config('messaging.voice.address_sid'),
+        ]));
+        if (! $bought->successful() || ! is_string($bought->json('sid'))) {
+            throw new RuntimeException('The number could not be bought: '.(string) ($bought->json('message') ?? $bought->status()));
+        }
+
+        return ['sid' => (string) $bought->json('sid'), 'number' => (string) ($bought->json('phone_number') ?? $available)];
+    }
+
+    /** Gives a listing's number back to Twilio once the listing has been closed long enough. */
+    public function releaseNumber(string $numberSid): void
+    {
+        $sid = (string) config('messaging.twilio.account_sid');
+        Http::timeout(20)->withBasicAuth($sid, (string) config('messaging.twilio.auth_token'))
+            ->delete(rtrim((string) config('messaging.twilio.base_url'), '/')."/2010-04-01/Accounts/{$sid}/IncomingPhoneNumbers/{$numberSid}.json");
+    }
+
+    /**
      * Twilio signs webhooks with HMAC-SHA1 of the full URL followed by each POST field name and
      * value, sorted by name, using the auth token.
      *

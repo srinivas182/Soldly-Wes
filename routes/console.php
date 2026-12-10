@@ -80,3 +80,5 @@ if (config('soldly.demo.enabled')) {
 // The price and speed coach (Sprint 16.1): Monday's check runs before the 7:40 seller report, which includes it.
 Schedule::command('soldly:coach')->weeklyOn(1, '07:15')->timezone('Australia/Sydney')->withoutOverlapping()->onOneServer();
 Schedule::command('soldly:coach --alerts')->dailyAt('09:05')->timezone('Australia/Sydney')->onOneServer();
+// AI phone lines (Sprint 16.2): closed listings' lines say "sold", and numbers go back after 30 days.
+Schedule::command('soldly:phone-lines:tidy')->dailyAt('04:10')->timezone('Australia/Sydney')->onOneServer();

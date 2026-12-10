@@ -42,6 +42,7 @@ export interface PropertyPageData extends PropertyCardData {
     offers_open?: boolean;
     assistant?: boolean;
     seller_phone: string | null;
+    phone_line?: { number: string; tel: string; code: string | null } | null;
     suburb_id: number | null;
 }
 
@@ -390,7 +391,24 @@ export default function Property({ listing, saved = null }: { listing: PropertyP
                                 This property has been {listing.status_label.toLowerCase()}.
                             </p>
                         )}
-                        {listing.seller_phone && (
+                        {listing.phone_line && (
+                            <p className="border-brand-line rounded-2xl border bg-white p-5">
+                                Questions or a booking, any time:{' '}
+                                <a href={`tel:${listing.phone_line.tel}`} className="font-semibold underline">
+                                    {listing.phone_line.number}
+                                </a>
+                                {listing.phone_line.code && (
+                                    <>
+                                        {' '}
+                                        and key in code <strong>{listing.phone_line.code}</strong>
+                                    </>
+                                )}
+                                <span className="text-brand-muted block text-xs">
+                                    An automated assistant answers from the listing and can pass you on to the seller or agent.
+                                </span>
+                            </p>
+                        )}
+                        {!listing.phone_line && listing.seller_phone && (
                             <p className="border-brand-line rounded-2xl border bg-white p-5">
                                 Or call the owner:{' '}
                                 <a href={`tel:${listing.seller_phone.replace(/\s/g, '')}`} className="font-semibold underline">
