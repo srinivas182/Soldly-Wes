@@ -5,6 +5,7 @@ use App\Domain\Assistant\AssistantConsumer;
 use App\Domain\Buyer\AlertsConsumer;
 use App\Domain\Buyer\Matching\MatchingConsumer;
 use App\Domain\Campaigns\CampaignsConsumer;
+use App\Domain\Crm\CrmConsumer;
 use App\Domain\Marketing\Consumers\MarketingConsumer;
 use App\Domain\Marketplace\MarketplaceConsumer;
 use App\Domain\Offer\OfferConsumer;
@@ -30,6 +31,7 @@ return [
         MatchingConsumer::class,
         MarketplaceConsumer::class,
         CampaignsConsumer::class,
+        CrmConsumer::class, // Sprint 14: the agency's own CRM
     ],
 
     /* Attempts before a delivery is marked failed. */

@@ -65,3 +65,6 @@ Schedule::command('soldly:api:v1-notice')->monthlyOn(1, '09:00')->onOneServer();
 Schedule::command('soldly:campaigns:run')->everyFiveMinutes()->withoutOverlapping()->onOneServer();
 Schedule::command('soldly:domains:check')->everyFiveMinutes()->withoutOverlapping()->onOneServer();
 Schedule::command('soldly:vendors:weekly-report')->weeklyOn(1, '07:50')->timezone('Australia/Sydney')->onOneServer();
+
+// Agencies' own CRMs (Sprint 14): changes in, first syncs carried on, failure emails.
+Schedule::command('soldly:crm:sync')->everyFiveMinutes()->withoutOverlapping()->onOneServer();

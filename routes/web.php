@@ -58,6 +58,8 @@ use App\Http\Controllers\Campaigns\CampaignController;
 use App\Http\Controllers\Campaigns\CampaignPublicController;
 use App\Http\Controllers\Campaigns\CampaignSettingsController;
 use App\Http\Controllers\ConveyancerWorkspaceController;
+use App\Http\Controllers\Crm\CrmController;
+use App\Http\Controllers\Crm\CrmWebhookController;
 use App\Http\Controllers\Designer\DesignerController;
 use App\Http\Controllers\Developer\AuthorizeController;
 use App\Http\Controllers\Developer\DeveloperPortalController;
@@ -229,6 +231,7 @@ Route::get('llms.txt', [SiteFilesController::class, 'llms'])->name('llms');
 Route::get('feeds/{token}.{ext}', [ScheduledFeedsController::class, 'pull'])->where(['token' => '[A-Za-z0-9]{48}', 'ext' => 'xml|json'])->middleware(['site:platform', 'throttle:60,1'])->name('feeds.scheduled');
 Route::get('feeds/reaxml/{token}.xml', ReaxmlFeedController::class)->where('token', '[A-Za-z0-9]{48}')->middleware('throttle:60,1')->name('feeds.reaxml');
 Route::post('webhooks/stripe', StripeWebhookController::class)->middleware('site:platform')->name('webhooks.stripe');
+Route::post('crm/webhooks/{crm}/{uuid?}', CrmWebhookController::class)->where(['crm' => 'vaultre|rex|agentbox|eagle', 'uuid' => '[0-9a-f-]{36}'])->middleware(['site:platform', 'throttle:600,1'])->name('crm.webhooks');
 Route::controller(InspectionPublicController::class)->middleware('throttle:public-forms')->group(function () {
     Route::get('check-in/{token}', 'checkIn')->where('token', '[a-z0-9]{24}')->name('inspections.check-in');
     Route::post('check-in/{token}', 'checkInStore')->where('token', '[a-z0-9]{24}')->name('inspections.check-in.store');
@@ -619,6 +622,20 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::post('import/{import}/run', [ListingImportController::class, 'run'])->middleware('throttle:5,1')->name('import.run');
             Route::delete('import/{import}', [ListingImportController::class, 'cancel'])->name('import.cancel');
             Route::post('import/{import}/undo', [ListingImportController::class, 'undo'])->middleware('throttle:5,1')->name('import.undo');
+            // Your CRM (Sprint 14.1)
+            Route::get('crm', [CrmController::class, 'index'])->name('crm.index');
+            Route::post('crm', [CrmController::class, 'connect'])->middleware('throttle:10,1')->name('crm.connect');
+            Route::put('crm/{connection}/staff', [CrmController::class, 'staff'])->whereNumber('connection')->name('crm.staff');
+            Route::put('crm/{connection}/directions', [CrmController::class, 'directions'])->whereNumber('connection')->name('crm.directions');
+            Route::post('crm/{connection}/preview', [CrmController::class, 'preview'])->whereNumber('connection')->middleware('throttle:5,1')->name('crm.preview');
+            Route::post('crm/{connection}/start', [CrmController::class, 'start'])->whereNumber('connection')->middleware('throttle:5,1')->name('crm.start');
+            Route::post('crm/{connection}/undo', [CrmController::class, 'undo'])->whereNumber('connection')->middleware('throttle:10,1')->name('crm.undo');
+            Route::post('crm/{connection}/pause', [CrmController::class, 'pause'])->whereNumber('connection')->name('crm.pause');
+            Route::post('crm/{connection}/recheck', [CrmController::class, 'recheck'])->whereNumber('connection')->middleware('throttle:5,1')->name('crm.recheck');
+            Route::delete('crm/{connection}', [CrmController::class, 'destroy'])->whereNumber('connection')->name('crm.destroy');
+            Route::post('crm/changes/{change}/retry', [CrmController::class, 'retry'])->whereNumber('change')->middleware('throttle:30,1')->name('crm.retry');
+            Route::post('crm/conflicts/{conflict}/swap', [CrmController::class, 'swap'])->whereNumber('conflict')->name('crm.swap');
+            Route::post('crm/reviews/{review}', [CrmController::class, 'review'])->whereNumber('review')->name('crm.review');
             Route::get('api', [ApiPartnersController::class, 'index'])->name('api.index');
             Route::get('feeds', [ScheduledFeedsController::class, 'index'])->name('feeds.index');
             Route::get('website', [WebsiteController::class, 'index'])->name('website.index');

@@ -26,6 +26,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $sms_opted_out_at
  * @property Carbon|null $whatsapp_last_inbound_at
  * @property int|null $merged_into_id
+ * @property Carbon|null $external_updated_at
  * @property Carbon|null $created_at
  */
 class Contact extends Model
@@ -34,11 +35,11 @@ class Contact extends Model
 
     public const KINDS = ['buyer' => 'Buyer', 'vendor' => 'Vendor', 'other' => 'Other'];
 
-    protected $fillable = ['agency_id', 'owner_user_id', 'name', 'email', 'mobile', 'kind', 'source', 'notes', 'opted_out_at', 'merged_into_id', 'sms_opted_out_at', 'whatsapp_last_inbound_at'];
+    protected $fillable = ['agency_id', 'owner_user_id', 'name', 'email', 'mobile', 'kind', 'source', 'notes', 'opted_out_at', 'merged_into_id', 'sms_opted_out_at', 'whatsapp_last_inbound_at', 'external_updated_at'];
 
     protected function casts(): array
     {
-        return ['opted_out_at' => 'datetime', 'sms_opted_out_at' => 'datetime', 'whatsapp_last_inbound_at' => 'datetime'];
+        return ['opted_out_at' => 'datetime', 'sms_opted_out_at' => 'datetime', 'whatsapp_last_inbound_at' => 'datetime', 'external_updated_at' => 'datetime'];
     }
 
     /**
