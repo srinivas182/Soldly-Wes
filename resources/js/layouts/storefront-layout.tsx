@@ -20,6 +20,7 @@ function navFor(storefront: StorefrontInfo) {
         { label: 'Properties', href: '/properties' },
         { label: 'Sell privately', href: '/#how' },
         { label: 'Pricing', href: '/#pricing' },
+        ...(storefront.has_results ? [{ label: 'Results', href: '/results' }] : []),
         ...(storefront.has_team ? [{ label: 'Our team', href: '/our-team' }] : []),
         ...(storefront.is_house ? [{ label: 'Buyer alerts', href: '/buyer-alerts' }] : [{ label: 'Contact', href: '/contact-us' }]),
     ];

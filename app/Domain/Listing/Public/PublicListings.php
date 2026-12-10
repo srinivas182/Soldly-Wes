@@ -2,6 +2,7 @@
 
 namespace App\Domain\Listing\Public;
 
+use App\Domain\Agency\Models\Agency;
 use App\Domain\Ai\AiClient;
 use App\Domain\Assistant\BuyerAssistant;
 use App\Domain\Contact\Phone;
@@ -21,6 +22,7 @@ use App\Domain\Listing\Reels\ListingReels;
 use App\Domain\Listing\Studio\ListingSchema;
 use App\Domain\Listing\Studio\PriceRules;
 use App\Domain\Offer\Offers;
+use App\Domain\Sale\Results\SaleResults;
 use App\Domain\Storefront\Models\Storefront;
 use App\Domain\Vault\Models\Document;
 use App\Domain\Voice\Models\ListingPhoneLine;
@@ -186,6 +188,7 @@ class PublicListings
             'tour_embed' => TourLinks::tour($tour?->url),
             'video_player' => $video?->url !== null ? TourLinks::video($video->url) : null,
             'reel' => app(ListingReels::class)->publicReel($listing),
+            'track_record' => $this->trackRecord($listing),
             'documents' => array_values($media->where('type', MediaType::Document)->where('visibility', 'on_request')
                 ->map(fn (ListingMedia $m) => MediaLibrary::DOC_KINDS[$m->doc_kind ?? 'other'] ?? 'Document')->toBase()
                 ->merge(Document::query()->where('listing_id', $listing->id)->whereIn('sharing', ['on_request', 'buyers'])->whereNotNull('current_version_id')->get()
@@ -209,6 +212,22 @@ class PublicListings
             'suburb_id' => $listing->suburb_id,
             'updated_at' => $listing->updated_at?->toIso8601String(),
         ];
+    }
+
+    /**
+     * The seller's or agency's verified results, for the listing page (Sprint 17.2). Only once there's something to show.
+     *
+     * @return array{name: string, median_days: int|null, count: int, rating: float|null, reviews: int, ready: bool}|null
+     */
+    private function trackRecord(Listing $listing): ?array
+    {
+        $agency = $listing->agency_id !== null ? Agency::query()->find($listing->agency_id) : null;
+        $r = app(SaleResults::class)->for($agency?->id);
+        if (! $r['ready'] && $r['reviews'] === 0) {
+            return null;
+        }
+
+        return ['name' => $agency->name ?? 'Soldly', 'median_days' => $r['ready'] ? $r['median_days'] : null, 'count' => $r['count'], 'rating' => $r['rating'], 'reviews' => $r['reviews'], 'ready' => $r['ready']];
     }
 
     /**

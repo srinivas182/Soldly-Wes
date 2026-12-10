@@ -106,17 +106,119 @@ function Dispute({ d }: { d: DisputeRow }) {
 
 const button = 'min-h-11 rounded-full border border-brand-ink px-4 text-sm font-semibold';
 
+interface SaleReviewRow {
+    id: number;
+    rating: number;
+    text: string | null;
+    name: string;
+    role: string;
+    agency: string;
+    address: string | null;
+    report_reason: string | null;
+    soldly: boolean;
+}
+
+/** Verified sale reviews (Sprint 17.2): decide reported ones; reply for Soldly on private sales. */
+function SaleReviews({ reviews }: { reviews: { reported: SaleReviewRow[]; soldly: SaleReviewRow[] } }) {
+    const [reasons, setReasons] = useState<Record<number, string>>({});
+    const [replies, setReplies] = useState<Record<number, string>>({});
+    const post = (url: string, data: Record<string, string>) => router.post(url, data, { preserveScroll: true });
+    const summary = (r: SaleReviewRow) => (
+        <p>
+            <span className="font-semibold">{r.rating}★</span> from {r.name} ({r.role}) about {r.agency}
+            {r.address ? `, ${r.address}` : ''}
+            {r.text && <span className="mt-1 block whitespace-pre-line">{r.text}</span>}
+        </p>
+    );
+
+    return (
+        <>
+            <SectionCard title={`Reported reviews (${reviews.reported.length})`}>
+                {reviews.reported.length === 0 ? (
+                    <p className="text-brand-muted text-sm">
+                        Nothing waiting. Reviews stay up until decided; a negative review alone is not a reason to remove it.
+                    </p>
+                ) : (
+                    <ul className="divide-brand-line divide-y text-sm">
+                        {reviews.reported.map((r) => (
+                            <li key={r.id} className="grid gap-2 py-3">
+                                {summary(r)}
+                                <p className="text-brand-muted">Reported because: {r.report_reason}</p>
+                                <label className="grid gap-1">
+                                    <span>Rule it breaks (needed to remove it)</span>
+                                    <input
+                                        className="border-brand-line rounded-xl border px-3 py-2"
+                                        value={reasons[r.id] ?? ''}
+                                        onChange={(e) => setReasons({ ...reasons, [r.id]: e.target.value })}
+                                    />
+                                </label>
+                                <div className="flex gap-2">
+                                    <button
+                                        type="button"
+                                        className={button}
+                                        onClick={() => post(`/admin/trust/reviews/${r.id}`, { decision: 'keep' })}
+                                    >
+                                        Keep it
+                                    </button>
+                                    <button
+                                        type="button"
+                                        className={button}
+                                        onClick={() => post(`/admin/trust/reviews/${r.id}`, { decision: 'remove', reason: reasons[r.id] ?? '' })}
+                                    >
+                                        Remove it
+                                    </button>
+                                </div>
+                            </li>
+                        ))}
+                    </ul>
+                )}
+            </SectionCard>
+            <SectionCard title={`Soldly reviews to reply to (${reviews.soldly.length})`}>
+                {reviews.soldly.length === 0 ? (
+                    <p className="text-brand-muted text-sm">Nothing waiting.</p>
+                ) : (
+                    <ul className="divide-brand-line divide-y text-sm">
+                        {reviews.soldly.map((r) => (
+                            <li key={r.id} className="grid gap-2 py-3">
+                                {summary(r)}
+                                <label className="grid gap-1">
+                                    <span>Public reply from Soldly</span>
+                                    <textarea
+                                        rows={2}
+                                        className="border-brand-line rounded-xl border px-3 py-2"
+                                        value={replies[r.id] ?? ''}
+                                        onChange={(e) => setReplies({ ...replies, [r.id]: e.target.value })}
+                                    />
+                                </label>
+                                <button
+                                    type="button"
+                                    className={`${button} w-fit`}
+                                    onClick={() => post(`/admin/trust/reviews/${r.id}/reply`, { reply: replies[r.id] ?? '' })}
+                                >
+                                    Post reply
+                                </button>
+                            </li>
+                        ))}
+                    </ul>
+                )}
+            </SectionCard>
+        </>
+    );
+}
+
 /** Trust and safety: licence checks for buyer's agents, reported briefs and reported replies. */
 export default function Trust({
     licences,
     briefs,
     replies,
     disputes = [],
+    sale_reviews,
 }: {
     licences: BriefRow[];
     briefs: BriefRow[];
     replies: ReplyRow[];
     disputes?: DisputeRow[];
+    sale_reviews?: { reported: SaleReviewRow[]; soldly: SaleReviewRow[] };
 }) {
     const post = (url: string, data: Record<string, string> = {}) => router.post(url, data, { preserveScroll: true });
 
@@ -128,6 +230,7 @@ export default function Trust({
             />
             <FlashStatus />
             <div className="grid gap-5">
+                {sale_reviews && <SaleReviews reviews={sale_reviews} />}
                 <SectionCard title={`Get Help problems (${disputes.length})`}>
                     {disputes.length === 0 ? (
                         <p className="text-brand-muted text-sm">Nothing waiting.</p>

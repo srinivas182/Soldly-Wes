@@ -7,6 +7,7 @@ use App\Domain\Agency\Models\AgentProfile;
 use App\Domain\Brand\BrandKits;
 use App\Domain\Brand\Fonts;
 use App\Domain\Marketing\Models\SellerPackage;
+use App\Domain\Sale\Results\SaleResults;
 use App\Domain\Shared\Audit\Auditable;
 use App\Domain\Storefront\Branding\Colours;
 use App\Domain\Storefront\Enums\StorefrontStatus;
@@ -162,7 +163,7 @@ class Storefront extends Model
     /**
      * Brand details shared with every storefront page.
      *
-     * @return array{id: int, name: string, tagline: string|null, logo_url: string|null, primary_color: string, accent_color: string, is_house: bool, agency_name: string|null, licence: string|null, contact: array<string, string|null>, social_links: array<string, string>, has_team: bool, has_about: bool}
+     * @return array{id: int, name: string, tagline: string|null, logo_url: string|null, primary_color: string, accent_color: string, is_house: bool, agency_name: string|null, licence: string|null, contact: array<string, string|null>, social_links: array<string, string>, has_team: bool, has_about: bool, has_results: bool}
      */
     public function toPublicArray(): array
     {
@@ -188,6 +189,7 @@ class Storefront extends Model
             'social_links' => $this->social_links ?? [],
             'has_team' => $agency !== null && AgentProfile::query()->withoutGlobalScopes()->where('agency_id', $agency->id)->where('show_on_storefront', true)->exists(),
             'has_about' => $this->about !== null && $this->about !== '',
+            'has_results' => (fn (array $r) => $r['ready'] || $r['reviews'] > 0)(app(SaleResults::class)->for($this->is_house ? null : $this->agency_id)), // Sprint 17.2
             'fonts' => $brand !== null ? ['heading' => $brand->headingFont, 'body' => $brand->bodyFont, 'heading_css' => Fonts::LIST[$brand->headingFont]['css'], 'body_css' => Fonts::LIST[$brand->bodyFont]['css']] : null,
             'secondary_color' => $brand?->secondary,
         ];

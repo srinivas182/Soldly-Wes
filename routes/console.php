@@ -85,3 +85,6 @@ Schedule::command('soldly:phone-lines:tidy')->dailyAt('04:10')->timezone('Austra
 
 // Listing reels (Sprint 16.4): remade within the hour when photos, price or words change.
 Schedule::command('soldly:reels')->hourlyAt(25)->withoutOverlapping()->onOneServer();
+
+// Verified reviews (Sprint 17.2): sellers and buyers are asked the day after settlement.
+Schedule::command('soldly:reviews:ask')->dailyAt('10:20')->timezone('Australia/Sydney')->onOneServer();

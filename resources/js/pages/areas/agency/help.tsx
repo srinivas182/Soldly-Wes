@@ -107,6 +107,9 @@ export default function AgencyHelp({ settings, services, agents, checks, card, f
                         <Link href="/agency/help/reports" className="underline">
                             Reports
                         </Link>
+                        <Link href="/agency/reviews" className="underline">
+                            Results and verified reviews
+                        </Link>
                         <Link href="/agency/help/full-service" className="underline">
                             Full service requests
                         </Link>
