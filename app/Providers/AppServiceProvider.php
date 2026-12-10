@@ -15,6 +15,7 @@ use App\Domain\Billing\Stripe\Handlers\InvoicePaid;
 use App\Domain\Billing\Stripe\Handlers\InvoicePaymentFailed;
 use App\Domain\Billing\Stripe\Handlers\SubscriptionChanged;
 use App\Domain\Billing\Stripe\StripeEventRouter;
+use App\Domain\Compliance\Contracts\ContractBundles;
 use App\Domain\Contact\Models\Contact;
 use App\Domain\Copilot\Transcribe\AwsTranscribe;
 use App\Domain\Copilot\Transcribe\NoTranscriber;
@@ -210,6 +211,7 @@ class AppServiceProvider extends ServiceProvider
     {
         Event::listen(OrderPaid::class, ApplyPaidPackage::class);
         Event::listen(OrderPaid::class, fn (OrderPaid $event) => app(HelpWork::class)->orderPaid($event->order));
+        Event::listen(OrderPaid::class, fn (OrderPaid $event) => app(ContractBundles::class)->orderPaid($event->order)); // Sprint 17.1
 
         Event::listen(function (Login $event): void {
             if ($event->user instanceof User) {

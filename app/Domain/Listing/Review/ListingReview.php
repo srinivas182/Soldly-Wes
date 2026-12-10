@@ -27,6 +27,8 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $reminded_at
  * @property int|null $reviewed_by
  * @property Carbon|null $reviewed_at
+ * @property Carbon|null $held_for_contract_at approved, waiting only for the contract bundle (Sprint 17.1)
+ * @property int|null $held_by
  * @property-read Listing $listing
  * @property-read Agency|null $agency
  * @property-read User|null $reviewer
@@ -46,6 +48,7 @@ class ListingReview extends Model
             'due_at' => 'datetime',
             'reminded_at' => 'datetime',
             'reviewed_at' => 'datetime',
+            'held_for_contract_at' => 'datetime',
         ];
     }
 

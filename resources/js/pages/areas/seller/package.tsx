@@ -16,6 +16,7 @@ interface Pkg {
     billing_note: string;
     features: string[];
     highlighted: boolean;
+    available?: boolean;
 }
 
 interface PackageProps {
@@ -163,13 +164,14 @@ export default function ChoosePackage({
                     <ul className="space-y-3">
                         {addons.map((a) => {
                             const owned = boughtAddons.includes(a.slug);
+                            const soon = a.available === false;
                             return (
                                 <li key={a.slug}>
-                                    <label className={`flex items-start gap-3 ${owned ? 'opacity-60' : 'cursor-pointer'}`}>
+                                    <label className={`flex items-start gap-3 ${owned || soon ? 'opacity-60' : 'cursor-pointer'}`}>
                                         <input
                                             type="checkbox"
                                             className="mt-1 size-4"
-                                            disabled={owned}
+                                            disabled={owned || soon}
                                             checked={owned || extras.includes(a.slug)}
                                             onChange={(e) =>
                                                 changeChoice(() =>
@@ -180,6 +182,7 @@ export default function ChoosePackage({
                                         <span className="flex-1">
                                             <span className="font-medium">{a.name}</span> · {formatCentsExact(a.price_cents)}
                                             {owned && <span className="text-brand-green text-sm"> · already yours</span>}
+                                            {soon && !owned && <span className="text-brand-muted text-sm"> · available soon</span>}
                                             <span className="text-brand-muted block text-sm">{a.summary}</span>
                                         </span>
                                     </label>

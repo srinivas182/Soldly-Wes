@@ -38,6 +38,7 @@ class DemoServiceProvider extends ServiceProvider
             'messaging.twilio.sms_from' => config('messaging.twilio.sms_from') ?: '+61400000000',
             'messaging.twilio.whatsapp_from' => config('messaging.twilio.whatsapp_from') ?: '+61400000000',
             'messaging.voice.shared_number' => config('messaging.voice.shared_number') ?: '+61291234567', // phone lines can be turned on and tried
+            'settings.contracts.partner_email' => config('settings.contracts.partner_email') ?: 'contracts@wesgelong.example', // the contract bundle can be ordered (Sprint 17.1)
             'services.stripe.secret' => config('services.stripe.secret') ?: 'sk_demo',
             'services.stripe.key' => config('services.stripe.key') ?: 'pk_demo',
         ]);

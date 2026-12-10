@@ -255,6 +255,13 @@ export default function SellerHome({
                                     >
                                         Legal and documents
                                     </Link>
+                                    <Link
+                                        href={`/seller/listings/${listing.id}/contract`}
+                                        className="text-brand-green text-sm font-medium underline"
+                                        aria-label={`Contract of sale for ${listing.address}`}
+                                    >
+                                        Contract of sale
+                                    </Link>
                                 </div>
                                 {listing.score !== undefined && (
                                     <p className="mt-2 flex items-center gap-2 text-sm">

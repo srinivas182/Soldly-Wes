@@ -2,6 +2,7 @@
 
 namespace App\Domain\Storefront;
 
+use App\Domain\Compliance\Contracts\ContractBundles;
 use App\Domain\Marketing\Models\SellerPackage;
 use App\Domain\Storefront\Models\Storefront;
 
@@ -22,7 +23,8 @@ class PackageTemplates
         $added = 0;
 
         SellerPackage::query()->whereNull('storefront_id')->active()->ordered()->get()
-            ->reject(fn (SellerPackage $template) => in_array($template->slug, $existing, true))
+            // The contract bundle is Soldly's own partner service (Sprint 17.1), not a template for agencies.
+            ->reject(fn (SellerPackage $template) => in_array($template->slug, $existing, true) || $template->slug === ContractBundles::SLUG)
             ->each(function (SellerPackage $template) use ($storefront, &$added): void {
                 $copy = $template->replicate(['storefront_id']);
                 $copy->storefront_id = $storefront->id;

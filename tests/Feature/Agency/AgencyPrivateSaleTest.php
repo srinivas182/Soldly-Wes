@@ -48,7 +48,7 @@ class AgencyPrivateSaleTest extends BillingTestCase
         $own = $this->storefront->ownPackages()->get();
         $this->assertSame(4, $own->where('is_addon', false)->count());
         $this->assertSame(4, $own->where('is_addon', true)->count());
-        $this->assertSame(8, SellerPackage::query()->whereNull('storefront_id')->count()); // templates untouched
+        $this->assertSame(9, SellerPackage::query()->whereNull('storefront_id')->count()); // templates untouched (plus Soldly's own contract bundle)
 
         // The storefront shows the agency's packages, not add-ons and not Soldly's.
         $this->storefront->ownPackages()->where('slug', 'plus')->update(['price_cents' => 99900]);
@@ -214,7 +214,7 @@ class AgencyPrivateSaleTest extends BillingTestCase
         $this->assertSame(2000, $promo->amount);
         $this->assertSame('LAUNCH', app(PromoCodes::class)->find(null, 'launch', ['plus'])->code);
 
-        $this->actingAs($admin)->get('/admin/promo-codes')->assertInertia(fn (AssertableInertia $page) => $page->where('area', 'admin')->has('codes', 1)->has('packages', 8));
+        $this->actingAs($admin)->get('/admin/promo-codes')->assertInertia(fn (AssertableInertia $page) => $page->where('area', 'admin')->has('codes', 1)->has('packages', 9));
         $this->actingAs($this->principal)->get('/admin/promo-codes')->assertForbidden();
     }
 

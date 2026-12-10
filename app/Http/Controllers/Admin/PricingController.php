@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Admin;
 
 use App\Domain\Agency\Models\Agency;
 use App\Domain\Billing\Models\Order;
+use App\Domain\Compliance\Contracts\ContractBundles;
+use App\Domain\Compliance\Contracts\ContractOrder;
 use App\Domain\Marketing\Models\AgencyPlan;
 use App\Domain\Marketing\Models\SellerPackage;
 use App\Domain\Shared\Settings\Settings;
@@ -53,6 +55,15 @@ class PricingController extends Controller
             'id_checks' => [
                 'allowance' => (array) $settings->get('id_checks.allowance', []),
                 'overage_cents' => (int) $settings->get('id_checks.overage_cents', 250),
+            ],
+            'contracts' => [ // the contract bundle (Sprint 17.1)
+                'partner_name' => $settings->string('contracts.partner_name'),
+                'partner_email' => $settings->string('contracts.partner_email'),
+                'prices_cents' => (array) $settings->get('contracts.prices_cents', []),
+                'orders' => ContractOrder::query()->with('listing')->latest('id')->limit(20)->get()->map(fn (ContractOrder $c) => [
+                    'id' => $c->id, 'address' => $c->listing?->displayAddress(), 'state' => $c->state, 'status' => $c->status, 'label' => $c->label(),
+                    'due_at' => $c->due_at?->toIso8601String(), 'overdue' => $c->isOpen() && $c->due_at !== null && $c->due_at->isPast(),
+                ])->values(),
             ],
             'savings' => [
                 'commission_rate' => $settings->float('savings.commission_rate'),
@@ -183,6 +194,33 @@ class PricingController extends Controller
         $settings->set('proceeds.conveyancing_cents', (int) $data['conveyancing_cents']);
 
         return back()->with('status', 'proceeds-saved');
+    }
+
+    public function updateContracts(Request $request, Settings $settings): RedirectResponse
+    {
+        $data = $request->validate([
+            'partner_name' => ['required', 'string', 'max:120'],
+            'partner_email' => ['nullable', 'email', 'max:190'],
+            'prices_cents' => ['required', 'array'],
+            'prices_cents.*' => ['required', 'integer', 'min:0', 'max:1000000'],
+        ]);
+        $prices = [];
+        foreach (array_keys((array) config('contracts.bundles')) as $state) {
+            $prices[$state] = (int) ($data['prices_cents'][$state] ?? 0);
+        }
+        $settings->set('contracts.partner_name', trim((string) $data['partner_name']));
+        $settings->set('contracts.partner_email', trim((string) ($data['partner_email'] ?? '')));
+        $settings->set('contracts.prices_cents', $prices);
+
+        return back()->with('status', 'contracts-saved');
+    }
+
+    /** A new private link for the partner, for an open contract job. */
+    public function resendContract(ContractOrder $contract, ContractBundles $contracts): RedirectResponse
+    {
+        $contracts->resend($contract);
+
+        return back()->with('status', 'contract-link-sent');
     }
 
     private function saveMetered(Request $request, Settings $settings, string $key): void

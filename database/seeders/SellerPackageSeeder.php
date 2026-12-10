@@ -102,6 +102,18 @@ class SellerPackageSeeder extends Seeder
                 'highlighted' => false,
                 'sort_order' => 140,
             ],
+            [
+                // Priced by state at checkout (Sprint 17.1, settings contracts.prices_cents).
+                'slug' => 'contract',
+                'name' => 'Contract of sale, prepared for you',
+                'summary' => 'A partner conveyancer prepares your contract and vendor documents for your state, and puts them in your vault.',
+                'price_cents' => 66000,
+                'is_addon' => true,
+                'billing_note' => 'One-off, fixed price for your state',
+                'features' => ['Prepared by a licensed conveyancer', 'Ready in about 5 business days', 'Your listing goes live when it is in'],
+                'highlighted' => false,
+                'sort_order' => 150,
+            ],
         ];
 
         foreach ($packages as $package) {

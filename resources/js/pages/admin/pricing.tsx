@@ -53,6 +53,12 @@ interface PricingProps {
     id_checks?: { allowance: Record<string, number>; overage_cents: number };
     esign?: { allowance: Record<string, number>; overage_cents: number };
     proceeds?: { discharge_fee_cents: Record<string, number | null>; conveyancing_cents: number };
+    contracts?: {
+        partner_name: string;
+        partner_email: string;
+        prices_cents: Record<string, number>;
+        orders: { id: number; address: string | null; state: string; status: string; label: string; due_at: string | null; overdue: boolean }[];
+    };
 }
 
 const input =
@@ -64,6 +70,8 @@ const statusText: Record<string, string> = {
     'savings-saved': 'Savings calculator saved.',
     'messaging-saved': 'SMS and WhatsApp allowances and prices saved.',
     'id-checks-saved': 'Buyer ID check allowances and price saved.',
+    'contracts-saved': 'Contract bundle partner and prices saved.',
+    'contract-link-sent': 'A new private link is on its way to the partner. The old one no longer works.',
     'sre-saved': 'socialrealestate.ai member prices saved. Members’ subscriptions move to the new price at their next renewal.',
 };
 
@@ -501,6 +509,129 @@ function ProceedsEditor({ proceeds }: { proceeds: NonNullable<PricingProps['proc
     );
 }
 
+/** The contract bundle partner and prices (Sprint 17.1), with the latest jobs. */
+function ContractsEditor({ contracts }: { contracts: NonNullable<PricingProps['contracts']> }) {
+    const states = ['NSW', 'VIC', 'QLD', 'SA', 'WA', 'TAS', 'ACT', 'NT'];
+    const { data, setData, put, processing, errors } = useForm({
+        partner_name: contracts.partner_name,
+        partner_email: contracts.partner_email,
+        prices_cents: Object.fromEntries(states.map((s) => [s, String(contracts.prices_cents[s] ?? 0)])),
+    });
+    const resend = useForm({});
+
+    return (
+        <>
+            <form
+                className="grid gap-3 sm:grid-cols-4"
+                onSubmit={(e) => {
+                    e.preventDefault();
+                    put('/admin/pricing/contracts', { preserveScroll: true });
+                }}
+            >
+                <div className="sm:col-span-2">
+                    <Field id="contract-partner" label="Partner conveyancing firm" error={errors.partner_name}>
+                        <input
+                            id="contract-partner"
+                            className={input}
+                            value={data.partner_name}
+                            onChange={(e) => setData('partner_name', e.target.value)}
+                        />
+                    </Field>
+                </div>
+                <div className="sm:col-span-2">
+                    <Field id="contract-email" label="Partner's email (gets each job's private link)" error={errors.partner_email}>
+                        <input
+                            id="contract-email"
+                            type="email"
+                            className={input}
+                            value={data.partner_email}
+                            placeholder="Needed before sellers can order"
+                            onChange={(e) => setData('partner_email', e.target.value)}
+                        />
+                    </Field>
+                </div>
+                {states.map((s) => (
+                    <Field key={s} id={`contract-${s}`} label={`${s} price incl. GST (cents)`} error={undefined}>
+                        <input
+                            id={`contract-${s}`}
+                            inputMode="numeric"
+                            className={input}
+                            value={data.prices_cents[s] ?? ''}
+                            onChange={(e) => setData('prices_cents', { ...data.prices_cents, [s]: e.target.value })}
+                        />
+                    </Field>
+                ))}
+                <div className="sm:col-span-4">
+                    <button
+                        type="submit"
+                        disabled={processing}
+                        className="bg-brand-ink min-h-10 rounded-full px-5 text-sm font-semibold text-white disabled:opacity-60"
+                    >
+                        Save contract bundle
+                    </button>
+                </div>
+            </form>
+            {contracts.orders.length > 0 && (
+                <div className="mt-5 overflow-x-auto">
+                    <table className="w-full min-w-[560px] text-left text-sm">
+                        <caption className="mb-2 text-left font-medium">Latest contract jobs</caption>
+                        <thead className="text-brand-muted">
+                            <tr>
+                                <th scope="col" className="py-2 pr-4 font-medium">
+                                    Property
+                                </th>
+                                <th scope="col" className="py-2 pr-4 font-medium">
+                                    Status
+                                </th>
+                                <th scope="col" className="py-2 pr-4 font-medium">
+                                    Due
+                                </th>
+                                <th scope="col" className="py-2 font-medium">
+                                    <span className="sr-only">Actions</span>
+                                </th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {contracts.orders.map((o) => (
+                                <tr key={o.id} className="border-brand-line border-t">
+                                    <td className="py-2 pr-4">
+                                        {o.address} ({o.state})
+                                    </td>
+                                    <td className="py-2 pr-4">
+                                        {o.label}
+                                        {o.overdue && <span className="text-tone-red-fg"> · overdue</span>}
+                                    </td>
+                                    <td className="py-2 pr-4">
+                                        {o.due_at
+                                            ? new Date(o.due_at).toLocaleDateString('en-AU', {
+                                                  day: 'numeric',
+                                                  month: 'short',
+                                                  timeZone: 'Australia/Sydney',
+                                              })
+                                            : '-'}
+                                    </td>
+                                    <td className="py-2">
+                                        {['ordered', 'in_progress'].includes(o.status) && (
+                                            <button
+                                                type="button"
+                                                disabled={resend.processing}
+                                                onClick={() => resend.post(`/admin/contracts/${o.id}/resend`, { preserveScroll: true })}
+                                                className="text-brand-green text-sm font-medium underline"
+                                            >
+                                                Send the partner a new link
+                                            </button>
+                                        )}
+                                    </td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                </div>
+            )}
+        </>
+    );
+}
+
 function MessagingEditor({ messaging, plans }: { messaging: PricingProps['messaging']; plans: PlanRow[] }) {
     const { data, setData, put, processing, errors } = useForm({
         allowance: Object.fromEntries(plans.map((p) => [p.slug, String(messaging.allowance[p.slug] ?? 0)])),
@@ -568,7 +699,7 @@ function MessagingEditor({ messaging, plans }: { messaging: PricingProps['messag
 }
 
 /** Super admin: agency plans, seller packages and the savings calculator. */
-export default function Pricing({ plans, packages, savings, sre, messaging, id_checks, esign, proceeds }: PricingProps) {
+export default function Pricing({ plans, packages, savings, sre, messaging, id_checks, esign, proceeds, contracts }: PricingProps) {
     const { flash } = usePage<SharedData>().props;
 
     return (
@@ -608,6 +739,11 @@ export default function Pricing({ plans, packages, savings, sre, messaging, id_c
                 {proceeds && (
                     <SectionCard title="Selling costs (net proceeds calculator)">
                         <ProceedsEditor proceeds={proceeds} />
+                    </SectionCard>
+                )}
+                {contracts && (
+                    <SectionCard title="Contract of sale bundle">
+                        <ContractsEditor contracts={contracts} />
                     </SectionCard>
                 )}
                 {esign && (

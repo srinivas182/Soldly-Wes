@@ -7,6 +7,7 @@ use App\Domain\Billing\Enums\OrderKind;
 use App\Domain\Billing\Models\Invoice;
 use App\Domain\Billing\Models\Order;
 use App\Domain\Billing\Payments;
+use App\Domain\Compliance\Contracts\ContractBundles;
 use App\Domain\Listing\Models\Listing;
 use App\Domain\Marketing\Models\SellerPackage;
 use App\Domain\Seller\Checkout\SellerCheckout;
@@ -40,7 +41,10 @@ class CheckoutController extends Controller
         return Inertia::render('areas/seller/package', [
             'listing' => ['id' => $model->public_id, 'address' => $model->displayAddress()],
             'packages' => $catalog->where('is_addon', false)->map->toPublicArray()->values(),
-            'addons' => $catalog->where('is_addon', true)->map->toPublicArray()->values(),
+            'addons' => $catalog->where('is_addon', true)->map(fn (SellerPackage $a) => $a->slug === ContractBundles::SLUG ? [ // priced by state (Sprint 17.1)
+                ...$a->toPublicArray(), 'price_cents' => app(ContractBundles::class)->price($model), 'available' => app(ContractBundles::class)->available($model),
+                'summary' => app(ContractBundles::class)->bundle($model)['label'] ?? $a->summary,
+            ] : $a->toPublicArray())->values(),
             'current' => $current === null ? null : ['slug' => $current->slug, 'name' => $current->name, 'price_cents' => $current->price_cents],
             'boughtAddons' => $this->checkout->boughtAddons($model),
             'seller' => $storefront->is_house ? null : $storefront->name,
