@@ -413,6 +413,14 @@ export default function Property({ listing, saved = null }: { listing: PropertyP
                     </div>
                     <aside className="space-y-4 px-4 pb-10 sm:px-0">
                         {listing.can_enquire && <SaveHome id={listing.id} saved={saved} />}
+                        {listing.can_enquire && listing.listing_type === 'rental' && (
+                            <Link
+                                href={`${listing.url}/apply`}
+                                className="bg-brand-ink inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full px-5 font-semibold text-white"
+                            >
+                                Apply online
+                            </Link>
+                        )}
                         {listing.can_enquire && listing.offers_open && (
                             <Link
                                 href={`${listing.url}/offer`}

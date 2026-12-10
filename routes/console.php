@@ -88,3 +88,6 @@ Schedule::command('soldly:reels')->hourlyAt(25)->withoutOverlapping()->onOneServ
 
 // Verified reviews (Sprint 17.2): sellers and buyers are asked the day after settlement.
 Schedule::command('soldly:reviews:ask')->dailyAt('10:20')->timezone('Australia/Sydney')->onOneServer();
+
+// Rental applications (Sprint 17.3): documents are deleted 90 days after a decision.
+Schedule::command('soldly:rentals:purge')->dailyAt('03:40')->timezone('Australia/Sydney')->onOneServer();

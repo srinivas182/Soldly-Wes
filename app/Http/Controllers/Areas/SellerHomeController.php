@@ -49,6 +49,7 @@ class SellerHomeController extends Controller
                 'status' => $listing->status->value,
                 'statusLabel' => $listing->status->label(),
                 'price' => $listing->price_display,
+                'rental' => $listing->listing_type === ListingType::Rental, // a private landlord's rental (Sprint 17.3)
                 'beds' => $listing->bedrooms,
                 'baths' => $listing->bathrooms,
                 'cars' => $listing->car_spaces,

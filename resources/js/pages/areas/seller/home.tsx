@@ -20,6 +20,7 @@ interface SellerListing {
     address: string;
     status: string;
     statusLabel: string;
+    rental?: boolean;
     price: string | null;
     beds: number | null;
     baths: number | null;
@@ -129,7 +130,15 @@ export default function SellerHome({
 }) {
     return (
         <BackOfficeShell area="seller" title="My sale">
-            <PageHeader title="My sale" description="Everything about selling your home, in one place." />
+            <PageHeader
+                title="My sale"
+                description="Everything about selling your home, in one place."
+                actions={
+                    <Link href="/seller/rentals/new" className="text-brand-green text-sm font-medium underline">
+                        Leasing a home instead? Start a rental listing
+                    </Link>
+                }
+            />
             <SetupChecklist checklist={checklist} title="Get ready to sell" />
             {moved.map((m) => (
                 <p key={m.address} className="bg-brand-mint mb-5 rounded-xl p-3 text-sm">
@@ -255,13 +264,23 @@ export default function SellerHome({
                                     >
                                         Legal and documents
                                     </Link>
-                                    <Link
-                                        href={`/seller/listings/${listing.id}/contract`}
-                                        className="text-brand-green text-sm font-medium underline"
-                                        aria-label={`Contract of sale for ${listing.address}`}
-                                    >
-                                        Contract of sale
-                                    </Link>
+                                    {listing.rental ? (
+                                        <Link
+                                            href={`/seller/listings/${listing.id}/applications`}
+                                            className="text-brand-green text-sm font-medium underline"
+                                            aria-label={`Rental applications for ${listing.address}`}
+                                        >
+                                            Applications
+                                        </Link>
+                                    ) : (
+                                        <Link
+                                            href={`/seller/listings/${listing.id}/contract`}
+                                            className="text-brand-green text-sm font-medium underline"
+                                            aria-label={`Contract of sale for ${listing.address}`}
+                                        >
+                                            Contract of sale
+                                        </Link>
+                                    )}
                                 </div>
                                 {listing.score !== undefined && (
                                     <p className="mt-2 flex items-center gap-2 text-sm">
