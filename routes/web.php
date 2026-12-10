@@ -60,6 +60,7 @@ use App\Http\Controllers\Buyer\SearchController as BuyerSearchController;
 use App\Http\Controllers\Campaigns\CampaignController;
 use App\Http\Controllers\Campaigns\CampaignPublicController;
 use App\Http\Controllers\Campaigns\CampaignSettingsController;
+use App\Http\Controllers\Coach\CoachController;
 use App\Http\Controllers\ConveyancerWorkspaceController;
 use App\Http\Controllers\Copilot\CopilotController;
 use App\Http\Controllers\Crm\CrmController;
@@ -306,6 +307,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('tours/{tour}/seen', [ToursController::class, 'seen'])->name('tours.seen');
     Route::get('seller', SellerHomeController::class)->middleware('area:seller')->name('seller.home');
     Route::middleware('area:seller')->prefix('seller')->name('seller.')->group(function () {
+        CoachController::routes('seller'); // the price and speed coach (Sprint 16.1)
         Route::get('listings/{listing}/package', [SellerCheckoutController::class, 'show'])->name('package');
         Route::post('listings/{listing}/checkout', [SellerCheckoutController::class, 'store'])->middleware('throttle:checkout')->name('checkout');
         Route::post('listings/{listing}/quote', [SellerCheckoutController::class, 'quote'])->middleware('throttle:checkout')->name('quote');
@@ -443,6 +445,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::middleware('area:agent')->prefix('agent')->name('agent.')->group(function () {
         TasksController::routes('agent'); // Sprint 14.4
         CopilotController::routes('agent'); // Sprint 14.5
+        CoachController::routes('agent'); // Sprint 16.1
         AgencyHelpJobsController::routes('agent', 'jobs');
         DealsController::routes('agent');
         ProposalsController::routes('agent');
@@ -496,6 +499,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::middleware('area:agency')->prefix('agency')->name('agency.')->group(function () {
         TasksController::routes('agency'); // Sprint 14.4
         CopilotController::routes('agency'); // Sprint 14.5
+        CoachController::routes('agency'); // Sprint 16.1
         Route::get('setup', [SetupController::class, 'show'])->name('setup');
         Route::get('inbox', [InboxController::class, 'index'])->defaults('area', 'agency')->name('inbox.index');
         Route::get('inspections', [InspectionsController::class, 'index'])->defaults('area', 'agency')->name('inspections.index');

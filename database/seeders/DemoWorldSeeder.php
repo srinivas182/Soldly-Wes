@@ -29,6 +29,7 @@ use App\Domain\Inspection\Inspections;
 use App\Domain\Leads\Models\Appraisal;
 use App\Domain\Leads\Models\PipelineDeal;
 use App\Domain\Leads\Pipeline;
+use App\Domain\Listing\Coach\PriceSpeedCoach;
 use App\Domain\Listing\Enums\InspectionType;
 use App\Domain\Listing\Enums\ListingStatus;
 use App\Domain\Listing\Enums\ListingType;
@@ -126,6 +127,14 @@ class DemoWorldSeeder extends Seeder
         $this->step('buyer', fn () => $this->buyer($listings));
         $this->step('tidy', fn () => $this->tidy($listings));
         $this->step('portals', fn () => $this->portals($listings)); // last: earlier steps re-queue portal sends
+        $this->step('coach', function () use ($listings): void { // this week's price and speed coach checks (Sprint 16.1)
+            foreach ($listings as $listing) {
+                $listing->refresh();
+                if (in_array($listing->status->value, PriceSpeedCoach::LIVE, true)) {
+                    app(PriceSpeedCoach::class)->check($listing);
+                }
+            }
+        });
     }
 
     /** @param  array<string, Listing>  $l */

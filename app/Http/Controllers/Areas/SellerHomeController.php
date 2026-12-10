@@ -18,6 +18,7 @@ use App\Domain\Marketplace\Models\SellerReport;
 use App\Domain\Shared\Checklist\ChecklistRegistry;
 use App\Domain\Sre\SreMemberships;
 use App\Domain\Syndication\PortalStatus;
+use App\Http\Controllers\Coach\CoachController;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -60,6 +61,7 @@ class SellerHomeController extends Controller
                 ],
                 'canSubmit' => $listing->seller_package_id !== null && $listing->status === ListingStatus::Draft,
                 'score' => ($score = $scores->store($listing, $scores->for($listing)))['score'],
+                'coach' => CoachController::forListing($listing), // Sprint 16.1
                 'nextFix' => $listing->status === ListingStatus::Draft ? $score['next'] : null,
                 'url' => in_array($listing->status, PublicListings::VISIBLE, true) ? $public->path($listing) : null,
                 'statusOptions' => $statuses->options($listing),

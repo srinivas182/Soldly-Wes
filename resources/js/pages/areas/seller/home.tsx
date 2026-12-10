@@ -1,3 +1,4 @@
+import { type CoachCheck, PriceCoachCard } from '@/components/soldly/price-coach';
 import { Link, router } from '@inertiajs/react';
 import { CalendarCheck, ExternalLink, Home, Mail, MessageSquareQuote, Sparkles } from 'lucide-react';
 
@@ -35,6 +36,7 @@ interface SellerListing {
     portals?: PortalRow[];
     buyers?: BuyerPanel | null;
     report?: WeeklyReport | null;
+    coach?: CoachCheck | null;
 }
 
 interface WeeklyReport {
@@ -311,6 +313,9 @@ export default function SellerHome({
                                     />
                                 )}
                                 {listing.buyers && <BuyerDemandPanel panel={listing.buyers} base={`/seller/listings/${listing.id}`} />}
+                                {['active', 'under_offer'].includes(listing.status) && (
+                                    <PriceCoachCard coach={listing.coach ?? null} area="seller" listingId={listing.id} />
+                                )}
                                 {listing.report && <WeeklyReportCard report={listing.report} />}
                                 {(listing.enquiryCount ?? 0) > 0 && (
                                     <details className="border-brand-line mt-3 rounded-xl border bg-white p-3">

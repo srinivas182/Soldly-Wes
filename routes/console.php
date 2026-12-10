@@ -77,3 +77,6 @@ Schedule::command('soldly:copilot')->dailyAt('03:20')->timezone('Australia/Sydne
 if (config('soldly.demo.enabled')) {
     Schedule::command('soldly:demo:reset --force')->dailyAt('03:00')->timezone('Australia/Sydney')->onOneServer();
 }
+// The price and speed coach (Sprint 16.1): Monday's check runs before the 7:40 seller report, which includes it.
+Schedule::command('soldly:coach')->weeklyOn(1, '07:15')->timezone('Australia/Sydney')->withoutOverlapping()->onOneServer();
+Schedule::command('soldly:coach --alerts')->dailyAt('09:05')->timezone('Australia/Sydney')->onOneServer();
