@@ -2,6 +2,8 @@
 
 namespace App\Domain\Marketplace\Notifications;
 
+use App\Domain\Listing\Coach\Models\ListingCoachCheck;
+use App\Domain\Listing\Coach\Notifications\CoachMail;
 use App\Domain\Listing\Models\Listing;
 use App\Domain\Marketplace\Models\SellerReport;
 use Illuminate\Bus\Queueable;
@@ -37,9 +39,16 @@ class SellerWeeklyReport extends Notification implements ShouldQueue
             $mail->line('The portals don\'t share views with us for your listing yet, so these are Soldly\'s figures only.');
         }
 
-        return $mail->line("Portal enquiries: {$f['portal_enquiries']}. Inspections: {$f['inspections']}, with {$f['attendees']} people through. New offers: {$f['offers']}.")
-            ->line("Buyers looking for a home like yours: {$f['buyers']}.")
-            ->line('Our suggestion: '.$this->report->suggestion)
-            ->action('Open your dashboard', url('/seller'));
+        $mail->line("Portal enquiries: {$f['portal_enquiries']}. Inspections: {$f['inspections']}, with {$f['attendees']} people through. New offers: {$f['offers']}.")
+            ->line("Buyers looking for a home like yours: {$f['buyers']}.");
+        // The price and speed coach (Sprint 16.1) replaces the general suggestion once it has run.
+        $check = ListingCoachCheck::query()->where('listing_id', $this->listing->id)->latest('week_starting')->first();
+        if ($check !== null && $check->week_starting->gte($this->report->week_starting)) {
+            CoachMail::lines($mail, $check);
+        } else {
+            $mail->line('Our suggestion: '.$this->report->suggestion);
+        }
+
+        return $mail->action('Open your dashboard', url('/seller'));
     }
 }

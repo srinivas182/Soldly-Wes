@@ -1,0 +1,268 @@
+# Sprints 16 and 17: sell faster, reach further, prove it, stay safe
+
+Status: **approved by the owner on 10 December 2026 ("agreed to all … complete in one or two sprints"), with the recommended decisions below; in build.**
+
+Sprint 15 (mobile apps, super admin analytics and revenue) follows Wes's beta review as planned.
+Its trust and safety work moves here, into 17.4, at the owner's request.
+
+## Why
+
+Soldly already matches or beats the private-sale leaders on features. Sellers judge us on three
+things: selling **faster**, at the **right price**, **without risk**. Private sales are weakest on
+speed: Domain's figures show Buymyplace listings averaging 153 days on market. These eight items
+target that number and the trust a private seller needs.
+
+| # | Item | Sprint |
+| --- | --- | --- |
+| 1 | Price and speed coach for private sellers | 16.1 |
+| 2 | AI phone line for each listing | 16.2 |
+| 3 | Soldly listings inside ChatGPT and Claude | 16.3 |
+| 4 | Video reels and 3D walkthroughs | 16.4 |
+| 5 | Contract of sale ready before listing | 17.1 |
+| 6 | Published, verified results and reviews | 17.2 |
+| 7 | Rentals and leasing for agencies | 17.3 |
+| 8 | Scam and fake-buyer protection | 17.4 |
+
+## What the market leaders do and where they fall short
+
+| Item | realestate.com.au / Domain | Mantis | Buymyplace and other private-sale sites | Where they fall short |
+| --- | --- | --- | --- | --- |
+| 1 Coach | realAssist explains a homeowner's realEstimate valuation; Domain has agent-side AI prospecting | Agent CRM reports | Static "tips"; one price review | Nobody coaches a live private sale week by week from its own campaign data |
+| 2 Phone | Agent's phone on the listing | Agent's phone | Seller's own number, or none (portals restrict private contact details) | Private sellers either expose their number or miss calls |
+| 3 AI assistants | A realestate.com.au app inside ChatGPT (Feb 2026); AI search for all users | None | None | Private-sale and agency-storefront homes aren't in AI assistants at all |
+| 4 Video | NextGen Now: walkthrough reels and iGUIDE 3D tours, for agents who pay for them | Video links | Video link field | Reels cost money and time; private sellers rarely have them |
+| 5 Contract | Not their product | Contracts module for agents | Buymyplace partners with Lawlab for contracts | The contract is a separate purchase, so listings go up without one in states that require it first |
+| 6 Results | Agent profiles with sales | Not public | Headline claims ($16k saved, 86% get their asking price) | Self-reported, not per agency, not verifiable |
+| 7 Rentals | Rental listings | Full Office at $299 a month: sales and property management | Buymyplace does rentals | A sales-only system can't be an agency's main system |
+| 8 Trust | Scam warnings in help pages | None in product | None in product | Private sellers face fake buyers and deposit-redirection scams with no help |
+
+## What Soldly builds: parity plus additions
+
+### 16.1 Price and speed coach
+
+- **The weekly check** (Mondays at 8am in the listing's state, and on demand). For each live
+  private-sale listing it compares:
+  - views, saves and enquiries per week with similar Soldly listings in the suburb and price band;
+  - what inspection visitors said about price ("too high", "about right", "good value");
+  - offers against the price guide;
+  - days on market against the suburb median;
+  - the Listing Score (photo and text quality).
+- **One recommendation in plain words**, with the reasons and the figures behind it:
+  - **Hold**: things are on track.
+  - **Review the price**: most visitors say it's too high, or offers are well under the guide.
+  - **Refresh the listing**: views are low and so is the Listing Score.
+  - **Add inspections**: lots of views and enquiries, but few inspection bookings.
+  - **Get help**: 35+ days with no offers. This links to Get Help.
+- **Rules make the decision and write the words.** No AI is involved, and every figure comes from Soldly.
+- **The coach never names a price to advertise.** It shows what buyers said and how similar homes
+  sold. The seller decides, and any new price must still meet the state's underquoting rules
+  (Sprint 7).
+- **Stale-listing alert** at day 21 if enquiries are falling and there are no offers. Again at day 35.
+- **Seller dashboard card** with the latest check and a 6-week trend.
+- **Email**, with the in-app copy in the notification bell.
+- Agencies see the same check on their own listings (an addition: Mantis and REA only report).
+
+### 16.2 AI phone line
+
+- **A phone number for each listing.** On packages that include it, the listing gets its own
+  Australian number. On other packages it shares the Soldly number, with the listing's 4-digit
+  code shown on the listing. The number replaces the seller's on Soldly and on the portals, so the
+  seller's own number stays private.
+- **An AI voice answers.** The AI voice is Twilio speech recognition with an Australian English
+  neural voice, turn by turn. It answers from the listing's details only, with the same guard rails
+  as the buyer assistant: no price negotiation, no legal or finance answers. It books open homes
+  and asks for a private inspection.
+- **Hot buyers go to the seller.** A buyer who wants to make an offer, or who asks for a person,
+  is texted to the seller straight away. During the seller's chosen hours the call can be put
+  through, with both numbers masked.
+- **Every call shows in the inbox** as a conversation with a transcript. Calls are not recorded;
+  the caller is told at the start that an automated assistant is answering.
+- **Agency listings use the same line,** answered as the agency and handed to the listing agent.
+- **Usage and limits:**
+  - each call counts against the listing's call minutes;
+  - the line is switched off when the listing is withdrawn or sold;
+  - after that, callers hear "This home has sold" and the agency's number if there is one.
+
+### 16.3 Soldly in ChatGPT and Claude
+
+- **A public MCP server** at `/mcp` (Streamable HTTP, the protocol both ChatGPT apps and Claude
+  connectors use), with read-only tools:
+  - `search_homes`: suburb, price, bedrooms, features, sale or rent, in plain words or filters;
+  - `get_home`: the details, photos, inspection times and price guide as shown on the listing;
+  - `inspection_times`.
+- **One action tool, `send_enquiry`.** The buyer's message goes to the seller's inbox. It is only
+  sent after the assistant shows the buyer exactly what will be sent and they confirm. Rate-limited.
+- **Only what's public is returned:** live listings with their public fields. Private sellers'
+  homes and agency storefront homes are included, which is our edge over portal-only apps.
+- **Results link back** to the Soldly listing page, with a referral tag so enquiries are credited.
+- **Admin settings** to switch it on and off, and a page showing usage.
+- **Submission** to the OpenAI app directory and the Anthropic connector directory is a business
+  step after launch.
+
+### 16.4 Reels and 3D walkthroughs
+
+- **An automatic vertical reel** (1080×1920, 20 to 30 seconds) from the listing's photos:
+  - slow pan and zoom on each photo;
+  - captions with the headline, beds, baths and cars, the price guide and the next open home;
+  - the agency's brand colours and logo, or Soldly's for private sellers;
+  - no music, to avoid licensing.
+- **Built with ffmpeg in a queued job** and remade when the photos or price change. It can be
+  downloaded for Instagram, TikTok and Facebook, and is shown on the listing page.
+- **3D tours:** iGUIDE and Matterport links are checked and embedded on the listing page. They
+  are sent to the portals in the REAXML feed's virtual tour field.
+- **Video walkthroughs** uploaded by the seller or agent get a cover image and captions.
+
+### 17.1 Contract of sale before listing
+
+- **Already built (Sprint 8):** in states where the contract must exist before advertising (NSW,
+  ACT), the listing can't go live until the contract is attached.
+- **New: a fixed-price contract bundle** at checkout, as an add-on per state, priced by the super
+  admin. Buying it orders the contract from Soldly's partner conveyancing firm. The firm gets a
+  secure link with the property details and the seller's ID. It uploads the contract and documents
+  straight into the seller's document vault, and those count as the compliance items. The seller
+  sees the progress: ordered, in progress, ready.
+- **The listing goes to the portals the moment the contract is ready,** with no extra step.
+- **In other states,** the bundle prepares the contract and vendor statement in time for buyers
+  (for example the Section 32 in Victoria).
+- **The partner firm** is chosen by the owner. Until then the bundle shows as "available soon".
+
+### 17.2 Published, verified results
+
+- **Results pages** for Soldly (`/results`) and for each agency storefront, built only from sales
+  recorded in Soldly. They show the median days on market, the sale price against the first price
+  guide, the share of homes sold within their expected time, and commission saved (for private
+  sales, against a typical 2.2% commission plus marketing).
+- **Results are only shown once there are 5 sales.** Each figure says how many sales it's based
+  on and the period.
+- **Verified reviews:** after settlement, the seller (and the buyer, optionally) is asked to
+  review. Each review is marked "Verified sale" and the agency can reply.
+- **No hidden reviews:** any review with a complaint stays up. Only reviews that break the rules
+  are removed, by moderation.
+- **Results appear on the listing pages and the storefront,** and in the search-engine data on
+  the page (schema.org).
+
+### 17.3 Rentals and leasing
+
+- **Rental listings** in the studio and on the portals. The rental fields already exist, and the
+  REAXML rental export is checked.
+- **Rental inspections** use the open home tools.
+- **An online rental application:**
+  - applicants, occupants and pets;
+  - employment and income;
+  - rental history;
+  - ID check, using the buyer verification from Sprint 7;
+  - document upload.
+
+  The application is saved once and can be reused for other homes. Application documents are
+  deleted 90 days after the decision.
+- **Shortlist and compare** for the agent or landlord: income-to-rent ratio, references and
+  verified ID.
+- **Approve or decline** with a message. Declined applicants are told politely and don't see the
+  reasons.
+- **Hand-off** of the approved tenancy to PropertyMe or Console Cloud, so property management
+  stays in the agency's tool. The connectors are built against the providers' documentation and
+  show as "available soon" until partner access is granted.
+- **Private landlords** can lease their own home, with the same tools as private sellers.
+
+### 17.4 Scam and fake-buyer protection
+
+- **A risk score for each buyer contact,** from these signals:
+  - disposable email domains and VOIP or virtual numbers;
+  - many offers across distant suburbs in a short time;
+  - ID verification failed or a name mismatch;
+  - messages copied across listings.
+
+  Sellers see a plain warning, never a hidden block.
+- **Deposit-redirection protection:**
+  - bank details (BSB and account numbers, PayID) typed into a Soldly message are detected. The
+    sender is warned before sending, and the recipient sees a banner: "Never pay a deposit to
+    bank details sent in a message. Call your conveyancer on a number you already know."
+  - Soldly never asks for bank details (Sprint 8).
+- **Duplicate listing detection:** the same address listed twice, by different sellers or
+  agencies, goes to admin review.
+- **A report button** on listings, messages and profiles.
+- **An admin trust queue** with the evidence, and actions: warn, suspend or remove. Every action
+  is audit-logged.
+- **Scam advice** in the seller and buyer help pages.
+
+## Decisions (recommended options, approved on 10 December 2026)
+
+1. The coach uses rules only, with no AI. It never suggests an advertised price.
+2. The phone line: a dedicated number on paid packages, and a shared number plus listing code
+   otherwise. There is no call recording, and transcripts go to the inbox.
+3. The MCP server is public and read-only, plus a confirmed enquiry tool.
+4. Reels have no music, are made with ffmpeg on our servers, and 3D tours come through iGUIDE and
+   Matterport links.
+5. The contract bundle has one national partner conveyancing firm, chosen by the owner, and fixed
+   prices per state.
+6. Results need at least 5 sales, and only reviews of verified sales are shown.
+7. Rentals cover leasing only, and property management is handed off to PropertyMe or Console.
+8. Trust tools warn and explain, never silently block. Admins act from a queue.
+
+## Data and design
+
+- `listing_coach_checks`: listing, week, recommendation, reasons (JSON), figures (JSON), sent_at.
+- `listing_phone_lines`: listing, number, kind (dedicated or shared), code, status, seconds_used.
+  The calls themselves go in the existing conversations and messages, with channel `voice`.
+- `mcp_requests`: tool, anonymous client, result count, created_at, for usage only. No query text
+  is kept.
+- `listing_reels`: listing, status, path, made_from (hash of photos and price), error.
+- `contract_orders`: listing, state, price, partner, status, token, due_at, timestamps.
+- `seller_reviews`: sale, reviewer, rating, text, reply, status. Results are computed and cached.
+- `rental_applications`, `rental_applicants`, `rental_application_documents`, and
+  `tenancy_handoffs` (provider, status, remote_id).
+- `trust_signals` and `trust_reports`, plus `contacts.risk_level`.
+
+## Sub-sprints and branches
+
+| Sub-sprint | Branch |
+| --- | --- |
+| 16.1 | `sprint-16.1-price-coach` |
+| 16.2 | `sprint-16.2-phone-line` |
+| 16.3 | `sprint-16.3-ai-assistants` |
+| 16.4 | `sprint-16.4-reels-tours` |
+| 17.1 | `sprint-17.1-contract-bundle` |
+| 17.2 | `sprint-17.2-results-reviews` |
+| 17.3 | `sprint-17.3-rentals-leasing` |
+| 17.4 | `sprint-17.4-trust-safety` |
+
+## Acceptance checklist
+
+- [ ] Each live private sale gets a weekly check with one plain recommendation, its reasons and
+      figures, a stale alert at days 21 and 35, and never a suggested advertised price
+- [ ] Each listing can have a phone line that answers from the listing, books inspections, passes
+      hot buyers on, keeps the seller's number private and logs a transcript in the inbox
+- [ ] ChatGPT and Claude can search and open Soldly listings through `/mcp`, and send an enquiry
+      only after the buyer confirms
+- [ ] Every listing with photos gets a branded vertical reel. iGUIDE and Matterport tours show on
+      the listing and go to the portals
+- [ ] A seller can buy a fixed-price contract at checkout. The partner uploads it to the vault,
+      and the listing goes live when it's in
+- [ ] Results pages show verified figures (only once there are 5 sales), and verified reviews with
+      agency replies
+- [ ] Agencies can list rentals, take reusable online applications, shortlist, approve, and hand off
+      to PropertyMe or Console
+- [ ] Risky buyers and bank details in messages are flagged with plain warnings, duplicates and
+      reports reach an admin queue, and every action is logged
+- [ ] Tests for every item, with Twilio, AI, ffmpeg and partners faked; WCAG 2.2 AA; CI green;
+      each sub-sprint merged before the next
+
+## Before launch
+
+- Twilio: an Australian regulatory bundle for local numbers, the voice webhook URLs, and a call
+  minutes budget per package.
+- Choose and sign the partner conveyancing firm, and set the contract prices per state.
+- Partner access for PropertyMe and Console Cloud.
+- Submit to the OpenAI app directory and the Anthropic connector directory.
+- Lawyer review of the results claims ("commission saved"), the review rules and the scam wording.
+- ffmpeg on the app servers (already in the demo server notes).
+
+## Sources
+
+- realestate.com.au realAssist: onlinemarketplaces.com, "REA Group partners with OpenAI…" (2026)
+- realestate.com.au app for ChatGPT: itbrief.com.au, 12 February 2026
+- realestate.com.au NextGen Now: ecommercenews.com.au, August 2026
+- Buymyplace figures and Lawlab partnership: buymyplace.com.au/sell, /why-choose-us, /help
+- Buymyplace on portal contact rules: Trustpilot reply, March 2026
+- Buymyplace average days on market: domain.com.au agency profile
+- MantisProperty plans: mantisproperty.com.au

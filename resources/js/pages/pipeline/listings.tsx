@@ -2,6 +2,7 @@ import { Link } from '@inertiajs/react';
 
 import { PageHeader } from '@/components/soldly/page-header';
 import { PipelineTabs } from '@/components/soldly/pipeline-tabs';
+import { CoachBadge } from '@/components/soldly/price-coach';
 import { SectionCard } from '@/components/soldly/section-card';
 import BackOfficeShell from '@/layouts/back-office-shell';
 
@@ -14,6 +15,12 @@ interface ListingRow {
     days: number | null;
     enquiries: number;
     next_inspection: string | null;
+    coach: {
+        recommendation: 'answer_offers' | 'hold' | 'review_price' | 'refresh_listing' | 'add_inspections' | 'get_help';
+        label: string;
+        headline: string;
+        reasons: string[];
+    } | null;
 }
 
 /** The agency's listings, or an agent's own. */
@@ -39,6 +46,7 @@ export default function Listings({ area, listings }: { area: 'agency' | 'agent';
                                     <th>Days</th>
                                     <th>Enquiries this week</th>
                                     <th>Next inspection</th>
+                                    <th>Coach</th>
                                     <th>
                                         <span className="sr-only">Vendor report</span>
                                     </th>
@@ -62,6 +70,9 @@ export default function Listings({ area, listings }: { area: 'agency' | 'agent';
                                         <td>{l.days ?? 'Not listed'}</td>
                                         <td>{l.enquiries}</td>
                                         <td>{l.next_inspection ?? 'None booked'}</td>
+                                        <td>
+                                            <CoachBadge coach={l.coach} />
+                                        </td>
                                         <td>
                                             <Link href={`/${area}/listings/${l.id}/vendor-report`} className="underline">
                                                 Vendor report

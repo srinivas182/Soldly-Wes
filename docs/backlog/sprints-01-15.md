@@ -37,6 +37,16 @@ review.
 | 15 | Mobile and platform insights | iOS and Android apps (React Native), super admin analytics and revenue (mockup 07), trust and safety tools | Everything on the phone; full platform visibility |
 | Release | Phase 3 launch | Hardening, app store releases, UAT | |
 
+## Sell faster and trust (Sprints 16–17)
+
+Owner decision on 10 December 2026: build these two sprints next; spec in
+`docs/sprints/sprint-16-17-sell-faster-and-trust.md`. Sprint 15's trust and safety work moves to 17.4.
+
+| Sprint | Goal | Main deliverables | Beats the leaders by |
+| --- | --- | --- | --- |
+| 16 | Sell faster | Price and speed coach, AI phone line per listing, Soldly in ChatGPT and Claude (MCP), automatic reels and 3D tours | Weekly coaching on a live private sale; buyers reach the seller 24/7 without exposing their number |
+| 17 | Prove it and stay safe | Contract bundle at checkout, verified results and reviews, rentals and leasing with PropertyMe/Console hand-off, scam and fake-buyer protection | Verified numbers instead of claims; protection private sellers don't get elsewhere |
+
 ## Phase 4: Scale (ongoing)
 
 Learned matching from real outcomes, white-label licensing to other operators, rentals and

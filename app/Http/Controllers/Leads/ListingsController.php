@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Leads;
 
 use App\Domain\Enquiry\Models\Enquiry;
 use App\Domain\Inspection\InspectionTimes;
+use App\Domain\Listing\Coach\Models\ListingCoachCheck;
 use App\Domain\Listing\Models\Inspection;
 use App\Domain\Listing\Models\Listing;
 use App\Domain\Shared\Tenancy\CurrentAgency;
@@ -30,6 +31,7 @@ class ListingsController extends Controller
         }
         $listings = $query->latest('id')->limit(300)->get();
         $ids = $listings->pluck('id');
+        $coach = ListingCoachCheck::query()->whereIn('listing_id', $ids)->orderBy('week_starting')->get()->keyBy('listing_id'); // the latest check of each
         $enquiries = Enquiry::acrossAgencies()->whereIn('listing_id', $ids)->where('received_at', '>=', now()->subDays(7))->selectRaw('listing_id, count(*) as n')->groupBy('listing_id')->pluck('n', 'listing_id');
         $next = Inspection::query()->whereIn('listing_id', $ids)->upcoming()->orderBy('starts_at')->get()->unique('listing_id')->keyBy('listing_id');
 
@@ -43,6 +45,7 @@ class ListingsController extends Controller
                 'price' => $l->price_display,
                 'days' => $l->listed_at !== null ? (int) $l->listed_at->diffInDays($l->sold_at ?? now()) : null,
                 'enquiries' => (int) ($enquiries[$l->id] ?? 0),
+                'coach' => ($c = $coach->get($l->id)) !== null ? ['recommendation' => $c->recommendation, 'label' => ListingCoachCheck::RECOMMENDATIONS[$c->recommendation] ?? '', 'headline' => $c->headline, 'reasons' => $c->reasons] : null, // Sprint 16.1
                 'next_inspection' => ($i = $next->get($l->id)) !== null ? InspectionTimes::label($i) : null,
             ])->values(),
         ]);
