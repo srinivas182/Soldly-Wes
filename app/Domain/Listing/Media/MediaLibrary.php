@@ -101,6 +101,9 @@ class MediaLibrary
         if ($type === MediaType::Video && ! preg_match('/(^|\.)(youtube\.com|youtu\.be|vimeo\.com)$/', $host)) {
             throw ValidationException::withMessages(['url' => 'Use a YouTube or Vimeo link for the video.']);
         }
+        if ($type === MediaType::VirtualTour && ($problem = TourLinks::problem($url)) !== null) {
+            throw ValidationException::withMessages(['url' => $problem]); // iGUIDE and Matterport tours are embedded (Sprint 16.4)
+        }
 
         // One video and one tour per listing: a new link replaces the old one.
         $listing->media()->where('type', $type->value)->get()->each(fn (ListingMedia $m) => $m->delete());

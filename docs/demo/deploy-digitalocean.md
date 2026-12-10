@@ -22,7 +22,8 @@ What's needed from you: a DigitalOcean API token or access to the team, the doma
 ```bash
 # PHP 8.3 with the extensions Soldly uses, Node 22, Caddy, Redis client, PostgreSQL client
 sudo apt update && sudo apt install -y php8.3-fpm php8.3-cli php8.3-pgsql php8.3-redis php8.3-gd php8.3-mbstring \
-  php8.3-xml php8.3-curl php8.3-zip php8.3-intl php8.3-bcmath php8.3-ftp unzip git caddy postgresql-client supervisor
+  php8.3-xml php8.3-curl php8.3-zip php8.3-intl php8.3-bcmath php8.3-ftp unzip git caddy postgresql-client supervisor \
+  ffmpeg  # listing reels (Sprint 16.4)
 curl -fsSL https://deb.nodesource.com/setup_22.x | sudo bash - && sudo apt install -y nodejs
 curl -sS https://getcomposer.org/installer | php && sudo mv composer.phar /usr/local/bin/composer
 

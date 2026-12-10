@@ -15,6 +15,9 @@ use App\Domain\Listing\Media\PhotoCoach;
 use App\Domain\Listing\Models\Listing;
 use App\Domain\Listing\Public\ListingStatusChanges;
 use App\Domain\Listing\Public\PublicListings;
+use App\Domain\Listing\Reels\ListingReel;
+use App\Domain\Listing\Reels\ListingReels;
+use App\Domain\Listing\Reels\MakeListingReel;
 use App\Domain\Listing\Studio\ListingAccess;
 use App\Domain\Listing\Studio\ListingStudio;
 use App\Domain\Marketing\Models\MarketingTemplate;
@@ -222,7 +225,26 @@ trait EditsListings
             $share = ['url' => $d['url'], 'text' => MarketingData::banner(MarketingData::moments($model)[0], $d['rental']).' in '.$d['suburb'].': '.$d['headline'].'. '.implode(' · ', $d['facts']).'. '.$d['price'].'.'];
         }
 
-        return response()->json(['assets' => $assets->present($model), 'templates' => $this->listingTemplates($model), 'share' => $share]);
+        return response()->json(['assets' => $assets->present($model), 'templates' => $this->listingTemplates($model), 'share' => $share,
+            'reel' => app(ListingReels::class)->present($model)]); // Sprint 16.4
+    }
+
+    /** Make the listing's reel now instead of waiting for the hourly run (Sprint 16.4). */
+    public function marketingReel(Request $request, string $listing, ListingAccess $access): JsonResponse
+    {
+        $model = $this->find($request, $listing);
+        abort_unless($access->canView($this->editor($request), $model, $this->area()), 403);
+        $reels = app(ListingReels::class);
+        if ($reels->fingerprint($model) === null) {
+            return response()->json(['message' => 'A reel needs a live listing with at least two photos.'], 422);
+        }
+        if (! $reels->available()) {
+            return response()->json(['message' => 'Reels can\'t be made just now. Please try again later.'], 503);
+        }
+        ListingReel::query()->firstOrCreate(['listing_id' => $model->id], ['status' => 'pending']);
+        MakeListingReel::dispatch($model->id);
+
+        return response()->json(['reel' => $reels->present($model)]);
     }
 
     /** This listing's own template for a kind of piece, or back to the agency's (Sprint 12.2). */
