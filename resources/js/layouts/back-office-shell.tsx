@@ -1,6 +1,9 @@
 import { CopilotPanel } from '@/components/soldly/copilot';
+import { GlobalSearch, type SearchArea } from '@/components/soldly/global-search';
+import { GuidedTour, replayTour, type TourKey } from '@/components/soldly/guided-tour';
+import { NotificationBell } from '@/components/soldly/notification-bell';
 import { Head, Link, router, usePage } from '@inertiajs/react';
-import { LogOut, Menu } from 'lucide-react';
+import { CircleHelp, LogOut, Menu } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
 
 import { InitialsAvatar } from '@/components/soldly/initials-avatar';
@@ -16,6 +19,9 @@ interface BackOfficeShellProps {
     children: ReactNode;
 }
 
+const isSearchArea = (area: AreaKey): area is SearchArea => area === 'agency' || area === 'agent' || area === 'seller';
+const isTourArea = (area: AreaKey): area is TourKey => area === 'agency' || area === 'agent' || area === 'seller' || area === 'buyer';
+
 function SidebarContent({ area, path, onNavigate }: { area: AreaKey; path: string; onNavigate?: () => void }) {
     const { auth, currentAgency, areas } = usePage<SharedData>().props;
     const badge = areaBadge[area];
@@ -28,7 +34,7 @@ function SidebarContent({ area, path, onNavigate }: { area: AreaKey; path: strin
                 {badge && <span className="bg-tone-green-bg text-tone-green-fg rounded-full px-2 py-0.5 text-[10px] font-semibold">{badge}</span>}
             </Link>
 
-            <nav aria-label="Main menu" className="flex-1 overflow-y-auto">
+            <nav aria-label="Main menu" data-tour="nav" className="flex-1 overflow-y-auto">
                 {navigation[area].map((group, index) => (
                     <div key={group.title ?? index} className="mb-2">
                         {group.title && (
@@ -108,6 +114,20 @@ function SidebarContent({ area, path, onNavigate }: { area: AreaKey; path: strin
                         {currentAgency && (area === 'agency' || area === 'agent') ? `${currentAgency.name}` : auth.user.email}
                     </p>
                 </div>
+                {isTourArea(area) && (
+                    <button
+                        type="button"
+                        onClick={() => {
+                            onNavigate?.();
+                            replayTour();
+                        }}
+                        className="inline-flex size-11 items-center justify-center rounded-lg text-[#a9bdb4] hover:bg-white/5 hover:text-white"
+                        aria-label="Show the guided tour"
+                        title="Show the guided tour"
+                    >
+                        <CircleHelp className="size-[18px]" aria-hidden="true" />
+                    </button>
+                )}
                 <button
                     type="button"
                     onClick={() => router.post('/logout')}
@@ -150,7 +170,12 @@ export default function BackOfficeShell({ area, title, children }: BackOfficeShe
                     <header className="border-brand-line flex items-center gap-3 border-b bg-white px-4 py-3 lg:hidden">
                         <Sheet open={open} onOpenChange={setOpen}>
                             <SheetTrigger asChild>
-                                <button type="button" className="inline-flex size-11 items-center justify-center rounded-lg" aria-label="Open menu">
+                                <button
+                                    type="button"
+                                    data-tour="menu"
+                                    className="inline-flex size-11 items-center justify-center rounded-lg"
+                                    aria-label="Open menu"
+                                >
                                     <Menu className="size-6" aria-hidden="true" />
                                 </button>
                             </SheetTrigger>
@@ -160,11 +185,26 @@ export default function BackOfficeShell({ area, title, children }: BackOfficeShe
                             </SheetContent>
                         </Sheet>
                         <Logo />
+                        <div className="ml-auto flex items-center">
+                            {isSearchArea(area) && <GlobalSearch area={area} compact />}
+                            <NotificationBell unread={Number(page.props.notificationsUnread ?? 0)} compact />
+                        </div>
                     </header>
 
-                    <main id="main" tabIndex={-1} className="flex-1 px-4 py-6 md:px-8 md:py-7">
+                    <div className="hidden items-center justify-end gap-2 px-8 pt-4 lg:flex">
+                        {isSearchArea(area) && <GlobalSearch area={area} />}
+                        <NotificationBell unread={Number(page.props.notificationsUnread ?? 0)} />
+                    </div>
+                    <main id="main" tabIndex={-1} data-tour="page" className="flex-1 px-4 pt-6 pb-24 md:px-8 lg:pt-3">
                         {children}
                     </main>
+                    {isTourArea(area) && (
+                        <GuidedTour
+                            tour={area}
+                            seen={((page.props.toursSeen as string[] | undefined) ?? []).includes(area)}
+                            autoStart={path.split('?')[0] === `/${area}`}
+                        />
+                    )}
                     {(area === 'agent' || area === 'agency') && <CopilotPanel area={area} />}
                 </div>
             </div>

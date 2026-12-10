@@ -1,6 +1,6 @@
 # Sprint 14.6 and 14.7: demo readiness
 
-Status: **approved by the owner on 10 December 2026 ("add all above 8 items, and complete it"); in build.**
+Status: **complete.** Approved by the owner on 10 December 2026 ("add all above 8 items, and complete it"); built in PRs #95 and #96.
 
 Before Soldly goes on a test URL for prospects, the platform needs to show well, be safe to click,
 and be easy to find your way around. This covers the eight items agreed on 10 December 2026.
@@ -100,17 +100,42 @@ Also needed but not in the list:
 
 ## Acceptance checklist
 
-- [ ] Every role signs in with one click and lands on a full, realistic home page
-- [ ] No message or call leaves the demo except to the allowed hosts; everything else appears in
+- [x] Every role signs in with one click and lands on a full, realistic home page
+- [x] No message or call leaves the demo except to the allowed hosts; everything else appears in
       "Messages sent"
-- [ ] Every AI feature works in the demo, and the banner says the answers are samples
-- [ ] Demo data resets nightly and on demand, and the reset refuses to run outside demo mode
-- [ ] Each role has a skippable, replayable, keyboard-accessible tour
-- [ ] Search finds listings, contacts (including by phone), prospects, conversations and offers
+- [x] Every AI feature works in the demo, and the banner says the answers are samples
+- [x] Demo data resets nightly and on demand, and the reset refuses to run outside demo mode
+- [x] Each role has a skippable, replayable, keyboard-accessible tour
+- [x] Search finds listings, contacts (including by phone), prospects, conversations and offers
       within the person's permissions
-- [ ] The bell shows unread notifications; the notifications page marks them read
-- [ ] Main pages checked at desktop and phone widths; screenshots sent
-- [ ] Tests for every item; CI green; each sub-sprint merged before the next starts
+- [x] The bell shows unread notifications; the notifications page marks them read
+- [x] Main pages checked at desktop and phone widths; screenshots sent
+- [x] Tests for every item; CI green; each sub-sprint merged before the next starts
+
+## Completion record
+
+| Item | Where | Tests |
+| --- | --- | --- |
+| 1. Demo data | `DemoWorldSeeder`: 11 listings with photos, inspections and feedback, competing offers and a best-and-final round, sales open, unconditional and settled, pipeline, tasks, inbox, sandbox CRM, copilot use, saved homes, portals live, views, a fully set-up agency with seller packages | `Demo/DemoModeTest` |
+| 2. Demo sign-in, banner, reset | `DemoController`, `demo-banner.tsx`, `soldly:demo:reset` (3am Sydney) | `DemoModeTest`, `DemoDisabledTest`, `demo-banner.test.tsx` |
+| 3. Safe mode | `DemoServiceProvider`, `DemoHttpGuard`, `DemoMailTransport`, `DemoFeedTransport`, `DemoCrmConnector`, Messages sent, demo payment page | `DemoModeTest` |
+| 4. AI | `DemoAiClient` for all 12 AI call sites | `DemoModeTest` |
+| 5. Tours | `guided-tour.tsx`, `ToursController`, `users.tours_seen` | `SearchNotificationsToursTest`, `search-bell-tour.test.tsx` |
+| 6. Search | `GlobalSearch`, `SearchController`, `global-search.tsx` | same |
+| 7. Notifications | `InAppNotifications` (every email to a user is also kept in the bell, apart from sign-in emails), `NotificationsController`, `notification-bell.tsx`, `notifications.tsx` | same |
+| 8. Polish | Checked 23 pages at 1366px and 390px with demo data: no errors and no sideways scrolling | Screenshots sent to the owner |
+
+Polish fixes from the screenshot pass:
+
+- The inbox and Listing Studio no longer scroll sideways on phones.
+- Search and the bell sit in the phone header, and the demo banner is one line on phones.
+- The sign-in pages show Soldly's mark instead of the starter kit's logo.
+- The offers room says "The vendor would receive about…" to agents. The Victorian rule is described as Victorian only.
+- There is space between the leads card and "Next up" on My day.
+- Links that agents can't open (contacts and listing edit pages) are no longer shown to them in the copilot and search.
+- `Sales::open` returns the sale with its defaults. A settled offer never opens a second sale.
+
+Deployment and demo: `docs/demo/deploy-digitalocean.md` and `docs/demo/demo-script.md`.
 
 ## Out of scope
 

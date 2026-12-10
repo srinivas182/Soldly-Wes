@@ -143,7 +143,7 @@ interface FollowUp {
     reason: string;
     phone: string | null;
     email: string | null;
-    href: string;
+    href: string | null;
     draft: string;
 }
 
@@ -183,11 +183,15 @@ export function FollowUps({ area, inspectionId }: { area: CopilotArea; inspectio
             {people && people.length > 0 && (
                 <ol className="mt-3 space-y-3">
                     {people.map((p) => (
-                        <li key={p.href} className="border-brand-line rounded-xl border p-3">
+                        <li key={`${p.name}-${p.phone ?? p.email ?? ''}`} className="border-brand-line rounded-xl border p-3">
                             <div className="flex flex-wrap items-baseline justify-between gap-2">
-                                <Link href={p.href} className="font-semibold underline">
-                                    {p.name}
-                                </Link>
+                                {p.href ? (
+                                    <Link href={p.href} className="font-semibold underline">
+                                        {p.name}
+                                    </Link>
+                                ) : (
+                                    <span className="font-semibold">{p.name}</span>
+                                )}
                                 <span className="text-brand-muted text-xs">{p.reason}</span>
                             </div>
                             {p.draft && <p className="bg-brand-cream mt-2 rounded-lg p-2 text-sm whitespace-pre-wrap">{p.draft}</p>}
@@ -626,6 +630,7 @@ export function CopilotPanel({ area }: { area: CopilotArea }) {
             <SheetTrigger asChild>
                 <button
                     type="button"
+                    data-tour="copilot"
                     className="bg-brand-ink fixed right-4 bottom-4 z-40 inline-flex min-h-12 items-center gap-2 rounded-full px-5 text-sm font-semibold text-white shadow-lg"
                 >
                     <Sparkles className="size-4" aria-hidden="true" />

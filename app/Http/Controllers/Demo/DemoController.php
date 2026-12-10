@@ -93,7 +93,7 @@ class DemoController extends Controller
             'counts' => DemoMessage::query()->selectRaw('kind, count(*) as n')->groupBy('kind')->pluck('n', 'kind'),
             'messages' => collect($page->items())->map(fn (DemoMessage $m) => [
                 'id' => $m->id, 'kind' => $m->kind, 'kind_label' => DemoMessage::KINDS[$m->kind] ?? $m->kind, 'to' => $m->to, 'subject' => $m->subject,
-                'body' => $m->body !== null ? Str::limit($m->body, 3000) : null, 'has_html' => is_string($m->payload['html'] ?? null),
+                'body' => $m->readableBody() !== null ? Str::limit((string) $m->readableBody(), 3000) : null, 'has_html' => is_string($m->payload['html'] ?? null),
                 'service' => $m->host, 'at' => $m->created_at?->toIso8601String(),
             ])->all(),
             'pagination' => ['current' => $page->currentPage(), 'last' => $page->lastPage(), 'total' => $page->total()],

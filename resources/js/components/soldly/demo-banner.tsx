@@ -14,11 +14,15 @@ export function DemoBanner({ demo }: { demo: DemoInfo | null | undefined }) {
     const time = new Date(demo.resets_at).toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit', timeZone: 'Australia/Sydney' });
     return (
         <div role="region" aria-label="Demo site" className="bg-amber-100 px-4 py-2 text-center text-sm text-amber-950">
-            <strong>Demo site.</strong> The people and homes here are made up, and nothing is really sent: see{' '}
+            <strong>Demo site.</strong> <span className="sm:hidden">Nothing is really sent: </span>
+            <span className="hidden sm:inline">The people and homes here are made up, and nothing is really sent: </span>
             <a href="/demo/messages" className="font-semibold underline">
                 Messages sent
             </a>
-            .{demo.ai_samples ? ' AI answers are samples written from the demo data.' : ''} Everything resets at {time} Sydney time.
+            .
+            <span className="hidden sm:inline">
+                {demo.ai_samples ? ' AI answers are samples written from the demo data.' : ''} Everything resets at {time} Sydney time.
+            </span>
         </div>
     );
 }

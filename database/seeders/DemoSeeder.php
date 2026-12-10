@@ -126,7 +126,7 @@ class DemoSeeder extends Seeder
             ->whereHas('portal', fn ($q) => $q->where('key', 'domain'))
             ->update(['last_error' => 'Floor plan is a PDF. Domain needs JPG or PNG.']);
 
-        $saturday = now()->next('Saturday')->setTime(10, 0);
+        $saturday = now('Australia/Brisbane')->next('Saturday')->setTime(10, 0)->utc(); // 10am in Queensland, where the demo homes are
         $elm->inspections()->firstOrCreate(['starts_at' => $saturday], ['type' => InspectionType::OpenHome, 'ends_at' => $saturday->copy()->addMinutes(30)]);
         $ridge->inspections()->firstOrCreate(['starts_at' => $saturday->copy()->addHours(1)->addMinutes(30)], ['type' => InspectionType::OpenHome, 'ends_at' => $saturday->copy()->addHours(2)]);
 

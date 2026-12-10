@@ -37,6 +37,7 @@ use Illuminate\Support\Carbon;
  * @property int|null $storefront_id Storefront the account signed up on
  * @property string|null $google_id
  * @property Carbon|null $listing_reminder_sent_at
+ * @property list<string>|null $tours_seen guided tours finished or skipped (Sprint 14.7)
  */
 class User extends Authenticatable implements MustVerifyEmail
 {
@@ -84,6 +85,7 @@ class User extends Authenticatable implements MustVerifyEmail
             'two_factor_confirmed_at' => 'datetime',
             'two_factor_last_used_step' => 'integer',
             'last_login_at' => 'datetime',
+            'tours_seen' => 'array',
             'listing_reminder_sent_at' => 'datetime',
         ];
     }

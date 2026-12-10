@@ -27,6 +27,25 @@ class DemoMessage extends Model
 
     protected $fillable = ['kind', 'to', 'subject', 'body', 'host', 'method', 'path', 'payload'];
 
+    /** The message without the email template's boilerplate, for the "Messages sent" list. */
+    public function readableBody(): ?string
+    {
+        if ($this->body === null || $this->kind !== 'email') {
+            return $this->body;
+        }
+        $text = preg_replace([
+            '/^\S+: https?:\/\/\S+\s*$/m',          // the header link line
+            '/^#+\s*Hello!?\s*$/m',                    // greeting heading
+            "/^If you['’]re having trouble.*?\)\s*$/ms", // button fallback paragraph
+            '/^©.*$/m',
+            '/^Regards,\s*\n.*$/m',
+            '/^-{3,}\s*$/m',
+            '/\[([^\]]+)\]\((https?:[^)]+)\)/',     // markdown links: keep the words
+        ], ['', '', '', '', '', '', '$1'], $this->body) ?? $this->body;
+
+        return trim(preg_replace("/\n{3,}/", "\n\n", $text) ?? $text);
+    }
+
     protected function casts(): array
     {
         return ['payload' => 'array'];

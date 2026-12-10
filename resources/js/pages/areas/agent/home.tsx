@@ -74,7 +74,11 @@ export default function AgentHome({
                 title={`Your day, ${auth.user.name.split(' ')[0]}`}
                 description={`${inspections.length} upcoming inspections · ${waiting.length} buyers waiting`}
             />
-            {availability && <AvailabilityCard availability={availability} url="/agent/availability" />}
+            {availability && (
+                <div className="mb-5">
+                    <AvailabilityCard availability={availability} url="/agent/availability" />
+                </div>
+            )}
             {myDay?.next_inspection && (
                 <div className="mb-5">
                     <NextUp next={myDay.next_inspection} />

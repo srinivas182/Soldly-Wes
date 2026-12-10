@@ -21,6 +21,7 @@ use App\Domain\Leads\Pipeline;
 use App\Domain\Listing\Models\Inspection;
 use App\Domain\Listing\Models\Listing;
 use App\Domain\Offer\Models\Offer;
+use App\Domain\Shared\Search\GlobalSearch;
 use App\Models\User;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -77,7 +78,7 @@ class Copilot
      * Who to call first after an inspection, with a draft message each: buyers who rated their
      * interest, asked about price or came more than once.
      *
-     * @return array{request: CopilotRequest, people: list<array{name: string, reason: string, phone: string|null, email: string|null, href: string, draft: string}>}
+     * @return array{request: CopilotRequest, people: list<array{name: string, reason: string, phone: string|null, email: string|null, href: string|null, draft: string}>}
      */
     public function followUps(User $user, int $agencyId, string $area, Inspection $inspection): array
     {
@@ -124,7 +125,7 @@ class Copilot
 
         return ['request' => $request, 'people' => array_map(fn ($p, $i) => [
             'name' => $p['contact']->displayName(), 'reason' => $p['reason'], 'phone' => $p['contact']->mobile, 'email' => $p['contact']->email,
-            'href' => "/agency/contacts/{$p['contact']->id}", 'draft' => Guard::figures($drafts[$i] ?? '', $amounts)[0],
+            'href' => $area === 'agency' ? "/agency/contacts/{$p['contact']->id}" : null, 'draft' => Guard::figures($drafts[$i] ?? '', $amounts)[0],
         ], $people, array_keys($people))];
     }
 
@@ -321,7 +322,7 @@ class Copilot
             }
         }
 
-        return [$facts, $amounts, [['type' => 'listing', 'label' => $listing->displayAddress(), 'href' => "/{$area}/listings/{$listing->public_id}/edit"]]];
+        return [$facts, $amounts, [['type' => 'listing', 'label' => $listing->displayAddress(), 'href' => GlobalSearch::listingUrl($area, $listing)]]];
     }
 
     /**
