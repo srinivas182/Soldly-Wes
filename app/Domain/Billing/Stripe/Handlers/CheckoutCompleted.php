@@ -10,6 +10,7 @@ use App\Domain\Campaigns\LetterboxOrders;
 use App\Domain\Campaigns\Models\LetterboxOrder;
 use App\Domain\Marketing\Marketplace\TemplateLibrary;
 use App\Domain\Marketing\Models\TemplatePurchase;
+use App\Domain\Network\Payouts;
 
 /**
  * checkout.session.completed and async_payment_succeeded: the buyer has paid (card payments
@@ -27,6 +28,13 @@ class CheckoutCompleted implements StripeEventHandler
         }
 
         $metadata = is_array($session['metadata'] ?? null) ? $session['metadata'] : [];
+
+        // A network paying a payout run (Sprint 18.3).
+        if (isset($metadata['network_payout_run_id']) && $event->account === null) {
+            app(Payouts::class)->funded($session);
+
+            return;
+        }
 
         // A letterbox drop (Sprint 12.5).
         if (isset($metadata['letterbox_order_id'])) {

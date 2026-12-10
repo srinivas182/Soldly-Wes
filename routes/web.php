@@ -28,6 +28,7 @@ use App\Http\Controllers\Agency\HelpJobsController as AgencyHelpJobsController;
 use App\Http\Controllers\Agency\HelpReportsController as AgencyHelpReportsController;
 use App\Http\Controllers\Agency\ListingImportController;
 use App\Http\Controllers\Agency\NetworkController as AgencyNetworkController;
+use App\Http\Controllers\Agency\NetworkEarningsController;
 use App\Http\Controllers\Agency\PackageController;
 use App\Http\Controllers\Agency\PaymentsController;
 use App\Http\Controllers\Agency\PromoCodeController as AgencyPromoCodeController;
@@ -39,6 +40,7 @@ use App\Http\Controllers\Agent\AgentWebsiteController;
 use App\Http\Controllers\Agent\CalendarController;
 use App\Http\Controllers\Agent\EarningsController;
 use App\Http\Controllers\Agent\NetworkMembershipController;
+use App\Http\Controllers\Agent\ReferralsController as AgentReferralsController;
 use App\Http\Controllers\Agent\ScorecardController as AgentScorecardController;
 use App\Http\Controllers\Agent\TasksController;
 use App\Http\Controllers\AlertClickController;
@@ -98,6 +100,7 @@ use App\Http\Controllers\Mcp\McpController;
 use App\Http\Controllers\MediaController;
 use App\Http\Controllers\Network\FinishJoiningController;
 use App\Http\Controllers\Network\JoinController as NetworkJoinController;
+use App\Http\Controllers\Network\ReferController;
 use App\Http\Controllers\NotificationsController;
 use App\Http\Controllers\OfferPublicController;
 use App\Http\Controllers\OfferRoomController;
@@ -193,6 +196,7 @@ Route::middleware('site:storefront')->group(function () {
     ReportController::storefrontRoutes(); // the report button (Sprint 17.6)
     NetworkJoinController::routes(); // "Join our network" (Sprint 18.1)
     AgentSiteController::routes(); // agents' own pages (Sprint 18.2)
+    ReferController::routes(); // "Refer someone" (Sprint 18.3)
     Route::get('staying-safe', [StorefrontPageController::class, 'safety'])->name('storefront.safety'); // scam advice (Sprint 17.6)
     Route::get('our-team', [StorefrontPageController::class, 'team'])->name('storefront.team');
     Route::get('local-agents/{slug}', LocalAgencyController::class)->where('slug', '[a-z0-9-]+')->name('local-agents.show');
@@ -488,6 +492,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         RentalApplicationsController::routes('agent'); // Sprint 17.3 // Sprint 16.2
         NetworkMembershipController::routes(); // my network membership (Sprint 18.1)
         AgentWebsiteController::routes(); // my website (Sprint 18.2)
+        AgentReferralsController::routes(); // referrals and earnings (Sprint 18.3)
         AgencyHelpJobsController::routes('agent', 'jobs');
         DealsController::routes('agent');
         ProposalsController::routes('agent');
@@ -621,6 +626,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::middleware('agency.role:principal,admin')->group(function () {
             Route::get('reviews', [ManageReviewsController::class, 'agency'])->name('reviews.index'); // verified reviews (Sprint 17.2)
             AgencyNetworkController::routes(); // agent networks (Sprint 18.1)
+            NetworkEarningsController::routes(); // referrals, revenue share and payouts (Sprint 18.3)
             Route::post('reviews/{review}/reply', [ManageReviewsController::class, 'reply'])->whereNumber('review')->middleware('throttle:30,1')->name('reviews.reply');
             Route::post('reviews/{review}/report', [ManageReviewsController::class, 'report'])->whereNumber('review')->middleware('throttle:10,1')->name('reviews.report');
             Route::get('help/reports', [AgencyHelpReportsController::class, 'show'])->name('help.reports');

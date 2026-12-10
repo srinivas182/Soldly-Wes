@@ -203,6 +203,11 @@ export default function StorefrontLayout({ title, startUrl = '/estimate', childr
                             <Link href="/staying-safe" className="hover:text-brand-ink">
                                 Staying safe from scams
                             </Link>
+                            {storefront.has_network && (
+                                <Link href="/refer" className="hover:text-brand-ink">
+                                    Refer someone
+                                </Link>
+                            )}
                             {storefront.has_network_join && (
                                 <Link href="/join-our-network" className="hover:text-brand-ink">
                                     Join our network

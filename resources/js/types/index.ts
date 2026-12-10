@@ -47,6 +47,7 @@ export interface StorefrontInfo {
     has_about?: boolean;
     has_results?: boolean;
     has_network_join?: boolean;
+    has_network?: boolean;
     fonts?: { heading: string; body: string; heading_css: string; body_css: string } | null;
     secondary_color?: string | null;
 }

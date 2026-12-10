@@ -98,3 +98,6 @@ Schedule::command('soldly:trust:duplicates')->hourlyAt(40)->withoutOverlapping()
 // Agent networks (Sprint 18.1): licence reminders at 60, 30 and 7 days, and pausing expired licences.
 Schedule::command('soldly:network:licences')->dailyAt('07:15')->withoutOverlapping()->onOneServer();
 Schedule::command('soldly:agent-sites:domains')->everyTenMinutes()->withoutOverlapping()->onOneServer(); // Sprint 18.2
+// Agent networks (Sprint 18.3): referrals not answered in 48 hours go back to the network; payout runs daily at 06:10 when due.
+Schedule::command('soldly:network:referrals')->hourlyAt(35)->withoutOverlapping()->onOneServer();
+Schedule::command('soldly:network:referrals --payouts')->dailyAt('06:10')->withoutOverlapping()->onOneServer();
