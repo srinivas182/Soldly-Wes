@@ -301,7 +301,7 @@ class PriceSpeedCoach
         return Listing::acrossAgencies()->where('listing_type', ListingType::Sale->value)->whereIn('status', self::LIVE);
     }
 
-    /** @param  Collection<int, int|float>  $values */
+    /** @param  Collection<int, int>|Collection<int, float>|Collection<int, int|float>  $values */
     private function median(Collection $values): ?float
     {
         $sorted = $values->sort()->values();

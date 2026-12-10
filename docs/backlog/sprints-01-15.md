@@ -47,6 +47,14 @@ Owner decision on 10 December 2026: build these two sprints next; spec in
 | 16 | Sell faster | Price and speed coach, AI phone line per listing, Soldly in ChatGPT and Claude (MCP), automatic reels and 3D tours | Weekly coaching on a live private sale; buyers reach the seller 24/7 without exposing their number |
 | 17 | Prove it and stay safe | Contract bundle at checkout, verified results and reviews, rentals and leasing with PropertyMe/Console hand-off, scam and fake-buyer protection | Verified numbers instead of claims; protection private sellers don't get elsewhere |
 
+Owner decision on 10 December 2026: add Sprint 18, agent networks, after Sprints 16 and 17
+(`docs/sprints/sprint-18-agent-networks.md`), modelled on Oxbridge Global Real Estate's network on
+MantisProperty.
+
+| Sprint | Goal | Main deliverables | Beats the leaders by |
+| --- | --- | --- | --- |
+| 18 | Agent networks | Independent agents with their own billing, a website for every agent, referrals and revenue share, shared project stock, international reach, network admin | A modern cloud-brokerage platform that also serves private sellers |
+
 ## Phase 4: Scale (ongoing)
 
 Learned matching from real outcomes, white-label licensing to other operators, rentals and

@@ -31,6 +31,7 @@ class CoachController extends Controller
         return back()->with('status', 'Checked just now.');
     }
 
+    /** @return array<string, mixed>|null */
     public static function forListing(Listing $listing): ?array
     {
         return app(PriceSpeedCoach::class)->latest($listing)?->toDisplay();

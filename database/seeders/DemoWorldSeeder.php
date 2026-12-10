@@ -129,8 +129,9 @@ class DemoWorldSeeder extends Seeder
         $this->step('portals', fn () => $this->portals($listings)); // last: earlier steps re-queue portal sends
         $this->step('coach', function () use ($listings): void { // this week's price and speed coach checks (Sprint 16.1)
             foreach ($listings as $listing) {
-                if (in_array($listing->fresh()?->status->value, PriceSpeedCoach::LIVE, true)) {
-                    app(PriceSpeedCoach::class)->check($listing->fresh() ?? $listing);
+                $listing->refresh();
+                if (in_array($listing->status->value, PriceSpeedCoach::LIVE, true)) {
+                    app(PriceSpeedCoach::class)->check($listing);
                 }
             }
         });
