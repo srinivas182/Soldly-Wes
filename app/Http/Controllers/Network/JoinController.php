@@ -12,6 +12,7 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -37,6 +38,7 @@ class JoinController extends Controller
             'types' => MembershipType::query()->where('agency_id', $network->agency_id)->where('active', true)->orderBy('position')->orderBy('id')->get()->map->toPublicArray()->values(),
             'states' => collect(LicenceRules::states())->map(fn (array $s, string $code) => ['code' => $code, 'name' => $s['name'], 'own' => $s['own'], 'registered' => $s['registered']])->values(),
             'licensed_states' => $network->licensees()->pluck('state')->values(),
+            'ref' => is_string(request()->query('ref')) ? Str::limit(request()->query('ref'), 12, '') : null,
         ]);
     }
 
@@ -58,6 +60,7 @@ class JoinController extends Controller
             'pi_insurer' => ['nullable', 'string', 'max:120'],
             'pi_expires_at' => ['nullable', 'date', 'after:today'],
             'agree' => ['accepted'],
+            'ref' => ['nullable', 'string', 'max:12'],
         ], [
             'licence_expires_at.after' => 'Your licence must be current to apply.',
             'agree.accepted' => 'Please confirm your details are correct.',

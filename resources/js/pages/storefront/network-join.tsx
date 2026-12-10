@@ -41,6 +41,7 @@ type JoinForm = {
     pi_insurer: string;
     pi_expires_at: string;
     agree: boolean;
+    ref: string;
 };
 
 /** "Join our network" (Sprint 18.1): membership types, then one application form. */
@@ -49,11 +50,13 @@ export default function NetworkJoin({
     types,
     states,
     licensed_states,
+    ref = null,
 }: {
     network: { name: string; intro: string | null };
     types: MembershipTypeOption[];
     states: StateRules[];
     licensed_states: string[];
+    ref?: string | null;
 }) {
     const { flash } = usePage<SharedData>().props;
     const form = useForm<JoinForm>({
@@ -71,6 +74,7 @@ export default function NetworkJoin({
         pi_insurer: '',
         pi_expires_at: '',
         agree: false,
+        ref: ref ?? '',
     });
     const rules = states.find((s) => s.code === form.data.state);
     const kinds = rules ? (form.data.licence_basis === 'own' ? rules.own : [rules.registered]) : [];

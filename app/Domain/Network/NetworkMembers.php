@@ -80,6 +80,11 @@ class NetworkMembers
             'abn' => filled($data['abn'] ?? null) ? preg_replace('/\D/', '', (string) $data['abn']) : null, 'pi_insurer' => $data['pi_insurer'] ?? null,
             'pi_expires_at' => $data['pi_expires_at'] ?? null, 'applied_at' => now(),
         ]);
+        // Who brought them in (Sprint 18.3): the member whose referral link they followed.
+        if (filled($data['ref'] ?? null)) {
+            $sponsor = NetworkMember::query()->where('agency_id', $network->agency_id)->where('referral_code', Str::lower((string) $data['ref']))->where('status', 'active')->first();
+            $member->forceFill(['sponsor_member_id' => $sponsor?->id])->save();
+        }
         $this->audit->log('network.applied', $network->agency, [], ['member' => $member->id, 'email' => $email]);
         Notification::send($network->agency->principals(), new NetworkNotice('applied', 'New network application: '.$member->name, [
             "{$member->name} has applied to join as a {$type->name}.",

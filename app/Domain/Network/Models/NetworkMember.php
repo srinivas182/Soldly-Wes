@@ -7,6 +7,7 @@ use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Str;
 
 /**
  * An agent's membership of a network, from application to leaving (Sprint 18.1).
@@ -53,6 +54,13 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $paused_at
  * @property Carbon|null $left_at
  * @property Carbon|null $created_at
+ * @property int|null $sponsor_member_id
+ * @property string|null $referral_code
+ * @property bool $gst_registered
+ * @property string|null $payout_account_id
+ * @property bool $payout_account_ready
+ * @property array{bsb: string, account: string, name: string}|null $bank_details
+ * @property-read NetworkMember|null $sponsor
  * @property-read Agency $agency
  * @property-read User|null $user
  * @property-read MembershipType $type
@@ -72,7 +80,8 @@ class NetworkMember extends Model
         return [
             'licence_expires_at' => 'date', 'licence_checked_at' => 'datetime', 'pi_expires_at' => 'date', 'agreement_signed_at' => 'datetime',
             'applied_at' => 'datetime', 'approved_at' => 'datetime', 'joined_at' => 'datetime', 'paused_at' => 'datetime', 'left_at' => 'datetime',
-            'agreement_version' => 'integer', 'licence_reminded_days' => 'integer',
+            'agreement_version' => 'integer', 'licence_reminded_days' => 'integer', 'gst_registered' => 'boolean', 'payout_account_ready' => 'boolean',
+            'bank_details' => 'encrypted:array',
         ];
     }
 
@@ -92,6 +101,25 @@ class NetworkMember extends Model
     public function type(): BelongsTo
     {
         return $this->belongsTo(MembershipType::class, 'membership_type_id');
+    }
+
+    /** @return BelongsTo<NetworkMember, $this> */
+    public function sponsor(): BelongsTo
+    {
+        return $this->belongsTo(NetworkMember::class, 'sponsor_member_id');
+    }
+
+    /** The member's code for referral links, made the first time it's needed. */
+    public function code(): string
+    {
+        if ($this->referral_code === null) {
+            do {
+                $code = strtolower(Str::random(8));
+            } while (self::query()->where('referral_code', $code)->exists());
+            $this->forceFill(['referral_code' => $code])->save();
+        }
+
+        return (string) $this->referral_code;
     }
 
     /** @return BelongsTo<User, $this> */

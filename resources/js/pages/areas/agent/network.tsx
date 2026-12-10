@@ -42,12 +42,20 @@ export default function AgentNetwork({ member }: { member: Membership | null }) 
                 description={member ? `${member.type} of ${member.network}` : undefined}
                 actions={
                     member ? (
-                        <a
-                            href="/agent/website"
-                            className="border-brand-ink inline-flex min-h-11 items-center rounded-full border px-4 text-sm font-semibold"
-                        >
-                            My website
-                        </a>
+                        <span className="flex flex-wrap gap-2">
+                            <a
+                                href="/agent/referrals"
+                                className="border-brand-ink inline-flex min-h-11 items-center rounded-full border px-4 text-sm font-semibold"
+                            >
+                                Referrals and earnings
+                            </a>
+                            <a
+                                href="/agent/website"
+                                className="border-brand-ink inline-flex min-h-11 items-center rounded-full border px-4 text-sm font-semibold"
+                            >
+                                My website
+                            </a>
+                        </span>
                     ) : undefined
                 }
             />

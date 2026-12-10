@@ -19,17 +19,33 @@ use Illuminate\Support\Carbon;
  * @property string $agreement_title
  * @property string|null $agreement_body
  * @property int $agreement_version
+ * @property array<string, float|int|string>|null $referral_fees
+ * @property string $network_share_percent
+ * @property bool $recruitment_enabled
+ * @property list<float|int|string>|null $recruitment_levels
+ * @property int $recruitment_months
+ * @property int|null $recruitment_cap_cents
+ * @property string $payout_mode
+ * @property string $payout_frequency
+ * @property int $payout_min_cents
+ * @property bool $payout_add_gst
+ * @property array{user_id: string, bank: string, user_name: string, bsb: string, account: string, account_name: string}|null $aba
+ * @property Carbon|null $legal_review_confirmed_at
+ * @property int|null $legal_review_by
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property-read Agency $agency
  */
 class Network extends Model
 {
-    protected $fillable = ['agency_id', 'enabled', 'join_open', 'intro', 'agreement_title', 'agreement_body', 'agreement_version'];
+    protected $fillable = ['agency_id', 'enabled', 'join_open', 'intro', 'agreement_title', 'agreement_body', 'agreement_version', 'referral_fees', 'network_share_percent', 'recruitment_enabled',
+        'recruitment_levels', 'recruitment_months', 'recruitment_cap_cents', 'payout_mode', 'payout_frequency', 'payout_min_cents', 'payout_add_gst'];
 
     protected function casts(): array
     {
-        return ['enabled' => 'boolean', 'join_open' => 'boolean', 'agreement_version' => 'integer'];
+        return ['enabled' => 'boolean', 'join_open' => 'boolean', 'agreement_version' => 'integer', 'referral_fees' => 'array', 'recruitment_enabled' => 'boolean',
+            'recruitment_levels' => 'array', 'recruitment_months' => 'integer', 'recruitment_cap_cents' => 'integer', 'payout_min_cents' => 'integer', 'payout_add_gst' => 'boolean',
+            'legal_review_confirmed_at' => 'datetime', 'aba' => 'encrypted:array'];
     }
 
     /** @return BelongsTo<Agency, $this> */
@@ -48,6 +64,18 @@ class Network extends Model
     public function licensees(): HasMany
     {
         return $this->hasMany(NetworkLicensee::class, 'agency_id', 'agency_id');
+    }
+
+    /** The referral fee for this kind of referral, as a percent of the receiving agent's commission. */
+    public function referralFee(string $kind): float
+    {
+        return (float) (($this->referral_fees ?? [])[$kind] ?? 0);
+    }
+
+    /** @return list<float> recruitment share percents, level 1 first (empty when switched off) */
+    public function levels(): array
+    {
+        return $this->recruitment_enabled && $this->legal_review_confirmed_at !== null ? array_map('floatval', $this->recruitment_levels ?? []) : [];
     }
 
     /** The agreement text as signed: the network's own wording, or Soldly's plain starting draft. */

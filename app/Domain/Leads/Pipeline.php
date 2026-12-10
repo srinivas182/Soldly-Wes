@@ -8,6 +8,7 @@ use App\Domain\Leads\Models\PipelineActivity;
 use App\Domain\Leads\Models\PipelineDeal;
 use App\Domain\Leads\Notifications\AppraisalBooked;
 use App\Domain\Listing\Models\Listing;
+use App\Domain\Network\RevenueShare;
 use App\Domain\Shared\Audit\AuditLogger;
 use App\Domain\Shared\Outbox\Outbox;
 use App\Models\User;
@@ -43,6 +44,9 @@ class Pipeline
             $this->leads->contacted($deal, $by);
         }
         $this->outbox->record('deal', $deal->id, 'deal.stage_changed', ['from' => $from, 'to' => $stage], $deal->agency_id);
+        if ($stage === 'settled') {
+            app(RevenueShare::class)->dealSettled($deal); // network referral fees and revenue share (Sprint 18.3)
+        }
         $this->audit->log('deal.stage_changed', $deal, ['stage' => $from], ['stage' => $stage], $by);
     }
 
