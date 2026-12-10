@@ -36,7 +36,7 @@ class TourLinks
         if (in_array($host, ['youriguide.com', 'unbranded.youriguide.com'], true)) {
             // The view's id is the first part of the path; /embed/ addresses are already embeds.
             $segments = explode('/', $path);
-            $view = ($segments[0] ?? '') === 'embed' ? ($segments[1] ?? '') : ($segments[0] ?? '');
+            $view = $segments[0] === 'embed' ? ($segments[1] ?? '') : $segments[0];
 
             return preg_match('/^[A-Za-z0-9_-]{3,120}$/', $view) === 1
                 ? ['provider' => 'iguide', 'label' => 'iGUIDE 3D tour', 'embed' => "https://{$host}/embed/{$view}/"]

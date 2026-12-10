@@ -36,7 +36,7 @@ class ListingReelController extends Controller
     public function file(Request $request, ListingReel $reel, string $ext): Response
     {
         abort_unless($reel->status === 'ready', 404);
-        $name = $request->boolean('download') ? Str::slug(($reel->listing?->suburb_name ?? 'listing').' reel').'.'.$ext : null;
+        $name = $request->boolean('download') ? Str::slug(($reel->listing->suburb_name ?? 'listing').' reel').'.'.$ext : null;
 
         return $this->send($request, $reel, $ext, $name);
     }

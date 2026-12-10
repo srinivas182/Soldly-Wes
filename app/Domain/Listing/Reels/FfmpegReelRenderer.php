@@ -57,7 +57,8 @@ class FfmpegReelRenderer implements ReelRenderer
                 array_push($lines, ...explode("\n", $this->wrap($line, $w)));
             }
             $lines = array_slice($lines, 0, 8);
-            $hasLogo = $plan['logo'] !== null && ($png = $this->png($plan['logo'])) !== null;
+            $png = $plan['logo'] !== null ? $this->png($plan['logo']) : null;
+            $hasLogo = $png !== null;
             $top = $hasLogo ? (int) round($h * 0.5) : (int) round(($h - count($lines) * $step) / 2);
             $colour = '0x'.ltrim($plan['colour'], '#');
             $text = str_starts_with($plan['text'], '#') ? '0x'.ltrim($plan['text'], '#') : $plan['text'];
@@ -68,7 +69,7 @@ class FfmpegReelRenderer implements ReelRenderer
             }
             $draw = $draws === [] ? 'null' : implode(',', $draws);
             $inputs = ['-f', 'lavfi', '-i', "color=c={$colour}:s={$w}x{$h}:r={$fps}:d=".$plan['end_seconds']];
-            if ($hasLogo && isset($png)) {
+            if ($png !== null) {
                 file_put_contents("{$dir}/logo.png", $png);
                 $inputs = [...$inputs, '-i', "{$dir}/logo.png"];
                 $graph = '[1:v]scale=w=\'min(iw,'.(int) round($w * 0.55).')\':h=\'min(ih,'.(int) round($h * 0.16).')\':force_original_aspect_ratio=decrease[l];'
