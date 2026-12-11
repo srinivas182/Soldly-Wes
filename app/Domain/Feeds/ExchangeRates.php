@@ -2,6 +2,7 @@
 
 namespace App\Domain\Feeds;
 
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Throwable;
@@ -13,6 +14,8 @@ use Throwable;
  */
 class ExchangeRates
 {
+    private const CACHE_KEY = 'feeds:currency-rates';
+
     /** Currencies overseas buyers can see prices in, with a rough fallback for one AUD. */
     public const CURRENCIES = [
         'USD' => 0.65, 'CNY' => 4.7, 'GBP' => 0.52, 'EUR' => 0.6, 'SGD' => 0.87, 'HKD' => 5.1, 'MYR' => 3.0, 'JPY' => 98.0,
@@ -26,12 +29,26 @@ class ExchangeRates
         if ($currency === 'AUD') {
             return 1.0;
         }
-        $rate = DB::table('currency_rates')->where('currency', $currency)->orderByDesc('date')->value('rate');
+        $rate = $this->stored()[$currency] ?? null;
         if ($rate !== null) {
-            return (float) $rate;
+            return $rate;
         }
 
         return $currency === 'USD' ? $this->audUsd() : (float) (self::CURRENCIES[$currency] ?? 1.0);
+    }
+
+    /**
+     * Each currency's latest stored rate, in one query and kept for an hour: rates change once a
+     * day, and a property page shows prices in every currency (Sprint 22.2).
+     *
+     * @return array<string, float>
+     */
+    private function stored(): array
+    {
+        /** @var array<string, float> */
+        return Cache::remember(self::CACHE_KEY, 3600, fn (): array => DB::table('currency_rates')
+            ->selectRaw('distinct on (currency) currency, rate')->orderBy('currency')->orderByDesc('date')
+            ->pluck('rate', 'currency')->map(fn ($r): float => (float) $r)->all());
     }
 
     /** @return array<string, float> every currency's latest rate */
@@ -91,6 +108,7 @@ class ExchangeRates
                 DB::table('currency_rates')->updateOrInsert(['date' => $today, 'currency' => $c[1]], ['rate' => (float) $m[1], 'updated_at' => now(), 'created_at' => now()]);
             }
         }
+        Cache::forget(self::CACHE_KEY);
         if ($value === null) {
             return null;
         }
