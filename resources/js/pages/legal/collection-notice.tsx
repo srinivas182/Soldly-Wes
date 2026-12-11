@@ -10,9 +10,9 @@ interface Props {
 /** Collection notice under Australian Privacy Principle 5, linked from every form. */
 export default function CollectionNotice({ legal, contact }: Props) {
     return (
-        <LegalPage title="Collection notice" description="What we do with the details you give us in Soldly forms." legal={legal}>
+        <LegalPage title="Collection notice" description="What we do with the details you give us in SoldSolo forms." legal={legal}>
             <p>
-                When you fill in a form on Soldly, {legal.entity_name} collects the details you enter so we can do what you asked: reply to your
+                When you fill in a form on SoldSolo, {legal.entity_name} collects the details you enter so we can do what you asked: reply to your
                 enquiry, give you a price estimate, create your account or listing, or send the alerts you asked for.
             </p>
             <ul>

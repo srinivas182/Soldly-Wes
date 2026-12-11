@@ -84,7 +84,7 @@ describe('Your CRM', () => {
         render(<CrmPage crms={crms} connections={[]} members={members} offices={[]} />);
         expect(screen.getByText('Available soon')).toBeInTheDocument();
         fireEvent.click(screen.getByRole('radio', { name: /MRI Eagle/ }));
-        expect(screen.getByText(/waiting for MRI Eagle to give Soldly access/)).toBeInTheDocument();
+        expect(screen.getByText(/waiting for MRI Eagle to give SoldSolo access/)).toBeInTheDocument();
         fireEvent.click(screen.getByRole('radio', { name: /VaultRE/ }));
         expect(screen.getByLabelText(/Access token/)).toHaveAttribute('type', 'password');
     });
@@ -117,7 +117,7 @@ describe('Your CRM', () => {
         expect(screen.getByLabelText('Office')).toBeInTheDocument();
     });
 
-    it('asks whether Eagle or Soldly sends off-market listings to Listing Loop', () => {
+    it('asks whether Eagle or SoldSolo sends off-market listings to Listing Loop', () => {
         render(
             <CrmPage
                 crms={crms}
@@ -132,8 +132,8 @@ describe('Your CRM', () => {
 
     it('previews the first sync in plain words and starts it', () => {
         render(<CrmPage crms={crms} connections={[connection()]} members={members} offices={[]} />);
-        expect(screen.getByText(/contacts will come into Soldly/)).toHaveTextContent(
-            '12 contacts will come into Soldly. 30 look like people you already have',
+        expect(screen.getByText(/contacts will come into SoldSolo/)).toHaveTextContent(
+            '12 contacts will come into SoldSolo. 30 look like people you already have',
         );
         expect(screen.getByText(/Dee Fox in VaultRE/)).toBeInTheDocument();
         expect(screen.getByLabelText('Listings')).toHaveValue('to_crm');

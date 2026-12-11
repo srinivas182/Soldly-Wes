@@ -18,7 +18,7 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * The agency's own seller packages and add-ons, shown on its storefront instead of Soldly's,
+ * The agency's own seller packages and add-ons, shown on its storefront instead of SoldSolo's,
  * plus the seller sign-up link and QR code.
  */
 class PackageController extends Controller
@@ -29,7 +29,7 @@ class PackageController extends Controller
     {
         $storefront = $this->storefront();
         $packages = $storefront->ownPackages()->ordered()->get();
-        $templates = SellerPackage::query()->whereNull('storefront_id')->active()->where('slug', '!=', ContractBundles::SLUG)->pluck('slug'); // Soldly's own (Sprint 17.1)
+        $templates = SellerPackage::query()->whereNull('storefront_id')->active()->where('slug', '!=', ContractBundles::SLUG)->pluck('slug'); // SoldSolo's own (Sprint 17.1)
 
         return Inertia::render('areas/agency/packages', [
             'packages' => $packages->map(fn (SellerPackage $p) => ['id' => $p->id, 'active' => $p->active, 'sort_order' => $p->sort_order, ...$p->toPublicArray()])->values(),

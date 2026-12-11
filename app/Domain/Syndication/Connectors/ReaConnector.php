@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\Http;
 
 /**
  * realestate.com.au and realcommercial.com.au: REAXML uploaded through REA's partner platform
- * as Soldly, an approved listing provider. The upload is processed by REA, and the result
+ * as SoldSolo, an approved listing provider. The upload is processed by REA, and the result
  * (accepted with the ad link, or the reason it was refused) is collected with report().
  *
  * Request and response shapes follow REA's partner documentation as summarised in

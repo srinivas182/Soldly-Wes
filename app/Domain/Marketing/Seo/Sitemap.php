@@ -41,9 +41,9 @@ class Sitemap
         $storefront = $this->storefront->get();
 
         if ($storefront === null) {
-            $add('/', 'Soldly for agencies: private-sale software and plans', $today);
+            $add('/', 'SoldSolo for agencies: private-sale software and plans', $today);
             $add('/help', 'Help centre', $today);
-            $add('/about', 'About Soldly', $today);
+            $add('/about', 'About SoldSolo', $today);
             $add('/contact', 'Contact', $today);
         } else {
             $add('/', 'Sell your home privately', $today);

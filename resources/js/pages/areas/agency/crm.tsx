@@ -78,9 +78,9 @@ const typeNames: Record<string, string> = {
     activity: 'Enquiries, open-home visits, offers and sale dates',
     task: 'Tasks',
 };
-const wayNames: Record<string, string> = { both: 'Both ways', to_crm: 'Soldly to your CRM', from_crm: 'Your CRM to Soldly', off: 'Don’t sync' };
+const wayNames: Record<string, string> = { both: 'Both ways', to_crm: 'SoldSolo to your CRM', from_crm: 'Your CRM to SoldSolo', off: 'Don’t sync' };
 const listingWays: Record<string, string> = {
-    to_crm: 'Soldly is where listings start',
+    to_crm: 'SoldSolo is where listings start',
     from_crm: 'My CRM is where listings start',
     off: 'Don’t sync',
 };
@@ -109,7 +109,7 @@ function ConnectForm({ crm, offices }: { crm: Crm; offices: CrmProps['offices'] 
     if (!crm.available) {
         return (
             <p className="text-brand-muted text-sm">
-                Available soon. We’re waiting for {crm.label} to give Soldly access, and we’ll email you when it’s ready.
+                Available soon. We’re waiting for {crm.label} to give SoldSolo access, and we’ll email you when it’s ready.
             </p>
         );
     }
@@ -193,13 +193,13 @@ function Staff({ c, members }: { c: Connection; members: CrmProps['members'] }) 
                             {s.email && <span className="text-brand-muted"> · {s.email}</span>}
                         </span>
                         <label className="text-sm">
-                            <span className="sr-only">Soldly person for {s.name ?? s.remote_id}</span>
+                            <span className="sr-only">SoldSolo person for {s.name ?? s.remote_id}</span>
                             <select
                                 className={field}
                                 value={links[s.remote_id] ?? ''}
                                 onChange={(e) => setLinks({ ...links, [s.remote_id]: e.target.value === '' ? null : Number(e.target.value) })}
                             >
-                                <option value="">Not in Soldly</option>
+                                <option value="">Not in SoldSolo</option>
                                 {members.map((m) => (
                                     <option key={m.id} value={m.id}>
                                         {m.name}
@@ -265,7 +265,7 @@ function ListingLoopChoice({ c }: { c: Connection }) {
         <SectionCard title="Listing Loop">
             <fieldset>
                 <legend className="text-sm">
-                    Eagle and Soldly can both send your off-market listings to Listing Loop. Which one should, so they don’t arrive twice?
+                    Eagle and SoldSolo can both send your off-market listings to Listing Loop. Which one should, so they don’t arrive twice?
                 </legend>
                 <div className="mt-2 flex flex-wrap gap-4 text-sm">
                     {(['eagle', 'soldly'] as const).map((who) => (
@@ -278,7 +278,7 @@ function ListingLoopChoice({ c }: { c: Connection }) {
                                     router.put(`/agency/crm/${c.id}/directions`, { directions: { listing_loop: who } }, { preserveScroll: true })
                                 }
                             />
-                            {who === 'eagle' ? 'Eagle sends them' : 'Soldly sends them (including pre-market previews)'}
+                            {who === 'eagle' ? 'Eagle sends them' : 'SoldSolo sends them (including pre-market previews)'}
                         </label>
                     ))}
                 </div>
@@ -299,7 +299,7 @@ function FirstSync({ c }: { c: Connection }) {
                         type="button"
                         className={`${ghost} mt-3`}
                         onClick={() =>
-                            confirm('Undo the first sync? Records it added to Soldly are removed and changed details are put back.') &&
+                            confirm('Undo the first sync? Records it added to SoldSolo are removed and changed details are put back.') &&
                             router.post(`/agency/crm/${c.id}/undo`, {}, { preserveScroll: true })
                         }
                     >
@@ -317,9 +317,9 @@ function FirstSync({ c }: { c: Connection }) {
             {counts && c.status !== 'syncing' && (
                 <div className="space-y-2 text-sm">
                     <p>
-                        <strong>{counts.new}</strong> contacts will come into Soldly. <strong>{counts.merge}</strong> look like people you already
-                        have, so we’ll merge them. <strong>{counts.review}</strong> need you to choose. <strong>{counts.out}</strong> Soldly contacts
-                        will go to {c.label}.
+                        <strong>{counts.new}</strong> contacts will come into SoldSolo. <strong>{counts.merge}</strong> look like people you already
+                        have, so we’ll merge them. <strong>{counts.review}</strong> need you to choose. <strong>{counts.out}</strong> SoldSolo
+                        contacts will go to {c.label}.
                         {counts.listings_in > 0 && (
                             <>
                                 {' '}
@@ -331,7 +331,7 @@ function FirstSync({ c }: { c: Connection }) {
                         <ul className="text-brand-muted list-disc pl-5">
                             {c.preview!.reviews.map((r, i) => (
                                 <li key={i}>
-                                    {r.crm} in {c.label} and {r.soldly} in Soldly have the same name. You’ll choose after the sync.
+                                    {r.crm} in {c.label} and {r.soldly} in SoldSolo have the same name. You’ll choose after the sync.
                                 </li>
                             ))}
                         </ul>
@@ -365,7 +365,7 @@ function Reviews({ c }: { c: Connection }) {
               ]
             : r.side === 'remote'
               ? [
-                    ['restore', 'Restore in Soldly'],
+                    ['restore', 'Restore in SoldSolo'],
                     ['archived', 'Leave it archived'],
                 ]
               : [['kept', 'OK, I’ll deal with it in the CRM']];
@@ -406,7 +406,7 @@ function Conflicts({ c }: { c: Connection }) {
                     <li key={x.id} className="flex flex-wrap items-center justify-between gap-2 py-3 text-sm">
                         <span>
                             <span className="font-medium">{x.record}</span>, {(fieldNames[x.field] ?? x.field.replace('_', ' ')).toLowerCase()}: kept
-                            “{x.kept === 'remote' ? x.crm : x.soldly}” from {x.kept === 'remote' ? c.label : 'Soldly'}, instead of “
+                            “{x.kept === 'remote' ? x.crm : x.soldly}” from {x.kept === 'remote' ? c.label : 'SoldSolo'}, instead of “
                             {x.kept === 'remote' ? x.soldly : x.crm}”.
                         </span>
                         <button
@@ -538,7 +538,7 @@ export default function CrmPage(props: CrmProps) {
         <BackOfficeShell area="agency" title="Your CRM">
             <PageHeader
                 title="Your CRM"
-                description="Keep Soldly and your CRM in step: contacts both ways, listings the way you choose, and everything that happens in Soldly logged in your CRM."
+                description="Keep SoldSolo and your CRM in step: contacts both ways, listings the way you choose, and everything that happens in SoldSolo logged in your CRM."
             />
             <FlashStatus />
             <div className="space-y-6">
@@ -581,7 +581,7 @@ export default function CrmPage(props: CrmProps) {
                 )}
                 <SectionCard title="Your privacy policy">
                     <p className="text-sm">
-                        Since 10 December 2026, privacy policies must say when a computer program helps make decisions about people. Soldly matches
+                        Since 10 December 2026, privacy policies must say when a computer program helps make decisions about people. SoldSolo matches
                         buyers, routes enquiries and drafts for your agents, so your policy should say so. Suggested wording (have your lawyer check
                         it):
                     </p>
@@ -590,8 +590,8 @@ export default function CrmPage(props: CrmProps) {
                         <div className="mt-2 space-y-2 rounded-xl bg-gray-50 p-3">
                             <p className="font-medium">Computer programs that help us make decisions</p>
                             <p>
-                                We use Soldly to run our sales. Soldly matches buyers' saved searches with homes, to decide which homes we tell buyers
-                                about and in what order; routes each enquiry to one of our agents, based on the listing, the suburb and who is
+                                We use SoldSolo to run our sales. SoldSolo matches buyers' saved searches with homes, to decide which homes we tell
+                                buyers about and in what order; routes each enquiry to one of our agents, based on the listing, the suburb and who is
                                 working; and helps our agents with AI drafts and summaries. Our agents read and decide everything; nothing is sent or
                                 decided by the program alone.
                             </p>
@@ -600,7 +600,7 @@ export default function CrmPage(props: CrmProps) {
                                 can buy or sell a home or the price. To ask about a decision, or to have one of our team look at it again, contact
                                 [your privacy contact].
                             </p>
-                            <p>We keep our CRM in step with Soldly. Both are run for us by their providers, in Australia.</p>
+                            <p>We keep our CRM in step with SoldSolo. Both are run for us by their providers, in Australia.</p>
                         </div>
                     </details>
                 </SectionCard>

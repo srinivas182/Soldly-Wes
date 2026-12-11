@@ -43,7 +43,7 @@ const steps = [
     { title: 'Accept the best offer', body: 'Compare offers side by side, sign online and track every step to settlement.' },
 ];
 
-/** Storefront home page (mockup 01), used by Soldly's own storefront and every agency storefront. */
+/** Storefront home page (mockup 01), used by SoldSolo's own storefront and every agency storefront. */
 export default function StorefrontHome({
     packages,
     savings,

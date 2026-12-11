@@ -9,7 +9,7 @@ const page = {
         flash: { status: null },
         storefront: {
             id: 1,
-            name: 'Soldly Homes',
+            name: 'SoldSolo Homes',
             tagline: 'Sell your home yourself. Never sell it alone.' as string | null,
             logo_url: null,
             primary_color: '#1F5C4A',
@@ -138,6 +138,6 @@ describe('Storefront home page', () => {
 
         expect(screen.getByRole('heading', { name: 'Help when you want it, from Northbank Property' })).toBeInTheDocument();
         expect(screen.queryByRole('heading', { name: 'Simple pricing. No commission.' })).toBeNull();
-        expect(screen.getByText(/Powered by Soldly/)).toBeInTheDocument();
+        expect(screen.getByText(/Powered by SoldSolo/)).toBeInTheDocument();
     });
 });

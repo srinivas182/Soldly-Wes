@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 
 /**
- * The Soldly team checks each agency's licence on the state register by hand (there is no
+ * The SoldSolo team checks each agency's licence on the state register by hand (there is no
  * national API). Once verified the agency is active and listings held back from the portals
  * are queued.
  */

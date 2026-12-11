@@ -18,7 +18,7 @@ class WidgetAccess
         $origin = $request->headers->get('Origin') ?? $request->headers->get('Referer');
         $access = WidgetKeys::check((string) $request->query('key', ''), $origin);
         if ($access === null) {
-            return response()->json(['error' => 'not_allowed', 'message' => 'This widget key doesn’t work on this website. Add the site on Soldly’s Website page.'], 403);
+            return response()->json(['error' => 'not_allowed', 'message' => 'This widget key doesn’t work on this website. Add the site on SoldSolo’s Website page.'], 403);
         }
         $request->attributes->set('widget', $access);
         $allow = (string) $request->headers->get('Origin');

@@ -40,7 +40,7 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * The Listing Studio screens, shared by sellers, agencies and the Soldly team. The using
+ * The Listing Studio screens, shared by sellers, agencies and the SoldSolo team. The using
  * controller finds the listing within its own scope; access is then checked per area.
  */
 trait EditsListings

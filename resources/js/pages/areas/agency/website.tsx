@@ -123,11 +123,11 @@ export default function Website({ keys, scriptUrl, mainSite, wordpressKey, plugi
                 <ol className="list-decimal space-y-1 pl-5 text-sm">
                     <li>
                         <a href={pluginUrl} className="underline">
-                            Download the Soldly Listings plugin
+                            Download the SoldSolo Listings plugin
                         </a>{' '}
                         and upload it in WordPress (Plugins, Add New, Upload).
                     </li>
-                    <li>Make a WordPress key below and paste it into Settings, Soldly Listings.</li>
+                    <li>Make a WordPress key below and paste it into Settings, SoldSolo Listings.</li>
                     <li>Choose the page your listings go on. Each listing becomes a real page on your site, kept up to date within seconds.</li>
                 </ol>
                 {wordpressKey ? (
@@ -170,8 +170,8 @@ export default function Website({ keys, scriptUrl, mainSite, wordpressKey, plugi
                                 onChange={() => main.setData('main_site', 'storefront')}
                             />
                             <span>
-                                My Soldly storefront{mainSite.storefront_url ? ` (${mainSite.storefront_url})` : ''}. Pages on my website point search
-                                engines to it.
+                                My SoldSolo storefront{mainSite.storefront_url ? ` (${mainSite.storefront_url})` : ''}. Pages on my website point
+                                search engines to it.
                             </span>
                         </label>
                         <label className="mt-2 flex items-start gap-2">
@@ -181,7 +181,7 @@ export default function Website({ keys, scriptUrl, mainSite, wordpressKey, plugi
                                 checked={main.data.main_site === 'website'}
                                 onChange={() => main.setData('main_site', 'website')}
                             />
-                            <span>My own website. My Soldly pages point search engines to it.</span>
+                            <span>My own website. My SoldSolo pages point search engines to it.</span>
                         </label>
                     </fieldset>
                     {main.data.main_site === 'website' && (

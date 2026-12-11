@@ -30,7 +30,7 @@ class SellerCheckoutTest extends BillingTestCase
         parent::setUp();
         $this->seed(SellerPackageSeeder::class);
         Notification::fake();
-        Storefront::query()->create(['is_house' => true, 'name' => 'Soldly Homes', 'slug' => 'house']);
+        Storefront::query()->create(['is_house' => true, 'name' => 'SoldSolo Homes', 'slug' => 'house']);
         $this->seller = User::factory()->create(['name' => 'Kate Seller']);
         $this->listing = Listing::factory()->create(['agency_id' => null, 'seller_id' => $this->seller->id]);
     }

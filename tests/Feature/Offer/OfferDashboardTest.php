@@ -59,7 +59,7 @@ class OfferDashboardTest extends TestCase
             return Http::response(['sid' => 'SM'.uniqid(), 'status' => 'queued'], 201);
         });
         $this->seed([SellerPackageSeeder::class, AgencyPlanSeeder::class]);
-        Storefront::query()->create(['is_house' => true, 'name' => 'Soldly Homes', 'slug' => 'house']);
+        Storefront::query()->create(['is_house' => true, 'name' => 'SoldSolo Homes', 'slug' => 'house']);
         $this->seller = User::factory()->create(['name' => 'Kate Seller', 'phone' => '0411 222 333']);
         $this->listing = Listing::factory()->create(['agency_id' => null, 'seller_id' => $this->seller->id, 'status' => ListingStatus::Active, 'state' => 'VIC',
             'street_number' => '12', 'street_name' => 'Harbour St', 'suburb_name' => 'Kew', 'postcode' => '3101', 'listed_at' => now()->subDays(10),
@@ -128,7 +128,7 @@ class OfferDashboardTest extends TestCase
         Notification::assertSentTo($this->seller, OfferReceived::class);
         $text = collect($this->texts)->first(fn (string $t) => str_starts_with($t, '+61411222333'));
         $this->assertNotNull($text);
-        $this->assertStringContainsString('New offer on 12 Harbour St, Kew VIC 3101: $1,000,000 · Subject to finance (14 days). Answer it in Soldly: http', $text);
+        $this->assertStringContainsString('New offer on 12 Harbour St, Kew VIC 3101: $1,000,000 · Subject to finance (14 days). Answer it in SoldSolo: http', $text);
 
         $this->texts = [];
         Carbon::setTestNow(Carbon::parse('2026-12-10 22:30', 'Australia/Sydney'));
@@ -162,7 +162,7 @@ class OfferDashboardTest extends TestCase
             'interval' => BillingInterval::Month, 'status' => SubscriptionStatus::Active]);
         $listing = Listing::factory()->create(['agency_id' => $agency->id, 'status' => ListingStatus::Active, 'state' => 'VIC', 'sale_method' => SaleMethod::Auction]);
         ListingOfferSettings::for($listing->id)->fill(['pre_auction' => true, 'vendor_instructions' => ['not_pre_auction' => true, 'how' => 'Email, 3 Dec']])->save();
-        // The notice, on a listing shown on Soldly's own storefront.
+        // The notice, on a listing shown on SoldSolo's own storefront.
         $this->listing->forceFill(['sale_method' => SaleMethod::Auction])->saveQuietly();
         ListingOfferSettings::for($this->listing->id)->fill(['pre_auction' => true, 'vendor_instructions' => ['not_pre_auction' => true]])->save();
         $page = 'http://homes.soldly.test'.app(PublicListings::class)->path($this->listing);

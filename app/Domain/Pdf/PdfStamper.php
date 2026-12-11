@@ -4,7 +4,7 @@ namespace App\Domain\Pdf;
 
 /**
  * Stamps a line of text along the bottom of every page ("Copy for Bea Buyer, given 9 Dec 2026
- * through Soldly"), as an incremental update. The original document is untouched underneath:
+ * through SoldSolo"), as an incremental update. The original document is untouched underneath:
  * its bytes are the first bytes of the stamped copy, so its fingerprint can still be checked.
  */
 final class PdfStamper

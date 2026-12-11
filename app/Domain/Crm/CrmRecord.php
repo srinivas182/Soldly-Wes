@@ -5,7 +5,7 @@ namespace App\Domain\Crm;
 use Illuminate\Support\Carbon;
 
 /**
- * A record as a CRM holds it, in Soldly's own field names (Sprint 14). Connectors translate to and
+ * A record as a CRM holds it, in SoldSolo's own field names (Sprint 14). Connectors translate to and
  * from each CRM's format, so the sync engine only ever sees these.
  *
  * Fields by type:

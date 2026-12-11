@@ -6,7 +6,7 @@ use App\Domain\Listing\Enums\ListingStatus;
 use App\Domain\Listing\Models\Listing;
 
 /**
- * Turns Soldly's internal listing events (the outbox) into the events partners see. Partners
+ * Turns SoldSolo's internal listing events (the outbox) into the events partners see. Partners
  * hear about a listing from the moment it is published; drafts and approvals stay private.
  */
 class PartnerEvents

@@ -16,7 +16,7 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Everything a buyer did on Soldly before (or without) signing in, attached to their account.
+ * Everything a buyer did on SoldSolo before (or without) signing in, attached to their account.
  *
  * Offers, inspection bookings, enquiries, disclosure links and signing requests were all made with
  * an email and a mobile, and reached by private links. Once the account's email is verified (and,

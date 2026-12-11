@@ -49,7 +49,7 @@ function Dispute({ d }: { d: DisputeRow }) {
         <li className="grid gap-2 py-3">
             <p className="font-semibold">
                 {d.label} · {d.address} · {d.price}
-                {d.paid_by_soldly ? ' (paid by Soldly)' : ''}
+                {d.paid_by_soldly ? ' (paid by SoldSolo)' : ''}
             </p>
             <p>
                 Seller {d.seller} · Agency {d.agency} · {d.messages} messages
@@ -217,7 +217,7 @@ interface SaleReviewRow {
     soldly: boolean;
 }
 
-/** Verified sale reviews (Sprint 17.2): decide reported ones; reply for Soldly on private sales. */
+/** Verified sale reviews (Sprint 17.2): decide reported ones; reply for SoldSolo on private sales. */
 function SaleReviews({ reviews }: { reviews: { reported: SaleReviewRow[]; soldly: SaleReviewRow[] } }) {
     const [reasons, setReasons] = useState<Record<number, string>>({});
     const [replies, setReplies] = useState<Record<number, string>>({});
@@ -272,7 +272,7 @@ function SaleReviews({ reviews }: { reviews: { reported: SaleReviewRow[]; soldly
                     </ul>
                 )}
             </SectionCard>
-            <SectionCard title={`Soldly reviews to reply to (${reviews.soldly.length})`}>
+            <SectionCard title={`SoldSolo reviews to reply to (${reviews.soldly.length})`}>
                 {reviews.soldly.length === 0 ? (
                     <p className="text-brand-muted text-sm">Nothing waiting.</p>
                 ) : (
@@ -281,7 +281,7 @@ function SaleReviews({ reviews }: { reviews: { reported: SaleReviewRow[]; soldly
                             <li key={r.id} className="grid gap-2 py-3">
                                 {summary(r)}
                                 <label className="grid gap-1">
-                                    <span>Public reply from Soldly</span>
+                                    <span>Public reply from SoldSolo</span>
                                     <textarea
                                         rows={2}
                                         className="border-brand-line rounded-xl border px-3 py-2"

@@ -12,7 +12,7 @@ use Illuminate\Support\Str;
 
 /**
  * A review of a verified sale (Sprint 17.2), from the seller or the buyer, of the agency that sold
- * the home (or Soldly, for private sales). Only moderation removes a live review; complaints stay up.
+ * the home (or SoldSolo, for private sales). Only moderation removes a live review; complaints stay up.
  *
  * @property int $id
  * @property int $sale_id

@@ -13,11 +13,11 @@ use Throwable;
 
 /**
  * MRI Eagle (Sprint 14.3), through Eagle's Partner API: GraphQL at one address, with a 24-hour
- * token for Soldly's partner client and the agency's Eagle account named on every query. Eagle
- * links an agency's account to Soldly when the agency asks it to.
+ * token for SoldSolo's partner client and the agency's Eagle account named on every query. Eagle
+ * links an agency's account to SoldSolo when the agency asks it to.
  *
  * Eagle's webhooks cover compliance checks and account links, not contacts or properties, and its
- * lists have no "changed since" filter. So Soldly reads each list (50 a page) and keeps only what
+ * lists have no "changed since" filter. So SoldSolo reads each list (50 a page) and keeps only what
  * changed since the last check, within the agency's hourly allowance.
  */
 class EagleConnector implements CrmConnector
@@ -44,12 +44,12 @@ class EagleConnector implements CrmConnector
 
     public function fields(): array
     {
-        return [['key' => 'account_id', 'label' => 'Eagle account ID', 'help' => 'Ask Eagle support to link your account to Soldly, then enter the account ID they confirm.', 'secret' => false]];
+        return [['key' => 'account_id', 'label' => 'Eagle account ID', 'help' => 'Ask Eagle support to link your account to SoldSolo, then enter the account ID they confirm.', 'secret' => false]];
     }
 
     public function guide(): ?string
     {
-        return "To: Eagle support\nSubject: Link our account to Soldly\n\nHi Eagle support,\n\nPlease link our Eagle account to the Soldly partner client, with access to contacts, properties and agents (read and write).\n\nAgency: [your agency name]\nEagle account ID: [your account ID]\n\nThanks,\n[your name]";
+        return "To: Eagle support\nSubject: Link our account to SoldSolo\n\nHi Eagle support,\n\nPlease link our Eagle account to the SoldSolo partner client, with access to contacts, properties and agents (read and write).\n\nAgency: [your agency name]\nEagle account ID: [your account ID]\n\nThanks,\n[your name]";
     }
 
     /** @return list<string> */
@@ -126,7 +126,7 @@ class EagleConnector implements CrmConnector
         [$mutation, $attributes, $field] = match ($type) {
             'contact' => [$remoteId === null ? 'createContact' : 'updateContact', $this->contactAttributes($values), 'contact'],
             'listing' => [$remoteId === null ? 'createProperty' : 'updateProperty', $this->listingAttributes($values), 'property'],
-            default => throw new CrmRejected('Eagle’s partner API doesn’t take notes yet, so Soldly’s activity stays in Soldly.'),
+            default => throw new CrmRejected('Eagle’s partner API doesn’t take notes yet, so SoldSolo’s activity stays in SoldSolo.'),
         };
         $input = ['accountId' => $connection->credential('account_id'), 'attributes' => $attributes] + ($remoteId !== null ? ['id' => $remoteId] : []);
         $data = $this->query($connection, 'mutation Save($input: '.ucfirst($mutation)."Input!) { {$mutation}(input: \$input) { {$field} { id } errors } }", ['input' => $input], withAccount: false);
@@ -221,7 +221,7 @@ class EagleConnector implements CrmConnector
         ], fn ($x) => $x !== null);
     }
 
-    /** Soldly's partner token, kept for most of its 24 hours. */
+    /** SoldSolo's partner token, kept for most of its 24 hours. */
     private function token(bool $fresh = false): string
     {
         if ($fresh) {
@@ -237,7 +237,7 @@ class EagleConnector implements CrmConnector
             }
             $token = $response->json('data.token');
             if (! is_string($token) || $token === '') {
-                throw $response->serverError() ? new CrmUnavailable('Eagle is busy; trying again shortly.') : new CrmRejected('Eagle didn’t accept Soldly’s partner details. Soldly’s team has been told.');
+                throw $response->serverError() ? new CrmUnavailable('Eagle is busy; trying again shortly.') : new CrmRejected('Eagle didn’t accept SoldSolo’s partner details. SoldSolo’s team has been told.');
             }
 
             return $token;
@@ -273,7 +273,7 @@ class EagleConnector implements CrmConnector
         if ($errors !== []) {
             $message = (string) ($errors[0]['message'] ?? $errors[0] ?? 'Eagle refused the request');
             throw new CrmRejected(str_contains(strtolower($message), 'not authorized')
-                ? 'Eagle hasn’t linked this account to Soldly yet, or Soldly can’t see '.(preg_match('/for (\w+):/', $message, $m) === 1 ? $m[1] : 'everything it needs').'. Ask Eagle support to link it.'
+                ? 'Eagle hasn’t linked this account to SoldSolo yet, or SoldSolo can’t see '.(preg_match('/for (\w+):/', $message, $m) === 1 ? $m[1] : 'everything it needs').'. Ask Eagle support to link it.'
                 : 'Eagle refused it: '.mb_substr($message, 0, 200));
         }
 

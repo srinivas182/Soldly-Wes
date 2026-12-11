@@ -48,7 +48,7 @@ class InboxTest extends TestCase
         Mail::fake();
         $this->agency = Agency::factory()->create(['name' => 'Harbour Realty']);
         Storefront::query()->create(['agency_id' => $this->agency->id, 'name' => 'Harbour', 'slug' => 'harbour']);
-        Storefront::query()->create(['is_house' => true, 'name' => 'Soldly Homes', 'slug' => 'house']);
+        Storefront::query()->create(['is_house' => true, 'name' => 'SoldSolo Homes', 'slug' => 'house']);
         $this->principal = User::factory()->memberOf($this->agency, AgencyRole::Principal)->create();
         $this->agent = User::factory()->memberOf($this->agency, AgencyRole::Agent)->create(['name' => 'Sam Agent']);
         $this->seller = User::factory()->create(['name' => 'Kate Seller', 'email' => 'kate@home.test']);
@@ -106,7 +106,7 @@ class InboxTest extends TestCase
             $envelope = $mail->envelope();
 
             return $mail->hasTo('bea@buyer.test')
-                && $envelope->from?->name === 'Seller of '.$listing->displayAddress().' via Soldly'
+                && $envelope->from?->name === 'Seller of '.$listing->displayAddress().' via SoldSolo'
                 && $envelope->from->address === 'hello@soldly.test'
                 && $envelope->replyTo[0]->address === "c-{$conversation->reply_token}@in.soldly.test"
                 && ! str_contains($mail->render(), 'kate@home.test');

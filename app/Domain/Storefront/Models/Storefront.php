@@ -20,7 +20,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Facades\Storage;
 
 /**
- * A public private-sale site: Soldly's own (the house storefront) or an agency's.
+ * A public private-sale site: SoldSolo's own (the house storefront) or an agency's.
  *
  * @property int $id
  * @property int|null $agency_id
@@ -76,7 +76,7 @@ class Storefront extends Model
     }
 
     /**
-     * Seller packages sold on this storefront. The house storefront sells Soldly's packages
+     * Seller packages sold on this storefront. The house storefront sells SoldSolo's packages
      * (stored without a storefront); agencies' own packages arrive in Sprint 2.
      *
      * @return Builder<SellerPackage>

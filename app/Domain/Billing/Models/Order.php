@@ -17,7 +17,7 @@ use Illuminate\Support\Carbon;
 
 /**
  * Something someone pays for: a seller's package with add-ons, or an agency's plan payment.
- * The seller of record (and invoice issuer) is the agency, or Soldly when there is no agency.
+ * The seller of record (and invoice issuer) is the agency, or SoldSolo when there is no agency.
  *
  * @property int $id
  * @property string $public_id
@@ -144,8 +144,8 @@ class Order extends Model
     }
 
     /**
-     * Who issues the invoice: the agency for its own storefront sales, Soldly for everything
-     * else, including agencies' Soldly subscriptions (the agency is then the buyer).
+     * Who issues the invoice: the agency for its own storefront sales, SoldSolo for everything
+     * else, including agencies' SoldSolo subscriptions (the agency is then the buyer).
      */
     public function issuerAgency(): ?Agency
     {

@@ -18,7 +18,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
- * The template library (Sprint 12.3): Soldly's free designs and reviewed designer templates.
+ * The template library (Sprint 12.3): SoldSolo's free designs and reviewed designer templates.
  * Free ones are added in a click; paid ones are bought once by card, GST included, with the
  * designer's share paid to their Stripe account at the time of sale.
  */
@@ -64,7 +64,7 @@ class TemplateLibrary
             ->orderByDesc('published_at')->orderBy('id')->get()
             ->map(fn (MarketingTemplate $t) => [
                 'id' => $t->id, 'kind' => $t->kind, 'kind_label' => Layout::spec($t->kind)['label'], 'name' => $t->name, 'description' => $t->description,
-                'style' => $t->style, 'by' => $t->owner === 'soldly' ? 'Soldly' : ($t->designer->business_name ?? 'Designer'),
+                'style' => $t->style, 'by' => $t->owner === 'soldly' ? 'SoldSolo' : ($t->designer->business_name ?? 'Designer'),
                 'price_cents' => $t->price_cents, 'installed' => in_array($t->id, $installed, true),
                 'rating' => isset($ratings[$t->id]) ? round((float) $ratings[$t->id]->avg, 1) : null, 'ratings' => (int) ($ratings[$t->id]->n ?? 0),
                 'installs' => (int) ($installs[$t->id] ?? 0), 'my_rating' => isset($mine[$t->id]) ? (int) $mine[$t->id] : null,
@@ -90,7 +90,7 @@ class TemplateLibrary
 
     /**
      * Stripe Checkout for a paid template. The designer's share goes to their Express account
-     * with the payment (a destination charge); Soldly keeps the rest as its fee.
+     * with the payment (a destination charge); SoldSolo keeps the rest as its fee.
      */
     public function checkoutUrl(Agency $agency, MarketingTemplate $template, User $by, string $successUrl, string $cancelUrl): string
     {
@@ -174,7 +174,7 @@ class TemplateLibrary
     }
 
     /**
-     * Soldly refunds a purchase: the designer's transfer and Soldly's fee are both reversed, and
+     * SoldSolo refunds a purchase: the designer's transfer and SoldSolo's fee are both reversed, and
      * the template leaves the agency's templates.
      */
     public function refund(TemplatePurchase $purchase, User $by): void

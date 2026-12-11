@@ -20,7 +20,7 @@ use Inertia\Response;
 
 /**
  * Get Help reports for the agency (Sprint 10.4): jobs and earnings by task and agent, reviews with
- * the one reply, where it ranks suburb by suburb, Soldly's monthly statements, and sellers who
+ * the one reply, where it ranks suburb by suburb, SoldSolo's monthly statements, and sellers who
  * moved to full service.
  */
 class HelpReportsController extends Controller
@@ -68,7 +68,7 @@ class HelpReportsController extends Controller
         $data = $request->validate(['reason' => ['required', 'string', 'max:300']]);
         $this->reviews->report($review, $this->user($request), (string) $data['reason']);
 
-        return back()->with('status', 'Sent to Soldly. The review stays up while we look.');
+        return back()->with('status', 'Sent to SoldSolo. The review stays up while we look.');
     }
 
     /** Sellers who moved from a Get Help job to full service with the agency (Sprint 10.5). */

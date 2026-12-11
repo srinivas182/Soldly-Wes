@@ -260,8 +260,8 @@ class ProjectStock
         $token = Str::random(48);
         DeveloperAccess::query()->updateOrCreate(['project_id' => $project->id, 'email' => $email], ['token_hash' => hash('sha256', $token), 'invited_at' => now(), 'accepted_at' => null, 'user_id' => null]);
         $this->audit->log('project.developer_invited', $project->agency, [], ['project' => $project->id, 'email' => $email], $by);
-        Notification::route('mail', $email)->notify(new NetworkNotice('developer_invited', 'Follow sales of '.$project->name.' on Soldly', [
-            "{$project->agency->name} is selling {$project->name} through its network of agents on Soldly.",
+        Notification::route('mail', $email)->notify(new NetworkNotice('developer_invited', 'Follow sales of '.$project->name.' on SoldSolo', [
+            "{$project->agency->name} is selling {$project->name} through its network of agents on SoldSolo.",
             'Sign in to see lots, holds and reservations as they happen, accept reservations and record exchanges.',
         ], 'Open your project', url('/project-partner/join/'.$token)));
     }

@@ -10,7 +10,7 @@ use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
 /**
- * Tells the Soldly team about a new enquiry from the public site.
+ * Tells the SoldSolo team about a new enquiry from the public site.
  */
 class NewEnquiryReceived extends Notification implements ShouldQueue
 {

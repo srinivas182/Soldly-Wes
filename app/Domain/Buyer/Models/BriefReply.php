@@ -10,7 +10,7 @@ use Illuminate\Support\Carbon;
 
 /**
  * A seller's or agency's answer to a brief: a live listing, a preview of a home not yet live, or a
- * short description of an off-market home. Sent through Soldly; the buyer decides whether to share
+ * short description of an off-market home. Sent through SoldSolo; the buyer decides whether to share
  * their details.
  *
  * @property int $id

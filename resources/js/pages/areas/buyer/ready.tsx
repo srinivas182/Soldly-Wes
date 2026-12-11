@@ -186,7 +186,7 @@ export default function BuyerReady({ profile, badges, can_delete }: { profile: P
                                 <span>
                                     <span className="font-medium">Let sellers and agents send me matching homes</span>
                                     <span className="text-brand-muted block">
-                                        Soldly sends them for you. They never see your name or details unless you reply.
+                                        SoldSolo sends them for you. They never see your name or details unless you reply.
                                     </span>
                                 </span>
                             </label>
@@ -205,7 +205,7 @@ export default function BuyerReady({ profile, badges, can_delete }: { profile: P
                     <div className="grid gap-5 text-sm">
                         <div>
                             <h3 className="font-semibold">Download my data</h3>
-                            <p className="text-brand-muted">Everything you gave Soldly as a buyer, in one file.</p>
+                            <p className="text-brand-muted">Everything you gave SoldSolo as a buyer, in one file.</p>
                             <a
                                 href="/buyer/ready/my-data.json"
                                 className="text-brand-green mt-1 inline-block min-h-11 content-center font-medium underline"

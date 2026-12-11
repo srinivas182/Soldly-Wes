@@ -27,7 +27,7 @@ class ContractPartnerLink extends Notification implements ShouldQueue
 
         return (new MailMessage)->subject(($this->again ? 'Updated: ' : 'New contract job: ').$address.' ('.$this->contract->state.')')
             ->greeting('Hello '.$this->contract->partner_name.',')
-            ->line(($this->again ? 'The details for this contract job have changed, or a new link was asked for. ' : 'A Soldly seller has ordered a contract of sale bundle. ')
+            ->line(($this->again ? 'The details for this contract job have changed, or a new link was asked for. ' : 'A SoldSolo seller has ordered a contract of sale bundle. ')
                 ."The property is {$address}.")
             ->line($due !== null ? "It is due by {$due}." : 'Please start as soon as you can.')
             ->action('Open the job', $this->url)

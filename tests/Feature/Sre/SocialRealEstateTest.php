@@ -257,7 +257,7 @@ class SocialRealEstateTest extends BillingTestCase
     public function test_private_seller_members_pay_less_on_soldlys_own_storefront(): void
     {
         $this->seed(SellerPackageSeeder::class);
-        Storefront::query()->create(['is_house' => true, 'name' => 'Soldly Homes', 'slug' => 'house']);
+        Storefront::query()->create(['is_house' => true, 'name' => 'SoldSolo Homes', 'slug' => 'house']);
         $seller = User::factory()->create();
         $listing = Listing::factory()->create(['agency_id' => null, 'seller_id' => $seller->id]);
 

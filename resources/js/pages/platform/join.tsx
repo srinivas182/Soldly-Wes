@@ -4,6 +4,7 @@ import { type FormEventHandler, useCallback, useEffect, useState } from 'react';
 
 import InputError from '@/components/input-error';
 import { Turnstile } from '@/components/soldly/turnstile';
+import { PasswordInput } from '@/components/ui/password-input';
 import PlatformLayout from '@/layouts/platform-layout';
 import { formatCents } from '@/lib/money';
 
@@ -95,7 +96,7 @@ export default function Join({ plans, selectedPlan, interval, states, abnLookup,
     return (
         <PlatformLayout
             title="Start your free trial"
-            description="Start a 14-day free trial of Soldly for your agency. No card needed, no setup fee."
+            description="Start a 14-day free trial of SoldSolo for your agency. No card needed, no setup fee."
         >
             <form onSubmit={submit} noValidate className="mx-auto grid max-w-6xl gap-10 px-4 py-10 sm:px-6 lg:grid-cols-[1fr_1.1fr]">
                 <div>
@@ -326,9 +327,8 @@ export default function Join({ plans, selectedPlan, interval, states, abnLookup,
                                     <label htmlFor="password" className="font-medium">
                                         Password
                                     </label>
-                                    <input
+                                    <PasswordInput
                                         id="password"
-                                        type="password"
                                         autoComplete="new-password"
                                         className={field}
                                         value={data.password}
@@ -340,9 +340,8 @@ export default function Join({ plans, selectedPlan, interval, states, abnLookup,
                                     <label htmlFor="password_confirmation" className="font-medium">
                                         Confirm password
                                     </label>
-                                    <input
+                                    <PasswordInput
                                         id="password_confirmation"
-                                        type="password"
                                         autoComplete="new-password"
                                         className={field}
                                         value={data.password_confirmation}
@@ -396,7 +395,7 @@ export default function Join({ plans, selectedPlan, interval, states, abnLookup,
                     </button>
                     {!signedIn && (
                         <p className="text-brand-muted text-center text-sm">
-                            Already on Soldly?{' '}
+                            Already on SoldSolo?{' '}
                             <Link href="/login" className="underline">
                                 Sign in first
                             </Link>

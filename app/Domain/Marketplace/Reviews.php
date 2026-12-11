@@ -12,7 +12,7 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * Verified reviews (decision 9): only the seller who booked, only for a confirmed job, within 30
- * days; the agency replies once; Soldly removes a review only for abuse, personal information or a
+ * days; the agency replies once; SoldSolo removes a review only for abuse, personal information or a
  * conflict of interest, and logs why.
  */
 class Reviews
@@ -60,7 +60,7 @@ class Reviews
         $this->audit->log('agency_review.replied', $review, [], [], $by);
     }
 
-    /** The agency asks Soldly to look at a review. It stays up while Soldly looks. */
+    /** The agency asks SoldSolo to look at a review. It stays up while SoldSolo looks. */
     public function report(AgencyReview $review, User $by, string $reason): void
     {
         $review->forceFill(['status' => 'reported', 'report_reason' => trim($reason), 'reported_at' => now()])->save();

@@ -73,10 +73,10 @@ class TotpTest extends TestCase
 
     public function test_provisioning_uri_for_authenticator_apps(): void
     {
-        $uri = (new Totp)->provisioningUri('JBSWY3DPEHPK3PXP', 'wes@example.com', 'Soldly');
+        $uri = (new Totp)->provisioningUri('JBSWY3DPEHPK3PXP', 'wes@example.com', 'SoldSolo');
 
-        $this->assertStringStartsWith('otpauth://totp/Soldly:wes%40example.com?', $uri);
+        $this->assertStringStartsWith('otpauth://totp/SoldSolo:wes%40example.com?', $uri);
         $this->assertStringContainsString('secret=JBSWY3DPEHPK3PXP', $uri);
-        $this->assertStringContainsString('issuer=Soldly', $uri);
+        $this->assertStringContainsString('issuer=SoldSolo', $uri);
     }
 }

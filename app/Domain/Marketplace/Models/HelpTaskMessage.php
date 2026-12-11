@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 
 /**
- * A message in a Get Help task's workspace, between the seller and the agency (or from Soldly).
+ * A message in a Get Help task's workspace, between the seller and the agency (or from SoldSolo).
  *
  * @property int $id
  * @property int $help_task_id

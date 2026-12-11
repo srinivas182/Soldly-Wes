@@ -2,7 +2,7 @@
 
 namespace App\Domain\Voice;
 
-/** Twilio's call instructions (TwiML), with Soldly's Australian voice (Sprint 16.2). */
+/** Twilio's call instructions (TwiML), with SoldSolo's Australian voice (Sprint 16.2). */
 class Twiml
 {
     public static function say(string $text, bool $hangup = false): string

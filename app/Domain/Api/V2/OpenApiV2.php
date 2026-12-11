@@ -20,7 +20,7 @@ final class OpenApiV2
         '/sold' => ['get' => ['Recent sales', 'listings:sold', ['months', 'suburb', 'limit', 'cursor'], null, '200', 'Sold prices only where the seller agreed to show them; the street only where the vendor agreed.']],
         '/enquiries' => [
             'get' => ['Enquiries about the agency’s listings', 'enquiries:read', ['since', 'listing_id', 'limit', 'cursor'], null, '200', 'Includes the buyer’s contact details: use them only for this agency.'],
-            'post' => ['Send an enquiry from your own form', 'enquiries:write', [], 'EnquiryRequest', '201', 'Goes to the agency’s inbox like an enquiry on Soldly. Send marketing_consent only if your form asked, with its exact wording. Use an Idempotency-Key.'],
+            'post' => ['Send an enquiry from your own form', 'enquiries:write', [], 'EnquiryRequest', '201', 'Goes to the agency’s inbox like an enquiry on SoldSolo. Send marketing_consent only if your form asked, with its exact wording. Use an Idempotency-Key.'],
         ],
         '/enquiries/{id}' => ['get' => ['One enquiry', 'enquiries:read', [], null, '200', '']],
         '/inspections' => ['get' => ['Open homes and inspections from now on', 'inspections:read', ['listing_id', 'from', 'limit', 'cursor'], null, '200', '']],
@@ -88,16 +88,16 @@ final class OpenApiV2
         return [
             'openapi' => '3.1.0',
             'info' => [
-                'title' => 'Soldly Listings API',
+                'title' => 'SoldSolo Listings API',
                 'version' => '2.0.0',
                 'description' => "Listings, sold results, enquiries, inspections and bookings, agents and offices for the agencies that approved your app.\nEach agency chooses what you can do and can switch you off at any time. Errors are RFC 9457 problem details.\nReads carry an ETag (send If-None-Match). Limits by the agency's plan: Starter 60, Pro 300, Network 1,000 calls a minute (RateLimit-* headers).",
             ],
-            'servers' => [['url' => 'https://soldly.com.au/api/v2']],
+            'servers' => [['url' => 'https://soldsolo.com.au/api/v2']],
             'security' => [['oauth' => []]],
             'paths' => $paths,
             'components' => [
                 'securitySchemes' => ['oauth' => ['type' => 'oauth2', 'flows' => [
-                    'authorizationCode' => ['authorizationUrl' => 'https://soldly.com.au/oauth/authorize', 'tokenUrl' => '/api/v2/oauth/token', 'refreshUrl' => '/api/v2/oauth/token', 'scopes' => ApiScopes::LABELS],
+                    'authorizationCode' => ['authorizationUrl' => 'https://soldsolo.com.au/oauth/authorize', 'tokenUrl' => '/api/v2/oauth/token', 'refreshUrl' => '/api/v2/oauth/token', 'scopes' => ApiScopes::LABELS],
                     'clientCredentials' => ['tokenUrl' => '/api/v2/oauth/token', 'scopes' => ApiScopes::LABELS],
                 ]]],
                 'responses' => ['Problem' => ['description' => 'Problem details', 'content' => ['application/problem+json' => ['schema' => ['$ref' => '#/components/schemas/Problem']]]]],

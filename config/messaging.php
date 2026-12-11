@@ -10,7 +10,7 @@ return [
         'account_sid' => env('TWILIO_ACCOUNT_SID'),
         'auth_token' => env('TWILIO_AUTH_TOKEN'),
         'base_url' => env('TWILIO_API_URL', 'https://api.sydney.au1.twilio.com'),
-        /* Soldly's two-way mobile number (E.164) for conversations, and its WhatsApp sender. */
+        /* SoldSolo's two-way mobile number (E.164) for conversations, and its WhatsApp sender. */
         'sms_from' => env('TWILIO_SMS_FROM'),
         'whatsapp_from' => env('TWILIO_WHATSAPP_FROM'),
         /* Meta-approved template for a reply sent more than 24 hours after the buyer last wrote. */
@@ -34,10 +34,10 @@ return [
 
     /*
     | Alphanumeric sender name for one-way service messages (reminders). Only used once it is on the
-    | ACMA SMS Sender ID Register; until then, the Soldly number sends them so they are not
+    | ACMA SMS Sender ID Register; until then, the SoldSolo number sends them so they are not
     | marked "Unverified".
     */
-    'sender_id' => env('SOLDLY_SMS_SENDER_ID', 'Soldly'),
+    'sender_id' => env('SOLDLY_SMS_SENDER_ID', 'SoldSolo'),
     'sender_id_registered' => (bool) env('SOLDLY_SMS_SENDER_ID_REGISTERED', false),
 
     /* No automated (non-reply) messages outside these hours, in the buyer's time (Sydney by default). */

@@ -20,7 +20,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
 
 /**
- * A licensed real estate agency on Soldly.
+ * A licensed real estate agency on SoldSolo.
  *
  * @property int $id
  * @property string $name
@@ -172,13 +172,13 @@ class Agency extends Model
         return $this->licence_verified_at !== null;
     }
 
-    /** Listings go to the portals only once the Soldly team has checked the licence. */
+    /** Listings go to the portals only once the SoldSolo team has checked the licence. */
     public function canPublishToPortals(): bool
     {
         return $this->isLicenceVerified() && $this->status !== AgencyStatus::Suspended;
     }
 
-    /** New listings wait while the subscription is paused or cancelled. Agencies without a subscription (set up by Soldly) are not limited. */
+    /** New listings wait while the subscription is paused or cancelled. Agencies without a subscription (set up by SoldSolo) are not limited. */
     public function canStartNewListings(): bool
     {
         return $this->subscription === null || $this->subscription->allowsNewListings();

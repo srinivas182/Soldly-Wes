@@ -52,6 +52,18 @@ export interface StorefrontInfo {
     secondary_color?: string | null;
 }
 
+/** SoldSolo's own brand details, for the site footer (Sprint 19.2). */
+export interface BrandInfo {
+    name: string;
+    tagline: string;
+    abn: string | null;
+    email: string | null;
+    platformUrl: string;
+    houseUrl: string;
+    developersUrl: string;
+    social: string[];
+}
+
 export interface SharedData {
     name: string;
     auth: Auth;
@@ -60,6 +72,7 @@ export interface SharedData {
     features: Record<string, boolean>;
     areas: { key: 'admin' | 'agency' | 'agent' | 'seller' | 'buyer'; label: string; path: string }[];
     storefront: StorefrontInfo | null;
+    brand?: BrandInfo;
     turnstileSiteKey: string | null;
     gnafCredit?: boolean;
     flash: { status: string | null };

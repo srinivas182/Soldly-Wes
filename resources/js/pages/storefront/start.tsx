@@ -9,6 +9,7 @@ import StorefrontLayout from '@/layouts/storefront-layout';
 import { formatDollars } from '@/lib/money';
 import { type SharedData } from '@/types';
 
+import { PasswordInput } from '@/components/ui/password-input';
 import { type EstimateData } from './estimate-result';
 
 interface StartProps {
@@ -48,7 +49,7 @@ export default function Start({ estimate, googleEnabled, consentText }: StartPro
     return (
         <StorefrontLayout
             title="Start your free listing"
-            description={`Create your free ${storefront?.name ?? 'Soldly'} account and start your listing.`}
+            description={`Create your free ${storefront?.name ?? 'SoldSolo'} account and start your listing.`}
         >
             <section className="mx-auto grid max-w-5xl gap-10 px-4 py-10 sm:px-6 lg:grid-cols-[1fr_1.1fr]">
                 <div>
@@ -141,9 +142,8 @@ export default function Start({ estimate, googleEnabled, consentText }: StartPro
                                 <label htmlFor="password" className="font-medium">
                                     Password
                                 </label>
-                                <input
+                                <PasswordInput
                                     id="password"
-                                    type="password"
                                     autoComplete="new-password"
                                     className={field}
                                     value={data.password}
@@ -155,9 +155,8 @@ export default function Start({ estimate, googleEnabled, consentText }: StartPro
                                 <label htmlFor="password_confirmation" className="font-medium">
                                     Confirm password
                                 </label>
-                                <input
+                                <PasswordInput
                                     id="password_confirmation"
-                                    type="password"
                                     autoComplete="new-password"
                                     className={field}
                                     value={data.password_confirmation}

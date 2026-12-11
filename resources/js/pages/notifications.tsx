@@ -37,7 +37,7 @@ export default function Notifications({ notifications, unread, pagination }: Pro
             />
             <FlashStatus />
             {notifications.length === 0 ? (
-                <p>Nothing yet. New offers, buyers waiting, sale updates and anything else Soldly emails you will show here too.</p>
+                <p>Nothing yet. New offers, buyers waiting, sale updates and anything else SoldSolo emails you will show here too.</p>
             ) : (
                 <ul className="border-brand-line divide-brand-line divide-y rounded-2xl border bg-white">
                     {notifications.map((n) => (

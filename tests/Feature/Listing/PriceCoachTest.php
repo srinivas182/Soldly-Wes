@@ -147,7 +147,7 @@ class PriceCoachTest extends TestCase
         $this->assertSame(3, $check->benchmark['similar']);
         $this->assertSame('Manly', $check->benchmark['area']);
         $this->assertEquals(210, $check->benchmark['views_week']);
-        $this->assertStringContainsString('Similar homes in Manly average 210 a week (3 homes on Soldly)', implode(' ', $check->reasons));
+        $this->assertStringContainsString('Similar homes in Manly average 210 a week (3 homes on SoldSolo)', implode(' ', $check->reasons));
         $this->assertCount(6, $check->figures['trend']);
     }
 
@@ -175,7 +175,7 @@ class PriceCoachTest extends TestCase
 
     public function test_the_weekly_run_and_the_monday_report(): void
     {
-        $own = $this->listing(); // Soldly's storefront: the coach goes into the weekly report
+        $own = $this->listing(); // SoldSolo's storefront: the coach goes into the weekly report
         $this->inspection($own);
         $agency = Agency::factory()->create(['status' => AgencyStatus::Active]);
         $agencySeller = User::factory()->create();

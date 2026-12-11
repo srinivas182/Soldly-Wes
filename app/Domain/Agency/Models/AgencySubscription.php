@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 
 /**
- * An agency's subscription to a Soldly plan. Starts as a card-free trial; Stripe Billing takes
+ * An agency's subscription to a SoldSolo plan. Starts as a card-free trial; Stripe Billing takes
  * over once the agency adds a card, and webhooks keep this row in step.
  *
  * @property int $id

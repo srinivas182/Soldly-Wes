@@ -23,9 +23,9 @@ class CrmFailing extends Notification implements ShouldQueue
     public function toMail(object $notifiable): MailMessage
     {
         return (new MailMessage)
-            ->subject("Soldly and {$this->crm} aren't syncing")
-            ->line("For the last hour, Soldly couldn't sync with {$this->crm}. The latest reason: {$this->reason}")
-            ->line('Nothing is lost: changes wait and go through once it works again. Soldly keeps trying by itself.')
+            ->subject("SoldSolo and {$this->crm} aren't syncing")
+            ->line("For the last hour, SoldSolo couldn't sync with {$this->crm}. The latest reason: {$this->reason}")
+            ->line('Nothing is lost: changes wait and go through once it works again. SoldSolo keeps trying by itself.')
             ->action('See what to fix', url('/agency/crm'));
     }
 }

@@ -7,7 +7,7 @@ use Throwable;
 
 /**
  * Enquiries in another language (Juwai's are often in Chinese) get an English translation from
- * Soldly's assistant, shown under the original, which is always kept (Sprint 13.5).
+ * SoldSolo's assistant, shown under the original, which is always kept (Sprint 13.5).
  */
 class EnquiryTranslator
 {
@@ -36,6 +36,6 @@ class EnquiryTranslator
             return $message;
         }
 
-        return $english !== '' ? $message."\n\nIn English (translated by Soldly's assistant):\n".$english : $message;
+        return $english !== '' ? $message."\n\nIn English (translated by SoldSolo's assistant):\n".$english : $message;
     }
 }

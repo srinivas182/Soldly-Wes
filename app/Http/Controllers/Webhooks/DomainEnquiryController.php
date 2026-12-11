@@ -12,7 +12,7 @@ use Illuminate\Http\Request;
 
 /**
  * Buyer enquiries from Domain (and Allhomes and commercialrealestate.com.au), sent by Domain's
- * webhook to an address that includes Soldly's secret token.
+ * webhook to an address that includes SoldSolo's secret token.
  */
 class DomainEnquiryController extends Controller
 {
@@ -38,7 +38,7 @@ class DomainEnquiryController extends Controller
             }
         }
         if ($listing === null) {
-            return response()->json(['status' => 'ignored'], 202); // not a Soldly listing
+            return response()->json(['status' => 'ignored'], 202); // not a SoldSolo listing
         }
 
         $enquiries->receive($listing, [

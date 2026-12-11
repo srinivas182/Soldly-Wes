@@ -9,7 +9,7 @@ interface TenancyProvider
 
     public function name(): string;
 
-    /** True once Soldly has partner access (credentials set). */
+    /** True once SoldSolo has partner access (credentials set). */
     public function available(): bool;
 
     /**

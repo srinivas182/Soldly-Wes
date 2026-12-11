@@ -13,7 +13,7 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * Verified reviews (Sprint 17.2). After settlement the seller (and, by default, the buyer) is asked
- * to review the agency that sold the home, or Soldly for a private sale. Reviews go live as written;
+ * to review the agency that sold the home, or SoldSolo for a private sale. Reviews go live as written;
  * the agency can reply and can report one that breaks the rules, but only moderation removes it.
  */
 class SaleReviews
@@ -74,7 +74,7 @@ class SaleReviews
     /** Who is being reviewed. */
     public static function subject(SaleReview $review): string
     {
-        return $review->agency_id !== null ? ($review->agency->name ?? 'the agency') : 'Soldly';
+        return $review->agency_id !== null ? ($review->agency->name ?? 'the agency') : 'SoldSolo';
     }
 
     public function submit(SaleReview $review, int $rating, ?string $text, ?string $name): void
@@ -100,7 +100,7 @@ class SaleReviews
         $this->audit->log('review.replied', $review->listing, [], ['review' => $review->id], $by);
     }
 
-    /** The agency (or Soldly) thinks a review breaks the rules: it stays up until a moderator decides. */
+    /** The agency (or SoldSolo) thinks a review breaks the rules: it stays up until a moderator decides. */
     public function report(SaleReview $review, string $reason, User $by): void
     {
         abort_unless($review->status === 'live', 422);
@@ -108,7 +108,7 @@ class SaleReviews
         $this->audit->log('review.reported', $review->listing, [], ['review' => $review->id, 'reason' => $review->report_reason], $by);
     }
 
-    /** Soldly moderation: keep it (the report is closed) or remove it with a reason. */
+    /** SoldSolo moderation: keep it (the report is closed) or remove it with a reason. */
     public function moderate(SaleReview $review, bool $remove, ?string $reason, User $by): void
     {
         if ($remove) {

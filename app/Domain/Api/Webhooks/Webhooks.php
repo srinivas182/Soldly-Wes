@@ -82,7 +82,7 @@ class Webhooks
             'webhook_endpoint_id' => $endpoint->id,
             'event_id' => $id,
             'event_type' => 'ping',
-            'payload' => ['id' => $id, 'type' => 'ping', 'created_at' => now()->toIso8601String(), 'data' => ['message' => 'Webhook test from Soldly']],
+            'payload' => ['id' => $id, 'type' => 'ping', 'created_at' => now()->toIso8601String(), 'data' => ['message' => 'Webhook test from SoldSolo']],
             'next_attempt_at' => now(),
         ]);
         app(WebhookSender::class)->send($delivery);

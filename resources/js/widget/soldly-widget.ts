@@ -1,8 +1,8 @@
 /**
- * Soldly website widget (Sprint 13.4). One script tag and a div:
+ * SoldSolo website widget (Sprint 13.4). One script tag and a div:
  *
  *   <div data-soldly-widget="listings" data-key="pk_live_…"></div>
- *   <script src="https://soldly.com.au/widget/v1/soldly.js" async></script>
+ *   <script src="https://soldsolo.com.au/widget/v1/soldly.js" async></script>
  *
  * Views: listings (for sale, with search), rent, sold, listing (with data-listing="ID").
  * Everything renders in a Shadow DOM so the site's styles can't break it, in the agency's brand
@@ -131,7 +131,7 @@ export class SoldlyWidget {
             return;
         }
         if (this.config.brand.font_url && typeof FontFace !== 'undefined') {
-            const face = new FontFace('Soldly Brand', `url(${this.config.brand.font_url})`);
+            const face = new FontFace('SoldSolo Brand', `url(${this.config.brand.font_url})`);
             void face
                 .load()
                 .then((f) => document.fonts.add(f))

@@ -46,11 +46,11 @@ describe('Your website', () => {
         expect(screen.getByText(/Works on harbourrealty.com.au/)).toBeInTheDocument();
         expect(screen.getByText(/data-soldly-widget="listings" data-key="pk_live_abc"/)).toBeInTheDocument();
         expect(screen.getByText('wp_cl_x.sk_y')).toBeInTheDocument();
-        expect(screen.getByRole('link', { name: /Download the Soldly Listings plugin/ })).toHaveAttribute(
+        expect(screen.getByRole('link', { name: /Download the SoldSolo Listings plugin/ })).toHaveAttribute(
             'href',
             '/agency/website/wordpress-plugin.zip',
         );
-        expect(screen.getByLabelText(/My Soldly storefront/)).toBeChecked();
+        expect(screen.getByLabelText(/My SoldSolo storefront/)).toBeChecked();
         expect(snippet('https://s/soldly.js', 'pk', 'sold')).toContain('data-soldly-widget="sold"');
     });
 });

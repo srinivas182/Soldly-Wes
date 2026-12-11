@@ -48,7 +48,7 @@ class FullServiceTest extends TestCase
         Carbon::setTestNow(Carbon::parse('2027-03-01 10:00', 'Australia/Melbourne'));
         config(['inertia.ssr.enabled' => false, 'services.stripe.secret' => 'sk_test_123', 'soldly.domains.house' => 'homes.soldly.test']);
         $this->seed([AgencyPlanSeeder::class, SellerPackageSeeder::class]);
-        Storefront::query()->create(['is_house' => true, 'name' => 'Soldly Homes', 'slug' => 'house']);
+        Storefront::query()->create(['is_house' => true, 'name' => 'SoldSolo Homes', 'slug' => 'house']);
         $this->seaview = Suburb::factory()->create(['name' => 'Seaview', 'postcode' => '3999', 'state' => 'VIC', 'latitude' => '-37.8000000', 'longitude' => '145.0000000']);
         $this->seller = User::factory()->create(['name' => 'Sally Seller', 'phone' => '+61412345678']);
         $this->listing = Listing::factory()->create(['agency_id' => null, 'seller_id' => $this->seller->id, 'state' => 'VIC', 'suburb_id' => $this->seaview->id, 'suburb_name' => 'Seaview',
@@ -78,7 +78,7 @@ class FullServiceTest extends TestCase
     {
         [$harbour, $principal] = $this->helpAgency($this->seaview);
         $this->paidOrder();
-        $enquiry = app(ListingEnquiries::class)->receive($this->listing, ['name' => 'Bea Buyer', 'email' => 'bea@buyer.test', 'phone' => '0412 999 888', 'message' => 'Hi'], EnquirySource::Soldly);
+        $enquiry = app(ListingEnquiries::class)->receive($this->listing, ['name' => 'Bea Buyer', 'email' => 'bea@buyer.test', 'phone' => '0412 999 888', 'message' => 'Hi'], EnquirySource::SoldSolo);
 
         $this->actingAs($this->seller)->get('/get-help/full-service')->assertInertia(fn (AssertableInertia $p) => $p->component('help/full-service')
             ->where('listings.0.options.0.name', 'Harbour Realty')->where('listings.0.refund.amount', '$400')->where('referral_percent', 20));
@@ -113,7 +113,7 @@ class FullServiceTest extends TestCase
         $this->actingAs($this->seller)->get('/seller')->assertInertia(fn (AssertableInertia $p) => $p->where('moved.0.agency', 'Harbour Realty'));
         $this->actingAs($principal)->get('/agency/help/reports')->assertInertia(fn (AssertableInertia $p) => $p->where('full_service', 1));
 
-        // When it sells, 20% of the agency's commission is due to Soldly.
+        // When it sells, 20% of the agency's commission is due to SoldSolo.
         $listing->forceFill(['status' => ListingStatus::Sold, 'sold_price' => 1000000, 'sold_at' => now()])->save();
         $this->artisan('soldly:outbox:dispatch');
         $this->assertSame(440000, $move->refresh()->referral_due_cents);

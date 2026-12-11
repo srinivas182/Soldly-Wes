@@ -75,7 +75,7 @@ class WebsiteController extends Controller
         $storefront = Storefront::query()->where('agency_id', $this->agency()->id)->firstOrFail();
         $storefront->forceFill(['main_site' => $data['main_site'], 'website_listing_url' => $data['website_listing_url'] ?? $storefront->website_listing_url])->save();
 
-        return back()->with('status', $data['main_site'] === 'website' ? 'Your website is now each listing’s main address. Your Soldly pages point search engines to it.' : 'Your Soldly storefront is each listing’s main address.');
+        return back()->with('status', $data['main_site'] === 'website' ? 'Your website is now each listing’s main address. Your SoldSolo pages point search engines to it.' : 'Your SoldSolo storefront is each listing’s main address.');
     }
 
     public function wordpressKey(Request $request): RedirectResponse

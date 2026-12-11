@@ -42,7 +42,7 @@ class ReaxmlTest extends TestCase
         $this->seed(PortalSeeder::class);
         $this->agency = Agency::factory()->create(['name' => 'Harbour Realty', 'phone' => '02 9999 0000', 'email' => 'sales@harbour.test']);
         Storefront::query()->create(['agency_id' => $this->agency->id, 'name' => 'Harbour', 'slug' => 'harbour']);
-        Storefront::query()->create(['is_house' => true, 'name' => 'Soldly Homes', 'slug' => 'house']);
+        Storefront::query()->create(['is_house' => true, 'name' => 'SoldSolo Homes', 'slug' => 'house']);
         foreach (Portal::query()->where('directory_status', 'ready')->get() as $portal) {
             AgencyPortalAccount::query()->withoutGlobalScopes()->create(['agency_id' => $this->agency->id, 'portal_id' => $portal->id, 'portal_agency_id' => 'HARB01', 'status' => 'connected']);
         }

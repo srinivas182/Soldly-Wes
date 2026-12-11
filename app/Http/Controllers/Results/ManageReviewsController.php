@@ -14,7 +14,7 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * Verified reviews for the agency (principals and admins) and, for private sales, Soldly's staff
+ * Verified reviews for the agency (principals and admins) and, for private sales, SoldSolo's staff
  * (Sprint 17.2): read them, reply in public, report one that breaks the rules. Moderators decide.
  */
 class ManageReviewsController extends Controller
@@ -49,10 +49,10 @@ class ManageReviewsController extends Controller
         $data = $request->validate(['reason' => ['required', 'string', 'min:10', 'max:500']], ['reason.min' => 'Say which review rule it breaks.']);
         $this->reviews->report($review, (string) $data['reason'], $this->user($request));
 
-        return back()->with('status', 'Reported. It stays up while Soldly looks at it.');
+        return back()->with('status', 'Reported. It stays up while SoldSolo looks at it.');
     }
 
-    /** Soldly staff moderate any review, and reply for Soldly on private sales. */
+    /** SoldSolo staff moderate any review, and reply for SoldSolo on private sales. */
     public function moderate(Request $request, SaleReview $review): RedirectResponse
     {
         $data = $request->validate(['decision' => ['required', 'in:keep,remove'], 'reason' => ['nullable', 'string', 'max:500']]);
@@ -67,7 +67,7 @@ class ManageReviewsController extends Controller
         $data = $request->validate(['reply' => ['required', 'string', 'max:2000']]);
         $this->reviews->reply($review, (string) $data['reply'], $this->user($request));
 
-        return back()->with('status', 'Reply posted for Soldly.');
+        return back()->with('status', 'Reply posted for SoldSolo.');
     }
 
     private function authorizeFor(Request $request, SaleReview $review, CurrentAgency $current): void

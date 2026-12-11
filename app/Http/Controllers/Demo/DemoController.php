@@ -130,7 +130,7 @@ class DemoController extends Controller
         ]);
     }
 
-    /** "Pays": tells Soldly the payment went through, as Stripe's webhook would, then goes back. */
+    /** "Pays": tells SoldSolo the payment went through, as Stripe's webhook would, then goes back. */
     public function pay(string $session): RedirectResponse
     {
         $this->demoOnly();
@@ -148,7 +148,7 @@ class DemoController extends Controller
         return redirect()->away($success);
     }
 
-    /** @return array<string, mixed> what Soldly asked Stripe for when it opened this payment */
+    /** @return array<string, mixed> what SoldSolo asked Stripe for when it opened this payment */
     private function session(string $session): array
     {
         $message = DemoMessage::query()->where('kind', 'payment')->where('path', 'like', '%/checkout/sessions')

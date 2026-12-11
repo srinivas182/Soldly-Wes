@@ -84,8 +84,8 @@ export function PriceCoachCard({ coach, area, listingId }: { coach: CoachCheck |
             </div>
             {!coach ? (
                 <p className="text-brand-muted mt-2 text-sm">
-                    Each Monday the coach compares your home with similar homes on Soldly and with what your buyers did and said, then tells you what
-                    to do next.
+                    Each Monday the coach compares your home with similar homes on SoldSolo and with what your buyers did and said, then tells you
+                    what to do next.
                 </p>
             ) : (
                 <>
@@ -126,7 +126,7 @@ export function PriceCoachCard({ coach, area, listingId }: { coach: CoachCheck |
                     </dl>
                     {b && b.similar > 0 && (
                         <p className="text-brand-muted mt-2 text-xs">
-                            "vs" figures are the typical week for {b.similar} similar homes on Soldly in {b.area}.
+                            "vs" figures are the typical week for {b.similar} similar homes on SoldSolo in {b.area}.
                         </p>
                     )}
                     <Trend trend={coach.figures.trend} />

@@ -42,7 +42,7 @@ class SaleRecord
         foreach (SaleParty::query()->where('listing_id', $sale->listing_id)->orderBy('id')->get() as $p) {
             $report->line(ucfirst($p->side).': '.$p->label().' <'.$p->email.'>'.($p->revoked_at !== null ? ' (removed '.TextReport::when($p->revoked_at).')' : ''), 9.5);
         }
-        $report->heading('Documents signed on Soldly');
+        $report->heading('Documents signed on SoldSolo');
         foreach (Envelope::query()->where('listing_id', $sale->listing_id)->orderBy('id')->get() as $e) {
             $report->line($e->title.': '.(Envelope::STATUSES[$e->status] ?? $e->status).($e->completed_at !== null ? ' '.TextReport::when($e->completed_at) : '').($e->sealed_sha256 !== null ? ', SHA-256 '.$e->sealed_sha256 : ''), 9.5);
         }

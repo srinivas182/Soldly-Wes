@@ -6,7 +6,7 @@ if (! defined('ABSPATH')) {
 
 /**
  * What visitors see: each listing's page, shortcodes and blocks for grids, sold results, the
- * team, and enquiry and booking forms that go straight to the agency's Soldly inbox. Search
+ * team, and enquiry and booking forms that go straight to the agency's SoldSolo inbox. Search
  * engines get listing structured data and one main address per listing.
  */
 class Soldly_Render
@@ -211,7 +211,7 @@ class Soldly_Render
     }
 
     /**
-     * The listing's main address (Sprint 13 decision 7): the Soldly page unless the agency made
+     * The listing's main address (Sprint 13 decision 7): the SoldSolo page unless the agency made
      * its website the main site.
      *
      * @param  array<string, mixed>  $listing

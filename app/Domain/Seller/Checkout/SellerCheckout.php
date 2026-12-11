@@ -33,7 +33,7 @@ class SellerCheckout
 
     public function __construct(private readonly PromoCodes $promoCodes, private readonly SreDiscounts $sre) {}
 
-    /** The storefront whose packages apply to this listing: its agency's, or Soldly's own. */
+    /** The storefront whose packages apply to this listing: its agency's, or SoldSolo's own. */
     public function storefrontFor(Listing $listing): Storefront
     {
         $storefront = $listing->agency_id !== null

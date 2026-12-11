@@ -201,7 +201,7 @@ export default function Authority({ area, authority: a, deal, problems, types }:
                                 <legend className="font-medium">Which form</legend>
                                 <label className="mr-4">
                                     <input type="radio" checked={form.data.form === 'soldly'} onChange={() => form.setData('form', 'soldly')} />{' '}
-                                    Soldly's {a.state} agreement
+                                    SoldSolo's {a.state} agreement
                                 </label>
                                 <label>
                                     <input type="radio" checked={form.data.form === 'upload'} onChange={() => form.setData('form', 'upload')} /> My
@@ -422,7 +422,7 @@ export default function Authority({ area, authority: a, deal, problems, types }:
                                         checked={form.data.cooling_off_waived}
                                         onChange={(e) => form.setData('cooling_off_waived', e.target.checked)}
                                     />
-                                    The owners want to waive the cooling-off period. (Allowed only because Soldly sends them the guide and this
+                                    The owners want to waive the cooling-off period. (Allowed only because SoldSolo sends them the guide and this
                                     agreement a business day before signing; the waiver is part of what they sign.)
                                 </label>
                             )}

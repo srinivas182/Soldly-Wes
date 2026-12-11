@@ -155,7 +155,7 @@ class DesignerController extends Controller
         return $this->sample($request, $t, $preview);
     }
 
-    /** Shared with Soldly's review. */
+    /** Shared with SoldSolo's review. */
     public static function sample(Request $request, MarketingTemplate $t, SamplePreview $preview): HttpResponse
     {
         $request->validate([

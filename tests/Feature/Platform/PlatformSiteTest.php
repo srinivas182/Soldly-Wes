@@ -75,11 +75,11 @@ class PlatformSiteTest extends TestCase
                 ->has('contact.privacy_email'));
         }
 
-        config(['soldly.legal.reviewed' => true, 'soldly.legal.entity_name' => 'Soldly Pty Ltd', 'soldly.legal.abn' => '12 345 678 901']);
+        config(['soldly.legal.reviewed' => true, 'soldly.legal.entity_name' => 'SoldSolo Pty Ltd', 'soldly.legal.abn' => '12 345 678 901']);
 
         $this->get('/privacy')->assertInertia(fn (AssertableInertia $page) => $page
             ->where('legal.reviewed', true)
-            ->where('legal.entity_name', 'Soldly Pty Ltd')
+            ->where('legal.entity_name', 'SoldSolo Pty Ltd')
             ->where('legal.abn', '12 345 678 901'));
     }
 

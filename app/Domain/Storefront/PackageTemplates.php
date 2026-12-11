@@ -7,7 +7,7 @@ use App\Domain\Marketing\Models\SellerPackage;
 use App\Domain\Storefront\Models\Storefront;
 
 /**
- * Soldly's own packages and add-ons serve as templates: a new agency storefront starts with an
+ * SoldSolo's own packages and add-ons serve as templates: a new agency storefront starts with an
  * editable copy, so it can take sellers within minutes.
  */
 class PackageTemplates
@@ -23,7 +23,7 @@ class PackageTemplates
         $added = 0;
 
         SellerPackage::query()->whereNull('storefront_id')->active()->ordered()->get()
-            // The contract bundle is Soldly's own partner service (Sprint 17.1), not a template for agencies.
+            // The contract bundle is SoldSolo's own partner service (Sprint 17.1), not a template for agencies.
             ->reject(fn (SellerPackage $template) => in_array($template->slug, $existing, true) || $template->slug === ContractBundles::SLUG)
             ->each(function (SellerPackage $template) use ($storefront, &$added): void {
                 $copy = $template->replicate(['storefront_id']);

@@ -90,7 +90,7 @@ class SaleDates
         }
     }
 
-    /** When the buyer was given the current Form 1 through Soldly, if they were. */
+    /** When the buyer was given the current Form 1 through SoldSolo, if they were. */
     public static function form1Served(Sale $sale): ?Carbon
     {
         if ($sale->buyer_contact_id === null) {

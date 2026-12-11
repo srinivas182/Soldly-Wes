@@ -149,16 +149,16 @@ describe('Agency packages', () => {
                     },
                 ]}
                 missingTemplates={5}
-                signupUrl="https://harbour.stores.soldly.com.au/register"
-                storefrontUrl="https://harbour.stores.soldly.com.au"
+                signupUrl="https://harbour.stores.soldsolo.com.au/register"
+                storefrontUrl="https://harbour.stores.soldsolo.com.au"
             />,
         );
 
         expect(screen.getByRole('region', { name: 'Packages' })).toHaveTextContent('Plus · $1,295.00');
         expect(screen.getByRole('region', { name: 'Add-ons' })).toHaveTextContent('Floor plan · $149.00');
         expect(screen.getByText('Hidden')).toBeInTheDocument();
-        expect(screen.getByText(/5 of Soldly's packages and add-ons are not on your storefront/)).toBeInTheDocument();
-        expect(screen.getByRole('textbox', { name: 'Link to share' })).toHaveValue('https://harbour.stores.soldly.com.au/register');
+        expect(screen.getByText(/5 of SoldSolo's packages and add-ons are not on your storefront/)).toBeInTheDocument();
+        expect(screen.getByRole('textbox', { name: 'Link to share' })).toHaveValue('https://harbour.stores.soldsolo.com.au/register');
         expect(screen.getByRole('img', { name: 'QR code for your seller sign-up page' })).toBeInTheDocument();
         screen.getByRole('button', { name: 'Add them' }).click();
         expect(router.post).toHaveBeenCalledWith('/agency/packages/templates', {}, expect.anything());

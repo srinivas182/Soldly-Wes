@@ -36,13 +36,13 @@ final class PdfSealer
             'ByteRange' => new PdfRaw(self::BYTE_RANGE),
             'Contents' => new PdfRaw('<'.str_repeat('0', self::ROOM).'>'),
             'M' => new PdfString('D:'.gmdate('YmdHis').'Z'),
-            'Name' => new PdfString('Soldly'),
+            'Name' => new PdfString('SoldSolo'),
             'Reason' => new PdfString($reason),
             'Location' => new PdfString('Australia'),
         ]));
         $field = $update->add(new PdfDict([
             'Type' => new PdfName('Annot'), 'Subtype' => new PdfName('Widget'), 'FT' => new PdfName('Sig'),
-            'T' => new PdfString('Soldly seal '.gmdate('YmdHis')), 'V' => $signature, 'Rect' => [0, 0, 0, 0], 'F' => 132, 'P' => new PdfRef($pageNum),
+            'T' => new PdfString('SoldSolo seal '.gmdate('YmdHis')), 'V' => $signature, 'Rect' => [0, 0, 0, 0], 'F' => 132, 'P' => new PdfRef($pageNum),
         ]));
 
         $copy = new PdfDict($page->items);

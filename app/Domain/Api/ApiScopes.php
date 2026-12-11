@@ -5,7 +5,7 @@ namespace App\Domain\Api;
 /**
  * Everything a partner can be allowed to do (Sprints 5.3 and 13), in plain words for the
  * agency's approval screen. Scopes in PERSONAL reach buyers' or contacts' details, so apps
- * asking for them are reviewed by Soldly before agencies can approve them (Sprint 13 decision 2).
+ * asking for them are reviewed by SoldSolo before agencies can approve them (Sprint 13 decision 2).
  */
 final class ApiScopes
 {

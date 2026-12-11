@@ -467,7 +467,7 @@ function ConversationPane({
                                 <MessageCircle className="size-3.5" aria-hidden />
                             ))}
                         {mode === 'reply' &&
-                            (area === 'seller' ? 'Sent from Soldly; your own email and number stay private.' : 'Sent from Soldly in your name.')}
+                            (area === 'seller' ? 'Sent from SoldSolo; your own email and number stay private.' : 'Sent from SoldSolo in your name.')}
                     </span>
                     <button
                         type="submit"

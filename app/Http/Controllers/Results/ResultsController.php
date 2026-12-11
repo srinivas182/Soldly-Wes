@@ -11,7 +11,7 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * Published results on a storefront (Sprint 17.2): Soldly's private sales on the house storefront,
+ * Published results on a storefront (Sprint 17.2): SoldSolo's private sales on the house storefront,
  * an agency's own sales on its storefront. Verified figures and reviews only.
  */
 class ResultsController extends Controller
@@ -26,7 +26,7 @@ class ResultsController extends Controller
             ->when($agencyId === null, fn ($q) => $q->whereNull('agency_id'), fn ($q) => $q->where('agency_id', $agencyId))
             ->latest('submitted_at')->limit(30)->get();
 
-        $name = $storefront->is_house ? 'Soldly' : $storefront->name;
+        $name = $storefront->is_house ? 'SoldSolo' : $storefront->name;
         $seo->set(['title' => "{$name} results", 'description' => $figures['ready']
             ? "Verified results from {$figures['count']} sales recorded with {$name} in the last 12 months."
             : "Verified results and reviews from sales recorded with {$name}.", 'indexable' => true, 'canonical' => '/results']);

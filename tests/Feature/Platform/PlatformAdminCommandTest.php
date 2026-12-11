@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
 
 /**
- * Sprint 19.1: Soldly staff sign-in is set up from the server with a one-time link; no password
+ * Sprint 19.1: SoldSolo staff sign-in is set up from the server with a one-time link; no password
  * is ever printed, and staff keep their sign-in through the nightly demo rebuild.
  */
 class PlatformAdminCommandTest extends TestCase

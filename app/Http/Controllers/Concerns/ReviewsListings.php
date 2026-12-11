@@ -22,7 +22,7 @@ use Inertia\Response;
 
 /**
  * The approval queue screens, shared by the agency back office (its own storefront) and the
- * super admin (Soldly's storefront). The using controller scopes the reviews.
+ * super admin (SoldSolo's storefront). The using controller scopes the reviews.
  */
 trait ReviewsListings
 {

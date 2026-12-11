@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 
 /**
- * An item for Soldly's trust team (Sprint 17.5 and 17.6): a possible duplicate listing found
+ * An item for SoldSolo's trust team (Sprint 17.5 and 17.6): a possible duplicate listing found
  * automatically, or a report from a person about a listing, a message or a profile.
  *
  * @property int $id

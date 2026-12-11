@@ -7,7 +7,7 @@ use App\Http\Controllers\Concerns\EditsListings;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 
-/** The Soldly team edits listings on Soldly's own storefront. */
+/** The SoldSolo team edits listings on SoldSolo's own storefront. */
 class StudioController extends Controller
 {
     use EditsListings;

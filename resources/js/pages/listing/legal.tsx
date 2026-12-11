@@ -928,7 +928,7 @@ function SaleCard({ base, sale }: { base: string; sale: LegalSale }) {
                             checked={sale.show_price ?? false}
                             onChange={(e) => router.put(`${base}/sale/show-price`, { show: e.target.checked }, { preserveScroll: true })}
                         />
-                        Show the sold price on Soldly and the portals once it's unconditional
+                        Show the sold price on SoldSolo and the portals once it's unconditional
                     </label>
                 </div>
                 <div>
@@ -1061,7 +1061,7 @@ function ConveyancersCard({
                                             {d.firm}
                                         </button>
                                         {d.referral_note ? (
-                                            <span className="text-brand-muted"> · Soldly receives a referral fee: {d.referral_note}</span>
+                                            <span className="text-brand-muted"> · SoldSolo receives a referral fee: {d.referral_note}</span>
                                         ) : (
                                             ''
                                         )}
@@ -1350,8 +1350,8 @@ function SigningCard({
                         Add everyone's initials to every page
                     </label>
                     <p className="text-brand-muted text-sm">
-                        Soldly adds a signature page and a signing certificate, and seals the finished PDF. Deeds, transfers and anything that needs a
-                        witness can't be signed here: your conveyancer handles those.
+                        SoldSolo adds a signature page and a signing certificate, and seals the finished PDF. Deeds, transfers and anything that needs
+                        a witness can't be signed here: your conveyancer handles those.
                     </p>
                     <InputError message={errors.esign ?? errors.document ?? errors.kind ?? errors.signers} />
                     <div>
@@ -1430,7 +1430,7 @@ function ProceedsCard({ base, proceeds }: { base: string; proceeds: ProceedsData
                                 </div>
                             </dl>
                             {r.paid_to_soldly_cents > 0 && (
-                                <p className="text-brand-muted mt-2 text-sm">Already paid to Soldly: {dollars(r.paid_to_soldly_cents)}.</p>
+                                <p className="text-brand-muted mt-2 text-sm">Already paid to SoldSolo: {dollars(r.paid_to_soldly_cents)}.</p>
                             )}
                             {r.discharge_unknown && (
                                 <p className="text-brand-muted mt-2 text-sm">Ask your conveyancer for your state's discharge registration fee.</p>

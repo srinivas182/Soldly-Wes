@@ -18,7 +18,7 @@ class BrandedMail
         $brand = app(BrandKits::class)->resolve($agency, $officeId);
 
         return (new MailMessage)
-            // The agency's own sending domain once verified (Sprint 12.4), otherwise Soldly's.
+            // The agency's own sending domain once verified (Sprint 12.4), otherwise SoldSolo's.
             ->from(EmailDomains::fromAddress($agency), $brand->name)
             ->view(['html' => 'mail.branded', 'text' => 'mail.branded-text'], ['brand' => [
                 'name' => $brand->name,

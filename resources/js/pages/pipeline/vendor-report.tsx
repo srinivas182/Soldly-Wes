@@ -78,7 +78,7 @@ export default function VendorReport({ area, listing, included, settings, previe
                 </p>
             )}
             <SectionCard title={`This week so far (${preview.week})`}>
-                <ReportFiguresList report={preview} soldlyLabel="Views on your website and Soldly" />
+                <ReportFiguresList report={preview} soldlyLabel="Views on your website and SoldSolo" />
             </SectionCard>
             <SectionCard title="Settings and this week's note">
                 <form
@@ -188,7 +188,7 @@ export default function VendorReport({ area, listing, included, settings, previe
                                     {r.week} · to {r.sent_to.join(', ')}
                                 </p>
                                 {r.note && <p className="my-1 text-sm whitespace-pre-line">{r.note}</p>}
-                                <ReportFiguresList report={r} soldlyLabel="Views on your website and Soldly" />
+                                <ReportFiguresList report={r} soldlyLabel="Views on your website and SoldSolo" />
                             </li>
                         ))}
                     </ul>

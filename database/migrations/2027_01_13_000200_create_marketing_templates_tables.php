@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Sprint 12.2: elastic templates. Soldly's built-in templates (one per preset of each kind) are
+ * Sprint 12.2: elastic templates. SoldSolo's built-in templates (one per preset of each kind) are
  * stored here too, so agencies' copies, choices and the library (12.3) all point at one table.
  */
 return new class extends Migration
@@ -83,7 +83,7 @@ return new class extends Migration
         foreach ($names as $kind => $presets) {
             foreach ($presets as $preset => $name) {
                 DB::table('marketing_templates')->insert([
-                    'owner' => 'soldly', 'key' => "{$kind}.{$preset}", 'kind' => $kind, 'name' => $name, 'style' => 'Soldly',
+                    'owner' => 'soldly', 'key' => "{$kind}.{$preset}", 'kind' => $kind, 'name' => $name, 'style' => 'SoldSolo',
                     'layout' => json_encode(['preset' => $preset]), 'status' => 'published', 'created_at' => $now, 'updated_at' => $now,
                 ]);
             }

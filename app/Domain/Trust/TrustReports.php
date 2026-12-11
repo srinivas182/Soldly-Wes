@@ -21,7 +21,7 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * Reports and the trust queue (Sprint 17.6). Anyone can report a listing, a message or an agency
- * or agent profile; possible duplicate listings arrive here too (17.5). Soldly's trust team sees
+ * or agent profile; possible duplicate listings arrive here too (17.5). SoldSolo's trust team sees
  * the evidence and dismisses, warns, suspends or removes, and every decision is audit-logged.
  */
 class TrustReports
@@ -133,7 +133,7 @@ class TrustReports
             return;
         }
         if (in_array($action, ['suspend', 'remove'], true) && $listing->status->canMoveTo(ListingStatus::Withdrawn)) {
-            $listing->moveTo(ListingStatus::Withdrawn); // off Soldly and the portals
+            $listing->moveTo(ListingStatus::Withdrawn); // off SoldSolo and the portals
         }
         if ($action === 'remove' && $listing->status->canMoveTo(ListingStatus::Archived)) {
             $listing->moveTo(ListingStatus::Archived);
@@ -158,7 +158,7 @@ class TrustReports
         }
         $email = $message->conversation?->contact?->email;
         if ($email !== null) {
-            Notification::route('mail', $email)->notify(new TrustWarning($action, 'a message you sent through Soldly', $note));
+            Notification::route('mail', $email)->notify(new TrustWarning($action, 'a message you sent through SoldSolo', $note));
         }
     }
 

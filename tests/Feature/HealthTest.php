@@ -40,6 +40,6 @@ class HealthTest extends TestCase
 
     public function test_app_is_named_soldly(): void
     {
-        $this->assertSame('Soldly', config('app.name'));
+        $this->assertSame('SoldSolo', config('app.name'));
     }
 }

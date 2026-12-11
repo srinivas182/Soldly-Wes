@@ -17,7 +17,7 @@ use RuntimeException;
 
 /**
  * Who a buyer is. A buyer verifies once (through their bank, or a document check) and the result is
- * reused for every offer they make on Soldly for a year, recognised by a keyed hash of their mobile
+ * reused for every offer they make on SoldSolo for a year, recognised by a keyed hash of their mobile
  * or email. Offers held for ID are released once the buyer is verified.
  */
 class BuyerIdentity

@@ -50,7 +50,7 @@ const props = {
         contact: {},
         social_links: {},
         brochure_layout: 'classic',
-        url: 'https://harbour.soldly.com.au/',
+        url: 'https://harbour.soldsolo.com.au/',
         is_house: false,
     },
     accent: '#1F5C4A',

@@ -6,9 +6,9 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Sprint 12.3: the template marketplace. Designers apply, build and submit templates; Soldly
+ * Sprint 12.3: the template marketplace. Designers apply, build and submit templates; SoldSolo
  * reviews them; agencies add free ones and buy paid ones; designers are paid through Stripe
- * Connect; agencies rate what they use. Soldly's own library designs are added here.
+ * Connect; agencies rate what they use. SoldSolo's own library designs are added here.
  */
 return new class extends Migration
 {
@@ -69,7 +69,7 @@ return new class extends Migration
             $table->unique(['marketing_template_id', 'agency_id']);
         });
 
-        // Soldly's library: free designs agencies add from "Library".
+        // SoldSolo's library: free designs agencies add from "Library".
         $now = now();
         $library = [
             ['brochure', 'Coastal', 'Light and open: a big photo, then the story, in your accent colour.', ['preset' => 'photo_led', 'slots' => ['description', 'features', 'floor_plan'], 'colours' => ['band' => 'accent']]],
@@ -86,7 +86,7 @@ return new class extends Migration
         ];
         foreach ($library as [$kind, $name, $description, $layout]) {
             DB::table('marketing_templates')->insert([
-                'owner' => 'soldly', 'kind' => $kind, 'name' => $name, 'description' => $description, 'style' => 'Soldly library',
+                'owner' => 'soldly', 'kind' => $kind, 'name' => $name, 'description' => $description, 'style' => 'SoldSolo library',
                 'layout' => json_encode($layout), 'status' => 'published', 'published_at' => $now, 'created_at' => $now, 'updated_at' => $now,
             ]);
         }

@@ -27,6 +27,6 @@ class OfferRoundClosed extends Notification implements ShouldQueue
         return (new MailMessage)
             ->subject("Best and final has closed for {$this->address}")
             ->line("Best and final offers for {$this->address} have closed with {$this->offers} open ".($this->offers === 1 ? 'offer' : 'offers').'.')
-            ->line('Open Soldly to compare them and answer each buyer.');
+            ->line('Open SoldSolo to compare them and answer each buyer.');
     }
 }

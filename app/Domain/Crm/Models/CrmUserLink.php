@@ -5,7 +5,7 @@ namespace App\Domain\Crm\Models;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * A CRM user matched to a Soldly agent.
+ * A CRM user matched to a SoldSolo agent.
  *
  * @property int $id
  * @property int $crm_connection_id

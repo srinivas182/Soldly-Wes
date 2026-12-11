@@ -145,7 +145,7 @@ class AgencySubscriptionTest extends BillingTestCase
         $this->webhook('customer.subscription.updated', $this->stripeSubscription($price, ['status' => 'active']), 'evt_4')->assertOk();
         $this->assertNull($this->subscription()->grace_ends_at);
 
-        // Events from an agency's own connected account are not about its Soldly subscription.
+        // Events from an agency's own connected account are not about its SoldSolo subscription.
         $this->webhook('customer.subscription.deleted', $this->stripeSubscription($price, ['status' => 'canceled']), 'evt_5', 'acct_agency')->assertOk();
         $this->assertSame(SubscriptionStatus::Active, $this->subscription()->status);
 
@@ -196,7 +196,7 @@ class AgencySubscriptionTest extends BillingTestCase
     public function test_paid_subscription_invoices_get_a_soldly_tax_invoice_once(): void
     {
         $this->agency->forceFill(['stripe_customer_id' => 'cus_1'])->save();
-        $invoice = ['id' => 'in_1', 'customer' => 'cus_1', 'amount_paid' => 22900, 'subtotal' => 22900, 'payment_intent' => 'pi_9', 'lines' => ['data' => [['description' => '1 × Soldly Pro (at $229.00 / month)', 'amount' => 22900]]]];
+        $invoice = ['id' => 'in_1', 'customer' => 'cus_1', 'amount_paid' => 22900, 'subtotal' => 22900, 'payment_intent' => 'pi_9', 'lines' => ['data' => [['description' => '1 × SoldSolo Pro (at $229.00 / month)', 'amount' => 22900]]]];
 
         $this->webhook('invoice.paid', $invoice)->assertOk();
         $this->webhook('invoice.paid', $invoice, 'evt_2')->assertOk();
@@ -208,7 +208,7 @@ class AgencySubscriptionTest extends BillingTestCase
         $doc = Invoice::query()->sole();
         $this->assertSame(InvoiceType::TaxInvoice, $doc->type);
         $this->assertSame('soldly', $doc->issuer_key);
-        $this->assertSame('Soldly Pty Ltd', $doc->issuer_name);
+        $this->assertSame('SoldSolo Pty Ltd', $doc->issuer_name);
         $this->assertSame('Harbour Realty Pty Ltd', $doc->buyer_name);
         $this->assertSame('51 824 753 556', $doc->buyer_abn);
         $this->assertSame(2082, $doc->gst_cents);

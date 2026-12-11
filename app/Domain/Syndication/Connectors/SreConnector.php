@@ -12,7 +12,7 @@ use App\Domain\Syndication\Models\ListingPortalState;
 use App\Domain\Syndication\Models\Portal;
 
 /**
- * socialrealestate.ai takes members' listings through Soldly's signed webhooks and Listings API
+ * socialrealestate.ai takes members' listings through SoldSolo's signed webhooks and Listings API
  * (Sprint 5.3, 5.4), applies its own rules and quotas, and reports back with the status endpoint.
  * So "sending" here only checks membership: SRE already has access when the owner is a member.
  */
@@ -31,7 +31,7 @@ class SreConnector implements PortalConnector
             return DeliveryResult::removed();
         }
         if ($this->memberships->memberFor($listing) === null) {
-            return DeliveryResult::waiting("Only members on a paid socialrealestate.ai plan list there. Join to list there and pay {$this->discounts->agencyPercent()}% less for Soldly.");
+            return DeliveryResult::waiting("Only members on a paid socialrealestate.ai plan list there. Join to list there and pay {$this->discounts->agencyPercent()}% less for SoldSolo.");
         }
         if ($state->status === PortalListingStatus::Live) {
             return DeliveryResult::live($state->ad_url, $state->external_id, 'Updated on socialrealestate.ai.');

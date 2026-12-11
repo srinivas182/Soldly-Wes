@@ -130,7 +130,7 @@ export default function LetterboxPartners({ partners }: { partners: Partner[] })
         <BackOfficeShell area="admin" title="Letterbox partners">
             <PageHeader
                 title="Letterbox partners"
-                description="Printers and distributors who take letterbox jobs from agencies. Prices include GST; Soldly adds its fee on top."
+                description="Printers and distributors who take letterbox jobs from agencies. Prices include GST; SoldSolo adds its fee on top."
             />
             <FlashStatus />
             <div className="space-y-4">

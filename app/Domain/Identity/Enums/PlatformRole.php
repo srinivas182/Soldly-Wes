@@ -3,7 +3,7 @@
 namespace App\Domain\Identity\Enums;
 
 /**
- * Roles held by Soldly platform staff, across all agencies.
+ * Roles held by SoldSolo platform staff, across all agencies.
  */
 enum PlatformRole: string
 {

@@ -39,7 +39,7 @@ class ListingLoopConnector implements PortalConnector
 
     /**
      * The agency's MRI Eagle already sends its off-market listings to Listing Loop, and the agency
-     * chose Eagle to do it (Sprint 14.3), so Soldly doesn't send them too.
+     * chose Eagle to do it (Sprint 14.3), so SoldSolo doesn't send them too.
      */
     public static function eagleSends(?int $agencyId): bool
     {

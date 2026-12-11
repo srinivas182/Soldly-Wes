@@ -13,7 +13,7 @@ use InvalidArgumentException;
 
 /**
  * A template drawn on a sample brand and listing (Sprint 12.3), for designers building templates
- * and for Soldly's review, where no real agency or listing should be used.
+ * and for SoldSolo's review, where no real agency or listing should be used.
  */
 class SamplePreview
 {

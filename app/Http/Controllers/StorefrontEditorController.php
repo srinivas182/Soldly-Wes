@@ -14,8 +14,8 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * The storefront branding editor: agencies edit their own storefront, the Soldly team edits
- * Soldly's own storefront. Same page, same rules.
+ * The storefront branding editor: agencies edit their own storefront, the SoldSolo team edits
+ * SoldSolo's own storefront. Same page, same rules.
  */
 class StorefrontEditorController extends Controller
 {

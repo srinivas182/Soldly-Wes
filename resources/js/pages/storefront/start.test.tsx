@@ -6,7 +6,7 @@ const page = {
         auth: { user: null },
         flash: { status: null },
         turnstileSiteKey: null,
-        storefront: { id: 1, name: 'Soldly Homes', tagline: null, logo_url: null, primary_color: '#1F5C4A', is_house: true, agency_name: null },
+        storefront: { id: 1, name: 'SoldSolo Homes', tagline: null, logo_url: null, primary_color: '#1F5C4A', is_house: true, agency_name: null },
     },
 };
 

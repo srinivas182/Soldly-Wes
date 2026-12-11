@@ -17,7 +17,7 @@ export default function Demo({ intent, plan }: DemoProps) {
     const title = trial ? 'Start your 14-day free trial' : 'Book a demo';
 
     return (
-        <PlatformLayout title={title} description="See how Soldly helps your agency run a branded private-sale service.">
+        <PlatformLayout title={title} description="See how SoldSolo helps your agency run a branded private-sale service.">
             <section className="mx-auto grid max-w-6xl gap-12 px-4 py-12 sm:px-6 lg:grid-cols-[.9fr_1.1fr]">
                 <div>
                     <h1 className="text-4xl font-bold tracking-tight">{title}</h1>

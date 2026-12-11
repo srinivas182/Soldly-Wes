@@ -40,13 +40,13 @@ class PortalChecks
         if ($agency === null) {
             $add('agency', "{$name} only accepts listings from a licensed agency. The partner agency for private sales has not been set up yet.", null);
         } elseif (! $agency->canPublishToPortals()) {
-            $add('licence', "Waiting for the Soldly team to verify the agency's licence. Listings go to {$name} as soon as it is verified.", null);
+            $add('licence', "Waiting for the SoldSolo team to verify the agency's licence. Listings go to {$name} as soon as it is verified.", null);
         }
 
         if ($agency !== null && $agency->canPublishToPortals() && app(PortalAccounts::class)->for($listing, $portal) === null) {
             $add('not_connected', "{$name} is not connected yet. Connect it on the Portals page (the agency's {$name} ID).", null);
         } elseif (! $portal->isReady()) {
-            $add('not_ready', "{$name} has not confirmed Soldly's feed yet. The listing goes as soon as it does.", null);
+            $add('not_ready', "{$name} has not confirmed SoldSolo's feed yet. The listing goes as soon as it does.", null);
         }
 
         $photos = $listing->media()->where('type', MediaType::Photo->value)->count();
@@ -80,7 +80,7 @@ class PortalChecks
             $add('juwai_price', 'Juwai needs a price buyers can see, so a hidden or "contact agent" price can’t go there. Show a price range instead; it can be wide.', 'price');
         }
         if ($portal->connector === 'juwai' && ($listing->latitude === null || $listing->longitude === null)) {
-            $add('juwai_location', 'Juwai needs the map location. Check the address so Soldly can find it on the map.', 'property');
+            $add('juwai_location', 'Juwai needs the map location. Check the address so SoldSolo can find it on the map.', 'property');
         }
         if ($listing->sale_method === SaleMethod::Auction && $listing->auction_at === null) {
             $add('auction', 'Add the auction date and time.', 'price');

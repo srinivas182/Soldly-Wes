@@ -26,7 +26,7 @@ abstract class BillingTestCase extends TestCase
             'inertia.ssr.enabled' => false,
             'services.stripe.secret' => 'sk_test_123',
             'services.stripe.webhook_secrets' => [self::SECRET],
-            'soldly.legal.entity_name' => 'Soldly Pty Ltd',
+            'soldly.legal.entity_name' => 'SoldSolo Pty Ltd',
             'soldly.legal.abn' => '12 345 678 901',
             'soldly.legal.gst_registered' => true,
         ]);

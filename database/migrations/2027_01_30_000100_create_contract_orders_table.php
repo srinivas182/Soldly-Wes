@@ -5,7 +5,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
-/** Sprint 17.1: the contract of sale bundle, prepared by Soldly's partner conveyancing firm. */
+/** Sprint 17.1: the contract of sale bundle, prepared by SoldSolo's partner conveyancing firm. */
 return new class extends Migration
 {
     public function up(): void

@@ -52,7 +52,7 @@ export default function VendorPage({ token, listing, agency, agent, reports, ins
                     {latest ? (
                         <>
                             {latest.note && <p className="whitespace-pre-line">{latest.note}</p>}
-                            <ReportFiguresList report={latest} soldlyLabel={`Views on ${agency.name}'s website and Soldly`} />
+                            <ReportFiguresList report={latest} soldlyLabel={`Views on ${agency.name}'s website and SoldSolo`} />
                         </>
                     ) : (
                         <p className="text-sm">Your first report arrives on Monday.</p>
@@ -100,7 +100,7 @@ export default function VendorPage({ token, listing, agency, agent, reports, ins
                             {reports.slice(1).map((r) => (
                                 <li key={r.week}>
                                     <p className="font-medium">{r.week}</p>
-                                    <ReportFiguresList report={r} soldlyLabel="Views on our website and Soldly" />
+                                    <ReportFiguresList report={r} soldlyLabel="Views on our website and SoldSolo" />
                                 </li>
                             ))}
                         </ul>

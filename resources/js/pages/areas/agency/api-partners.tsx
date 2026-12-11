@@ -46,7 +46,7 @@ export interface ApiPartner {
     calls_this_month?: number;
     api_version?: 'v1' | 'v2';
     events_available?: string[];
-    /** Apps connected through "Connect to Soldly" (Sprint 13.1). */
+    /** Apps connected through "Connect to SoldSolo" (Sprint 13.1). */
     app?: {
         developer: string;
         country: string;
@@ -147,7 +147,7 @@ export default function ApiPartners({ clients, scopes, events, newWebhookSecret,
                         <KeyRound className="size-4" aria-hidden /> Signing secret for {newWebhookSecret.url}
                     </h2>
                     <p className="text-brand-muted mt-1 text-sm">
-                        Give it to the partner so they can check each webhook really came from Soldly. We won’t show it again.
+                        Give it to the partner so they can check each webhook really came from SoldSolo. We won’t show it again.
                     </p>
                     <p className="mt-3 flex flex-wrap items-center gap-2">
                         <code className="bg-brand-cream rounded px-2 py-1 text-xs break-all">{newWebhookSecret.secret}</code>

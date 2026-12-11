@@ -260,7 +260,7 @@ TXT;
     }
 
     /**
-     * Public suburb figures Soldly already holds (open-data medians), labelled with their source.
+     * Public suburb figures SoldSolo already holds (open-data medians), labelled with their source.
      *
      * @return list<string>
      */

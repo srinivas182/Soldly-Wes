@@ -8,7 +8,7 @@ use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Limits a route to one kind of site: `site:platform` (Soldly for agencies and back offices)
+ * Limits a route to one kind of site: `site:platform` (SoldSolo for agencies and back offices)
  * or `site:storefront`, or `site:developers` (the developer portal). Anything else gets a 404, so each site only shows its own pages.
  */
 class RequireSite

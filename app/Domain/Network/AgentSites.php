@@ -152,7 +152,7 @@ class AgentSites
         $domain = OwnDomains::normalise($input);
         if (AgentSite::query()->where('domain', $domain)->orWhere('pending_domain', $domain)->exists()
             || StorefrontDomain::query()->whereIn('host', [$domain, 'www.'.$domain])->exists() || Storefront::query()->whereIn('domain', [$domain, 'www.'.$domain])->exists()) {
-            throw ValidationException::withMessages(['domain' => 'That domain is already connected to Soldly. Contact us if it\'s yours.']);
+            throw ValidationException::withMessages(['domain' => 'That domain is already connected to SoldSolo. Contact us if it\'s yours.']);
         }
         $site->forceFill(['pending_domain' => $domain, 'domain_token' => Str::lower(Str::random(32)), 'domain_status' => 'waiting', 'domain_error' => null])->save();
         $this->audit->log('agent_site.domain_added', $site->agency, [], ['domain' => $domain], $by);

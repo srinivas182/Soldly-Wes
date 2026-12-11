@@ -8,7 +8,7 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
-/** Tells a conveyancer the seller or agent has written to them; the message itself stays on Soldly. */
+/** Tells a conveyancer the seller or agent has written to them; the message itself stays on SoldSolo. */
 class SaleMessageReceived extends Notification implements ShouldQueue
 {
     use Queueable;

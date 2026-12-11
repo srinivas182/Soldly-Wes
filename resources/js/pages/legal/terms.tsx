@@ -7,12 +7,12 @@ interface Props {
 
 export default function Terms({ legal, contact }: Props) {
     return (
-        <LegalPage title="Terms of use" description="The terms that apply when you use Soldly." legal={legal}>
-            <p>These terms apply when you use Soldly. By creating an account or using Soldly you agree to them.</p>
+        <LegalPage title="Terms of use" description="The terms that apply when you use SoldSolo." legal={legal}>
+            <p>These terms apply when you use SoldSolo. By creating an account or using SoldSolo you agree to them.</p>
 
-            <h2>What Soldly is</h2>
+            <h2>What SoldSolo is</h2>
             <p>
-                Soldly is software for selling property. Soldly itself is not a real estate agent and does not act for buyers or sellers. Where a
+                SoldSolo is software for selling property. SoldSolo itself is not a real estate agent and does not act for buyers or sellers. Where a
                 storefront is run by an agency, that agency is responsible for the services it offers. Portal listings are published through licensed
                 agencies.
             </p>
@@ -28,14 +28,14 @@ export default function Terms({ legal, contact }: Props) {
             <ul>
                 <li>You must have the right to sell or advertise the property and to use the photos and documents you upload.</li>
                 <li>Listings must be accurate and follow the law in your state, including disclosure and underquoting rules.</li>
-                <li>You give Soldly permission to display and send your listing to the portals and partners you or your agency choose.</li>
+                <li>You give SoldSolo permission to display and send your listing to the portals and partners you or your agency choose.</li>
                 <li>We may remove content that is unlawful, misleading or breaks these terms.</li>
             </ul>
 
             <h2>Price estimates and buyer numbers</h2>
             <p>
                 Price estimates are automated and indicative only. They are not a valuation and should not be relied on as one. Buyer numbers show
-                active alerts on Soldly at that time and do not guarantee interest or a sale.
+                active alerts on SoldSolo at that time and do not guarantee interest or a sale.
             </p>
 
             <h2>Payments</h2>
@@ -46,14 +46,14 @@ export default function Terms({ legal, contact }: Props) {
 
             <h2>Fair use</h2>
             <p>
-                Do not misuse Soldly: no spam, scraping, attempts to break security, or contacting people for anything other than the property they
+                Do not misuse SoldSolo: no spam, scraping, attempts to break security, or contacting people for anything other than the property they
                 listed or asked about.
             </p>
 
             <h2>Liability</h2>
             <p>
-                Soldly is provided with the care and skill the law requires. To the extent the law allows, we are not liable for indirect loss, or for
-                the acts of buyers, sellers, agencies or portals.
+                SoldSolo is provided with the care and skill the law requires. To the extent the law allows, we are not liable for indirect loss, or
+                for the acts of buyers, sellers, agencies or portals.
             </p>
 
             <h2>Changes and contact</h2>

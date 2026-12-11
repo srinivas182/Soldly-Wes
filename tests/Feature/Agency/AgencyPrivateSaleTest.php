@@ -48,9 +48,9 @@ class AgencyPrivateSaleTest extends BillingTestCase
         $own = $this->storefront->ownPackages()->get();
         $this->assertSame(4, $own->where('is_addon', false)->count());
         $this->assertSame(4, $own->where('is_addon', true)->count());
-        $this->assertSame(9, SellerPackage::query()->whereNull('storefront_id')->count()); // templates untouched (plus Soldly's own contract bundle)
+        $this->assertSame(9, SellerPackage::query()->whereNull('storefront_id')->count()); // templates untouched (plus SoldSolo's own contract bundle)
 
-        // The storefront shows the agency's packages, not add-ons and not Soldly's.
+        // The storefront shows the agency's packages, not add-ons and not SoldSolo's.
         $this->storefront->ownPackages()->where('slug', 'plus')->update(['price_cents' => 99900]);
         $this->get('http://harbour.stores.soldly.test/')->assertInertia(fn (AssertableInertia $page) => $page
             ->has('packages', 4)

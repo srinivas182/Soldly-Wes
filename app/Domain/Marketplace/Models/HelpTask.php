@@ -84,7 +84,7 @@ class HelpTask extends Model
         'booked' => 'Booked',
         'done' => 'Done: please confirm',
         'confirmed' => 'Done and paid',
-        'disputed' => 'Being looked at by Soldly',
+        'disputed' => 'Being looked at by SoldSolo',
         'cancelled' => 'Cancelled',
         'unmatched' => 'No agency available',
         'payment_failed' => 'Payment didn\'t go through',

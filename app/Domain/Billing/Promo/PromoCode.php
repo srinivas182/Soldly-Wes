@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 
 /**
- * A promo code for seller packages on one storefront (or Soldly's own, when storefront_id is
+ * A promo code for seller packages on one storefront (or SoldSolo's own, when storefront_id is
  * empty). Percent codes store basis points (1000 = 10%); amount codes store cents.
  *
  * @property int $id

@@ -28,7 +28,7 @@ return [
     ],
 
     'mcp' => [
-        /** Soldly homes in ChatGPT, Claude and other AI assistants, through /mcp (Sprint 16.3). */
+        /** SoldSolo homes in ChatGPT, Claude and other AI assistants, through /mcp (Sprint 16.3). */
         'enabled' => true,
     ],
 
@@ -44,7 +44,7 @@ return [
     'sre' => [
         /** socialrealestate.ai members (paid SRE plan): percent off agency subscriptions. */
         'agency_discount_percent' => 20,
-        /** ...and percent off seller packages on Soldly's own storefront. */
+        /** ...and percent off seller packages on SoldSolo's own storefront. */
         'seller_discount_percent' => 15,
     ],
 

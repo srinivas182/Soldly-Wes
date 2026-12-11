@@ -2,11 +2,11 @@
 
 /*
 | The unified inbox (Sprint 6.1). Email in arrives through Amazon SES email receiving in Sydney
-| (ap-southeast-2): SES stores each email in S3 (Sydney) and notifies Soldly through SNS.
+| (ap-southeast-2): SES stores each email in S3 (Sydney) and notifies SoldSolo through SNS.
 */
 
 return [
-    /* Domain for reply and relay addresses, e.g. in.soldly.com.au (MX → SES Sydney). */
+    /* Domain for reply and relay addresses, e.g. in.soldsolo.com.au (MX → SES Sydney). */
     'inbound_domain' => env('SOLDLY_INBOUND_DOMAIN', env('SOLDLY_ENQUIRY_RELAY_DOMAIN')),
 
     /* The SNS topic SES publishes received emails to; anything else is refused. */

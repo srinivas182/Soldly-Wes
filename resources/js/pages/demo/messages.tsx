@@ -61,7 +61,7 @@ function Message({ m }: { m: DemoMessageRow }) {
     );
 }
 
-/** Demo site: everything Soldly would have sent, shown instead of being sent (Sprint 14.6). */
+/** Demo site: everything SoldSolo would have sent, shown instead of being sent (Sprint 14.6). */
 export default function DemoMessages({ kinds, kind, counts, messages, pagination }: Props) {
     const total = Object.values(counts).reduce((a, b) => a + Number(b), 0);
     return (
@@ -69,7 +69,7 @@ export default function DemoMessages({ kinds, kind, counts, messages, pagination
             <Head title="Messages sent (demo)" />
             <div className="bg-brand-cream text-brand-ink min-h-screen">
                 <header className="border-brand-line flex items-center justify-between border-b bg-white px-4 py-3 md:px-8">
-                    <Link href="/" aria-label="Soldly home">
+                    <Link href="/" aria-label="SoldSolo home">
                         <Logo />
                     </Link>
                     <Link href="/login" className="text-sm font-semibold underline">
@@ -79,7 +79,7 @@ export default function DemoMessages({ kinds, kind, counts, messages, pagination
                 <main id="main" className="mx-auto max-w-3xl px-4 py-6">
                     <h1 className="text-2xl font-semibold">Messages sent</h1>
                     <p className="text-brand-muted mt-1">
-                        On the demo site, Soldly keeps every email, text, WhatsApp message and update to portals, CRMs and payments here instead of
+                        On the demo site, SoldSolo keeps every email, text, WhatsApp message and update to portals, CRMs and payments here instead of
                         sending it. This is what buyers, sellers and agents would receive.
                     </p>
                     <nav aria-label="Filter messages" className="mt-4 flex flex-wrap gap-2">

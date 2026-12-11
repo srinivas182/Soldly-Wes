@@ -31,7 +31,7 @@ return [
     'groups' => ['buyers' => 'Buyers on your database', 'past_vendors' => 'Past and current vendors', 'appraisals' => 'People who asked for an appraisal'],
     /* SMS is only for these moments (decision 6). */
     'sms_moments' => ['just_listed', 'open_home'],
-    /* Soldly's fee on letterbox drops, as a share of the partner's price. */
+    /* SoldSolo's fee on letterbox drops, as a share of the partner's price. */
     'letterbox_fee_percent' => 10,
     /* Social results are refreshed for this many days after posting. */
     'metrics_days' => 7,

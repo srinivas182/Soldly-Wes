@@ -343,7 +343,7 @@ function IdentitySection({
                         </p>
                     )}
                     <p className="text-brand-muted text-xs">
-                        Soldly keeps only the result and the name your bank confirms, never your ID numbers or photos.
+                        SoldSolo keeps only the result and the name your bank confirms, never your ID numbers or photos.
                     </p>
                 </>
             )}

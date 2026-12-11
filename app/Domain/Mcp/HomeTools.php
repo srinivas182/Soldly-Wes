@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 
 /**
- * The tools Soldly offers ChatGPT, Claude and other AI assistants (Sprint 16.3). Everything returned
+ * The tools SoldSolo offers ChatGPT, Claude and other AI assistants (Sprint 16.3). Everything returned
  * is already public on the listing page: live homes only, never a seller's contact details.
  * The one action, send_enquiry, only sends after the buyer has seen the exact message and agreed.
  */
@@ -34,13 +34,13 @@ class HomeTools
     public function definitions(): array
     {
         $read = ['readOnlyHint' => true, 'destructiveHint' => false, 'idempotentHint' => true, 'openWorldHint' => false];
-        $home = ['type' => 'object', 'properties' => ['home_id' => ['type' => 'string', 'description' => 'The id from search_homes, or a Soldly listing page address.']], 'required' => ['home_id'], 'additionalProperties' => false];
+        $home = ['type' => 'object', 'properties' => ['home_id' => ['type' => 'string', 'description' => 'The id from search_homes, or a SoldSolo listing page address.']], 'required' => ['home_id'], 'additionalProperties' => false];
 
         return [
             [
                 'name' => 'search_homes',
                 'title' => 'Search homes for sale or rent',
-                'description' => 'Search live Australian homes on Soldly, including private sales that are not on the big portals. Returns up to 10 homes with a link to each listing page.',
+                'description' => 'Search live Australian homes on SoldSolo, including private sales that are not on the big portals. Returns up to 10 homes with a link to each listing page.',
                 'inputSchema' => ['type' => 'object', 'additionalProperties' => false, 'properties' => [
                     'listing' => ['type' => 'string', 'enum' => ['sale', 'rent'], 'description' => 'For sale (default) or for rent.'],
                     'suburb' => ['type' => 'string', 'description' => 'Suburb name or postcode.'],
@@ -132,8 +132,8 @@ class HomeTools
         $total = (clone $query)->count();
         $homes = $query->latest('listed_at')->limit(self::MAX_RESULTS)->get()->map(fn (Listing $l) => $this->summary($l, $client))->values()->all();
         $text = $homes === []
-            ? 'No live homes on Soldly match that search. Try a nearby suburb, a wider price range or fewer features.'
-            : "Found {$total} ".($total === 1 ? 'home' : 'homes').' on Soldly'.($total > count($homes) ? ', showing the newest '.count($homes) : '').":\n"
+            ? 'No live homes on SoldSolo match that search. Try a nearby suburb, a wider price range or fewer features.'
+            : "Found {$total} ".($total === 1 ? 'home' : 'homes').' on SoldSolo'.($total > count($homes) ? ', showing the newest '.count($homes) : '').":\n"
                 .implode("\n", array_map(fn (array $h) => "- {$h['address']}: {$h['price']}, ".$this->rooms($h)." ({$h['url']})", $homes));
 
         return ['text' => $text, 'data' => ['total' => $total, 'homes' => $homes], 'count' => count($homes)];
@@ -295,7 +295,7 @@ class HomeTools
     }
 
     /**
-     * Feature words ("pool", "Solar panels", "solar_panels") to Soldly feature keys.
+     * Feature words ("pool", "Solar panels", "solar_panels") to SoldSolo feature keys.
      *
      * @param  array<mixed>  $words
      * @return list<string>

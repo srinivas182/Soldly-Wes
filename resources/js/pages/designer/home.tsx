@@ -54,7 +54,7 @@ export default function DesignerHome({ designer, templates, sales, earned_cents,
         <BackOfficeShell area="designer" title="My templates">
             <PageHeader
                 title={designer.business_name}
-                description={`You keep ${designer.share}% of each sale. Soldly reviews every template before agencies see it.`}
+                description={`You keep ${designer.share}% of each sale. SoldSolo reviews every template before agencies see it.`}
             />
             <FlashStatus />
             {designer.status === 'applied' && (
@@ -169,7 +169,7 @@ export default function DesignerHome({ designer, templates, sales, earned_cents,
                                         {t.status === 'published' &&
                                             ` · added by ${t.installs}${t.rating !== null ? ` · ${t.rating}/5 from ${t.ratings}` : ''}`}
                                     </span>
-                                    {t.note && t.status === 'rejected' && <span className="text-tone-amber-fg block">Soldly's note: {t.note}</span>}
+                                    {t.note && t.status === 'rejected' && <span className="text-tone-amber-fg block">SoldSolo's note: {t.note}</span>}
                                 </span>
                                 {t.status === 'draft' || t.status === 'rejected' ? (
                                     <a

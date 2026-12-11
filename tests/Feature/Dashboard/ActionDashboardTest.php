@@ -43,7 +43,7 @@ class ActionDashboardTest extends TestCase
         config(['inertia.ssr.enabled' => false, 'inbox.inbound_domain' => 'in.soldly.test', 'soldly.domains.house' => 'homes.soldly.test']);
         Notification::fake();
         $this->seed(PortalSeeder::class);
-        Storefront::query()->create(['is_house' => true, 'name' => 'Soldly Homes', 'slug' => 'house']);
+        Storefront::query()->create(['is_house' => true, 'name' => 'SoldSolo Homes', 'slug' => 'house']);
     }
 
     protected function tearDown(): void

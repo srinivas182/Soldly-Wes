@@ -31,7 +31,7 @@ class TwilioClient
 
     /**
      * Buys an Australian mobile number for a listing's phone line (Sprint 16.2), pointing its calls
-     * at Soldly. Australian numbers need the regulatory bundle and address on file.
+     * at SoldSolo. Australian numbers need the regulatory bundle and address on file.
      *
      * @return array{sid: string, number: string}
      */

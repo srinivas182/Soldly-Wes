@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Get Help numbers (Sprint 10.4): the nightly ranking snapshot, the monthly statement of Assisted
- * and signboard jobs Soldly pays agencies for, and the figures behind scorecards and reports.
+ * and signboard jobs SoldSolo pays agencies for, and the figures behind scorecards and reports.
  */
 class MarketplaceReports
 {
@@ -40,7 +40,7 @@ class MarketplaceReports
         return $rows;
     }
 
-    /** Statements for the jobs Soldly pays for (Assisted and signboards), confirmed in the month. */
+    /** Statements for the jobs SoldSolo pays for (Assisted and signboards), confirmed in the month. */
     public function statements(Carbon $month): int
     {
         $start = $month->copy()->startOfMonth();

@@ -49,14 +49,14 @@ class CalendarController extends Controller
         ]);
         $this->sync->sync($connection);
 
-        return redirect($back)->with('status', $this->providers->for($provider)->label().' connected. Your appointments are in it, and your busy times block booking times in Soldly.');
+        return redirect($back)->with('status', $this->providers->for($provider)->label().' connected. Your appointments are in it, and your busy times block booking times in SoldSolo.');
     }
 
     public function destroy(Request $request, string $provider): RedirectResponse
     {
         CalendarConnection::query()->where('user_id', $this->user($request)->id)->where('provider', $provider)->delete();
 
-        return back()->with('status', 'Calendar disconnected. Soldly no longer reads or changes it.');
+        return back()->with('status', 'Calendar disconnected. SoldSolo no longer reads or changes it.');
     }
 
     private function redirect(string $provider): string

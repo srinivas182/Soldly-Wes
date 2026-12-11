@@ -141,7 +141,7 @@ class CrmSyncTest extends TestCase
         // New in the CRM: added here, with no marketing consent.
         $fay = Contact::query()->where('email', 'fay@buyer.test')->sole();
         $this->assertSame(['crm', 'vendor', '+61412000444', false], [$fay->source, $fay->kind, $fay->mobile, $fay->canMarket()]);
-        // Only in Soldly: added to the CRM.
+        // Only in SoldSolo: added to the CRM.
         $this->assertSame('eve@buyer.test', collect($this->crm->records['contact'])->firstWhere('values.name', 'Eve Ho')['values']['email'] ?? null);
         $this->assertNotNull(CrmLink::query()->where('local_type', 'contact')->where('local_id', $onlyHere->id)->first());
 
@@ -175,7 +175,7 @@ class CrmSyncTest extends TestCase
 
         // Same field on both sides: the newer one wins, the other is kept to swap back.
         $this->travel(2)->minutes();
-        $c->update(['status' => 'paused']); // a change made while paused waits in Soldly
+        $c->update(['status' => 'paused']); // a change made while paused waits in SoldSolo
         $bea->update(['email' => 'bea@new.test']);
         $c->update(['status' => 'active']);
         $this->crm->put('contact', $remoteId, array_merge($this->crm->records['contact'][$remoteId]['values'], ['email' => 'bea@crm.test']), now()->addMinutes(5));
@@ -220,7 +220,7 @@ class CrmSyncTest extends TestCase
         $listing = Listing::factory()->create(['agency_id' => $this->agency->id, 'status' => ListingStatus::Active, 'street_number' => '12', 'street_name' => 'Harbour St', 'suburb_name' => 'Manly', 'state' => 'NSW', 'postcode' => '2095']);
         $c = $this->live();
         $listingRemote = (string) CrmLink::query()->where('local_type', 'listing')->where('local_id', $listing->id)->value('remote_id');
-        $this->assertNotSame('', $listingRemote); // listings start in Soldly by default
+        $this->assertNotSame('', $listingRemote); // listings start in SoldSolo by default
 
         app(ListingEnquiries::class)->receive($listing, ['name' => 'Bea Lee', 'email' => 'bea@buyer.test', 'phone' => null, 'message' => 'Is there parking?'], EnquirySource::Domain);
         $notes = collect($this->crm->saves)->where('type', 'note')->values();
@@ -247,7 +247,7 @@ class CrmSyncTest extends TestCase
 
         $listing = Listing::acrossAgencies()->where('agency_id', $this->agency->id)->sole();
         $this->assertSame([ListingStatus::Draft, 'crm', 'townhouse', 'Bright townhouse', 950000, $this->agent->id], [$listing->status, $listing->source, $listing->property_type, $listing->headline, $listing->price_min, $listing->lead_agent_id]);
-        $this->assertSame('Not for sale now, so it wasn’t added to Soldly.', CrmChange::query()->where('remote_id', 'p2')->value('message'));
+        $this->assertSame('Not for sale now, so it wasn’t added to SoldSolo.', CrmChange::query()->where('remote_id', 'p2')->value('message'));
 
         $listing->forceFill(['status' => ListingStatus::Active])->saveQuietly();
         $this->crm->put('listing', 'p1', array_merge($this->crm->records['listing']['p1']['values'], ['headline' => 'Bright, renovated townhouse', 'street_name' => 'Wrong Rd']), now()->addMinute());
@@ -268,7 +268,7 @@ class CrmSyncTest extends TestCase
         app(CrmSync::class)->pull($c->fresh() ?? $c);
         $this->assertSoftDeleted($bea);
         $review = CrmReview::query()->where('side', 'remote')->sole();
-        $this->assertStringContainsString('archived in Soldly', $review->summary);
+        $this->assertStringContainsString('archived in SoldSolo', $review->summary);
         $this->post("/agency/crm/reviews/{$review->id}", ['outcome' => 'restore'])->assertSessionHasNoErrors();
         $this->assertNotSoftDeleted($bea);
 
@@ -357,6 +357,6 @@ class CrmSyncTest extends TestCase
         $this->assertSame(1, $deal->activities()->where('body', 'Called back from the CRM.')->count());
 
         $this->crm->put('contact', 'extra', ['name' => 'Not linked']);
-        $this->actingAs($this->principal)->post("/agency/crm/{$c->id}/recheck")->assertSessionHas('status', fn ($s) => str_contains($s, 'Contacts: 0 in Soldly, 1 in Test CRM, 0 linked. 1 in Test CRM aren’t linked yet.'));
+        $this->actingAs($this->principal)->post("/agency/crm/{$c->id}/recheck")->assertSessionHas('status', fn ($s) => str_contains($s, 'Contacts: 0 in SoldSolo, 1 in Test CRM, 0 linked. 1 in Test CRM aren’t linked yet.'));
     }
 }

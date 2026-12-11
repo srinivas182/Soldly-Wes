@@ -189,7 +189,7 @@ class LeadRoutingTest extends TestCase
         $this->post('/agent/pipeline/'.$deal->id.'/contacted')->assertSessionHas('status');
         $this->assertNotNull(LeadAssignment::query()->sole()->first_reply_at);
 
-        // The Soldly storefront has no appraisal form.
+        // The SoldSolo storefront has no appraisal form.
         $this->post('http://homes.soldly.test/estimate', ['address_ref' => 'suburb:'.$this->seaview->id, 'property_type' => 'house']);
         $house = PriceEstimate::query()->latest('id')->firstOrFail();
         $this->post('http://homes.soldly.test/estimate/'.$house->public_id.'/appraisal', ['name' => 'X', 'email' => 'x@y.test', 'consent' => '1'])->assertNotFound();

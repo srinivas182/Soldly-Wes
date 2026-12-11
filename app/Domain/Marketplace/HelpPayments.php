@@ -8,10 +8,10 @@ use App\Domain\Marketplace\Models\HelpTask;
 use RuntimeException;
 
 /**
- * Pay when done (Sprint 10 decision 3). The seller's card is checked and saved on Soldly's
+ * Pay when done (Sprint 10 decision 3). The seller's card is checked and saved on SoldSolo's
  * Stripe account at booking (a Checkout session in setup mode). When the job is confirmed, the
  * card is copied to the agency's own connected Stripe account and charged there as a direct
- * charge, with Soldly's fee as the application fee. The agency is the merchant and issues the
+ * charge, with SoldSolo's fee as the application fee. The agency is the merchant and issues the
  * receipt; refunds go through the same account.
  */
 class HelpPayments
@@ -86,7 +86,7 @@ class HelpPayments
             'confirm' => 'true',
             'off_session' => 'true',
             'application_fee_amount' => $fee,
-            'description' => "Soldly Get Help: {$task->label()}, {$task->address}",
+            'description' => "SoldSolo Get Help: {$task->label()}, {$task->address}",
             'receipt_email' => $task->seller->email,
             'metadata' => ['help_task_id' => $task->id, 'why' => $why],
         ], $account, "help-charge-{$task->id}-{$why}-{$task->stripe_payment_method}");
@@ -96,7 +96,7 @@ class HelpPayments
         return $amountCents;
     }
 
-    /** Refunds a charge (and Soldly's fee with it). */
+    /** Refunds a charge (and SoldSolo's fee with it). */
     public function refund(HelpTask $task, int $amountCents): void
     {
         $account = $task->agency?->storefront?->paymentAccount?->stripe_account_id;

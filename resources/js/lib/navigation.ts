@@ -182,7 +182,7 @@ export const navigation: Record<AreaKey, ShellNavGroup[]> = {
                 { title: 'Promo codes', href: '/admin/promo-codes', icon: Ticket },
                 { title: 'Billing', href: '/admin/billing', icon: CreditCard },
                 { title: 'Get Help marketplace', href: '/admin/marketplace', icon: Briefcase },
-                { title: 'Soldly storefront', href: '/admin/storefront', icon: Globe },
+                { title: 'SoldSolo storefront', href: '/admin/storefront', icon: Globe },
                 { title: 'Design system and templates', href: '/admin/templates', icon: Palette },
                 { title: 'Settings', href: '/settings/profile', icon: Settings },
             ],

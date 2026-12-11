@@ -58,7 +58,7 @@ class InspectionsTest extends TestCase
 
             return Http::response(['sid' => 'SM'.uniqid(), 'status' => 'queued'], 201);
         });
-        Storefront::query()->create(['is_house' => true, 'name' => 'Soldly Homes', 'slug' => 'house']);
+        Storefront::query()->create(['is_house' => true, 'name' => 'SoldSolo Homes', 'slug' => 'house']);
         $this->seller = User::factory()->create(['name' => 'Kate Seller']);
         $this->listing = Listing::factory()->create(['agency_id' => null, 'seller_id' => $this->seller->id, 'status' => ListingStatus::Active, 'listed_at' => now()->subDays(3),
             'street_number' => '12', 'street_name' => 'Harbour St', 'suburb_name' => 'Manly', 'state' => 'NSW', 'postcode' => '2095']);
@@ -203,7 +203,7 @@ class InspectionsTest extends TestCase
 
         $this->actingAs($this->seller)->get('/seller/inspections/'.$inspection->id)->assertInertia(fn (AssertableInertia $p) => $p
             ->has('attendees', 2)
-            ->where('attendees.0.name', 'Buyer 1')->where('attendees.0.contact', 'Kept private; reply through Soldly')
+            ->where('attendees.0.name', 'Buyer 1')->where('attendees.0.contact', 'Kept private; reply through SoldSolo')
             ->where('attendees.1.name', 'Cal Buyer')
             ->where('shareUrl', url('/inspection-share/'.$inspection->safety_token)));
         $this->get('/inspection-share/'.$inspection->safety_token)->assertInertia(fn (AssertableInertia $p) => $p->where('checkedIn', 2)->where('booked', 0));

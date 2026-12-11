@@ -66,7 +66,7 @@ export default function ContractPage({ listing, bundle, available, partner, cont
                             <>
                                 <p>
                                     {bundle.label}, prepared by {partner}, a licensed conveyancer, for a fixed {formatCentsExact(bundle.price_cents)}{' '}
-                                    including GST. They put the documents in your Soldly vault, usually within 5 business days.
+                                    including GST. They put the documents in your SoldSolo vault, usually within 5 business days.
                                 </p>
                                 {['NSW', 'ACT'].includes(listing.state) && (
                                     <p className="mt-2">

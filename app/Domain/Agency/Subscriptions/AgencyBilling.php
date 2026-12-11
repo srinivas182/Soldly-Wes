@@ -23,7 +23,7 @@ use Illuminate\Support\Facades\Notification;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Agency subscriptions to Soldly plans, on Soldly's own Stripe account (Stripe Billing).
+ * Agency subscriptions to SoldSolo plans, on SoldSolo's own Stripe account (Stripe Billing).
  *
  * Trials need no card. Adding a card during the trial starts a Stripe subscription whose first
  * charge falls on the day the trial ends, so no trial days are lost. Plan changes are prorated;
@@ -216,7 +216,7 @@ class AgencyBilling
     }
 
     /**
-     * A subscription invoice was paid: record it and issue Soldly's tax invoice to the agency.
+     * A subscription invoice was paid: record it and issue SoldSolo's tax invoice to the agency.
      *
      * @param  array<string, mixed>  $invoice
      */
@@ -254,14 +254,14 @@ class AgencyBilling
                     continue;
                 }
                 $order->items()->create([
-                    'description' => (string) ($line['description'] ?? 'Soldly subscription'),
+                    'description' => (string) ($line['description'] ?? 'SoldSolo subscription'),
                     'quantity' => 1,
                     'unit_price_cents' => (int) ($line['amount'] ?? 0),
                     'total_cents' => (int) ($line['amount'] ?? 0),
                 ]);
             }
             if ($order->items()->doesntExist()) {
-                $order->items()->create(['description' => 'Soldly subscription', 'quantity' => 1, 'unit_price_cents' => $order->subtotal_cents, 'total_cents' => $order->subtotal_cents]);
+                $order->items()->create(['description' => 'SoldSolo subscription', 'quantity' => 1, 'unit_price_cents' => $order->subtotal_cents, 'total_cents' => $order->subtotal_cents]);
             }
 
             return $order;
@@ -343,7 +343,7 @@ class AgencyBilling
     {
         $subscription = $agency->subscription()->with('plan')->first();
         if ($subscription === null) {
-            throw ValidationException::withMessages(['plan' => 'This agency is not on a Soldly plan. Please contact us.']);
+            throw ValidationException::withMessages(['plan' => 'This agency is not on a SoldSolo plan. Please contact us.']);
         }
 
         return $subscription;

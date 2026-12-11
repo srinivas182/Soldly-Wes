@@ -12,7 +12,7 @@ use SimpleXMLElement;
 
 /**
  * Reads a REAXML file from another CRM (the format every Australian CRM exports to portals) into
- * plain listing data for the Switch to Soldly import. Only listings that are for sale or rent now
+ * plain listing data for the Switch to SoldSolo import. Only listings that are for sale or rent now
  * are imported; sold, leased, withdrawn and off-market ones are counted and skipped.
  */
 class ReaxmlParser

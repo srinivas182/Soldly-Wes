@@ -9,8 +9,8 @@ use Illuminate\Http\Response;
 
 /**
  * Asked by the edge server (Caddy on-demand TLS) before it gets a certificate for a host
- * (Sprint 12.4). 200 only for live own domains and Soldly's own addresses, and only with the
- * shared key, so nobody can make Soldly request certificates for other people's domains.
+ * (Sprint 12.4). 200 only for live own domains and SoldSolo's own addresses, and only with the
+ * shared key, so nobody can make SoldSolo request certificates for other people's domains.
  */
 class TlsAllowController extends Controller
 {

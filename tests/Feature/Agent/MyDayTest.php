@@ -89,7 +89,7 @@ class MyDayTest extends TestCase
             public function refresh(CalendarConnection $connection): array
             {
                 if ($this->t->cal['reconnect']) {
-                    throw new CalendarFailed('Google stopped Soldly’s access to your calendar. Connect it again.', reconnect: true);
+                    throw new CalendarFailed('Google stopped SoldSolo’s access to your calendar. Connect it again.', reconnect: true);
                 }
 
                 return ['access' => 'acc2', 'refresh' => 'ref', 'expires_at' => now()->addHour()->getTimestamp()];
@@ -255,7 +255,7 @@ class MyDayTest extends TestCase
         $this->assertSame($inspection->starts_at->toIso8601String(), $inspection->fresh()?->starts_at->toIso8601String());
         $this->assertStringContainsString('was moved in your calendar', (string) Task::query()->where('source', 'calendar')->value('title'));
 
-        // Cancelled in Soldly: taken out of the calendar. Deleted by the agent in the calendar: not put back.
+        // Cancelled in SoldSolo: taken out of the calendar. Deleted by the agent in the calendar: not put back.
         $inspection->forceFill(['cancelled_at' => now()])->save();
         $this->cal['events'] = [['id' => $appraisalRow->provider_event_id, 'starts_at' => now(), 'ends_at' => now(), 'busy' => true, 'private' => false, 'title' => null, 'cancelled' => true]];
         $this->artisan('soldly:calendar:sync');
@@ -269,7 +269,7 @@ class MyDayTest extends TestCase
         $this->cal['reconnect'] = true;
         $c->forceFill(['tokens' => ['access' => 'a', 'refresh' => 'r', 'expires_at' => now()->subMinute()->getTimestamp()]])->save();
         $this->artisan('soldly:calendar:sync');
-        $this->assertSame(['disconnected', 'Google stopped Soldly’s access to your calendar. Connect it again.'], [$c->fresh()?->status, $c->fresh()?->last_error]);
+        $this->assertSame(['disconnected', 'Google stopped SoldSolo’s access to your calendar. Connect it again.'], [$c->fresh()?->status, $c->fresh()?->last_error]);
         $this->actingAs($this->agent)->delete('/calendar/google')->assertSessionHasNoErrors();
         $this->assertSame(0, CalendarConnection::query()->count());
     }

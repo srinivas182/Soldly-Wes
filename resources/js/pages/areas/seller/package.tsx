@@ -251,7 +251,7 @@ export default function ChoosePackage({
                 <InputError message={errors.package ?? errors.addons ?? errors.promo_code} className="mt-2" />
                 {!canPay && total > 0 && <p className="text-tone-orange-fg mt-2 text-sm">{seller} is not taking card payments yet.</p>}
                 {refundPolicy && <p className="mt-3 text-sm">Refunds: {refundPolicy}</p>}
-                <p className="text-brand-muted mt-1 text-xs">Payments are handled by Stripe. Your card details are never stored by Soldly.</p>
+                <p className="text-brand-muted mt-1 text-xs">Payments are handled by Stripe. Your card details are never stored by SoldSolo.</p>
             </div>
         </BackOfficeShell>
     );

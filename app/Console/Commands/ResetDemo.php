@@ -35,7 +35,7 @@ class ResetDemo extends Command
             if (config('listing.store') !== 'spaces') {
                 Storage::disk('local')->deleteDirectory('media/listings'); // yesterday's demo photos
             }
-            // Soldly staff keep their password and two-step login through the rebuild (Sprint 19.1).
+            // SoldSolo staff keep their password and two-step login through the rebuild (Sprint 19.1).
             $staff = $snapshot->take();
             $this->call('migrate:fresh', ['--force' => true, '--seed' => true]);
             $this->call('db:seed', ['--class' => DemoWorldSeeder::class, '--force' => true]);

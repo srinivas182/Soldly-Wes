@@ -1,12 +1,12 @@
-/* Soldly Listings blocks: the same output as the shortcodes, previewed from the server. */
+/* SoldSolo Listings blocks: the same output as the shortcodes, previewed from the server. */
 (function (wp) {
     var el = wp.element.createElement;
     var ServerSideRender = wp.serverSideRender;
     var blocks = [
-        ['listings', 'Soldly: listings for sale'],
-        ['sold', 'Soldly: recently sold'],
-        ['team', 'Soldly: our team'],
-        ['enquiry', 'Soldly: enquiry form'],
+        ['listings', 'SoldSolo: listings for sale'],
+        ['sold', 'SoldSolo: recently sold'],
+        ['team', 'SoldSolo: our team'],
+        ['enquiry', 'SoldSolo: enquiry form'],
     ];
     blocks.forEach(function (b) {
         wp.blocks.registerBlockType('soldly/' + b[0], {

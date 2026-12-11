@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\Notification;
 use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
 
-/** Sprint 16.3: Soldly homes in ChatGPT, Claude and other AI assistants. */
+/** Sprint 16.3: SoldSolo homes in ChatGPT, Claude and other AI assistants. */
 class McpServerTest extends TestCase
 {
     use RefreshDatabase;

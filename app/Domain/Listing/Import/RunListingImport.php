@@ -6,7 +6,7 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Throwable;
 
-/** Runs a confirmed Switch to Soldly import in the background. */
+/** Runs a confirmed Switch to SoldSolo import in the background. */
 class RunListingImport implements ShouldQueue
 {
     use Queueable;

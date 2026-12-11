@@ -215,7 +215,7 @@ export default function Packages({ packages, missingTemplates, signupUrl, storef
             />
             {flash.status === 'templates-copied' && (
                 <p role="status" className="bg-tone-green-bg text-tone-green-fg mb-5 rounded-2xl px-5 py-4 font-medium">
-                    Soldly's packages were added. Edit them to suit your agency.
+                    SoldSolo's packages were added. Edit them to suit your agency.
                 </p>
             )}
 
@@ -228,13 +228,13 @@ export default function Packages({ packages, missingTemplates, signupUrl, storef
                     )}
                     {packages.length === 0 && (
                         <EmptyState icon={Package} title="No packages yet">
-                            Start from Soldly's packages and change them to suit you.
+                            Start from SoldSolo's packages and change them to suit you.
                         </EmptyState>
                     )}
                     {missingTemplates > 0 && (
                         <div className="border-brand-line flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-dashed bg-white p-4">
                             <p>
-                                {missingTemplates} of Soldly's packages and add-ons {missingTemplates === 1 ? 'is' : 'are'} not on your storefront.
+                                {missingTemplates} of SoldSolo's packages and add-ons {missingTemplates === 1 ? 'is' : 'are'} not on your storefront.
                             </p>
                             <button
                                 type="button"

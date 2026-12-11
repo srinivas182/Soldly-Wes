@@ -14,7 +14,7 @@ use Illuminate\Support\Str;
 use Throwable;
 
 /**
- * Fake-buyer warnings (Sprint 17.5). Each signal is a plain fact about a buyer, shared across Soldly
+ * Fake-buyer warnings (Sprint 17.5). Each signal is a plain fact about a buyer, shared across SoldSolo
  * by their email and mobile (hashed, like ID checks). Sellers and agents see a warning that says
  * what was noticed; nothing is ever blocked or hidden because of it.
  */

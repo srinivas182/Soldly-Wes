@@ -127,7 +127,7 @@ export function WeekTiles({ week }: { week: WeekNumbers }) {
         <section aria-label="This week" className="mb-5">
             <h2 className="mb-3 text-base font-semibold">This week</h2>
             <div className="grid grid-cols-2 gap-3 md:gap-4 xl:grid-cols-4">
-                <KpiTile label="Views on Soldly" value={week.views} note={views.note} trend={views.trend} />
+                <KpiTile label="Views on SoldSolo" value={week.views} note={views.note} trend={views.trend} />
                 <KpiTile label="Views and saves on portals" value={`${week.portal_views} · ${week.saves}`} note="From portals that report them" />
                 <KpiTile label="Buyer enquiries" value={week.enquiries} note={enquiries.note} trend={enquiries.trend} />
                 <KpiTile label="Inspected" value={week.attendees} note={week.feedback > 0 ? `${week.feedback} gave feedback` : undefined} />

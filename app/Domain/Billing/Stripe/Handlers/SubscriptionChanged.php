@@ -6,7 +6,7 @@ use App\Domain\Agency\Subscriptions\AgencyBilling;
 use App\Domain\Billing\Models\StripeEvent;
 use App\Domain\Billing\Stripe\StripeEventHandler;
 
-/** Agency subscription events on Soldly's own Stripe account. Events from connected accounts are ignored. */
+/** Agency subscription events on SoldSolo's own Stripe account. Events from connected accounts are ignored. */
 class SubscriptionChanged implements StripeEventHandler
 {
     public function __construct(private readonly AgencyBilling $billing) {}

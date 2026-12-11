@@ -27,7 +27,7 @@ trait MakesNetworks
     protected function makeNetwork(): void
     {
         config(['inertia.ssr.enabled' => false, 'soldly.domains.house' => 'homes.soldly.test', 'soldly.domains.storefront_base' => 'stores.soldly.test', 'soldly.domains.platform' => 'localhost']);
-        Storefront::query()->firstOrCreate(['is_house' => true], ['name' => 'Soldly Homes', 'slug' => 'house']);
+        Storefront::query()->firstOrCreate(['is_house' => true], ['name' => 'SoldSolo Homes', 'slug' => 'house']);
         $this->agency = Agency::factory()->create(['name' => 'Harbour Network', 'licence_number' => '123456', 'licence_state' => 'NSW']);
         $this->storefront = Storefront::query()->create(['agency_id' => $this->agency->id, 'name' => 'Harbour Network', 'slug' => 'harbour', 'primary_color' => '#1E3A5F']);
         $this->principal = User::factory()->memberOf($this->agency, AgencyRole::Principal)->create(['name' => 'Pat Principal']);

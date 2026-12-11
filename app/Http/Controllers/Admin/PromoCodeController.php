@@ -12,7 +12,7 @@ use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
-/** Promo codes for Soldly's own storefront. */
+/** Promo codes for SoldSolo's own storefront. */
 class PromoCodeController extends Controller
 {
     public function __construct(private readonly PromoCodeAdmin $admin) {}

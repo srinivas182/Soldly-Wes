@@ -77,7 +77,7 @@ class StripeClient
 
     private function request(?string $account, ?string $idempotencyKey): PendingRequest
     {
-        // The API version is the one set on Soldly's Stripe account (pinned in the dashboard).
+        // The API version is the one set on SoldSolo's Stripe account (pinned in the dashboard).
         $headers = [];
         if ($account !== null) {
             $headers['Stripe-Account'] = $account;

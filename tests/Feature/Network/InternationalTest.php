@@ -107,7 +107,7 @@ class InternationalTest extends TestCase
         $this->assertSame('EUR', (string) $xml->property[0]->currency);
         $this->assertSame('1', (string) $xml->property[0]->new_build);
         $this->assertSame('从未入住。', (string) $xml->property[0]->desc->zh);
-        $this->assertSame('', (string) $xml->property[0]->desc->vi); // drafts never leave Soldly
+        $this->assertSame('', (string) $xml->property[0]->desc->vi); // drafts never leave SoldSolo
         $this->assertSame('570000', (string) $xml->property[1]->price);
         $this->assertStringContainsString('/projects/harbour-rise', (string) $xml->property[1]->url->en);
 

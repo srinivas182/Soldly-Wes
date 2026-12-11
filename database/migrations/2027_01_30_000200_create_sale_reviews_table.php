@@ -21,7 +21,7 @@ return new class extends Migration
             $table->id();
             $table->foreignId('sale_id')->constrained()->cascadeOnDelete();
             $table->foreignId('listing_id')->constrained()->cascadeOnDelete();
-            $table->foreignId('agency_id')->nullable()->constrained()->nullOnDelete(); // null: reviews of Soldly (private sales)
+            $table->foreignId('agency_id')->nullable()->constrained()->nullOnDelete(); // null: reviews of SoldSolo (private sales)
             $table->string('role', 10); // seller or buyer
             $table->foreignId('user_id')->nullable()->constrained()->nullOnDelete();
             $table->foreignId('contact_id')->nullable()->constrained()->nullOnDelete();

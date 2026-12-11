@@ -179,7 +179,7 @@ class SellerHelpController extends Controller
         $data = $request->validate(['reason' => ['required', 'string', 'min:10', 'max:2000']]);
         $this->work->dispute($task, $this->user($request), (string) $data['reason']);
 
-        return back()->with('status', 'Thanks. Nothing is charged while the Soldly team looks at it. We\'ll be in touch within one business day.');
+        return back()->with('status', 'Thanks. Nothing is charged while the SoldSolo team looks at it. We\'ll be in touch within one business day.');
     }
 
     public function review(Request $request, HelpTask $task): RedirectResponse

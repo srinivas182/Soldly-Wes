@@ -43,12 +43,12 @@ return [
     ],
 
     /*
-    | The business that operates Soldly, shown in the legal pages. Set legal.reviewed=true
+    | The business that operates SoldSolo, shown in the legal pages. Set legal.reviewed=true
     | once a lawyer has approved the privacy policy, terms and collection notice; until then
     | those pages show a "draft" notice.
     */
     'legal' => [
-        'entity_name' => env('SOLDLY_LEGAL_ENTITY', 'the operator of Soldly'),
+        'entity_name' => env('SOLDLY_LEGAL_ENTITY', 'the operator of SoldSolo'),
         'abn' => env('SOLDLY_ABN'),
         'reviewed' => (bool) env('SOLDLY_LEGAL_REVIEWED', false),
         /** Registered for GST: invoices are tax invoices showing GST. */
@@ -65,8 +65,8 @@ return [
     ],
 
     /*
-    | Host names. The platform domain serves Soldly for agencies and the back offices. The
-    | house domain serves Soldly's own storefront (consumer brand, chosen during testing).
+    | Host names. The platform domain serves SoldSolo for agencies and the back offices. The
+    | house domain serves SoldSolo's own storefront (consumer brand, chosen during testing).
     | Agency storefronts are served on <slug>.<storefront base> or their own domain.
     */
     /*
@@ -83,6 +83,15 @@ return [
     | server, where only Caddy can reach the app; a comma-separated list of addresses otherwise.
     */
     'trusted_proxies' => env('TRUSTED_PROXIES', ''),
+
+    /*
+    | The brand people see (Sprint 19.2): page titles, emails, footers and invoices. Code and
+    | command names keep "soldly"; only what people read uses this name.
+    */
+    'brand' => [
+        'name' => env('SOLDLY_BRAND_NAME', 'SoldSolo'),
+        'tagline' => env('SOLDLY_BRAND_TAGLINE', 'Private sale, made professional.'),
+    ],
 
     'domains' => [
         'platform' => env('SOLDLY_PLATFORM_DOMAIN', parse_url((string) env('APP_URL', 'http://localhost'), PHP_URL_HOST) ?: 'localhost'),
@@ -113,10 +122,10 @@ return [
     ],
 
     /*
-    | Soldly's own storefront. The consumer brand name is a placeholder until it is chosen.
+    | SoldSolo's own storefront. The consumer brand name is a placeholder until it is chosen.
     */
     'house' => [
-        'name' => env('SOLDLY_HOUSE_NAME', 'Soldly Homes'),
+        'name' => env('SOLDLY_HOUSE_NAME', 'SoldSolo Homes'),
         'tagline' => env('SOLDLY_HOUSE_TAGLINE', 'Sell your home yourself. Never sell it alone.'),
     ],
 

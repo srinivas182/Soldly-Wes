@@ -188,7 +188,7 @@ class NetworkMembers
     }
 
     /**
-     * Stripe Checkout for the monthly fee, on the network's own Stripe account (Soldly's platform fee
+     * Stripe Checkout for the monthly fee, on the network's own Stripe account (SoldSolo's platform fee
      * is taken as an application fee).
      *
      * @throws ValidationException

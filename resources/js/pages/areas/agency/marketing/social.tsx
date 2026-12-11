@@ -31,7 +31,7 @@ export default function SocialAccounts({ accounts, meta, linkedin }: Props) {
         <BackOfficeShell area="agency" title="Social accounts">
             <PageHeader
                 title="Brand and marketing"
-                description="Connect the pages your campaigns post to. Soldly never posts without a campaign you set up or approve."
+                description="Connect the pages your campaigns post to. SoldSolo never posts without a campaign you set up or approve."
             />
             <MarketingTabs current="Social accounts" />
             <FlashStatus />

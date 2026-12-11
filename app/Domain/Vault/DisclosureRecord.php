@@ -19,7 +19,7 @@ class DisclosureRecord
         $report->title('Disclosure record')
             ->line($link->listing->displayAddress(), 12, true)
             ->line('Buyer: '.$link->name.' (mobile ending '.substr($link->mobile, -3).($link->email !== null ? ', '.$link->email : '').')')
-            ->line('Made '.TextReport::when(now()).' (Sydney time) from the Soldly sharing log.', 9)
+            ->line('Made '.TextReport::when(now()).' (Sydney time) from the SoldSolo sharing log.', 9)
             ->line('The buyer opens their link only after entering a code sent to the mobile above.', 9)
             ->field('Link first opened', TextReport::when($link->first_opened_at))
             ->field('Link revoked', TextReport::when($link->revoked_at));

@@ -7,10 +7,10 @@ interface Props {
 
 export default function Privacy({ legal, contact }: Props) {
     return (
-        <LegalPage title="Privacy policy" description="How Soldly collects, uses, stores and shares personal information." legal={legal}>
+        <LegalPage title="Privacy policy" description="How SoldSolo collects, uses, stores and shares personal information." legal={legal}>
             <p>
-                This policy explains how {legal.entity_name} ("Soldly", "we") handles personal information under the Privacy Act 1988 (Cth) and the
-                Australian Privacy Principles. It covers the Soldly agency site, every Soldly storefront and our apps.
+                This policy explains how {legal.entity_name} ("SoldSolo", "we") handles personal information under the Privacy Act 1988 (Cth) and the
+                Australian Privacy Principles. It covers the SoldSolo agency site, every SoldSolo storefront and our apps.
             </p>
 
             <h2>What we collect</h2>
@@ -19,36 +19,36 @@ export default function Privacy({ legal, contact }: Props) {
                 <li>Account details: sign-in details, settings and the agency you belong to.</li>
                 <li>Property details you enter: address, features, photos, documents and prices.</li>
                 <li>Buyer preferences: suburbs, price range and property types you want alerts for.</li>
-                <li>Enquiries, messages, inspection bookings and offers made through Soldly.</li>
+                <li>Enquiries, messages, inspection bookings and offers made through SoldSolo.</li>
                 <li>Payment records. Card details are handled by our payment provider; we never see or store full card numbers.</li>
                 <li>Technical details: IP address, device and browser type, and the pages you use, recorded by our own systems.</li>
             </ul>
 
             <h2>How we collect it</h2>
             <p>
-                Mostly from you, when you fill in a form, create an account or use Soldly. Some comes from agencies you deal with, from property
+                Mostly from you, when you fill in a form, create an account or use SoldSolo. Some comes from agencies you deal with, from property
                 portals (for example enquiries about your listing) and from property data providers (for example price estimates).
             </p>
 
             <h2>Why we use it</h2>
             <ul>
-                <li>To provide Soldly: accounts, listings, portal publishing, price estimates, buyer matching, enquiries and payments.</li>
-                <li>To keep Soldly safe: preventing fraud, spam and misuse, and keeping an audit trail of important changes.</li>
+                <li>To provide SoldSolo: accounts, listings, portal publishing, price estimates, buyer matching, enquiries and payments.</li>
+                <li>To keep SoldSolo safe: preventing fraud, spam and misuse, and keeping an audit trail of important changes.</li>
                 <li>To contact you about your account, listing or enquiry.</li>
                 <li>To send marketing, only if you agreed. Every marketing email has a one-click unsubscribe.</li>
-                <li>To improve Soldly and meet our legal obligations.</li>
+                <li>To improve SoldSolo and meet our legal obligations.</li>
             </ul>
 
             <h2 id="matching">How matching works</h2>
             <p>
-                Soldly uses a computer program to match buyers' saved searches with homes for sale. It gives each home a score out of 100 for each
+                SoldSolo uses a computer program to match buyers' saved searches with homes for sale. It gives each home a score out of 100 for each
                 search, with the reasons ("in your suburb", "within your budget", "has a pool"), and uses it to decide which homes to tell a buyer
                 about and in what order, which buyers a seller can send their home to, and the buyer numbers sellers and agencies see.
             </p>
             <ul>
                 <li>
                     It uses only what you tell us in your search (suburbs, budget, type of home, rooms, must-haves, words to look for) and what you do
-                    on Soldly (homes you save, inspect or make offers on).
+                    on SoldSolo (homes you save, inspect or make offers on).
                 </li>
                 <li>It never uses your age, gender, background, nationality or any information we buy from others.</li>
                 <li>
@@ -64,8 +64,8 @@ export default function Privacy({ legal, contact }: Props) {
             <h2 id="automated-decisions">Computer programs that help make decisions</h2>
             <p>
                 Since 10 December 2026 the Privacy Act asks us to say when a computer program uses personal information to make, or substantially help
-                make, decisions that could significantly affect you. These are the ones Soldly uses. None of them decides whether you can buy, sell or
-                rent a home, or the price.
+                make, decisions that could significantly affect you. These are the ones SoldSolo uses. None of them decides whether you can buy, sell
+                or rent a home, or the price.
             </p>
             <ul>
                 <li>
@@ -78,8 +78,8 @@ export default function Privacy({ legal, contact }: Props) {
                     time.
                 </li>
                 <li>
-                    <strong>Listing checks</strong> use AI to point out missing or risky details in a listing before a person at Soldly or the agency
-                    approves it. A person always makes the decision.
+                    <strong>Listing checks</strong> use AI to point out missing or risky details in a listing before a person at SoldSolo or the
+                    agency approves it. A person always makes the decision.
                 </li>
                 <li>
                     <strong>The agent copilot</strong> uses AI to draft messages, summaries and suggestions for agents, from the enquiries,
@@ -94,9 +94,9 @@ export default function Privacy({ legal, contact }: Props) {
 
             <h2>Syncing with your agency's CRM</h2>
             <p>
-                If the agency you deal with uses Rex, VaultRE, AgentBox or MRI Eagle, it can have Soldly keep your contact details and your enquiries,
-                inspections and offers with that agency in step with its CRM. The CRM company acts for the agency, as we do. If you unsubscribe in
-                either place, the other is updated within a minute.
+                If the agency you deal with uses Rex, VaultRE, AgentBox or MRI Eagle, it can have SoldSolo keep your contact details and your
+                enquiries, inspections and offers with that agency in step with its CRM. The CRM company acts for the agency, as we do. If you
+                unsubscribe in either place, the other is updated within a minute.
             </p>
 
             <h2>Who we share it with</h2>
@@ -104,14 +104,14 @@ export default function Privacy({ legal, contact }: Props) {
                 <li>The agency that runs the storefront you use, or that you ask for help.</li>
                 <li>Property portals, when a listing is published to them, and partners the agency approves to receive its listings.</li>
                 <li>Buyers see listing details sellers choose to publish; sellers never see buyers' details unless the buyer contacts them.</li>
-                <li>Service providers who help us run Soldly (hosting, email, SMS, payments, bot protection), under contract.</li>
+                <li>Service providers who help us run SoldSolo (hosting, email, SMS, payments, bot protection), under contract.</li>
                 <li>Authorities, when the law requires it.</li>
             </ul>
             <p>We do not sell personal information.</p>
 
             <h2>Where it is stored</h2>
             <p>
-                Soldly's databases and files are stored in Australia (Sydney). Some service providers, such as email delivery or bot protection, may
+                SoldSolo's databases and files are stored in Australia (Sydney). Some service providers, such as email delivery or bot protection, may
                 process limited information overseas; we choose providers with strong privacy protections and list them on request.
             </p>
 

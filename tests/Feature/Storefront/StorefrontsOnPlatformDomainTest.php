@@ -11,7 +11,7 @@ use Tests\TestCase;
 
 /**
  * Sprint 18.8: storefronts live directly under the platform domain (harbour.soldsolo.com.au)
- * instead of a separate stores. level, alongside Soldly's own homes. and developers. hosts.
+ * instead of a separate stores. level, alongside SoldSolo's own homes. and developers. hosts.
  */
 class StorefrontsOnPlatformDomainTest extends TestCase
 {
@@ -22,7 +22,7 @@ class StorefrontsOnPlatformDomainTest extends TestCase
         parent::setUp();
         config(['inertia.ssr.enabled' => false, 'soldly.domains.platform' => 'soldly.test', 'soldly.domains.storefront_base' => 'soldly.test',
             'soldly.domains.house' => 'homes.soldly.test', 'soldly.domains.developers' => 'developers.soldly.test', 'soldly.domains.tls_ask_key' => 'ask-key']);
-        Storefront::query()->create(['is_house' => true, 'name' => 'Soldly Homes', 'slug' => 'house']);
+        Storefront::query()->create(['is_house' => true, 'name' => 'SoldSolo Homes', 'slug' => 'house']);
         $agency = Agency::factory()->create(['name' => 'Harbour Realty', 'status' => AgencyStatus::Active]);
         Storefront::query()->create(['agency_id' => $agency->id, 'name' => 'Harbour Realty', 'slug' => 'harbour']);
     }

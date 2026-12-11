@@ -64,7 +64,7 @@ function Ask({ listing, option, referral }: { listing: string; option: Option; r
                     <label className="flex items-start gap-2 text-sm">
                         <input type="checkbox" className="mt-1" checked={form.data.agree} onChange={(e) => form.setData('agree', e.target.checked)} />
                         <span>
-                            I understand the agency replies with its commission and costs, I sign before anything moves, and the agency pays Soldly{' '}
+                            I understand the agency replies with its commission and costs, I sign before anything moves, and the agency pays SoldSolo{' '}
                             {referral}% of its commission as a referral fee (it doesn't change what I pay).
                         </span>
                     </label>
@@ -109,7 +109,7 @@ export default function FullService({ listings, moves, referral_percent }: FullS
                                 </p>
                                 {m.commission && (
                                     <p>
-                                        Commission {m.commission}% of the sale price · marketing {m.marketing}. {m.agency} pays Soldly {m.referral}%
+                                        Commission {m.commission}% of the sale price · marketing {m.marketing}. {m.agency} pays SoldSolo {m.referral}%
                                         of its commission; it doesn't change what you pay.
                                     </p>
                                 )}

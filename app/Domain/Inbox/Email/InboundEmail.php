@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\Log;
 /**
  * Routes one received email: replies to a conversation's address (from the buyer, or from the
  * seller or agent answering by email), and portal enquiry emails sent to a listing's relay
- * address. Automatic replies and Soldly's own emails are ignored so nothing loops.
+ * address. Automatic replies and SoldSolo's own emails are ignored so nothing loops.
  */
 class InboundEmail
 {

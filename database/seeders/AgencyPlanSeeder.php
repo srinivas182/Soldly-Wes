@@ -25,7 +25,7 @@ class AgencyPlanSeeder extends Seeder
                 'features' => [
                     '1 office, up to 5 team members',
                     'Unlimited sellers and listings',
-                    'Branded storefront on a Soldly address',
+                    'Branded storefront on a SoldSolo address',
                     'Your own seller packages, paid to you',
                     'realestate.com.au and Domain publishing',
                     'Price estimate and buyer matching',

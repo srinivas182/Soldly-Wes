@@ -216,7 +216,7 @@ class OfferRoomController extends Controller
         $data = $request->validate(['price_min' => ['required', 'integer', 'min:1000'], 'price_max' => ['nullable', 'integer'], 'price_display' => ['required', 'string', 'max:60']]);
         $this->room->updatePrice($model, (int) $data['price_min'], isset($data['price_max']) ? (int) $data['price_max'] : null, (string) $data['price_display'], $this->authUser($request));
 
-        return back()->with('status', 'Price updated on Soldly. The portals update within minutes.');
+        return back()->with('status', 'Price updated on SoldSolo. The portals update within minutes.');
     }
 
     public function register(Request $request, string $listing, OfferRegister $register): HttpResponse

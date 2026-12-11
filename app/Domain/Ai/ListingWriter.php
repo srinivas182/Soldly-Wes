@@ -25,7 +25,7 @@ class ListingWriter
     public const CHANGES = ['shorter' => 'Shorter', 'longer' => 'Longer', 'location' => 'More about the location', 'plainer' => 'Plainer words'];
 
     private const WRITER_RULES = <<<'TXT'
-You write Australian property listings for private sellers on Soldly.
+You write Australian property listings for private sellers on SoldSolo.
 
 Rules you must follow:
 1. Use only the facts given. Never add features, finishes, views, distances, schools, transport, shops, suburb claims or condition that are not in the facts. If something is not in the facts, leave it out.

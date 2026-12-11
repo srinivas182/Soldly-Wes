@@ -16,7 +16,7 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * Contacts from another CRM's CSV export (Mantis, Rex, VaultRE, AgentBox or a spreadsheet):
- * a dry run with the columns matched automatically, merging with contacts already in Soldly,
+ * a dry run with the columns matched automatically, merging with contacts already in SoldSolo,
  * marketing consent only where the file records it, and undo for 7 days.
  */
 class ContactImports

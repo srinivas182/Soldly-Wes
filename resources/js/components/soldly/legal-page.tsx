@@ -30,7 +30,7 @@ export function LegalPage({ title, description, legal, children }: LegalPageProp
             <article className="mx-auto max-w-3xl px-4 py-12 sm:px-6 [&_h2]:mt-10 [&_h2]:text-2xl [&_h2]:font-semibold [&_li]:mt-1.5 [&_p]:mt-3 [&_p]:leading-relaxed [&_ul]:mt-3 [&_ul]:list-disc [&_ul]:pl-6">
                 {!legal.reviewed && (
                     <p role="note" className="bg-tone-orange-bg text-tone-orange-fg !mt-0 mb-6 rounded-xl px-4 py-3 text-sm font-medium">
-                        Draft for legal review. This page will be finalised before Soldly launches.
+                        Draft for legal review. This page will be finalised before SoldSolo launches.
                     </p>
                 )}
                 <h1 className="text-4xl font-bold tracking-tight">{title}</h1>

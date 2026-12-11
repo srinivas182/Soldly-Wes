@@ -9,7 +9,7 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * "Selling privately in <state>" guides on Soldly's own storefront. General information, not
+ * "Selling privately in <state>" guides on SoldSolo's own storefront. General information, not
  * legal advice; each guide is a draft (not indexed) until it is listed as published.
  */
 class GuideController extends Controller

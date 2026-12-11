@@ -9,7 +9,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
- * "Sell privately in <suburb>" pages on Soldly's own storefront. A page is indexed only when it
+ * "Sell privately in <suburb>" pages on SoldSolo's own storefront. A page is indexed only when it
  * has real content: a current suburb median or enough buyers looking. Thin pages stay
  * `noindex`, so search engines never see thousands of empty pages.
  */

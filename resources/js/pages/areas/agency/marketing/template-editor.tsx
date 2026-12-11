@@ -146,7 +146,7 @@ export default function TemplateEditor({
             {!designer && <MarketingTabs current="Templates" />}
             <FlashStatus />
             {designer && template.note && template.status === 'rejected' && (
-                <p className="bg-tone-amber-bg text-tone-amber-fg mb-4 rounded-xl p-3 text-sm">Soldly's note: {template.note}</p>
+                <p className="bg-tone-amber-bg text-tone-amber-fg mb-4 rounded-xl p-3 text-sm">SoldSolo's note: {template.note}</p>
             )}
             <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
                 <form onSubmit={save} noValidate className="space-y-6">
@@ -403,7 +403,7 @@ export default function TemplateEditor({
                     )}
                     <p className="text-brand-muted text-xs">
                         {designer
-                            ? 'Check it on every sample brand and both listings: Soldly does the same before publishing.'
+                            ? 'Check it on every sample brand and both listings: SoldSolo does the same before publishing.'
                             : "The preview uses your saved brand kit. It isn't sent anywhere until you save."}
                     </p>
                 </aside>

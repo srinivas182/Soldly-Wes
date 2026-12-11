@@ -46,7 +46,7 @@ class ListingReelTest extends TestCase
         config(['inertia.ssr.enabled' => false, 'soldly.domains.house' => 'homes.soldly.test', 'soldly.domains.storefront_base' => 'stores.soldly.test', 'soldly.domains.platform' => 'localhost']);
         Storage::fake('local');
         Storage::fake('public');
-        Storefront::query()->create(['is_house' => true, 'name' => 'Soldly Homes', 'slug' => 'house', 'primary_color' => '#1F5C4A']);
+        Storefront::query()->create(['is_house' => true, 'name' => 'SoldSolo Homes', 'slug' => 'house', 'primary_color' => '#1F5C4A']);
         $this->seller = User::factory()->create();
         $test = $this;
         $this->app->instance(ReelRenderer::class, new class($test) implements ReelRenderer
@@ -232,7 +232,7 @@ class ListingReelTest extends TestCase
 
         $out = $renderer->render([
             'photos' => [$this->jpeg(0x884422), $this->jpeg(0x224488, 480, 640)], 'captions' => ['A 100% sunny "home"', '3 beds · 2 baths'],
-            'end' => ['12 Harbour St, Manly', '$1,500,000', 'Soldly'], 'colour' => '#1F5C4A', 'text' => '#FFFFFF', 'logo' => $png,
+            'end' => ['12 Harbour St, Manly', '$1,500,000', 'SoldSolo'], 'colour' => '#1F5C4A', 'text' => '#FFFFFF', 'logo' => $png,
             'seconds_per_photo' => 1.0, 'end_seconds' => 1.0, 'width' => 216, 'height' => 384, 'fps' => 10,
         ]);
         $this->assertSame(3.0, $out['seconds']);

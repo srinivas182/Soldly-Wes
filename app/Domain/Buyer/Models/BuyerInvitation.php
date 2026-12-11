@@ -10,7 +10,7 @@ use Illuminate\Support\Carbon;
 
 /**
  * A home sent by a seller or agency to a matched buyer who asked to hear from sellers: an
- * invitation to a live listing, or a pre-market preview. Soldly sends it; the sender never learns
+ * invitation to a live listing, or a pre-market preview. SoldSolo sends it; the sender never learns
  * who the buyer is unless the buyer replies.
  *
  * @property int $id

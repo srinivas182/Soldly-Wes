@@ -9,7 +9,7 @@ use App\Domain\Syndication\Enums\PortalMethod;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * A property portal Soldly can publish to (realestate.com.au, Domain, Homely and others).
+ * A property portal SoldSolo can publish to (realestate.com.au, Domain, Homely and others).
  *
  * @property int $id
  * @property string $key

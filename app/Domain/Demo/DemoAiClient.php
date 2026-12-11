@@ -48,7 +48,7 @@ class DemoAiClient implements AiClient
             str_contains($system, 'social media post') => $this->socialPost($text),
             str_contains($system, 'Classify a real estate agent') => $this->json(['type' => null, 'listing' => null, 'days' => null]),
             str_contains($system, 'copilot') => $this->copilot($text),
-            default => 'This is a sample AI answer on the Soldly demo site.',
+            default => 'This is a sample AI answer on the SoldSolo demo site.',
         };
 
         return new AiResult($reply, self::MODEL, (int) (mb_strlen($system.$text) / 4), (int) (mb_strlen($reply) / 4));
@@ -193,7 +193,7 @@ class DemoAiClient implements AiClient
     {
         $get = fn (string $label) => preg_match('/'.preg_quote($label, '/').':\s*([^.]+)\./', $text, $m) === 1 ? trim($m[1]) : null;
 
-        return 'Here’s how the week went for '.($get('Property') ?? 'your home').'. We had '.($get('Views on Soldly') ?? 'steady').' views on Soldly and '
+        return 'Here’s how the week went for '.($get('Property') ?? 'your home').'. We had '.($get('Views on SoldSolo') ?? 'steady').' views on SoldSolo and '
             .($get('Enquiries') ?? 'a few').' enquiries, and '.($get('Inspections') ?? 'our').' inspections went ahead. '
             .'Buyers have responded well to the photos and the floor plan. I’ll follow up everyone who came through and let you know what they say.';
     }
@@ -219,7 +219,7 @@ class DemoAiClient implements AiClient
             $buyer = preg_match('/^Buyer: (.+)$/m', $text, $m) === 1 ? $m[1] : '';
             $parts = ['Hi there,', '', 'Thanks for your message about '.($line('Address') ?? 'the property').'.'];
             if (preg_match('/price|offer|how much/i', $buyer) === 1 && $line('Advertised price') !== null) {
-                $parts[] = 'The price guide is '.$line('Advertised price').'. The vendor will consider all offers, and you can make one online through Soldly.';
+                $parts[] = 'The price guide is '.$line('Advertised price').'. The vendor will consider all offers, and you can make one online through SoldSolo.';
             }
             if (preg_match('/inspect|open|see|view|when/i', $buyer) === 1 || $line('Next inspection') !== null) {
                 $parts[] = $line('Next inspection') !== null ? 'The next open home is '.$line('Next inspection').'. I can also arrange a private inspection if that suits better.' : 'I can arrange a private inspection at a time that suits you.';
@@ -273,8 +273,8 @@ class DemoAiClient implements AiClient
         $known = array_filter(array_map('trim', explode("\n", Str::before(Str::after($text, 'Facts:'), 'Question:'))));
 
         return $known === [] || str_contains(implode(' ', $known), 'None on this page')
-            ? 'Open a listing, prospect or conversation and ask again, and I’ll answer from what Soldly has on it.'
-            : 'From what Soldly has here: '.implode('; ', array_slice($known, 0, 4)).'.';
+            ? 'Open a listing, prospect or conversation and ask again, and I’ll answer from what SoldSolo has on it.'
+            : 'From what SoldSolo has here: '.implode('; ', array_slice($known, 0, 4)).'.';
     }
 
     // ---- Helpers --------------------------------------------------------------------------------

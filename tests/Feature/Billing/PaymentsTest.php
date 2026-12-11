@@ -103,7 +103,7 @@ class PaymentsTest extends BillingTestCase
         $invoice = Invoice::query()->sole();
         $this->assertSame(InvoiceType::TaxInvoice, $invoice->type);
         $this->assertSame('SOL-000001', $invoice->number);
-        $this->assertSame('Soldly Pty Ltd', $invoice->issuer_name);
+        $this->assertSame('SoldSolo Pty Ltd', $invoice->issuer_name);
         $this->assertSame('12 345 678 901', $invoice->issuer_abn);
         $this->assertSame(139400, $invoice->total_cents);
         $this->assertSame(12673, $invoice->gst_cents);
@@ -123,7 +123,7 @@ class PaymentsTest extends BillingTestCase
 
         $this->assertStringStartsWith('%PDF-1.4', $pdf);
         $this->assertStringEndsWith("%%EOF\n", $pdf);
-        foreach (['Tax invoice', 'Soldly Pty Ltd', 'ABN 12 345 678 901', 'Kate Seller', 'ABN 98 765 432 109', 'Assisted package', '$2,995.00', 'GST included', '$272.27'] as $needle) {
+        foreach (['Tax invoice', 'SoldSolo Pty Ltd', 'ABN 12 345 678 901', 'Kate Seller', 'ABN 98 765 432 109', 'Assisted package', '$2,995.00', 'GST included', '$272.27'] as $needle) {
             $this->assertStringContainsString($needle, $pdf);
         }
     }

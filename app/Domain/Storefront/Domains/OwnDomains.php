@@ -21,10 +21,10 @@ use Illuminate\Validation\ValidationException;
  * Agencies' own domains for their storefront (Sprint 12.4).
  *
  * The agency adds www (a CNAME to the edge host) and the bare domain (A records to the edge
- * servers), plus a TXT record that proves the domain is theirs. Soldly checks the records itself.
+ * servers), plus a TXT record that proves the domain is theirs. SoldSolo checks the records itself.
  * Once they are right the domain goes live: the edge server issues a certificate on the first
- * visit (it asks tlsAllowed() first), the Soldly address redirects to it, and every link uses it.
- * A daily check catches a domain that stops pointing at Soldly: links fall back to the Soldly
+ * visit (it asks tlsAllowed() first), the SoldSolo address redirects to it, and every link uses it.
+ * A daily check catches a domain that stops pointing at SoldSolo: links fall back to the SoldSolo
  * address and the principal is told how to fix it.
  */
 class OwnDomains
@@ -58,7 +58,7 @@ class OwnDomains
         foreach ([config('soldly.domains.platform'), config('soldly.domains.house'), config('soldly.domains.storefront_base'), config('soldly.domains.edge_host')] as $ours) {
             $ours = Str::lower((string) $ours);
             if ($ours !== '' && ($domain === $ours || Str::endsWith($domain, '.'.$ours) || Str::endsWith($ours, '.'.$domain))) {
-                throw ValidationException::withMessages(['domain' => 'That is one of Soldly\'s own addresses. Enter your agency\'s domain.']);
+                throw ValidationException::withMessages(['domain' => 'That is one of SoldSolo\'s own addresses. Enter your agency\'s domain.']);
             }
         }
 
@@ -86,7 +86,7 @@ class OwnDomains
         $domain = self::normalise($input);
         if (StorefrontDomain::query()->whereIn('host', [$domain, 'www.'.$domain])->exists()
             || Storefront::query()->whereIn('domain', [$domain, 'www.'.$domain])->exists()) {
-            throw ValidationException::withMessages(['domain' => 'That domain is already connected to a Soldly storefront. Contact us if it\'s yours.']);
+            throw ValidationException::withMessages(['domain' => 'That domain is already connected to a SoldSolo storefront. Contact us if it\'s yours.']);
         }
         $token = Str::lower(Str::random(32));
         DB::transaction(function () use ($storefront, $domain, $token): void {
@@ -253,7 +253,7 @@ class OwnDomains
         if ($base !== '' && Str::endsWith($host, '.'.$base)) {
             $slug = Str::beforeLast($host, '.'.$base);
             // Storefronts may share the platform domain (Sprint 18.8), so a miss here falls
-            // through to Soldly's own hosts (homes., developers.) below.
+            // through to SoldSolo's own hosts (homes., developers.) below.
             if (! str_contains($slug, '.') && Storefront::query()->where('slug', $slug)->exists()) {
                 return true;
             }

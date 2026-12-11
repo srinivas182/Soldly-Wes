@@ -28,13 +28,13 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * Buyer-wanted briefs (Sprint 9.5). Buyers with a confirmed mobile, or licensed buyer's agents
- * once Soldly has checked the licence, say what they want. Sellers with a listing or estimate in
+ * once SoldSolo has checked the licence, say what they want. Sellers with a listing or estimate in
  * those suburbs, and Pro and Network agencies, see anonymous cards and reply with a home through
- * Soldly. Briefs last 90 days unless renewed.
+ * SoldSolo. Briefs last 90 days unless renewed.
  *
  * Moderation: contact details are refused in notes and replies; one reply per sender per brief;
  * 20 replies a week per sender, cut to 3 for senders whose replies keep being declined or reported;
- * briefs reported by three senders are hidden until the Soldly team looks.
+ * briefs reported by three senders are hidden until the SoldSolo team looks.
  */
 class Briefs
 {
@@ -260,8 +260,8 @@ class Briefs
                 'name' => $buyer->name,
                 'email' => $buyer->email,
                 'phone' => $phone,
-                'message' => 'Interested, in answer to your reply to my buyer brief on Soldly: '.$reply->brief->summary(),
-            ], EnquirySource::Soldly)->id;
+                'message' => 'Interested, in answer to your reply to my buyer brief on SoldSolo: '.$reply->brief->summary(),
+            ], EnquirySource::SoldSolo)->id;
         } else {
             $reply->sender->notify(new BriefReplyAccepted($reply, $phone));
         }
@@ -282,7 +282,7 @@ class Briefs
         $this->audit->log('buyer_briefs.reply_reported', $reply->brief, [], ['reply' => $reply->id, 'reason' => $reason], $reply->brief->user);
     }
 
-    /** A seller or agency reports a brief; three reports hide it until the Soldly team looks. */
+    /** A seller or agency reports a brief; three reports hide it until the SoldSolo team looks. */
     public function reportBrief(BuyerBrief $brief, User $by, string $reason): void
     {
         $brief->increment('reports');
@@ -308,7 +308,7 @@ class Briefs
     private function clean(?string $text, string $field): void
     {
         if ($text !== null && WordingChecks::contactDetails($text) !== []) {
-            throw ValidationException::withMessages([$field => 'Remove phone numbers, emails and links. Everyone talks through Soldly until the buyer chooses to share their details.']);
+            throw ValidationException::withMessages([$field => 'Remove phone numbers, emails and links. Everyone talks through SoldSolo until the buyer chooses to share their details.']);
         }
     }
 }

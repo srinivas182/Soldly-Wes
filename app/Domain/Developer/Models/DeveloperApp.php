@@ -59,7 +59,7 @@ class DeveloperApp extends Model
         return $this->hasMany(AppClient::class);
     }
 
-    /** Asks for buyers' or contacts' details, so Soldly reviews it before agencies can approve it. */
+    /** Asks for buyers' or contacts' details, so SoldSolo reviews it before agencies can approve it. */
     public function needsReview(): bool
     {
         return array_intersect($this->scopes, ApiScopes::PERSONAL) !== [];

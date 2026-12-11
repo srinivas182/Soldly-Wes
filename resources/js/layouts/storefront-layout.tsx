@@ -4,6 +4,7 @@ import { type CSSProperties, type ReactNode, useState } from 'react';
 
 import { BrandFontFaces } from '@/components/soldly/brand-fonts';
 import { ReportButton } from '@/components/soldly/report-button';
+import { SiteFooter } from '@/components/soldly/site-footer';
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { readableTextOn } from '@/lib/brand';
 import { type SharedData, type StorefrontInfo } from '@/types';
@@ -138,100 +139,118 @@ export default function StorefrontLayout({ title, startUrl = '/estimate', childr
                 <main id="main" tabIndex={-1} className="flex-1 outline-none">
                     {children}
                 </main>
-                <footer className="border-brand-line border-t">
-                    {(Object.keys(contact).length > 0 || storefront.licence || Object.keys(storefront.social_links ?? {}).length > 0) && (
-                        <div className="mx-auto grid max-w-6xl gap-4 px-4 pt-8 text-sm sm:grid-cols-3 sm:px-6">
-                            <div>
-                                <p className="font-semibold">{storefront.agency_name ?? storefront.name}</p>
-                                {storefront.licence && <p className="text-brand-muted">{storefront.licence}</p>}
-                                {contact.hours && <p className="text-brand-muted">{contact.hours}</p>}
+                {storefront.is_house ? (
+                    <SiteFooter
+                        notes={
+                            <>
+                                <p>
+                                    Portal listings are published through a licensed partner agency.{' '}
+                                    <Link href="/renter" className="underline">
+                                        My rental application
+                                    </Link>
+                                </p>
+                                {gnafCredit && (
+                                    <p>Incorporates or developed using G-NAF © Geoscape Australia, licensed by the Commonwealth of Australia.</p>
+                                )}
+                            </>
+                        }
+                    />
+                ) : (
+                    <footer className="border-brand-line border-t">
+                        {(Object.keys(contact).length > 0 || storefront.licence || Object.keys(storefront.social_links ?? {}).length > 0) && (
+                            <div className="mx-auto grid max-w-6xl gap-4 px-4 pt-8 text-sm sm:grid-cols-3 sm:px-6">
+                                <div>
+                                    <p className="font-semibold">{storefront.agency_name ?? storefront.name}</p>
+                                    {storefront.licence && <p className="text-brand-muted">{storefront.licence}</p>}
+                                    {contact.hours && <p className="text-brand-muted">{contact.hours}</p>}
+                                </div>
+                                <ul className="space-y-1">
+                                    {contact.address && (
+                                        <li className="flex gap-1.5">
+                                            <MapPin className="mt-0.5 size-4 shrink-0" aria-hidden="true" /> {contact.address}
+                                        </li>
+                                    )}
+                                    {contact.phone && (
+                                        <li>
+                                            <a href={`tel:${contact.phone.replace(/\s/g, '')}`} className="inline-flex gap-1.5 underline">
+                                                <Phone className="mt-0.5 size-4" aria-hidden="true" /> {contact.phone}
+                                            </a>
+                                        </li>
+                                    )}
+                                    {contact.email && (
+                                        <li>
+                                            <a href={`mailto:${contact.email}`} className="inline-flex gap-1.5 underline">
+                                                <Mail className="mt-0.5 size-4" aria-hidden="true" /> {contact.email}
+                                            </a>
+                                        </li>
+                                    )}
+                                </ul>
+                                <ul className="flex flex-wrap gap-x-4 gap-y-1" aria-label="Social media">
+                                    {Object.entries(storefront.social_links ?? {}).map(([key, url]) => (
+                                        <li key={key}>
+                                            <a href={url} rel="noreferrer me" target="_blank" className="underline">
+                                                {socialLabels[key] ?? key}
+                                                <span className="sr-only"> (opens in a new tab)</span>
+                                            </a>
+                                        </li>
+                                    ))}
+                                </ul>
                             </div>
-                            <ul className="space-y-1">
-                                {contact.address && (
-                                    <li className="flex gap-1.5">
-                                        <MapPin className="mt-0.5 size-4 shrink-0" aria-hidden="true" /> {contact.address}
-                                    </li>
-                                )}
-                                {contact.phone && (
-                                    <li>
-                                        <a href={`tel:${contact.phone.replace(/\s/g, '')}`} className="inline-flex gap-1.5 underline">
-                                            <Phone className="mt-0.5 size-4" aria-hidden="true" /> {contact.phone}
-                                        </a>
-                                    </li>
-                                )}
-                                {contact.email && (
-                                    <li>
-                                        <a href={`mailto:${contact.email}`} className="inline-flex gap-1.5 underline">
-                                            <Mail className="mt-0.5 size-4" aria-hidden="true" /> {contact.email}
-                                        </a>
-                                    </li>
-                                )}
-                            </ul>
-                            <ul className="flex flex-wrap gap-x-4 gap-y-1" aria-label="Social media">
-                                {Object.entries(storefront.social_links ?? {}).map(([key, url]) => (
-                                    <li key={key}>
-                                        <a href={url} rel="noreferrer me" target="_blank" className="underline">
-                                            {socialLabels[key] ?? key}
-                                            <span className="sr-only"> (opens in a new tab)</span>
-                                        </a>
-                                    </li>
-                                ))}
-                            </ul>
-                        </div>
-                    )}
-                    <div className="text-brand-muted mx-auto flex max-w-6xl flex-wrap gap-x-6 gap-y-2 px-4 py-6 text-sm sm:px-6">
-                        <span>
-                            © {new Date().getFullYear()} {storefront.agency_name ?? storefront.name}
-                        </span>
-                        <nav aria-label="Footer" className="flex flex-wrap gap-x-6 gap-y-2">
-                            {storefront.is_house && (
-                                <Link href="/guides" className="hover:text-brand-ink">
-                                    Selling guides
-                                </Link>
-                            )}
-                            {storefront.has_about && (
-                                <Link href="/about-us" className="hover:text-brand-ink">
-                                    About us
-                                </Link>
-                            )}
-                            <Link href="/contact-us" className="hover:text-brand-ink">
-                                Contact
-                            </Link>
-                            <Link href="/renter" className="hover:text-brand-ink">
-                                My rental application
-                            </Link>
-                            <Link href="/staying-safe" className="hover:text-brand-ink">
-                                Staying safe from scams
-                            </Link>
-                            {storefront.has_network && (
-                                <Link href="/refer" className="hover:text-brand-ink">
-                                    Refer someone
-                                </Link>
-                            )}
-                            {storefront.has_network_join && (
-                                <Link href="/join-our-network" className="hover:text-brand-ink">
-                                    Join our network
-                                </Link>
-                            )}
-                            {legal.map((link) => (
-                                <Link key={link.href} href={link.href} className="hover:text-brand-ink">
-                                    {link.label}
-                                </Link>
-                            ))}
-                        </nav>
-                        <span className="w-full">
-                            {storefront.is_house
-                                ? 'Portal listings are published through a licensed partner agency.'
-                                : `Private sale service by ${storefront.agency_name ?? storefront.name}. Powered by Soldly.`}
-                        </span>
-                        {!storefront.is_house && <ReportButton url="/report-agency" label="Report this agency to Soldly" what="agency" />}
-                        {gnafCredit && (
-                            <span className="w-full text-xs">
-                                Incorporates or developed using G-NAF © Geoscape Australia, licensed by the Commonwealth of Australia.
-                            </span>
                         )}
-                    </div>
-                </footer>
+                        <div className="text-brand-muted mx-auto flex max-w-6xl flex-wrap gap-x-6 gap-y-2 px-4 py-6 text-sm sm:px-6">
+                            <span>
+                                © {new Date().getFullYear()} {storefront.agency_name ?? storefront.name}
+                            </span>
+                            <nav aria-label="Footer" className="flex flex-wrap gap-x-6 gap-y-2">
+                                {storefront.is_house && (
+                                    <Link href="/guides" className="hover:text-brand-ink">
+                                        Selling guides
+                                    </Link>
+                                )}
+                                {storefront.has_about && (
+                                    <Link href="/about-us" className="hover:text-brand-ink">
+                                        About us
+                                    </Link>
+                                )}
+                                <Link href="/contact-us" className="hover:text-brand-ink">
+                                    Contact
+                                </Link>
+                                <Link href="/renter" className="hover:text-brand-ink">
+                                    My rental application
+                                </Link>
+                                <Link href="/staying-safe" className="hover:text-brand-ink">
+                                    Staying safe from scams
+                                </Link>
+                                {storefront.has_network && (
+                                    <Link href="/refer" className="hover:text-brand-ink">
+                                        Refer someone
+                                    </Link>
+                                )}
+                                {storefront.has_network_join && (
+                                    <Link href="/join-our-network" className="hover:text-brand-ink">
+                                        Join our network
+                                    </Link>
+                                )}
+                                {legal.map((link) => (
+                                    <Link key={link.href} href={link.href} className="hover:text-brand-ink">
+                                        {link.label}
+                                    </Link>
+                                ))}
+                            </nav>
+                            <span className="w-full">
+                                {storefront.is_house
+                                    ? 'Portal listings are published through a licensed partner agency.'
+                                    : `Private sale service by ${storefront.agency_name ?? storefront.name}. Powered by SoldSolo.`}
+                            </span>
+                            {!storefront.is_house && <ReportButton url="/report-agency" label="Report this agency to SoldSolo" what="agency" />}
+                            {gnafCredit && (
+                                <span className="w-full text-xs">
+                                    Incorporates or developed using G-NAF © Geoscape Australia, licensed by the Commonwealth of Australia.
+                                </span>
+                            )}
+                        </div>
+                    </footer>
+                )}
             </div>
         </div>
     );

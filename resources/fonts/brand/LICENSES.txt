@@ -1,4 +1,4 @@
-Brand fonts bundled with Soldly (Sprint 12.1). Each is subset to Latin characters for
+Brand fonts bundled with SoldSolo (Sprint 12.1). Each is subset to Latin characters for
 embedding in PDFs and images. All are licensed under the SIL Open Font License 1.1, below.
 
 - Cardo: Copyright (c) 2002-2011, David J. Perry (hospes02@scholarsfonts.net)

@@ -32,8 +32,8 @@ const base: LibraryTemplate = {
     kind_label: 'Brochure (A4)',
     name: 'Coastal',
     description: 'Light and open.',
-    style: 'Soldly library',
-    by: 'Soldly',
+    style: 'SoldSolo library',
+    by: 'SoldSolo',
     price_cents: 0,
     installed: false,
     rating: null,
@@ -54,7 +54,7 @@ describe('template library', () => {
                 ]}
                 filters={{ kind: '', style: '', price: '', new: false }}
                 kinds={[{ key: 'brochure', label: 'Brochure (A4)' }]}
-                styles={['Soldly library']}
+                styles={['SoldSolo library']}
                 hasListing
             />,
         );

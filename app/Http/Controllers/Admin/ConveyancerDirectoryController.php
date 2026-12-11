@@ -11,7 +11,7 @@ use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
-/** The "Find a conveyancer" directory sellers see, kept by the Soldly team. */
+/** The "Find a conveyancer" directory sellers see, kept by the SoldSolo team. */
 class ConveyancerDirectoryController extends Controller
 {
     private const STATES = ['NSW', 'VIC', 'QLD', 'SA', 'WA', 'TAS', 'ACT', 'NT'];

@@ -711,14 +711,14 @@ export default function Pricing({ plans, packages, savings, sre, messaging, id_c
                 </p>
             )}
             <div className="space-y-5">
-                <SectionCard title="Agency plans (soldly.com.au)">
+                <SectionCard title="Agency plans (soldsolo.com.au)">
                     <div className="grid gap-4 xl:grid-cols-3">
                         {plans.map((plan) => (
                             <PlanEditor key={plan.id} plan={plan} />
                         ))}
                     </div>
                 </SectionCard>
-                <SectionCard title="Seller packages (Soldly's own storefront)">
+                <SectionCard title="Seller packages (SoldSolo's own storefront)">
                     <div className="grid gap-4 xl:grid-cols-2">
                         {packages.map((pkg) => (
                             <PackageEditor key={pkg.id} pkg={pkg} />

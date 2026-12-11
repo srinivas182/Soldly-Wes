@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * The price and speed coach (Sprint 16.1). Once a week, and when the seller asks, it compares a
- * live sale with similar homes on Soldly and with what its own buyers did and said, and gives one
+ * live sale with similar homes on SoldSolo and with what its own buyers did and said, and gives one
  * plain recommendation with the reasons and figures behind it.
  *
  * Rules decide; there is no AI. It never names a price to advertise: it shows what buyers said and
@@ -55,7 +55,7 @@ class PriceSpeedCoach
 
     /**
      * Monday morning: a check for every live sale. Private sellers in an agency-run private sale get
-     * it by email; sellers on Soldly's own storefront get it inside their weekly report.
+     * it by email; sellers on SoldSolo's own storefront get it inside their weekly report.
      */
     public function weekly(?Carbon $now = null): int
     {
@@ -150,7 +150,7 @@ class PriceSpeedCoach
     }
 
     /**
-     * How similar homes on Soldly are doing: the same suburb and price band (widened to the postcode,
+     * How similar homes on SoldSolo are doing: the same suburb and price band (widened to the postcode,
      * then the state, until there are enough), counting only figures, never other people's details.
      *
      * @return array<string, mixed>
@@ -223,7 +223,7 @@ class PriceSpeedCoach
         $benchViews = $b['views_week'];
         $benchEnquiries = $b['enquiries_week'];
         $compare = function (string $what, int $mine, ?float $theirs) use ($b, $area): ?string {
-            return $theirs === null ? null : "You had {$mine} {$what} last week. Similar homes in {$area} average ".round($theirs, 1)." a week ({$b['similar']} homes on Soldly).";
+            return $theirs === null ? null : "You had {$mine} {$what} last week. Similar homes in {$area} average ".round($theirs, 1)." a week ({$b['similar']} homes on SoldSolo).";
         };
         $sold = $b['median_days_to_sell'] !== null ? "Homes like yours in {$area} sold in a median of {$b['median_days_to_sell']} days. Yours has been on the market {$f['days_on_market']} days." : null;
 

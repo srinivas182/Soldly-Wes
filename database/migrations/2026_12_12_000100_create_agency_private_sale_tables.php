@@ -31,7 +31,7 @@ return new class extends Migration
 
         Schema::create('promo_codes', function (Blueprint $table) {
             $table->id();
-            // Empty means Soldly's own storefront.
+            // Empty means SoldSolo's own storefront.
             $table->foreignId('storefront_id')->nullable()->constrained()->cascadeOnDelete();
             $table->string('code', 32);
             $table->string('description', 120)->nullable();

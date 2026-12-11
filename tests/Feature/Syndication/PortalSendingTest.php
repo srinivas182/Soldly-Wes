@@ -200,7 +200,7 @@ class PortalSendingTest extends TestCase
 
         $this->connect('rea');
         SendToPortal::dispatchSync($state->id);
-        $this->assertSame('Waiting for realestate.com.au access for Soldly.', $state->refresh()->last_error);
+        $this->assertSame('Waiting for realestate.com.au access for SoldSolo.', $state->refresh()->last_error);
         Http::assertNothingSent();
     }
 

@@ -15,7 +15,7 @@ use Illuminate\Console\Command;
  */
 class InstallSre extends Command
 {
-    protected $signature = 'soldly:sre:install {--url= : Where SRE receives Soldly webhooks}';
+    protected $signature = 'soldly:sre:install {--url= : Where SRE receives SoldSolo webhooks}';
 
     protected $description = 'Create the socialrealestate.ai API client and webhook';
 

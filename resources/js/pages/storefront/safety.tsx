@@ -6,7 +6,7 @@ const sections: { title: string; points: string[] }[] = [
         points: [
             'Never pay a deposit to bank details sent in an email, text or chat message, even if it looks like it’s from your conveyancer or agent.',
             'Before you pay, call your conveyancer on a number you already know, not one in the message, and read the details back to them.',
-            'Soldly never asks you for bank details or payment in a message.',
+            'SoldSolo never asks you for bank details or payment in a message.',
             'If you’ve paid money to the wrong account, call your bank straight away, then report it to ReportCyber (cyber.gov.au) and Scamwatch (scamwatch.gov.au).',
         ],
     },
@@ -14,8 +14,8 @@ const sections: { title: string; points: string[] }[] = [
         title: 'For sellers: fake buyers',
         points: [
             'Be careful with buyers who are overseas, won’t inspect, or are in a hurry to “secure” the home with an unusual payment.',
-            'Ask buyers to verify their ID before you share contract documents or accept an offer. Soldly shows you when a buyer is verified.',
-            'Soldly warns you when something about a buyer looks unusual. It’s a warning to check, not proof of a scam.',
+            'Ask buyers to verify their ID before you share contract documents or accept an offer. SoldSolo shows you when a buyer is verified.',
+            'SoldSolo warns you when something about a buyer looks unusual. It’s a warning to check, not proof of a scam.',
             'Never send money back to a buyer who says they’ve “overpaid”.',
         ],
     },
@@ -32,7 +32,7 @@ const sections: { title: string; points: string[] }[] = [
         points: [
             'Don’t pay a holding deposit or bond before you’ve inspected the home and signed a lease.',
             'In most states, bonds are lodged with a government bond authority. Ask for the lodgement receipt.',
-            'Only share ID documents through a secure check, never by email. Soldly’s ID check keeps only the result.',
+            'Only share ID documents through a secure check, never by email. SoldSolo’s ID check keeps only the result.',
         ],
     },
 ];
@@ -57,8 +57,8 @@ export default function Safety() {
                     </section>
                 ))}
                 <p className="bg-brand-cream mt-10 rounded-xl p-4">
-                    Seen something that isn’t right on Soldly? Use the report button on the listing, message or profile, and our trust team will look
-                    at it.
+                    Seen something that isn’t right on SoldSolo? Use the report button on the listing, message or profile, and our trust team will
+                    look at it.
                 </p>
             </section>
         </StorefrontLayout>

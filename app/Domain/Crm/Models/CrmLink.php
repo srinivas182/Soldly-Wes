@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 
 /**
- * Which Soldly record is which CRM record, and what each side held at the last sync. Comparing
+ * Which SoldSolo record is which CRM record, and what each side held at the last sync. Comparing
  * against these values tells the engine which side changed which field.
  *
  * @property int $id

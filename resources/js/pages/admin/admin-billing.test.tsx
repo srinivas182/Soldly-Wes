@@ -46,7 +46,7 @@ describe('Platform overview', () => {
 });
 
 describe('Admin billing', () => {
-    it('offers refunds only where Soldly took the payment, and flags the policy', () => {
+    it('offers refunds only where SoldSolo took the payment, and flags the policy', () => {
         render(
             <AdminBilling
                 view="payments"
@@ -63,7 +63,7 @@ describe('Admin billing', () => {
                             status: 'paid',
                             buyer: 'Kate',
                             buyer_email: 'kate@example.com',
-                            paid_to: 'Soldly',
+                            paid_to: 'SoldSolo',
                             listing: '12 Harbour St',
                             total_cents: 129500,
                             refunded_cents: 0,

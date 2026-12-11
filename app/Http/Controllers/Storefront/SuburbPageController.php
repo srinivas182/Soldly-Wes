@@ -12,7 +12,7 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * "Sell privately in <suburb>" on Soldly's own storefront, with the suburb median (when there
+ * "Sell privately in <suburb>" on SoldSolo's own storefront, with the suburb median (when there
  * is one) and how many buyers are looking. Indexed only when there is real content.
  */
 class SuburbPageController extends Controller

@@ -1,20 +1,48 @@
 # Sprint 19: super admin access and a modern look
 
-Status: 19.1 built (11 December 2026); 19.2 to 19.5 to be specified in this file before each starts.
+Status: 19.1 built; 19.2 built (11 December 2026); 19.3 to 19.7 specified below, built in order.
 
 The owner asked (11 December 2026): how the super admin signs in, and for every page to look
-modern and professional like the market leaders, with a proper footer; the sign-in page looked
-basic. Owner decisions: the super admin is private (no demo button), `admin@soldsolo.com.au`;
-the redesign covers sign-in and sign-up, a full footer everywhere, the public marketing pages
-and the back offices.
+modern and professional like the market leaders, with a proper footer, favicon and brand, and
+for the admin to have a website builder to manage the website and its sections easily.
+
+Owner decisions (11 December 2026):
+- The super admin is private (no demo button), `admin@soldsolo.com.au`; on the test site staff
+  sign in with a fixed code instead of an authenticator app.
+- The brand is **SoldSolo** (the domain is soldsolo.com.au). Code and command names keep "soldly".
+- A website builder for the super admin **and** agencies, managing sections on each page, new
+  pages and menus, drafts and history, and theme settings (logo, favicon, colours, fonts).
+- The sign-in look was approved from a mockup before building: split layout with a green brand
+  panel and proof points, the form on the right, a full footer underneath.
+- Every password field gets a show/hide eye button.
 
 | Sub-sprint | Scope |
 | --- | --- |
-| 19.1 | Super admin access: set-up command, no printed passwords, staff kept through demo rebuilds |
-| 19.2 | Sign-in, sign-up, password reset, two-step login and invitation pages |
-| 19.3 | Full footer on the platform site, storefronts and the house site; slim footer in back offices |
-| 19.4 | Public marketing pages: home, pricing, about, help, contact, developers |
-| 19.5 | Back offices: header, navigation, dashboard cards for every role |
+| 19.1 | Super admin access: set-up command, no printed passwords, staff kept through demo rebuilds; test sign-in code |
+| 19.2 | Brand: SoldSolo name, logo mark and wordmark, favicons and app icons, full site footer, eye button on every password field |
+| 19.3 | Sign-in pages: sign-in, sign-up, forgot and reset password, email check, two-step code, confirm password, invitation |
+| 19.4 | Website builder engine for the super admin: SoldSolo's site and its own storefront |
+| 19.5 | The builder for agencies' storefronts, within their brand kit |
+| 19.6 | Marketing pages rebuilt as builder pages with a modern design |
+| 19.7 | Back offices: header, navigation, dashboard cards for every role, slim footer |
+
+## What the market leaders do and where they fall short
+
+| Leader | What they do | Where they fall short |
+| --- | --- | --- |
+| Mantis | Custom-designed agency websites, one-off fee (about $3,595 on its site), live in about 30 days, "what's my property worth" tool | Built by Mantis's designers; changes go through them; no self-serve page builder; the software screens themselves are dated |
+| Rex Websites (Siteloft) | Templates and flexible designs, landing pages and blogs, form builder, SEO titles and descriptions, CRM listing sync | A separate product and subscription from the CRM; many changes are done "for you" by Rex's team |
+| Agentpoint (Reapit, with AgentBox) | Off-the-shelf themes or custom designs; edit text, images and rearrange widgets | Standard packages are themes the vendor fills in; separate product from the CRM |
+| MRI Agency Studio | Web builder focused on simplicity, about ten pre-built templates | Template-bound; separate from private-sale tools |
+| Wix, Squarespace, Elementor | Drag-and-drop builders with templates, SEO and forms | Not connected to listings, portals, leads or the agency's brand kit; agencies glue listings in with widgets |
+| realestate.com.au, Domain | Polished sign-in and account pages with social sign-in | Not website builders; agency profiles are fixed layouts on the portal's brand |
+
+**Soldly's approach:** parity with the agency website providers (templates, sections, landing
+pages, SEO fields, forms, listings synced automatically), plus what they lack: the builder is
+part of the same platform at no extra fee, sections are live-data aware (listings, results,
+team, estimate, matched buyers) so nothing is copied by hand, every change is a draft with a
+phone and desktop preview and a version history with roll-back, and one engine serves Soldly's
+own site, its storefront and every agency.
 
 ## 19.1 Super admin access
 
@@ -46,3 +74,29 @@ instead of setting up an authenticator app.
 - Must be removed, with demo mode, before real customers use the site.
 
 Checks: `TestTwoFactorCodeTest` (6 tests, including that the code does nothing on the live site).
+
+## 19.2 Brand
+
+- User-facing "Soldly" renamed to **SoldSolo** across pages, emails, invoices, PDFs, the WordPress
+  plugin's labels and help text, and `soldly.com.au` addresses to `soldsolo.com.au`. Code
+  identifiers, config keys, command names, the `SoldlyWidget` JavaScript global and the plugin's
+  PHP class names are unchanged, so nothing that partners call breaks. HTTP header names stay
+  `Soldly-Signature`, `Soldly-Event-Id`, `Soldly-Event-Type` and `X-Soldly-Conversation`: they
+  are a protocol the WordPress plugin, socialrealestate.ai and API partners rely on.
+- `soldly.brand.name` (`SOLDLY_BRAND_NAME`, default SoldSolo) and `soldly.brand.tagline` drive
+  the shared `name` and a new shared `brand` prop (name, tagline, ABN, contact email, platform,
+  house and developer addresses, social links).
+- Logo: a house with a gold tick on the brand green (`BrandMark`), with the SoldSolo wordmark.
+  Theme settings in 19.4 let the owner upload a designer's logo instead.
+- Icons: `favicon.ico` (16, 32, 48), `favicon.svg`, `apple-touch-icon.png`, 192 and 512 app icons
+  and a maskable icon; the web app manifest is renamed SoldSolo with the brand colour.
+- Full site footer (`SiteFooter`): brand and contact, Sellers, Agencies, Company and Legal
+  columns, ABN, social accounts, "your data stays in Australia". Used on the platform site and
+  SoldSolo's own storefront (seller links stay on the storefront, agency links go to the
+  platform). Agency storefronts keep their own footer (redesigned in 19.5).
+- `PasswordInput`: every password field (sign-in, sign-up, reset, confirm, invitation, settings,
+  delete account, agency and network joining, storefront start, feed passwords) has a show/hide
+  eye button with an accessible label and pressed state.
+
+Checks: `BrandTest` (brand prop, icons, manifest, configurable name), `brand.test.tsx` (eye
+button, footer links on the platform and the house storefront), the full suites after the rename.

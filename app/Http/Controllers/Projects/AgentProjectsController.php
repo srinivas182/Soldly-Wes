@@ -81,7 +81,7 @@ class AgentProjectsController extends Controller
         ]);
         $this->stock->reserve($this->lot($project, $lot, $user), $user, $data);
 
-        return back()->with('status', 'Reservation sent to the developer. The deposit is paid to the trust account or the developer\'s solicitor, not through Soldly.');
+        return back()->with('status', 'Reservation sent to the developer. The deposit is paid to the trust account or the developer\'s solicitor, not through SoldSolo.');
     }
 
     private function lot(int $project, int $lot, User $user): Lot

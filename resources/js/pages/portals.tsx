@@ -249,7 +249,7 @@ export default function Portals({ area, agency, portals, groups, sre = null }: P
     return (
         <BackOfficeShell area={area} title="Portals">
             <PageHeader
-                title={area === 'agency' ? 'Portals' : `Portals for Soldly's storefront (${agency})`}
+                title={area === 'agency' ? 'Portals' : `Portals for SoldSolo's storefront (${agency})`}
                 description={`${portals.length} destinations. Connect the ones you use; new listings go to the ticked ones, and you can untick any for a listing.`}
             />
             {area === 'agency' && (
@@ -268,7 +268,7 @@ export default function Portals({ area, agency, portals, groups, sre = null }: P
                     </a>
                     {' · '}Moving from another CRM?{' '}
                     <a href="/agency/import" className="text-brand-green font-semibold underline">
-                        Switch to Soldly
+                        Switch to SoldSolo
                     </a>
                 </p>
             )}

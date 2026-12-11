@@ -16,7 +16,7 @@ use Inertia\Response;
 use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 
 /**
- * "Connect to Soldly" (Sprint 13.1): a principal sees who the partner is, where it is based and
+ * "Connect to SoldSolo" (Sprint 13.1): a principal sees who the partner is, where it is based and
  * what it wants, in plain words, and approves for their agency. The partner is then sent back
  * with a one-time code. In the sandbox, the developer approves for their own sandbox agency.
  */

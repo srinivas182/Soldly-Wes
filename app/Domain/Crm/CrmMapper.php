@@ -20,7 +20,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
 
 /**
- * Soldly's records in the shared field names of CrmRecord, and back (Sprint 14.1).
+ * SoldSolo's records in the shared field names of CrmRecord, and back (Sprint 14.1).
  */
 class CrmMapper
 {
@@ -33,7 +33,7 @@ class CrmMapper
         'task' => ['title', 'due_at', 'done', 'owner', 'about_type', 'about'],
     ];
 
-    /** Fields a CRM may change on a listing that is already published in Soldly. */
+    /** Fields a CRM may change on a listing that is already published in SoldSolo. */
     public const LIVE_LISTING_FIELDS = ['headline', 'description', 'price_min', 'price_max', 'price_display', 'bedrooms', 'bathrooms', 'car_spaces', 'land_area'];
 
     public function __construct(private readonly Contacts $contacts) {}
@@ -91,7 +91,7 @@ class CrmMapper
     }
 
     /**
-     * Writes CRM values onto a Soldly record (a new one when $model is null) and saves it.
+     * Writes CRM values onto a SoldSolo record (a new one when $model is null) and saves it.
      *
      * @param  array<string, mixed>  $values  only the fields to change
      */
@@ -129,7 +129,7 @@ class CrmMapper
             $published = $listing->exists && $listing->status !== ListingStatus::Draft;
             foreach ($values as $field => $value) {
                 if ($published && ! in_array($field, self::LIVE_LISTING_FIELDS, true)) {
-                    continue; // address, type and status of a published listing are changed in Soldly
+                    continue; // address, type and status of a published listing are changed in SoldSolo
                 }
                 match ($field) {
                     'status', 'listing_type' => null,
@@ -162,7 +162,7 @@ class CrmMapper
                 $task->about_id = $this->localId($c, $type, (string) $values['about']);
             }
             if ((int) ($task->getAttribute('user_id') ?? 0) === 0 || $task->title === '') {
-                return null; // nobody in Soldly to give it to
+                return null; // nobody in SoldSolo to give it to
             }
             $task->save();
 

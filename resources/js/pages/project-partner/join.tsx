@@ -1,6 +1,7 @@
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 
 import InputError from '@/components/input-error';
+import { PasswordInput } from '@/components/ui/password-input';
 import AuthLayout from '@/layouts/auth-layout';
 
 const field = 'border-brand-line mt-1.5 block w-full rounded-xl border bg-white px-4 py-2.5 font-normal';
@@ -71,8 +72,7 @@ export default function ProjectPartnerJoin({
                     </label>
                     <label className="font-medium">
                         Choose a password
-                        <input
-                            type="password"
+                        <PasswordInput
                             autoComplete="new-password"
                             className={field}
                             value={form.data.password}
@@ -82,8 +82,7 @@ export default function ProjectPartnerJoin({
                     </label>
                     <label className="font-medium">
                         Password again
-                        <input
-                            type="password"
+                        <PasswordInput
                             autoComplete="new-password"
                             className={field}
                             value={form.data.password_confirmation}

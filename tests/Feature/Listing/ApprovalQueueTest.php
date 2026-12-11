@@ -36,7 +36,7 @@ class ApprovalQueueTest extends BillingTestCase
         parent::setUp();
         $this->seed([SellerPackageSeeder::class, PortalSeeder::class]);
         Notification::fake();
-        Storefront::query()->create(['is_house' => true, 'name' => 'Soldly Homes', 'slug' => 'house']);
+        Storefront::query()->create(['is_house' => true, 'name' => 'SoldSolo Homes', 'slug' => 'house']);
         $this->seller = User::factory()->create();
     }
 
@@ -196,7 +196,7 @@ class ApprovalQueueTest extends BillingTestCase
         Notification::assertSentTo($principal, ListingSubmitted::class);
         Notification::assertNotSentTo($agent, ListingSubmitted::class);
 
-        // Soldly's queue does not show it; another agency cannot touch it.
+        // SoldSolo's queue does not show it; another agency cannot touch it.
         $admin = User::factory()->superAdmin()->withTwoFactor()->create();
         $this->actingAs($admin)->get('/admin/approvals')->assertInertia(fn (AssertableInertia $page) => $page->has('pending', 0));
         $otherAgency = Agency::factory()->create();

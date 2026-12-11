@@ -90,7 +90,7 @@ export default function CheckIn({ token, postUrl, exitUrl, address, inspection, 
                                 onChange={(e) => form.setData('share_with_seller', e.target.checked)}
                             />
                             Share my name and contact details with the seller. If you leave this unticked, the seller sees "a buyer" and can only
-                            reply through Soldly.
+                            reply through SoldSolo.
                         </label>
                     )}
                     <label className="flex items-start gap-2 text-sm">

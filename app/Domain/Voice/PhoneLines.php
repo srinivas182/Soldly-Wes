@@ -34,7 +34,7 @@ class PhoneLines
         }
         $plan = $listing->agency?->subscription?->plan->slug ?? null;
 
-        return in_array($plan, ['pro', 'network'], true) || ($listing->agency !== null && $listing->agency->subscription === null); // agencies set up by Soldly have no plan
+        return in_array($plan, ['pro', 'network'], true) || ($listing->agency !== null && $listing->agency->subscription === null); // agencies set up by SoldSolo have no plan
     }
 
     public function for(Listing $listing): ?ListingPhoneLine

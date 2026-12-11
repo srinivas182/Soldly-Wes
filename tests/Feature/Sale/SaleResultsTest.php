@@ -38,12 +38,12 @@ class SaleResultsTest extends TestCase
         config(['inertia.ssr.enabled' => false, 'soldly.domains.house' => 'homes.soldly.test', 'soldly.domains.storefront_base' => 'stores.soldly.test', 'soldly.domains.platform' => 'localhost']);
         Notification::fake();
         $this->travelTo(Carbon::parse('2027-02-01 10:00', 'Australia/Sydney'));
-        Storefront::query()->create(['is_house' => true, 'name' => 'Soldly Homes', 'slug' => 'house']);
+        Storefront::query()->create(['is_house' => true, 'name' => 'SoldSolo Homes', 'slug' => 'house']);
         $this->seller = User::factory()->create(['name' => 'Sam Seller', 'email' => 'sam@example.test']);
     }
 
     /**
-     * A sale recorded in Soldly: listed $days before going unconditional at $price against a first guide.
+     * A sale recorded in SoldSolo: listed $days before going unconditional at $price against a first guide.
      *
      * @param  array<string, mixed>  $listing
      */
@@ -87,7 +87,7 @@ class SaleResultsTest extends TestCase
         $this->get(self::HOUSE.'/results')->assertInertia(fn (AssertableInertia $page) => $page->where('results.ready', true)->where('private', true)
             ->where('storefront.has_results', true));
         $listing = Listing::factory()->create(['agency_id' => null, 'seller_id' => $this->seller->id, 'status' => ListingStatus::Active]);
-        $this->assertSame(['name' => 'Soldly', 'median_days' => 40, 'count' => 5, 'rating' => null, 'reviews' => 0, 'ready' => true], app(PublicListings::class)->page($listing)['track_record']);
+        $this->assertSame(['name' => 'SoldSolo', 'median_days' => 40, 'count' => 5, 'rating' => null, 'reviews' => 0, 'ready' => true], app(PublicListings::class)->page($listing)['track_record']);
     }
 
     public function test_the_first_price_guide_is_kept_when_a_listing_first_goes_live(): void
@@ -132,7 +132,7 @@ class SaleResultsTest extends TestCase
         $this->assertSame(['live', 2, 'Vera V.'], [$review->status, $review->rating, $review->displayName()]);
         $this->assertSame(2.0, app(SaleResults::class)->for($agency->id)['rating']);
 
-        // The agency replies and reports; the review stays up until Soldly decides.
+        // The agency replies and reports; the review stays up until SoldSolo decides.
         $this->actingAs($principal)->get('/agency/reviews')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page->component('areas/agency/reviews')
             ->where('reviews.0.name', 'Vera V.')->where('asked', 1));
         $this->actingAs($principal)->post("/agency/reviews/{$review->id}/reply", ['reply' => 'Thanks Vera, we have changed how we return calls.'])->assertSessionHasNoErrors();

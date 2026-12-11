@@ -5,10 +5,10 @@ namespace App\Domain\Syndication;
 use App\Domain\Listing\Models\Listing;
 use App\Domain\Syndication\Models\ListingPortalState;
 
-/** Finds the Soldly listing a portal is talking about. */
+/** Finds the SoldSolo listing a portal is talking about. */
 class PortalListings
 {
-    /** By the unique id Soldly sent (Soldly's own id, or one kept from an import). */
+    /** By the unique id SoldSolo sent (SoldSolo's own id, or one kept from an import). */
     public function byUniqueId(?string $id): ?Listing
     {
         if ($id === null || $id === '') {

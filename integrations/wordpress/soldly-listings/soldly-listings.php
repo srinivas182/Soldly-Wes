@@ -1,13 +1,13 @@
 <?php
 
 /**
- * Plugin Name:       Soldly Listings
- * Plugin URI:        https://developers.soldly.com.au/docs/start
- * Description:       Your Soldly listings as real pages on your WordPress site, kept up to date within seconds, with enquiry and inspection booking forms that go straight to your Soldly inbox.
+ * Plugin Name:       SoldSolo Listings
+ * Plugin URI:        https://developers.soldsolo.com.au/docs/start
+ * Description:       Your SoldSolo listings as real pages on your WordPress site, kept up to date within seconds, with enquiry and inspection booking forms that go straight to your SoldSolo inbox.
  * Version:           1.0.0
  * Requires at least: 6.4
  * Requires PHP:      8.1
- * Author:            Soldly
+ * Author:            SoldSolo
  * License:           GPL-2.0-or-later
  * License URI:       https://www.gnu.org/licenses/gpl-2.0.html
  * Text Domain:       soldly-listings

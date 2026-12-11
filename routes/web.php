@@ -231,11 +231,11 @@ Route::middleware('site:storefront')->group(function () {
     Route::get('sell-privately/{state}/{slug}', SuburbPageController::class)->where(['state' => '[a-z]{2,3}', 'slug' => '[a-z0-9-]+'])->name('suburbs.page');
 });
 
-// Soldly for agencies only.
+// SoldSolo for agencies only.
 // The developer portal (Sprint 13.1), on its own host.
 Route::middleware('site:developers')->group(fn () => DeveloperPortalController::routes());
 
-// "Connect to Soldly": an agency principal approves a developer app (Sprint 13.1).
+// "Connect to SoldSolo": an agency principal approves a developer app (Sprint 13.1).
 Route::middleware(['site:platform', 'auth', 'verified'])->group(function () {
     Route::get('oauth/authorize', [AuthorizeController::class, 'show'])->name('oauth.authorize');
     Route::post('oauth/authorize', [AuthorizeController::class, 'decide'])->middleware('throttle:20,1')->name('oauth.decide');
@@ -804,7 +804,7 @@ Route::middleware(['site:platform', 'auth', 'verified'])->prefix('seller')->name
 // Listing reels for their owners (Sprint 16.4): short-lived signed links to watch or download.
 Route::get('reels/{reel}.{ext}', [ListingReelController::class, 'file'])->whereNumber('reel')->where('ext', 'mp4|jpg')->middleware('signed')->name('listing-reels.file');
 
-// Soldly homes in ChatGPT, Claude and other AI assistants (Sprint 16.3): the public MCP server.
+// SoldSolo homes in ChatGPT, Claude and other AI assistants (Sprint 16.3): the public MCP server.
 Route::middleware('throttle:120,1')->group(function () {
     Route::post('mcp', [McpController::class, 'post'])->name('mcp');
     Route::get('mcp', [McpController::class, 'get'])->name('mcp.get');

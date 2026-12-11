@@ -3,7 +3,7 @@
 /*
 | Hand-off of approved tenancies to property management software (Sprint 17.4). PropertyMe and
 | Console Cloud give API access to integration partners only, so each shows as "available soon"
-| until Soldly's partner credentials are set here. The payload is the same for both; each
+| until SoldSolo's partner credentials are set here. The payload is the same for both; each
 | connector maps it to the provider's API.
 */
 

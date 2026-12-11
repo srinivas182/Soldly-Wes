@@ -7,8 +7,8 @@ use App\Domain\Syndication\Models\Portal;
 use Illuminate\Database\Seeder;
 
 /**
- * The portals Soldly can publish to: the main portals, then the directory of every destination
- * that takes REAXML. Safe to run again; the Soldly team's edits in the admin area are kept for
+ * The portals SoldSolo can publish to: the main portals, then the directory of every destination
+ * that takes REAXML. Safe to run again; the SoldSolo team's edits in the admin area are kept for
  * the directory status once a portal is ready.
  */
 class PortalSeeder extends Seeder
@@ -17,7 +17,7 @@ class PortalSeeder extends Seeder
     {
         $portals = [
             // socialrealestate.ai (MCS's own portal) comes first: on for paid SRE members, who also
-            // get a discount on Soldly (Sprint 5.2b).
+            // get a discount on SoldSolo (Sprint 5.2b).
             ['key' => 'socialrealestate', 'name' => 'socialrealestate.ai', 'method' => PortalMethod::Api, 'connector' => 'sre', 'website' => 'https://socialrealestate.ai', 'kinds' => ['residential', 'rental', 'land', 'rural', 'commercial', 'business'], 'default_on' => true],
             ['key' => 'rea', 'name' => 'realestate.com.au', 'method' => PortalMethod::Reaxml, 'connector' => 'rea', 'website' => 'https://www.realestate.com.au', 'kinds' => ['residential', 'rental', 'land', 'rural'], 'default_on' => true],
             ['key' => 'realcommercial', 'name' => 'realcommercial.com.au', 'method' => PortalMethod::Reaxml, 'connector' => 'rea', 'group' => 'commercial', 'website' => 'https://www.realcommercial.com.au', 'kinds' => ['commercial', 'business'], 'default_on' => true],
@@ -29,7 +29,7 @@ class PortalSeeder extends Seeder
             ['key' => 'reiwa', 'name' => 'REIWA', 'method' => PortalMethod::Reaxml, 'website' => 'https://reiwa.com.au', 'kinds' => ['residential', 'rental', 'land', 'rural', 'commercial', 'business'], 'states' => ['WA'], 'default_on' => true],
             // New Zealand portals are listed for a later expansion and hidden from agencies for now.
             // The directory: listed so agencies can switch them on; each shows as available until the
-            // portal confirms Soldly's feed (the Soldly team changes it to ready in the admin area).
+            // portal confirms SoldSolo's feed (the SoldSolo team changes it to ready in the admin area).
             ['key' => 'homesales', 'name' => 'Homesales.com.au', 'method' => PortalMethod::Reaxml, 'group' => 'main', 'directory_status' => 'available', 'website' => 'https://www.homesales.com.au', 'kinds' => ['residential', 'land', 'rural']],
             ['key' => 'onthehouse', 'name' => 'Onthehouse.com.au', 'method' => PortalMethod::Reaxml, 'group' => 'main', 'directory_status' => 'available', 'website' => 'https://www.onthehouse.com.au', 'kinds' => ['residential', 'rental', 'land', 'rural']],
             ['key' => 'ratemyagent', 'name' => 'Rate My Agent', 'method' => PortalMethod::Reaxml, 'group' => 'main', 'directory_status' => 'available', 'website' => 'https://www.ratemyagent.com.au', 'kinds' => ['residential', 'land', 'rural']],
@@ -46,7 +46,7 @@ class PortalSeeder extends Seeder
             ['key' => 'mehouse', 'name' => 'meHOUSE', 'method' => PortalMethod::Reaxml, 'group' => 'main', 'directory_status' => 'available', 'website' => 'https://www.mehouse.com.au', 'kinds' => ['residential', 'land', 'rural']],
             ['key' => 'realestateinvestar', 'name' => 'Real Estate Investar', 'method' => PortalMethod::Reaxml, 'group' => 'main', 'directory_status' => 'available', 'website' => 'https://www.realestateinvestar.com.au', 'kinds' => ['residential', 'land', 'rural']],
             ['key' => 'mandurah', 'name' => 'Mandurah.com.au', 'method' => PortalMethod::Reaxml, 'group' => 'main', 'directory_status' => 'available', 'website' => 'https://www.mandurah.com.au', 'kinds' => ['residential', 'rental', 'land', 'rural'], 'states' => ['WA']],
-            // Listing Loop (Sprint 13.5): off-market and pre-market only, through its API once Soldly's provider agreement is signed.
+            // Listing Loop (Sprint 13.5): off-market and pre-market only, through its API once SoldSolo's provider agreement is signed.
             ['key' => 'listingloop', 'name' => 'Listing Loop (off-market and pre-market)', 'method' => PortalMethod::Api, 'connector' => 'listingloop', 'group' => 'main', 'directory_status' => 'available', 'website' => 'https://www.listingloop.com.au', 'kinds' => ['residential', 'land', 'rural']],
             ['key' => 'commercialview', 'name' => 'Commercial View', 'method' => PortalMethod::Reaxml, 'group' => 'commercial', 'directory_status' => 'available', 'website' => 'https://www.commercialview.com.au', 'kinds' => ['commercial', 'business']],
             ['key' => 'businessesforsale', 'name' => 'BusinessesForSale.com', 'method' => PortalMethod::Reaxml, 'group' => 'business', 'directory_status' => 'available', 'website' => 'https://au.businessesforsale.com', 'kinds' => ['business']],

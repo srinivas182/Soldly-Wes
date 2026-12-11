@@ -61,7 +61,7 @@ function when(iso: string): string {
     return new Date(iso).toLocaleString('en-AU', { dateStyle: 'medium', timeStyle: 'short' });
 }
 
-/** Switch to Soldly: bring listings, photos and agents from another CRM's REAXML export. */
+/** Switch to SoldSolo: bring listings, photos and agents from another CRM's REAXML export. */
 export default function Import({ preview, team, history }: ImportProps) {
     const { flash } = usePage<SharedData>().props;
     const upload = useForm<{ file: File | null; url: string }>({ file: null, url: '' });
@@ -80,9 +80,9 @@ export default function Import({ preview, team, history }: ImportProps) {
     };
 
     return (
-        <BackOfficeShell area="agency" title="Switch to Soldly">
+        <BackOfficeShell area="agency" title="Switch to SoldSolo">
             <PageHeader
-                title="Switch to Soldly"
+                title="Switch to SoldSolo"
                 description="Bring your listings, photos and agents from your current CRM. Check what will happen first; listings arrive as drafts and nothing goes to the portals until you approve each one."
             />
             {typeof flash.status === 'string' && (

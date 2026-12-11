@@ -53,12 +53,12 @@ class MarketplaceTest extends TestCase
     {
         parent::setUp();
         config(['inertia.ssr.enabled' => false, 'services.stripe.secret' => 'sk_test_123', 'services.stripe.webhook_secrets' => [self::SECRET],
-            'soldly.legal.entity_name' => 'Soldly Pty Ltd', 'soldly.legal.abn' => '12 345 678 901', 'soldly.legal.gst_registered' => true]);
+            'soldly.legal.entity_name' => 'SoldSolo Pty Ltd', 'soldly.legal.abn' => '12 345 678 901', 'soldly.legal.gst_registered' => true]);
         Storage::fake('public');
         Storage::fake('local');
         Notification::fake();
         $this->seed(AgencyPlanSeeder::class);
-        Storefront::query()->create(['is_house' => true, 'name' => 'Soldly Homes', 'slug' => 'house']);
+        Storefront::query()->create(['is_house' => true, 'name' => 'SoldSolo Homes', 'slug' => 'house']);
         $this->agency = Agency::factory()->create(['name' => 'Harbour Realty', 'status' => AgencyStatus::Active]);
         AgencySubscription::query()->create(['agency_id' => $this->agency->id, 'agency_plan_id' => AgencyPlan::query()->where('slug', 'pro')->value('id'), 'interval' => BillingInterval::Month, 'status' => SubscriptionStatus::Active]);
         Storefront::query()->create(['agency_id' => $this->agency->id, 'name' => 'Harbour Realty', 'slug' => 'harbour']);
@@ -130,7 +130,7 @@ class MarketplaceTest extends TestCase
         $this->assertContains(Area::Designer, app(AreaResolver::class)->available($dee));
         $this->actingAs($dee)->post('/designer/templates', ['kind' => 'brochure', 'name' => 'Linen', 'description' => 'Soft and calm.', 'price' => 49])->assertSessionHasErrors('designer');
 
-        // Soldly approves; the designer is told.
+        // SoldSolo approves; the designer is told.
         $this->actingAs($this->admin)->get('/admin/templates')->assertInertia(fn (AssertableInertia $page) => $page->component('areas/admin/templates')->where('designers.0.status', 'applied'));
         $this->actingAs($this->admin)->post("/admin/designers/{$designer->id}", ['status' => 'approved'])->assertSessionHasNoErrors();
         Notification::assertSentTo($dee, DesignerNews::class);
@@ -187,7 +187,7 @@ class MarketplaceTest extends TestCase
 
         $this->actingAs($dee)->get('/designer')->assertInertia(fn (AssertableInertia $page) => $page->where('earned_cents', 3430)->where('templates.0.installs', 1));
 
-        // The agency uses it, then Soldly refunds: the transfer and fee are reversed and it leaves the agency.
+        // The agency uses it, then SoldSolo refunds: the transfer and fee are reversed and it leaves the agency.
         $this->actingAs($this->principal)->post('/agency/marketing/templates/choices', ['kind' => 'brochure', 'moment' => 'any', 'template_id' => $linen->id])->assertSessionHasNoErrors();
         $this->actingAs($this->admin)->post("/admin/template-purchases/{$purchase->id}/refund")->assertSessionHasNoErrors();
         Http::assertSent(fn (ClientRequest $r) => str_ends_with($r->url(), '/v1/refunds') && $r['reverse_transfer'] === 'true' && $r['refund_application_fee'] === 'true' && $r['payment_intent'] === 'pi_tpl');
@@ -213,7 +213,7 @@ class MarketplaceTest extends TestCase
         $this->assertSame('removed', $free->refresh()->status);
         $this->assertSame(0, DB::table('agency_template_choices')->where('marketing_template_id', $free->id)->count());
 
-        // Only Soldly staff review; designers only see their own templates.
+        // Only SoldSolo staff review; designers only see their own templates.
         $this->actingAs($this->principal)->get('/admin/templates')->assertForbidden();
         $other = User::factory()->create();
         $otherDesigner = TemplateDesigner::query()->create(['user_id' => $other->id, 'business_name' => 'Other', 'about' => 'x', 'status' => 'approved']);

@@ -28,7 +28,7 @@ class SaleAdvice
             'Property' => $listing->displayAddress(),
             'Property type' => ucfirst(str_replace('_', ' ', $listing->property_type)),
             'Seller' => $listing->seller->name ?? ($listing->agency_id !== null ? 'Vendor of an agency listing' : null),
-            'Selling agency' => $listing->agency_id !== null ? (string) $listing->agency?->name : 'Private sale through Soldly',
+            'Selling agency' => $listing->agency_id !== null ? (string) $listing->agency?->name : 'Private sale through SoldSolo',
             'Buyer' => $version instanceof OfferVersion && $version->buyer_names !== null && $version->buyer_names !== [] ? implode(', ', $version->buyer_names) : $sale->buyer?->displayName(),
             'Buyer contact' => implode(' · ', array_filter([$sale->buyer?->email, $sale->buyer?->mobile])),
             'Price' => $sale->priceText(),
@@ -46,11 +46,11 @@ class SaleAdvice
     public function pdf(Sale $sale): string
     {
         $report = new TextReport('Sale advice');
-        $report->title('Sale advice')->line('From the offer accepted on Soldly. Check every detail against the contract.', 9)->gap();
+        $report->title('Sale advice')->line('From the offer accepted on SoldSolo. Check every detail against the contract.', 9)->gap();
         foreach ($this->fields($sale) as $label => $value) {
             $report->field($label, $value);
         }
-        $report->gap()->line('Soldly never holds deposits or asks for bank details. Confirm payment instructions by phone with the conveyancer.', 8);
+        $report->gap()->line('SoldSolo never holds deposits or asks for bank details. Confirm payment instructions by phone with the conveyancer.', 8);
 
         return $report->output();
     }

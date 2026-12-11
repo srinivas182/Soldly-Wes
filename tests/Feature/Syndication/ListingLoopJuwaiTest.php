@@ -293,7 +293,7 @@ class ListingLoopJuwaiTest extends TestCase
         $this->assertFalse(EnquiryTranslator::needsTranslation('Is it still for sale? 谢谢'));
 
         $this->app->instance(AiClient::class, (new FakeAiClient)->push('Is this house still for sale? Can I inspect on Saturday?'));
-        $this->assertSame("请问这套房子还在出售吗？周六可以看房吗？\n\nIn English (translated by Soldly's assistant):\nIs this house still for sale? Can I inspect on Saturday?",
+        $this->assertSame("请问这套房子还在出售吗？周六可以看房吗？\n\nIn English (translated by SoldSolo's assistant):\nIs this house still for sale? Can I inspect on Saturday?",
             app(EnquiryTranslator::class)->withTranslation('请问这套房子还在出售吗？周六可以看房吗？'));
         $this->assertSame('What are the strata fees?', app(EnquiryTranslator::class)->withTranslation('What are the strata fees?'));
     }

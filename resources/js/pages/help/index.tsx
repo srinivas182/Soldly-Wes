@@ -184,7 +184,7 @@ export default function HelpIndex({ area, properties, tasks, chosen, shortlist, 
         <BackOfficeShell area={area} title="Get help from an agent">
             <PageHeader
                 title="Get help from an agent"
-                description={`Pay a licensed local agent for one job, at a fixed price you see first. You pay only when the job is done. Soldly takes ${fee_percent}% from the agency, not from you.`}
+                description={`Pay a licensed local agent for one job, at a fixed price you see first. You pay only when the job is done. SoldSolo takes ${fee_percent}% from the agency, not from you.`}
             />
             <FlashStatus />
             <SectionCard title="What do you need?">

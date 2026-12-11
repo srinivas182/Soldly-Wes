@@ -127,7 +127,7 @@ class BuyerProfiles
     }
 
     /**
-     * Everything Soldly holds that the buyer gave as a buyer, for "Download my data".
+     * Everything SoldSolo holds that the buyer gave as a buyer, for "Download my data".
      *
      * @return array<string, mixed>
      */

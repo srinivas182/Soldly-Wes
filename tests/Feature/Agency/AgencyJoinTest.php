@@ -179,7 +179,7 @@ class AgencyJoinTest extends TestCase
 
     public function test_soldlys_own_sub_domains_are_never_given_to_an_agency(): void
     {
-        // Storefronts directly under the platform domain (Sprint 18.8): homes. and developers. stay Soldly's.
+        // Storefronts directly under the platform domain (Sprint 18.8): homes. and developers. stay SoldSolo's.
         config(['soldly.domains.storefront_base' => 'soldly.test', 'soldly.domains.house' => 'homes.soldly.test',
             'soldly.domains.developers' => 'portal-dev.soldly.test']);
 

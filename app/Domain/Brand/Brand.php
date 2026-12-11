@@ -6,7 +6,7 @@ use App\Domain\Storefront\Branding\Colours;
 use Illuminate\Support\Facades\Storage;
 
 /**
- * A resolved brand: the agency's kit with any office changes applied, or Soldly's own house
+ * A resolved brand: the agency's kit with any office changes applied, or SoldSolo's own house
  * brand for private sellers. Everything that carries a brand (pieces, proposals, vendor reports,
  * emails, storefronts) reads it from here.
  */

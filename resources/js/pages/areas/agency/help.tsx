@@ -95,7 +95,7 @@ export default function AgencyHelp({ settings, services, agents, checks, card, f
         <BackOfficeShell area="agency" title="Get Help">
             <PageHeader
                 title="Get Help"
-                description={`Fixed-price tasks for private sellers near you. No lead fees and no paid placement: Soldly takes ${fee_percent}% of each job you complete.`}
+                description={`Fixed-price tasks for private sellers near you. No lead fees and no paid placement: SoldSolo takes ${fee_percent}% of each job you complete.`}
             />
             <FlashStatus />
             <nav aria-label="Get Help" className="flex flex-wrap gap-4">
@@ -311,7 +311,7 @@ export default function AgencyHelp({ settings, services, agents, checks, card, f
                                         maxLength={300}
                                         value={area.data.full_service_terms}
                                         onChange={(e) => area.setData('full_service_terms', e.target.value)}
-                                        placeholder="1.6% incl. GST, no marketing fee for sellers moving from Soldly"
+                                        placeholder="1.6% incl. GST, no marketing fee for sellers moving from SoldSolo"
                                     />
                                 </label>
                                 <label className="flex min-h-11 items-center gap-2 text-sm font-medium">
@@ -341,7 +341,7 @@ export default function AgencyHelp({ settings, services, agents, checks, card, f
                 <div className="grid content-start gap-5">
                     <SectionCard title="Ready to take jobs?">
                         <ul className="grid gap-2">
-                            <Check done={checks.licence_verified}>Agency licence checked by Soldly</Check>
+                            <Check done={checks.licence_verified}>Agency licence checked by SoldSolo</Check>
                             <Check done={settings.terms_accepted_at !== null}>Marketplace terms accepted</Check>
                             <Check done={checks.has_service}>At least one task priced</Check>
                             <Check done={checks.has_agent}>A licensed agent doing Get Help jobs</Check>
@@ -353,7 +353,8 @@ export default function AgencyHelp({ settings, services, agents, checks, card, f
                                 <p className="font-semibold">Marketplace terms</p>
                                 <ul className="list-disc pl-5">
                                     <li>
-                                        Soldly takes {fee_percent}% of each job when the seller confirms it is done. No lead fees, no paid placement.
+                                        SoldSolo takes {fee_percent}% of each job when the seller confirms it is done. No lead fees, no paid
+                                        placement.
                                     </li>
                                     <li>Answer job requests within 4 business hours (1 hour for urgent jobs).</li>
                                     <li>Prices are fixed and include GST; you invoice the seller through Stripe.</li>

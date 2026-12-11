@@ -104,7 +104,7 @@ describe('Inspections', () => {
                     {
                         id: 1,
                         name: 'Buyer 1',
-                        contact: 'Kept private; reply through Soldly',
+                        contact: 'Kept private; reply through SoldSolo',
                         visits: 2,
                         interest: null,
                         notes: null,

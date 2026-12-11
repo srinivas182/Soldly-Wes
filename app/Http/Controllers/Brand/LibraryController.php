@@ -17,7 +17,7 @@ use Inertia\Response;
 use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 
 /**
- * "Brand and marketing" → Library (Sprint 12.3): Soldly's free designs and reviewed designer
+ * "Brand and marketing" → Library (Sprint 12.3): SoldSolo's free designs and reviewed designer
  * templates, previewed on the agency's own listing and brand before adding or buying.
  */
 class LibraryController extends Controller

@@ -22,7 +22,7 @@ use Illuminate\Validation\ValidationException;
 use Throwable;
 
 /**
- * The contract of sale bundle (Sprint 17.1). A seller buys it at checkout; Soldly's partner
+ * The contract of sale bundle (Sprint 17.1). A seller buys it at checkout; SoldSolo's partner
  * conveyancing firm gets a private link, uploads the state's documents into the seller's vault
  * (each one ticks its checklist item), and the bundle is ready when they are all in. A listing the
  * reviewer approved while waiting for it then goes live by itself.
@@ -199,7 +199,7 @@ class ContractBundles
         $listing = $contract->listing;
         $live = $listing !== null && $this->releaseHeldReview($listing);
         $listing?->seller?->notify(new ContractNotice($contract, 'Your contract is ready', array_values(array_filter([
-            "{$contract->partner_name} has put your contract and documents in your Soldly vault.",
+            "{$contract->partner_name} has put your contract and documents in your SoldSolo vault.",
             $live ? 'Your listing is now live and on its way to the portals.' : null,
             'Your conveyancer or solicitor can see them from the vault when you sell.',
         ])), 'See your documents'));

@@ -246,7 +246,7 @@ export default function ConveyancerWorkspace({
                         />
                     </section>
                     <p className="text-brand-muted mt-5 text-sm">
-                        Soldly never asks for bank details or holds money. Confirm payment instructions by phone.
+                        SoldSolo never asks for bank details or holds money. Confirm payment instructions by phone.
                     </p>
                 </>
             )}

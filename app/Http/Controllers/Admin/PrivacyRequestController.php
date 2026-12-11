@@ -13,7 +13,7 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * Super admin: a person asks what Soldly holds about them, or asks for it to be deleted. Search by
+ * Super admin: a person asks what SoldSolo holds about them, or asks for it to be deleted. Search by
  * the email or mobile they gave, download everything as a file, or delete it.
  */
 class PrivacyRequestController extends Controller

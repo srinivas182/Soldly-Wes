@@ -18,7 +18,7 @@ use InvalidArgumentException;
 use Throwable;
 
 /**
- * Switch to Soldly: an agency brings its listings, photos and agents from another CRM's REAXML
+ * Switch to SoldSolo: an agency brings its listings, photos and agents from another CRM's REAXML
  * export. A dry run shows what will happen first; listings arrive as drafts (nothing goes to the
  * portals until the agency approves each one); running the same file again updates rather than
  * duplicates; the whole import can be undone for 7 days.
@@ -82,7 +82,7 @@ class ListingImports
                 isset($seen[$item['unique_id']]) => ['skip', 'Appears twice in the file'],
                 ! in_array($item['status'], ['current', 'under_offer'], true) => ['skip', 'Not for sale or rent now ('.$item['status'].')'],
                 $item['attributes']['suburb_name'] === '' || $item['attributes']['state'] === '' => ['skip', 'Address is incomplete'],
-                $current !== null && $current->deleted_at === null && $current->status !== ListingStatus::Draft => ['skip', 'Already on Soldly and past draft; change it there'],
+                $current !== null && $current->deleted_at === null && $current->status !== ListingStatus::Draft => ['skip', 'Already on SoldSolo and past draft; change it there'],
                 $current !== null && $current->deleted_at === null => ['update', null],
                 default => ['new', null],
             };

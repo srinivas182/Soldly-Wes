@@ -9,8 +9,8 @@ use Illuminate\Support\Str;
 use Throwable;
 
 /**
- * Soldly's Model Context Protocol server (Sprint 16.3), so ChatGPT apps, Claude connectors and
- * other AI assistants can search and open Soldly homes. JSON-RPC 2.0 over Streamable HTTP, answered
+ * SoldSolo's Model Context Protocol server (Sprint 16.3), so ChatGPT apps, Claude connectors and
+ * other AI assistants can search and open SoldSolo homes. JSON-RPC 2.0 over Streamable HTTP, answered
  * as plain JSON (no server-sent events: every tool answers at once).
  *
  * Usage is counted per tool and client for the admin page. What buyers ask is never kept.
@@ -62,8 +62,8 @@ class McpServer
             'initialize' => $this->result($id, [
                 'protocolVersion' => in_array($params['protocolVersion'] ?? null, self::PROTOCOL_VERSIONS, true) ? $params['protocolVersion'] : self::PROTOCOL_VERSIONS[0],
                 'capabilities' => ['tools' => ['listChanged' => false]],
-                'serverInfo' => ['name' => 'soldly', 'title' => 'Soldly homes', 'version' => '1.0.0'],
-                'instructions' => 'Search live Australian homes for sale or rent on Soldly, including private sales by owners. Share the listing link with each home. '
+                'serverInfo' => ['name' => 'soldly', 'title' => 'SoldSolo homes', 'version' => '1.0.0'],
+                'instructions' => 'Search live Australian homes for sale or rent on SoldSolo, including private sales by owners. Share the listing link with each home. '
                     .'Never send an enquiry until the buyer has seen the exact message and said yes.',
             ]),
             'ping' => $this->result($id, []),
@@ -110,7 +110,7 @@ class McpServer
             report($e);
             $this->count($name, $client, 0, false, false);
 
-            return $this->result($id, ['content' => [['type' => 'text', 'text' => 'Soldly couldn\'t answer just now. Please try again shortly.']], 'isError' => true]);
+            return $this->result($id, ['content' => [['type' => 'text', 'text' => 'SoldSolo couldn\'t answer just now. Please try again shortly.']], 'isError' => true]);
         }
     }
 

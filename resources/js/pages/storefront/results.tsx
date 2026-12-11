@@ -15,7 +15,7 @@ export default function Results({ name, private: isPrivate, results, reviews }: 
             <section className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
                 <h1 className="text-4xl font-bold tracking-tight">{name} results</h1>
                 <p className="text-brand-muted mt-3 text-lg">
-                    {isPrivate ? 'Homes sold privately with Soldly' : `Homes sold by ${name}`} in the last 12 months, worked out from the sales
+                    {isPrivate ? 'Homes sold privately with SoldSolo' : `Homes sold by ${name}`} in the last 12 months, worked out from the sales
                     themselves.
                 </p>
                 <div className="mt-8">

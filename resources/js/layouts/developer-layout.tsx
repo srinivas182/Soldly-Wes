@@ -11,7 +11,7 @@ export default function DeveloperLayout({ title, children, wide = false }: { tit
 
     return (
         <>
-            <Head title={`${title} · Soldly Developers`} />
+            <Head title={`${title} · SoldSolo Developers`} />
             <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:rounded focus:bg-white focus:p-2">
                 Skip to content
             </a>
@@ -62,7 +62,7 @@ export default function DeveloperLayout({ title, children, wide = false }: { tit
                 <a href="/privacy" className="underline">
                     Privacy
                 </a>{' '}
-                · developers@soldly.com.au
+                · developers@soldsolo.com.au
             </footer>
         </>
     );

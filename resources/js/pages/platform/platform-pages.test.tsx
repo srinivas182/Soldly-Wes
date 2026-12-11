@@ -39,9 +39,11 @@ const plan = (slug: string, name: string, cents: number, extra: Partial<AgencyPl
     ...extra,
 });
 
-const faqs = [{ question: 'Do sellers pay Soldly or my agency?', answer: 'Your agency. Sellers pay by card straight into your own Stripe account.' }];
+const faqs = [
+    { question: 'Do sellers pay SoldSolo or my agency?', answer: 'Your agency. Sellers pay by card straight into your own Stripe account.' },
+];
 
-describe('Soldly for agencies home page', () => {
+describe('SoldSolo for agencies home page', () => {
     const plans = [
         plan('starter', 'Starter', 14900),
         plan('pro', 'Pro', 22900, { highlighted: true, max_offices: 3 }),
@@ -78,7 +80,7 @@ describe('Soldly for agencies home page', () => {
     it('shows the questions agencies ask with their answers visible', () => {
         render(<PlatformHome plans={plans} faqs={faqs} />);
 
-        expect(screen.getByRole('heading', { name: 'Do sellers pay Soldly or my agency?' })).toBeInTheDocument();
+        expect(screen.getByRole('heading', { name: 'Do sellers pay SoldSolo or my agency?' })).toBeInTheDocument();
         expect(screen.getByText(/payments? .*straight into your own Stripe account|straight into your own Stripe account/)).toBeInTheDocument();
     });
 });
@@ -103,7 +105,7 @@ describe('Demo page', () => {
 });
 
 describe('Legal pages', () => {
-    const legal = { entity_name: 'Soldly Pty Ltd', abn: '12 345 678 901', reviewed: false, updated: '9 December 2026' };
+    const legal = { entity_name: 'SoldSolo Pty Ltd', abn: '12 345 678 901', reviewed: false, updated: '9 December 2026' };
 
     it('show a draft notice until a lawyer has reviewed them', () => {
         const { rerender } = render(<CollectionNotice legal={legal} contact={{ privacy_email: 'privacy@soldly.test' }} />);

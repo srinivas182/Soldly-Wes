@@ -1,7 +1,7 @@
 <?php
 
 /*
-| The contract of sale bundle (Sprint 17.1): ordered at checkout from Soldly's partner conveyancing
+| The contract of sale bundle (Sprint 17.1): ordered at checkout from SoldSolo's partner conveyancing
 | firm, which uploads the documents into the seller's vault. The partner's name and email and the
 | price in each state are platform settings (config/settings.php, contracts.*).
 */

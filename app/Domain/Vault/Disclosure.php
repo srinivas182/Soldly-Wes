@@ -143,7 +143,7 @@ class Disclosure
         if ($share->version->mime === 'application/pdf') {
             try {
                 $bytes = $this->stamper->stamp($bytes, sprintf(
-                    'Copy for %s, given %s through Soldly. %s, version %d (SHA-256 %s).',
+                    'Copy for %s, given %s through SoldSolo. %s, version %d (SHA-256 %s).',
                     $share->link->name,
                     $share->given_at->copy()->setTimezone('Australia/Sydney')->format('j M Y'),
                     $share->version->document->title,

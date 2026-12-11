@@ -251,7 +251,7 @@ function FieldInput({
 
 /**
  * The Listing Studio: one form for every kind of property, in short steps, saved as you go.
- * Sellers, agency staff and the Soldly team all use it.
+ * Sellers, agency staff and the SoldSolo team all use it.
  */
 export default function Studio({
     area,

@@ -111,7 +111,7 @@ function Proof({ proof }: { proof: Record<string, unknown> }) {
                     ))}
                 </ul>
             )}
-            {typeof proof.signed_at === 'string' && <p>Contract signed on Soldly.</p>}
+            {typeof proof.signed_at === 'string' && <p>Contract signed on SoldSolo.</p>}
             {typeof proof.photo === 'string' && <img src={proof.photo} alt="Photo of the signboard" className="max-h-72 rounded-xl" />}
         </div>
     );
@@ -198,10 +198,10 @@ export default function HelpTaskPage({ task, suggestions, checklist, messages, c
                     ))}
                     {task.disputed && (
                         <p className="rounded-xl bg-amber-50 p-3">
-                            You told us: “{task.disputed}”. Nothing is charged while the Soldly team looks at it.
+                            You told us: “{task.disputed}”. Nothing is charged while the SoldSolo team looks at it.
                         </p>
                     )}
-                    {task.resolution && <p>Soldly's decision: {task.resolution}</p>}
+                    {task.resolution && <p>SoldSolo's decision: {task.resolution}</p>}
                     {task.waiting_for && (
                         <p>
                             Waiting for {task.waiting_for} to accept{task.waiting_until ? `, by ${task.waiting_until}` : ''}. If they can't, we ask
@@ -257,7 +257,7 @@ export default function HelpTaskPage({ task, suggestions, checklist, messages, c
                             dispute.post(`/get-help/tasks/${task.id}/dispute`, { preserveScroll: true });
                         }}
                     >
-                        <p className="text-sm">Tell us before you confirm. Nothing is charged while the Soldly team looks at it.</p>
+                        <p className="text-sm">Tell us before you confirm. Nothing is charged while the SoldSolo team looks at it.</p>
                         <label className="text-sm font-medium">
                             What went wrong?
                             <textarea
@@ -272,7 +272,7 @@ export default function HelpTaskPage({ task, suggestions, checklist, messages, c
                         <InputError message={dispute.errors.reason} />
                         <div>
                             <button type="submit" className="border-brand-line rounded-xl border px-4 py-2">
-                                Tell Soldly
+                                Tell SoldSolo
                             </button>
                         </div>
                     </form>

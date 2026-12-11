@@ -15,7 +15,7 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * Accepting a team invitation. Someone already on Soldly signs in with the invited email;
+ * Accepting a team invitation. Someone already on SoldSolo signs in with the invited email;
  * someone new sets a name and password here (the link proves they own the inbox).
  */
 class InvitationController extends Controller

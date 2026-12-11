@@ -18,11 +18,11 @@ const ghost = 'border-brand-line inline-flex min-h-10 items-center rounded-full 
 
 /**
  * socialrealestate.ai: connect the account, see the plan, join a paid plan. Members' listings go
- * there automatically and they pay less for Soldly.
+ * there automatically and they pay less for SoldSolo.
  */
 export function SrePanel({ sre, area }: { sre: SrePanelData; area: 'agency' | 'seller' }) {
     const percent = area === 'agency' ? sre.agency_percent : sre.seller_percent;
-    const saving = area === 'agency' ? `${percent}% off your Soldly subscription` : `${percent}% off Soldly packages`;
+    const saving = area === 'agency' ? `${percent}% off your SoldSolo subscription` : `${percent}% off SoldSolo packages`;
 
     return (
         <SectionCard title="socialrealestate.ai">

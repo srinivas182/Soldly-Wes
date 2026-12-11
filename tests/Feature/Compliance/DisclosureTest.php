@@ -191,7 +191,7 @@ class DisclosureTest extends TestCase
         $this->assertSame([$form2->id], DocumentShare::query()->where('disclosure_link_id', $ola->id)->pluck('document_id')->all());
 
         config(['inertia.ssr.enabled' => false, 'soldly.domains.house' => 'homes.soldly.test', 'soldly.domains.platform' => 'localhost']);
-        Storefront::query()->create(['is_house' => true, 'name' => 'Soldly Homes', 'slug' => 'house']);
+        Storefront::query()->create(['is_house' => true, 'name' => 'SoldSolo Homes', 'slug' => 'house']);
         $path = 'http://homes.soldly.test'.app(PublicListings::class)->path($this->listing);
         $this->get($path)->assertInertia(fn (AssertableInertia $page) => $page->where('listing.documents', ['Form 2 seller disclosure statement']));
         $this->post($path.'/enquiries', ['name' => 'Ask Ing', 'email' => 'ask@buyer.test', 'phone' => '0400 333 444', 'message' => 'Contract please', 'documents' => true])->assertSessionHasNoErrors();

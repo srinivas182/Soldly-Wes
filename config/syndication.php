@@ -2,14 +2,14 @@
 
 return [
     /*
-    | The licensed partner agency whose portal accounts carry private sales on Soldly's own
+    | The licensed partner agency whose portal accounts carry private sales on SoldSolo's own
     | storefront (the portals accept listings only from agencies).
     */
     'house_agency_id' => env('SOLDLY_HOUSE_AGENCY_ID'),
 
     /*
     | Optional domain for enquiry relay addresses (listing-<id>@<domain>). When set, portal
-    | enquiries by email come back to Soldly (Sprint 6 inbox) instead of going to the agency.
+    | enquiries by email come back to SoldSolo (Sprint 6 inbox) instead of going to the agency.
     */
     'enquiry_relay_domain' => env('SOLDLY_ENQUIRY_RELAY_DOMAIN'),
 
@@ -17,7 +17,7 @@ return [
     'feed_tail_days' => 30,
 
     /*
-    | realestate.com.au partner platform (Soldly as an approved listing provider). Addresses are
+    | realestate.com.au partner platform (SoldSolo as an approved listing provider). Addresses are
     | confirmed from REA's partner documentation when access is granted; until the keys are set,
     | listings for REA stay queued with "Waiting for realestate.com.au access".
     */
@@ -32,7 +32,7 @@ return [
 
     /*
     | Listing Loop (Sprint 13.5): pre-market and off-market listings through Listing Loop's API
-    | for listing providers. Needs Soldly's provider agreement (Sprint 13 decision 9); until the
+    | for listing providers. Needs SoldSolo's provider agreement (Sprint 13 decision 9); until the
     | key is set the connector shows as "available soon". The request shapes are confirmed from
     | Listing Loop's documentation when access is granted.
     */

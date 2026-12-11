@@ -228,7 +228,7 @@ class DemoWorldSeeder extends Seeder
                 foreach (SellerPackage::query()->where('storefront_id', '!=', $storefront->id)->orWhereNull('storefront_id')->orderBy('sort_order')->get()->unique('slug') as $package) {
                     $copy = $package->replicate();
                     $copy->storefront_id = $storefront->id;
-                    $copy->save(); // the agency sells the same packages as Soldly in the demo
+                    $copy->save(); // the agency sells the same packages as SoldSolo in the demo
                 }
             }
             StorefrontPaymentAccount::query()->updateOrCreate(['storefront_id' => $storefront->id], [
@@ -632,10 +632,10 @@ class DemoWorldSeeder extends Seeder
         $sync = app(CrmSync::class);
         foreach ([
             ['out', 'contact', 'Liam Nguyen', 'Added to VaultRE from his offer on 9 Fig Tree Lane.', 110],
-            ['in', 'contact', 'Olivia Smith', 'Updated in Soldly: mobile.', 75],
+            ['in', 'contact', 'Olivia Smith', 'Updated in SoldSolo: mobile.', 75],
             ['out', 'note', 'Open home at 9 Fig Tree Lane', 'Added to VaultRE: 6 people checked in, with their feedback.', 60],
             ['out', 'listing', '22 Bay Road, Northbank', 'Updated in VaultRE: price.', 30],
-            ['in', 'contact', 'Jack Taylor', 'Updated in Soldly: email. Both values are kept; check which is right.', 8],
+            ['in', 'contact', 'Jack Taylor', 'Updated in SoldSolo: email. Both values are kept; check which is right.', 8],
         ] as [$direction, $type, $label, $message, $minutes]) {
             $this->at(now()->subMinutes($minutes), fn () => $sync->log($connection, $direction, $type, null, 'vr-'.random_int(10000, 99999), $label, null, 'done', $message));
         }

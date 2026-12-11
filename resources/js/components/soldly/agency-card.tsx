@@ -45,10 +45,10 @@ export function AgencyCard({ agency, highlight, children }: { agency: AgencyCard
                     <span>No reviews yet</span>
                 )}
                 <span>
-                    {agency.jobs} {agency.jobs === 1 ? 'job' : 'jobs'} on Soldly
+                    {agency.jobs} {agency.jobs === 1 ? 'job' : 'jobs'} on SoldSolo
                 </span>
                 {agency.response && <span>Usually answers in {agency.response}</span>}
-                {agency.new && <span className="bg-tone-blue-bg text-tone-blue-fg rounded px-2 py-0.5 text-xs font-semibold">New on Soldly</span>}
+                {agency.new && <span className="bg-tone-blue-bg text-tone-blue-fg rounded px-2 py-0.5 text-xs font-semibold">New on SoldSolo</span>}
             </p>
             {highlight && <p className="text-2xl font-bold">{highlight}</p>}
             {!highlight && agency.prices.length > 0 && (

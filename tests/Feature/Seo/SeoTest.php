@@ -58,7 +58,7 @@ class SeoTest extends TestCase
 
         $response->assertSee('<meta name="robots" content="index, follow, max-image-preview:large">', false)
             ->assertSee('<link rel="canonical" href="http://localhost/">', false)
-            ->assertSee('<meta property="og:title" content="Private-sale software for Australian agencies · Soldly">', false)
+            ->assertSee('<meta property="og:title" content="Private-sale software for Australian agencies · SoldSolo">', false)
             ->assertSee('<meta name="description" content="Run your own branded private-sale service.', false)
             ->assertSee('<html lang="en-AU">', false)
             ->assertDontSee('fonts.bunny.net');
@@ -85,7 +85,7 @@ class SeoTest extends TestCase
     {
         $house = $this->jsonLd($this->get(self::HOUSE.'/'));
         $this->assertSame(['Organization', 'WebSite', 'FAQPage', 'Service'], $this->types($house));
-        $this->assertSame('Soldly Homes', $house['@graph'][0]['name']);
+        $this->assertSame('SoldSolo Homes', $house['@graph'][0]['name']);
 
         $agency = Agency::factory()->create(['name' => 'Northbank Property', 'status' => AgencyStatus::Active, 'phone' => '07 5555 0100']);
         Storefront::query()->create(['agency_id' => $agency->id, 'name' => 'Northbank Private Sale', 'slug' => 'northbank']);
@@ -171,12 +171,12 @@ class SeoTest extends TestCase
     public function test_llms_txt_summarises_each_site(): void
     {
         $platform = (string) $this->get('http://localhost/llms.txt')->assertOk()->getContent();
-        $this->assertStringStartsWith("# Soldly\n", $platform);
+        $this->assertStringStartsWith("# SoldSolo\n", $platform);
         $this->assertStringContainsString('private-sale software for real estate agencies', $platform);
         $this->assertStringContainsString('(http://localhost/help)', $platform);
 
         $house = (string) $this->get(self::HOUSE.'/llms.txt')->getContent();
-        $this->assertStringStartsWith("# Soldly Homes\n", $house);
+        $this->assertStringStartsWith("# SoldSolo Homes\n", $house);
         $this->assertStringContainsString('free price estimate', $house);
     }
 }

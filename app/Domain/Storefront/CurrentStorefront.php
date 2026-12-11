@@ -6,7 +6,7 @@ use App\Domain\Storefront\Models\Storefront;
 
 /**
  * The storefront the current request was made to, or none for the platform domain
- * (Soldly for agencies, back offices and the API).
+ * (SoldSolo for agencies, back offices and the API).
  */
 class CurrentStorefront
 {

@@ -27,7 +27,7 @@ use Illuminate\Validation\ValidationException;
  * (after the Sprint 8 legal checks, and never to the portals).
  *
  * Only buyers scoring 70 or more; each buyer gets at most three a week from everyone; previews go
- * to at most 30 buyers per listing per week; each buyer hears about a home once per kind. Soldly
+ * to at most 30 buyers per listing per week; each buyer hears about a home once per kind. SoldSolo
  * sends them; the sender sees counts, and a buyer's details only if the buyer replies.
  */
 class Invitations
@@ -194,13 +194,13 @@ class Invitations
         /** @var Listing $listing */
         $listing = $invitation->listing;
         $user = $invitation->user;
-        $intro = $invitation->kind === 'preview' ? 'Interested in your home before it goes live (Soldly preview).' : 'Interested in your home (sent by Soldly to a matched buyer).';
+        $intro = $invitation->kind === 'preview' ? 'Interested in your home before it goes live (SoldSolo preview).' : 'Interested in your home (sent by SoldSolo to a matched buyer).';
         $enquiry = app(ListingEnquiries::class)->receive($listing, [
             'name' => $user->name,
             'email' => $user->email,
             'phone' => $phone,
             'message' => trim($intro.($message !== null && trim($message) !== '' ? "\n\n".trim($message) : '')),
-        ], EnquirySource::Soldly);
+        ], EnquirySource::SoldSolo);
         $invitation->forceFill(['status' => 'replied', 'replied_at' => now(), 'opened_at' => $invitation->opened_at ?? now(), 'enquiry_id' => $enquiry->id])->save();
         $this->audit->log('buyer_invitations.replied', $listing, [], ['invitation' => $invitation->id], $user);
     }

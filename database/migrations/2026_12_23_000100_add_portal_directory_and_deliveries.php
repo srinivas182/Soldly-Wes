@@ -11,7 +11,7 @@ return new class extends Migration
     {
         Schema::table('portals', function (Blueprint $table) {
             $table->string('group', 20)->default('main');               // main, commercial, business, rural, new_homes, overseas, auction, rental, marketing, new_zealand
-            $table->string('directory_status', 12)->default('ready');  // ready: confirmed Soldly's feed; available: listed, not yet confirmed
+            $table->string('directory_status', 12)->default('ready');  // ready: confirmed SoldSolo's feed; available: listed, not yet confirmed
             $table->string('connector', 20)->default('reaxml');        // rea, domain, reaxml (FTP or pull feed)
         });
 

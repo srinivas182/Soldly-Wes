@@ -55,7 +55,7 @@ interface WeeklyReport {
 
 function WeeklyReportCard({ report }: { report: WeeklyReport }) {
     const rows: [string, string][] = [
-        ['Views on Soldly', String(report.soldly_views)],
+        ['Views on SoldSolo', String(report.soldly_views)],
         ...report.portals.map((p): [string, string] => [`Views on ${p.portal}`, String(p.views)]),
         ['Enquiries', `${report.soldly_enquiries + report.portal_enquiries} (${report.portal_enquiries} from portals)`],
         ['Inspections', `${report.inspections}, with ${report.attendees} people through`],
@@ -76,7 +76,7 @@ function WeeklyReportCard({ report }: { report: WeeklyReport }) {
             </dl>
             {report.portals.length === 0 && (
                 <p className="text-brand-muted mt-1 text-xs">
-                    The portals don't share views with us for your listing yet, so these are Soldly's figures.
+                    The portals don't share views with us for your listing yet, so these are SoldSolo's figures.
                 </p>
             )}
             <p className="mt-2">Our suggestion: {report.suggestion}</p>

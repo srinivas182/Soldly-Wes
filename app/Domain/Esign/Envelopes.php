@@ -48,7 +48,7 @@ class Envelopes
      */
     public function send(Listing $listing, Document $document, string $kind, array $signers, bool $initialPages, ?User $by, bool $platform = false): Envelope
     {
-        // Soldly's own documents (Get Help task agreements, Sprint 10) are not the seller's e-signing.
+        // SoldSolo's own documents (Get Help task agreements, Sprint 10) are not the seller's e-signing.
         if (! $platform && ! $this->plans->allowed($listing)) {
             throw ValidationException::withMessages(['esign' => 'Electronic signing comes with the Plus and Assisted packages, or as an add-on for this sale.']);
         }
@@ -76,7 +76,7 @@ class Envelopes
             // QLD and VIC: a buyer may be sent the contract only after confirming the disclosure (Sprint 8 decision 2).
             if (in_array($kind, ['contract', 'offer_acceptance'], true) && $s['role'] === 'buyer') {
                 if ($contact === null) {
-                    throw ValidationException::withMessages(["signers.{$i}.contact_id" => 'Choose the buyer from your buyers, so Soldly can check what they have been given.']);
+                    throw ValidationException::withMessages(["signers.{$i}.contact_id" => 'Choose the buyer from your buyers, so SoldSolo can check what they have been given.']);
                 }
                 $missing = app(Disclosure::class)->missingFor($listing, $contact);
                 if ($missing !== []) {
@@ -252,7 +252,7 @@ class Envelopes
         $version = $this->vault->store($envelope->listing, $pdf, Str::slug($envelope->title).'-signed.pdf', $envelope->document->kind, null, null, [
             'title' => 'Signed: '.$envelope->title,
             'role' => 'esign',
-            'name' => 'Soldly e-sign',
+            'name' => 'SoldSolo e-sign',
         ]);
         $envelope->forceFill(['status' => 'completed', 'completed_at' => now(), 'signed_version_id' => $version->id, 'sealed_sha256' => $version->sha256])->save();
         $this->event($envelope, null, 'completed', ['sha256' => $version->sha256]);
@@ -269,7 +269,7 @@ class Envelopes
 
         $sale = $envelope->sale_id !== null ? $this->sales->current($envelope->listing) : null;
         if ($sale !== null && $sale->id === $envelope->sale_id && in_array($envelope->kind, ['contract', 'offer_acceptance'], true)) {
-            $this->sales->update($sale, 'contract_signed', ['done' => true, 'note' => 'Signed on Soldly'], 'Soldly e-sign', 'agent');
+            $this->sales->update($sale, 'contract_signed', ['done' => true, 'note' => 'Signed on SoldSolo'], 'SoldSolo e-sign', 'agent');
         }
     }
 

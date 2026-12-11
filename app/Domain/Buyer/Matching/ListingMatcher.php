@@ -19,7 +19,7 @@ use Illuminate\Support\Facades\DB;
  * Hard rules exclude a listing rather than lowering its score: too far away, well outside the
  * budget, the wrong kind of home, a missing must-have, a sale method or seller the buyer ruled
  * out, or not on the storefront the search was made on. Everything else adds to the score, by the
- * weights in config/buyers.php. Only the buyer's own criteria and their activity on Soldly are
+ * weights in config/buyers.php. Only the buyer's own criteria and their activity on SoldSolo are
  * used.
  */
 class ListingMatcher
@@ -361,7 +361,7 @@ class ListingMatcher
 
     /**
      * Searches made on an agency's storefront hear about that agency's listings; searches on
-     * Soldly's own storefront hear about every home on Soldly.
+     * SoldSolo's own storefront hear about every home on SoldSolo.
      */
     private function onStorefront(?Storefront $storefront, Listing $listing): bool
     {

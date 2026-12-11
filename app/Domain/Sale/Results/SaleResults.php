@@ -12,8 +12,8 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 
 /**
- * Published results (Sprint 17.2), worked out only from sales recorded in Soldly over the last
- * 12 months: Soldly's own (private sales) or one agency's. Nothing is shown below the minimum
+ * Published results (Sprint 17.2), worked out only from sales recorded in SoldSolo over the last
+ * 12 months: SoldSolo's own (private sales) or one agency's. Nothing is shown below the minimum
  * number of sales, and every figure says how many sales it's based on.
  *
  * @phpstan-type Figures array{ready: bool, needed: int, count: int, from: string, to: string, median_days: int|null, days_count: int, price_vs_guide: float|null, guide_count: int, on_time: int|null, on_time_count: int, expected_days: int, saved_total_cents: int|null, saved_median_cents: int|null, saved_count: int, rating: float|null, reviews: int, commission_rate: float}

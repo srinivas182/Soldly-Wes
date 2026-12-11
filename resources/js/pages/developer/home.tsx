@@ -7,8 +7,8 @@ type Props = { signedIn: boolean; isDeveloper: boolean; scopes: { scope: string;
 /** The developer portal's front page (Sprint 13.1). */
 export default function DeveloperHome({ signedIn, isDeveloper, scopes }: Props) {
     return (
-        <DeveloperLayout title="Build on Soldly">
-            <h1 className="text-4xl font-bold tracking-tight">Build on Soldly</h1>
+        <DeveloperLayout title="Build on SoldSolo">
+            <h1 className="text-4xl font-bold tracking-tight">Build on SoldSolo</h1>
             <p className="mt-4 text-lg leading-relaxed">
                 Show Australian agencies' listings on your website or app, take enquiries and inspection bookings, and get every change pushed to you
                 within seconds.
@@ -25,7 +25,7 @@ export default function DeveloperHome({ signedIn, isDeveloper, scopes }: Props) 
                 <li className="border-brand-line rounded-2xl border p-4">
                     <p className="font-semibold">3. Agencies connect you</p>
                     <p className="text-brand-muted mt-1 text-sm">
-                        Send a "Connect to Soldly" link. A principal approves in one screen. No emails, no waiting.
+                        Send a "Connect to SoldSolo" link. A principal approves in one screen. No emails, no waiting.
                     </p>
                 </li>
             </ol>
@@ -48,7 +48,7 @@ export default function DeveloperHome({ signedIn, isDeveloper, scopes }: Props) 
                 {scopes.map((s) => (
                     <li key={s.scope}>
                         <code className="text-xs">{s.scope}</code>: {s.label}
-                        {s.personal && <span className="text-brand-muted"> (personal information: Soldly reviews your app first)</span>}
+                        {s.personal && <span className="text-brand-muted"> (personal information: SoldSolo reviews your app first)</span>}
                     </li>
                 ))}
             </ul>

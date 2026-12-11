@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Route;
 
 /**
  * "Send to matched buyers": a seller or agency puts their listing in front of the matched buyers
- * who asked to hear from sellers (an invitation once live, a preview before). Soldly sends it.
+ * who asked to hear from sellers (an invitation once live, a preview before). SoldSolo sends it.
  */
 class ListingBuyersController extends Controller
 {

@@ -34,7 +34,7 @@ class LetterboxOrders
     }
 
     /**
-     * The price for a drop, GST included, with Soldly's fee inside it.
+     * The price for a drop, GST included, with SoldSolo's fee inside it.
      *
      * @return array{price_cents: int, fee_cents: int, partner: LetterboxPartner}
      *

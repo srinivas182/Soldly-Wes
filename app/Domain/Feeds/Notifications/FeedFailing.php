@@ -27,7 +27,7 @@ class FeedFailing extends Notification implements ShouldQueue
         return (new MailMessage)
             ->subject("Your {$this->feed} feed isn't getting through")
             ->line("The last three runs of your {$this->feed} feed failed. The latest reason: {$this->reason}")
-            ->line('Soldly keeps trying on its schedule. Check the server details, or ask the people who run the receiving system.')
+            ->line('SoldSolo keeps trying on its schedule. Check the server details, or ask the people who run the receiving system.')
             ->action('See the feed', url('/agency/feeds'));
     }
 }

@@ -47,7 +47,7 @@ class BuyerDashboardTest extends TestCase
         config(['inertia.ssr.enabled' => false, 'soldly.domains.house' => 'homes.soldly.test']);
         Notification::fake();
         $this->seed([SellerPackageSeeder::class, AgencyPlanSeeder::class]);
-        Storefront::query()->create(['is_house' => true, 'name' => 'Soldly Homes', 'slug' => 'house']);
+        Storefront::query()->create(['is_house' => true, 'name' => 'SoldSolo Homes', 'slug' => 'house']);
         $this->seaview = Suburb::factory()->create(['name' => 'Seaview', 'postcode' => '3999', 'state' => 'VIC', 'latitude' => '-37.8000000', 'longitude' => '145.0000000']);
         $this->buyer = User::factory()->create(['name' => 'Bea Buyer', 'email' => 'bea@buyer.test']);
         $this->mock(MobileVerification::class, function ($mock): void {

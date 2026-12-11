@@ -17,7 +17,7 @@ use App\Domain\Shared\Outbox\OutboxEvent;
 use Illuminate\Support\Carbon;
 
 /**
- * Soldly's changes to the agency's CRM (Sprint 14.1). Contacts, listings, prospects and notes are
+ * SoldSolo's changes to the agency's CRM (Sprint 14.1). Contacts, listings, prospects and notes are
  * synced; enquiries, open-home visits, offers and sale dates go in as notes.
  */
 class CrmConsumer implements OutboxConsumer

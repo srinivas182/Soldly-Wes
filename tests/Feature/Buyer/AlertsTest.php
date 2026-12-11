@@ -169,7 +169,7 @@ class AlertsTest extends TestCase
         $agencyListing = $this->listing(['agency_id' => $agency->id]);
 
         $this->assertNull($this->matcher()->match($this->search(['private_only' => true]), $agencyListing));
-        $this->assertNotNull($this->matcher()->match($this->search(), $agencyListing), 'the Soldly storefront sees every home');
+        $this->assertNotNull($this->matcher()->match($this->search(), $agencyListing), 'the SoldSolo storefront sees every home');
 
         $storefront = Storefront::query()->create(['agency_id' => $agency->id, 'name' => 'Harbour Realty', 'slug' => 'harbour']);
         $agencySearch = $this->search(['storefront_id' => $storefront->id]);

@@ -1,7 +1,7 @@
 <?php
 
 /*
-| Sprint 8.4: electronic signing. Finished documents are sealed with Soldly's document-signing
+| Sprint 8.4: electronic signing. Finished documents are sealed with SoldSolo's document-signing
 | certificate. In production this is a certificate from a CA on the Adobe Approved Trust List, so
 | Adobe shows the seal as valid (Sprint 8 decision 4). Without one (development and tests), a
 | self-signed certificate is made and kept in storage: the seal still shows any change, but

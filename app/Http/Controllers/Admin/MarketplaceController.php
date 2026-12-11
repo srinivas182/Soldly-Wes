@@ -19,8 +19,8 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * The Get Help marketplace for the Soldly team (Sprint 10.4): jobs by state, requests nobody
- * answered, disputes, the monthly statements Soldly pays, and reviews to moderate.
+ * The Get Help marketplace for the SoldSolo team (Sprint 10.4): jobs by state, requests nobody
+ * answered, disputes, the monthly statements SoldSolo pays, and reviews to moderate.
  */
 class MarketplaceController extends Controller
 {

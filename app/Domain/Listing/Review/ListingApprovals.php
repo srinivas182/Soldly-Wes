@@ -26,7 +26,7 @@ use Illuminate\Validation\ValidationException;
 /**
  * The approval queue. A paid listing is submitted (automatically after payment, or by the
  * seller after changes), checked automatically, and approved or sent back by the agency that
- * runs the storefront, or by the Soldly team for Soldly's own storefront. Target: one
+ * runs the storefront, or by the SoldSolo team for SoldSolo's own storefront. Target: one
  * business day, with a reminder to the approver when it is missed.
  */
 class ListingApprovals

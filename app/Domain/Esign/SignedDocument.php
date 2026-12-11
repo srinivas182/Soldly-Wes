@@ -57,7 +57,7 @@ class SignedDocument
             ->line('This page and the signing certificate after it form part of the document above ('.$pageCount.' page'.($pageCount === 1 ? '' : 's').', version '.$envelope->version->version.', SHA-256 '.$envelope->version->sha256.').', 9)
             ->gap(6);
         if ($envelope->kind === 'offer_acceptance' && $envelope->sale_id !== null && ($sale = Sale::query()->find($envelope->sale_id)) !== null) {
-            $page->line('Agreed terms (from the accepted offer on Soldly)', 11, 'F2');
+            $page->line('Agreed terms (from the accepted offer on SoldSolo)', 11, 'F2');
             foreach (app(SaleAdvice::class)->fields($sale) as $label => $value) {
                 if ($value !== null && $value !== '') {
                     $page->line("{$label}: {$value}", 9);
@@ -86,7 +86,7 @@ class SignedDocument
         $page->line('Signing certificate', 18, 'F2')
             ->line('Envelope '.$envelope->id.' · '.$envelope->title.' · '.$envelope->listing->displayAddress(), 9)
             ->line('Original document: '.$envelope->version->original_name.', SHA-256 '.$envelope->version->sha256, 9)
-            ->line('Sealed by Soldly. Any change to this file after sealing breaks the digital seal.', 9)->gap(6);
+            ->line('Sealed by SoldSolo. Any change to this file after sealing breaks the digital seal.', 9)->gap(6);
         foreach ($signers as $signer) {
             if ($page->full(120)) {
                 $page->addTo($update);
@@ -107,14 +107,14 @@ class SignedDocument
                 $page->addTo($update);
                 $page = new PageCanvas;
             }
-            $who = $event->envelope_signer_id !== null ? ($names->get($event->envelope_signer_id)->name ?? 'Signer') : 'Soldly';
+            $who = $event->envelope_signer_id !== null ? ($names->get($event->envelope_signer_id)->name ?? 'Signer') : 'SoldSolo';
             $page->line(self::when($event->created_at).'  '.$who.': '.str_replace('_', ' ', $event->event).($event->ip !== null ? ' ('.$event->ip.')' : ''), 8.5);
         }
         $page->addTo($update);
 
         $key = $this->keys->load();
 
-        return $this->sealer->seal($update->output(), $key['certificate'], $key['key'], 'Signed on Soldly: '.$envelope->title, $key['chain']);
+        return $this->sealer->seal($update->output(), $key['certificate'], $key['key'], 'Signed on SoldSolo: '.$envelope->title, $key['chain']);
     }
 
     /** A drawn signature (PNG data URL) as a JPEG on white, for the signature page. */

@@ -6,7 +6,7 @@ use App\Domain\Billing\Models\StripeEvent;
 use App\Domain\Billing\Stripe\StripeEventHandler;
 use App\Domain\Network\NetworkMembers;
 
-/** Agents' monthly network fees, on each network's own Stripe account (Sprint 18.1). Events on Soldly's account are ignored. */
+/** Agents' monthly network fees, on each network's own Stripe account (Sprint 18.1). Events on SoldSolo's account are ignored. */
 class NetworkStripeEvents implements StripeEventHandler
 {
     public function __construct(private readonly NetworkMembers $members) {}

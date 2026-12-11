@@ -28,7 +28,7 @@ class WordingChecks
 
         $issues = [];
         foreach (self::contactDetails($text) as $found) {
-            $issues[] = ['key' => 'contact', 'message' => 'Remove contact details: buyers enquire through Soldly, which keeps you safe from spam and scams.', 'found' => $found];
+            $issues[] = ['key' => 'contact', 'message' => 'Remove contact details: buyers enquire through SoldSolo, which keeps you safe from spam and scams.', 'found' => $found];
         }
         if (preg_match(self::CLAIMS, $text, $m) === 1) {
             $issues[] = ['key' => 'claims', 'message' => 'Avoid claims buyers cannot check, such as "best" or "won\'t last". Describe what the home has instead.', 'found' => $m[0]];

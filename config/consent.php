@@ -9,7 +9,7 @@ return [
 
     'collection_notice' => [
         'version' => '2026-12-09',
-        'text' => 'I have read the collection notice and agree to Soldly using my details to provide the service I asked for.',
+        'text' => 'I have read the collection notice and agree to SoldSolo using my details to provide the service I asked for.',
     ],
 
     'marketing' => [

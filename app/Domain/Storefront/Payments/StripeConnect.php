@@ -11,7 +11,7 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * Connects an agency storefront to the agency's own Stripe account (Stripe Connect, standard
- * accounts). Sellers then pay the agency directly; Soldly takes no fee per seller at launch.
+ * accounts). Sellers then pay the agency directly; SoldSolo takes no fee per seller at launch.
  */
 class StripeConnect
 {
@@ -21,7 +21,7 @@ class StripeConnect
     public function onboardingUrl(Storefront $storefront, User $by, string $returnUrl, string $refreshUrl): string
     {
         if ($storefront->is_house || $storefront->agency_id === null) {
-            throw ValidationException::withMessages(['stripe' => 'Soldly\'s own storefront takes payments on Soldly\'s Stripe account.']);
+            throw ValidationException::withMessages(['stripe' => 'SoldSolo\'s own storefront takes payments on SoldSolo\'s Stripe account.']);
         }
 
         $account = $storefront->paymentAccount;
@@ -101,7 +101,7 @@ class StripeConnect
         }
     }
 
-    /** The agency disconnected Soldly from its Stripe account. */
+    /** The agency disconnected SoldSolo from its Stripe account. */
     public function disconnected(string $stripeAccountId): void
     {
         $account = StorefrontPaymentAccount::query()->where('stripe_account_id', $stripeAccountId)->first();

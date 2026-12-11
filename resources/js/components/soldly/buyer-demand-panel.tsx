@@ -16,7 +16,7 @@ export interface BuyerPanel {
 
 /**
  * Demand for one listing, and "send to matched buyers" (an invitation once live, a preview before).
- * Soldly sends it; the seller sees counts, and a buyer's details only when the buyer replies.
+ * SoldSolo sends it; the seller sees counts, and a buyer's details only when the buyer replies.
  */
 export function BuyerDemandPanel({ panel, base }: { panel: BuyerPanel; base: string }) {
     const send = panel.send;
@@ -52,7 +52,7 @@ export function BuyerDemandPanel({ panel, base }: { panel: BuyerPanel; base: str
                             </button>
                             <p className="text-brand-muted">
                                 {send.audience
-                                    ? 'Only buyers who match closely and asked to hear from sellers. Soldly sends it; you see their details only if they reply.'
+                                    ? 'Only buyers who match closely and asked to hear from sellers. SoldSolo sends it; you see their details only if they reply.'
                                     : 'No new matched buyers who asked to hear from sellers right now.'}
                             </p>
                         </>

@@ -25,7 +25,7 @@ use Illuminate\Support\Str;
 /**
  * The sync engine shared by every CRM (Sprint 14.1).
  *
- * - Changes come in from the CRM (webhooks or polling) and go out from Soldly's outbox.
+ * - Changes come in from the CRM (webhooks or polling) and go out from SoldSolo's outbox.
  * - Each link remembers what both sides held at the last sync, so the engine knows which side
  *   changed which field. Different fields changed on each side are both kept.
  * - When both sides changed the same field, the newest change wins and the other value is kept as
@@ -93,7 +93,7 @@ class CrmSync
         return $counts;
     }
 
-    /** Applies one CRM record to Soldly. */
+    /** Applies one CRM record to SoldSolo. */
     public function apply(CrmConnection $c, CrmRecord $r, bool $first = false): void
     {
         if (! $c->takesIn($r->type)) {
@@ -126,14 +126,14 @@ class CrmSync
         $this->adopt($c, $r, $first);
     }
 
-    /** A CRM record Soldly hasn't linked yet: match it to someone, or add it. */
+    /** A CRM record SoldSolo hasn't linked yet: match it to someone, or add it. */
     private function adopt(CrmConnection $c, CrmRecord $r, bool $first): void
     {
         $label = $this->label($r->type, $r->values);
         if ($r->type === 'contact') {
             [$match, $how] = $this->match($c, $r->values);
             if ($how === 'review') {
-                $this->review($c, 'match', 'contact', $r->remoteId, $match?->id, null, $r->values, "{$label} in {$this->connector($c)->label()} may be {$match?->displayName()} in Soldly (same name). Same person?");
+                $this->review($c, 'match', 'contact', $r->remoteId, $match?->id, null, $r->values, "{$label} in {$this->connector($c)->label()} may be {$match?->displayName()} in SoldSolo (same name). Same person?");
 
                 return;
             }
@@ -147,7 +147,7 @@ class CrmSync
             }
         }
         if ($r->type === 'listing' && ! in_array($r->values['status'] ?? 'draft', ['draft', 'active', 'under_offer', 'off_market'], true)) {
-            $this->log($c, 'in', 'listing', null, $r->remoteId, $label, null, 'skipped', 'Not for sale now, so it wasn’t added to Soldly.');
+            $this->log($c, 'in', 'listing', null, $r->remoteId, $label, null, 'skipped', 'Not for sale now, so it wasn’t added to SoldSolo.');
 
             return;
         }
@@ -159,7 +159,7 @@ class CrmSync
             $id = (int) $model->getKey();
             CrmLink::query()->create(['crm_connection_id' => $c->id, 'local_type' => $r->type, 'local_id' => $id, 'remote_type' => $r->type, 'remote_id' => $r->remoteId,
                 'local_values' => $this->mapper->values($c, $r->type, $model), 'remote_values' => $r->values, 'from_first_sync' => $first, 'created_locally_by_sync' => true, 'synced_at' => now()]);
-            $this->log($c, 'in', $r->type, $id, $r->remoteId, $label, ['created' => true], 'done', 'Added to Soldly.', $this->url($r->type, $id));
+            $this->log($c, 'in', $r->type, $id, $r->remoteId, $label, ['created' => true], 'done', 'Added to SoldSolo.', $this->url($r->type, $id));
         });
     }
 
@@ -255,9 +255,9 @@ class CrmSync
             $before = array_intersect_key($local, $toLocal);
             $model = $this->mapper->write($c, $r->type, $model, $toLocal) ?? $model;
             $this->log($c, 'in', $r->type, (int) $model->getKey(), $r->remoteId, $label, ['before' => $before, 'after' => $toLocal, 'first' => $link->from_first_sync], 'done',
-                $merged ? 'Matched to the same person in Soldly and merged.' : 'Updated in Soldly: '.$this->fieldList(array_keys($toLocal)).'.', $this->url($r->type, (int) $model->getKey()));
+                $merged ? 'Matched to the same person in SoldSolo and merged.' : 'Updated in SoldSolo: '.$this->fieldList(array_keys($toLocal)).'.', $this->url($r->type, (int) $model->getKey()));
         } elseif ($merged) {
-            $this->log($c, 'in', $r->type, (int) $model->getKey(), $r->remoteId, $label, ['first' => $link->from_first_sync], 'done', 'Matched to the same person in Soldly.', $this->url($r->type, (int) $model->getKey()));
+            $this->log($c, 'in', $r->type, (int) $model->getKey(), $r->remoteId, $label, ['first' => $link->from_first_sync], 'done', 'Matched to the same person in SoldSolo.', $this->url($r->type, (int) $model->getKey()));
         }
         $remote = array_merge($r->values, $toRemote);
         if ($toRemote !== []) {
@@ -279,9 +279,9 @@ class CrmSync
         }
     }
 
-    // ---- Changes from Soldly --------------------------------------------------------------
+    // ---- Changes from SoldSolo --------------------------------------------------------------
 
-    /** Sends a Soldly record's changes to the CRM (creating it there if it's new). */
+    /** Sends a SoldSolo record's changes to the CRM (creating it there if it's new). */
     public function push(CrmConnection $c, string $type, int $localId): void
     {
         if (! $c->sendsOut($type) || ! in_array($type, $this->connector($c)->types(), true)) {
@@ -302,7 +302,7 @@ class CrmSync
         $label = $this->label($type, $values);
         $changed = $link === null ? array_filter($values, fn ($v) => ! self::blank($v)) : array_filter($values, fn ($v, $f) => ! self::same($v, $link->local_values[$f] ?? null), ARRAY_FILTER_USE_BOTH);
         if ($changed === []) {
-            return; // nothing new: this is usually Soldly's own save of a CRM change
+            return; // nothing new: this is usually SoldSolo's own save of a CRM change
         }
         $this->spend($c);
         try {
@@ -322,7 +322,7 @@ class CrmSync
     }
 
     /**
-     * Something that happened in Soldly (an enquiry, an open-home visit, an offer, a sale) goes into
+     * Something that happened in SoldSolo (an enquiry, an open-home visit, an offer, a sale) goes into
      * the CRM as a note on the person and, when the CRM has it, the listing.
      */
     public function activity(CrmConnection $c, ?Contact $contact, ?Listing $listing, string $body): void
@@ -367,7 +367,7 @@ class CrmSync
         CrmLink::query()->create(['crm_connection_id' => $c->id, 'local_type' => 'note', 'local_id' => $activity->id, 'remote_type' => 'note', 'remote_id' => $remoteId !== '' ? $remoteId : 'soldly-'.$activity->id, 'synced_at' => now()]);
     }
 
-    /** A contact deleted in Soldly stays in the CRM until the agency decides (APP 13 requests included). */
+    /** A contact deleted in SoldSolo stays in the CRM until the agency decides (APP 13 requests included). */
     public function deletedHere(CrmConnection $c, string $type, int $localId): void
     {
         $link = CrmLink::query()->where('crm_connection_id', $c->id)->where('local_type', $type)->where('local_id', $localId)->first();
@@ -375,10 +375,10 @@ class CrmSync
             return;
         }
         $name = $this->label($type, $link->local_values ?? []);
-        $this->review($c, 'deleted', $type, $link->remote_id, $localId, 'local', $link->remote_values, "{$name} was deleted in Soldly but is still in {$this->connector($c)->label()}. If this was a request to delete their details, delete them there too.");
+        $this->review($c, 'deleted', $type, $link->remote_id, $localId, 'local', $link->remote_values, "{$name} was deleted in SoldSolo but is still in {$this->connector($c)->label()}. If this was a request to delete their details, delete them there too.");
     }
 
-    /** Deleted in the CRM: archived in Soldly (it can be restored) and listed for review. */
+    /** Deleted in the CRM: archived in SoldSolo (it can be restored) and listed for review. */
     private function deletedThere(CrmConnection $c, CrmLink $link): void
     {
         $model = $this->mapper->find($link->local_type, $link->local_id);
@@ -388,8 +388,8 @@ class CrmSync
             $model->delete();
         }
         $this->review($c, 'deleted', $link->local_type, $link->remote_id, $link->local_id, 'remote', $link->remote_values,
-            $model instanceof Contact ? "{$name} was deleted in {$this->connector($c)->label()}, so it’s archived in Soldly. Restore it if that was a mistake." : "{$name} was deleted in {$this->connector($c)->label()}. It’s unchanged in Soldly.");
-        $this->log($c, 'in', $link->local_type, $link->local_id, $link->remote_id, $name, null, 'done', $model instanceof Contact ? 'Deleted in the CRM: archived in Soldly.' : 'Deleted in the CRM: listed for review.');
+            $model instanceof Contact ? "{$name} was deleted in {$this->connector($c)->label()}, so it’s archived in SoldSolo. Restore it if that was a mistake." : "{$name} was deleted in {$this->connector($c)->label()}. It’s unchanged in SoldSolo.");
+        $this->log($c, 'in', $link->local_type, $link->local_id, $link->remote_id, $name, null, 'done', $model instanceof Contact ? 'Deleted in the CRM: archived in SoldSolo.' : 'Deleted in the CRM: listed for review.');
     }
 
     private function noteIn(CrmConnection $c, CrmRecord $r, bool $first): void
