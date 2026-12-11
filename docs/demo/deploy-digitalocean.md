@@ -1,5 +1,8 @@
 # Deploying the demo site on DigitalOcean (Sprint 14.7)
 
+> **Replaced by the Docker deploy (Sprint 18.7): see [`docs/deploy/docker.md`](../deploy/docker.md).**
+> The steps below install everything directly on the droplet and are kept for reference only.
+
 The demo site is a normal Soldly install with demo mode on. Nothing it does reaches a real person
 or service (see `docs/sprints/sprint-14x-demo-readiness.md`). These steps put it on one droplet in
 Sydney; the live site will use the full setup later.

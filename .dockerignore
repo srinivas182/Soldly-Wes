@@ -1,0 +1,27 @@
+# Keep the Docker build context small and free of secrets (Sprint 18.7).
+.git
+.github
+.env
+.env.*
+!.env.example
+node_modules
+vendor
+public/build
+public/widget
+public/hot
+public/storage
+bootstrap/ssr
+bootstrap/cache/*.php
+storage/app/*
+storage/framework/cache/*
+storage/framework/sessions/*
+storage/framework/views/*
+storage/framework/testing
+storage/logs/*
+storage/phpstan
+storage/pail
+.phpunit.cache
+.phpunit.result.cache
+docker-compose.yml
+*.log
+.DS_Store

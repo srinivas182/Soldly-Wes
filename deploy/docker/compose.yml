@@ -1,0 +1,102 @@
+# Soldly on one droplet with Docker Compose (Sprint 18.7). Lives at /opt/soldly on the server
+# next to .env; GitHub Actions copies it there on every deploy. See docs/deploy/docker.md.
+#
+# IMAGE_TAG picks the app image (a commit SHA); deploy.sh sets it.
+
+x-app: &app
+  image: ghcr.io/srinivas182/soldly-wes:${IMAGE_TAG:-latest}
+  env_file: .env
+  restart: unless-stopped
+  volumes:
+    - storage:/app/storage
+  depends_on:
+    pgsql:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
+  networks: [soldly]
+  logging: &logging
+    driver: json-file
+    options: { max-size: 20m, max-file: '5' }
+
+services:
+  edge:
+    image: caddy:2.8-alpine
+    restart: unless-stopped
+    ports: ['80:80', '443:443', '443:443/udp']
+    environment:
+      ACME_EMAIL: ${ACME_EMAIL}
+      SOLDLY_TLS_ASK_KEY: ${SOLDLY_TLS_ASK_KEY}
+      SOLDLY_PLATFORM_DOMAIN: ${SOLDLY_PLATFORM_DOMAIN}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on: [app]
+    networks: [soldly]
+    logging: *logging
+
+  app:
+    <<: *app
+    command: web
+    healthcheck:
+      test: ['CMD', 'curl', '-fsS', 'http://127.0.0.1:8000/up']
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+  queue:
+    <<: *app
+    command: queue
+    deploy: { replicas: 2 }
+
+  scheduler:
+    <<: *app
+    command: scheduler
+
+  ssr:
+    <<: *app
+    command: ssr
+
+  pgsql:
+    image: postgis/postgis:16-3.4
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_DATABASE}
+      POSTGRES_USER: ${DB_USERNAME}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - pgsql:/var/lib/postgresql/data
+      - ./backups:/backups
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
+      interval: 5s
+      retries: 20
+    networks: [soldly]
+    logging: *logging
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ['redis-server', '--appendonly', 'yes', '--requirepass', '${REDIS_PASSWORD}']
+    volumes:
+      - redis:/data
+    healthcheck:
+      test: ['CMD-SHELL', 'redis-cli -a "$$REDIS_PASSWORD" ping | grep PONG']
+      interval: 5s
+      retries: 20
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+    networks: [soldly]
+    logging: *logging
+
+volumes:
+  storage:
+  pgsql:
+  redis:
+  caddy_data:
+  caddy_config:
+
+networks:
+  soldly:

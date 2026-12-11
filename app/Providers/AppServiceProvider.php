@@ -62,6 +62,7 @@ use Illuminate\Auth\Events\Logout;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Auth\Events\Verified;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Middleware\TrustProxies;
 use Illuminate\Http\Request;
 use Illuminate\Notifications\Events\NotificationSent;
 use Illuminate\Support\Facades\Event;
@@ -164,6 +165,12 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // Behind the Docker edge server (Caddy), trust its forwarded headers so links, redirects
+        // and secure cookies use https and the visitor's real address (Sprint 18.7).
+        $proxies = trim((string) config('soldly.trusted_proxies'));
+        if ($proxies !== '') {
+            TrustProxies::at($proxies === '*' ? '*' : array_values(array_filter(array_map('trim', explode(',', $proxies)))));
+        }
         Event::listen(NotificationSent::class, [InAppNotifications::class, 'handle']); // the notification bell (Sprint 14.7)
         $this->registerSecurityAudit();
         $this->registerGates();
