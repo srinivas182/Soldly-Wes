@@ -25,7 +25,7 @@ class LaunchFresh extends Command
             return self::FAILURE;
         }
         $this->warn('This deletes every agency, listing, account and message, except SoldSolo staff.');
-        if (! $this->option('force') && $this->ask('Type START to continue') !== 'START') {
+        if (! $this->option('force') && (string) $this->ask('Type START to continue') !== 'START') {
             $this->line('Stopped. Nothing changed.');
 
             return self::FAILURE;

@@ -30,14 +30,16 @@ class FeedbackController extends Controller
 
         /** @var User $user */
         $user = $request->user();
+        $kind = self::KINDS[(string) $data['kind']];
         $page = (string) ($data['page'] ?? '');
         $page = str_starts_with($page, '/') ? $page : ''; // only a path on this site
+        $message = (string) $data['message'];
         $enquiry = PartnerEnquiry::query()->create([
             'type' => EnquiryType::Feedback,
             'status' => EnquiryStatus::New,
             'name' => $user->name,
             'email' => $user->email,
-            'message' => self::KINDS[$data['kind']].($page !== '' ? " on {$page}" : '').":\n\n".$data['message'],
+            'message' => $kind.($page !== '' ? " on {$page}" : '').":\n\n".$message,
             'ip_address' => $request->ip(),
         ]);
 
@@ -45,7 +47,7 @@ class FeedbackController extends Controller
         if (is_string($to) && $to !== '') {
             try {
                 Mail::raw("{$user->name} ({$user->email}) sent beta feedback.\n\n{$enquiry->message}\n\nSee it in Admin > Enquiries > Beta feedback.",
-                    fn ($m) => $m->to($to)->subject('['.config('app.name').' beta] '.self::KINDS[$data['kind']]));
+                    fn ($m) => $m->to($to)->subject('['.config('app.name').' beta] '.$kind));
             } catch (Throwable) {
                 // Saved either way.
             }
