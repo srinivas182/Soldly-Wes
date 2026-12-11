@@ -167,7 +167,7 @@ class ContactPrivacy
             'saved_searches' => $account === null ? [] : DB::table('buyer_searches')->where('user_id', $account->id)
                 ->get(['name', 'property_types', 'min_price', 'max_price', 'min_bedrooms', 'frequency', 'channels', 'created_at', 'stopped_at'])->toArray(),
             'website_enquiries' => $this->websiteEnquiries($query)->map(fn (PartnerEnquiry $e) => [
-                'type' => $e->type->value, 'name' => $e->name, 'email' => $e->email, 'phone' => $e->phone, 'agency' => $e->agency_name, 'message' => $e->message, 'received_at' => $e->created_at?->toIso8601String(),
+                'type' => $e->type->value, 'name' => $e->name, 'email' => $e->email, 'phone' => $e->phone, 'agency' => $e->agency_name, 'message' => $e->message, 'received_at' => $e->created_at->toIso8601String(),
             ])->all(),
             'contacts' => $contacts->map(fn (Contact $c) => [
                 'name' => $c->name, 'email' => $c->email, 'mobile' => $c->mobile, 'kind' => $c->kind, 'source' => $c->source,
