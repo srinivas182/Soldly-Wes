@@ -11,8 +11,10 @@
 # /opt/soldly/.env with fresh secrets. Safe to run again: it never overwrites an existing .env.
 set -euo pipefail
 
-DOMAIN="${1:?usage: bootstrap-server.sh <domain> <email for Let's Encrypt>}"
-ACME_EMAIL="${2:?usage: bootstrap-server.sh <domain> <email for Let's Encrypt>}"
+# (No apostrophes inside these ${...:?} messages: bash reads one as an opening quote.)
+USAGE="usage: bootstrap-server.sh <domain> <email for certificate notices>"
+DOMAIN="${1:?$USAGE}"
+ACME_EMAIL="${2:?$USAGE}"
 REPO_RAW="https://raw.githubusercontent.com/srinivas182/Soldly-Wes/main/deploy/docker"
 APP_DIR=/opt/soldly
 
@@ -50,7 +52,9 @@ if command -v ufw >/dev/null 2>&1 && ufw status | grep -q 'Status: active'; then
     ufw allow 80/tcp >/dev/null
     ufw allow 443/tcp >/dev/null
     ufw allow 443/udp >/dev/null
-    ufw delete allow 8443/tcp >/dev/null 2>&1 || true   # CloudPanel's admin port
+    # CloudPanel's admin ports
+    ufw delete allow 8443/tcp >/dev/null 2>&1 || true
+    ufw delete allow 8433:8443/tcp >/dev/null 2>&1 || true
     ufw status
 else
     echo "  ufw is not active; check the DigitalOcean cloud firewall allows 22, 80 and 443."
@@ -68,6 +72,10 @@ chown deploy:deploy /home/deploy/.ssh/authorized_keys && chmod 600 /home/deploy/
 
 log "Preparing ${APP_DIR}"
 install -d -o deploy -g deploy "$APP_DIR" "$APP_DIR/backups"
+# A .env left half-written by an earlier failed run (placeholders still in it) is rebuilt.
+if [ -f "$APP_DIR/.env" ] && grep -q '^[^#]*__[A-Z_]*__' "$APP_DIR/.env"; then
+    rm -f "$APP_DIR/.env"
+fi
 if [ ! -f "$APP_DIR/.env" ]; then
     SERVER_IP=$(curl -fsS https://api.ipify.org || hostname -I | awk '{print $1}')
     curl -fsSL "$REPO_RAW/env.production.example" -o "$APP_DIR/.env"
@@ -80,6 +88,9 @@ if [ ! -f "$APP_DIR/.env" ]; then
         -e "s|__DB_PASSWORD__|$(openssl rand -hex 24)|" \
         -e "s|__REDIS_PASSWORD__|$(openssl rand -hex 24)|" \
         "$APP_DIR/.env"
+    if grep -q '^[^#]*__[A-Z_]*__' "$APP_DIR/.env"; then
+        echo "Some settings in $APP_DIR/.env were not filled in:"; grep -n '^[^#]*__[A-Z_]*__' "$APP_DIR/.env"; exit 1
+    fi
     echo "  wrote ${APP_DIR}/.env (demo mode on; edit it to change settings)"
 else
     echo "  ${APP_DIR}/.env already exists; left as it is"
