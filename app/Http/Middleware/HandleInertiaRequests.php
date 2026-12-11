@@ -83,6 +83,7 @@ class HandleInertiaRequests extends Middleware
                 : [],
             'features' => fn () => app(FeatureManager::class)->all(),
             // The area Settings opens in: the last area the person used (Sprint 20.1).
+            'betaFeedback' => (bool) config('soldly.beta.feedback'), // Sprint 22.4
             'settingsArea' => fn () => $user instanceof User ? $this->settingsArea($request, $user) : null,
             'areas' => fn () => $user instanceof User
                 ? array_map(fn (Area $area) => ['key' => $area->value, 'label' => $area->label(), 'path' => $area->path()], app(AreaResolver::class)->available($user))

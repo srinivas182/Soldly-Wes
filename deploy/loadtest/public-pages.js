@@ -1,3 +1,4 @@
+/* global __ENV */
 // SoldSolo load test (Sprint 22.2). Visitors browse the public sites the way real ones do:
 // the agency site, the storefront home, the homes list, a property page and the estimate page.
 //

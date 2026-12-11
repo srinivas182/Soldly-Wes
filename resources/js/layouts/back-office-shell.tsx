@@ -6,6 +6,7 @@ import { Head, Link, router, usePage } from '@inertiajs/react';
 import { CircleHelp, LifeBuoy, LogOut, Menu } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
 
+import { FeedbackButton } from '@/components/soldly/feedback-button';
 import { InitialsAvatar } from '@/components/soldly/initials-avatar';
 import { Logo } from '@/components/soldly/logo';
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
@@ -283,6 +284,7 @@ export default function BackOfficeShell({ area, title, children }: BackOfficeShe
                         {children}
                     </main>
                     <BackOfficeFooter helpUrl={helpUrl} />
+                    <FeedbackButton />
                     {isTourArea(area) && (
                         <GuidedTour
                             tour={area}

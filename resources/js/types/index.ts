@@ -86,6 +86,7 @@ export interface SharedData {
     currentAgency: CurrentAgency | null;
     agencies: { id: number; name: string }[];
     features: Record<string, boolean>;
+    betaFeedback?: boolean;
     settingsArea?: 'admin' | 'agency' | 'agent' | 'seller' | 'buyer' | 'designer' | null;
     areas: { key: 'admin' | 'agency' | 'agent' | 'seller' | 'buyer'; label: string; path: string }[];
     storefront: StorefrontInfo | null;
