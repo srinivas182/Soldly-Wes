@@ -38,7 +38,8 @@ class DatabaseSeeder extends Seeder
                 'email_verified_at' => now(),
             ])->save();
 
-            $this->command->info("Super admin: {$email}".($password === $configured ? '' : " / {$password}"));
+            // Never print the password: seeding runs in deploy logs (Sprint 19.1).
+            $this->command->info("Super admin: {$email}. To sign in, run: php artisan soldly:admin {$email}");
         }
 
         if (config('soldly.demo_data')) {
