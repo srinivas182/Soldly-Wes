@@ -30,3 +30,30 @@ the Privacy Act, we check and record each item below and keep tests that fail if
 **Still to do before go-live (not code):** turn off demo mode and the test two-step code; set the
 legal entity, ABN and partner agency (see sprint 20.3); rotate the Stripe, portal and mail keys into
 the server only.
+
+## 22.2 Performance
+
+**Market leaders.** realestate.com.au and Domain serve property pages in well under a second at
+national scale; Mantis storefronts are server-rendered pages. Property pages matter most: portals,
+search engines and social posts send people straight to them.
+
+**What we checked and changed.**
+- **Database queries per page** (demo data plus 60 live listings, caches warm): agency home and help
+  pages under 10, storefront home about 19, homes list under 15, property page 32 before and 19
+  after, estimate under 10.
+- **Fix:** the property page looked up each of 14 currencies' exchange rates separately for the
+  "price in your currency" list. Rates are now read in one query and cached for an hour (they
+  change once a day), and the cache is cleared when the daily rates arrive.
+- **Indexes:** the common lookups (listings by agency, seller, status, suburb, postcode and price;
+  enquiries, conversations, messages, notifications, funnel and audit records) are already indexed.
+  No changes.
+- **Server:** opcode cache (256 MB, no file checks), and config, routes, views and events cached at
+  container start. No changes.
+- **Load test:** `deploy/loadtest/public-pages.js` (k6) browses the agency home, storefront home,
+  homes list, a property page and the estimate page with random pauses, ramping to 30 visitors for
+  two minutes. It passes if under 1% of requests fail and 95% of pages load in under 0.8 seconds
+  (property pages 1 second). Run it from GitHub: Actions > Load test > Run workflow; the summary is
+  attached to the run.
+
+**Tests.** `QueryBudgetTest` sets a query budget for each busy public page, so a change that adds a
+query per listing or per currency fails in CI.
