@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Domain\Site\SitePages;
 use App\Domain\Storefront\CurrentStorefront;
 use App\Http\Controllers\Developer\DeveloperPortalController;
 use App\Http\Controllers\Platform\HomeController as PlatformHome;
@@ -15,10 +16,15 @@ use Inertia\Response;
  */
 class SiteHomeController extends Controller
 {
-    public function __invoke(CurrentStorefront $current, Request $request): Response
+    public function __invoke(CurrentStorefront $current, Request $request, SitePages $pages): Response
     {
         if ($request->attributes->get('site') === 'developers') {
             return app()->call([app(DeveloperPortalController::class), 'home']);
+        }
+        // A home page published with the website builder replaces the built-in one (Sprint 19.4).
+        $home = $pages->live($request, '');
+        if ($home !== null && $home->published !== null) {
+            return $pages->render($home, $home->published);
         }
 
         return $current->has() ? app()->call(StorefrontHome::class) : app()->call(PlatformHome::class);

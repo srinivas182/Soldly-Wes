@@ -126,6 +126,8 @@ use App\Http\Controllers\Seller\CheckoutController as SellerCheckoutController;
 use App\Http\Controllers\Seller\StudioController as SellerStudioController;
 use App\Http\Controllers\Seller\SubmitListingController;
 use App\Http\Controllers\SigningController;
+use App\Http\Controllers\Site\SitePageController;
+use App\Http\Controllers\Site\WebsiteBuilderController;
 use App\Http\Controllers\SiteFilesController;
 use App\Http\Controllers\SiteHomeController;
 use App\Http\Controllers\SreConnectController;
@@ -813,6 +815,21 @@ Route::middleware('throttle:120,1')->group(function () {
 
 Route::middleware(['site:platform', 'auth', 'verified', 'platform'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('/', AdminDashboardController::class)->name('dashboard');
+    // Website builder (Sprint 19.4): SoldSolo's own site and storefront. Super admins only.
+    Route::middleware('platform:super_admin')->prefix('website')->name('website.')->group(function () {
+        Route::get('/', [WebsiteBuilderController::class, 'index'])->name('index');
+        Route::post('pages', [WebsiteBuilderController::class, 'store'])->name('pages.store');
+        Route::get('pages/{page}', [WebsiteBuilderController::class, 'edit'])->whereNumber('page')->name('pages.edit');
+        Route::put('pages/{page}', [WebsiteBuilderController::class, 'update'])->whereNumber('page')->name('pages.update');
+        Route::post('pages/{page}/publish', [WebsiteBuilderController::class, 'publish'])->whereNumber('page')->name('pages.publish');
+        Route::post('pages/{page}/discard', [WebsiteBuilderController::class, 'discard'])->whereNumber('page')->name('pages.discard');
+        Route::post('pages/{page}/unpublish', [WebsiteBuilderController::class, 'unpublish'])->whereNumber('page')->name('pages.unpublish');
+        Route::post('pages/{page}/versions/{version}/restore', [WebsiteBuilderController::class, 'restore'])->whereNumber(['page', 'version'])->name('pages.restore');
+        Route::delete('pages/{page}', [WebsiteBuilderController::class, 'destroy'])->whereNumber('page')->name('pages.destroy');
+        Route::get('pages/{page}/preview', [WebsiteBuilderController::class, 'preview'])->whereNumber('page')->name('pages.preview');
+        Route::post('settings', [WebsiteBuilderController::class, 'settings'])->name('settings');
+        Route::post('images', [WebsiteBuilderController::class, 'image'])->middleware('throttle:60,1')->name('images');
+    });
     Route::get('ai-assistants', [AdminAiAssistantsController::class, 'index'])->name('ai-assistants.index');
     Route::put('ai-assistants', [AdminAiAssistantsController::class, 'update'])->name('ai-assistants.update');
     Route::get('design-system', fn () => Inertia::render('admin/design-system'))->name('design-system');
@@ -899,3 +916,6 @@ Route::middleware(['site:platform', 'auth', 'verified', 'platform'])->prefix('ad
 
 require __DIR__.'/settings.php';
 require __DIR__.'/auth.php';
+
+// Pages made with the website builder (Sprint 19.4), only where nothing else has the address.
+Route::fallback(SitePageController::class)->name('site.page');

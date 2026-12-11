@@ -30,14 +30,14 @@ function socialIcon(url: string) {
  * legal links, ABN and social accounts. Used on the platform site and the sign-in pages.
  */
 export function SiteFooter({ notes }: { notes?: ReactNode }) {
-    const { brand, storefront } = usePage<SharedData>().props;
+    const { brand, storefront, siteTheme } = usePage<SharedData>().props;
     const name = brand?.name ?? 'SoldSolo';
     // On SoldSolo's own storefront (homes.) seller links stay on the site and agency links go to the platform.
     const onHouse = storefront?.is_house === true;
     const house = onHouse ? '' : (brand?.houseUrl ?? '');
     const platform = onHouse ? (brand?.platformUrl ?? '') : '';
 
-    const columns: { title: string; links: FooterLink[] }[] = [
+    const defaults: { title: string; links: FooterLink[] }[] = [
         {
             title: 'Sellers',
             links: [
@@ -73,6 +73,14 @@ export function SiteFooter({ notes }: { notes?: ReactNode }) {
             ],
         },
     ];
+
+    // Columns set in the website builder replace the defaults; the legal links always stay.
+    const legal = defaults[defaults.length - 1];
+    const custom = (siteTheme?.footer ?? []).map((column) => ({
+        title: column.title,
+        links: column.links.map((l) => ({ label: l.label, href: l.href, external: !l.href.startsWith('/') })),
+    }));
+    const columns = custom.length > 0 ? [...custom.slice(0, 3), legal] : defaults;
 
     const social = (brand?.social ?? []).map((url) => ({ url, icon: socialIcon(url) })).filter((s) => s.icon !== null);
 

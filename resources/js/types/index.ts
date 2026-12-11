@@ -64,6 +64,21 @@ export interface BrandInfo {
     social: string[];
 }
 
+/** A site's published theme and menus from the website builder (Sprint 19.4). */
+export interface SiteTheme {
+    logo_url: string | null;
+    favicon_url: string | null;
+    primary: string;
+    accent: string;
+    primary_text: string;
+    heading_font: string;
+    body_font: string;
+    heading_css: string;
+    body_css: string;
+    header: { label: string; href: string }[];
+    footer: { title: string; links: { label: string; href: string }[] }[];
+}
+
 export interface SharedData {
     name: string;
     auth: Auth;
@@ -73,6 +88,8 @@ export interface SharedData {
     areas: { key: 'admin' | 'agency' | 'agent' | 'seller' | 'buyer'; label: string; path: string }[];
     storefront: StorefrontInfo | null;
     brand?: BrandInfo;
+    siteTheme?: SiteTheme | null;
+    siteMenu?: { label: string; href: string }[];
     turnstileSiteKey: string | null;
     gnafCredit?: boolean;
     flash: { status: string | null };

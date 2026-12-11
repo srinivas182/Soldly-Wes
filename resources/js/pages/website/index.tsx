@@ -1,0 +1,534 @@
+import { Link, useForm, usePage } from '@inertiajs/react';
+import { ArrowDown, ArrowUp, ExternalLink, FilePlus2, Globe, Plus, Trash2 } from 'lucide-react';
+import { type FormEventHandler, useState } from 'react';
+
+import InputError from '@/components/input-error';
+import { PageHeader } from '@/components/soldly/page-header';
+import { SectionCard } from '@/components/soldly/section-card';
+import BackOfficeShell from '@/layouts/back-office-shell';
+import { type AreaKey } from '@/lib/navigation';
+import { type SharedData } from '@/types';
+
+type MenuLink = {
+    label: string;
+    href: string;
+};
+
+type FooterColumn = {
+    title: string;
+    links: MenuLink[];
+};
+
+interface Theme {
+    logo_path: string | null;
+    favicon_path: string | null;
+    primary: string;
+    accent: string;
+    heading_font: string;
+    body_font: string;
+}
+
+interface PageRow {
+    id: number;
+    title: string;
+    path: string;
+    home: boolean;
+    in_menu: boolean;
+    status: 'draft' | 'changes' | 'live';
+    published_at: string | null;
+    updated_at: string | null;
+}
+
+interface WebsiteIndexProps {
+    base: string;
+    shell: AreaKey;
+    sites: Record<string, string>;
+    site: { key: string; label: string; url: string };
+    related?: { label: string; href: string }[];
+    pages: PageRow[];
+    settings: {
+        draft: { theme?: Partial<Theme>; menus?: { header?: MenuLink[]; footer?: FooterColumn[] } };
+        live: boolean;
+        published_at: string | null;
+        preview: { logo_url: string | null; favicon_url: string | null } | null;
+    };
+    fonts: Record<string, string>;
+}
+
+const input =
+    'border-brand-line focus-visible:ring-brand-green mt-1 block w-full rounded-lg border bg-white px-3 py-2 outline-none focus-visible:ring-2';
+
+export const statusBadge: Record<PageRow['status'], { label: string; className: string }> = {
+    live: { label: 'Live', className: 'bg-emerald-50 text-emerald-800' },
+    changes: { label: 'Unpublished changes', className: 'bg-amber-50 text-amber-900' },
+    draft: { label: 'Draft, not live', className: 'bg-slate-100 text-slate-700' },
+};
+
+const statusText: Record<string, string> = {
+    'settings-saved': 'Theme and menus saved as a draft. Publish them to show visitors.',
+    'settings-published': 'Theme and menus are live.',
+    'page-deleted': 'Page deleted.',
+};
+
+/** Website builder home (Sprint 19.4): the site's pages, theme and menus. */
+export default function WebsiteIndex({ base, shell, sites, site, related = [], pages, settings, fonts }: WebsiteIndexProps) {
+    const { flash } = usePage<SharedData>().props;
+    const create = useForm({ title: '', slug: '' });
+    const createPage: FormEventHandler = (e) => {
+        e.preventDefault();
+        create.post(`${base}/pages?site=${site.key}`);
+    };
+
+    return (
+        <BackOfficeShell area={shell} title="Website">
+            <PageHeader
+                title="Website"
+                description="Build your pages from sections, preview them on a phone and desktop, and publish when you are happy."
+                actions={
+                    <>
+                        {related.map((link) => (
+                            <Link
+                                key={link.href}
+                                href={link.href}
+                                className="border-brand-line inline-flex min-h-10 items-center rounded-full border bg-white px-4 font-medium"
+                            >
+                                {link.label}
+                            </Link>
+                        ))}
+                        <a
+                            href={site.url}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="border-brand-line inline-flex min-h-10 items-center gap-2 rounded-full border bg-white px-4 font-medium"
+                        >
+                            <ExternalLink className="size-4" aria-hidden="true" />
+                            View site<span className="sr-only"> (opens in a new tab)</span>
+                        </a>
+                    </>
+                }
+            />
+
+            {flash?.status && statusText[flash.status] && (
+                <p role="status" className="mb-5 rounded-lg bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800">
+                    {statusText[flash.status]}
+                </p>
+            )}
+
+            {Object.keys(sites).length > 1 && (
+                <nav aria-label="Choose a site" className="mb-6 flex flex-wrap gap-2">
+                    {Object.entries(sites).map(([key, label]) => (
+                        <Link
+                            key={key}
+                            href={`${base}?site=${key}`}
+                            aria-current={key === site.key ? 'page' : undefined}
+                            className={
+                                key === site.key
+                                    ? 'bg-brand-ink inline-flex min-h-10 items-center gap-2 rounded-full px-4 text-sm font-medium text-white'
+                                    : 'border-brand-line inline-flex min-h-10 items-center gap-2 rounded-full border bg-white px-4 text-sm font-medium'
+                            }
+                        >
+                            <Globe className="size-4" aria-hidden="true" />
+                            {label}
+                        </Link>
+                    ))}
+                </nav>
+            )}
+
+            <div className="grid gap-6 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+                <SectionCard title="Pages">
+                    <ul className="divide-brand-line divide-y">
+                        {pages.map((page) => (
+                            <li key={page.id} className="flex flex-wrap items-center gap-3 py-3">
+                                <div className="min-w-0 flex-1">
+                                    <p className="font-semibold">
+                                        {page.title}
+                                        {page.home && <span className="text-brand-muted ml-2 text-xs font-normal">Home page</span>}
+                                    </p>
+                                    <p className="text-brand-muted text-sm">
+                                        {page.path}
+                                        {page.in_menu && ' · in the menu'}
+                                    </p>
+                                </div>
+                                <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${statusBadge[page.status].className}`}>
+                                    {statusBadge[page.status].label}
+                                </span>
+                                <Link
+                                    href={`${base}/pages/${page.id}`}
+                                    className="bg-brand-ink inline-flex min-h-10 items-center rounded-full px-4 text-sm font-medium text-white"
+                                >
+                                    Edit<span className="sr-only"> {page.title}</span>
+                                </Link>
+                            </li>
+                        ))}
+                    </ul>
+                    <form
+                        onSubmit={createPage}
+                        className="border-brand-line mt-5 grid gap-3 rounded-xl border border-dashed p-4 sm:grid-cols-[1fr_1fr_auto] sm:items-end"
+                    >
+                        <div>
+                            <label htmlFor="new-title" className="text-sm font-medium">
+                                New page title
+                            </label>
+                            <input
+                                id="new-title"
+                                className={input}
+                                value={create.data.title}
+                                onChange={(e) => create.setData('title', e.target.value)}
+                                required
+                            />
+                            <InputError message={create.errors.title} />
+                        </div>
+                        <div>
+                            <label htmlFor="new-slug" className="text-sm font-medium">
+                                Web address <span className="text-brand-muted font-normal">(optional)</span>
+                            </label>
+                            <input
+                                id="new-slug"
+                                className={input}
+                                placeholder="our-story"
+                                value={create.data.slug}
+                                onChange={(e) => create.setData('slug', e.target.value)}
+                            />
+                            <InputError message={create.errors.slug} />
+                        </div>
+                        <button
+                            type="submit"
+                            disabled={create.processing}
+                            className="bg-brand-green inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-5 font-medium text-white"
+                        >
+                            <FilePlus2 className="size-4" aria-hidden="true" />
+                            Add page
+                        </button>
+                    </form>
+                </SectionCard>
+
+                <ThemeForm base={base} site={site.key} settings={settings} fonts={fonts} />
+            </div>
+        </BackOfficeShell>
+    );
+}
+
+function ThemeForm({
+    base,
+    site,
+    settings,
+    fonts,
+}: {
+    base: string;
+    site: string;
+    settings: WebsiteIndexProps['settings'];
+    fonts: Record<string, string>;
+}) {
+    const theme = settings.draft.theme ?? {};
+    const form = useForm<{
+        theme: { primary: string; accent: string; heading_font: string; body_font: string; remove_logo: boolean; remove_favicon: boolean };
+        menus: { header: MenuLink[]; footer: FooterColumn[] };
+        logo: File | null;
+        favicon: File | null;
+        publish: boolean;
+    }>({
+        theme: {
+            primary: theme.primary ?? '#1F5C4A',
+            accent: theme.accent ?? '#C8A24A',
+            heading_font: theme.heading_font ?? 'inter',
+            body_font: theme.body_font ?? 'inter',
+            remove_logo: false,
+            remove_favicon: false,
+        },
+        menus: { header: settings.draft.menus?.header ?? [], footer: settings.draft.menus?.footer ?? [] },
+        logo: null,
+        favicon: null,
+        publish: false,
+    });
+    const [publishing, setPublishing] = useState(false);
+
+    const save = (publish: boolean) => {
+        setPublishing(publish);
+        form.transform((d) => ({ ...d, publish }));
+        form.post(`${base}/settings?site=${site}`, {
+            forceFormData: true,
+            preserveScroll: true,
+            onSuccess: () => form.setData((d) => ({ ...d, logo: null, favicon: null })),
+        });
+    };
+    const setHeader = (header: MenuLink[]) => form.setData('menus', { ...form.data.menus, header });
+    const setFooter = (footer: FooterColumn[]) => form.setData('menus', { ...form.data.menus, footer });
+    const t = form.data.theme;
+
+    return (
+        <SectionCard title="Theme and menus">
+            <p className="text-brand-muted -mt-2 mb-4 text-sm">
+                {settings.live
+                    ? 'Live.'
+                    : settings.published_at
+                      ? 'You have changes that are not published yet.'
+                      : 'Not published yet: visitors see the standard look.'}
+            </p>
+            <form
+                onSubmit={(e) => {
+                    e.preventDefault();
+                    save(false);
+                }}
+                className="space-y-5"
+            >
+                <fieldset className="grid gap-4 sm:grid-cols-2">
+                    <legend className="mb-2 text-sm font-semibold">Logo and icon</legend>
+                    <div>
+                        <label htmlFor="theme-logo" className="text-sm font-medium">
+                            Logo (PNG, JPG or WebP, up to 2 MB)
+                        </label>
+                        {settings.preview?.logo_url && !t.remove_logo && (
+                            <img src={settings.preview.logo_url} alt="Current logo" className="mt-2 h-10 w-auto" />
+                        )}
+                        <input
+                            id="theme-logo"
+                            type="file"
+                            accept="image/png,image/jpeg,image/webp"
+                            className="mt-1 block w-full text-sm"
+                            onChange={(e) => form.setData('logo', e.target.files?.[0] ?? null)}
+                        />
+                        {settings.preview?.logo_url && (
+                            <label className="mt-1 flex items-center gap-2 text-xs">
+                                <input
+                                    type="checkbox"
+                                    checked={t.remove_logo}
+                                    onChange={(e) => form.setData('theme', { ...t, remove_logo: e.target.checked })}
+                                />{' '}
+                                Use the standard logo
+                            </label>
+                        )}
+                        <InputError message={form.errors.logo} />
+                    </div>
+                    <div>
+                        <label htmlFor="theme-favicon" className="text-sm font-medium">
+                            Browser icon (PNG or ICO, square)
+                        </label>
+                        {settings.preview?.favicon_url && !t.remove_favicon && (
+                            <img src={settings.preview.favicon_url} alt="Current icon" className="mt-2 size-8" />
+                        )}
+                        <input
+                            id="theme-favicon"
+                            type="file"
+                            accept="image/png,image/x-icon"
+                            className="mt-1 block w-full text-sm"
+                            onChange={(e) => form.setData('favicon', e.target.files?.[0] ?? null)}
+                        />
+                        {settings.preview?.favicon_url && (
+                            <label className="mt-1 flex items-center gap-2 text-xs">
+                                <input
+                                    type="checkbox"
+                                    checked={t.remove_favicon}
+                                    onChange={(e) => form.setData('theme', { ...t, remove_favicon: e.target.checked })}
+                                />{' '}
+                                Use the standard icon
+                            </label>
+                        )}
+                        <InputError message={form.errors.favicon} />
+                    </div>
+                </fieldset>
+
+                <fieldset className="grid gap-4 sm:grid-cols-2">
+                    <legend className="mb-2 text-sm font-semibold">Colours and fonts</legend>
+                    {(['primary', 'accent'] as const).map((key) => (
+                        <div key={key}>
+                            <label htmlFor={`theme-${key}`} className="text-sm font-medium">
+                                {key === 'primary' ? 'Main colour' : 'Accent colour'}
+                            </label>
+                            <div className="mt-1 flex items-center gap-2">
+                                <input
+                                    id={`theme-${key}`}
+                                    type="color"
+                                    value={t[key]}
+                                    onChange={(e) => form.setData('theme', { ...t, [key]: e.target.value })}
+                                    className="h-10 w-14 rounded border"
+                                />
+                                <span className="text-brand-muted font-mono text-sm">{t[key].toUpperCase()}</span>
+                            </div>
+                        </div>
+                    ))}
+                    {(['heading_font', 'body_font'] as const).map((key) => (
+                        <div key={key}>
+                            <label htmlFor={`theme-${key}`} className="text-sm font-medium">
+                                {key === 'heading_font' ? 'Heading font' : 'Text font'}
+                            </label>
+                            <select
+                                id={`theme-${key}`}
+                                className={input}
+                                value={t[key]}
+                                onChange={(e) => form.setData('theme', { ...t, [key]: e.target.value })}
+                            >
+                                {Object.entries(fonts).map(([value, label]) => (
+                                    <option key={value} value={value}>
+                                        {label}
+                                    </option>
+                                ))}
+                            </select>
+                        </div>
+                    ))}
+                    <p className="text-brand-muted text-xs sm:col-span-2">
+                        Colours too pale for white text are darkened automatically so pages stay readable.
+                    </p>
+                </fieldset>
+
+                <fieldset>
+                    <legend className="text-sm font-semibold">Header menu</legend>
+                    <p className="text-brand-muted text-xs">
+                        Leave empty to keep the standard menu. Published pages marked "show in the menu" are added at the end.
+                    </p>
+                    <LinkRows rows={form.data.menus.header} onChange={setHeader} max={8} idPrefix="header" />
+                </fieldset>
+
+                <fieldset>
+                    <legend className="text-sm font-semibold">Footer columns</legend>
+                    <p className="text-brand-muted text-xs">Up to three of your own columns. The legal links always stay.</p>
+                    <div className="mt-2 space-y-4">
+                        {form.data.menus.footer.map((column, i) => (
+                            <div key={i} className="border-brand-line rounded-xl border p-3">
+                                <div className="flex items-end gap-2">
+                                    <div className="flex-1">
+                                        <label htmlFor={`footer-${i}-title`} className="text-xs font-medium">
+                                            Column heading
+                                        </label>
+                                        <input
+                                            id={`footer-${i}-title`}
+                                            className={input}
+                                            value={column.title}
+                                            onChange={(e) =>
+                                                setFooter(form.data.menus.footer.map((c, j) => (j === i ? { ...c, title: e.target.value } : c)))
+                                            }
+                                        />
+                                    </div>
+                                    <button
+                                        type="button"
+                                        onClick={() => setFooter(form.data.menus.footer.filter((_, j) => j !== i))}
+                                        className="inline-flex size-10 items-center justify-center rounded-lg hover:bg-red-50"
+                                        aria-label={`Remove column ${column.title || i + 1}`}
+                                    >
+                                        <Trash2 className="size-4 text-red-700" aria-hidden="true" />
+                                    </button>
+                                </div>
+                                <LinkRows
+                                    rows={column.links}
+                                    onChange={(links) => setFooter(form.data.menus.footer.map((c, j) => (j === i ? { ...c, links } : c)))}
+                                    max={10}
+                                    idPrefix={`footer-${i}`}
+                                />
+                            </div>
+                        ))}
+                        {form.data.menus.footer.length < 3 && (
+                            <button
+                                type="button"
+                                onClick={() => setFooter([...form.data.menus.footer, { title: '', links: [] }])}
+                                className="text-brand-green inline-flex items-center gap-1.5 text-sm font-medium"
+                            >
+                                <Plus className="size-4" aria-hidden="true" /> Add a footer column
+                            </button>
+                        )}
+                    </div>
+                </fieldset>
+
+                <div className="flex flex-wrap gap-2 pt-2">
+                    <button type="submit" disabled={form.processing} className="border-brand-ink min-h-11 rounded-full border px-5 font-medium">
+                        {form.processing && !publishing ? 'Saving…' : 'Save draft'}
+                    </button>
+                    <button
+                        type="button"
+                        disabled={form.processing}
+                        onClick={() => save(true)}
+                        className="bg-brand-green min-h-11 rounded-full px-5 font-medium text-white"
+                    >
+                        {form.processing && publishing ? 'Publishing…' : 'Save and publish'}
+                    </button>
+                </div>
+            </form>
+        </SectionCard>
+    );
+}
+
+/** Rows of menu links, each with a label and where it goes, reorderable. */
+export function LinkRows({
+    rows,
+    onChange,
+    max,
+    idPrefix,
+}: {
+    rows: MenuLink[];
+    onChange: (rows: MenuLink[]) => void;
+    max: number;
+    idPrefix: string;
+}) {
+    const move = (i: number, by: number) => {
+        const next = [...rows];
+        const [row] = next.splice(i, 1);
+        next.splice(i + by, 0, row);
+        onChange(next);
+    };
+    return (
+        <div className="mt-2 space-y-2">
+            {rows.map((row, i) => (
+                <div key={i} className="grid grid-cols-[1fr_1fr_auto] items-end gap-2">
+                    <div>
+                        <label htmlFor={`${idPrefix}-${i}-label`} className="text-xs font-medium">
+                            Label
+                        </label>
+                        <input
+                            id={`${idPrefix}-${i}-label`}
+                            className={input}
+                            value={row.label}
+                            onChange={(e) => onChange(rows.map((r, j) => (j === i ? { ...r, label: e.target.value } : r)))}
+                        />
+                    </div>
+                    <div>
+                        <label htmlFor={`${idPrefix}-${i}-href`} className="text-xs font-medium">
+                            Goes to
+                        </label>
+                        <input
+                            id={`${idPrefix}-${i}-href`}
+                            className={input}
+                            placeholder="/pricing or https://…"
+                            value={row.href}
+                            onChange={(e) => onChange(rows.map((r, j) => (j === i ? { ...r, href: e.target.value } : r)))}
+                        />
+                    </div>
+                    <div className="flex">
+                        <button
+                            type="button"
+                            disabled={i === 0}
+                            onClick={() => move(i, -1)}
+                            className="inline-flex size-10 items-center justify-center rounded-lg disabled:opacity-30"
+                            aria-label={`Move ${row.label || 'link'} up`}
+                        >
+                            <ArrowUp className="size-4" aria-hidden="true" />
+                        </button>
+                        <button
+                            type="button"
+                            disabled={i === rows.length - 1}
+                            onClick={() => move(i, 1)}
+                            className="inline-flex size-10 items-center justify-center rounded-lg disabled:opacity-30"
+                            aria-label={`Move ${row.label || 'link'} down`}
+                        >
+                            <ArrowDown className="size-4" aria-hidden="true" />
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => onChange(rows.filter((_, j) => j !== i))}
+                            className="inline-flex size-10 items-center justify-center rounded-lg hover:bg-red-50"
+                            aria-label={`Remove ${row.label || 'link'}`}
+                        >
+                            <Trash2 className="size-4 text-red-700" aria-hidden="true" />
+                        </button>
+                    </div>
+                </div>
+            ))}
+            {rows.length < max && (
+                <button
+                    type="button"
+                    onClick={() => onChange([...rows, { label: '', href: '' }])}
+                    className="text-brand-green inline-flex items-center gap-1.5 text-sm font-medium"
+                >
+                    <Plus className="size-4" aria-hidden="true" /> Add a link
+                </button>
+            )}
+        </div>
+    );
+}
