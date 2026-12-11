@@ -1,3 +1,4 @@
+import { PageHero } from '@/components/soldly/page-hero';
 import PlatformLayout from '@/layouts/platform-layout';
 
 interface DevelopersProps {
@@ -17,12 +18,12 @@ export default function Developers({ baseUrl, scopes, events, rate, developersUr
             title="Listings API for partners"
             description="How partner websites and apps read SoldSolo listings with the Listings API and webhooks."
         >
+            <PageHero
+                eyebrow="For developers"
+                title="Listings API for partners"
+                intro="The Listings API lets a partner's website or app show an agency's listings and keep them up to date. Each agency approves its own partners, chooses what they can do, and can switch them off at any time."
+            />
             <article className="mx-auto max-w-3xl px-4 py-12 sm:px-6">
-                <h1 className="text-4xl font-bold tracking-tight">Listings API for partners</h1>
-                <p className="mt-6 text-lg leading-relaxed">
-                    The Listings API lets a partner’s website or app show an agency’s listings and keep them up to date. Each agency approves its own
-                    partners, chooses what they can do, and can switch them off at any time.
-                </p>
                 <p className="bg-brand-cream mt-4 rounded-xl p-4 leading-relaxed">
                     Building an app for many agencies? Sign up on the{' '}
                     <a href={developersUrl} className="font-semibold underline">

@@ -68,10 +68,22 @@ class SitePages
             }
         }
         $this->seo->addFaqs($faqs);
+        $live = $this->data->for($sections, $storefront);
+        // SoldSolo's plans as a software offer for search engines, as on the built-in home page.
+        if ($storefront === null && ($live['pricing']['kind'] ?? null) === 'plans') {
+            $offers = [];
+            foreach ($live['pricing']['items'] as $plan) {
+                $price = number_format(((int) ($plan['monthly_price_cents'] ?? 0)) / 100, 2, '.', '');
+                $offers[] = ['@type' => 'Offer', 'name' => $plan['name'], 'price' => $price, 'priceCurrency' => 'AUD',
+                    'priceSpecification' => ['@type' => 'UnitPriceSpecification', 'price' => $price, 'priceCurrency' => 'AUD', 'unitCode' => 'MON', 'valueAddedTaxIncluded' => true]];
+            }
+            $this->seo->addSchema(['@type' => 'SoftwareApplication', 'name' => (string) config('soldly.brand.name', 'SoldSolo'), 'applicationCategory' => 'BusinessApplication',
+                'operatingSystem' => 'Web', 'description' => 'Private-sale portal software for Australian real estate agencies.', 'offers' => $offers]);
+        }
 
         return Inertia::render('site/page', [
             'page' => ['title' => $title, 'slug' => $page->slug, 'home' => $page->isHome(), 'sections' => $sections],
-            'live' => $this->data->for($sections, $storefront),
+            'live' => $live,
             'preview' => $preview,
         ]);
     }
