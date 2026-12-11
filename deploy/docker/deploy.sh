@@ -23,7 +23,7 @@ fi
 log "Pulling image ${TAG}"
 export IMAGE_TAG="$TAG"
 "${COMPOSE[@]}" pull app
-"${COMPOSE[@]}" up -d pgsql redis
+"${COMPOSE[@]}" up -d --wait --wait-timeout 120 pgsql redis   # a fresh database takes a while to start
 
 log "Running migrations"
 "${COMPOSE[@]}" run --rm --no-deps app php artisan migrate --force

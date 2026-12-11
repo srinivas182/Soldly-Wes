@@ -23,7 +23,7 @@ cache() {
 case "$1" in
     web)
         cache
-        exec frankenphp run --config /app/deploy/docker/Caddyfile
+        exec frankenphp run --config /app/deploy/docker/frankenphp.Caddyfile
         ;;
     queue)
         cache

@@ -73,6 +73,12 @@ jobs:
           docker run --rm --entrypoint php ${{ env.IMAGE }}:${{ github.sha }} -m | grep -qi pdo_pgsql
           docker run --rm -e APP_KEY=base64:$(openssl rand -base64 32) ${{ env.IMAGE }}:${{ github.sha }} php artisan about --only=environment
           docker run --rm --entrypoint sh ${{ env.IMAGE }}:${{ github.sha }} -c 'node --version && ffmpeg -version | head -1 && test -f bootstrap/ssr/ssr.js && test -f public/build/manifest.json'
+          # The web role must answer plain HTTP on :8000 (the edge container does HTTPS).
+          docker run -d --name web-check -p 8000:8000 -e APP_KEY=base64:$(openssl rand -base64 32) -e DB_CONNECTION=sqlite -e DB_DATABASE=:memory: \
+            -e CACHE_STORE=array -e SESSION_DRIVER=array -e QUEUE_CONNECTION=sync -e INERTIA_SSR_ENABLED=false ${{ env.IMAGE }}:${{ github.sha }} web
+          for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8000/up >/dev/null && break; sleep 2; done
+          curl -fsS http://127.0.0.1:8000/up >/dev/null || { docker logs web-check; exit 1; }
+          docker rm -f web-check
 
   deploy:
     name: Deploy to DigitalOcean (Sydney)
@@ -114,7 +120,7 @@ jobs:
 
       - name: Copy the compose files
         if: steps.secrets.outputs.ready == 'true'
-        run: scp deploy/docker/compose.yml deploy/docker/Caddyfile deploy/docker/deploy.sh soldly:/opt/soldly/
+        run: scp deploy/docker/compose.yml deploy/docker/Caddyfile deploy/docker/deploy.sh soldly:/opt/soldly/   # Caddyfile = the edge config
 
       - name: Log the server in to the container registry
         if: steps.secrets.outputs.ready == 'true'

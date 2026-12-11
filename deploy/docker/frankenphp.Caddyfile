@@ -1,0 +1,18 @@
+# FrankenPHP inside the app container (Sprint 18.7). Plain HTTP on port 8000 on the private
+# Docker network; the edge Caddy container in front (deploy/docker/Caddyfile) handles HTTPS
+# and certificates.
+{
+	auto_https off
+	admin off
+	frankenphp
+}
+
+:8000 {
+	root * /app/public
+	encode zstd gzip
+
+	@assets path /build/* /widget/*
+	header @assets Cache-Control "public, max-age=31536000, immutable"
+
+	php_server
+}
