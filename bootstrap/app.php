@@ -12,6 +12,7 @@ use App\Http\Middleware\EnsurePlatformStaff;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\IdentifyStorefront;
 use App\Http\Middleware\RequireSite;
+use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\SetCurrentAgency;
 use App\Http\Middleware\WidgetAccess;
 use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
@@ -38,6 +39,7 @@ return Application::configure(basePath: dirname(__DIR__))
             HandleInertiaRequests::class,
             AddLinkHeadersForPreloadedAssets::class,
             DemoHeaders::class,
+            SecurityHeaders::class, // Sprint 22.1
         ]);
 
         // Stripe signs its webhooks; they carry no CSRF token.
