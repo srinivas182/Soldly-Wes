@@ -110,3 +110,20 @@ checks the settings, and a feedback button.
 in "Messages sent", so testers' work would vanish and they would never get emails.
 
 **Tests.** `BetaLaunchTest` (4), `feedback-button.test.tsx` (2).
+
+## 22.5 Load test results and timing
+
+**First run (11 Dec 2026, 20 visitors for 3 minutes from GitHub's US machines):** 620 requests,
+0 errors, every page answered 200. 95% of requests took under 1.12 s and the fastest 0.77 s, which
+crossed the 0.8 s target. Two problems with the test itself: the property step never ran (links in
+the page data are written `\/property\/…`), and from the US every request includes about 0.4 s of
+travel to Sydney and back, so the numbers mix network time with SoldSolo's own time.
+
+**What we changed.**
+- `ServerTiming` middleware adds `Server-Timing: app;dur=<ms>` (no details), so the load test, the
+  browser's developer tools and monitoring can see SoldSolo's own time.
+- The load test records that as `app_time` and sets its targets on it (95% under 0.5 s, property
+  pages 0.6 s); the total time target is 1.5 s because the test runs from the US. It also fetches
+  `/up` as a baseline for network time, and finds property links in the page data.
+
+**Tests.** `SecurityHeadersTest` checks the Server-Timing header.

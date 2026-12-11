@@ -37,4 +37,12 @@ class SecurityHeadersTest extends TestCase
         }
         $this->assertTrue($limited, 'reset-password should be rate limited');
     }
+
+    public function test_pages_say_how_long_the_server_took_without_details(): void
+    {
+        config(['inertia.ssr.enabled' => false]);
+
+        $timing = (string) $this->get('/login')->headers->get('Server-Timing');
+        $this->assertMatchesRegularExpression('/^app;dur=\d+(\.\d)?$/', $timing);
+    }
 }
