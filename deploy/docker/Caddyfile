@@ -28,7 +28,10 @@ https:// {
 	request_body {
 		max_size 72MB
 	}
-	reverse_proxy app:8000
+	reverse_proxy app:8000 {
+		# Never pass on a prefix a visitor sends (Sprint 22.1).
+		header_up -X-Forwarded-Prefix
+	}
 }
 
 # Plain HTTP goes to HTTPS (ACME HTTP challenges are let through automatically).

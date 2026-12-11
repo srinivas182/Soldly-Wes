@@ -46,6 +46,16 @@ class TrustedProxiesTest extends TestCase
         $this->get('/_scheme', $this->forwarded())->assertSeeText('https 198.51.100.7');
     }
 
+    public function test_a_forwarded_prefix_from_a_visitor_never_changes_links(): void
+    {
+        putenv('TRUSTED_PROXIES=*');
+        $this->refreshApplication();
+        Route::get('/_url', fn (Request $request) => url('/reset-password/abc'));
+
+        $this->get('/_url', [...$this->forwarded(), 'X-Forwarded-Prefix' => '/evil'])
+            ->assertSeeText('https://localhost/reset-password/abc')->assertDontSeeText('/evil');
+    }
+
     private function defineSchemeRoute(): void
     {
         Route::get('/_scheme', fn (Request $request) => $request->getScheme().' '.$request->ip());

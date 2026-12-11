@@ -174,6 +174,9 @@ class AppServiceProvider extends ServiceProvider
         $proxies = trim((string) config('soldly.trusted_proxies'));
         if ($proxies !== '') {
             TrustProxies::at($proxies === '*' ? '*' : array_values(array_filter(array_map('trim', explode(',', $proxies)))));
+            // Only the headers the edge server sets. X-Forwarded-Prefix is never trusted: a visitor
+            // could send it to change the links SoldSolo writes, such as password reset links (Sprint 22.1).
+            TrustProxies::withHeaders(Request::HEADER_X_FORWARDED_FOR | Request::HEADER_X_FORWARDED_HOST | Request::HEADER_X_FORWARDED_PORT | Request::HEADER_X_FORWARDED_PROTO);
         }
         Event::listen(NotificationSent::class, [InAppNotifications::class, 'handle']); // the notification bell (Sprint 14.7)
         $this->registerSecurityAudit();
