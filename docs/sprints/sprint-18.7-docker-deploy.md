@@ -7,7 +7,7 @@ deploy Soldly from GitHub, on Docker like MCS's other projects. Domain: soldsolo
 
 | Item | Where |
 | --- | --- |
-| One app image for all roles: web (FrankenPHP), queue, scheduler, SSR; includes ffmpeg and Node | `Dockerfile`, `deploy/docker/entrypoint.sh`, `deploy/docker/Caddyfile`, `deploy/docker/php.ini` |
+| One app image for all roles: web (FrankenPHP), queue, scheduler, SSR; includes ffmpeg and Node | `Dockerfile`, `deploy/docker/entrypoint.sh`, `deploy/docker/frankenphp.Caddyfile`, `deploy/docker/php.ini` |
 | Production compose: edge Caddy with on-demand HTTPS, app, 2 queue workers, scheduler, SSR, PostGIS, Redis (password) | `deploy/docker/compose.yml`, `deploy/docker/Caddyfile` |
 | Deploy script: backup, pull, migrate, first-deploy demo build, restart, health check, automatic rollback | `deploy/docker/deploy.sh` |
 | One-time server setup: stop CloudPanel, Docker, swap, firewall, deploy user and key, `.env` with fresh secrets | `deploy/docker/bootstrap-server.sh`, `deploy/docker/env.production.example` |
