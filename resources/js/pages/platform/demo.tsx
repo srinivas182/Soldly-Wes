@@ -1,6 +1,7 @@
 import { Check } from 'lucide-react';
 
 import { EnquiryForm } from '@/components/soldly/enquiry-form';
+import { PageHero } from '@/components/soldly/page-hero';
 import PlatformLayout from '@/layouts/platform-layout';
 
 interface DemoProps {
@@ -18,14 +19,18 @@ export default function Demo({ intent, plan }: DemoProps) {
 
     return (
         <PlatformLayout title={title} description="See how SoldSolo helps your agency run a branded private-sale service.">
-            <section className="mx-auto grid max-w-6xl gap-12 px-4 py-12 sm:px-6 lg:grid-cols-[.9fr_1.1fr]">
+            <PageHero
+                eyebrow={trial ? 'Free trial' : 'Book a demo'}
+                title={title}
+                intro={
+                    trial
+                        ? 'Tell us about your agency and we will set up your trial with your branding, usually the same business day.'
+                        : 'A 20-minute call with a walk-through of your storefront, seller journey and portal publishing.'
+                }
+            />
+            <section className="mx-auto grid max-w-6xl gap-12 px-4 py-14 sm:px-6 lg:grid-cols-[.9fr_1.1fr]">
                 <div>
-                    <h1 className="text-4xl font-bold tracking-tight">{title}</h1>
-                    <p className="text-brand-muted mt-4 text-lg">
-                        {trial
-                            ? 'Tell us about your agency and we will set up your trial with your branding, usually the same business day.'
-                            : 'A 20-minute call with a walk-through of your storefront, seller journey and portal publishing.'}
-                    </p>
+                    <h2 className="text-2xl font-bold">What you get</h2>
                     <ul className="mt-6 space-y-3">
                         {['No setup fee and no lock-in', 'Unlimited sellers on every plan', 'Help moving from your current software'].map((point) => (
                             <li key={point} className="flex gap-2">
@@ -35,7 +40,7 @@ export default function Demo({ intent, plan }: DemoProps) {
                         ))}
                     </ul>
                 </div>
-                <div className="border-brand-line rounded-3xl border bg-white p-6 sm:p-8">
+                <div className="border-brand-line rounded-3xl border bg-white p-6 shadow-sm sm:p-8">
                     <EnquiryForm
                         type="partner"
                         submitLabel={trial ? 'Request my free trial' : 'Book my demo'}

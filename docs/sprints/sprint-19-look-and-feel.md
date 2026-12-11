@@ -189,3 +189,21 @@ theme, menus, logo and image upload), `sections.test.tsx` (3), `website.test.tsx
 Checks: `AgencyWebsiteBuilderTest` (5: build and publish in the agency's brand with live
 listings and team, menus only with the brand kit kept, own storefront only, agents refused, no
 storefront), `agency-footer.test.tsx`.
+
+## 19.6 Marketing pages
+
+**Goal.** Every public SoldSolo page looks like one modern, professional site, and the owner can edit the home page in the website builder.
+
+**Market leaders.** Mantis's marketing site uses a strong coloured hero, feature grid, proof figures and a clear trial button on every page, but its content is hand-coded, so changes need a developer. Rex and VaultRE have polished marketing sites with searchable help centres. Buymyplace puts the price and a "start now" button above the fold on every page. The weak points: help centres are separate products with their own look, figures are often unsourced ("thousands of happy sellers"), and none let a non-technical owner change the home page.
+
+**What we built (parity plus fixes).**
+- `PageHero`: one brand-green top band (label, title, intro, buttons, optional search) used on About, Help, Contact, Demo/Trial and Developers.
+- About: why SoldSolo exists, four values cards (Australian hosting, agency-owned data, nothing made up, WCAG 2.2 AA) and a demo call to action.
+- Help: instant search across every answer (all words must match), live result count for screen readers, an empty state, and a "still need help" card.
+- Contact: one card for each reason to contact us, next to the question form.
+- Demo/Trial and Developers: the shared hero, the rest unchanged.
+- Home page as a builder page: `SiteStarter::platformHome()` holds the same message as the built-in landing page (hero, true figures only, six features, comparison, three steps, live pricing, the agency FAQs, call to action) with its own search title and description. It is published by `php artisan soldly:site:starter`. This runs from the seeder and on every deploy, but only when no home page has been published, so the owner's own page is never replaced.
+- The section wrapper id is now the section id, so the header links /#features, /#pricing and /#questions still land on their sections.
+- The builder home page on the platform also gets the `SoftwareApplication` schema with each plan as an offer, as the built-in home page had.
+
+**Tests.** `SiteStarterTest` (published with SEO and schema, anchors kept, the owner's page is never replaced, an unpublished draft gets filled); the existing platform page tests and the seeder and admin-command tests still pass.

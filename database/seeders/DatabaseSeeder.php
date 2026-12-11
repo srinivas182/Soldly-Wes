@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use App\Domain\Identity\Enums\PlatformRole;
 use App\Domain\Shared\Features\FeatureManager;
+use App\Domain\Site\SiteStarter;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
@@ -45,5 +46,8 @@ class DatabaseSeeder extends Seeder
         if (config('soldly.demo_data')) {
             $this->call(DemoSeeder::class);
         }
+
+        // SoldSolo's home page as a website builder page (Sprint 19.6).
+        app(SiteStarter::class)->publishPlatformHome();
     }
 }

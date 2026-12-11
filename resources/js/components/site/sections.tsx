@@ -634,7 +634,7 @@ export function SiteSections({ sections, live }: { sections: SiteSection[]; live
             {sections
                 .filter((s) => !s.hidden)
                 .map((section) => (
-                    <div key={section.id} id={`section-${section.id}`}>
+                    <div key={section.id} id={section.id} className="scroll-mt-6">
                         <SectionView section={section} live={live} />
                     </div>
                 ))}

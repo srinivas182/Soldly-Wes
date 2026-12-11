@@ -56,7 +56,9 @@ class SiteBuilder
     {
         return SitePage::query()->firstOrCreate(['site' => $site, 'slug' => ''], [
             'title' => 'Home',
-            'draft' => ['sections' => Sections::clean($this->starter($site), $site), 'seo' => ['title' => '', 'description' => '']],
+            'draft' => $site === self::platform()
+                ? ['sections' => Sections::clean(SiteStarter::platformHome(), $site), 'seo' => SiteStarter::platformSeo()]
+                : ['sections' => Sections::clean($this->starter($site), $site), 'seo' => ['title' => '', 'description' => '']],
             'updated_by' => $user?->id,
         ]);
     }
@@ -99,9 +101,15 @@ class SiteBuilder
 
     public function publish(SitePage $page, User $user): SitePage
     {
+        return $this->publishAs($page, $user);
+    }
+
+    /** Publishes as a person, or as SoldSolo itself (no user) for starter content. */
+    public function publishAs(SitePage $page, ?User $user): SitePage
+    {
         DB::transaction(function () use ($page, $user) {
-            $page->forceFill(['published' => $page->draft, 'published_at' => now(), 'updated_by' => $user->id])->save();
-            SitePageVersion::query()->create(['site_page_id' => $page->id, 'content' => $page->draft, 'published_by' => $user->id, 'created_at' => now()]);
+            $page->forceFill(['published' => $page->draft, 'published_at' => now(), 'updated_by' => $user?->id])->save();
+            SitePageVersion::query()->create(['site_page_id' => $page->id, 'content' => $page->draft, 'published_by' => $user?->id, 'created_at' => now()]);
             $old = SitePageVersion::query()->where('site_page_id', $page->id)->orderByDesc('id')->skip(self::HISTORY)->take(1000)->pluck('id');
             SitePageVersion::query()->whereIn('id', $old)->delete();
         });
