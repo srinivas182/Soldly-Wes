@@ -157,102 +157,146 @@ export default function StorefrontLayout({ title, startUrl = '/estimate', childr
                         }
                     />
                 ) : (
-                    <footer className="border-brand-line border-t">
-                        {(Object.keys(contact).length > 0 || storefront.licence || Object.keys(storefront.social_links ?? {}).length > 0) && (
-                            <div className="mx-auto grid max-w-6xl gap-4 px-4 pt-8 text-sm sm:grid-cols-3 sm:px-6">
-                                <div>
-                                    <p className="font-semibold">{storefront.agency_name ?? storefront.name}</p>
-                                    {storefront.licence && <p className="text-brand-muted">{storefront.licence}</p>}
-                                    {contact.hours && <p className="text-brand-muted">{contact.hours}</p>}
-                                </div>
-                                <ul className="space-y-1">
-                                    {contact.address && (
-                                        <li className="flex gap-1.5">
-                                            <MapPin className="mt-0.5 size-4 shrink-0" aria-hidden="true" /> {contact.address}
-                                        </li>
-                                    )}
-                                    {contact.phone && (
-                                        <li>
-                                            <a href={`tel:${contact.phone.replace(/\s/g, '')}`} className="inline-flex gap-1.5 underline">
-                                                <Phone className="mt-0.5 size-4" aria-hidden="true" /> {contact.phone}
-                                            </a>
-                                        </li>
-                                    )}
-                                    {contact.email && (
-                                        <li>
-                                            <a href={`mailto:${contact.email}`} className="inline-flex gap-1.5 underline">
-                                                <Mail className="mt-0.5 size-4" aria-hidden="true" /> {contact.email}
-                                            </a>
-                                        </li>
-                                    )}
-                                </ul>
-                                <ul className="flex flex-wrap gap-x-4 gap-y-1" aria-label="Social media">
-                                    {Object.entries(storefront.social_links ?? {}).map(([key, url]) => (
-                                        <li key={key}>
-                                            <a href={url} rel="noreferrer me" target="_blank" className="underline">
-                                                {socialLabels[key] ?? key}
-                                                <span className="sr-only"> (opens in a new tab)</span>
-                                            </a>
-                                        </li>
-                                    ))}
-                                </ul>
-                            </div>
-                        )}
-                        <div className="text-brand-muted mx-auto flex max-w-6xl flex-wrap gap-x-6 gap-y-2 px-4 py-6 text-sm sm:px-6">
-                            <span>
-                                © {new Date().getFullYear()} {storefront.agency_name ?? storefront.name}
-                            </span>
-                            <nav aria-label="Footer" className="flex flex-wrap gap-x-6 gap-y-2">
-                                {storefront.is_house && (
-                                    <Link href="/guides" className="hover:text-brand-ink">
-                                        Selling guides
-                                    </Link>
-                                )}
-                                {storefront.has_about && (
-                                    <Link href="/about-us" className="hover:text-brand-ink">
-                                        About us
-                                    </Link>
-                                )}
-                                <Link href="/contact-us" className="hover:text-brand-ink">
-                                    Contact
-                                </Link>
-                                <Link href="/renter" className="hover:text-brand-ink">
-                                    My rental application
-                                </Link>
-                                <Link href="/staying-safe" className="hover:text-brand-ink">
-                                    Staying safe from scams
-                                </Link>
-                                {storefront.has_network && (
-                                    <Link href="/refer" className="hover:text-brand-ink">
-                                        Refer someone
-                                    </Link>
-                                )}
-                                {storefront.has_network_join && (
-                                    <Link href="/join-our-network" className="hover:text-brand-ink">
-                                        Join our network
-                                    </Link>
-                                )}
-                                {legal.map((link) => (
-                                    <Link key={link.href} href={link.href} className="hover:text-brand-ink">
-                                        {link.label}
-                                    </Link>
-                                ))}
-                            </nav>
-                            <span className="w-full">
-                                {storefront.is_house
-                                    ? 'Portal listings are published through a licensed partner agency.'
-                                    : `Private sale service by ${storefront.agency_name ?? storefront.name}. Powered by SoldSolo.`}
-                            </span>
-                            {!storefront.is_house && <ReportButton url="/report-agency" label="Report this agency to SoldSolo" what="agency" />}
-                            {gnafCredit && (
-                                <span className="w-full text-xs">
-                                    Incorporates or developed using G-NAF © Geoscape Australia, licensed by the Commonwealth of Australia.
-                                </span>
-                            )}
-                        </div>
-                    </footer>
+                    <AgencyFooter storefront={storefront} contact={contact} columns={siteTheme?.footer ?? []} gnafCredit={gnafCredit === true} />
                 )}
             </div>
         </div>
+    );
+}
+
+/**
+ * An agency storefront's footer (Sprint 19.5): the agency and its contact details, links to
+ * explore, the agency's own columns from the website builder, legal links, and "Powered by".
+ */
+export function AgencyFooter({
+    storefront,
+    contact,
+    columns,
+    gnafCredit,
+}: {
+    storefront: StorefrontInfo;
+    contact: NonNullable<StorefrontInfo['contact']>;
+    columns: { title: string; links: { label: string; href: string }[] }[];
+    gnafCredit: boolean;
+}) {
+    const name = storefront.agency_name ?? storefront.name;
+    const explore = [
+        { label: 'Properties', href: '/properties' },
+        { label: 'Sell privately', href: '/estimate' },
+        ...(storefront.has_results ? [{ label: 'Results', href: '/results' }] : []),
+        ...(storefront.has_team ? [{ label: 'Our team', href: '/our-team' }] : []),
+        ...(storefront.has_about ? [{ label: 'About us', href: '/about-us' }] : []),
+        { label: 'Contact', href: '/contact-us' },
+        { label: 'My rental application', href: '/renter' },
+        ...(storefront.has_network ? [{ label: 'Refer someone', href: '/refer' }] : []),
+        ...(storefront.has_network_join ? [{ label: 'Join our network', href: '/join-our-network' }] : []),
+    ];
+    const link = (l: { label: string; href: string }) =>
+        l.href.startsWith('/') ? (
+            <Link href={l.href} className="text-brand-muted hover:text-brand-ink">
+                {l.label}
+            </Link>
+        ) : (
+            <a href={l.href} className="text-brand-muted hover:text-brand-ink">
+                {l.label}
+            </a>
+        );
+
+    return (
+        <footer className="border-brand-line border-t bg-black/[0.015]" aria-label="Site footer">
+            <div className="mx-auto grid max-w-6xl gap-10 px-4 py-12 sm:px-6 md:grid-cols-[1.4fr_repeat(3,1fr)]">
+                <div className="space-y-3 text-sm">
+                    {storefront.logo_url ? (
+                        <img src={storefront.logo_url} alt={name} className="h-10 w-auto" />
+                    ) : (
+                        <p className="text-lg font-bold">{name}</p>
+                    )}
+                    {storefront.licence && <p className="text-brand-muted">{storefront.licence}</p>}
+                    <ul className="space-y-1.5">
+                        {contact.address && (
+                            <li className="flex gap-2">
+                                <MapPin className="mt-0.5 size-4 shrink-0" aria-hidden="true" /> {contact.address}
+                            </li>
+                        )}
+                        {contact.phone && (
+                            <li>
+                                <a href={`tel:${contact.phone.replace(/\s/g, '')}`} className="inline-flex gap-2 hover:underline">
+                                    <Phone className="mt-0.5 size-4" aria-hidden="true" /> {contact.phone}
+                                </a>
+                            </li>
+                        )}
+                        {contact.email && (
+                            <li>
+                                <a href={`mailto:${contact.email}`} className="inline-flex gap-2 hover:underline">
+                                    <Mail className="mt-0.5 size-4" aria-hidden="true" /> {contact.email}
+                                </a>
+                            </li>
+                        )}
+                        {contact.hours && <li className="text-brand-muted">{contact.hours}</li>}
+                    </ul>
+                    {Object.keys(storefront.social_links ?? {}).length > 0 && (
+                        <ul className="flex flex-wrap gap-x-4 gap-y-1" aria-label="Social media">
+                            {Object.entries(storefront.social_links ?? {}).map(([key, url]) => (
+                                <li key={key}>
+                                    <a href={url} rel="noreferrer me" target="_blank" className="font-medium underline">
+                                        {socialLabels[key] ?? key}
+                                        <span className="sr-only"> (opens in a new tab)</span>
+                                    </a>
+                                </li>
+                            ))}
+                        </ul>
+                    )}
+                </div>
+                <nav aria-label="Explore">
+                    <p className="text-sm font-semibold">Explore</p>
+                    <ul className="mt-3 space-y-2 text-sm">
+                        {explore.map((l) => (
+                            <li key={l.href}>{link(l)}</li>
+                        ))}
+                    </ul>
+                </nav>
+                {columns.slice(0, 1).map((column) => (
+                    <nav key={column.title} aria-label={column.title}>
+                        <p className="text-sm font-semibold">{column.title}</p>
+                        <ul className="mt-3 space-y-2 text-sm">
+                            {column.links.map((l) => (
+                                <li key={l.href + l.label}>{link(l)}</li>
+                            ))}
+                        </ul>
+                    </nav>
+                ))}
+                <nav aria-label="Legal and safety">
+                    <p className="text-sm font-semibold">Legal and safety</p>
+                    <ul className="mt-3 space-y-2 text-sm">
+                        {[...legal, { label: 'Staying safe from scams', href: '/staying-safe' }].map((l) => (
+                            <li key={l.href}>{link(l)}</li>
+                        ))}
+                    </ul>
+                </nav>
+                {columns.slice(1, 3).map((column) => (
+                    <nav key={column.title} aria-label={column.title} className="md:col-start-auto">
+                        <p className="text-sm font-semibold">{column.title}</p>
+                        <ul className="mt-3 space-y-2 text-sm">
+                            {column.links.map((l) => (
+                                <li key={l.href + l.label}>{link(l)}</li>
+                            ))}
+                        </ul>
+                    </nav>
+                ))}
+            </div>
+            <div className="border-brand-line border-t">
+                <div className="text-brand-muted mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-5 text-xs sm:px-6">
+                    <span>
+                        © {new Date().getFullYear()} {name} · Private sale service by {name}. Powered by SoldSolo.
+                    </span>
+                    <ReportButton url="/report-agency" label="Report this agency to SoldSolo" what="agency" />
+                    {gnafCredit && (
+                        <span className="w-full">
+                            Incorporates or developed using G-NAF © Geoscape Australia, licensed by the Commonwealth of Australia.
+                        </span>
+                    )}
+                </div>
+            </div>
+        </footer>
     );
 }

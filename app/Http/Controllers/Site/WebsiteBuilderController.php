@@ -101,6 +101,8 @@ class WebsiteBuilderController extends Controller
             'sites' => array_map(fn (array $s) => $s['label'], $this->sites($request)),
             'site' => ['key' => $site['key'], 'label' => $site['label'], 'url' => $site['url']],
             'related' => $this->related($site['key']),
+            // Storefronts take their logo, colours and fonts from their brand settings.
+            'themeEditable' => $site['storefront'] === null,
             'pages' => $this->builder->pages($site['site'])->map(fn (SitePage $p) => [
                 'id' => $p->id, 'title' => $p->title, 'path' => $p->path(), 'home' => $p->isHome(), 'in_menu' => $p->in_menu,
                 'status' => $p->published === null ? 'draft' : ($p->hasUnpublishedChanges() ? 'changes' : 'live'),
@@ -241,9 +243,12 @@ class WebsiteBuilderController extends Controller
         ]);
         /** @var User $user */
         $user = $request->user();
-        $logo = $request->file('logo');
-        $favicon = $request->file('favicon');
-        $this->builder->saveSettings($site['site'], (array) $request->input('theme', []), (array) $request->input('menus', []), $logo instanceof UploadedFile ? $logo : null, $favicon instanceof UploadedFile ? $favicon : null, $user);
+        $storefront = $site['storefront'] !== null;
+        $logo = $storefront ? null : $request->file('logo');
+        $favicon = $storefront ? null : $request->file('favicon');
+        // On a storefront only the menus change; the brand settings own the look.
+        $theme = $storefront ? (array) ($this->builder->settings($site['site'])->draft['theme'] ?? []) : (array) $request->input('theme', []);
+        $this->builder->saveSettings($site['site'], $theme, (array) $request->input('menus', []), $logo instanceof UploadedFile ? $logo : null, $favicon instanceof UploadedFile ? $favicon : null, $user);
         if ($request->boolean('publish')) {
             $this->builder->publishSettings($site['site'], $user);
 

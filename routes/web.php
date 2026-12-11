@@ -126,6 +126,7 @@ use App\Http\Controllers\Seller\CheckoutController as SellerCheckoutController;
 use App\Http\Controllers\Seller\StudioController as SellerStudioController;
 use App\Http\Controllers\Seller\SubmitListingController;
 use App\Http\Controllers\SigningController;
+use App\Http\Controllers\Site\AgencyWebsiteBuilderController;
 use App\Http\Controllers\Site\SitePageController;
 use App\Http\Controllers\Site\WebsiteBuilderController;
 use App\Http\Controllers\SiteFilesController;
@@ -638,6 +639,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::middleware('agency.role:principal,admin')->group(function () {
             Route::get('reviews', [ManageReviewsController::class, 'agency'])->name('reviews.index'); // verified reviews (Sprint 17.2)
             AgencyNetworkController::routes(); // agent networks (Sprint 18.1)
+            AgencyWebsiteBuilderController::routes(); // storefront pages and menus (Sprint 19.5)
             NetworkEarningsController::routes(); // referrals, revenue share and payouts (Sprint 18.3)
             NetworkProjectsController::routes(); // project stock (Sprint 18.4)
             NetworkAdminController::routes(); // running the network (Sprint 18.6)

@@ -5,6 +5,7 @@ import { type FormEventHandler, useState } from 'react';
 import InputError from '@/components/input-error';
 import { PageHeader } from '@/components/soldly/page-header';
 import { SectionCard } from '@/components/soldly/section-card';
+import { StorefrontTabs } from '@/components/soldly/storefront-tabs';
 import BackOfficeShell from '@/layouts/back-office-shell';
 import { type AreaKey } from '@/lib/navigation';
 import { type SharedData } from '@/types';
@@ -45,6 +46,7 @@ interface WebsiteIndexProps {
     sites: Record<string, string>;
     site: { key: string; label: string; url: string };
     related?: { label: string; href: string }[];
+    themeEditable?: boolean;
     pages: PageRow[];
     settings: {
         draft: { theme?: Partial<Theme>; menus?: { header?: MenuLink[]; footer?: FooterColumn[] } };
@@ -71,7 +73,7 @@ const statusText: Record<string, string> = {
 };
 
 /** Website builder home (Sprint 19.4): the site's pages, theme and menus. */
-export default function WebsiteIndex({ base, shell, sites, site, related = [], pages, settings, fonts }: WebsiteIndexProps) {
+export default function WebsiteIndex({ base, shell, sites, site, related = [], themeEditable = true, pages, settings, fonts }: WebsiteIndexProps) {
     const { flash } = usePage<SharedData>().props;
     const create = useForm({ title: '', slug: '' });
     const createPage: FormEventHandler = (e) => {
@@ -107,6 +109,8 @@ export default function WebsiteIndex({ base, shell, sites, site, related = [], p
                     </>
                 }
             />
+
+            {shell === 'agency' && <StorefrontTabs current="Pages and menus" />}
 
             {flash?.status && statusText[flash.status] && (
                 <p role="status" className="mb-5 rounded-lg bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800">
@@ -202,7 +206,7 @@ export default function WebsiteIndex({ base, shell, sites, site, related = [], p
                     </form>
                 </SectionCard>
 
-                <ThemeForm base={base} site={site.key} settings={settings} fonts={fonts} />
+                <ThemeForm base={base} site={site.key} settings={settings} fonts={fonts} themeEditable={themeEditable} />
             </div>
         </BackOfficeShell>
     );
@@ -213,11 +217,13 @@ function ThemeForm({
     site,
     settings,
     fonts,
+    themeEditable,
 }: {
     base: string;
     site: string;
     settings: WebsiteIndexProps['settings'];
     fonts: Record<string, string>;
+    themeEditable: boolean;
 }) {
     const theme = settings.draft.theme ?? {};
     const form = useForm<{
@@ -256,7 +262,7 @@ function ThemeForm({
     const t = form.data.theme;
 
     return (
-        <SectionCard title="Theme and menus">
+        <SectionCard title={themeEditable ? 'Theme and menus' : 'Menus'}>
             <p className="text-brand-muted -mt-2 mb-4 text-sm">
                 {settings.live
                     ? 'Live.'
@@ -271,104 +277,112 @@ function ThemeForm({
                 }}
                 className="space-y-5"
             >
-                <fieldset className="grid gap-4 sm:grid-cols-2">
-                    <legend className="mb-2 text-sm font-semibold">Logo and icon</legend>
-                    <div>
-                        <label htmlFor="theme-logo" className="text-sm font-medium">
-                            Logo (PNG, JPG or WebP, up to 2 MB)
-                        </label>
-                        {settings.preview?.logo_url && !t.remove_logo && (
-                            <img src={settings.preview.logo_url} alt="Current logo" className="mt-2 h-10 w-auto" />
-                        )}
-                        <input
-                            id="theme-logo"
-                            type="file"
-                            accept="image/png,image/jpeg,image/webp"
-                            className="mt-1 block w-full text-sm"
-                            onChange={(e) => form.setData('logo', e.target.files?.[0] ?? null)}
-                        />
-                        {settings.preview?.logo_url && (
-                            <label className="mt-1 flex items-center gap-2 text-xs">
+                {themeEditable ? (
+                    <>
+                        <fieldset className="grid gap-4 sm:grid-cols-2">
+                            <legend className="mb-2 text-sm font-semibold">Logo and icon</legend>
+                            <div>
+                                <label htmlFor="theme-logo" className="text-sm font-medium">
+                                    Logo (PNG, JPG or WebP, up to 2 MB)
+                                </label>
+                                {settings.preview?.logo_url && !t.remove_logo && (
+                                    <img src={settings.preview.logo_url} alt="Current logo" className="mt-2 h-10 w-auto" />
+                                )}
                                 <input
-                                    type="checkbox"
-                                    checked={t.remove_logo}
-                                    onChange={(e) => form.setData('theme', { ...t, remove_logo: e.target.checked })}
-                                />{' '}
-                                Use the standard logo
-                            </label>
-                        )}
-                        <InputError message={form.errors.logo} />
-                    </div>
-                    <div>
-                        <label htmlFor="theme-favicon" className="text-sm font-medium">
-                            Browser icon (PNG or ICO, square)
-                        </label>
-                        {settings.preview?.favicon_url && !t.remove_favicon && (
-                            <img src={settings.preview.favicon_url} alt="Current icon" className="mt-2 size-8" />
-                        )}
-                        <input
-                            id="theme-favicon"
-                            type="file"
-                            accept="image/png,image/x-icon"
-                            className="mt-1 block w-full text-sm"
-                            onChange={(e) => form.setData('favicon', e.target.files?.[0] ?? null)}
-                        />
-                        {settings.preview?.favicon_url && (
-                            <label className="mt-1 flex items-center gap-2 text-xs">
-                                <input
-                                    type="checkbox"
-                                    checked={t.remove_favicon}
-                                    onChange={(e) => form.setData('theme', { ...t, remove_favicon: e.target.checked })}
-                                />{' '}
-                                Use the standard icon
-                            </label>
-                        )}
-                        <InputError message={form.errors.favicon} />
-                    </div>
-                </fieldset>
-
-                <fieldset className="grid gap-4 sm:grid-cols-2">
-                    <legend className="mb-2 text-sm font-semibold">Colours and fonts</legend>
-                    {(['primary', 'accent'] as const).map((key) => (
-                        <div key={key}>
-                            <label htmlFor={`theme-${key}`} className="text-sm font-medium">
-                                {key === 'primary' ? 'Main colour' : 'Accent colour'}
-                            </label>
-                            <div className="mt-1 flex items-center gap-2">
-                                <input
-                                    id={`theme-${key}`}
-                                    type="color"
-                                    value={t[key]}
-                                    onChange={(e) => form.setData('theme', { ...t, [key]: e.target.value })}
-                                    className="h-10 w-14 rounded border"
+                                    id="theme-logo"
+                                    type="file"
+                                    accept="image/png,image/jpeg,image/webp"
+                                    className="mt-1 block w-full text-sm"
+                                    onChange={(e) => form.setData('logo', e.target.files?.[0] ?? null)}
                                 />
-                                <span className="text-brand-muted font-mono text-sm">{t[key].toUpperCase()}</span>
+                                {settings.preview?.logo_url && (
+                                    <label className="mt-1 flex items-center gap-2 text-xs">
+                                        <input
+                                            type="checkbox"
+                                            checked={t.remove_logo}
+                                            onChange={(e) => form.setData('theme', { ...t, remove_logo: e.target.checked })}
+                                        />{' '}
+                                        Use the standard logo
+                                    </label>
+                                )}
+                                <InputError message={form.errors.logo} />
                             </div>
-                        </div>
-                    ))}
-                    {(['heading_font', 'body_font'] as const).map((key) => (
-                        <div key={key}>
-                            <label htmlFor={`theme-${key}`} className="text-sm font-medium">
-                                {key === 'heading_font' ? 'Heading font' : 'Text font'}
-                            </label>
-                            <select
-                                id={`theme-${key}`}
-                                className={input}
-                                value={t[key]}
-                                onChange={(e) => form.setData('theme', { ...t, [key]: e.target.value })}
-                            >
-                                {Object.entries(fonts).map(([value, label]) => (
-                                    <option key={value} value={value}>
-                                        {label}
-                                    </option>
-                                ))}
-                            </select>
-                        </div>
-                    ))}
-                    <p className="text-brand-muted text-xs sm:col-span-2">
-                        Colours too pale for white text are darkened automatically so pages stay readable.
+                            <div>
+                                <label htmlFor="theme-favicon" className="text-sm font-medium">
+                                    Browser icon (PNG or ICO, square)
+                                </label>
+                                {settings.preview?.favicon_url && !t.remove_favicon && (
+                                    <img src={settings.preview.favicon_url} alt="Current icon" className="mt-2 size-8" />
+                                )}
+                                <input
+                                    id="theme-favicon"
+                                    type="file"
+                                    accept="image/png,image/x-icon"
+                                    className="mt-1 block w-full text-sm"
+                                    onChange={(e) => form.setData('favicon', e.target.files?.[0] ?? null)}
+                                />
+                                {settings.preview?.favicon_url && (
+                                    <label className="mt-1 flex items-center gap-2 text-xs">
+                                        <input
+                                            type="checkbox"
+                                            checked={t.remove_favicon}
+                                            onChange={(e) => form.setData('theme', { ...t, remove_favicon: e.target.checked })}
+                                        />{' '}
+                                        Use the standard icon
+                                    </label>
+                                )}
+                                <InputError message={form.errors.favicon} />
+                            </div>
+                        </fieldset>
+
+                        <fieldset className="grid gap-4 sm:grid-cols-2">
+                            <legend className="mb-2 text-sm font-semibold">Colours and fonts</legend>
+                            {(['primary', 'accent'] as const).map((key) => (
+                                <div key={key}>
+                                    <label htmlFor={`theme-${key}`} className="text-sm font-medium">
+                                        {key === 'primary' ? 'Main colour' : 'Accent colour'}
+                                    </label>
+                                    <div className="mt-1 flex items-center gap-2">
+                                        <input
+                                            id={`theme-${key}`}
+                                            type="color"
+                                            value={t[key]}
+                                            onChange={(e) => form.setData('theme', { ...t, [key]: e.target.value })}
+                                            className="h-10 w-14 rounded border"
+                                        />
+                                        <span className="text-brand-muted font-mono text-sm">{t[key].toUpperCase()}</span>
+                                    </div>
+                                </div>
+                            ))}
+                            {(['heading_font', 'body_font'] as const).map((key) => (
+                                <div key={key}>
+                                    <label htmlFor={`theme-${key}`} className="text-sm font-medium">
+                                        {key === 'heading_font' ? 'Heading font' : 'Text font'}
+                                    </label>
+                                    <select
+                                        id={`theme-${key}`}
+                                        className={input}
+                                        value={t[key]}
+                                        onChange={(e) => form.setData('theme', { ...t, [key]: e.target.value })}
+                                    >
+                                        {Object.entries(fonts).map(([value, label]) => (
+                                            <option key={value} value={value}>
+                                                {label}
+                                            </option>
+                                        ))}
+                                    </select>
+                                </div>
+                            ))}
+                            <p className="text-brand-muted text-xs sm:col-span-2">
+                                Colours too pale for white text are darkened automatically so pages stay readable.
+                            </p>
+                        </fieldset>
+                    </>
+                ) : (
+                    <p className="bg-brand-cream rounded-lg px-3 py-2 text-sm">
+                        Your logo, colours and fonts come from your brand settings, so every page, brochure and email matches.
                     </p>
-                </fieldset>
+                )}
 
                 <fieldset>
                     <legend className="text-sm font-semibold">Header menu</legend>

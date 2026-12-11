@@ -167,3 +167,25 @@ storefront now; agencies in 19.5).
 Checks: `WebsiteBuilderTest` (8: access, draft-preview-publish, cleaning and refusals, new pages
 and menu, history and roll-back, storefront sections and live data, agency pages out of reach,
 theme, menus, logo and image upload), `sections.test.tsx` (3), `website.test.tsx` (3).
+
+## 19.5 Agency storefront builder
+
+- Agency principals and admins get the same builder at **Storefront → Pages and menus**
+  (`/agency/website-builder`), reaching only their own storefront. Agents and assistants can't
+  change it; a page from another agency or the platform answers "not found".
+- The storefront's look stays with the agency's brand settings (logo, colours and fonts in the
+  brand kit), so brochures, emails and pages always match: on storefronts the builder edits pages
+  and menus only, and builder pages use the storefront's own colours and heading font.
+- Storefront-only sections (homes for sale, team, price estimate) plus every shared section;
+  pricing shows the agency's own seller packages, results the agency's verified results.
+- A published home page replaces the built-in storefront home; extra pages get their own address
+  and can join the header menu; header links and up to three footer columns are the agency's own.
+- **New agency footer**: the agency's logo or name, licence, address, phone, email, hours and
+  social links; an Explore column (properties, sell privately, results, team, about, contact,
+  rental application, network links); the agency's own column from the builder; legal and safety
+  links; "Private sale service by … Powered by SoldSolo" and the report button.
+- The agency menu is at its 16-item limit, so the builder is a tab on the Storefront page.
+
+Checks: `AgencyWebsiteBuilderTest` (5: build and publish in the agency's brand with live
+listings and team, menus only with the brand kit kept, own storefront only, agents refused, no
+storefront), `agency-footer.test.tsx`.
