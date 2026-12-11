@@ -167,6 +167,7 @@ export const navigation: Record<AreaKey, ShellNavGroup[]> = {
             items: [
                 { title: 'Overview', href: '/admin', icon: LayoutGrid },
                 { title: 'Approvals', href: '/admin/approvals', icon: CheckSquare },
+                { title: 'Listings', href: '/admin/listings', icon: Home, soon: true },
                 { title: 'Agencies', href: '/admin/agencies', icon: Building2 },
                 { title: 'Portal directory', href: '/admin/portals', icon: Send },
                 { title: 'Trust & safety', href: '/admin/trust', icon: Shield },
@@ -183,7 +184,6 @@ export const navigation: Record<AreaKey, ShellNavGroup[]> = {
                 { title: 'Billing', href: '/admin/billing', icon: CreditCard },
                 { title: 'Get Help marketplace', href: '/admin/marketplace', icon: Briefcase },
                 { title: 'Website builder', href: '/admin/website', icon: LayoutTemplate },
-                { title: 'SoldSolo storefront', href: '/admin/storefront', icon: Globe },
                 { title: 'Design system and templates', href: '/admin/templates', icon: Palette },
                 { title: 'Settings', href: '/settings/profile', icon: Settings },
             ],

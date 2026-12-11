@@ -44,6 +44,7 @@ interface WebsiteIndexProps {
     shell: AreaKey;
     sites: Record<string, string>;
     site: { key: string; label: string; url: string };
+    related?: { label: string; href: string }[];
     pages: PageRow[];
     settings: {
         draft: { theme?: Partial<Theme>; menus?: { header?: MenuLink[]; footer?: FooterColumn[] } };
@@ -70,7 +71,7 @@ const statusText: Record<string, string> = {
 };
 
 /** Website builder home (Sprint 19.4): the site's pages, theme and menus. */
-export default function WebsiteIndex({ base, shell, sites, site, pages, settings, fonts }: WebsiteIndexProps) {
+export default function WebsiteIndex({ base, shell, sites, site, related = [], pages, settings, fonts }: WebsiteIndexProps) {
     const { flash } = usePage<SharedData>().props;
     const create = useForm({ title: '', slug: '' });
     const createPage: FormEventHandler = (e) => {
@@ -84,15 +85,26 @@ export default function WebsiteIndex({ base, shell, sites, site, pages, settings
                 title="Website"
                 description="Build your pages from sections, preview them on a phone and desktop, and publish when you are happy."
                 actions={
-                    <a
-                        href={site.url}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="border-brand-line inline-flex min-h-10 items-center gap-2 rounded-full border bg-white px-4 font-medium"
-                    >
-                        <ExternalLink className="size-4" aria-hidden="true" />
-                        View site<span className="sr-only"> (opens in a new tab)</span>
-                    </a>
+                    <>
+                        {related.map((link) => (
+                            <Link
+                                key={link.href}
+                                href={link.href}
+                                className="border-brand-line inline-flex min-h-10 items-center rounded-full border bg-white px-4 font-medium"
+                            >
+                                {link.label}
+                            </Link>
+                        ))}
+                        <a
+                            href={site.url}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="border-brand-line inline-flex min-h-10 items-center gap-2 rounded-full border bg-white px-4 font-medium"
+                        >
+                            <ExternalLink className="size-4" aria-hidden="true" />
+                            View site<span className="sr-only"> (opens in a new tab)</span>
+                        </a>
+                    </>
                 }
             />
 

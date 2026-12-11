@@ -56,6 +56,16 @@ class WebsiteBuilderController extends Controller
         return 'admin';
     }
 
+    /**
+     * Related screens shown beside the builder for a site.
+     *
+     * @return list<array{label: string, href: string}>
+     */
+    protected function related(string $key): array
+    {
+        return $key === 'house' ? [['label' => 'Storefront branding, team and about', 'href' => '/admin/storefront']] : [];
+    }
+
     /** @return array{label: string, site: string, storefront: Storefront|null, url: string, key: string} */
     private function current(Request $request): array
     {
@@ -90,6 +100,7 @@ class WebsiteBuilderController extends Controller
             'shell' => $this->shell(),
             'sites' => array_map(fn (array $s) => $s['label'], $this->sites($request)),
             'site' => ['key' => $site['key'], 'label' => $site['label'], 'url' => $site['url']],
+            'related' => $this->related($site['key']),
             'pages' => $this->builder->pages($site['site'])->map(fn (SitePage $p) => [
                 'id' => $p->id, 'title' => $p->title, 'path' => $p->path(), 'home' => $p->isHome(), 'in_menu' => $p->in_menu,
                 'status' => $p->published === null ? 'draft' : ($p->hasUnpublishedChanges() ? 'changes' : 'live'),

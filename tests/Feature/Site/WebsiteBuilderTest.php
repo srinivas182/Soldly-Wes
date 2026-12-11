@@ -174,7 +174,7 @@ class WebsiteBuilderTest extends TestCase
 
     public function test_soldsolos_storefront_is_built_with_storefront_sections(): void
     {
-        $this->actingAs($this->admin)->get('/admin/website?site=house')->assertOk()->assertInertia(fn (AssertableInertia $p) => $p->where('site.key', 'house'));
+        $this->actingAs($this->admin)->get('/admin/website?site=house')->assertOk()->assertInertia(fn (AssertableInertia $p) => $p->where('site.key', 'house')->where('related.0.href', '/admin/storefront'));
         $home = SitePage::query()->where('site', 'storefront:'.$this->house->id)->where('slug', '')->sole();
         $this->assertSame('estimate', $home->draft['sections'][1]['type']);
 
