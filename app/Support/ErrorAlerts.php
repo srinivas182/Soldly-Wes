@@ -43,13 +43,14 @@ class ErrorAlerts
                 return; // already sent this hour
             }
             $request = app()->runningInConsole() ? null : request();
+            $user = $request?->user();
             $where ??= $request !== null ? $request->method().' '.$request->fullUrl() : 'background work';
             $frames = array_slice(array_map(fn (array $f) => ($f['file'] ?? '?').':'.($f['line'] ?? '?'), $e->getTrace()), 0, 6);
             $body = implode("\n", [
                 $kind.' on '.config('app.name').' ('.config('app.url').')',
                 'When: '.now()->timezone('Australia/Sydney')->format('j M Y, g:i:s a T'),
                 'Where: '.$where,
-                'Signed in as user: '.($request?->user()?->getAuthIdentifier() ?? 'nobody'),
+                'Signed in as user: '.($user !== null ? (string) $user->getAuthIdentifier() : 'nobody'),
                 '',
                 $e::class.': '.mb_substr($e->getMessage(), 0, 500),
                 'At '.$e->getFile().':'.$e->getLine(),

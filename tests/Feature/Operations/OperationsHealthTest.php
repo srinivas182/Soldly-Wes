@@ -27,12 +27,12 @@ class OperationsHealthTest extends TestCase
         $this->getJson('/health')->assertOk()->assertJsonPath('status', 'ok')
             ->assertJsonPath('operations.scheduler', 'unknown')->assertJsonPath('operations.backup', 'ok')->assertJsonPath('operations.failed_jobs_last_hour', 0);
 
-        Cache::forever(HealthController::HEARTBEAT, now()->subMinute()->timestamp);
+        Cache::forever(HealthController::HEARTBEAT, now()->subMinute()->getTimestamp());
         DB::table('failed_jobs')->insert(['uuid' => 'a1', 'connection' => 'redis', 'queue' => 'default', 'payload' => '{}', 'exception' => 'x', 'failed_at' => now()]);
         $this->getJson('/health')->assertJsonPath('operations.scheduler', 'ok')->assertJsonPath('operations.failed_jobs_last_hour', 1);
 
         // Stale scheduler and an old backup are reported, but the site is still "ok" (no rollback).
-        Cache::forever(HealthController::HEARTBEAT, now()->subMinutes(20)->timestamp);
+        Cache::forever(HealthController::HEARTBEAT, now()->subMinutes(20)->getTimestamp());
         file_put_contents($file, json_encode(['ok' => true, 'finished_at' => now()->subDays(2)->toIso8601String()]));
         $this->getJson('/health')->assertOk()->assertJsonPath('status', 'ok')
             ->assertJsonPath('operations.scheduler', 'stale')->assertJsonPath('operations.backup', 'stale');

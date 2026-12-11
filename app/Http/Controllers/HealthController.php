@@ -56,7 +56,7 @@ class HealthController extends Controller
     private function operations(): array
     {
         $beat = Cache::get(self::HEARTBEAT);
-        $scheduler = ! is_int($beat) ? 'unknown' : (now()->timestamp - $beat <= 300 ? 'ok' : 'stale');
+        $scheduler = ! is_int($beat) ? 'unknown' : (now()->getTimestamp() - $beat <= 300 ? 'ok' : 'stale');
 
         $failed = 0;
         try {
@@ -70,7 +70,7 @@ class HealthController extends Controller
         if ($file !== '' && is_readable($file)) {
             $status = json_decode((string) file_get_contents($file), true);
             $at = is_array($status) && is_string($status['finished_at'] ?? null) ? strtotime($status['finished_at']) : false;
-            $backup = $at !== false && ($status['ok'] ?? false) === true && now()->timestamp - $at <= 30 * 3600 ? 'ok' : 'stale';
+            $backup = $at !== false && ($status['ok'] ?? false) === true && now()->getTimestamp() - $at <= 30 * 3600 ? 'ok' : 'stale';
         }
 
         return ['scheduler' => $scheduler, 'failed_jobs_last_hour' => $failed, 'backup' => $backup];
