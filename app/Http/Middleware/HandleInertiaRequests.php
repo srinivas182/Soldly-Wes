@@ -69,6 +69,7 @@ class HandleInertiaRequests extends Middleware
             'auth' => [
                 'user' => $user,
                 'isPlatformStaff' => $user instanceof User && $user->isPlatformStaff(),
+                'isSuperAdmin' => $user instanceof User && $user->isSuperAdmin(),
                 'twoFactorEnabled' => $user instanceof User && $user->hasTwoFactorEnabled(),
             ],
             'currentAgency' => fn () => $currentAgency->has() ? [

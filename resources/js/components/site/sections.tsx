@@ -111,7 +111,10 @@ function Button({
             className={cn(
                 'inline-flex min-h-12 items-center justify-center rounded-full px-6 text-base font-semibold transition focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none',
                 variant === 'primary'
-                    ? 'bg-[var(--site-primary)] text-[var(--site-primary-text)] hover:brightness-110'
+                    ? onDark
+                        ? // On a background in the main colour, the main button is white (Sprint 20.3).
+                          'text-brand-ink bg-white shadow-sm hover:bg-white/90'
+                        : 'bg-[var(--site-primary)] text-[var(--site-primary-text)] hover:brightness-110'
                     : onDark
                       ? 'border border-white/40 text-white hover:bg-white/10'
                       : 'border-brand-line text-brand-ink border bg-white hover:bg-black/[0.03]',
@@ -232,7 +235,7 @@ function Hero({ d }: { d: Record<string, unknown> }) {
                         <p className={cn('mt-6 text-lg leading-relaxed sm:text-xl', dark ? 'opacity-90' : 'text-brand-muted')}>{str(d.text)}</p>
                     )}
                     <div className={cn('mt-9 flex flex-wrap gap-3', centered && 'justify-center')}>
-                        <Button href={str(d.primary_href)} label={str(d.primary_label)} />
+                        <Button href={str(d.primary_href)} label={str(d.primary_label)} onDark={dark} />
                         <Button href={str(d.secondary_href)} label={str(d.secondary_label)} variant="secondary" onDark={dark} />
                     </div>
                 </div>

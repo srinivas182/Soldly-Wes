@@ -86,4 +86,23 @@ describe('Website builder sections', () => {
         expect(container.querySelector('img')).toBeNull();
         expect(screen.queryByRole('link', { name: 'bad' })).not.toBeInTheDocument();
     });
+
+    it('makes the main hero button white on a dark hero so it stands out (Sprint 20.3)', () => {
+        render(
+            <SiteSections
+                live={{}}
+                sections={[
+                    {
+                        id: 'h1',
+                        type: 'hero',
+                        data: { heading: 'Win sellers', primary_label: 'Start free trial', primary_href: '/agencies/join', style: 'dark' },
+                    },
+                ]}
+            />,
+        );
+
+        const button = screen.getByRole('link', { name: 'Start free trial' });
+        expect(button.className).toContain('bg-white');
+        expect(button.className).not.toContain('bg-[var(--site-primary)]');
+    });
 });

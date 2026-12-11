@@ -86,4 +86,16 @@ describe('BackOfficeShell', () => {
         expect(footer).toHaveTextContent('Hosted in Australia');
         expect(screen.getByRole('link', { name: 'Privacy' })).toHaveAttribute('href', '/privacy');
     });
+
+    it('hides super-admin-only items from support staff (Sprint 20.3)', () => {
+        render(
+            <BackOfficeShell area="admin" title="Overview">
+                <p>Content</p>
+            </BackOfficeShell>,
+        );
+
+        // The mocked user is not a super admin.
+        expect(screen.queryByRole('link', { name: 'Website builder' })).toBeNull();
+        expect(screen.getByRole('link', { name: 'Billing' })).toHaveAttribute('href', '/admin/billing');
+    });
 });

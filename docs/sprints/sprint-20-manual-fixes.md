@@ -58,3 +58,36 @@ to find, export and delete a person across every agency and private sale, so thi
 **Tests.** `PrivacyCoversEverythingTest` (4): seller found by email and mobile and exported;
 website enquirer found, exported and deleted; account deleted with payments kept; blocked cases.
 The existing `RetentionAndPrivacyTest` still passes unchanged.
+
+## 20.3 Partner agency, hero button and go-live settings
+
+**Problems (manual observations).**
+- O-04: "Portals for SoldSolo's storefront" showed a blank 404 when no licensed partner agency was
+  set, without saying what to do; private listings cannot reach the portals until it is.
+- O-05: support staff saw "Website builder" in the menu and got 403.
+- O-07: the server settings template had no contact addresses, legal entity, ABN or partner agency,
+  so placeholders (hello@soldly.test, "the operator of SoldSolo") reach the live site.
+- O-08: on a dark hero the main button was the main colour on the main colour, so it looked like text.
+- O-09: "Overdue or paused subscriptions" on the overview had no count.
+- O-15: promo code errors read "The value field is required." (the "Promo code created." message
+  was already shown under the button; the manual's note on that is corrected).
+- O-17: "1 licences", "1 offices", "1 agencies".
+
+**Market leaders.** Mantis and Rex show set-up steps in place of an unconfigured feature rather than
+an error; Webflow and Squarespace builders switch the main button to white on dark bands; Stripe's
+dashboard counts every attention item. We follow the same patterns.
+
+**What we built.**
+- A set-up page for storefront portals: why a licensed partner agency is needed, the three steps,
+  every agency with its number and licence state, and a warning if the server names an agency that
+  does not exist.
+- `superAdminOnly` menu items; Website builder is hidden for support staff (`auth.isSuperAdmin`).
+- Server template: `SOLDLY_ENQUIRIES_EMAIL`, `SOLDLY_SUPPORT_EMAIL`, `SOLDLY_PRIVACY_EMAIL`, and
+  commented `SOLDLY_LEGAL_ENTITY`, `SOLDLY_ABN`, `SOLDLY_SAME_AS`, `SOLDLY_HOUSE_AGENCY_ID`.
+- Hero main button is white with dark text on dark heroes.
+- Overview counts overdue and paused subscriptions.
+- Plain promo code errors ("Enter the discount.", "A discount cannot be more than 100%.").
+- A `plural()` helper, used on the overview, agencies and enquiries.
+
+**Tests.** `GoLiveFixesTest` (4); `sections.test.tsx`, `back-office-shell.test.tsx` and
+`plural.test.ts` new cases.

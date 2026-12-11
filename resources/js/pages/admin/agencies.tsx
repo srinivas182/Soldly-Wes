@@ -1,3 +1,4 @@
+import { plural } from '@/lib/plural';
 import { Link, router } from '@inertiajs/react';
 import { Building2 } from 'lucide-react';
 
@@ -42,7 +43,7 @@ const filterClass = (on: boolean) =>
 export default function Agencies({ agencies, filter, counts }: AgenciesProps) {
     return (
         <BackOfficeShell area="admin" title="Agencies">
-            <PageHeader title="Agencies" description={`${agencies.total} shown · ${counts.licence} licences to check`} />
+            <PageHeader title="Agencies" description={`${agencies.total} shown · ${plural(counts.licence, 'licence')} to check`} />
             <nav aria-label="Filter agencies" className="mb-5 flex flex-wrap gap-2">
                 {[
                     [null, 'All'],
