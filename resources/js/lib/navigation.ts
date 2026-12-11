@@ -167,7 +167,6 @@ export const navigation: Record<AreaKey, ShellNavGroup[]> = {
             items: [
                 { title: 'Overview', href: '/admin', icon: LayoutGrid },
                 { title: 'Approvals', href: '/admin/approvals', icon: CheckSquare },
-                { title: 'Listings', href: '/admin/listings', icon: Home, soon: true },
                 { title: 'Agencies', href: '/admin/agencies', icon: Building2 },
                 { title: 'Portal directory', href: '/admin/portals', icon: Send },
                 { title: 'Trust & safety', href: '/admin/trust', icon: Shield },
