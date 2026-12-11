@@ -19,11 +19,12 @@ interface SitePageProps {
  */
 export default function SitePage({ page, live, preview }: SitePageProps) {
     const { storefront, siteTheme } = usePage<SharedData>().props;
-    const primary = siteTheme?.primary ?? storefront?.accent_color ?? storefront?.primary_color ?? '#1f5c4a';
+    // Storefronts use their own brand (Sprint 19.5); SoldSolo's platform site uses the builder theme.
+    const primary = storefront ? (storefront.accent_color ?? storefront.primary_color) : (siteTheme?.primary ?? '#1f5c4a');
     const style = {
         '--site-primary': primary,
-        '--site-primary-text': siteTheme?.primary_text ?? readableTextOn(primary),
-        '--site-heading': siteTheme?.heading_css ?? 'inherit',
+        '--site-primary-text': storefront ? readableTextOn(primary) : (siteTheme?.primary_text ?? readableTextOn(primary)),
+        '--site-heading': storefront ? (storefront.fonts?.heading_css ?? 'inherit') : (siteTheme?.heading_css ?? 'inherit'),
     } as CSSProperties;
 
     const body = (

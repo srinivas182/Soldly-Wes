@@ -2,12 +2,16 @@ import { Link } from '@inertiajs/react';
 
 const tabs = [
     { label: 'Storefront', href: '/agency/storefront' },
+    { label: 'Pages and menus', href: '/agency/website-builder' },
     { label: 'Domain', href: '/agency/storefront/domain' },
     { label: 'Your website', href: '/agency/website' },
 ];
 
-/** The agency's storefront: its look, its own domain (Sprint 12.4), and the widget and WordPress plugin for its own website (Sprint 13.4). */
-export function StorefrontTabs({ current }: { current: 'Storefront' | 'Domain' | 'Your website' }) {
+/**
+ * The agency's storefront: its look, its pages and menus (website builder, Sprint 19.5), its own
+ * domain (Sprint 12.4), and the widget and WordPress plugin for its own website (Sprint 13.4).
+ */
+export function StorefrontTabs({ current }: { current: 'Storefront' | 'Pages and menus' | 'Domain' | 'Your website' }) {
     return (
         <nav aria-label="Storefront" className="border-brand-line mb-5 flex gap-1 border-b">
             {tabs.map((t) => (
