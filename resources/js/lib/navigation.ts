@@ -41,6 +41,8 @@ export interface ShellNavItem {
     icon: LucideIcon;
     /** Built in a later sprint: shown with a "Soon" label and not clickable. */
     soon?: boolean;
+    /** Only SoldSolo super admins see it (Sprint 20.3). */
+    superAdminOnly?: boolean;
 }
 
 export interface ShellNavGroup {
@@ -183,7 +185,7 @@ export const navigation: Record<AreaKey, ShellNavGroup[]> = {
                 { title: 'Promo codes', href: '/admin/promo-codes', icon: Ticket },
                 { title: 'Billing', href: '/admin/billing', icon: CreditCard },
                 { title: 'Get Help marketplace', href: '/admin/marketplace', icon: Briefcase },
-                { title: 'Website builder', href: '/admin/website', icon: LayoutTemplate },
+                { title: 'Website builder', href: '/admin/website', icon: LayoutTemplate, superAdminOnly: true },
                 { title: 'Design system and templates', href: '/admin/templates', icon: Palette },
                 { title: 'Settings', href: '/settings/profile', icon: Settings },
             ],

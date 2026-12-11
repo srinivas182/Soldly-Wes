@@ -30,6 +30,16 @@ class PortalsController extends Controller
 
     public function adminIndex(): Response
     {
+        // Sprint 20.3: explain the set-up instead of a blank 404 when no partner agency is set.
+        $id = config('syndication.house_agency_id');
+        if ($id === null || $id === '' || Agency::query()->find((int) $id) === null) {
+            return Inertia::render('admin/house-portals-setup', [
+                'configured' => $id !== null && $id !== '' ? (string) $id : null,
+                'agencies' => Agency::query()->orderBy('name')->get(['id', 'name', 'licence_number', 'licence_state', 'licence_verified_at'])
+                    ->map(fn (Agency $a) => ['id' => $a->id, 'name' => $a->name, 'licence' => trim($a->licence_number.' '.$a->licence_state), 'verified' => $a->licence_verified_at !== null])->all(),
+            ]);
+        }
+
         return $this->index($this->houseAgency(), 'admin');
     }
 

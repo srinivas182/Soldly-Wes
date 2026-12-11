@@ -28,7 +28,17 @@ class PromoCodeAdmin
             'max_uses' => ['nullable', 'integer', 'min:1', 'max:1000000'],
             'starts_at' => ['nullable', 'date'],
             'expires_at' => ['nullable', 'date', 'after:now', 'after_or_equal:starts_at'],
-        ], ['code.unique' => 'You already have a promo code with this name.']);
+        ], [
+            'code.unique' => 'You already have a promo code with this name.',
+            'code.required' => 'Enter the code sellers will type.',
+            'code.min' => 'Use at least 3 letters or numbers.',
+            // Plain wording (Sprint 20.3).
+            'value.required' => 'Enter the discount.',
+            'value.numeric' => 'Enter the discount as a number.',
+            'value.gt' => 'The discount must be more than 0.',
+            'value.max' => $request->input('kind') === 'percent' ? 'A discount cannot be more than 100%.' : 'That discount is too large.',
+            'expires_at.after' => 'The end date must be in the future.',
+        ]);
 
         $promo = PromoCode::query()->create([
             'storefront_id' => $storefrontId,

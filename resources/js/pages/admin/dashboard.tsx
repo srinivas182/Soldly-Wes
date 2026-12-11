@@ -1,3 +1,4 @@
+import { plural } from '@/lib/plural';
 import { Link } from '@inertiajs/react';
 import { Sparkles, TrendingDown, TrendingUp, Wallet } from 'lucide-react';
 
@@ -22,7 +23,14 @@ export interface BillingSummary {
 }
 
 interface AdminDashboardProps {
-    stats: { agencies: number; users: number; new_enquiries: number; licences_to_check: number; approvals_waiting: number };
+    stats: {
+        agencies: number;
+        users: number;
+        new_enquiries: number;
+        licences_to_check: number;
+        approvals_waiting: number;
+        payment_problems?: number;
+    };
     billing: BillingSummary;
 }
 
@@ -67,7 +75,11 @@ export default function AdminDashboard({ stats, billing }: AdminDashboardProps) 
                         { label: 'Listings waiting for approval', value: stats.approvals_waiting, href: '/admin/approvals' },
                         { label: 'Agency licences to check', value: stats.licences_to_check, href: '/admin/agencies?filter=licence' },
                         { label: 'New enquiries', value: stats.new_enquiries, href: '/admin/enquiries' },
-                        { label: 'Overdue or paused subscriptions', value: null, href: '/admin/billing?view=subscriptions&filter=past_due' },
+                        {
+                            label: 'Overdue or paused subscriptions',
+                            value: stats.payment_problems ?? null,
+                            href: '/admin/billing?view=subscriptions&filter=past_due',
+                        },
                     ].map((item) => (
                         <li key={item.label} className="flex items-center justify-between gap-3 py-3">
                             <Link href={item.href} className="font-medium underline">
@@ -78,7 +90,7 @@ export default function AdminDashboard({ stats, billing }: AdminDashboardProps) 
                     ))}
                 </ul>
                 <p className="text-brand-muted mt-3 text-sm">
-                    {stats.agencies} agencies · {stats.users} accounts
+                    {plural(stats.agencies, 'agency', 'agencies')} · {plural(stats.users, 'account')}
                 </p>
             </SectionCard>
         </BackOfficeShell>

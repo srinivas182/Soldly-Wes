@@ -3,6 +3,7 @@ import { LucideIcon } from 'lucide-react';
 export interface Auth {
     user: User;
     isPlatformStaff: boolean;
+    isSuperAdmin?: boolean;
     twoFactorEnabled: boolean;
 }
 

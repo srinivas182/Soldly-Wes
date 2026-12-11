@@ -24,6 +24,7 @@ const isTourArea = (area: AreaKey): area is TourKey => area === 'agency' || area
 
 function SidebarContent({ area, path, onNavigate }: { area: AreaKey; path: string; onNavigate?: () => void }) {
     const { auth, currentAgency, areas } = usePage<SharedData>().props;
+    const superAdmin = auth.isSuperAdmin === true;
     const badge = areaBadge[area];
     const otherAreas = areas.filter((a) => a.key !== area);
 
@@ -41,53 +42,55 @@ function SidebarContent({ area, path, onNavigate }: { area: AreaKey; path: strin
                             <p className="mx-2.5 mt-4 mb-1.5 text-[11px] font-semibold tracking-wider text-[#a9bdb4] uppercase">{group.title}</p>
                         )}
                         <ul className="flex flex-col gap-0.5">
-                            {group.items.map((item) => {
-                                const current = isCurrent(item.href, path);
-                                const Icon = item.icon;
+                            {group.items
+                                .filter((item) => !item.superAdminOnly || superAdmin)
+                                .map((item) => {
+                                    const current = isCurrent(item.href, path);
+                                    const Icon = item.icon;
 
-                                if (item.soon) {
+                                    if (item.soon) {
+                                        return (
+                                            <li key={item.href}>
+                                                <span
+                                                    className="flex min-h-11 items-center gap-3 rounded-lg px-2.5 text-sm text-[#a9bdb4]"
+                                                    aria-disabled="true"
+                                                    title="Coming in a later release"
+                                                >
+                                                    <Icon className="size-[18px]" aria-hidden="true" />
+                                                    {item.title}
+                                                    <span className="ml-auto rounded-full border border-[#3b5a50] px-1.5 text-[10px] font-medium">
+                                                        Soon
+                                                    </span>
+                                                </span>
+                                            </li>
+                                        );
+                                    }
+
                                     return (
                                         <li key={item.href}>
-                                            <span
-                                                className="flex min-h-11 items-center gap-3 rounded-lg px-2.5 text-sm text-[#a9bdb4]"
-                                                aria-disabled="true"
-                                                title="Coming in a later release"
+                                            <Link
+                                                href={item.href}
+                                                onClick={onNavigate}
+                                                aria-current={current ? 'page' : undefined}
+                                                className={cn(
+                                                    'relative flex min-h-11 items-center gap-3 rounded-lg px-2.5 text-sm transition-colors',
+                                                    current
+                                                        ? 'bg-brand-green font-semibold text-white shadow-sm'
+                                                        : 'text-sidebar-foreground hover:bg-white/5 hover:text-white',
+                                                )}
                                             >
+                                                {current && (
+                                                    <span
+                                                        aria-hidden="true"
+                                                        className="absolute top-2 bottom-2 -left-4 w-1 rounded-r-full bg-[#c8a24a]"
+                                                    />
+                                                )}
                                                 <Icon className="size-[18px]" aria-hidden="true" />
                                                 {item.title}
-                                                <span className="ml-auto rounded-full border border-[#3b5a50] px-1.5 text-[10px] font-medium">
-                                                    Soon
-                                                </span>
-                                            </span>
+                                            </Link>
                                         </li>
                                     );
-                                }
-
-                                return (
-                                    <li key={item.href}>
-                                        <Link
-                                            href={item.href}
-                                            onClick={onNavigate}
-                                            aria-current={current ? 'page' : undefined}
-                                            className={cn(
-                                                'relative flex min-h-11 items-center gap-3 rounded-lg px-2.5 text-sm transition-colors',
-                                                current
-                                                    ? 'bg-brand-green font-semibold text-white shadow-sm'
-                                                    : 'text-sidebar-foreground hover:bg-white/5 hover:text-white',
-                                            )}
-                                        >
-                                            {current && (
-                                                <span
-                                                    aria-hidden="true"
-                                                    className="absolute top-2 bottom-2 -left-4 w-1 rounded-r-full bg-[#c8a24a]"
-                                                />
-                                            )}
-                                            <Icon className="size-[18px]" aria-hidden="true" />
-                                            {item.title}
-                                        </Link>
-                                    </li>
-                                );
-                            })}
+                                })}
                         </ul>
                     </div>
                 ))}

@@ -1,3 +1,4 @@
+import { plural } from '@/lib/plural';
 import { Link, router } from '@inertiajs/react';
 import { Inbox } from 'lucide-react';
 
@@ -86,7 +87,7 @@ export default function Enquiries({ enquiries, filters, counts, statuses }: Enqu
                                                 </a>
                                             </>
                                         )}
-                                        {e.offices && <> · {e.offices} offices</>}
+                                        {e.offices && <> · {plural(e.offices, 'office')}</>}
                                         {e.state && <> · {e.state}</>}
                                     </p>
                                     <p className="text-brand-muted text-xs">
