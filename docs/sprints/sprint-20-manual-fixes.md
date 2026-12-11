@@ -32,3 +32,29 @@ the main site shell. None shows framework links.
 
 **Tests.** `SettingsInAreaTest` (home area, remembered area, staff cannot delete);
 `layouts/settings/layout.test.tsx` (area menu present, tab marked, no starter-kit links).
+
+## 20.2 Privacy requests cover everything
+
+**Problem.** The privacy tool searched CRM contacts and buyers' enquiries only. A seller with an
+account, a listing and a paid order, and a person who used the contact page, both showed "Nothing
+found", so access (APP 12) and deletion requests missed most of their data.
+
+**Market leaders.** Domain and realestate.com.au handle access and deletion by email through a
+privacy officer; Mantis and Rex leave it to each agency. None gives the platform operator one place
+to find, export and delete a person across every agency and private sale, so this stays ahead.
+
+**What we built.**
+- Search by email or mobile now also finds the person's SoldSolo account (with their listings as a
+  seller and saved searches), their payments, and questions and demo requests sent from SoldSolo's
+  own website.
+- Export (renamed `soldsolo-privacy-export-…json`) includes the account, listings, payments, saved
+  searches and website enquiries.
+- Delete also removes the account (with saved searches, alerts and the records it owns) and website
+  enquiries. Payments are kept for five years because tax law requires it (APP 11.2), and the page
+  and the confirmation say so. Listings stay, without the seller link.
+- An account cannot be deleted while it is SoldSolo staff, on an agency team, or has a listing
+  waiting for approval, live or under offer. The page says why and what to do first.
+
+**Tests.** `PrivacyCoversEverythingTest` (4): seller found by email and mobile and exported;
+website enquirer found, exported and deleted; account deleted with payments kept; blocked cases.
+The existing `RetentionAndPrivacyTest` still passes unchanged.

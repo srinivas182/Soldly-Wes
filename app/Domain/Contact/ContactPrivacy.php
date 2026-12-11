@@ -2,6 +2,7 @@
 
 namespace App\Domain\Contact;
 
+use App\Domain\Billing\Models\Order;
 use App\Domain\Contact\Models\Contact;
 use App\Domain\Enquiry\Models\Enquiry;
 use App\Domain\Inbox\Models\Conversation;
@@ -9,10 +10,14 @@ use App\Domain\Inbox\Models\Message;
 use App\Domain\Inspection\Models\InspectionAttendance;
 use App\Domain\Inspection\Models\InspectionBooking;
 use App\Domain\Inspection\Models\InspectionRequest;
+use App\Domain\Listing\Enums\ListingStatus;
+use App\Domain\Listing\Models\Listing;
+use App\Domain\Marketing\Models\PartnerEnquiry;
 use App\Domain\Shared\Audit\AuditLogger;
 use App\Models\User;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Privacy requests from the admin area (Australian Privacy Principles 12 and 13, and deletion on
@@ -63,6 +68,73 @@ class ContactPrivacy
     }
 
     /**
+     * The person's own SoldSolo account, if they have one (Sprint 20.2).
+     */
+    public function account(string $query): ?User
+    {
+        $query = trim($query);
+        if (str_contains($query, '@')) {
+            return User::query()->whereRaw('lower(email) = ?', [mb_strtolower($query)])->first();
+        }
+        $phone = Phone::normalise($query);
+
+        return $phone === null ? null : User::query()->whereNotNull('phone')->get()->first(fn (User $u) => Phone::normalise((string) $u->phone) === $phone);
+    }
+
+    /**
+     * Questions and demo or trial requests sent from SoldSolo's own website (Sprint 20.2).
+     *
+     * @return Collection<int, PartnerEnquiry>
+     */
+    public function websiteEnquiries(string $query): Collection
+    {
+        $query = trim($query);
+        if (str_contains($query, '@')) {
+            return PartnerEnquiry::query()->whereRaw('lower(email) = ?', [mb_strtolower($query)])->orderBy('id')->get();
+        }
+        $phone = Phone::normalise($query);
+
+        return $phone === null ? collect() : PartnerEnquiry::query()->whereNotNull('phone')->orderBy('id')->get()->filter(fn (PartnerEnquiry $e) => Phone::normalise((string) $e->phone) === $phone)->values();
+    }
+
+    /**
+     * Payments the person made: kept for five years after a deletion request because tax law
+     * requires it (Australian Privacy Principle 11.2 allows this).
+     *
+     * @return Collection<int, Order>
+     */
+    public function orders(string $query, ?User $account): Collection
+    {
+        $email = str_contains($query, '@') ? mb_strtolower(trim($query)) : null;
+
+        return Order::query()
+            ->where(fn ($q) => $q->when($account !== null, fn ($q) => $q->where('user_id', $account?->id))
+                ->when($email !== null, fn ($q) => $q->orWhereRaw('lower(buyer_email) = ?', [$email])))
+            ->when($account === null && $email === null, fn ($q) => $q->whereRaw('1 = 0'))
+            ->orderBy('id')->get();
+    }
+
+    /**
+     * Why the person's account cannot be deleted yet, or null when it can.
+     */
+    public function accountBlocker(?User $account): ?string
+    {
+        if ($account === null) {
+            return null;
+        }
+        if ($account->isPlatformStaff()) {
+            return 'This is a SoldSolo staff account. Remove their staff access with soldly:admin --revoke first.';
+        }
+        if ($account->agencies()->exists()) {
+            return 'This person is on an agency team. Ask the agency to remove them from the team first.';
+        }
+        $open = Listing::acrossAgencies()->where('seller_id', $account->id)
+            ->whereIn('status', [ListingStatus::PendingApproval->value, ListingStatus::Active->value, ListingStatus::UnderOffer->value])->count();
+
+        return $open > 0 ? "This person has {$open} listing(s) waiting for approval, live or under offer. Withdraw them first." : null;
+    }
+
+    /**
      * Everything held about the person, as plain data for a JSON download.
      *
      * @return array<string, mixed>
@@ -73,11 +145,30 @@ class ContactPrivacy
         $ids = $contacts->pluck('id');
         $conversations = Conversation::query()->with(['listing'])->whereIn('contact_id', $ids)->orderBy('id')->get();
         $messages = Message::query()->whereIn('conversation_id', $conversations->pluck('id'))->where('direction', '!=', 'note')->orderBy('id')->get()->groupBy('conversation_id');
-        $this->audit->log('privacy.exported', null, [], ['contacts' => $ids->all()], $by);
+        $account = $this->account($query);
+        $this->audit->log('privacy.exported', null, [], ['contacts' => $ids->all(), 'account' => $account?->id], $by);
 
         return [
             'exported_at' => now()->toIso8601String(),
             'request' => $query,
+            'account' => $account === null ? null : [
+                'name' => $account->name, 'email' => $account->email, 'phone' => $account->phone,
+                'created_at' => $account->created_at?->toIso8601String(), 'last_login_at' => $account->last_login_at?->toIso8601String(),
+                'signs_in_with_google' => $account->google_id !== null,
+            ],
+            'listings' => $account === null ? [] : Listing::acrossAgencies()->where('seller_id', $account->id)->orderBy('id')->get()->map(fn (Listing $l) => [
+                'address' => $l->displayAddress(), 'status' => $l->status->value, 'headline' => $l->headline, 'price' => $l->price_display,
+                'created_at' => $l->created_at?->toIso8601String(), 'listed_at' => $l->listed_at?->toIso8601String(),
+            ])->all(),
+            'payments' => $this->orders($query, $account)->map(fn (Order $o) => [
+                'reference' => $o->public_id, 'status' => $o->status->value, 'name' => $o->buyer_name, 'email' => $o->buyer_email,
+                'total' => number_format($o->total_cents / 100, 2), 'refunded' => number_format((int) $o->refunded_cents / 100, 2), 'paid_at' => $o->paid_at?->toIso8601String(),
+            ])->all(),
+            'saved_searches' => $account === null ? [] : DB::table('buyer_searches')->where('user_id', $account->id)
+                ->get(['name', 'property_types', 'min_price', 'max_price', 'min_bedrooms', 'frequency', 'channels', 'created_at', 'stopped_at'])->toArray(),
+            'website_enquiries' => $this->websiteEnquiries($query)->map(fn (PartnerEnquiry $e) => [
+                'type' => $e->type->value, 'name' => $e->name, 'email' => $e->email, 'phone' => $e->phone, 'agency' => $e->agency_name, 'message' => $e->message, 'received_at' => $e->created_at?->toIso8601String(),
+            ])->all(),
             'contacts' => $contacts->map(fn (Contact $c) => [
                 'name' => $c->name, 'email' => $c->email, 'mobile' => $c->mobile, 'kind' => $c->kind, 'source' => $c->source,
                 'held_by' => $c->owner_user_id !== null ? 'A private seller on SoldSolo' : 'Agency #'.$c->agency_id,
@@ -103,13 +194,27 @@ class ContactPrivacy
      * Delete the person: contacts (with their conversations, bookings and attendances), import
      * history and older enquiry records. The audit log keeps only that a deletion happened.
      *
-     * @return array{contacts: int, enquiries: int}
+     * Sprint 20.2: also the person's account (with their saved searches, alerts and the records it
+     * owns) and their website enquiries. Payments are kept for five years for tax law.
+     *
+     * @return array{contacts: int, enquiries: int, website_enquiries: int, account: bool, payments_kept: int}
      */
     public function erase(string $query, User $by): array
     {
         $contacts = $this->find($query);
         $enquiries = $this->enquiries($query);
-        DB::transaction(function () use ($contacts, $enquiries): void {
+        $website = $this->websiteEnquiries($query);
+        $account = $this->account($query);
+        if (($blocker = $this->accountBlocker($account)) !== null) {
+            throw ValidationException::withMessages(['q' => $blocker]);
+        }
+        $kept = $this->orders($query, $account)->count();
+        DB::transaction(function () use ($contacts, $enquiries, $website, $account): void {
+            PartnerEnquiry::query()->whereIn('id', $website->pluck('id'))->delete();
+            if ($account !== null) {
+                DB::table('sessions')->where('user_id', $account->id)->delete();
+                $account->delete();
+            }
             DB::table('contact_import_items')->whereIn('contact_id', $contacts->pluck('id'))->update(['previous' => null]);
             Contact::withTrashed()->whereIn('merged_into_id', $contacts->pluck('id'))->update(['merged_into_id' => null]);
             // Contacts are soft-deleted in everyday use; a privacy request removes them for good,
@@ -117,8 +222,8 @@ class ContactPrivacy
             Contact::withTrashed()->whereIn('id', $contacts->pluck('id'))->forceDelete();
             Enquiry::acrossAgencies()->whereIn('id', $enquiries->pluck('id'))->update(['name' => 'Deleted on request', 'email' => null, 'phone' => null, 'message' => null, 'meta' => null]);
         });
-        $this->audit->log('privacy.erased', null, [], ['contacts' => $contacts->count(), 'enquiries' => $enquiries->count()], $by);
+        $this->audit->log('privacy.erased', null, [], ['contacts' => $contacts->count(), 'enquiries' => $enquiries->count(), 'website_enquiries' => $website->count(), 'account' => $account !== null], $by);
 
-        return ['contacts' => $contacts->count(), 'enquiries' => $enquiries->count()];
+        return ['contacts' => $contacts->count(), 'enquiries' => $enquiries->count(), 'website_enquiries' => $website->count(), 'account' => $account !== null, 'payments_kept' => $kept];
     }
 }
