@@ -49,7 +49,7 @@ describe('Privacy requests', () => {
                 }}
             />,
         );
-        expect(screen.getByText('Also 1 older enquiry records.')).toBeInTheDocument();
+        expect(screen.getByText('1 older enquiry records')).toBeInTheDocument();
         const button = screen.getByRole('button', { name: 'Delete' });
         expect(button).toBeDisabled();
         fireEvent.change(screen.getByLabelText(/Type DELETE/), { target: { value: 'DELETE' } });
@@ -60,5 +60,27 @@ describe('Privacy requests', () => {
     it('says when nothing is held', () => {
         render(<PrivacyRequests q="x@y.test" results={{ contacts: [], enquiries: 0 }} />);
         expect(screen.getByText('Nothing found')).toBeInTheDocument();
+    });
+
+    it('shows the account, payments and website enquiries, and why deleting must wait (Sprint 20.2)', () => {
+        render(
+            <PrivacyRequests
+                q="olivia@example.test"
+                results={{
+                    contacts: [],
+                    enquiries: 0,
+                    account: { name: 'Olivia Chen', email: 'olivia@example.test', created_at: null, listings: 1, saved_searches: 2 },
+                    payments: 1,
+                    website_enquiries: 1,
+                    blocker: 'This person has 1 listing(s) waiting for approval, live or under offer. Withdraw them first.',
+                }}
+            />,
+        );
+        expect(screen.getByText(/Olivia Chen · olivia@example.test/)).toBeInTheDocument();
+        expect(screen.getByText('1 listings as a seller · 2 saved searches')).toBeInTheDocument();
+        expect(screen.getByText('1 website enquiries · 1 payments (kept five years for tax law)')).toBeInTheDocument();
+        expect(screen.getByText(/Cannot delete yet: This person has 1 listing/)).toBeInTheDocument();
+        fireEvent.change(screen.getByLabelText(/Type DELETE/), { target: { value: 'DELETE' } });
+        expect(screen.getByRole('button', { name: 'Delete' })).toBeDisabled();
     });
 });

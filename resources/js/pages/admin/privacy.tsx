@@ -19,7 +19,14 @@ interface FoundContact {
 
 interface PrivacyProps {
     q: string;
-    results: { contacts: FoundContact[]; enquiries: number } | null;
+    results: {
+        contacts: FoundContact[];
+        enquiries: number;
+        account?: { name: string; email: string; created_at: string | null; listings: number; saved_searches: number } | null;
+        payments?: number;
+        website_enquiries?: number;
+        blocker?: string | null;
+    } | null;
 }
 
 const field = 'border-brand-line focus-visible:ring-brand-green rounded-xl border bg-white px-3 py-2 text-sm outline-none focus-visible:ring-2';
@@ -33,7 +40,13 @@ export default function PrivacyRequests({ q, results }: PrivacyProps) {
     const [query, setQuery] = useState(q);
     const [exporting, setExporting] = useState(false);
     const erase = useForm({ q, confirm: '' });
-    const found = results !== null && (results.contacts.length > 0 || results.enquiries > 0);
+    const found =
+        results !== null &&
+        (results.contacts.length > 0 ||
+            results.enquiries > 0 ||
+            !!results.account ||
+            (results.payments ?? 0) > 0 ||
+            (results.website_enquiries ?? 0) > 0);
 
     const search: FormEventHandler = (e) => {
         e.preventDefault();
@@ -88,10 +101,20 @@ export default function PrivacyRequests({ q, results }: PrivacyProps) {
                 <SectionCard title={`Records for ${q}`}>
                     {!found ? (
                         <EmptyState icon={ShieldCheck} title="Nothing found">
-                            SoldSolo holds no contact records or enquiries for this email or mobile.
+                            SoldSolo holds no account, payments, contact records or enquiries for this email or mobile.
                         </EmptyState>
                     ) : (
                         <>
+                            {results.account && (
+                                <div className="border-brand-line mb-4 rounded-xl border p-3 text-sm">
+                                    <p>
+                                        <b>SoldSolo account:</b> {results.account.name} · {results.account.email}
+                                    </p>
+                                    <p className="text-brand-muted">
+                                        {results.account.listings} listings as a seller · {results.account.saved_searches} saved searches
+                                    </p>
+                                </div>
+                            )}
                             <ul className="divide-brand-line mb-4 divide-y text-sm">
                                 {results.contacts.map((c) => (
                                     <li key={c.id} className="py-2">
@@ -103,8 +126,19 @@ export default function PrivacyRequests({ q, results }: PrivacyProps) {
                                     </li>
                                 ))}
                             </ul>
-                            {results.enquiries > 0 && (
-                                <p className="text-brand-muted mb-4 text-sm">Also {results.enquiries} older enquiry records.</p>
+                            <p className="text-brand-muted mb-4 text-sm">
+                                {[
+                                    (results.website_enquiries ?? 0) > 0 && `${results.website_enquiries} website enquiries`,
+                                    results.enquiries > 0 && `${results.enquiries} older enquiry records`,
+                                    (results.payments ?? 0) > 0 && `${results.payments} payments (kept five years for tax law)`,
+                                ]
+                                    .filter(Boolean)
+                                    .join(' · ')}
+                            </p>
+                            {results.blocker && (
+                                <p role="status" className="bg-tone-orange-bg text-tone-orange-fg mb-4 rounded-xl px-3 py-2 text-sm">
+                                    Cannot delete yet: {results.blocker}
+                                </p>
                             )}
                             <div className="flex flex-wrap items-end gap-3">
                                 <button
@@ -132,21 +166,23 @@ export default function PrivacyRequests({ q, results }: PrivacyProps) {
                                     </label>
                                     <button
                                         type="submit"
-                                        disabled={erase.processing || erase.data.confirm !== 'DELETE'}
+                                        disabled={erase.processing || erase.data.confirm !== 'DELETE' || !!results.blocker}
                                         className="bg-tone-red-fg inline-flex min-h-10 items-center gap-1 rounded-full px-4 text-sm font-semibold text-white disabled:opacity-60"
                                     >
                                         <Trash2 className="size-4" aria-hidden /> Delete
                                     </button>
-                                    {erase.errors.confirm && (
+                                    {(erase.errors.confirm || (erase.errors as Record<string, string>).q) && (
                                         <p role="alert" className="text-tone-red-fg w-full text-sm">
-                                            {erase.errors.confirm}
+                                            {erase.errors.confirm ?? (erase.errors as Record<string, string>).q}
                                         </p>
                                     )}
                                 </form>
                             </div>
                             <p className="text-brand-muted mt-3 text-xs">
-                                Deleting removes their contact records, conversations, inspection bookings and check-ins with every agency and private
-                                seller, and clears older enquiry records. It cannot be undone. The audit log keeps only that a deletion was made.
+                                Deleting removes their SoldSolo account (with saved searches and alerts), their contact records, conversations,
+                                inspection bookings and check-ins with every agency and private seller, and their website enquiries, and clears older
+                                enquiry records. Payments are kept for five years because tax law requires it. It cannot be undone. The audit log
+                                keeps only that a deletion was made.
                             </p>
                         </>
                     )}
