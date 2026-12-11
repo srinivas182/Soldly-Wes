@@ -8,6 +8,7 @@ use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -21,6 +22,8 @@ class ProfileController extends Controller
         return Inertia::render('settings/profile', [
             'mustVerifyEmail' => $request->user() instanceof MustVerifyEmail,
             'status' => $request->session()->get('status'),
+            // SoldSolo staff cannot delete their own account here (Sprint 20.1).
+            'canDelete' => ! $this->authUser($request)->isPlatformStaff(),
         ]);
     }
 
@@ -50,6 +53,12 @@ class ProfileController extends Controller
         ]);
 
         $user = $this->authUser($request);
+
+        // A staff account is removed with `soldly:admin --revoke` first, so the platform is never
+        // left without a super admin (Sprint 20.1).
+        if ($user->isPlatformStaff()) {
+            throw ValidationException::withMessages(['password' => 'SoldSolo staff accounts cannot be deleted here. Ask a super admin to remove your staff access first.']);
+        }
 
         Auth::logout();
 

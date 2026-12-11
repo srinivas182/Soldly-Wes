@@ -81,6 +81,8 @@ class HandleInertiaRequests extends Middleware
                     ->map(fn (Agency $agency) => ['id' => $agency->id, 'name' => $agency->name])->all()
                 : [],
             'features' => fn () => app(FeatureManager::class)->all(),
+            // The area Settings opens in: the last area the person used (Sprint 20.1).
+            'settingsArea' => fn () => $user instanceof User ? $this->settingsArea($request, $user) : null,
             'areas' => fn () => $user instanceof User
                 ? array_map(fn (Area $area) => ['key' => $area->value, 'label' => $area->label(), 'path' => $area->path()], app(AreaResolver::class)->available($user))
                 : [],
@@ -119,5 +121,24 @@ class HandleInertiaRequests extends Middleware
             'developersUrl' => $scheme.'://'.config('soldly.domains.developers'),
             'social' => is_array($links) ? array_values(array_filter($links, 'is_string')) : [],
         ];
+    }
+
+    /**
+     * Remembers the last back-office area this person opened, so Settings opens inside it with
+     * the same menu, and falls back to their home area. Only areas they can use are returned.
+     */
+    private function settingsArea(Request $request, User $user): string
+    {
+        $resolver = app(AreaResolver::class);
+        $segment = $request->segment(1);
+        $area = is_string($segment) ? Area::tryFrom($segment) : null;
+        if ($area !== null && $resolver->canUse($user, $area) && $request->hasSession()) {
+            $request->session()->put('settings_area', $area->value);
+
+            return $area->value;
+        }
+        $last = $request->hasSession() ? Area::tryFrom((string) $request->session()->get('settings_area')) : null;
+
+        return $last !== null && $resolver->canUse($user, $last) ? $last->value : $resolver->home($user)->value;
     }
 }

@@ -1,67 +1,50 @@
-import Heading from '@/components/heading';
-import { Button } from '@/components/ui/button';
-import { Separator } from '@/components/ui/separator';
-import { cn } from '@/lib/utils';
-import { type NavItem } from '@/types';
-import { Link } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
+import { type ReactNode } from 'react';
 
-const sidebarNavItems: NavItem[] = [
-    {
-        title: 'Profile',
-        url: '/settings/profile',
-        icon: null,
-    },
-    {
-        title: 'Password',
-        url: '/settings/password',
-        icon: null,
-    },
-    {
-        title: 'Two-step login',
-        url: '/settings/two-factor',
-        icon: null,
-    },
-    {
-        title: 'Appearance',
-        url: '/settings/appearance',
-        icon: null,
-    },
+import { PageHeader } from '@/components/soldly/page-header';
+import BackOfficeShell from '@/layouts/back-office-shell';
+import { type AreaKey } from '@/lib/navigation';
+import { cn } from '@/lib/utils';
+import { type SharedData } from '@/types';
+
+const tabs = [
+    { title: 'Profile', url: '/settings/profile' },
+    { title: 'Password', url: '/settings/password' },
+    { title: 'Two-step login', url: '/settings/two-factor' },
+    { title: 'Appearance', url: '/settings/appearance' },
 ];
 
-export default function SettingsLayout({ children }: { children: React.ReactNode }) {
-    const currentPath = window.location.pathname;
+/**
+ * Your own settings (Sprint 20.1). They open inside the area you came from (admin, agency, agent,
+ * seller, buyer or designer), with that area's menu, so there is always a way back.
+ */
+export default function SettingsLayout({ title, children }: { title: string; children: ReactNode }) {
+    const page = usePage<SharedData>();
+    const area = (page.props.settingsArea ?? 'buyer') as AreaKey;
+    const path = page.url.split('?')[0];
 
     return (
-        <div className="px-4 py-6">
-            <Heading title="Settings" description="Manage your profile and account settings" />
-
-            <div className="flex flex-col space-y-8 lg:flex-row lg:space-y-0 lg:space-x-12">
-                <aside className="w-full max-w-xl lg:w-48">
-                    <nav className="flex flex-col space-y-1 space-x-0">
-                        {sidebarNavItems.map((item) => (
-                            <Button
-                                key={item.url}
-                                size="sm"
-                                variant="ghost"
-                                asChild
-                                className={cn('w-full justify-start', {
-                                    'bg-muted': currentPath === item.url,
-                                })}
-                            >
-                                <Link href={item.url} prefetch>
-                                    {item.title}
-                                </Link>
-                            </Button>
-                        ))}
-                    </nav>
-                </aside>
-
-                <Separator className="my-6 md:hidden" />
-
-                <div className="flex-1 md:max-w-2xl">
-                    <section className="max-w-xl space-y-12">{children}</section>
-                </div>
-            </div>
-        </div>
+        <BackOfficeShell area={area} title={title}>
+            <PageHeader title="Settings" description="Your name, email, password and sign-in." />
+            <nav aria-label="Settings" className="border-brand-line mb-6 flex gap-1 overflow-x-auto border-b">
+                {tabs.map((tab) => {
+                    const current = path === tab.url;
+                    return (
+                        <Link
+                            key={tab.url}
+                            href={tab.url}
+                            aria-current={current ? 'page' : undefined}
+                            className={cn(
+                                '-mb-px inline-flex min-h-11 shrink-0 items-center border-b-2 px-3 text-sm font-medium',
+                                current ? 'border-brand-green text-brand-ink' : 'text-brand-muted hover:text-brand-ink border-transparent',
+                            )}
+                        >
+                            {tab.title}
+                        </Link>
+                    );
+                })}
+            </nav>
+            <section className="border-brand-line max-w-2xl space-y-10 rounded-2xl border bg-white p-5 sm:p-6">{children}</section>
+        </BackOfficeShell>
     );
 }
