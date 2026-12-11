@@ -40,15 +40,15 @@ describe('BackOfficeShell', () => {
         expect(screen.getByRole('link', { name: 'Dashboard' })).toHaveAttribute('aria-current', 'page');
     });
 
-    it('shows later-sprint items as Soon and not as links', () => {
+    it('links Listings now that it is built, with no Soon items left (Sprint 21.1)', () => {
         render(
             <BackOfficeShell area="admin" title="Overview">
                 <p>Content</p>
             </BackOfficeShell>,
         );
 
-        expect(screen.queryByRole('link', { name: /^Listings/ })).toBeNull();
-        expect(screen.getAllByText('Soon').length).toBeGreaterThan(0);
+        expect(screen.getByRole('link', { name: 'Listings' })).toHaveAttribute('href', '/admin/listings');
+        expect(screen.queryByText('Soon')).toBeNull();
     });
 
     it('links Brand and marketing for agencies (Sprint 12.1)', () => {

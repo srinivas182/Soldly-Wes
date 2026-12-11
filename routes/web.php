@@ -10,6 +10,7 @@ use App\Http\Controllers\Admin\DevelopersController as AdminDevelopersController
 use App\Http\Controllers\Admin\EnquiryController as AdminEnquiryController;
 use App\Http\Controllers\Admin\FunnelController;
 use App\Http\Controllers\Admin\LetterboxPartnersController;
+use App\Http\Controllers\Admin\ListingsController as AdminListingsController;
 use App\Http\Controllers\Admin\MarketplaceController as AdminMarketplaceController;
 use App\Http\Controllers\Admin\PortalDirectoryController;
 use App\Http\Controllers\Admin\PricingController;
@@ -124,6 +125,7 @@ use App\Http\Controllers\Results\WriteReviewController;
 use App\Http\Controllers\SearchController;
 use App\Http\Controllers\Seller\CheckoutController as SellerCheckoutController;
 use App\Http\Controllers\Seller\StudioController as SellerStudioController;
+use App\Http\Controllers\Seller\StudioEntryController as SellerStudioEntryController;
 use App\Http\Controllers\Seller\SubmitListingController;
 use App\Http\Controllers\SigningController;
 use App\Http\Controllers\Site\AgencyWebsiteBuilderController;
@@ -405,6 +407,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('socialrealestate/callback', [SreConnectController::class, 'callback'])->defaults('area', 'seller')->name('sre.callback');
         Route::get('socialrealestate/join', [SreConnectController::class, 'join'])->defaults('area', 'seller')->name('sre.join');
         Route::delete('socialrealestate', [SreConnectController::class, 'disconnect'])->defaults('area', 'seller')->name('sre.disconnect');
+        Route::get('studio', SellerStudioEntryController::class)->name('studio'); // Sprint 21.1
         Route::get('listings/{listing}/edit', [SellerStudioController::class, 'edit'])->name('listings.edit');
         Route::post('listings/{listing}/media', [SellerStudioController::class, 'mediaStore'])->middleware('throttle:studio')->name('listings.media.store');
         Route::post('listings/{listing}/media/links', [SellerStudioController::class, 'mediaLink'])->middleware('throttle:studio')->name('listings.media.link');
@@ -886,6 +889,7 @@ Route::middleware(['site:platform', 'auth', 'verified', 'platform'])->prefix('ad
     Route::get('agencies', [AdminAgencyController::class, 'index'])->name('agencies.index');
     Route::post('agencies/{agency}/licence', [AdminAgencyController::class, 'verifyLicence'])->name('agencies.licence.verify');
     Route::delete('agencies/{agency}/licence', [AdminAgencyController::class, 'unverifyLicence'])->name('agencies.licence.unverify');
+    Route::get('listings', [AdminListingsController::class, 'index'])->name('listings.index'); // Sprint 21.1
     Route::get('listings/{listing}/edit', [AdminStudioController::class, 'edit'])->name('listings.edit');
     Route::post('listings/{listing}/media', [AdminStudioController::class, 'mediaStore'])->middleware('throttle:studio')->name('listings.media.store');
     Route::post('listings/{listing}/media/links', [AdminStudioController::class, 'mediaLink'])->middleware('throttle:studio')->name('listings.media.link');
