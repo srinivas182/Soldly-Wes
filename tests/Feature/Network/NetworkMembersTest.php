@@ -55,7 +55,7 @@ class NetworkMembersTest extends TestCase
         config(['inertia.ssr.enabled' => false, 'soldly.domains.house' => 'homes.soldly.test', 'soldly.domains.storefront_base' => 'stores.soldly.test',
             'soldly.domains.platform' => 'localhost', 'services.stripe.secret' => 'sk_test_123']);
         Notification::fake();
-        Storefront::query()->create(['is_house' => true, 'name' => 'Soldly Homes', 'slug' => 'house']);
+        Storefront::query()->create(['is_house' => true, 'name' => 'SoldSolo Homes', 'slug' => 'house']);
         $this->agency = Agency::factory()->create(['name' => 'Harbour Network', 'licence_number' => '123456', 'licence_state' => 'QLD']);
         Storefront::query()->create(['agency_id' => $this->agency->id, 'name' => 'Harbour Network', 'slug' => 'harbour']);
         $this->principal = User::factory()->memberOf($this->agency, AgencyRole::Principal)->create(['name' => 'Pat Principal']);
@@ -206,7 +206,7 @@ class NetworkMembersTest extends TestCase
         $members = app(NetworkMembers::class);
 
         $event = fn (string $type, array $object, ?string $account = 'acct_harbour') => app(StripeEventRouter::class)->handle(new StripeEvent(['stripe_id' => 'evt_'.uniqid(), 'type' => $type, 'account' => $account, 'payload' => ['data' => ['object' => $object]]]));
-        $event('customer.subscription.updated', ['id' => 'sub_9', 'status' => 'unpaid'], null); // Soldly's own account: not a network fee
+        $event('customer.subscription.updated', ['id' => 'sub_9', 'status' => 'unpaid'], null); // SoldSolo's own account: not a network fee
         $this->assertSame('active', $member->refresh()->status);
         $event('invoice.payment_failed', ['subscription' => 'sub_9']);
         Notification::assertSentTo($user, NetworkNotice::class, fn (NetworkNotice $n) => $n->kind === 'payment_failed');

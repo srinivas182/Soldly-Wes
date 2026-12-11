@@ -30,7 +30,7 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * The unified inbox: every enquiry and message, from every channel, as conversations with buyers.
- * Replies go from Soldly so private sellers' own details stay private.
+ * Replies go from SoldSolo so private sellers' own details stay private.
  */
 class Inbox
 {
@@ -55,7 +55,7 @@ class Inbox
     {
         $owner = self::ownerFor($listing, $enquiry->agency_id);
         $contact = $this->contacts->match($owner, $enquiry->name, $enquiry->email, $enquiry->phone, 'enquiry:'.$enquiry->source->value);
-        $channel = in_array($enquiry->source, [EnquirySource::Storefront, EnquirySource::Soldly, EnquirySource::AiAssistant], true) ? 'web' : 'portal';
+        $channel = in_array($enquiry->source, [EnquirySource::Storefront, EnquirySource::SoldSolo, EnquirySource::AiAssistant], true) ? 'web' : 'portal';
         $body = trim((string) $enquiry->message) !== '' ? (string) $enquiry->message : 'Asked about '.($listing?->displayAddress() ?? 'your listing').' (no message).';
         if (($enquiry->meta['documents'] ?? false) === true) {
             $body .= "\n\n(Would like the contract or disclosure documents.)";
@@ -131,7 +131,7 @@ class Inbox
         return $conversation;
     }
 
-    /** A reply to the buyer, sent from Soldly on the chosen channel. */
+    /** A reply to the buyer, sent from SoldSolo on the chosen channel. */
     public function reply(Conversation $conversation, User $by, string $body, ?string $channel = null, string $senderKind = 'user'): Message
     {
         $contact = $conversation->contact;

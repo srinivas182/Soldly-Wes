@@ -35,7 +35,7 @@ use Illuminate\Validation\ValidationException;
  */
 class Copilot
 {
-    private const SYSTEM = 'You are the copilot for an Australian real estate agent using Soldly. Write in plain Australian English, warm and brief. '
+    private const SYSTEM = 'You are the copilot for an Australian real estate agent using SoldSolo. Write in plain Australian English, warm and brief. '
         .'Use only the facts given. Never invent figures: use prices and amounts exactly as they appear in the facts, or leave them out. '
         .'Never give legal, tax or financial advice; say a conveyancer or adviser should answer. Never promise anything on the seller’s behalf. '
         .'Never write a price lower than the listing’s advertised price or range.';
@@ -214,7 +214,7 @@ class Copilot
     // ---- Questions and searches -------------------------------------------------------------
 
     /**
-     * A question from the copilot panel. Database questions become a Soldly search (shown as
+     * A question from the copilot panel. Database questions become a SoldSolo search (shown as
      * results the agent can save); other questions are answered from what's on the screen.
      *
      * @return array{request: CopilotRequest, results: list<array{label: string, detail: string|null, href: string|null}>|null, query: array{type: string, listing_id: int|null, listing: string|null, days: int|null}|null}

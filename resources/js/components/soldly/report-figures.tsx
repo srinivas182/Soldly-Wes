@@ -13,7 +13,7 @@ export interface ReportFigures {
 }
 
 /** A week of a listing in numbers (seller and vendor reports). */
-export function ReportFiguresList({ report, soldlyLabel = 'Views on Soldly' }: { report: ReportFigures; soldlyLabel?: string }) {
+export function ReportFiguresList({ report, soldlyLabel = 'Views on SoldSolo' }: { report: ReportFigures; soldlyLabel?: string }) {
     const rows: [string, string][] = [
         [soldlyLabel, String(report.soldly_views)],
         ...report.portals.map((p): [string, string] => [`Views on ${p.portal}`, String(p.views)]),

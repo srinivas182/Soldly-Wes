@@ -14,7 +14,7 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * A local agency's Get Help profile on Soldly's own storefront: fixed prices, suburbs, licensed
+ * A local agency's Get Help profile on SoldSolo's own storefront: fixed prices, suburbs, licensed
  * agents, rating with its count and response time. No lead fees and no paid placement.
  */
 class LocalAgencyController extends Controller

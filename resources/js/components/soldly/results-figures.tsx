@@ -92,7 +92,7 @@ export function ResultsFiguresGrid({ results, isPrivate }: { results: ResultsFig
                 ))}
             </dl>
             <p className="text-brand-muted mt-3 text-sm">
-                Worked out by Soldly from {results.count} sales recorded with us, {month(results.from)} to {month(results.to)}. Not self-reported.
+                Worked out by SoldSolo from {results.count} sales recorded with us, {month(results.from)} to {month(results.to)}. Not self-reported.
             </p>
         </>
     );

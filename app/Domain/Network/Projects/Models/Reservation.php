@@ -9,7 +9,7 @@ use Illuminate\Support\Carbon;
 
 /**
  * A buyer's reservation of a lot, made by a network agent (Sprint 18.4). Deposits are paid to the
- * trust account or the developer's solicitor, never through Soldly.
+ * trust account or the developer's solicitor, never through SoldSolo.
  *
  * @property int $id
  * @property int $project_id

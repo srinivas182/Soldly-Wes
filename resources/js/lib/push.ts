@@ -16,7 +16,7 @@ export function urlBase64ToBytes(base64: string): Uint8Array {
 
 export async function enablePush(publicKey: string): Promise<PushSubscriptionData> {
     if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {
-        throw new Error('This browser cannot show notifications. On an iPhone, add Soldly to your Home Screen first.');
+        throw new Error('This browser cannot show notifications. On an iPhone, add SoldSolo to your Home Screen first.');
     }
     const permission = await Notification.requestPermission();
     if (permission !== 'granted') {

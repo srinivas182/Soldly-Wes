@@ -1,13 +1,13 @@
 openapi: 3.1.0
 info:
-  title: Soldly Listings API
+  title: SoldSolo Listings API
   version: 1.0.0
   description: |
     Read an agency's listings exactly as buyers see them, and follow every change.
     Each agency approves its own partners on its Partners and API page. Seller details and
     hidden street addresses are never returned. Limit: 120 calls a minute per partner.
 servers:
-  - url: https://soldly.com.au/api/v1
+  - url: https://soldsolo.com.au/api/v1
 security:
   - bearer: []
 components:

@@ -9,7 +9,7 @@ use Illuminate\Support\Str;
 
 /**
  * The same home listed twice by different sellers or agencies (Sprint 17.5): a common scam (a
- * copied listing with the scammer's contact) or a mistake. It goes to Soldly's trust team, which
+ * copied listing with the scammer's contact) or a mistake. It goes to SoldSolo's trust team, which
  * decides; nothing is taken down automatically.
  */
 class DuplicateListings

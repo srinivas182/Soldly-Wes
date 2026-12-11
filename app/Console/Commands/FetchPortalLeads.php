@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 
 /**
- * Brings buyer enquiries from realestate.com.au back into Soldly: stored with the listing and
+ * Brings buyer enquiries from realestate.com.au back into SoldSolo: stored with the listing and
  * emailed to the seller or agency, exactly like enquiries from the listing page.
  */
 class FetchPortalLeads extends Command

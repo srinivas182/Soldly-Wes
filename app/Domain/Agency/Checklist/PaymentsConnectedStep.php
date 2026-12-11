@@ -21,7 +21,7 @@ class PaymentsConnectedStep implements ChecklistStep
 
     public function description(): string
     {
-        return 'Sellers pay you directly for packages. Soldly takes no fee per seller.';
+        return 'Sellers pay you directly for packages. SoldSolo takes no fee per seller.';
     }
 
     public function actionUrl(): ?string

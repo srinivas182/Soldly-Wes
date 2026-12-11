@@ -117,7 +117,7 @@ class AdminBillingTest extends BillingTestCase
     public function test_refunds_follow_the_policy_unless_overridden(): void
     {
         Http::fake(['api.stripe.com/v1/refunds' => fn () => Http::response(['id' => 're_'.uniqid(), 'status' => 'succeeded'])]);
-        $house = Storefront::query()->create(['is_house' => true, 'name' => 'Soldly Homes', 'slug' => 'house']);
+        $house = Storefront::query()->create(['is_house' => true, 'name' => 'SoldSolo Homes', 'slug' => 'house']);
         $listing = Listing::factory()->create(['agency_id' => null, 'status' => ListingStatus::PendingApproval]);
         $order = $this->order([['Plus package', 129500]], ['listing_id' => $listing->id, 'storefront_id' => $house->id]);
         app(Payments::class)->markPaid($order, 'pi_1', 'card');

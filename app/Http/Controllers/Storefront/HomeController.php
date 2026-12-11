@@ -23,7 +23,7 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * Storefront home page (mockup 01): Soldly's own storefront or an agency's, in its branding.
+ * Storefront home page (mockup 01): SoldSolo's own storefront or an agency's, in its branding.
  */
 class HomeController extends Controller
 {

@@ -101,13 +101,13 @@ function Answer({ brief, area, homes }: { brief: BriefCard; area: string; homes:
                 disabled={form.processing}
                 className="bg-brand-ink min-h-11 justify-self-start rounded-full px-5 font-semibold text-white disabled:opacity-60"
             >
-                Send through Soldly
+                Send through SoldSolo
             </button>
         </form>
     );
 }
 
-/** Buyers wanting homes in the seller's or agency's area: anonymous briefs, answered through Soldly. */
+/** Buyers wanting homes in the seller's or agency's area: anonymous briefs, answered through SoldSolo. */
 export default function BriefAnswers({ area, briefs, homes, replies_left, can_reply }: AnswerProps) {
     const [open, setOpen] = useState<number | null>(null);
 

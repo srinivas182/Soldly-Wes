@@ -5,7 +5,7 @@ namespace App\Domain\Demo;
 use RuntimeException;
 
 /**
- * Demo mode for the prospect test site (Sprint 14.6). Everything that would leave Soldly is
+ * Demo mode for the prospect test site (Sprint 14.6). Everything that would leave SoldSolo is
  * captured in "Messages sent" instead.
  */
 class Demo

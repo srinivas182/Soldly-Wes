@@ -284,7 +284,7 @@ return [
         'WA' => [
             'wa_offer_acceptance' => [
                 'label' => 'Offer and Acceptance',
-                'about' => 'In WA a buyer usually offers by signing the Offer and Acceptance form with the Joint Form of General Conditions. It binds both of you once you sign and the buyer is told. Your settlement agent can prepare it; Soldly fills in the agreed terms and handles the signing.',
+                'about' => 'In WA a buyer usually offers by signing the Offer and Acceptance form with the Joint Form of General Conditions. It binds both of you once you sign and the buyer is told. Your settlement agent can prepare it; SoldSolo fills in the agreed terms and handles the signing.',
                 'who' => 'settlement_agent',
                 'when' => 'before_signing',
                 'consequence' => 'There is no cooling-off in WA unless the contract includes one, so check the terms before you sign.',

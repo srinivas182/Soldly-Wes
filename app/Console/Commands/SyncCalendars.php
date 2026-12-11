@@ -6,7 +6,7 @@ use App\Domain\Agent\Calendar\CalendarSync;
 use App\Domain\Agent\Models\CalendarConnection;
 use Illuminate\Console\Command;
 
-/** Every 5 minutes (Sprint 14.4): agents' calendars in, Soldly's appointments out. */
+/** Every 5 minutes (Sprint 14.4): agents' calendars in, SoldSolo's appointments out. */
 class SyncCalendars extends Command
 {
     protected $signature = 'soldly:calendar:sync';

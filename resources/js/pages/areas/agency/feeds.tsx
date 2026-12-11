@@ -5,6 +5,7 @@ import InputError from '@/components/input-error';
 import { FlashStatus } from '@/components/soldly/flash-status';
 import { PageHeader } from '@/components/soldly/page-header';
 import { SectionCard } from '@/components/soldly/section-card';
+import { PasswordInput } from '@/components/ui/password-input';
 import BackOfficeShell from '@/layouts/back-office-shell';
 
 type Run = {
@@ -256,8 +257,7 @@ function FeedForm({ feed, props, onDone }: { feed?: Feed; props: FeedsProps; onD
                     </label>
                     <label className="block text-sm">
                         Password
-                        <input
-                            type="password"
+                        <PasswordInput
                             className={field}
                             value={form.data.settings.password}
                             onChange={(e) => set('password', e.target.value)}

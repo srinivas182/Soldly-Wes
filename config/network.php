@@ -29,7 +29,7 @@ return [
     /** Days before a licence expires that the agent and the network are reminded. */
     'licence_reminders' => [60, 30, 7],
 
-    /** Soldly's platform fee on each agent's monthly fee, as a percentage (a Stripe application fee). */
+    /** SoldSolo's platform fee on each agent's monthly fee, as a percentage (a Stripe application fee). */
     'platform_fee_percent' => (float) env('NETWORK_PLATFORM_FEE_PERCENT', 10),
 
     /** Days the "finish joining" link works for. */
@@ -42,7 +42,7 @@ This agreement is between you and the network named above.
 2. You pay the monthly fee shown by card. It is charged each month until you or the network end the membership. The network may change the fee with 30 days' notice.
 3. You keep your licence or registration current and tell the network straight away if it changes, is suspended or is cancelled. If it expires, you can't put listings on the market until it is renewed.
 4. If you are registered under the network's licence, you work as the network's employee and under the supervision of its licensee in charge, and you don't work for another agency at the same time.
-5. You follow the law in your state, the network's policies, and Soldly's terms of use.
+5. You follow the law in your state, the network's policies, and SoldSolo's terms of use.
 6. Commission from sales you make through the network is paid into the network's trust account and shared as the network's commission schedule says.
 7. Either side can end the membership with 30 days' notice, or straight away for a serious breach. Listings you are working on stay with the network's clients.
 8. The network keeps records about you as the law requires and as its privacy policy says.

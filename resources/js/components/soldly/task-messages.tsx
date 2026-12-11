@@ -41,7 +41,7 @@ export function TaskMessages({
                             className={`rounded-xl p-3 text-sm ${m.side === mine ? 'bg-brand-mint ml-8' : 'border-brand-line mr-8 border bg-white'}`}
                         >
                             <p className="text-brand-muted text-xs">
-                                {m.side === 'soldly' ? 'Soldly' : m.name} · {m.at}
+                                {m.side === 'soldly' ? 'SoldSolo' : m.name} · {m.at}
                             </p>
                             <p className="whitespace-pre-line">{m.body}</p>
                         </li>

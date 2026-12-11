@@ -57,7 +57,7 @@ function ReviewActions({ review }: { review: PublicReview & { status: string } }
                 </form>
             )}
             {review.status === 'reported' ? (
-                <p className="text-brand-muted text-xs">Sent to Soldly to look at.</p>
+                <p className="text-brand-muted text-xs">Sent to SoldSolo to look at.</p>
             ) : reporting ? (
                 <form
                     className="flex flex-wrap items-end gap-2"
@@ -67,11 +67,11 @@ function ReviewActions({ review }: { review: PublicReview & { status: string } }
                     }}
                 >
                     <label className="grow text-sm font-medium">
-                        Why should Soldly look at it? (abuse, personal information or a conflict of interest)
+                        Why should SoldSolo look at it? (abuse, personal information or a conflict of interest)
                         <input className={input} value={reason} maxLength={300} onChange={(e) => setReason(e.target.value)} required />
                     </label>
                     <button type="submit" className="border-brand-line rounded-xl border px-4 py-2">
-                        Send to Soldly
+                        Send to SoldSolo
                     </button>
                 </form>
             ) : (
@@ -101,7 +101,7 @@ function FigureRow({ f }: { f: Figures }) {
                 <dd className="text-xl font-semibold">{f.response ?? 'None yet'}</dd>
             </div>
             <div>
-                <dt className="text-brand-muted">Earned after Soldly's fee</dt>
+                <dt className="text-brand-muted">Earned after SoldSolo's fee</dt>
                 <dd className="text-xl font-semibold">{money(f.earned_cents)}</dd>
             </div>
         </dl>
@@ -112,7 +112,7 @@ function FigureRow({ f }: { f: Figures }) {
 export default function HelpReports({ totals, agents, reviews, ranking, ranking_date, statements, full_service, fee_percent }: ReportsProps) {
     return (
         <BackOfficeShell area="agency" title="Get Help reports">
-            <PageHeader title="Get Help reports" description={`The last 12 months. Earnings are after Soldly's ${fee_percent}% fee.`} />
+            <PageHeader title="Get Help reports" description={`The last 12 months. Earnings are after SoldSolo's ${fee_percent}% fee.`} />
             <FlashStatus />
             <p>
                 <Link href="/agency/help" className="underline">
@@ -204,7 +204,7 @@ export default function HelpReports({ totals, agents, reviews, ranking, ranking_
                     </table>
                 )}
             </SectionCard>
-            <SectionCard title="Soldly statements (Assisted and signboard jobs)">
+            <SectionCard title="SoldSolo statements (Assisted and signboard jobs)">
                 {statements.length === 0 ? (
                     <p className="text-brand-muted text-sm">No statements yet.</p>
                 ) : (
@@ -214,7 +214,7 @@ export default function HelpReports({ totals, agents, reviews, ranking, ranking_
                                 <th className="py-1">Month</th>
                                 <th>Jobs</th>
                                 <th>Price</th>
-                                <th>Soldly fee</th>
+                                <th>SoldSolo fee</th>
                                 <th>Paid to you</th>
                                 <th>Paid on</th>
                             </tr>

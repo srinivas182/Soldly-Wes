@@ -14,7 +14,7 @@ type Props = {
 export const field = 'border-brand-line mt-1 block w-full rounded-xl border bg-white px-3 py-2 text-sm';
 export const reviewLabels: Record<string, string> = {
     none: 'Ready',
-    pending: 'Waiting for Soldly’s review',
+    pending: 'Waiting for SoldSolo’s review',
     approved: 'Reviewed and ready',
     declined: 'Changes needed',
 };
@@ -35,7 +35,7 @@ export function ScopePicker({ scopes, value, onChange }: { scopes: Scope[]; valu
                         {s.label} <code className="text-brand-muted text-xs">{s.scope}</code>
                         {s.personal && (
                             <span className="text-tone-amber-fg block text-xs">
-                                Personal information: Soldly reviews the app before agencies can connect it.
+                                Personal information: SoldSolo reviews the app before agencies can connect it.
                             </span>
                         )}
                     </span>

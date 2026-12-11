@@ -46,7 +46,7 @@ class WorkTest extends TestCase
         Carbon::setTestNow(Carbon::parse('2027-03-01 10:00', 'Australia/Melbourne'));
         config(['inertia.ssr.enabled' => false, 'services.stripe.secret' => 'sk_test_123']);
         $this->seed([AgencyPlanSeeder::class, SellerPackageSeeder::class]);
-        Storefront::query()->create(['is_house' => true, 'name' => 'Soldly Homes', 'slug' => 'house']);
+        Storefront::query()->create(['is_house' => true, 'name' => 'SoldSolo Homes', 'slug' => 'house']);
         $this->seaview = Suburb::factory()->create(['name' => 'Seaview', 'postcode' => '3999', 'state' => 'VIC', 'latitude' => '-37.8000000', 'longitude' => '145.0000000']);
         $this->seller = User::factory()->create(['name' => 'Sally Seller']);
         $this->listing = Listing::factory()->create(['agency_id' => null, 'seller_id' => $this->seller->id, 'state' => 'VIC', 'suburb_id' => $this->seaview->id, 'suburb_name' => 'Seaview', 'postcode' => '3999', 'status' => ListingStatus::Active, 'listed_at' => now()]);

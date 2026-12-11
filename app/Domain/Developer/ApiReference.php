@@ -51,7 +51,7 @@ class ApiReference
         }
 
         return [
-            'title' => (string) ($doc['info']['title'] ?? 'Soldly API'),
+            'title' => (string) ($doc['info']['title'] ?? 'SoldSolo API'),
             'description' => trim((string) ($doc['info']['description'] ?? '')),
             'server' => (string) ($doc['servers'][0]['url'] ?? ''),
             'operations' => $operations,

@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Events socialrealestate.ai sends Soldly: plan changes, buyer enquiries and daily listing
+ * Events socialrealestate.ai sends SoldSolo: plan changes, buyer enquiries and daily listing
  * statistics. Each event id is handled once.
  */
 class SreEvents

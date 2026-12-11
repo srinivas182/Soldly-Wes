@@ -126,7 +126,7 @@ describe('templates page', () => {
                     kind: 'brochure',
                     name: 'Classic brochure',
                     owner: 'soldly',
-                    style: 'Soldly',
+                    style: 'SoldSolo',
                     description: null,
                     built_in: true,
                     locked: false,

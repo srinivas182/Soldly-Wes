@@ -46,7 +46,7 @@ class RentalApplicationTest extends TestCase
         config(['inertia.ssr.enabled' => false, 'soldly.domains.house' => 'homes.soldly.test', 'soldly.domains.storefront_base' => 'stores.soldly.test', 'soldly.domains.platform' => 'localhost']);
         Notification::fake();
         Storage::fake('local');
-        Storefront::query()->create(['is_house' => true, 'name' => 'Soldly Homes', 'slug' => 'house']);
+        Storefront::query()->create(['is_house' => true, 'name' => 'SoldSolo Homes', 'slug' => 'house']);
         $this->landlord = User::factory()->create(['name' => 'Lee Landlord']);
         $test = $this;
         $this->app->instance(DocumentCheck::class, new class($test) implements DocumentCheck

@@ -29,7 +29,7 @@ export default function Payments({ account, returned }: PaymentsProps) {
 
     return (
         <BackOfficeShell area="agency" title="Payments">
-            <PageHeader title="Payments" description="Sellers pay you directly for your packages. Soldly takes no fee per seller." />
+            <PageHeader title="Payments" description="Sellers pay you directly for your packages. SoldSolo takes no fee per seller." />
             {returned === 'returned' && !active && (
                 <p role="status" className="bg-tone-blue-bg text-tone-blue-fg mb-5 rounded-2xl px-5 py-4 font-medium">
                     Thanks. Stripe is checking your details; this page updates when they are done.

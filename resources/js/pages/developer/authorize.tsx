@@ -14,7 +14,7 @@ export type AuthorizeProps = {
     termsUrl?: string;
 };
 
-/** "Connect to Soldly" (Sprint 13.1): a principal approves an app for their agency. */
+/** "Connect to SoldSolo" (Sprint 13.1): a principal approves an app for their agency. */
 export default function Authorize({ problem, sandbox, app, developer, scopes = [], agencies = [], query = {}, termsUrl }: AuthorizeProps) {
     const [chosen, setChosen] = useState(scopes.map((s) => s.scope));
     const [agency, setAgency] = useState(agencies[0]?.id ?? null);
@@ -35,7 +35,7 @@ export default function Authorize({ problem, sandbox, app, developer, scopes = [
     return (
         <SimplePage title={`Connect ${app.name}`}>
             <h1 className="text-2xl font-bold">
-                Connect {app.name} to {sandbox ? 'your sandbox' : 'Soldly'}?
+                Connect {app.name} to {sandbox ? 'your sandbox' : 'SoldSolo'}?
             </h1>
             <p className="mt-2">{app.description}</p>
             {developer && (
@@ -93,7 +93,7 @@ export default function Authorize({ problem, sandbox, app, developer, scopes = [
             )}
             {agencies.length === 1 && <p className="mt-4 text-sm">For {agencies[0].name}.</p>}
             <p className="text-brand-muted mt-4 text-sm">
-                The developer agreed to Soldly's{' '}
+                The developer agreed to SoldSolo's{' '}
                 <a href={termsUrl} className="underline" target="_blank" rel="noreferrer">
                     partner terms<span className="sr-only"> (opens in a new tab)</span>
                 </a>

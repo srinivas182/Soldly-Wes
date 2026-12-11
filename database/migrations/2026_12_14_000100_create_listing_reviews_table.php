@@ -12,7 +12,7 @@ return new class extends Migration
         Schema::create('listing_reviews', function (Blueprint $table) {
             $table->id();
             $table->foreignId('listing_id')->constrained()->cascadeOnDelete();
-            // Empty means the Soldly team (with its licensed partner agency) reviews it.
+            // Empty means the SoldSolo team (with its licensed partner agency) reviews it.
             $table->foreignId('agency_id')->nullable()->constrained()->cascadeOnDelete();
             $table->string('status', 20)->index(); // pending | approved | changes_requested | withdrawn
             $table->json('checks')->nullable();

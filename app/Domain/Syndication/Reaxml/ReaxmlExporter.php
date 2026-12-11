@@ -30,7 +30,7 @@ class ReaxmlExporter
     /** Image ids in REAXML order: the main image, then a to z, then aa onwards. Up to 36. */
     private const IMAGE_IDS = ['m', 'a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k', 'l', 'n', 'o', 'p', 'q', 'r', 's', 't', 'u', 'v', 'w', 'x', 'y', 'z', 'aa', 'ab', 'ac', 'ad', 'ae', 'af', 'ag', 'ah', 'ai', 'aj'];
 
-    /** Soldly feature codes to REAXML elements, under features or ecoFriendly. */
+    /** SoldSolo feature codes to REAXML elements, under features or ecoFriendly. */
     public const FEATURES = [
         'air_conditioning' => ['features', 'airConditioning'],
         'ducted_heating' => ['features', 'ductedHeating'],
@@ -62,7 +62,7 @@ class ReaxmlExporter
         'greywater_system' => ['ecoFriendly', 'greyWaterSystem'],
     ];
 
-    /** Soldly property types to REAXML category names. */
+    /** SoldSolo property types to REAXML category names. */
     public const CATEGORIES = [
         'house' => 'House', 'unit' => 'Unit', 'apartment' => 'Apartment', 'townhouse' => 'Townhouse', 'villa' => 'Villa',
         'duplex_semi_detached' => 'DuplexSemi-detached', 'terrace' => 'Terrace', 'studio' => 'Studio', 'flat' => 'Flat',
@@ -97,7 +97,7 @@ class ReaxmlExporter
         return (string) $doc->saveXML();
     }
 
-    /** The portal's unique id for this listing: kept from an import, else Soldly's own id. */
+    /** The portal's unique id for this listing: kept from an import, else SoldSolo's own id. */
     public static function uniqueId(Listing $listing): string
     {
         return $listing->reaxml_unique_id ?? $listing->public_id;

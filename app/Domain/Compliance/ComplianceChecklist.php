@@ -20,7 +20,7 @@ use Illuminate\Validation\ValidationException;
  * The state compliance checklist for one listing: which rules apply (state, property type), where
  * each one is up to, and the gates where the law is clear. NSW and ACT listings can't go live
  * without the required documents; QLD and VIC contracts can't go to a buyer for signing without the
- * disclosure (enforced when signing arrives, Sprint 8.4). Only agency principals (and Soldly staff,
+ * disclosure (enforced when signing arrives, Sprint 8.4). Only agency principals (and SoldSolo staff,
  * for private sellers) can let a listing through without an item, and they must say why.
  *
  * @phpstan-type Rule array{label: string, about: string, who: string, when: string, consequence: string, document: bool, kind: string, gate: string|null, applies: string, optional?: bool, field?: string, max_age_days?: int, agency_days?: int, link?: string, source: string, checked: string}
@@ -214,7 +214,7 @@ class ComplianceChecklist
     }
 
     /**
-     * Let a listing through without this item. Agency principals for agency listings, Soldly staff
+     * Let a listing through without this item. Agency principals for agency listings, SoldSolo staff
      * for private sellers. Always with a reason, always audited.
      *
      * @throws ValidationException

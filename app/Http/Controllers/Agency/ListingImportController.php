@@ -14,7 +14,7 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * Switch to Soldly: upload a REAXML export (or give its address), check the dry run, match
+ * Switch to SoldSolo: upload a REAXML export (or give its address), check the dry run, match
  * agents, import as drafts, and undo within 7 days.
  */
 class ListingImportController extends Controller

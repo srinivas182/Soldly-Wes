@@ -49,7 +49,7 @@ describe('copilot', () => {
 
         expect(await screen.findByText(/Written from:/)).toBeInTheDocument();
         expect(screen.getByRole('link', { name: '12 Smith Street, Manly' })).toHaveAttribute('href', '/agent/listings/abc/edit');
-        expect(screen.getByText(/didn’t match Soldly’s records/)).toBeInTheDocument();
+        expect(screen.getByText(/didn’t match SoldSolo’s records/)).toBeInTheDocument();
         expect(calls[0].url).toBe('/agent/copilot/draft/12');
         expect(onDraft).not.toHaveBeenCalled();
 

@@ -254,7 +254,7 @@ class Inspections
     }
 
     /**
-     * Other parts of Soldly (and later the Listings API webhooks) hear about a changed inspection.
+     * Other parts of SoldSolo (and later the Listings API webhooks) hear about a changed inspection.
      * Portals already get new times through `listing.inspections_changed` from the model.
      *
      * @param  array<string, mixed>  $extra

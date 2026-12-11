@@ -61,7 +61,7 @@ return [
         'signboard' => ['Book the install', 'Put the board up and take a photo', 'Take the board down after the sale and take a photo'],
     ],
 
-    /* Soldly's fee, taken from the agency's price (basis points: 1500 = 15%). */
+    /* SoldSolo's fee, taken from the agency's price (basis points: 1500 = 15%). */
     'fee_bps' => 1500,
 
     /* Agencies answer within this many business hours (or minutes, for urgent jobs). */
@@ -83,7 +83,7 @@ return [
     /* Reviews: written within this many days of the task being confirmed. */
     'review_days' => 30,
 
-    /* Moving to full service: the agency pays Soldly this share of its commission (bps). */
+    /* Moving to full service: the agency pays SoldSolo this share of its commission (bps). */
     'referral_bps' => 2000,
     'refund_unused_days' => 30,
 

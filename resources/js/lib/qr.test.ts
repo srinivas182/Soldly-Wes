@@ -6,7 +6,7 @@ import { qrMatrix, qrSvg } from './qr';
 describe('qrMatrix', () => {
     it('picks the smallest size that fits', () => {
         expect(qrMatrix('HELLO')).toHaveLength(21); // version 1
-        expect(qrMatrix('https://harbour-realty.stores.soldly.com.au/register?utm_source=qr')).toHaveLength(37); // version 5
+        expect(qrMatrix('https://harbour-realty.stores.soldsolo.com.au/register?utm_source=qr')).toHaveLength(37); // version 5
         expect(qrMatrix(`https://a.b/${'y'.repeat(400)}`)).toHaveLength(77); // version 15, several blocks
     });
 

@@ -22,7 +22,7 @@ return new class extends Migration
         Schema::table('contacts', function (Blueprint $table) {
             $table->string('risk_level', 8)->nullable(); // low, medium, high
         });
-        // Things for Soldly's trust team: duplicate listings now; reports from people in 17.6.
+        // Things for SoldSolo's trust team: duplicate listings now; reports from people in 17.6.
         Schema::create('trust_reports', function (Blueprint $table) {
             $table->id();
             $table->string('kind', 24); // duplicate_listing, listing, message, profile

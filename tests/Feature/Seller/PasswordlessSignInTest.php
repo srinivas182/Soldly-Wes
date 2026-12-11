@@ -39,7 +39,7 @@ class PasswordlessSignInTest extends TestCase
         Notification::assertSentTo($user, EmailSignInLink::class, function (EmailSignInLink $n) use (&$url) {
             $url = $n->url;
 
-            return str_starts_with($n->url, 'http://homes.soldly.test/login/token/') && $n->siteName === 'Soldly Homes';
+            return str_starts_with($n->url, 'http://homes.soldly.test/login/token/') && $n->siteName === 'SoldSolo Homes';
         });
 
         $this->get($url)->assertRedirect();

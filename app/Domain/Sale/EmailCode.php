@@ -15,7 +15,7 @@ class EmailCode
     {
         $code = (string) random_int(100000, 999999);
         Cache::put($this->key($email, $purpose), ['hash' => hash('sha256', $code.$email), 'tries' => 0], now()->addMinutes(15));
-        Mail::raw("Your Soldly code is {$code}. It lasts 15 minutes.", fn ($m) => $m->to($email)->subject('Your Soldly code'));
+        Mail::raw("Your SoldSolo code is {$code}. It lasts 15 minutes.", fn ($m) => $m->to($email)->subject('Your SoldSolo code'));
     }
 
     public function check(string $email, string $purpose, string $code): bool

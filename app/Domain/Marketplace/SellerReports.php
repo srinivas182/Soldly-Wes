@@ -11,7 +11,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 /**
- * The weekly seller report (Sprint 10.5): views and enquiries on Soldly, portal views where the
+ * The weekly seller report (Sprint 10.5): views and enquiries on SoldSolo, portal views where the
  * portal gives them (decision 11), inspections and attendees, offers, buyer demand, and one plain
  * suggestion. Emailed on Monday and shown on the seller's dashboard.
  */

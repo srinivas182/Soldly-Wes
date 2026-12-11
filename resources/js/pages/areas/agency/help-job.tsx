@@ -195,7 +195,7 @@ function DoneForm({ job, base }: { job: JobProps['job']; base: string }) {
                 </label>
             )}
             {job.type === 'negotiate' && (
-                <p className="text-sm">Mark it done once the contract is signed on Soldly. We check the signed contract is there.</p>
+                <p className="text-sm">Mark it done once the contract is signed on SoldSolo. We check the signed contract is there.</p>
             )}
             <label className="text-sm font-medium">
                 What was done
@@ -244,7 +244,7 @@ export default function HelpJob({ area, base, job, checklist, messages, can_mess
                 <div className="grid gap-2 text-sm">
                     <p>
                         {job.price}
-                        {job.paid_by_soldly ? ' · paid by Soldly on your monthly statement' : ' · paid by the seller when they confirm'}
+                        {job.paid_by_soldly ? ' · paid by SoldSolo on your monthly statement' : ' · paid by the seller when they confirm'}
                     </p>
                     <p>Included: {job.includes}</p>
                     {job.notes && <p>Seller's note: {job.notes}</p>}
@@ -261,13 +261,15 @@ export default function HelpJob({ area, base, job, checklist, messages, can_mess
                         </p>
                     )}
                     {job.dispute && (
-                        <p className="rounded-xl bg-amber-50 p-3">The seller raised a problem: “{job.dispute}”. The Soldly team is looking at it.</p>
+                        <p className="rounded-xl bg-amber-50 p-3">
+                            The seller raised a problem: “{job.dispute}”. The SoldSolo team is looking at it.
+                        </p>
                     )}
                     {job.done_note && <p>Your note: {job.done_note}</p>}
                 </div>
             </SectionCard>
             {job.links.length > 0 && (
-                <SectionCard title="Do the work on Soldly">
+                <SectionCard title="Do the work on SoldSolo">
                     <p className="text-brand-muted mb-2 text-sm">
                         You can use these while the job is booked. Everything you do is recorded under your name.
                     </p>

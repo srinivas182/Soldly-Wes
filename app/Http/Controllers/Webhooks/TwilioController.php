@@ -16,7 +16,7 @@ use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
-/** Texts and WhatsApp messages to Soldly's number, and delivery reports, from Twilio. */
+/** Texts and WhatsApp messages to SoldSolo's number, and delivery reports, from Twilio. */
 class TwilioController extends Controller
 {
     public function __construct(private readonly TwilioClient $twilio) {}

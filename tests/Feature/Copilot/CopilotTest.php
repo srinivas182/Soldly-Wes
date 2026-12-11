@@ -99,7 +99,7 @@ class CopilotTest extends TestCase
         $answer = (string) $response->json('request.answer');
         $this->assertStringContainsString('$850,000 to $900,000', $answer);
         $this->assertStringNotContainsString('780,000', $answer);
-        $this->assertStringContainsString('[check the figure in Soldly]', $answer);
+        $this->assertStringContainsString('[check the figure in SoldSolo]', $answer);
         $this->assertSame(1, $response->json('request.figures_replaced'));
         $this->assertSame(['listing', 'conversation'], array_column((array) $response->json('request.sources'), 'type'));
         $prompt = (string) $this->ai->calls[0]['content'][0]['text'];

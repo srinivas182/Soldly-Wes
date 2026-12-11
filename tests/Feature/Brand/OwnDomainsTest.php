@@ -63,7 +63,7 @@ class OwnDomainsTest extends TestCase
                 return $this->test->dnsFor($host, $type);
             }
         });
-        Storefront::query()->create(['is_house' => true, 'name' => 'Soldly Homes', 'slug' => 'house']);
+        Storefront::query()->create(['is_house' => true, 'name' => 'SoldSolo Homes', 'slug' => 'house']);
         $this->agency = Agency::factory()->create(['name' => 'Harbour Realty', 'status' => AgencyStatus::Active]);
         AgencySubscription::query()->create(['agency_id' => $this->agency->id, 'agency_plan_id' => AgencyPlan::query()->where('slug', 'pro')->value('id'), 'interval' => BillingInterval::Month, 'status' => SubscriptionStatus::Active]);
         $this->storefront = Storefront::query()->create(['agency_id' => $this->agency->id, 'name' => 'Harbour Realty', 'slug' => 'harbour']);
@@ -95,7 +95,7 @@ class OwnDomainsTest extends TestCase
         $this->actingAs($this->principal)->post('/agency/storefront/domain', ['domain' => 'https://www.HarbourRealty.com.au/about'])->assertSessionHasNoErrors();
         $this->assertSame(['harbourrealty.com.au', 'www.harbourrealty.com.au'], StorefrontDomain::query()->orderBy('host')->pluck('host')->all());
 
-        // Nothing set up yet: plain words, still waiting, Soldly address still used.
+        // Nothing set up yet: plain words, still waiting, SoldSolo address still used.
         $this->actingAs($this->principal)->get('/agency/storefront/domain')->assertInertia(fn (AssertableInertia $page) => $page
             ->where('hosts.0.status', 'waiting')->where('records.0', ['type' => 'CNAME', 'name' => 'www', 'value' => 'edge.soldly.test', 'why' => 'Sends www.harbourrealty.com.au to your storefront.'])
             ->where('records.3.value', 'soldly-verify='.$this->token())
@@ -120,12 +120,12 @@ class OwnDomainsTest extends TestCase
         Notification::assertSentTo(new AnonymousNotifiable, DomainNotice::class, fn (DomainNotice $n, array $channels, AnonymousNotifiable $to) => $n->what === 'live' && in_array('pat@harbour.test', (array) $to->routes['mail'], true));
         $this->assertDatabaseHas('outbox_events', ['event_type' => 'domain.activated', 'aggregate_id' => $this->storefront->id]);
 
-        // Both hosts serve the storefront; the Soldly address and the bare host redirect to www.
+        // Both hosts serve the storefront; the SoldSolo address and the bare host redirect to www.
         $this->get('http://www.harbourrealty.com.au/')->assertOk();
         $this->get('http://harbour.stores.soldly.test/properties')->assertStatus(301)->assertRedirect('http://www.harbourrealty.com.au/properties');
         $this->get('http://harbourrealty.com.au/')->assertStatus(301)->assertRedirect('http://www.harbourrealty.com.au/');
 
-        // Certificates only for live hosts and Soldly's own addresses, and only with the key.
+        // Certificates only for live hosts and SoldSolo's own addresses, and only with the key.
         $this->get('/internal/tls/allow?key=ask-key&domain=www.harbourrealty.com.au')->assertOk();
         $this->get('/internal/tls/allow?key=ask-key&domain=harbour.stores.soldly.test')->assertOk();
         $this->get('/internal/tls/allow?key=ask-key&domain=developers.soldly.test')->assertOk();
@@ -147,7 +147,7 @@ class OwnDomainsTest extends TestCase
         $this->artisan('soldly:domains:check')->assertSuccessful();
         $this->assertSame('www.harbourrealty.com.au', $this->storefront->refresh()->domain);
 
-        // Removing it puts the storefront back on its Soldly address.
+        // Removing it puts the storefront back on its SoldSolo address.
         $this->actingAs($this->principal)->delete('/agency/storefront/domain')->assertSessionHasNoErrors();
         $this->assertNull($this->storefront->refresh()->domain);
         $this->assertSame(0, StorefrontDomain::query()->count());

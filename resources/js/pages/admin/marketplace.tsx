@@ -60,7 +60,7 @@ function Moderate({ review, reasons }: { review: MarketplaceProps['reviews'][num
     );
 }
 
-/** The Get Help marketplace for the Soldly team. */
+/** The Get Help marketplace for the SoldSolo team. */
 export default function Marketplace({ by_state, unanswered, disputes, month, month_label, statements, reviews, reasons }: MarketplaceProps) {
     return (
         <BackOfficeShell area="admin" title="Get Help marketplace">
@@ -73,7 +73,7 @@ export default function Marketplace({ by_state, unanswered, disputes, month, mon
                 <a href="/admin/developers" className="font-medium underline">
                     Developers and apps
                 </a>{' '}
-                build on Soldly's API.
+                build on SoldSolo's API.
             </p>
             <FlashStatus />
             <div className="grid gap-5">

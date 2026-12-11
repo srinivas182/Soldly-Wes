@@ -7,7 +7,7 @@ use Illuminate\Support\Carbon;
 
 /**
  * A time in an agent's calendar: their own (busy, title only when not private) or one of
- * Soldly's appointments sent there (Sprint 14.4).
+ * SoldSolo's appointments sent there (Sprint 14.4).
  *
  * @property int $id
  * @property int $calendar_connection_id

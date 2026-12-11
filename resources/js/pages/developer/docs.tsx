@@ -152,17 +152,17 @@ function Guide({ page, urls, scopes, events }: DocsProps) {
         case 'authorisation':
             return (
                 <>
-                    <h1 className="text-3xl font-bold">Connect to Soldly (OAuth 2.0)</h1>
+                    <h1 className="text-3xl font-bold">Connect to SoldSolo (OAuth 2.0)</h1>
                     <p className="mt-3">
                         Each agency approves your app itself. You get a token for that agency only, and the agency can switch you off at any time.
                     </p>
-                    <h2 className={h2}>1. Send the principal to Soldly</h2>
+                    <h2 className={h2}>1. Send the principal to SoldSolo</h2>
                     <p className="mt-2">Make a PKCE code verifier, keep it, and send its S256 challenge:</p>
                     <pre className={code}>{`${urls.authorize}?response_type=code&client_id=LIVE_CLIENT_ID
   &redirect_uri=https://yourapp.com.au/callback&scope=listings:read%20webhooks
   &state=RANDOM&code_challenge=BASE64URL(SHA256(verifier))&code_challenge_method=S256`}</pre>
                     <p className="mt-2">
-                        They see your business, your country and what you ask for in plain words, then approve. Soldly sends them back with{' '}
+                        They see your business, your country and what you ask for in plain words, then approve. SoldSolo sends them back with{' '}
                         <code>?code=…&state=…</code>.
                     </p>
                     <h2 className={h2}>2. Swap the code for tokens</h2>
@@ -179,7 +179,7 @@ function Guide({ page, urls, scopes, events }: DocsProps) {
                         {scopes.map((s) => (
                             <li key={s.scope}>
                                 <code>{s.scope}</code>: {s.label}
-                                {s.personal && ' (personal information: reviewed by Soldly first)'}
+                                {s.personal && ' (personal information: reviewed by SoldSolo first)'}
                             </li>
                         ))}
                     </ul>
@@ -199,7 +199,7 @@ function Guide({ page, urls, scopes, events }: DocsProps) {
                         On your app's Sandbox tab you can make a listing go live, change price, go under offer, sell or be withdrawn. Each sends real
                         signed webhooks. Reset puts the sample data back.
                     </p>
-                    <p className="mt-2">Sandbox data never appears on Soldly's sites, the portals, buyer alerts or reports.</p>
+                    <p className="mt-2">Sandbox data never appears on SoldSolo's sites, the portals, buyer alerts or reports.</p>
                 </>
             );
         case 'webhooks':
@@ -281,7 +281,7 @@ const ok = Math.abs(Date.now() / 1000 - t) < 300 &&
                             The developer portal: self-serve sign-up, apps with sandbox and live keys, the sandbox and its event simulator, the
                             webhook tester and inbox.
                         </li>
-                        <li>"Connect to Soldly": the OAuth 2.0 authorisation code flow with PKCE and refresh tokens.</li>
+                        <li>"Connect to SoldSolo": the OAuth 2.0 authorisation code flow with PKCE and refresh tokens.</li>
                     </ul>
                     <h2 className={h2}>December 2026</h2>
                     <ul className="mt-2 list-disc pl-5">
@@ -307,7 +307,7 @@ const ok = Math.abs(Date.now() / 1000 - t) < 300 &&
 curl -H "Authorization: Bearer TOKEN" ${urls.api}/v2/listings`}</pre>
                     <ol start={4} className="mt-4 list-decimal space-y-2 pl-5">
                         <li>Set a webhook address (or use your test inbox) and make events happen in the sandbox.</li>
-                        <li>Add your redirect address and send agencies your Connect to Soldly link.</li>
+                        <li>Add your redirect address and send agencies your Connect to SoldSolo link.</li>
                     </ol>
                 </>
             );

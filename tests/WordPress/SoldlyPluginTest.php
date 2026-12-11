@@ -28,7 +28,7 @@ class SoldlyPluginTest extends TestCase
     private function listing(array $over = []): array
     {
         return [
-            'id' => '01jabc', 'status' => 'active', 'url' => 'https://harbour.stores.soldly.com.au/property/manly-nsw-2095-01jabc', 'listing_type' => 'sale',
+            'id' => '01jabc', 'status' => 'active', 'url' => 'https://harbour.stores.soldsolo.com.au/property/manly-nsw-2095-01jabc', 'listing_type' => 'sale',
             'headline' => 'Sunny <b>home</b>', 'description' => "Timber floors.\n\nNorth deck.", 'listed_at' => '2027-01-10T00:00:00+11:00',
             'price' => ['display' => '$1,500,000', 'from' => 1500000],
             'address' => ['display' => '12 Harbour St, Manly NSW 2095', 'street_shown' => true, 'street_number' => '12', 'street_name' => 'Harbour St', 'suburb' => 'Manly', 'state' => 'NSW', 'postcode' => '2095'],

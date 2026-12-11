@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\Http;
 use Throwable;
 
 /**
- * Copies one photo or floor plan from the old CRM's address into Soldly, through the same
+ * Copies one photo or floor plan from the old CRM's address into SoldSolo, through the same
  * processing as an upload (sizes, checks, duplicate detection). Public addresses only; 15 MB cap.
  */
 class ImportListingMedia implements ShouldQueue

@@ -25,7 +25,7 @@ class MobileVerification
         }
         $code = (string) random_int(100000, 999999);
         Cache::put($this->key((string) $mobile), ['hash' => hash('sha256', $code.$mobile), 'tries' => 0], now()->addMinutes(10));
-        $text = "Your Soldly code is {$code}. It lasts 10 minutes.";
+        $text = "Your SoldSolo code is {$code}. It lasts 10 minutes.";
 
         if ($this->twilio->configured() && (string) config('messaging.twilio.sms_from') !== '') {
             $this->twilio->send(['To' => (string) $mobile, 'From' => (string) config('messaging.twilio.sms_from'), 'Body' => $text]);
@@ -35,7 +35,7 @@ class MobileVerification
         if ($email === null || filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
             throw ValidationException::withMessages(['email' => 'Enter your email so we can send you a code.']);
         }
-        Mail::raw($text, fn ($m) => $m->to($email)->subject('Your Soldly code'));
+        Mail::raw($text, fn ($m) => $m->to($email)->subject('Your SoldSolo code'));
 
         return 'email';
     }

@@ -38,7 +38,7 @@ class StorefrontEditorTest extends TestCase
         Storage::fake('public');
         Storage::fake('local');
         Notification::fake();
-        Storefront::query()->create(['is_house' => true, 'name' => 'Soldly Homes', 'slug' => 'house']);
+        Storefront::query()->create(['is_house' => true, 'name' => 'SoldSolo Homes', 'slug' => 'house']);
         $this->agency = Agency::factory()->create(['name' => 'Harbour Realty', 'licence_number' => '123456', 'licence_state' => 'NSW']);
         $this->storefront = Storefront::query()->create(['agency_id' => $this->agency->id, 'name' => 'Harbour Private Sale', 'slug' => 'harbour']);
         $this->principal = User::factory()->memberOf($this->agency, AgencyRole::Principal)->create(['name' => 'Pat Principal']);
@@ -150,7 +150,7 @@ class StorefrontEditorTest extends TestCase
     {
         $admin = User::factory()->superAdmin()->withTwoFactor()->create();
         $this->actingAs($admin)->get('/admin/storefront')->assertInertia(fn (AssertableInertia $page) => $page->component('storefront-editor')->where('storefront.is_house', true));
-        $this->actingAs($admin)->post('/admin/storefront', $this->form(['name' => 'Soldly Homes', 'primary_color' => '#1F5C4A']))->assertSessionHasNoErrors();
+        $this->actingAs($admin)->post('/admin/storefront', $this->form(['name' => 'SoldSolo Homes', 'primary_color' => '#1F5C4A']))->assertSessionHasNoErrors();
         $this->assertSame('Mon to Sat, 9 to 5', Storefront::query()->where('is_house', true)->sole()->contact['hours'] ?? null);
 
         $this->actingAs($this->principal)->get('/admin/storefront')->assertForbidden();

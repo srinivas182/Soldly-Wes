@@ -3,6 +3,7 @@ import { Menu } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
 
 import { Logo } from '@/components/soldly/logo';
+import { SiteFooter } from '@/components/soldly/site-footer';
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { type SharedData } from '@/types';
 
@@ -29,7 +30,7 @@ export const footerLinks = [
     { label: 'Collection notice', href: '/collection-notice' },
 ];
 
-/** Header and footer for Soldly for agencies (the platform domain). */
+/** Header and footer for SoldSolo for agencies (the platform domain). */
 export default function PlatformLayout({ title, children }: PlatformLayoutProps) {
     const { auth } = usePage<SharedData>().props;
     const [open, setOpen] = useState(false);
@@ -91,7 +92,7 @@ export default function PlatformLayout({ title, children }: PlatformLayoutProps)
                             </nav>
                         </SheetContent>
                     </Sheet>
-                    <Link href="/" aria-label="Soldly for agencies, home" className="flex items-center gap-2">
+                    <Link href="/" aria-label="SoldSolo for agencies, home" className="flex items-center gap-2">
                         <Logo />
                         <span className="text-brand-muted hidden text-sm font-medium lg:inline">for agencies</span>
                     </Link>
@@ -107,18 +108,7 @@ export default function PlatformLayout({ title, children }: PlatformLayoutProps)
                 <main id="main" tabIndex={-1} className="flex-1 outline-none">
                     {children}
                 </main>
-                <footer className="border-brand-line border-t">
-                    <div className="text-brand-muted mx-auto flex max-w-6xl flex-wrap gap-x-6 gap-y-2 px-4 py-6 text-sm sm:px-6">
-                        <span>© {new Date().getFullYear()} Soldly</span>
-                        <nav aria-label="Footer" className="flex flex-wrap gap-x-6 gap-y-2">
-                            {footerLinks.map((link) => (
-                                <Link key={link.href} href={link.href} className="hover:text-brand-ink">
-                                    {link.label}
-                                </Link>
-                            ))}
-                        </nav>
-                    </div>
-                </footer>
+                <SiteFooter />
             </div>
         </>
     );

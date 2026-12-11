@@ -60,7 +60,7 @@ class SreMemberships
         $existing = SreMembership::query()->where('account_id', $account['account_id'])->first();
         $ownerKey = $owner instanceof Agency ? ['agency_id' => $owner->id] : ['user_id' => $owner->id];
         if ($existing !== null && ($owner instanceof Agency ? $existing->agency_id !== $owner->id : $existing->user_id !== $owner->id)) {
-            throw ValidationException::withMessages(['sre' => 'That socialrealestate.ai account is already linked to someone else on Soldly.']);
+            throw ValidationException::withMessages(['sre' => 'That socialrealestate.ai account is already linked to someone else on SoldSolo.']);
         }
         $membership = SreMembership::query()->firstOrNew($ownerKey);
         $membership->forceFill(['account_id' => $account['account_id'], 'account_name' => $account['name'], 'linked_by' => $by->id]);

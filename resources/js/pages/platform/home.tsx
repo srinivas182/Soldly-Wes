@@ -58,7 +58,7 @@ const features: { icon: ReactNode; title: string; body: string }[] = [
     },
 ];
 
-/** [feature, typical private-sale software, Soldly]; true and false show a tick or a cross. */
+/** [feature, typical private-sale software, SoldSolo]; true and false show a tick or a cross. */
 const comparison: [string, string | boolean, string | boolean][] = [
     ['Branded seller sign-up and your own prices', true, true],
     ['Publish to realestate.com.au and Domain', 'On a schedule', 'In real time, with live status'],
@@ -90,7 +90,7 @@ function Cell({ value }: { value: string | boolean }) {
     return <span>{value}</span>;
 }
 
-/** Soldly for agencies: landing page on the platform domain (mockup 08). */
+/** SoldSolo for agencies: landing page on the platform domain (mockup 08). */
 export default function PlatformHome({ plans, faqs, srePercent = 0 }: PlatformHomeProps) {
     return (
         <PlatformLayout
@@ -188,12 +188,12 @@ export default function PlatformHome({ plans, faqs, srePercent = 0 }: PlatformHo
 
             <section aria-labelledby="compare-title" className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
                 <h2 id="compare-title" className="text-3xl font-bold tracking-tight sm:text-4xl">
-                    Why agencies choose Soldly
+                    Why agencies choose SoldSolo
                 </h2>
                 <p className="text-brand-muted mt-3 text-lg">Compared with typical private-sale portal software.</p>
                 <div className="border-brand-line mt-8 overflow-x-auto rounded-2xl border bg-white">
                     <table className="w-full min-w-[560px] text-left">
-                        <caption className="sr-only">Soldly compared with typical private-sale software</caption>
+                        <caption className="sr-only">SoldSolo compared with typical private-sale software</caption>
                         <thead className="bg-brand-cream text-brand-muted text-xs tracking-wider uppercase">
                             <tr>
                                 <th scope="col" className="px-5 py-3">
@@ -203,7 +203,7 @@ export default function PlatformHome({ plans, faqs, srePercent = 0 }: PlatformHo
                                     Typical private-sale software
                                 </th>
                                 <th scope="col" className="px-5 py-3">
-                                    Soldly
+                                    SoldSolo
                                 </th>
                             </tr>
                         </thead>

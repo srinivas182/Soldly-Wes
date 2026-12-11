@@ -8,7 +8,7 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
-/** Tells the Soldly team a new agency has started a trial, so its licence can be checked. */
+/** Tells the SoldSolo team a new agency has started a trial, so its licence can be checked. */
 class NewAgencySignedUp extends Notification implements ShouldQueue
 {
     use Queueable;

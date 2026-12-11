@@ -14,6 +14,6 @@ return [
         'client_secret' => env('MICROSOFT_CALENDAR_CLIENT_SECRET'),
         'tenant' => env('MICROSOFT_CALENDAR_TENANT', 'common'),
     ],
-    // How far ahead Soldly's appointments are put in agents' calendars.
+    // How far ahead SoldSolo's appointments are put in agents' calendars.
     'days_ahead' => 60,
 ];

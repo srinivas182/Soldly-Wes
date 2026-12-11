@@ -20,7 +20,7 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Developer accounts and their apps (Sprint 13.1): sign-up, apps and credentials, Soldly's
+ * Developer accounts and their apps (Sprint 13.1): sign-up, apps and credentials, SoldSolo's
  * review of apps that reach personal information, suspension, and the agency's approval, which
  * gives the app an API client for that agency only.
  */
@@ -160,7 +160,7 @@ class DeveloperApps
     }
 
     /**
-     * An agency approves the app ("Connect to Soldly"): an API client for that agency with the
+     * An agency approves the app ("Connect to SoldSolo"): an API client for that agency with the
      * scopes it agreed to. Approving again changes the scopes and switches it back on.
      *
      * @param  list<string>  $scopes
@@ -187,7 +187,7 @@ class DeveloperApps
         return $client;
     }
 
-    /** Soldly's review of apps that reach personal information. */
+    /** SoldSolo's review of apps that reach personal information. */
     public function review(DeveloperApp $app, bool $approve, ?string $note, User $by): void
     {
         $app->forceFill(['review_status' => $approve ? 'approved' : 'declined', 'review_note' => $note, 'reviewed_at' => now()])->save();

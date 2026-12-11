@@ -78,7 +78,7 @@ class SreClient
         return (array) $response->json();
     }
 
-    /** Sign-up for a paid plan, pre-filled, returning to Soldly afterwards. */
+    /** Sign-up for a paid plan, pre-filled, returning to SoldSolo afterwards. */
     public function joinUrl(string $email, string $name, string $returnTo, ?string $plan = null): string
     {
         return config('sre.base_url').'/join?'.http_build_query(array_filter([

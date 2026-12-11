@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\Schema;
  * Sprint 8.4: electronic signing. An envelope sends one vault document to signers in order. Each
  * signer confirms their mobile with a code, consents to signing electronically, views the document
  * and signs. Every step is an event. The finished PDF carries a signature page and a signing
- * certificate, and is sealed with Soldly's signing certificate so any later change shows.
+ * certificate, and is sealed with SoldSolo's signing certificate so any later change shows.
  */
 return new class extends Migration
 {

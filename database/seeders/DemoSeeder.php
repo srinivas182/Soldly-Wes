@@ -200,7 +200,7 @@ class DemoSeeder extends Seeder
             'postcode' => $suburb->postcode,
             'latitude' => $suburb->latitude,
             'longitude' => $suburb->longitude,
-            'description' => 'Sample listing for the Soldly demo.',
+            'description' => 'Sample listing for the SoldSolo demo.',
             ...$attributes,
         ]);
         $listing->status = $status;

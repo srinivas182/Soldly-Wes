@@ -6,7 +6,7 @@ use App\Domain\Marketing\Models\SellerPackage;
 use Illuminate\Database\Seeder;
 
 /**
- * Soldly's own seller packages (house storefront) from the approved landing page mockup. Prices are GST inclusive
+ * SoldSolo's own seller packages (house storefront) from the approved landing page mockup. Prices are GST inclusive
  * and editable by the super admin; Wes confirms them before launch. Existing packages are
  * left alone so admin edits survive re-seeding.
  */

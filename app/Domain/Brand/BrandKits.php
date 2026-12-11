@@ -77,7 +77,7 @@ class BrandKits
         ];
     }
 
-    /** Office kits and locks are part of the Network plan (agencies set up by Soldly aren't limited). */
+    /** Office kits and locks are part of the Network plan (agencies set up by SoldSolo aren't limited). */
     public function officesAllowed(Agency $agency): bool
     {
         return $this->plans->onPlan($agency, self::OFFICE_PLANS);
@@ -105,7 +105,7 @@ class BrandKits
         return BrandKit::query()->firstOrCreate(['agency_id' => $agency->id, 'office_id' => $office->id]);
     }
 
-    /** The brand for an agency (and one of its offices), or Soldly's house brand. */
+    /** The brand for an agency (and one of its offices), or SoldSolo's house brand. */
     public function resolve(?Agency $agency, ?int $officeId = null): Brand
     {
         if ($agency === null) {
@@ -154,13 +154,13 @@ class BrandKits
         return $this->resolve($agency, $listing->office_id);
     }
 
-    /** Soldly's own storefront brand, used for private sellers. */
+    /** SoldSolo's own storefront brand, used for private sellers. */
     public function house(): Brand
     {
         $house = Storefront::query()->where('is_house', true)->first();
 
         return new Brand(
-            name: $house->name ?? 'Soldly',
+            name: $house->name ?? 'SoldSolo',
             primary: $house->primary_color ?? '#1F5C4A',
             logoPath: $house?->logo_path,
             tagline: $house?->tagline,

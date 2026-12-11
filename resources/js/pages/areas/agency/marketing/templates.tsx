@@ -79,7 +79,7 @@ export default function TemplatesPage({ kinds, moments, templates, choices, offi
             )}
             {!editor && (
                 <p className="bg-tone-blue-bg text-tone-blue-fg mb-5 rounded-xl p-3 text-sm">
-                    You can choose from Soldly's templates. Changing a template in the editor is part of the Pro and Network plans.
+                    You can choose from SoldSolo's templates. Changing a template in the editor is part of the Pro and Network plans.
                 </p>
             )}
             <div className="space-y-6">
@@ -129,7 +129,7 @@ export default function TemplatesPage({ kinds, moments, templates, choices, offi
                                             <span className="font-medium">{t.name}</span>
                                             <span className="text-brand-muted">
                                                 {' '}
-                                                · {t.owner === 'agency' ? 'your template' : (t.style ?? 'Soldly')} · {t.preset}
+                                                · {t.owner === 'agency' ? 'your template' : (t.style ?? 'SoldSolo')} · {t.preset}
                                             </span>
                                         </span>
                                         {editor &&

@@ -79,7 +79,7 @@ class Network extends Model
         return $this->recruitment_enabled && $this->legal_review_confirmed_at !== null ? array_map('floatval', $this->recruitment_levels ?? []) : [];
     }
 
-    /** The agreement text as signed: the network's own wording, or Soldly's plain starting draft. */
+    /** The agreement text as signed: the network's own wording, or SoldSolo's plain starting draft. */
     public function agreementText(): string
     {
         return filled($this->agreement_body) ? (string) $this->agreement_body : (string) config('network.default_agreement');

@@ -9,7 +9,7 @@ export function escapeHtml(text: string): string {
     return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 }
 
-/** Storefront titles already end with the storefront's name; everything else gets Soldly's. */
-export function pageTitle(title: string, appName = 'Soldly'): string {
+/** Storefront titles already end with the storefront's name; everything else gets SoldSolo's. */
+export function pageTitle(title: string, appName = 'SoldSolo'): string {
     return escapeHtml(title.includes(' · ') ? title : `${title} · ${appName}`);
 }

@@ -10,7 +10,7 @@ use Illuminate\Support\Carbon;
 
 /**
  * A developer account on the developer portal (Sprint 13.1): a person or business building on
- * Soldly's API. Sandbox access is immediate; live access to an agency comes from that agency.
+ * SoldSolo's API. Sandbox access is immediate; live access to an agency comes from that agency.
  *
  * @property int $id
  * @property int $user_id

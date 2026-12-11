@@ -18,7 +18,7 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * Sales in progress. A sale opens when an offer is accepted, with the steps that apply to its
- * state and conditions, and ends when it settles or falls through. Soldly never ends a contract:
+ * state and conditions, and ends when it settles or falls through. SoldSolo never ends a contract:
  * it records what the parties do.
  */
 class Sales
@@ -59,7 +59,7 @@ class Sales
     }
 
     /**
-     * Unconditional: the listing shows as sold on Soldly and the portals (Sprint 8 decision 8), with
+     * Unconditional: the listing shows as sold on SoldSolo and the portals (Sprint 8 decision 8), with
      * the price only if the seller chose to show it.
      */
     public function unconditional(Sale $sale, ?User $by = null): void
@@ -88,7 +88,7 @@ class Sales
         $this->outbox->record('sale', $sale->id, 'sale.settled', ['listing_id' => $sale->listing_id], $sale->agency_id);
     }
 
-    /** The seller chooses whether the sold price shows on Soldly and the portals. */
+    /** The seller chooses whether the sold price shows on SoldSolo and the portals. */
     public function showPrice(Sale $sale, bool $show, ?User $by): void
     {
         $sale->forceFill(['show_price' => $show])->save();

@@ -75,7 +75,7 @@ class SendToPortal implements ShouldBeUnique, ShouldQueue
         $account = $accounts->for($listing, $portal);
         $connector = $connectors->for($portal, $account);
         if ($account === null || ! $connector->configured()) {
-            $state->forceFill(['problems' => $problems, 'last_error' => $account === null ? null : "Waiting for {$portal->name} access for Soldly."])->save();
+            $state->forceFill(['problems' => $problems, 'last_error' => $account === null ? null : "Waiting for {$portal->name} access for SoldSolo."])->save();
 
             return;
         }

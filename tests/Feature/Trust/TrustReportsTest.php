@@ -41,7 +41,7 @@ class TrustReportsTest extends TestCase
         config(['inertia.ssr.enabled' => false, 'soldly.domains.house' => 'homes.soldly.test', 'soldly.domains.storefront_base' => 'stores.soldly.test', 'soldly.domains.platform' => 'localhost']);
         Notification::fake();
         Http::fake();
-        Storefront::query()->create(['is_house' => true, 'name' => 'Soldly Homes', 'slug' => 'house']);
+        Storefront::query()->create(['is_house' => true, 'name' => 'SoldSolo Homes', 'slug' => 'house']);
         $this->seller = User::factory()->create(['name' => 'Sam Seller']);
         $this->admin = User::factory()->superAdmin()->withTwoFactor()->create();
     }
@@ -133,7 +133,7 @@ class TrustReportsTest extends TestCase
         $this->assertSame('spam', $conversation->refresh()->status);
         Notification::assertSentOnDemand(TrustWarning::class, fn ($n, $channels, $notifiable) => $notifiable->routes['mail'] === 'bob@example.test');
         $this->actingAs($this->seller)->get("/seller/inbox/{$conversation->id}")->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('current.messages.0.body', 'Removed by Soldly\'s trust team.'));
+            ->where('current.messages.0.body', 'Removed by SoldSolo\'s trust team.'));
     }
 
     public function test_agents_and_agencies_can_be_reported_and_paused(): void
@@ -148,7 +148,7 @@ class TrustReportsTest extends TestCase
         $this->post(self::SITE."/our-team/{$principal->id}/report", ['reason' => 'fake', 'email' => 'c@example.test'])->assertNotFound(); // not on the team page
         $this->post(self::SITE."/our-team/{$agent->id}/report", ['reason' => 'harassment', 'email' => 'c@example.test'])->assertSessionHas('status');
         $this->post(self::SITE.'/report-agency', ['reason' => 'scam', 'email' => 'c@example.test'])->assertSessionHas('status');
-        $this->post(self::HOUSE.'/report-agency', ['reason' => 'scam', 'email' => 'c@example.test'])->assertNotFound(); // Soldly's own storefront
+        $this->post(self::HOUSE.'/report-agency', ['reason' => 'scam', 'email' => 'c@example.test'])->assertNotFound(); // SoldSolo's own storefront
 
         $agentReport = TrustReport::query()->where('subject_type', 'agent')->sole();
         $agencyReport = TrustReport::query()->where('subject_type', 'agency')->sole();

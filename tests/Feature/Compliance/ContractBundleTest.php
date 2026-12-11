@@ -47,7 +47,7 @@ class ContractBundleTest extends TestCase
         Storage::fake('local');
         Notification::fake();
         $this->seed([AgencyPlanSeeder::class, SellerPackageSeeder::class]);
-        Storefront::query()->create(['is_house' => true, 'name' => 'Soldly Homes', 'slug' => 'house']);
+        Storefront::query()->create(['is_house' => true, 'name' => 'SoldSolo Homes', 'slug' => 'house']);
         $this->seller = User::factory()->create(['name' => 'Sam Seller', 'email' => 'sam@example.test', 'phone' => '0412 000 111']);
     }
 

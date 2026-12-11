@@ -82,9 +82,9 @@ class InspectionPublicController extends Controller
         $listing = $inspection->listing;
         $escape = fn (string $s) => str_replace(['\\', ';', ',', "\n"], ['\\\\', '\;', '\,', '\n'], $s);
         $lines = [
-            'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Soldly//Inspections//EN', 'METHOD:PUBLISH',
+            'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//SoldSolo//Inspections//EN', 'METHOD:PUBLISH',
             'BEGIN:VEVENT',
-            'UID:inspection-'.$inspection->id.'-'.$booking->id.'@soldly.com.au',
+            'UID:inspection-'.$inspection->id.'-'.$booking->id.'@soldsolo.com.au',
             'DTSTAMP:'.now()->utc()->format('Ymd\THis\Z'),
             'DTSTART:'.$inspection->starts_at->copy()->utc()->format('Ymd\THis\Z'),
             'DTEND:'.$inspection->ends_at->copy()->utc()->format('Ymd\THis\Z'),

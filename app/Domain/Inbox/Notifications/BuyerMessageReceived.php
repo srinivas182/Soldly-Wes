@@ -11,7 +11,7 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
-/** A buyer wrote again. Replying to this email answers them through Soldly. */
+/** A buyer wrote again. Replying to this email answers them through SoldSolo. */
 class BuyerMessageReceived extends Notification implements ShouldQueue
 {
     use Queueable;

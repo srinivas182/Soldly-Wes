@@ -14,7 +14,7 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 /**
- * "Connect socialrealestate.ai": sign in on SRE (OAuth 2.0 with PKCE), then Soldly reads the
+ * "Connect socialrealestate.ai": sign in on SRE (OAuth 2.0 with PKCE), then SoldSolo reads the
  * account's plan. Agencies connect from the Portals page; private sellers from their home page.
  */
 class SreConnectController extends Controller

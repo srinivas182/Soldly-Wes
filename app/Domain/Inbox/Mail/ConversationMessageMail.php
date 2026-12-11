@@ -15,7 +15,7 @@ use Illuminate\Mail\Mailables\Headers;
 use Illuminate\Queue\SerializesModels;
 
 /**
- * A reply to a buyer. Sent from Soldly's address in the agency's or seller's name; replies go to
+ * A reply to a buyer. Sent from SoldSolo's address in the agency's or seller's name; replies go to
  * the conversation's own address. A private seller's own email never appears.
  */
 class ConversationMessageMail extends Mailable
@@ -69,14 +69,14 @@ class ConversationMessageMail extends Mailable
         $conversation = $this->message->conversation;
         $listing = $conversation?->listing;
         if ($this->message->sender_kind === 'ai') {
-            return 'Assistant for '.($listing?->displayAddress() ?? 'the property').' (Soldly)';
+            return 'Assistant for '.($listing?->displayAddress() ?? 'the property').' (SoldSolo)';
         }
         if ($conversation?->owner_user_id !== null) {
-            return 'Seller of '.($listing?->displayAddress() ?? 'the property').' via Soldly';
+            return 'Seller of '.($listing?->displayAddress() ?? 'the property').' via SoldSolo';
         }
         $agency = $conversation?->agency_id !== null ? Agency::query()->find($conversation->agency_id) : null;
         $person = $this->message->sender?->name;
 
-        return trim(($person !== null ? $person.', ' : '').($agency->name ?? 'Soldly'), ', ');
+        return trim(($person !== null ? $person.', ' : '').($agency->name ?? 'SoldSolo'), ', ');
     }
 }

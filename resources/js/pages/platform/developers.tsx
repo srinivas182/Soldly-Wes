@@ -15,7 +15,7 @@ export default function Developers({ baseUrl, scopes, events, rate, developersUr
     return (
         <PlatformLayout
             title="Listings API for partners"
-            description="How partner websites and apps read Soldly listings with the Listings API and webhooks."
+            description="How partner websites and apps read SoldSolo listings with the Listings API and webhooks."
         >
             <article className="mx-auto max-w-3xl px-4 py-12 sm:px-6">
                 <h1 className="text-4xl font-bold tracking-tight">Listings API for partners</h1>

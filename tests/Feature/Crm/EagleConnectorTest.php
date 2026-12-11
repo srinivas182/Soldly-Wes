@@ -54,7 +54,7 @@ class EagleConnectorTest extends TestCase
             (new EagleConnector)->check($this->c);
             $this->fail('Expected a refusal');
         } catch (CrmRejected $e) {
-            $this->assertSame('Eagle hasn’t linked this account to Soldly yet, or Soldly can’t see contacts. Ask Eagle support to link it.', $e->getMessage());
+            $this->assertSame('Eagle hasn’t linked this account to SoldSolo yet, or SoldSolo can’t see contacts. Ask Eagle support to link it.', $e->getMessage());
         }
         Http::assertSent(fn (Request $r) => str_ends_with($r->url(), '/token') && $r->hasHeader('Authorization', 'Basic '.base64_encode('soldly:shh')));
         Http::assertSent(fn (Request $r) => str_ends_with($r->url(), '/partner_graphql') && $r['variables']['accountId'] === 'A42' && $r->hasHeader('Authorization', 'Bearer jwt-1'));
@@ -125,7 +125,7 @@ class EagleConnectorTest extends TestCase
         $state = ListingPortalState::query()->create(['listing_id' => $listing->id, 'portal_id' => $portal->id, 'status' => PortalListingStatus::Queued]);
         $result = app(ListingLoopConnector::class)->send($listing, $portal, AgencyPortalAccount::query()->withoutGlobalScopes()->firstOrFail(), $state);
         $this->assertSame(PortalListingStatus::Removed, $result->status);
-        Http::assertNothingSent(); // Eagle sends it, so Soldly doesn't
+        Http::assertNothingSent(); // Eagle sends it, so SoldSolo doesn't
         $this->put("/agency/crm/{$this->c->id}/directions", ['directions' => ['listing_loop' => 'soldly']]);
         $this->assertFalse(ListingLoopConnector::eagleSends($agency->id));
     }

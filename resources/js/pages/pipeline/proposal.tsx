@@ -211,7 +211,7 @@ export default function ProposalEditor({ area, proposal, deal, suggestions, prob
                         </div>
                         {suggestions.filter((s) => !chosen.has(s.address)).length > 0 && (
                             <div className="mt-4">
-                                <p className="text-sm font-medium">Recent sales on Soldly nearby</p>
+                                <p className="text-sm font-medium">Recent sales on SoldSolo nearby</p>
                                 <ul className="mt-1 grid gap-1 text-sm">
                                     {suggestions
                                         .filter((s) => !chosen.has(s.address))
@@ -239,8 +239,8 @@ export default function ProposalEditor({ area, proposal, deal, suggestions, prob
                     <SectionCard title="Buyers looking now">
                         <p className="text-sm">
                             {proposal.demand?.count
-                                ? `${proposal.demand.count} buyers on Soldly are looking for a home like this. This is shown to the owner.`
-                                : 'Fewer than 3 buyers on Soldly match this home right now, so the proposal doesn’t mention it.'}
+                                ? `${proposal.demand.count} buyers on SoldSolo are looking for a home like this. This is shown to the owner.`
+                                : 'Fewer than 3 buyers on SoldSolo match this home right now, so the proposal doesn’t mention it.'}
                         </p>
                     </SectionCard>
                     <SectionCard title="Method of sale and marketing">

@@ -57,7 +57,7 @@ const preview: ImportPreview = {
     counts: { new: 1, update: 0, skip: 1 },
 };
 
-describe('Switch to Soldly', () => {
+describe('Switch to SoldSolo', () => {
     it('asks for a file or feed address first', () => {
         render(<Import preview={null} team={[]} history={[]} />);
         expect(screen.getByRole('button', { name: 'Check the file' })).toBeDisabled();

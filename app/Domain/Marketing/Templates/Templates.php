@@ -20,7 +20,7 @@ use Illuminate\Validation\ValidationException;
  *
  * A listing's piece uses, in order: the listing's own choice (when the agency lets agents
  * switch), its office's choice (Network plan, unless head office locked it), the agency's choice
- * for that moment, the agency's choice for any moment, then Soldly's built-in default.
+ * for that moment, the agency's choice for any moment, then SoldSolo's built-in default.
  */
 class Templates
 {
@@ -49,7 +49,7 @@ class Templates
     }
 
     /**
-     * Templates an agency can use: Soldly's built-ins, its own, and the ones it has added from
+     * Templates an agency can use: SoldSolo's built-ins, its own, and the ones it has added from
      * the library (Sprint 12.3).
      *
      * @return Builder<MarketingTemplate>
@@ -124,7 +124,7 @@ class Templates
         return $this->builtIn($kind);
     }
 
-    /** Private sellers' pieces use the built-ins, with Soldly's storefront brochure layout. */
+    /** Private sellers' pieces use the built-ins, with SoldSolo's storefront brochure layout. */
     public function houseDefault(string $kind): MarketingTemplate
     {
         if ($kind === 'brochure') {

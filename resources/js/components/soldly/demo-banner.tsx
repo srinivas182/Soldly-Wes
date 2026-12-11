@@ -34,7 +34,7 @@ export function DemoSignIn({ demo }: { demo: DemoInfo | null | undefined }) {
     return (
         <section aria-labelledby="demo-sign-in" className="mb-6 rounded-2xl border border-amber-300 bg-amber-50 p-4">
             <h2 id="demo-sign-in" className="font-semibold">
-                Try Soldly
+                Try SoldSolo
             </h2>
             <p className="mt-1 text-sm">Choose who you want to be. No password needed.</p>
             <div className="mt-3 grid gap-2 sm:grid-cols-2">

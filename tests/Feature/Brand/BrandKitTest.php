@@ -55,7 +55,7 @@ class BrandKitTest extends TestCase
         Storage::fake('local');
         Notification::fake();
         $this->seed(AgencyPlanSeeder::class);
-        Storefront::query()->create(['is_house' => true, 'name' => 'Soldly Homes', 'slug' => 'house']);
+        Storefront::query()->create(['is_house' => true, 'name' => 'SoldSolo Homes', 'slug' => 'house']);
         $this->agency = $this->agency('pro');
         $this->storefront = Storefront::query()->create(['agency_id' => $this->agency->id, 'name' => 'Harbour Realty', 'slug' => 'harbour', 'primary_color' => '#123456']);
         $this->principal = User::factory()->memberOf($this->agency, AgencyRole::Principal)->create(['name' => 'Pat Principal']);

@@ -173,7 +173,7 @@ export default function StorefrontDomain({ allowed, soldlyAddress, live, hosts, 
                                         type="button"
                                         className={outline}
                                         onClick={() =>
-                                            window.confirm('Remove this domain? Your storefront goes back to its Soldly address.') &&
+                                            window.confirm('Remove this domain? Your storefront goes back to its SoldSolo address.') &&
                                             router.delete('/agency/storefront/domain', { preserveScroll: true })
                                         }
                                     >
@@ -198,7 +198,7 @@ export default function StorefrontDomain({ allowed, soldlyAddress, live, hosts, 
                             <form onSubmit={saveMail} noValidate className="grid max-w-xl gap-3 sm:grid-cols-[160px_1fr]">
                                 <p className="text-sm sm:col-span-2">
                                     Your proposals, vendor reports, campaign emails and replies to buyers can come from your own address instead of
-                                    Soldly's.
+                                    SoldSolo's.
                                 </p>
                                 <label className="block text-sm font-medium">
                                     Name before @

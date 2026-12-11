@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Privacy requests from the admin area (Australian Privacy Principles 12 and 13, and deletion on
- * request): find everything Soldly holds about one person, across every agency and private sale,
+ * request): find everything SoldSolo holds about one person, across every agency and private sale,
  * export it, or delete it.
  */
 class ContactPrivacy
@@ -80,7 +80,7 @@ class ContactPrivacy
             'request' => $query,
             'contacts' => $contacts->map(fn (Contact $c) => [
                 'name' => $c->name, 'email' => $c->email, 'mobile' => $c->mobile, 'kind' => $c->kind, 'source' => $c->source,
-                'held_by' => $c->owner_user_id !== null ? 'A private seller on Soldly' : 'Agency #'.$c->agency_id,
+                'held_by' => $c->owner_user_id !== null ? 'A private seller on SoldSolo' : 'Agency #'.$c->agency_id,
                 'created_at' => $c->created_at?->toIso8601String(),
                 'opted_out_at' => $c->opted_out_at?->toIso8601String(),
                 'consents' => DB::table('contact_consents')->where('contact_id', $c->id)->get(['channel', 'purpose', 'given_at', 'source', 'notice_version', 'withdrawn_at'])->all(),

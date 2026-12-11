@@ -18,7 +18,7 @@ vi.mock('@inertiajs/react', async () => {
                 flash: { status: null },
                 storefront: {
                     id: 1,
-                    name: 'Soldly',
+                    name: 'SoldSolo',
                     is_house: true,
                     primary_color: '#1F5C4A',
                     accent_color: '#1F5C4A',

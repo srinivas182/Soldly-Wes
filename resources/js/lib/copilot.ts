@@ -54,7 +54,7 @@ export async function copilot<T = Record<string, unknown>>(
     return json as T;
 }
 
-/** Tells Soldly whether a draft was used as is, edited or thrown away (shown to principals). */
+/** Tells SoldSolo whether a draft was used as is, edited or thrown away (shown to principals). */
 export function reportOutcome(area: CopilotArea, id: number, outcome: 'used' | 'edited' | 'discarded'): void {
     void copilot(area, `/requests/${id}/outcome`, { body: { outcome } }).catch(() => undefined);
 }

@@ -50,7 +50,9 @@ class HandleInertiaRequests extends Middleware
 
         return [
             ...parent::share($request),
-            'name' => config('app.name'),
+            'name' => config('soldly.brand.name', 'SoldSolo'),
+            // The site footer and brand details (Sprint 19.2).
+            'brand' => fn () => self::brand(),
             'auth' => [
                 'user' => $user,
                 'isPlatformStaff' => $user instanceof User && $user->isPlatformStaff(),
@@ -82,6 +84,27 @@ class HandleInertiaRequests extends Middleware
                 'status' => fn () => $request->hasSession() ? $request->session()->get('status') : null,
                 'code_sent' => fn () => $request->hasSession() ? $request->session()->get('inspection_code_sent') : null,
             ],
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public static function brand(): array
+    {
+        $scheme = parse_url((string) config('app.url'), PHP_URL_SCHEME) ?: 'https';
+        $abn = config('soldly.legal.abn');
+        $links = config('soldly.same_as', []);
+
+        return [
+            'name' => (string) config('soldly.brand.name', 'SoldSolo'),
+            'tagline' => (string) config('soldly.brand.tagline', ''),
+            'abn' => is_string($abn) && $abn !== '' ? $abn : null,
+            'email' => config('soldly.contact.enquiries_email'),
+            'platformUrl' => $scheme.'://'.config('soldly.domains.platform'),
+            'houseUrl' => $scheme.'://'.config('soldly.domains.house'),
+            'developersUrl' => $scheme.'://'.config('soldly.domains.developers'),
+            'social' => is_array($links) ? array_values(array_filter($links, 'is_string')) : [],
         ];
     }
 }

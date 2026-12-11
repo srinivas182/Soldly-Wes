@@ -14,7 +14,7 @@ export const reportReasons: Record<string, string> = {
     other: 'Something else',
 };
 
-/** The report button (Sprint 17.6): a short form that goes to Soldly's trust team. */
+/** The report button (Sprint 17.6): a short form that goes to SoldSolo's trust team. */
 export function ReportButton({ url, label = 'Report', what }: { url: string; label?: string; what: string }) {
     const [open, setOpen] = useState(false);
     const id = useId();

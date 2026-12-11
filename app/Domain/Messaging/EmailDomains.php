@@ -13,7 +13,7 @@ use Throwable;
 /**
  * Agencies' own domain for sending email (Sprint 12.4): the agency adds three DKIM records,
  * Amazon SES verifies them, and from then on its campaign emails, proposals, vendor reports and
- * replies to buyers come from its domain instead of Soldly's.
+ * replies to buyers come from its domain instead of SoldSolo's.
  */
 class EmailDomains
 {
@@ -45,7 +45,7 @@ class EmailDomains
             throw ValidationException::withMessages(['local_part' => 'Use letters, numbers, dots or dashes, like hello or sales.']);
         }
         if (DB::table('email_domains')->where('domain', $domain)->where('agency_id', '!=', $agency->id)->exists()) {
-            throw ValidationException::withMessages(['email_domain' => 'That domain is already used by another agency on Soldly.']);
+            throw ValidationException::withMessages(['email_domain' => 'That domain is already used by another agency on SoldSolo.']);
         }
         try {
             $tokens = $this->ses->create($domain);
@@ -108,13 +108,13 @@ class EmailDomains
         try {
             $this->ses->delete($row->domain);
         } catch (Throwable) {
-            // Removing it here matters most; SES clean-up can be retried by the Soldly team.
+            // Removing it here matters most; SES clean-up can be retried by the SoldSolo team.
         }
         DB::table('email_domains')->where('id', $row->id)->delete();
         $this->audit->log('email_domain.removed', $agency, [], ['domain' => $row->domain], $by);
     }
 
-    /** The address an agency's emails come from: its own domain once verified, otherwise Soldly's. */
+    /** The address an agency's emails come from: its own domain once verified, otherwise SoldSolo's. */
     public static function fromAddress(?Agency $agency): string
     {
         if ($agency !== null) {

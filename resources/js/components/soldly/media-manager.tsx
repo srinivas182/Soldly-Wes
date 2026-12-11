@@ -416,7 +416,7 @@ export function MediaManager({ base, media, limits, docKinds, state, disabled, c
                     <a href={`${base}/legal`} className="text-brand-green-dark font-medium underline">
                         Legal and documents
                     </a>
-                    , where Soldly checks what your state needs and records which buyers received them.
+                    , where SoldSolo checks what your state needs and records which buyers received them.
                 </p>
                 <div className="mb-3 flex flex-wrap items-end gap-3">
                     <label className="text-sm font-medium">

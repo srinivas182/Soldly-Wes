@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 
 /**
- * An elastic template (Sprint 12.2): Soldly's built-ins and library designs, an agency's own
+ * An elastic template (Sprint 12.2): SoldSolo's built-ins and library designs, an agency's own
  * copies, and designers' templates (Sprint 12.3).
  *
  * @property int $id

@@ -29,7 +29,7 @@ class DatabaseSeeder extends Seeder
             $password = is_string($configured) && $configured !== '' ? $configured : Str::password(20);
 
             $admin = User::query()->create([
-                'name' => 'Soldly Admin',
+                'name' => 'SoldSolo Admin',
                 'email' => $email,
                 'password' => Hash::make($password),
             ]);

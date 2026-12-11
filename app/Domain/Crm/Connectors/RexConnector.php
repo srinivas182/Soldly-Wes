@@ -14,10 +14,10 @@ use Throwable;
 /**
  * Rex (Sprint 14.2). Rex's API is a set of services and methods (`/v1/rex/{service}/{method}`)
  * called with a session token from `authentication/login`, signed in as a Rex user the agency
- * creates for Soldly. Rex allows 3,600 calls an hour per agency.
+ * creates for SoldSolo. Rex allows 3,600 calls an hour per agency.
  *
  * Rex's webhooks are added for the agency when it connects: Rex calls this connection's own
- * address with a private key in it, naming the record that changed, and Soldly reads that record.
+ * address with a private key in it, naming the record that changed, and SoldSolo reads that record.
  * The Rex API is a paid add-on for agencies (Custom Integrations), which the connect screen says.
  */
 class RexConnector implements CrmConnector
@@ -44,8 +44,8 @@ class RexConnector implements CrmConnector
     public function fields(): array
     {
         return [
-            ['key' => 'email', 'label' => 'Rex sign-in email', 'help' => 'Create a Rex user called “Soldly” with access to contacts, listings and appraisals, and enter its sign-in here.', 'secret' => false],
-            ['key' => 'password', 'label' => 'Rex password', 'help' => 'Kept encrypted and never shown again. Change it in Rex at any time; Soldly asks you to enter the new one.', 'secret' => true],
+            ['key' => 'email', 'label' => 'Rex sign-in email', 'help' => 'Create a Rex user called “SoldSolo” with access to contacts, listings and appraisals, and enter its sign-in here.', 'secret' => false],
+            ['key' => 'password', 'label' => 'Rex password', 'help' => 'Kept encrypted and never shown again. Change it in Rex at any time; SoldSolo asks you to enter the new one.', 'secret' => true],
         ];
     }
 
@@ -105,7 +105,7 @@ class RexConnector implements CrmConnector
 
     public function save(CrmConnection $connection, string $type, ?string $remoteId, array $values): string
     {
-        $service = self::SERVICES[$type] ?? throw new CrmRejected('Rex doesn’t take this kind of record from Soldly.');
+        $service = self::SERVICES[$type] ?? throw new CrmRejected('Rex doesn’t take this kind of record from SoldSolo.');
         $data = match ($type) {
             'contact' => $this->contactData($values),
             'listing' => $this->listingData($values),
@@ -155,7 +155,7 @@ class RexConnector implements CrmConnector
             try {
                 $this->call($connection, 'webhooks', 'create', ['data' => ['url' => $url, 'service' => $service, 'events' => ['create', 'update', 'delete']]]);
             } catch (CrmRejected) {
-                // Without webhooks Soldly checks every 5 minutes instead.
+                // Without webhooks SoldSolo checks every 5 minutes instead.
             }
         }
     }
@@ -267,7 +267,7 @@ class RexConnector implements CrmConnector
         ], fn ($x) => $x !== null);
     }
 
-    /** Signs in as the agency's Soldly user in Rex; the token is kept (encrypted) until Rex refuses it. */
+    /** Signs in as the agency's SoldSolo user in Rex; the token is kept (encrypted) until Rex refuses it. */
     private function login(CrmConnection $connection): string
     {
         try {
@@ -282,7 +282,7 @@ class RexConnector implements CrmConnector
         }
         $token = $response->json('result');
         if (! is_string($token) || $token === '' || $response->json('error') !== null) {
-            throw new CrmRejected('Rex didn’t accept that sign-in. Check the email and password of the Soldly user in Rex.');
+            throw new CrmRejected('Rex didn’t accept that sign-in. Check the email and password of the SoldSolo user in Rex.');
         }
         $connection->credentials = array_merge($connection->credentials ?? [], ['token' => $token]);
         if ($connection->exists) {
@@ -316,10 +316,10 @@ class RexConnector implements CrmConnector
 
                 return $this->call($connection, $service, $method, $args, false);
             }
-            throw new CrmRejected('Rex didn’t accept Soldly’s sign-in. Check the Soldly user in Rex still exists and has its permissions.');
+            throw new CrmRejected('Rex didn’t accept SoldSolo’s sign-in. Check the SoldSolo user in Rex still exists and has its permissions.');
         }
         if ($error !== null || $response->clientError()) {
-            $message = is_array($error) ? (string) ($error['message'] ?? 'check the details in Soldly') : 'check the details in Soldly';
+            $message = is_array($error) ? (string) ($error['message'] ?? 'check the details in SoldSolo') : 'check the details in SoldSolo';
             throw new CrmRejected('Rex refused it: '.mb_substr($message, 0, 200));
         }
 

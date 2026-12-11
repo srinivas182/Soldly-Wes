@@ -6,7 +6,7 @@ use App\Domain\Storefront\CurrentStorefront;
 
 /**
  * Who the current site is, from one source, so names and details are identical in pages and
- * structured data (entity consistency): Soldly for agencies, Soldly's own storefront, or an
+ * structured data (entity consistency): SoldSolo for agencies, SoldSolo's own storefront, or an
  * agency's storefront.
  */
 class SiteIdentity
@@ -15,7 +15,7 @@ class SiteIdentity
 
     public function name(): string
     {
-        return $this->storefront->get()->name ?? (string) config('app.name');
+        return $this->storefront->get()->name ?? (string) config('soldly.brand.name', 'SoldSolo');
     }
 
     public function description(): string

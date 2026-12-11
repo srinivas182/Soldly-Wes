@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
 
 /**
- * A conveyancer in the "Find a conveyancer" directory, managed by the Soldly team. Any referral
+ * A conveyancer in the "Find a conveyancer" directory, managed by the SoldSolo team. Any referral
  * fee is shown to sellers (Sprint 8 decision 3).
  *
  * @property int $id

@@ -125,7 +125,7 @@ function LetterboxOrder({ area, id, letterbox }: { area: AreaKey; id: number; le
                     </label>
                     <p className="text-sm sm:col-span-2">
                         {p.name} prints and delivers in about {p.turnaround} days, with photos as proof. About <strong>{money(total)}</strong>{' '}
-                        including GST and Soldly's {p.fee_percent}% fee.
+                        including GST and SoldSolo's {p.fee_percent}% fee.
                     </p>
                     <div>
                         <button type="submit" className={solid} disabled={form.processing || form.data.quantity < p.minimum}>

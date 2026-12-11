@@ -83,7 +83,7 @@ class CopilotUsage
     public function topUp(Agency $agency, User $by): CopilotTopup
     {
         if ($agency->stripe_customer_id === null) {
-            throw ValidationException::withMessages(['topup' => 'Set up your Soldly plan’s billing first.']);
+            throw ValidationException::withMessages(['topup' => 'Set up your SoldSolo plan’s billing first.']);
         }
         $pack = (array) config('copilot.topup');
         $topup = CopilotTopup::query()->create(['agency_id' => $agency->id, 'requests' => (int) $pack['requests'], 'price_cents' => (int) $pack['price_cents'], 'period' => self::period(), 'bought_by' => $by->id]);

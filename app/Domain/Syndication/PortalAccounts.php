@@ -8,7 +8,7 @@ use App\Domain\Syndication\Models\Portal;
 
 /**
  * The agency account a listing is sent under: the listing's agency, or for private sales on
- * Soldly's own storefront, the licensed partner agency.
+ * SoldSolo's own storefront, the licensed partner agency.
  */
 class PortalAccounts
 {

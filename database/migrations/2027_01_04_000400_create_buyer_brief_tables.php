@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\Schema;
 /**
  * Sprint 9.5: buyer-wanted briefs. A buyer (or a licensed buyer's agent for a client) says what
  * they want; sellers and agencies in those suburbs see it without names or contact details and
- * reply with a home through Soldly. The buyer decides whether to reveal themselves.
+ * reply with a home through SoldSolo. The buyer decides whether to reveal themselves.
  */
 return new class extends Migration
 {

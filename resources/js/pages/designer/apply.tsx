@@ -11,7 +11,7 @@ type ApplyForm = { business_name: string; abn: string; website: string; about: s
 const field =
     'border-brand-line focus-visible:ring-brand-green mt-1.5 block w-full rounded-xl border bg-white px-4 py-2.5 outline-none focus-visible:ring-2';
 
-/** Apply to sell templates in Soldly's library (Sprint 12.3). */
+/** Apply to sell templates in SoldSolo's library (Sprint 12.3). */
 export default function DesignerApply({ declined }: { declined: string | null }) {
     const form = useForm<ApplyForm>({ business_name: '', abn: '', website: '', about: '', agree: false });
     const submit: FormEventHandler = (e) => {
@@ -20,9 +20,9 @@ export default function DesignerApply({ declined }: { declined: string | null })
     };
 
     return (
-        <BackOfficeShell area="buyer" title="Sell templates on Soldly">
+        <BackOfficeShell area="buyer" title="Sell templates on SoldSolo">
             <PageHeader
-                title="Sell templates on Soldly"
+                title="Sell templates on SoldSolo"
                 description="Design brochures, window cards, signboards, social images and letterbox pieces that agencies use for every listing. You keep 70% of each sale."
             />
             {declined && (
@@ -83,7 +83,7 @@ export default function DesignerApply({ declined }: { declined: string | null })
                             onChange={(e) => form.setData('agree', e.target.checked)}
                         />
                         <span>
-                            My templates will be my own work. I won't copy another company's name, logo or design. Soldly reviews every template and
+                            My templates will be my own work. I won't copy another company's name, logo or design. SoldSolo reviews every template and
                             can take one down.
                         </span>
                     </label>

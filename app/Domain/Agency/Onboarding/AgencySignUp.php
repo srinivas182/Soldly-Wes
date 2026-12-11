@@ -98,7 +98,7 @@ class AgencySignUp
     }
 
     /**
-     * First labels of Soldly's own hosts that sit under the storefront base domain, e.g. "homes"
+     * First labels of SoldSolo's own hosts that sit under the storefront base domain, e.g. "homes"
      * when the house storefront is homes.soldsolo.com.au and storefronts are <slug>.soldsolo.com.au.
      *
      * @return list<string>

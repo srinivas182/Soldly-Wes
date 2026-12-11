@@ -5,7 +5,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Sprint 1.2: storefronts. Each agency has one; Soldly's own private-sale service is the
+ * Sprint 1.2: storefronts. Each agency has one; SoldSolo's own private-sale service is the
  * "house" storefront with no agency. Requests are routed to a storefront by host name.
  */
 return new class extends Migration
@@ -28,7 +28,7 @@ return new class extends Migration
         });
 
         Schema::table('seller_packages', function (Blueprint $table) {
-            // Empty means Soldly's own packages (house storefront). Agency packages arrive in Sprint 2.
+            // Empty means SoldSolo's own packages (house storefront). Agency packages arrive in Sprint 2.
             $table->foreignId('storefront_id')->nullable()->after('id')->constrained()->cascadeOnDelete();
             $table->dropUnique(['slug']);
             $table->unique(['storefront_id', 'slug']);

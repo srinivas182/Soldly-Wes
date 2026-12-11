@@ -3,7 +3,7 @@
 namespace App\Domain\Billing;
 
 /**
- * GST maths in cents. Soldly prices include GST (10%), so the GST in a price is one eleventh.
+ * GST maths in cents. SoldSolo prices include GST (10%), so the GST in a price is one eleventh.
  */
 final class Gst
 {

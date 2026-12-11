@@ -370,7 +370,7 @@ class LegalController extends Controller
         $data = $request->validate(['show' => ['required', 'boolean']]);
         $sales->showPrice($sale, (bool) $data['show'], $this->authUser($request));
 
-        return back()->with('status', $data['show'] ? 'The sold price will show on Soldly and the portals.' : 'The sold price stays private.');
+        return back()->with('status', $data['show'] ? 'The sold price will show on SoldSolo and the portals.' : 'The sold price stays private.');
     }
 
     public function saleRecord(Request $request, string $listing, Sales $sales, SaleRecord $record): BinaryFileResponse

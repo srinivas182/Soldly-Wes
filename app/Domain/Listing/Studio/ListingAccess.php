@@ -9,7 +9,7 @@ use App\Models\User;
 /**
  * Who may edit a listing in the studio. Sellers edit their own drafts (including after
  * "Changes needed"); the agency's principals and admins edit its listings at any stage before
- * they are sold; the Soldly team edits listings on Soldly's own storefront.
+ * they are sold; the SoldSolo team edits listings on SoldSolo's own storefront.
  */
 class ListingAccess
 {

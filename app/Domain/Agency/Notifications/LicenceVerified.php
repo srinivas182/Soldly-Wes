@@ -7,7 +7,7 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
-/** The Soldly team has checked the agency licence; portal publishing is switched on. */
+/** The SoldSolo team has checked the agency licence; portal publishing is switched on. */
 class LicenceVerified extends Notification implements ShouldQueue
 {
     use Queueable;

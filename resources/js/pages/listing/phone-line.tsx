@@ -138,8 +138,8 @@ export default function PhoneLine({ area, listing, available, dedicated, line, c
                             )}
                             <p className="text-brand-muted mt-2 text-sm">
                                 {line.kind === 'dedicated'
-                                    ? 'This number is your listing’s own. It’s on your Soldly listing and the portals, so your own number stays private.'
-                                    : 'This is Soldly’s shared number. It’s on your Soldly listing.'}
+                                    ? 'This number is your listing’s own. It’s on your SoldSolo listing and the portals, so your own number stays private.'
+                                    : 'This is SoldSolo’s shared number. It’s on your SoldSolo listing.'}
                             </p>
                             <p className="mt-3 text-sm">
                                 {line.minutes_used} of {line.minutes_limit} call minutes used.
@@ -162,7 +162,7 @@ export default function PhoneLine({ area, listing, available, dedicated, line, c
                             <p className="text-brand-muted mt-2 text-sm">
                                 {dedicated
                                     ? 'Your package includes the listing’s own Australian number.'
-                                    : 'You’ll share Soldly’s number with a 4-digit code for your listing. Plus and Assisted packages include the listing’s own number.'}
+                                    : 'You’ll share SoldSolo’s number with a 4-digit code for your listing. Plus and Assisted packages include the listing’s own number.'}
                             </p>
                             <button
                                 type="button"

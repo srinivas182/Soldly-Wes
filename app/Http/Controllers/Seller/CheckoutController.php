@@ -74,7 +74,7 @@ class CheckoutController extends Controller
     }
 
     /**
-     * The socialrealestate.ai member price on Soldly's own storefront: applied for members,
+     * The socialrealestate.ai member price on SoldSolo's own storefront: applied for members,
      * offered to everyone else.
      *
      * @return array{percent: int, member: bool, join_url: string}|null

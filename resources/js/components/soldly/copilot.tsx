@@ -6,7 +6,7 @@ import { type FormEvent, useEffect, useRef, useState } from 'react';
 
 /*
  * The AI agent copilot (Sprint 14.5). It drafts and suggests; the agent checks everything and
- * sends it themselves. Every answer shows the Soldly records it was written from.
+ * sends it themselves. Every answer shows the SoldSolo records it was written from.
  */
 
 const pill =
@@ -61,7 +61,7 @@ function Checked({ count }: { count: number }) {
     if (count === 0) return null;
     return (
         <p className="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-900">
-            {count === 1 ? 'A figure' : `${count} figures`} didn’t match Soldly’s records, so the copilot left a note to check it.
+            {count === 1 ? 'A figure' : `${count} figures`} didn’t match SoldSolo’s records, so the copilot left a note to check it.
         </p>
     );
 }
@@ -354,7 +354,7 @@ export function NotesCapture({
             r.start();
             setRecording(true);
         } catch {
-            setError('Soldly can’t use your microphone. Check your browser’s permission, or type your note.');
+            setError('SoldSolo can’t use your microphone. Check your browser’s permission, or type your note.');
         }
     };
 

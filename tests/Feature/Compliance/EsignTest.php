@@ -268,7 +268,7 @@ class EsignTest extends TestCase
         }
         $envelope->refresh();
         $this->assertSame('completed', $envelope->status);
-        $this->assertStringContainsString('Agreed terms \\(from the accepted offer on Soldly\\)', $this->pdfText(app(Vault::class)->read($envelope->signedVersion()->firstOrFail())));
+        $this->assertStringContainsString('Agreed terms \\(from the accepted offer on SoldSolo\\)', $this->pdfText(app(Vault::class)->read($envelope->signedVersion()->firstOrFail())));
         $this->assertTrue(EnvelopeEvent::query()->where('event', 'acceptance_communicated')->exists());
     }
 

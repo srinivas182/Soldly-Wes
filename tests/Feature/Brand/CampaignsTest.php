@@ -64,7 +64,7 @@ class CampaignsTest extends TestCase
         Mail::fake();
         // Wednesday 12 noon in Sydney: daytime, past the 10am send hour.
         Carbon::setTestNow(Carbon::parse('2027-02-10 01:00:00', 'UTC'));
-        Storefront::query()->create(['is_house' => true, 'name' => 'Soldly Homes', 'slug' => 'house']);
+        Storefront::query()->create(['is_house' => true, 'name' => 'SoldSolo Homes', 'slug' => 'house']);
         $this->agency = Agency::factory()->create(['name' => 'Harbour Realty', 'licence_number' => '123456', 'licence_state' => 'NSW', 'status' => AgencyStatus::Active]);
         Storefront::query()->create(['agency_id' => $this->agency->id, 'name' => 'Harbour Realty', 'slug' => 'harbour', 'primary_color' => '#0B3D2E']);
         $this->principal = User::factory()->memberOf($this->agency, AgencyRole::Principal)->create();

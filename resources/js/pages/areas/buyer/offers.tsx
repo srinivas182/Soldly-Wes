@@ -42,7 +42,7 @@ export default function BuyerOffers({ offers, documents, signing }: { offers: Of
                 <SectionCard title="Offers">
                     {offers.length === 0 ? (
                         <EmptyState icon={Tag} title="No offers yet">
-                            Offers you make on Soldly appear here, including ones you made before you had an account.
+                            Offers you make on SoldSolo appear here, including ones you made before you had an account.
                         </EmptyState>
                     ) : (
                         <ul className="divide-brand-line divide-y">

@@ -5,7 +5,7 @@ namespace App\Domain\Billing\Invoices;
 use App\Domain\Agency\Models\Agency;
 
 /**
- * Who issues an invoice: the agency for its storefront's sales, otherwise Soldly's operating
+ * Who issues an invoice: the agency for its storefront's sales, otherwise SoldSolo's operating
  * company. Tax invoices need the issuer's name and ABN (ATO).
  */
 final readonly class Issuer

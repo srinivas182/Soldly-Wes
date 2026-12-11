@@ -25,7 +25,7 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * Digital proposals (Sprint 11.3): built from the agency's template and the prospect, with
- * comparable sales, Soldly buyer demand, the marketing plan and the commission; sent by a private
+ * comparable sales, SoldSolo buyer demand, the marketing plan and the commission; sent by a private
  * link; tracked by section; accepted online.
  */
 class Proposals
@@ -63,7 +63,7 @@ class Proposals
     }
 
     /**
-     * Recent sales on Soldly near the property, with their price disclosed: the agent picks from these.
+     * Recent sales on SoldSolo near the property, with their price disclosed: the agent picks from these.
      *
      * @return list<array{address: string, price: int, sold: string, source: string}>
      */
@@ -77,7 +77,7 @@ class Proposals
             ->whereNotNull('sold_price')->where('sold_at', '>=', now()->subMonths(12))
             ->when($deal->property_type !== null, fn ($q) => $q->where('property_type', $deal->property_type))
             ->latest('sold_at')->limit(8)->get()
-            ->map(fn (Listing $l) => ['address' => $l->displayAddress(), 'price' => (int) $l->sold_price, 'sold' => (string) $l->sold_at?->toDateString(), 'source' => 'Soldly'])->all());
+            ->map(fn (Listing $l) => ['address' => $l->displayAddress(), 'price' => (int) $l->sold_price, 'sold' => (string) $l->sold_at?->toDateString(), 'source' => 'SoldSolo'])->all());
     }
 
     /**
@@ -176,7 +176,7 @@ class Proposals
             $r->line('• '.$c['address'].': '.$money((int) $c['price']).', sold '.$c['sold'].(isset($c['notes']) && $c['notes'] ? ' ('.$c['notes'].')' : ''));
         }
         if (($proposal->demand['count'] ?? null) !== null) {
-            $r->heading('Buyers looking now')->line(($proposal->demand['count']).' buyers on Soldly are looking for a home like this.');
+            $r->heading('Buyers looking now')->line(($proposal->demand['count']).' buyers on SoldSolo are looking for a home like this.');
         }
         $r->heading('Method of sale')->line(Proposal::METHODS[$proposal->method_of_sale] ?? $proposal->method_of_sale);
         $r->heading('Marketing');

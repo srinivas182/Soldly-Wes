@@ -25,7 +25,7 @@ class SubscriptionPaused extends Notification implements ShouldQueue
     public function toMail(object $notifiable): MailMessage
     {
         return (new MailMessage)
-            ->subject('Your Soldly storefront is paused')
+            ->subject('Your SoldSolo storefront is paused')
             ->line($this->afterTrial ? 'Your free trial has ended.' : 'We could not take payment for your subscription.')
             ->line('Your storefront is paused. Listings already live stay live, and nothing you set up is lost. New listings wait until you subscribe.')
             ->action('Restart my subscription', rtrim((string) config('app.url'), '/').'/agency/billing');

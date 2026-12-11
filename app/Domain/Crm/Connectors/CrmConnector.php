@@ -16,7 +16,7 @@ interface CrmConnector
 
     public function label(): string;
 
-    /** Soldly holds its integrator or partner access for this CRM. Without it: "available soon". */
+    /** SoldSolo holds its integrator or partner access for this CRM. Without it: "available soon". */
     public function available(): bool;
 
     /**
@@ -36,10 +36,10 @@ interface CrmConnector
      */
     public function types(): array;
 
-    /** True when the CRM tells Soldly about changes itself; otherwise Soldly asks every 5 minutes. */
+    /** True when the CRM tells SoldSolo about changes itself; otherwise SoldSolo asks every 5 minutes. */
     public function pushesChanges(): bool;
 
-    /** Calls Soldly may make per agency per hour. */
+    /** Calls SoldSolo may make per agency per hour. */
     public function hourlyLimit(): int;
 
     /**

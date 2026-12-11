@@ -10,7 +10,7 @@ use RuntimeException;
 
 /**
  * WhatsApp through Twilio. Within 24 hours of the buyer's last WhatsApp message any reply can be
- * sent; after that, WhatsApp only allows an approved template, so Soldly sends the template
+ * sent; after that, WhatsApp only allows an approved template, so SoldSolo sends the template
  * ("you have a reply, answer to read it") and holds the reply until the buyer answers.
  */
 class WhatsAppChannel implements MessageChannel

@@ -34,7 +34,7 @@ return [
 
     /*
     | The score, out of 100. Location, price, kind of home, rooms and land, must-haves and
-    | keywords, and the buyer's own activity on Soldly. Nothing else is used: no age, gender,
+    | keywords, and the buyer's own activity on SoldSolo. Nothing else is used: no age, gender,
     | background or bought data.
     */
     'weights' => [
@@ -70,7 +70,7 @@ return [
     'push' => [
         'public_key' => env('SOLDLY_VAPID_PUBLIC_KEY', ''),
         'private_key' => env('SOLDLY_VAPID_PRIVATE_KEY', ''),
-        'subject' => env('SOLDLY_VAPID_SUBJECT', 'mailto:support@soldly.com.au'),
+        'subject' => env('SOLDLY_VAPID_SUBJECT', 'mailto:support@soldsolo.com.au'),
         'ttl' => 86400,
     ],
 

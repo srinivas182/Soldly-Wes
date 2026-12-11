@@ -486,7 +486,8 @@ export default function BuyerAlerts({ searches, options, push, ai = false, email
                     {pushReady ? (
                         <div className="grid gap-3 text-sm">
                             <p className="text-brand-muted">
-                                Get instant alerts on this phone or computer. On an iPhone, first add Soldly to your Home Screen from the Share menu.
+                                Get instant alerts on this phone or computer. On an iPhone, first add SoldSolo to your Home Screen from the Share
+                                menu.
                             </p>
                             <p>
                                 {push.devices === 0

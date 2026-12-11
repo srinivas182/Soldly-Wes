@@ -16,7 +16,7 @@ interface AiAssistantsProps {
     empty_searches: number;
 }
 
-/** Super admin: Soldly homes in ChatGPT, Claude and other AI assistants (Sprint 16.3). */
+/** Super admin: SoldSolo homes in ChatGPT, Claude and other AI assistants (Sprint 16.3). */
 export default function AiAssistants({ days, enabled, endpoint, tools, clients, enquiries, empty_searches }: AiAssistantsProps) {
     const [saving, setSaving] = useState(false);
     const [copied, setCopied] = useState(false);
@@ -32,7 +32,7 @@ export default function AiAssistants({ days, enabled, endpoint, tools, clients, 
         <BackOfficeShell area="admin" title="AI assistants">
             <PageHeader
                 title="AI assistants"
-                description="Buyers can search Soldly homes and send enquiries from ChatGPT, Claude and other assistants. Only what's on the listing page is shared."
+                description="Buyers can search SoldSolo homes and send enquiries from ChatGPT, Claude and other assistants. Only what's on the listing page is shared."
                 actions={[7, 30, 90].map((d) => (
                     <Link
                         key={d}

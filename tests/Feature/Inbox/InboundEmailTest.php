@@ -60,7 +60,7 @@ class InboundEmailTest extends TestCase
             'sns.ap-southeast-2.amazonaws.com/?Action=ConfirmSubscription*' => Http::response('ok'),
         ]);
         $agency = Agency::factory()->create();
-        Storefront::query()->create(['is_house' => true, 'name' => 'Soldly Homes', 'slug' => 'house']);
+        Storefront::query()->create(['is_house' => true, 'name' => 'SoldSolo Homes', 'slug' => 'house']);
         User::factory()->memberOf($agency, AgencyRole::Principal)->create();
         $this->seller = User::factory()->create(['email' => 'kate@home.test']);
         $this->listing = Listing::factory()->create(['agency_id' => null, 'seller_id' => $this->seller->id, 'status' => ListingStatus::Active, 'listed_at' => now()]);
@@ -113,7 +113,7 @@ class InboundEmailTest extends TestCase
     public function test_a_buyers_email_reply_joins_the_conversation_without_the_quoted_history(): void
     {
         $c = $this->conversation();
-        $body = "Saturday works for me.\r\n\r\nOn Tue, 8 Dec 2026 at 10:00, Seller via Soldly wrote:\r\n> Yes it is\r\n";
+        $body = "Saturday works for me.\r\n\r\nOn Tue, 8 Dec 2026 at 10:00, Seller via SoldSolo wrote:\r\n> Yes it is\r\n";
         $this->deliver($this->raw($body, 'bea@buyer.test', $c->replyAddress() ?? ''), [$c->replyAddress() ?? ''])->assertOk()->assertJsonPath('result.0', 'buyer_reply');
 
         $message = Message::query()->latest('id')->firstOrFail();
@@ -154,7 +154,7 @@ class InboundEmailTest extends TestCase
 
         $enquiry = Enquiry::acrossAgencies()->sole();
         $this->assertSame([EnquirySource::Juwai, '王伟', 'wei@buyer.test', '+86 138 0000 0000'], [$enquiry->source, $enquiry->name, $enquiry->email, $enquiry->phone]);
-        $this->assertSame("请问还在出售吗？周六可以看房吗？\n\nIn English (translated by Soldly's assistant):\nIs it still for sale? Can I see it on Saturday?", $enquiry->message);
+        $this->assertSame("请问还在出售吗？周六可以看房吗？\n\nIn English (translated by SoldSolo's assistant):\nIs it still for sale? Can I see it on Saturday?", $enquiry->message);
     }
 
     public function test_bad_signatures_other_topics_and_automatic_replies_are_refused(): void

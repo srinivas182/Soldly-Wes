@@ -28,7 +28,7 @@ function xsrf(): string {
     return decodeURIComponent(document.cookie.match(/XSRF-TOKEN=([^;]+)/)?.[1] ?? '');
 }
 
-/** Privacy requests: find, export or delete what Soldly holds about one person. */
+/** Privacy requests: find, export or delete what SoldSolo holds about one person. */
 export default function PrivacyRequests({ q, results }: PrivacyProps) {
     const [query, setQuery] = useState(q);
     const [exporting, setExporting] = useState(false);
@@ -62,7 +62,7 @@ export default function PrivacyRequests({ q, results }: PrivacyProps) {
         <BackOfficeShell area="admin" title="Privacy requests">
             <PageHeader
                 title="Privacy requests"
-                description="When someone asks what Soldly holds about them, or asks for it to be deleted. Search by the email or mobile they gave."
+                description="When someone asks what SoldSolo holds about them, or asks for it to be deleted. Search by the email or mobile they gave."
             />
 
             <form onSubmit={search} className="mb-5 flex flex-wrap gap-2" role="search">
@@ -88,7 +88,7 @@ export default function PrivacyRequests({ q, results }: PrivacyProps) {
                 <SectionCard title={`Records for ${q}`}>
                     {!found ? (
                         <EmptyState icon={ShieldCheck} title="Nothing found">
-                            Soldly holds no contact records or enquiries for this email or mobile.
+                            SoldSolo holds no contact records or enquiries for this email or mobile.
                         </EmptyState>
                     ) : (
                         <>

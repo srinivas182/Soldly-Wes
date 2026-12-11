@@ -5,7 +5,7 @@ if (! defined('ABSPATH')) {
 }
 
 /**
- * Keeps a WordPress page for every live Soldly listing (post type soldly_listing): webhooks
+ * Keeps a WordPress page for every live SoldSolo listing (post type soldly_listing): webhooks
  * within seconds, and an hourly full check in case a webhook was missed.
  */
 class Soldly_Sync
@@ -25,7 +25,7 @@ class Soldly_Sync
     {
         $base = (string) get_option('soldly_listings_base', 'listings');
         register_post_type(self::TYPE, [
-            'label' => 'Soldly listings',
+            'label' => 'SoldSolo listings',
             'public' => true,
             'show_ui' => true,
             'show_in_menu' => true,
@@ -64,7 +64,7 @@ class Soldly_Sync
     }
 
     /**
-     * A webhook from Soldly: check the signature, then fetch the listing and update its page.
+     * A webhook from SoldSolo: check the signature, then fetch the listing and update its page.
      *
      * @param  WP_REST_Request  $request
      */

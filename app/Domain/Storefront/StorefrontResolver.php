@@ -9,8 +9,8 @@ use Illuminate\Support\Str;
 /**
  * Works out which site a host name belongs to.
  *
- * - The platform domain (and its www.) is Soldly for agencies.
- * - The house domain is Soldly's own storefront.
+ * - The platform domain (and its www.) is SoldSolo for agencies.
+ * - The house domain is SoldSolo's own storefront.
  * - <slug>.<storefront base domain> is that storefront.
  * - The developers domain is the developer portal.
  * - Any other host is matched against storefronts' own domains.

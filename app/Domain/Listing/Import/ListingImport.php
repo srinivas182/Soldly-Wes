@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 
 /**
- * One Switch to Soldly import: the file, its dry-run preview, the agent matching the agency
+ * One Switch to SoldSolo import: the file, its dry-run preview, the agent matching the agency
  * chose, and the result (undoable for 7 days).
  *
  * @property int $id

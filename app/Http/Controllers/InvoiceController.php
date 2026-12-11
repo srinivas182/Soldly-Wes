@@ -10,7 +10,7 @@ use Illuminate\Http\Response;
 
 /**
  * Downloads an invoice or adjustment note as a PDF: for the buyer, the issuing agency's
- * principal and admins, and Soldly staff.
+ * principal and admins, and SoldSolo staff.
  */
 class InvoiceController extends Controller
 {
@@ -32,7 +32,7 @@ class InvoiceController extends Controller
             return true;
         }
 
-        // The issuing agency, or the agency that bought (a Soldly subscription invoice).
+        // The issuing agency, or the agency that bought (a SoldSolo subscription invoice).
         $agencyId = $invoice->agency_id ?? $invoice->order?->agency_id;
         if ($agencyId === null) {
             return false;

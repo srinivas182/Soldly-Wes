@@ -56,7 +56,7 @@ class OfferAlerts
             $body = match (true) {
                 $what === 'accepted' => ($offer->contact?->displayName() ?? 'A buyer')." accepted your counter-offer on {$address}. {$url}",
                 $sealed !== null => "New sealed offer on {$address}. It opens when offers close. {$url}",
-                default => "New offer on {$address}: ".$this->offers->summary($offer).". Answer it in Soldly: {$url}",
+                default => "New offer on {$address}: ".$this->offers->summary($offer).". Answer it in SoldSolo: {$url}",
             };
             try {
                 $this->twilio->send(['To' => (string) $mobile, 'From' => (string) config('messaging.twilio.sms_from'), 'Body' => $body]);

@@ -5,12 +5,12 @@ if (! defined('ABSPATH')) {
 }
 
 /**
- * Talks to Soldly's Listings API v2 with the key made on Soldly's "Your website" page
+ * Talks to SoldSolo's Listings API v2 with the key made on SoldSolo's "Your website" page
  * (wp_<client id>.<secret>). Nothing else is sent anywhere.
  */
 class Soldly_Client
 {
-    public const API = 'https://soldly.com.au/api/v2';
+    public const API = 'https://soldsolo.com.au/api/v2';
 
     /**
      * Split a WordPress key into the client ID and secret.

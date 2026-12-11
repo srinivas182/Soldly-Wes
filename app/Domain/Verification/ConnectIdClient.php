@@ -9,7 +9,7 @@ use Illuminate\Support\Str;
 use RuntimeException;
 
 /**
- * ConnectID (Australian Payments Plus): buyers verify their identity with their own bank. Soldly is
+ * ConnectID (Australian Payments Plus): buyers verify their identity with their own bank. SoldSolo is
  * the relying party. The flow is FAPI 2.0 style:
  *
  * 1. the buyer picks their bank from the ConnectID participants list;
@@ -18,7 +18,7 @@ use RuntimeException;
  * 3. the buyer approves at their bank, which redirects back with a code;
  * 4. the code is swapped for an ID token, whose signature is checked against the bank's keys.
  *
- * Only the verified name and date of birth come back; Soldly keeps the name and birth year.
+ * Only the verified name and date of birth come back; SoldSolo keeps the name and birth year.
  */
 class ConnectIdClient
 {
@@ -188,7 +188,7 @@ class ConnectIdClient
             (string) $this->signingKey(), (string) config('verification.connectid.signing_kid'));
     }
 
-    /** Mutual TLS with the transport certificate ConnectID issued to Soldly. */
+    /** Mutual TLS with the transport certificate ConnectID issued to SoldSolo. */
     private function http(): PendingRequest
     {
         $c = (array) config('verification.connectid');

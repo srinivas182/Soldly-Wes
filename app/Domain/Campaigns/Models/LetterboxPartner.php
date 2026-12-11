@@ -5,7 +5,7 @@ namespace App\Domain\Campaigns\Models;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * A print-and-letterbox partner in the Get Help marketplace (Sprint 12.5), set up by the Soldly team.
+ * A print-and-letterbox partner in the Get Help marketplace (Sprint 12.5), set up by the SoldSolo team.
  *
  * @property int $id
  * @property string $name

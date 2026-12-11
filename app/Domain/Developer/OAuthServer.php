@@ -43,23 +43,23 @@ class OAuthServer
         $client = is_string($query['client_id'] ?? null) ? $this->appClient($query['client_id']) : null;
         $app = $client?->app;
         if ($client === null || $app === null) {
-            return 'This app isn’t registered with Soldly.';
+            return 'This app isn’t registered with SoldSolo.';
         }
         $redirect = (string) ($query['redirect_uri'] ?? '');
         if (! in_array($redirect, $app->redirect_uris, true)) {
-            return 'The app sent you to an address it hasn’t registered, so Soldly stopped here to keep your agency safe.';
+            return 'The app sent you to an address it hasn’t registered, so SoldSolo stopped here to keep your agency safe.';
         }
         if (($query['response_type'] ?? null) !== 'code') {
-            return 'The app asked in a way Soldly doesn’t support (response_type must be code).';
+            return 'The app asked in a way SoldSolo doesn’t support (response_type must be code).';
         }
         if (($query['code_challenge_method'] ?? null) !== 'S256' || ! is_string($query['code_challenge'] ?? null) || ! preg_match('/^[A-Za-z0-9_-]{43,128}$/', $query['code_challenge'])) {
             return 'The app must use PKCE (code_challenge with code_challenge_method S256).';
         }
         if ($app->suspended_at !== null) {
-            return 'Soldly has suspended this app.';
+            return 'SoldSolo has suspended this app.';
         }
         if (! $client->isSandbox() && ! $app->canConnect()) {
-            return 'This app is waiting for Soldly’s review before agencies can connect it.';
+            return 'This app is waiting for SoldSolo’s review before agencies can connect it.';
         }
         $asked = is_string($query['scope'] ?? null) && trim($query['scope']) !== '' ? (preg_split('/\s+/', trim($query['scope'])) ?: []) : $app->scopes;
         $scopes = array_values(array_intersect($app->scopes, ApiScopes::valid(array_map('strval', $asked))));

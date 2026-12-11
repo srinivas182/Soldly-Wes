@@ -9,7 +9,7 @@ use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
-/** Letterbox partners in the Get Help marketplace (Sprint 12.5), set up by the Soldly team. */
+/** Letterbox partners in the Get Help marketplace (Sprint 12.5), set up by the SoldSolo team. */
 class LetterboxPartnersController extends Controller
 {
     public function index(): Response

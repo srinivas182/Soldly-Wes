@@ -26,7 +26,7 @@ class SetupChecklistTest extends TestCase
         $checklists = app(ChecklistRegistry::class);
 
         $result = $checklists->evaluate('agency_onboarding', $agency);
-        $this->assertSame(1, $result['completed']); // no subscription to pay: set up by the Soldly team
+        $this->assertSame(1, $result['completed']); // no subscription to pay: set up by the SoldSolo team
         $this->assertSame(9, $result['total']);
         $this->assertSame('profile', $result['nextStep']);
 

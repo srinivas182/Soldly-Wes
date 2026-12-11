@@ -110,9 +110,9 @@ class WebhookTester
             $response = Http::withOptions($options)->timeout(10)->connectTimeout(5)->withHeaders($headers)->withBody($body, 'application/json')->post($url);
             $result['status'] = $response->status();
             $result['response'] = mb_substr($response->body(), 0, 2000);
-            $result['error'] = $response->successful() ? null : 'Your server answered '.$response->status().'. Soldly treats anything other than 2xx as a failure and tries again.';
+            $result['error'] = $response->successful() ? null : 'Your server answered '.$response->status().'. SoldSolo treats anything other than 2xx as a failure and tries again.';
         } catch (Throwable $e) {
-            $result['error'] = 'Soldly couldn’t reach that address: '.mb_substr($e->getMessage(), 0, 200);
+            $result['error'] = 'SoldSolo couldn’t reach that address: '.mb_substr($e->getMessage(), 0, 200);
         }
         $result['ms'] = (int) round((microtime(true) - $started) * 1000);
 

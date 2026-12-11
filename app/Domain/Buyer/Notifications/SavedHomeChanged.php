@@ -39,7 +39,7 @@ class SavedHomeChanged extends Notification implements ShouldQueue
             ->subject("{$listing->displayAddress()}: {$this->delivery->summary}")
             ->line("A home you saved has changed: {$this->delivery->summary}.")
             ->action('See the home', $this->delivery->url())
-            ->line('You get this because you saved this home on Soldly.')
+            ->line('You get this because you saved this home on SoldSolo.')
             ->line("[Stop updates about saved homes]({$base}/buyer/saved) · [Stop all alert emails]({$base}/buyer/ready)");
     }
 

@@ -17,9 +17,9 @@ use Illuminate\Validation\ValidationException;
 /**
  * Two-way calendar sync for agents (Sprint 14.4):
  * - the agent's own events come in as busy times (titles only when they aren't private);
- * - Soldly's appointments (open homes, private inspections and appraisals) go into the calendar;
- * - an appraisal moved in the calendar moves in Soldly. An inspection moved there becomes a task,
- *   because buyers who booked must be told, which happens when the agent moves it in Soldly.
+ * - SoldSolo's appointments (open homes, private inspections and appraisals) go into the calendar;
+ * - an appraisal moved in the calendar moves in SoldSolo. An inspection moved there becomes a task,
+ *   because buyers who booked must be told, which happens when the agent moves it in SoldSolo.
  */
 class CalendarSync
 {
@@ -64,7 +64,7 @@ class CalendarSync
     }
 
     /**
-     * One of Soldly's appointments changed in the calendar.
+     * One of SoldSolo's appointments changed in the calendar.
      *
      * @param  array{id: string, starts_at: Carbon, ends_at: Carbon, busy: bool, private: bool, title: string|null, cancelled: bool}  $e
      */
@@ -85,7 +85,7 @@ class CalendarSync
             $listing = Listing::acrossAgencies()->whereKey($inspection->listing_id)->first();
             if ($listing !== null && $listing->agency_id !== null) {
                 $this->tasks->create($listing->agency_id, $user, [
-                    'title' => 'Open home at '.$listing->displayAddress().' was moved in your calendar to '.$e['starts_at']->timezone('Australia/Sydney')->format('D j M, g:ia').'. Move it in Soldly so everyone booked is told.',
+                    'title' => 'Open home at '.$listing->displayAddress().' was moved in your calendar to '.$e['starts_at']->timezone('Australia/Sydney')->format('D j M, g:ia').'. Move it in SoldSolo so everyone booked is told.',
                     'due_at' => now('Australia/Sydney')->toDateTimeString(), 'about_type' => 'listing', 'about_id' => $listing->id,
                 ], 'calendar');
             }
@@ -136,20 +136,20 @@ class CalendarSync
             $listing = Listing::acrossAgencies()->whereKey($i->listing_id)->first();
             $address = $listing?->displayAddress() ?? 'Inspection';
             $out["inspection:{$i->id}"] = ['type' => 'inspection', 'id' => $i->id, 'title' => ($i->type->value === 'private' ? 'Private inspection: ' : 'Open home: ').$address,
-                'starts_at' => $i->starts_at, 'ends_at' => $i->ends_at, 'location' => $address, 'details' => 'From Soldly. Change it in Soldly so everyone booked is told.'];
+                'starts_at' => $i->starts_at, 'ends_at' => $i->ends_at, 'location' => $address, 'details' => 'From SoldSolo. Change it in SoldSolo so everyone booked is told.'];
         }
         foreach (Appraisal::query()->where('agent_id', $userId)->whereNull('outcome')->where('starts_at', '>', now())->where('starts_at', '<', $until)->get() as $a) {
             $deal = PipelineDeal::query()->withoutGlobalScopes()->whereKey($a->pipeline_deal_id)->first();
             $out["appraisal:{$a->id}"] = ['type' => 'appraisal', 'id' => $a->id, 'title' => 'Appraisal: '.($deal->name ?? $a->location), 'starts_at' => $a->starts_at,
-                'ends_at' => $a->starts_at->copy()->addMinutes($a->minutes), 'location' => (string) $a->location, 'details' => 'From Soldly. Move it here or in Soldly.'];
+                'ends_at' => $a->starts_at->copy()->addMinutes($a->minutes), 'location' => (string) $a->location, 'details' => 'From SoldSolo. Move it here or in SoldSolo.'];
         }
 
         return $out;
     }
 
     /**
-     * Busy times from the agent's own calendar that overlap a time (Soldly's own appointments
-     * aren't counted: Soldly already knows about those).
+     * Busy times from the agent's own calendar that overlap a time (SoldSolo's own appointments
+     * aren't counted: SoldSolo already knows about those).
      *
      * @return Collection<int, CalendarEvent>
      */

@@ -14,7 +14,7 @@ use Throwable;
 /**
  * AgentBox, now Reapit Sales (Sprint 14.2). REST at api.agentboxcrm.com.au (`version=2`), with an
  * API key, client ID and office ID that Reapit support issues to each office after approving
- * Soldly's integrator application. AgentBox has no webhooks for integrators, so Soldly asks for
+ * SoldSolo's integrator application. AgentBox has no webhooks for integrators, so SoldSolo asks for
  * changes every 5 minutes. Field names follow the formats other integrators publish; they're checked
  * against the live API with a test office before launch.
  */
@@ -50,7 +50,7 @@ class AgentBoxConnector implements CrmConnector
 
     public function guide(): ?string
     {
-        return "To: support@reapit.com.au\nSubject: API access for Soldly\n\nHi Reapit Sales support,\n\nPlease issue API credentials for our office so Soldly can sync with our CRM. We'd like contacts, listings and notes, read and write.\n\nAgency: [your agency name]\nOffice: [office name and suburb]\nIntegrator: Soldly (Mayura Consultancy Services)\n\nPlease send the API Key, Client ID and Office ID.\n\nThanks,\n[your name]";
+        return "To: support@reapit.com.au\nSubject: API access for SoldSolo\n\nHi Reapit Sales support,\n\nPlease issue API credentials for our office so SoldSolo can sync with our CRM. We'd like contacts, listings and notes, read and write.\n\nAgency: [your agency name]\nOffice: [office name and suburb]\nIntegrator: SoldSolo (Mayura Consultancy Services)\n\nPlease send the API Key, Client ID and Office ID.\n\nThanks,\n[your name]";
     }
 
     /** @return list<string> */
@@ -103,7 +103,7 @@ class AgentBoxConnector implements CrmConnector
 
     public function save(CrmConnection $connection, string $type, ?string $remoteId, array $values): string
     {
-        $path = self::PATHS[$type] ?? throw new CrmRejected('AgentBox doesn’t take this kind of record from Soldly.');
+        $path = self::PATHS[$type] ?? throw new CrmRejected('AgentBox doesn’t take this kind of record from SoldSolo.');
         if ($type === 'note') {
             $about = ($values['about_type'] ?? 'contact') === 'listing' ? 'listing' : 'contact';
             $body = ['note' => ['body' => (string) ($values['body'] ?? ''), 'type' => 'Note', 'attached'.ucfirst($about) => ['id' => $values['about'] ?? null]]];
@@ -224,7 +224,7 @@ class AgentBoxConnector implements CrmConnector
             throw new CrmRejected('AgentBox didn’t accept the API key and client ID. Check them with Reapit support.');
         }
         if ($response->clientError()) {
-            $message = (string) ($response->json('response.errors.0.detail') ?? $response->json('error') ?? 'check the details in Soldly');
+            $message = (string) ($response->json('response.errors.0.detail') ?? $response->json('error') ?? 'check the details in SoldSolo');
             throw new CrmRejected('AgentBox refused it: '.mb_substr($message, 0, 200));
         }
 

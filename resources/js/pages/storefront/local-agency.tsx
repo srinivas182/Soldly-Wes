@@ -34,13 +34,13 @@ export default function LocalAgency({ agency, area, full_service, reviews = [], 
                 </div>
                 {ranking && (
                     <details className="mt-8 text-sm">
-                        <summary className="cursor-pointer font-medium">How Soldly ranks agencies</summary>
+                        <summary className="cursor-pointer font-medium">How SoldSolo ranks agencies</summary>
                         <p className="mt-1">{ranking}</p>
                     </details>
                 )}
                 <p className="text-brand-muted mt-8 text-sm">
-                    Agencies don't pay Soldly for leads or to rank higher. Soldly takes a share of each job you book, which is already in the price
-                    you see.
+                    Agencies don't pay SoldSolo for leads or to rank higher. SoldSolo takes a share of each job you book, which is already in the
+                    price you see.
                 </p>
             </section>
         </StorefrontLayout>

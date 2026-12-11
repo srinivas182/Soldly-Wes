@@ -32,7 +32,7 @@ interface CalendarProvider
      */
     public function changes(CalendarConnection $connection): array;
 
-    /** Creates or updates one of Soldly's appointments in the calendar; returns its event ID. */
+    /** Creates or updates one of SoldSolo's appointments in the calendar; returns its event ID. */
     public function save(CalendarConnection $connection, ?string $eventId, string $title, Carbon $startsAt, Carbon $endsAt, string $location, string $details): string;
 
     public function delete(CalendarConnection $connection, string $eventId): void;

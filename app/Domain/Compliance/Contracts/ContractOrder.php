@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 
 /**
- * A contract of sale bundle ordered from Soldly's partner conveyancing firm (Sprint 17.1).
+ * A contract of sale bundle ordered from SoldSolo's partner conveyancing firm (Sprint 17.1).
  *
  * @property int $id
  * @property int $listing_id

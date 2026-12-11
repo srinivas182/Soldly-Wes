@@ -4,7 +4,7 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
-/** Sprint 5.5: Switch to Soldly (importing listings from another CRM's REAXML). */
+/** Sprint 5.5: Switch to SoldSolo (importing listings from another CRM's REAXML). */
 return new class extends Migration
 {
     public function up(): void

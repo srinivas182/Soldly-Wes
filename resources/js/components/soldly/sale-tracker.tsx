@@ -26,8 +26,8 @@ export function FraudWarning() {
         <p className="bg-tone-orange-bg text-tone-orange-fg mt-4 flex items-start gap-2 rounded-xl p-3 text-sm" role="note">
             <ShieldAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
             <span>
-                Soldly will never ask for your bank details. Confirm any payment instructions by phone with your conveyancer, on a number you already
-                have. Conveyancers using PEXA can send you a PEXA Key invitation to share bank details safely.
+                SoldSolo will never ask for your bank details. Confirm any payment instructions by phone with your conveyancer, on a number you
+                already have. Conveyancers using PEXA can send you a PEXA Key invitation to share bank details safely.
             </span>
         </p>
     );

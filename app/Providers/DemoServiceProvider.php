@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\ServiceProvider;
 
 /**
- * Demo mode (Sprint 14.6). Does nothing unless SOLDLY_DEMO=true. Then every way Soldly talks to
+ * Demo mode (Sprint 14.6). Does nothing unless SOLDLY_DEMO=true. Then every way SoldSolo talks to
  * the outside world is captured: email, web requests (Twilio, WhatsApp, portals, CRMs, calendars,
  * SES, live Stripe) and FTP or SFTP feeds. AI gives sample answers unless Bedrock is set up.
  */

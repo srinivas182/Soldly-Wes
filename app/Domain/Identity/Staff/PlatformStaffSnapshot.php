@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Keeps Soldly staff sign-ins through the nightly demo rebuild (Sprint 19.1). The rebuild empties
+ * Keeps SoldSolo staff sign-ins through the nightly demo rebuild (Sprint 19.1). The rebuild empties
  * the database; without this the super admin's password and two-step login would be lost every
  * night. Values are copied as stored (hashes and encrypted secrets are never decrypted).
  */

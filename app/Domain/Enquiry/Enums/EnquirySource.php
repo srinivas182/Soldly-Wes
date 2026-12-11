@@ -4,7 +4,7 @@ namespace App\Domain\Enquiry\Enums;
 
 enum EnquirySource: string
 {
-    case Soldly = 'soldly';
+    case SoldSolo = 'soldly';
     case Storefront = 'storefront';
     case RealEstateComAu = 'realestate_com_au';
     case Domain = 'domain';
@@ -24,7 +24,7 @@ enum EnquirySource: string
     public function label(): string
     {
         return match ($this) {
-            self::Soldly => 'Soldly',
+            self::SoldSolo => 'SoldSolo',
             self::Storefront => 'Agency storefront',
             self::RealEstateComAu => 'realestate.com.au',
             self::Domain => 'Domain',

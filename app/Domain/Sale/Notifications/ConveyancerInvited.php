@@ -29,7 +29,7 @@ class ConveyancerInvited extends Notification implements ShouldQueue
         $side = $this->party->side === 'seller' ? 'the seller' : 'the buyer';
         $mail = (new MailMessage)->subject("Sale of {$address}: you have been added as {$side}'s conveyancer")
             ->greeting('Hello '.$this->party->name.',')
-            ->line("{$this->from} has added you as {$side}'s conveyancer or solicitor for {$address} on Soldly.");
+            ->line("{$this->from} has added you as {$side}'s conveyancer or solicitor for {$address} on SoldSolo.");
         if ($this->party->sale_id === null) {
             $mail->line('They would like you to prepare the contract and disclosure documents before the property is advertised. The link shows what their state checklist still needs, and you can upload straight to their vault.');
         } else {
@@ -40,6 +40,6 @@ class ConveyancerInvited extends Notification implements ShouldQueue
         }
 
         return $mail->action('Open the sale', $this->party->url())
-            ->line('No account is needed. We will email you a code to open it. Soldly never asks for bank details: confirm any payment instructions by phone.');
+            ->line('No account is needed. We will email you a code to open it. SoldSolo never asks for bank details: confirm any payment instructions by phone.');
     }
 }

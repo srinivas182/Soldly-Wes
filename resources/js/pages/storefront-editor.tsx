@@ -114,7 +114,7 @@ function Preview({
     );
 }
 
-/** Branding editor for an agency's storefront (or Soldly's own, for the Soldly team). */
+/** Branding editor for an agency's storefront (or SoldSolo's own, for the SoldSolo team). */
 export default function StorefrontEditor({ area, storefront, layouts, social, team }: EditorProps) {
     const { flash } = usePage<SharedData>().props;
     const [device, setDevice] = useState<'phone' | 'desktop'>('phone');
@@ -155,7 +155,7 @@ export default function StorefrontEditor({ area, storefront, layouts, social, te
     return (
         <BackOfficeShell area={area} title="Storefront">
             <PageHeader
-                title={storefront.is_house ? 'Soldly storefront' : 'Your storefront'}
+                title={storefront.is_house ? 'SoldSolo storefront' : 'Your storefront'}
                 description="Your brand on your storefront, listing pages, brochures, signboards and social images."
                 actions={
                     <a href={storefront.url} target="_blank" rel="noreferrer" className="text-brand-green font-medium underline">

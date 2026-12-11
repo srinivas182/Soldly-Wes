@@ -34,7 +34,7 @@ class VoiceController extends Controller
         }
         $to = (string) $request->post('To', '');
         if ($this->lines->isShared($to)) {
-            return $this->xml(Twiml::code('Thanks for calling Soldly. Please key in the four-digit code shown on the listing.', route('webhooks.twilio.voice.code')));
+            return $this->xml(Twiml::code('Thanks for calling SoldSolo. Please key in the four-digit code shown on the listing.', route('webhooks.twilio.voice.code')));
         }
         $line = $this->lines->findByNumber($to);
 

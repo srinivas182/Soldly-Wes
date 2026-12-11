@@ -79,7 +79,7 @@ class TrustController extends Controller
             'licence' => $b->posted_as === 'agent' ? trim("{$b->agent_licence_state} {$b->agent_licence}") : null,
         ];
 
-        $review = fn (SaleReview $r) => [...$r->toPublicArray(), 'agency' => $r->agency->name ?? 'Soldly', 'address' => $r->listing?->displayAddress(),
+        $review = fn (SaleReview $r) => [...$r->toPublicArray(), 'agency' => $r->agency->name ?? 'SoldSolo', 'address' => $r->listing?->displayAddress(),
             'report_reason' => $r->report_reason, 'soldly' => $r->agency_id === null];
 
         return Inertia::render('admin/trust', [
@@ -91,7 +91,7 @@ class TrustController extends Controller
                 'id' => $r->id, 'kind' => $r->kind, 'subject' => $r->subject_type, 'reason' => TrustReports::REASONS[$r->reason ?? ''] ?? $r->reason, 'details' => $r->details,
                 'evidence' => $r->evidence ?? [], 'reporter' => $r->reporter_email, 'listing' => $r->listing?->public_id, 'at' => $r->created_at->toIso8601String(),
             ])->values(),
-            // Verified sale reviews (Sprint 17.2): reported ones to decide, and Soldly's own to reply to.
+            // Verified sale reviews (Sprint 17.2): reported ones to decide, and SoldSolo's own to reply to.
             'sale_reviews' => [
                 'reported' => SaleReview::query()->with(['listing', 'agency'])->where('status', 'live')->whereNotNull('reported_at')->oldest('reported_at')->get()->map($review)->values(),
                 'soldly' => SaleReview::query()->with('listing')->where('status', 'live')->whereNull('agency_id')->whereNull('reply')->latest('submitted_at')->limit(20)->get()->map($review)->values(),

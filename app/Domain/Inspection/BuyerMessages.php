@@ -38,7 +38,7 @@ class BuyerMessages
         if (! $urgent && SmsRules::inQuietHours()) {
             return false;
         }
-        $body = rtrim($body)."\n– ".($conversation?->owner_user_id !== null ? 'Seller' : 'Agent').' via Soldly. Reply STOP to opt out.';
+        $body = rtrim($body)."\n– ".($conversation?->owner_user_id !== null ? 'Seller' : 'Agent').' via SoldSolo. Reply STOP to opt out.';
         $from = (bool) config('messaging.sender_id_registered') && ! $urgent ? (string) config('messaging.sender_id') : (string) config('messaging.twilio.sms_from');
         try {
             if ($conversation !== null) {

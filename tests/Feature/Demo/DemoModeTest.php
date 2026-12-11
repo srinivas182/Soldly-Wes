@@ -171,7 +171,7 @@ class DemoModeTest extends TestCase
     {
         $session = app(StripeClient::class)->post('/v1/checkout/sessions', [
             'mode' => 'payment', 'client_reference_id' => 'order-1', 'success_url' => url('/seller?paid=1'), 'cancel_url' => url('/seller'),
-            'line_items' => [['quantity' => 1, 'price_data' => ['currency' => 'aud', 'unit_amount' => 49900, 'product_data' => ['name' => 'Soldly Plus']]]],
+            'line_items' => [['quantity' => 1, 'price_data' => ['currency' => 'aud', 'unit_amount' => 49900, 'product_data' => ['name' => 'SoldSolo Plus']]]],
         ]);
         $this->assertStringStartsWith(url('/demo/checkout/'), (string) $session['url']);
 

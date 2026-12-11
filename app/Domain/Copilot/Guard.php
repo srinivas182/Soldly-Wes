@@ -21,7 +21,7 @@ final class Guard
     public static function adviserAnswer(): string
     {
         return 'That’s a question for a conveyancer, solicitor or financial adviser, so I won’t answer it myself. '
-            .'The rules for the listing’s state are on its Legal page in Soldly (cooling-off, disclosure documents and deposits), and the buyer’s or seller’s conveyancer can advise on their situation.';
+            .'The rules for the listing’s state are on its Legal page in SoldSolo (cooling-off, disclosure documents and deposits), and the buyer’s or seller’s conveyancer can advise on their situation.';
     }
 
     /**
@@ -44,7 +44,7 @@ final class Guard
             }
             $replaced++;
 
-            return '[check the figure in Soldly]';
+            return '[check the figure in SoldSolo]';
         }, $text);
 
         return [$out, $replaced];

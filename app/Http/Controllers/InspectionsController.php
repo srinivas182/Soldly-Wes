@@ -118,7 +118,7 @@ class InspectionsController extends Controller
                 return [
                     'id' => $a->id,
                     'name' => $shown ? $a->contact?->displayName() : "Buyer {$n}",
-                    'contact' => $shown ? implode(' · ', array_filter([Phone::display($a->contact?->mobile), $a->contact?->email])) : 'Kept private; reply through Soldly',
+                    'contact' => $shown ? implode(' · ', array_filter([Phone::display($a->contact?->mobile), $a->contact?->email])) : 'Kept private; reply through SoldSolo',
                     'visits' => (int) ($visits[$a->contact_id] ?? 1),
                     'interest' => $a->interest,
                     'notes' => $a->notes,

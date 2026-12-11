@@ -26,7 +26,7 @@ class EnsureDeveloper
         if (! $user->hasTwoFactorEnabled() && ! TestTwoFactorCode::active()) {
             return redirect('/settings/two-factor')->with('status', 'Turn on two-factor authentication to use the developer portal.');
         }
-        abort_if($developer->status !== 'active', 403, 'Your developer account is suspended. Email developers@soldly.com.au.');
+        abort_if($developer->status !== 'active', 403, 'Your developer account is suspended. Email developers@soldsolo.com.au.');
         $request->attributes->set('developer', $developer);
 
         return $next($request);

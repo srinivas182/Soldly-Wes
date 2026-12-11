@@ -18,7 +18,7 @@ use Illuminate\Support\Str;
 
 /**
  * Plain-language questions about the agent's own database (Sprint 14.5). The model only chooses one
- * of these searches and its settings; Soldly runs the search itself, within what the agent may
+ * of these searches and its settings; SoldSolo runs the search itself, within what the agent may
  * see, so it can't read anything it shouldn't. Searches don't count towards the allowance.
  */
 class Searches

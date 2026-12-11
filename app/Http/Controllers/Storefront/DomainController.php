@@ -61,7 +61,7 @@ class DomainController extends Controller
         [, $storefront] = $this->context();
         $this->domains->remove($storefront, $this->user($request));
 
-        return back()->with('status', 'Domain removed. Your storefront is back on its Soldly address.');
+        return back()->with('status', 'Domain removed. Your storefront is back on its SoldSolo address.');
     }
 
     public function emailStore(Request $request): RedirectResponse
@@ -85,7 +85,7 @@ class DomainController extends Controller
         [$agency] = $this->context();
         $this->email->remove($agency, $this->user($request));
 
-        return back()->with('status', 'Your emails come from Soldly\'s address again.');
+        return back()->with('status', 'Your emails come from SoldSolo\'s address again.');
     }
 
     /**

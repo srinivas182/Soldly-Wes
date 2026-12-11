@@ -138,7 +138,7 @@ class VendorReports
         $report = $this->reports->build($listing, now('Australia/Sydney')->subDays(7)->startOfDay(), keep: false);
         $f = $report->figures;
         $facts = "Property: {$listing->displayAddress()}. Days on market: ".($listing->listed_at !== null ? (int) $listing->listed_at->diffInDays(now()) : 0).
-            ". Views on Soldly: {$f['soldly_views']}. Portal views: ".(collect($f['portals'])->map(fn ($p) => "{$p['portal']} {$p['views']}")->implode(', ') ?: 'not available').
+            ". Views on SoldSolo: {$f['soldly_views']}. Portal views: ".(collect($f['portals'])->map(fn ($p) => "{$p['portal']} {$p['views']}")->implode(', ') ?: 'not available').
             '. Enquiries: '.($f['soldly_enquiries'] + $f['portal_enquiries']).". Inspections: {$f['inspections']} with {$f['attendees']} people. New offers: {$f['offers']}. Matched buyers: {$f['buyers']}.";
         try {
             $text = app(AiClient::class)->complete((string) config('ai.models.writer'),

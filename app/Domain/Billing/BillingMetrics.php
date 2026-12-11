@@ -37,7 +37,7 @@ class BillingMetrics
 
         $monthStart = $now->copy()->timezone('Australia/Sydney')->startOfMonth()->utc();
         $settled = [OrderStatus::Paid, OrderStatus::PartlyRefunded, OrderStatus::Refunded];
-        // Soldly's own revenue: orders paid to Soldly's Stripe account (agency storefront sales belong to agencies).
+        // SoldSolo's own revenue: orders paid to SoldSolo's Stripe account (agency storefront sales belong to agencies).
         $revenue = fn (OrderKind $kind): int => (int) Order::query()->where('kind', $kind)->whereNull('stripe_account')->whereIn('status', $settled)->where('paid_at', '>=', $monthStart)->sum('total_cents');
 
         return [

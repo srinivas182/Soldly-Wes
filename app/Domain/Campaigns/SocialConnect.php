@@ -27,7 +27,7 @@ class SocialConnect
             : (string) config('campaigns.linkedin.client_id') !== '' && (string) config('campaigns.linkedin.client_secret') !== '';
     }
 
-    /** Where to send the principal to sign in and choose what Soldly may post to. */
+    /** Where to send the principal to sign in and choose what SoldSolo may post to. */
     public function authorizeUrl(string $platform, string $state, string $redirect): string
     {
         if (! $this->configured($platform)) {

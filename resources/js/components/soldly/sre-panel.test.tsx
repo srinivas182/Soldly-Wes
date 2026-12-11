@@ -19,7 +19,7 @@ const base: SrePanelData = {
 describe('SrePanel', () => {
     it('invites agencies to connect or join with their saving', () => {
         render(<SrePanel sre={base} area="agency" />);
-        expect(screen.getByText(/20% off your Soldly subscription/)).toBeInTheDocument();
+        expect(screen.getByText(/20% off your SoldSolo subscription/)).toBeInTheDocument();
         expect(screen.getByRole('link', { name: 'Connect my account' })).toHaveAttribute('href', '/agency/socialrealestate/connect');
         expect(screen.getByRole('link', { name: 'Join socialrealestate.ai' })).toHaveAttribute('href', '/agency/socialrealestate/join');
     });
@@ -33,7 +33,7 @@ describe('SrePanel', () => {
         );
         expect(screen.getByText(/Seller Plus member/)).toBeInTheDocument();
         expect(screen.getByText(/1 of 3 listings used/)).toBeInTheDocument();
-        expect(screen.getByText(/15% off Soldly packages/)).toBeInTheDocument();
+        expect(screen.getByText(/15% off SoldSolo packages/)).toBeInTheDocument();
         expect(screen.getByRole('button', { name: 'Disconnect' })).toBeInTheDocument();
     });
 

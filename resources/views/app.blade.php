@@ -14,7 +14,11 @@
 
         {{-- Installable web app, so buyers can get instant alerts on their phone (Sprint 9.2). --}}
         <link rel="manifest" href="/manifest.webmanifest">
-        <meta name="theme-color" content="#10241f">
+        <meta name="theme-color" content="#1f5c4a">
+        {{-- Brand icons (Sprint 19.2): browser tab, phones and pinned shortcuts. --}}
+        <link rel="icon" href="/favicon.ico" sizes="48x48">
+        <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+        <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 
         @viteReactRefresh
         @vite(['resources/js/app.tsx', "resources/js/pages/{$page['component']}.tsx"])

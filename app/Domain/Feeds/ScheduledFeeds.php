@@ -137,7 +137,7 @@ class ScheduledFeeds
             if (! $e instanceof FeedDeliveryFailed) {
                 report($e);
             }
-            $run->forceFill(['finished_at' => now(), 'result' => 'failed', 'message' => mb_substr($e instanceof FeedDeliveryFailed ? $e->getMessage() : 'Something went wrong making the feed. Soldly has been told.', 0, 500)])->save();
+            $run->forceFill(['finished_at' => now(), 'result' => 'failed', 'message' => mb_substr($e instanceof FeedDeliveryFailed ? $e->getMessage() : 'Something went wrong making the feed. SoldSolo has been told.', 0, 500)])->save();
             $failures = $feed->failures + 1;
             $feed->forceFill(['failures' => $failures, 'status' => 'failing'])->save();
             if ($failures === (int) config('feeds.alert_after', 3) && ($agency = $feed->agency) !== null) {

@@ -10,7 +10,7 @@ use App\Domain\Messaging\TwilioClient;
 use RuntimeException;
 
 /**
- * Two-way SMS from Soldly's number. Each text names who it is from (Spam Act 2003), and the
+ * Two-way SMS from SoldSolo's number. Each text names who it is from (Spam Act 2003), and the
  * buyer's replies come back to the same conversation.
  */
 class SmsChannel implements MessageChannel
@@ -36,7 +36,7 @@ class SmsChannel implements MessageChannel
         return $sent['sid'];
     }
 
-    /** "– Kate, seller of 12 Harbour St (Soldly)" so the buyer knows who is texting. */
+    /** "– Kate, seller of 12 Harbour St (SoldSolo)" so the buyer knows who is texting. */
     public static function withSender(Message $message): string
     {
         $conversation = $message->conversation;
@@ -47,6 +47,6 @@ class SmsChannel implements MessageChannel
             default => $message->sender->name ?? 'Your agent',
         };
 
-        return rtrim($message->body)."\n– {$who} (Soldly)";
+        return rtrim($message->body)."\n– {$who} (SoldSolo)";
     }
 }

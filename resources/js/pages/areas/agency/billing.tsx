@@ -51,7 +51,7 @@ const date = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString('en
 const primary = 'bg-brand-ink inline-flex min-h-11 items-center rounded-full px-5 text-sm font-semibold text-white disabled:opacity-60';
 const secondary = 'border-brand-line inline-flex min-h-11 items-center rounded-full border bg-white px-5 text-sm font-semibold';
 
-/** The agency's Soldly subscription. Card details stay with Stripe; we never see them. */
+/** The agency's SoldSolo subscription. Card details stay with Stripe; we never see them. */
 export default function Billing({ subscription: s, plans, usage, invoices, messages, id_checks, returned }: BillingProps) {
     const { errors, flash } = usePage<SharedData & { errors: Record<string, string> }>().props;
     const [interval, setInterval] = useState<'month' | 'year'>(s?.interval ?? 'month');
@@ -62,7 +62,7 @@ export default function Billing({ subscription: s, plans, usage, invoices, messa
         return (
             <BackOfficeShell area="agency" title="Billing">
                 <PageHeader title="Billing" />
-                <p>Your agency was set up by the Soldly team and has no subscription to manage here. Contact us with any billing questions.</p>
+                <p>Your agency was set up by the SoldSolo team and has no subscription to manage here. Contact us with any billing questions.</p>
             </BackOfficeShell>
         );
     }
@@ -71,7 +71,7 @@ export default function Billing({ subscription: s, plans, usage, invoices, messa
 
     return (
         <BackOfficeShell area="agency" title="Billing">
-            <PageHeader title="Billing" description="Your Soldly plan, card and invoices. Prices include GST." />
+            <PageHeader title="Billing" description="Your SoldSolo plan, card and invoices. Prices include GST." />
             {returned === 'done' && (
                 <p role="status" className="bg-tone-green-bg text-tone-green-fg mb-5 rounded-2xl px-5 py-4 font-medium">
                     Thanks, your card is saved. It can take a minute for your plan to update here.
@@ -147,7 +147,7 @@ export default function Billing({ subscription: s, plans, usage, invoices, messa
                                 </button>
                             ))}
                     </div>
-                    <p className="text-brand-muted mt-4 text-xs">Payments are handled by Stripe. Soldly never sees or stores your card number.</p>
+                    <p className="text-brand-muted mt-4 text-xs">Payments are handled by Stripe. SoldSolo never sees or stores your card number.</p>
                 </SectionCard>
 
                 <SectionCard title="Change plan">

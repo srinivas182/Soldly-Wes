@@ -73,7 +73,7 @@ class BuyerVerificationTest extends TestCase
         Notification::fake();
         Storage::fake('local');
         $this->seed([SellerPackageSeeder::class, AgencyPlanSeeder::class]);
-        Storefront::query()->create(['is_house' => true, 'name' => 'Soldly Homes', 'slug' => 'house']);
+        Storefront::query()->create(['is_house' => true, 'name' => 'SoldSolo Homes', 'slug' => 'house']);
         $this->seller = User::factory()->create(['name' => 'Kate Seller']);
         $this->listing = Listing::factory()->create(['agency_id' => null, 'seller_id' => $this->seller->id, 'status' => ListingStatus::Active, 'state' => 'QLD',
             'sale_method' => SaleMethod::PrivateTreaty, 'seller_package_id' => SellerPackage::query()->where('slug', 'plus')->value('id')]);

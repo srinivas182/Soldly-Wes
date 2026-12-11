@@ -25,7 +25,7 @@ function ReviewRow({ review }: { review: Row }) {
                     {review.suburb ? `, ${review.suburb}` : ''}
                 </span>
                 {review.status === 'removed' && <span className="text-tone-red-fg text-sm">Removed: {review.removed_reason}</span>}
-                {review.reported && review.status === 'live' && <span className="text-sm">Reported, waiting for Soldly</span>}
+                {review.reported && review.status === 'live' && <span className="text-sm">Reported, waiting for SoldSolo</span>}
             </div>
             {review.text && <p className="mt-2 whitespace-pre-line">{review.text}</p>}
             {review.reply && mode !== 'reply' && <p className="bg-brand-cream mt-3 rounded-xl p-3 text-sm">Your reply: {review.reply}</p>}
@@ -84,7 +84,7 @@ function ReviewRow({ review }: { review: Row }) {
                     <label htmlFor={`report-${review.id}`} className="text-sm font-medium">
                         Which review rule does it break?
                     </label>
-                    <p className="text-brand-muted text-sm">Reviews aren't removed for being negative. It stays up while Soldly looks at it.</p>
+                    <p className="text-brand-muted text-sm">Reviews aren't removed for being negative. It stays up while SoldSolo looks at it.</p>
                     <textarea
                         id={`report-${review.id}`}
                         rows={2}

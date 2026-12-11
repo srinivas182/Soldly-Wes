@@ -10,8 +10,8 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * robots.txt, sitemap.xml and llms.txt, generated per host so each site (Soldly for agencies,
- * Soldly's own storefront, every agency storefront) describes itself.
+ * robots.txt, sitemap.xml and llms.txt, generated per host so each site (SoldSolo for agencies,
+ * SoldSolo's own storefront, every agency storefront) describes itself.
  */
 class SiteFilesController extends Controller
 {
@@ -58,7 +58,7 @@ class SiteFilesController extends Controller
         if ($storefront->has()) {
             $lines[] = 'Owners can get a free price estimate, see how many buyers are looking, and start a draft listing for free. Listings are published to realestate.com.au and Domain through a licensed agency. Prices include GST; there is no commission.';
         } else {
-            $lines[] = 'Soldly is Australian private-sale software for real estate agencies. Agencies run their own branded private-sale service with their own prices, unlimited sellers, free price estimates, buyer matching, and real-time publishing to realestate.com.au and Domain. Data is stored in Australia.';
+            $lines[] = 'SoldSolo is Australian private-sale software for real estate agencies. Agencies run their own branded private-sale service with their own prices, unlimited sellers, free price estimates, buyer matching, and real-time publishing to realestate.com.au and Domain. Data is stored in Australia.';
         }
 
         $lines[] = '';

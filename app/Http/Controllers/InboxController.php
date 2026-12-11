@@ -249,11 +249,11 @@ class InboxController extends Controller
                 'id' => $m->id,
                 'direction' => $m->direction,
                 'channel' => $m->channel,
-                'body' => ($m->meta['hidden'] ?? false) ? 'Removed by Soldly\'s trust team.' : $m->body, // Sprint 17.6
+                'body' => ($m->meta['hidden'] ?? false) ? 'Removed by SoldSolo\'s trust team.' : $m->body, // Sprint 17.6
                 'sender' => match ($m->sender_kind) {
                     'contact' => $contact?->displayName() ?? 'Buyer',
                     'ai' => 'AI assistant',
-                    'system' => 'Soldly',
+                    'system' => 'SoldSolo',
                     default => $m->sender_user_id === $user->id ? 'You' : ($m->sender->name ?? 'Team'),
                 },
                 'status' => $m->status,

@@ -20,7 +20,7 @@ use Illuminate\Support\Carbon;
  * @property int $quantity
  * @property string $area
  * @property int $price_cents GST included
- * @property int $fee_cents Soldly's fee, inside the price
+ * @property int $fee_cents SoldSolo's fee, inside the price
  * @property string $status pending, paid, printing, delivered or cancelled
  * @property string $partner_token
  * @property string|null $stripe_session_id

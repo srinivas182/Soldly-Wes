@@ -10,7 +10,7 @@ use Throwable;
 /**
  * Checks an ABN against the Australian Business Register's ABN Lookup JSON web service, to fill
  * in the legal name and confirm GST registration. Needs a free GUID from the ABR
- * (services.abr.guid); without one, or if the ABR is down, sign-up carries on and the Soldly team
+ * (services.abr.guid); without one, or if the ABR is down, sign-up carries on and the SoldSolo team
  * checks the ABN by hand.
  */
 class AbnLookup

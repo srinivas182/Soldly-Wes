@@ -31,7 +31,7 @@ describe('price and speed coach', () => {
         expect(screen.getByText('3 of the 4 people who gave feedback said the price seems too high.')).toBeInTheDocument();
         expect(screen.getByText('vs 210')).toBeInTheDocument();
         expect(screen.getByText('31')).toBeInTheDocument();
-        expect(screen.getByText(/5 similar homes on Soldly in Manly/)).toBeInTheDocument();
+        expect(screen.getByText(/5 similar homes on SoldSolo in Manly/)).toBeInTheDocument();
         expect(screen.getByText('Week of 9 Nov: 180 views, 1 enquiries')).toBeInTheDocument();
     });
 

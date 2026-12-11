@@ -16,8 +16,8 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * The Portals page: agencies on their own account, the Soldly team for the licensed partner
- * agency that carries private sales on Soldly's storefront.
+ * The Portals page: agencies on their own account, the SoldSolo team for the licensed partner
+ * agency that carries private sales on SoldSolo's storefront.
  */
 class PortalsController extends Controller
 {

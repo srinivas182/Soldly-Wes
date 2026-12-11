@@ -13,12 +13,12 @@ use Illuminate\Support\Facades\RateLimiter;
 use Throwable;
 
 /**
- * VaultRE, now MRI Vault CRM (Sprint 14.1). REST v1.3 in Sydney. Every call carries Soldly's
+ * VaultRE, now MRI Vault CRM (Sprint 14.1). REST v1.3 in Sydney. Every call carries SoldSolo's
  * integrator key (X-Api-Key) and the agency's own access token, whose scopes the agency chose.
  * Webhooks are signed with HMAC-SHA512 over "timestamp.body" using the integrator key.
  *
  * The key's allowance (10 a second, 10,000 a day) is shared by every agency, so VaultRE is
- * webhook-first: changes arrive as they happen, and Soldly only checks hourly as a safety net.
+ * webhook-first: changes arrive as they happen, and SoldSolo only checks hourly as a safety net.
  * Field names follow VaultRE's published Swagger documents; they're checked against the live API
  * with a test agency before launch.
  */
@@ -43,7 +43,7 @@ class VaultReConnector implements CrmConnector
 
     public function fields(): array
     {
-        return [['key' => 'token', 'label' => 'Access token', 'help' => 'In VaultRE, open Integrations, find Soldly, tick what it may see and change, and copy the token it shows.', 'secret' => true]];
+        return [['key' => 'token', 'label' => 'Access token', 'help' => 'In VaultRE, open Integrations, find SoldSolo, tick what it may see and change, and copy the token it shows.', 'secret' => true]];
     }
 
     public function guide(): ?string
@@ -128,7 +128,7 @@ class VaultReConnector implements CrmConnector
                 'contacts' => ($values['about_type'] ?? null) === 'contact' && isset($values['about']) ? [['id' => (int) $values['about']]] : null,
                 'properties' => ($values['about_type'] ?? null) === 'listing' && isset($values['about']) ? [['id' => (int) $values['about']]] : null], fn ($v) => $v !== null)],
             'note' => [($values['about_type'] ?? 'contact') === 'listing' ? '/properties/'.$values['about'].'/notes' : '/contacts/'.$values['about'].'/notes', ['note' => (string) ($values['body'] ?? '')]],
-            default => throw new CrmRejected('VaultRE doesn’t take this kind of record from Soldly.'),
+            default => throw new CrmRejected('VaultRE doesn’t take this kind of record from SoldSolo.'),
         };
         if ($type === 'note' || $remoteId === null) {
             $saved = $this->call($connection, 'POST', $path, $body);
@@ -291,7 +291,7 @@ class VaultReConnector implements CrmConnector
     {
         $key = 'crm:vaultre:daily';
         if (RateLimiter::tooManyAttempts($key, (int) config('crm.vaultre.daily_limit', 10000))) {
-            throw new CrmUnavailable('Soldly has used today’s VaultRE allowance. Syncing carries on after 10 am Sydney time.');
+            throw new CrmUnavailable('SoldSolo has used today’s VaultRE allowance. Syncing carries on after 10 am Sydney time.');
         }
         RateLimiter::hit($key, 86400);
         try {
@@ -305,13 +305,13 @@ class VaultReConnector implements CrmConnector
             throw new CrmUnavailable('VaultRE is busy; trying again shortly.');
         }
         if ($response->status() === 401 || $response->status() === 403) {
-            throw new CrmRejected('VaultRE didn’t accept the access token. In VaultRE, open Integrations › Soldly, make a new token and paste it here.');
+            throw new CrmRejected('VaultRE didn’t accept the access token. In VaultRE, open Integrations › SoldSolo, make a new token and paste it here.');
         }
         if ($response->status() === 404) {
             throw new CrmRejected('VaultRE couldn’t find that record. It may have been deleted there.');
         }
         if ($response->clientError()) {
-            $message = (string) ($response->json('message') ?? $response->json('msg') ?? 'check the details in Soldly');
+            $message = (string) ($response->json('message') ?? $response->json('msg') ?? 'check the details in SoldSolo');
             throw new CrmRejected('VaultRE refused it: '.mb_substr($message, 0, 200));
         }
 

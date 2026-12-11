@@ -20,11 +20,11 @@ const colours = [
     ['Mint', 'bg-brand-mint', '#E3EEE8'],
 ];
 
-/** Living reference of the Soldly components, for the team and for Wes. */
+/** Living reference of the SoldSolo components, for the team and for Wes. */
 export default function DesignSystem() {
     return (
         <BackOfficeShell area="admin" title="Design system">
-            <PageHeader title="Design system" description="The building blocks every Soldly screen is made from." />
+            <PageHeader title="Design system" description="The building blocks every SoldSolo screen is made from." />
 
             <div className="grid gap-5 xl:grid-cols-2">
                 <SectionCard title="Brand">

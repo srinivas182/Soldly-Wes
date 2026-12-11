@@ -32,7 +32,7 @@ enum ListingStatus: string
         };
     }
 
-    /** Shown to buyers on Soldly and sent to portals. */
+    /** Shown to buyers on SoldSolo and sent to portals. */
     public function isPublic(): bool
     {
         return in_array($this, [self::Active, self::UnderOffer], true);

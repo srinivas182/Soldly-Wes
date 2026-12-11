@@ -130,7 +130,7 @@ export default function AgentProject({
                             </label>
                             <InputError message={(form.errors as Record<string, string>).lot} />
                             <p className="sm:col-span-2">
-                                The deposit is paid to the trust account or the developer’s solicitor, never through Soldly.
+                                The deposit is paid to the trust account or the developer’s solicitor, never through SoldSolo.
                             </p>
                             <span className="flex gap-2">
                                 <button

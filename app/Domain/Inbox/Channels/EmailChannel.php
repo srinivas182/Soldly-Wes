@@ -7,7 +7,7 @@ use App\Domain\Inbox\Models\Message;
 use Illuminate\Support\Facades\Mail;
 use RuntimeException;
 
-/** Email from Soldly, with the conversation's reply address so the buyer's answer threads back. */
+/** Email from SoldSolo, with the conversation's reply address so the buyer's answer threads back. */
 class EmailChannel implements MessageChannel
 {
     public function send(Message $message): ?string

@@ -30,7 +30,7 @@ class AgencyServicesTest extends TestCase
         parent::setUp();
         config(['inertia.ssr.enabled' => false, 'soldly.domains.house' => 'homes.soldly.test']);
         $this->seed(AgencyPlanSeeder::class);
-        Storefront::query()->create(['is_house' => true, 'name' => 'Soldly Homes', 'slug' => 'house']);
+        Storefront::query()->create(['is_house' => true, 'name' => 'SoldSolo Homes', 'slug' => 'house']);
         $this->seaview = Suburb::factory()->create(['name' => 'Seaview', 'postcode' => '3999', 'state' => 'VIC', 'latitude' => '-37.8000000', 'longitude' => '145.0000000']);
         $this->hillcrest = Suburb::factory()->create(['name' => 'Hillcrest', 'postcode' => '3998', 'state' => 'VIC', 'latitude' => '-37.8200000', 'longitude' => '145.0200000']);
     }

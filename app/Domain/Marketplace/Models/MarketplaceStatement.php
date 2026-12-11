@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 
 /**
- * What Soldly owes an agency for a month's Assisted and signboard jobs, after Soldly's fee.
+ * What SoldSolo owes an agency for a month's Assisted and signboard jobs, after SoldSolo's fee.
  *
  * @property int $id
  * @property int $agency_id

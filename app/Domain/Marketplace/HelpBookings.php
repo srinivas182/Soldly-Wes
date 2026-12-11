@@ -375,7 +375,7 @@ class HelpBookings
         }
         $this->audit->log('help_task.confirmed', $task, [], ['charged' => $task->charged_cents, 'fee' => $task->fee_cents], $by);
         $this->outbox->record('help_task', $task->id, 'help_task.confirmed', ['charged_cents' => $task->charged_cents], $task->agency_id);
-        $this->tellAgency($task, "Confirmed: {$task->label()} at {$task->address}", [$task->assisted ? 'This Assisted job is on your monthly Soldly statement.' : 'The seller confirmed. The payment is on its way to your Stripe account.']);
+        $this->tellAgency($task, "Confirmed: {$task->label()} at {$task->address}", [$task->assisted ? 'This Assisted job is on your monthly SoldSolo statement.' : 'The seller confirmed. The payment is on its way to your Stripe account.']);
     }
 
     /**

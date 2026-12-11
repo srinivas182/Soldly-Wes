@@ -19,7 +19,7 @@ use InvalidArgumentException;
 /**
  * Takes payment for orders through Stripe Checkout, records the result, and refunds.
  *
- * Soldly's own sales are charged on Soldly's Stripe account. An agency's sales are charged
+ * SoldSolo's own sales are charged on SoldSolo's Stripe account. An agency's sales are charged
  * directly on the agency's own Stripe account (Stripe Connect standard accounts), so the money
  * goes to the agency and the agency is the seller of record.
  */

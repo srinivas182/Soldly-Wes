@@ -53,7 +53,7 @@ class MessagingTest extends BillingTestCase
 
             return Http::response(['id' => 'ii_1']);
         });
-        Storefront::query()->create(['is_house' => true, 'name' => 'Soldly Homes', 'slug' => 'house']);
+        Storefront::query()->create(['is_house' => true, 'name' => 'SoldSolo Homes', 'slug' => 'house']);
         $this->seller = User::factory()->create(['name' => 'Kate Seller']);
         $this->listing = Listing::factory()->create(['agency_id' => null, 'seller_id' => $this->seller->id, 'status' => ListingStatus::Active, 'listed_at' => now(),
             'street_number' => '12', 'street_name' => 'Harbour St']);
@@ -82,7 +82,7 @@ class MessagingTest extends BillingTestCase
         $this->actingAs($this->seller)->post("/seller/inbox/{$c->id}/reply", ['body' => 'Yes, it is available.', 'channel' => 'sms'])->assertSessionHasNoErrors();
 
         Http::assertSent(fn (HttpRequest $r) => $r['To'] === '+61412345678' && $r['From'] === '+61400000000'
-            && $r['Body'] === "Yes, it is available.\n– Seller of 12 Harbour St (Soldly)" && str_ends_with($r['StatusCallback'], '/webhooks/twilio/status'));
+            && $r['Body'] === "Yes, it is available.\n– Seller of 12 Harbour St (SoldSolo)" && str_ends_with($r['StatusCallback'], '/webhooks/twilio/status'));
         $message = Message::query()->where('direction', 'out')->sole();
         $this->assertSame(['sent', 'SM1'], [$message->status, $message->provider_id]);
         $this->assertSame(1, (int) DB::table('message_usage')->where('owner_user_id', $this->seller->id)->value('segments'));
@@ -123,7 +123,7 @@ class MessagingTest extends BillingTestCase
 
         $this->twilio('/webhooks/twilio/messages', ['From' => 'whatsapp:+61412345678', 'To' => 'whatsapp:+61400000001', 'Body' => 'Hi, what is it?', 'MessageSid' => 'WAin1']);
         $this->assertSame('sent', $held->fresh()?->status);
-        Http::assertSent(fn (HttpRequest $r) => ($r['Body'] ?? null) === "Here are the strata details.\n– Seller of 12 Harbour St (Soldly)" && $r['From'] === 'whatsapp:+61400000001');
+        Http::assertSent(fn (HttpRequest $r) => ($r['Body'] ?? null) === "Here are the strata details.\n– Seller of 12 Harbour St (SoldSolo)" && $r['From'] === 'whatsapp:+61400000001');
 
         // Within the window, replies go straight away.
         $this->actingAs($this->seller)->post("/seller/inbox/{$c->id}/reply", ['body' => 'Anything else?', 'channel' => 'whatsapp']);

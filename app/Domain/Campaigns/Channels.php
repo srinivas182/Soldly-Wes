@@ -133,7 +133,7 @@ class Channels
             DB::table('campaign_recipients')->insert(['campaign_item_id' => $item->id, 'contact_id' => $contact->id, 'token' => $token, 'created_at' => now(), 'updated_at' => now()]);
             $unsubscribe = url("/campaign-unsubscribe/{$token}");
             $html = $this->emails->render($listing, $campaign->moment === 'open_home' ? 'just_listed' : $campaign->moment, $layout, $campaign->email_intro, $unsubscribe);
-            // Clicks go through Soldly so the agent sees them; the pixel records opens (the email says so).
+            // Clicks go through SoldSolo so the agent sees them; the pixel records opens (the email says so).
             $html = str_replace(e($this->data->for($listing)['listing']['url']), e(url("/c/{$token}")), $html);
             $html = str_replace('</body>', '<img src="'.e(url("/o/{$token}.gif")).'" width="1" height="1" alt="" style="display:block;border:0;"></body>', $html);
             $html = str_replace('Unsubscribe</a> at any time.', 'Unsubscribe</a> at any time. We record when this email is opened and its links are used, to show the agent how the campaign went.', $html);
@@ -165,7 +165,7 @@ class Channels
 
     /**
      * The agency's contacts who agreed to marketing email, in the moment's groups (and near the
-     * property when asked), leaving out buyers Soldly's alerts already told about this listing.
+     * property when asked), leaving out buyers SoldSolo's alerts already told about this listing.
      *
      * @return Builder<Contact>
      */

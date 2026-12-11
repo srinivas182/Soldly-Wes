@@ -163,7 +163,7 @@ function PortalForm({
     );
 }
 
-/** The portal directory for the Soldly team. */
+/** The portal directory for the SoldSolo team. */
 export default function PortalDirectory({ portals, groups, kinds }: { portals: DirectoryPortal[]; groups: Record<string, string>; kinds: string[] }) {
     const { flash } = usePage<SharedData>().props;
     const [open, setOpen] = useState<string | null>(null);
@@ -173,11 +173,11 @@ export default function PortalDirectory({ portals, groups, kinds }: { portals: D
         <BackOfficeShell area="admin" title="Portal directory">
             <PageHeader
                 title="Portal directory"
-                description={`${portals.length} destinations, ${ready} confirmed. Mark a portal ready once it confirms Soldly's feed.`}
+                description={`${portals.length} destinations, ${ready} confirmed. Mark a portal ready once it confirms SoldSolo's feed.`}
                 actions={
                     <>
                         <a href="/admin/storefront/portals" className="text-brand-green font-medium underline">
-                            Portals for Soldly's storefront
+                            Portals for SoldSolo's storefront
                         </a>
                         <a href="/admin/conveyancers" className="text-brand-green font-medium underline">
                             Conveyancer directory

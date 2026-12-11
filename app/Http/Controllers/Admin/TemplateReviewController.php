@@ -21,7 +21,7 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * "Design system and templates" for the Soldly team (Sprint 12.3): the review queue, published
+ * "Design system and templates" for the SoldSolo team (Sprint 12.3): the review queue, published
  * designer templates with takedown, designers, and template sales with refunds.
  */
 class TemplateReviewController extends Controller

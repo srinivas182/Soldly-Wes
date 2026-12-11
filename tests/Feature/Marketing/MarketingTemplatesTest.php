@@ -46,7 +46,7 @@ class MarketingTemplatesTest extends TestCase
         config(['inertia.ssr.enabled' => false, 'soldly.domains.house' => 'homes.soldly.test', 'soldly.domains.storefront_base' => 'stores.soldly.test', 'soldly.domains.platform' => 'localhost']);
         Storage::fake('local');
         Storage::fake('public');
-        Storefront::query()->create(['is_house' => true, 'name' => 'Soldly Homes', 'slug' => 'house', 'primary_color' => '#1F5C4A']);
+        Storefront::query()->create(['is_house' => true, 'name' => 'SoldSolo Homes', 'slug' => 'house', 'primary_color' => '#1F5C4A']);
         $this->seller = User::factory()->create(['email' => 'kate.seller@example.test', 'phone' => '0412 345 678']);
     }
 

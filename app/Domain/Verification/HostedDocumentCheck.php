@@ -7,8 +7,8 @@ use Illuminate\Support\Facades\Http;
 use RuntimeException;
 
 /**
- * A hosted document check: Soldly creates a session, the buyer photographs their licence or passport
- * on the provider's page (Soldly never sees the images), and the provider posts the result back,
+ * A hosted document check: SoldSolo creates a session, the buyer photographs their licence or passport
+ * on the provider's page (SoldSolo never sees the images), and the provider posts the result back,
  * signed with a shared secret. The request and result fields are mapped here so that the chosen
  * provider (GBG greenID, IDVerse or another DVS-connected service) only needs its endpoint, key
  * and secret, or small changes to this one class. See docs/integrations/buyer-verification.md.

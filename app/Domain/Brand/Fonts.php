@@ -5,7 +5,7 @@ namespace App\Domain\Brand;
 use App\Domain\Marketing\Templates\TrueTypeFont;
 
 /**
- * The brand fonts agencies choose from: open-licence fonts bundled with Soldly (licences in
+ * The brand fonts agencies choose from: open-licence fonts bundled with SoldSolo (licences in
  * resources/fonts/brand/LICENSES.txt), embedded in PDFs and drawn into images. Inter is the
  * default: images use the bundled Inter files and PDFs keep the standard Helvetica, so pieces
  * made before brand kits look the same.

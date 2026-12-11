@@ -155,7 +155,7 @@ export default function ProposalShow({ token, proposal }: { token: string; propo
                 {proposal.demand?.count && (
                     <Section id="demand" title="Buyers looking now">
                         <p>
-                            <strong>{proposal.demand.count} buyers</strong> on Soldly are looking for a home like yours right now.
+                            <strong>{proposal.demand.count} buyers</strong> on SoldSolo are looking for a home like yours right now.
                         </p>
                     </Section>
                 )}

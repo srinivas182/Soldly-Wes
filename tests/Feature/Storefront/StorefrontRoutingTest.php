@@ -61,7 +61,7 @@ class StorefrontRoutingTest extends TestCase
         $this->get(self::HOUSE.'/')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
             ->component('storefront/home')
             ->where('storefront.is_house', true)
-            ->where('storefront.name', 'Soldly Homes')
+            ->where('storefront.name', 'SoldSolo Homes')
             ->has('packages', 4)
             ->where('packages.0.slug', 'free')
             ->where('savings.commission_rate', 0.025)
@@ -75,7 +75,7 @@ class StorefrontRoutingTest extends TestCase
     {
         $this->agencyStorefront('northbank', ['domain' => 'sell.northbank.test']);
 
-        // The Soldly address redirects to the agency's own domain (Sprint 12.4).
+        // The SoldSolo address redirects to the agency's own domain (Sprint 12.4).
         $this->get('http://northbank.stores.soldly.test/properties?page=2')->assertStatus(301)->assertRedirect('http://sell.northbank.test/properties?page=2');
         foreach (['http://sell.northbank.test/'] as $url) {
             $this->get($url)->assertOk()->assertInertia(fn (AssertableInertia $page) => $page

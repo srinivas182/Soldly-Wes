@@ -20,7 +20,7 @@ use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
 
 /**
- * One Soldly account. The same person can sell, buy and belong to agencies.
+ * One SoldSolo account. The same person can sell, buy and belong to agencies.
  *
  * @property int $id
  * @property string $name

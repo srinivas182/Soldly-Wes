@@ -5,6 +5,7 @@ import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { PasswordInput } from '@/components/ui/password-input';
 import AuthLayout from '@/layouts/auth-layout';
 
 interface AcceptInvitationProps {
@@ -60,7 +61,7 @@ export default function AcceptInvitation({ token, valid, agency, role, email, ha
                 )
             ) : hasAccount ? (
                 <p className="text-center">
-                    You already have a Soldly account with {email}.{' '}
+                    You already have a SoldSolo account with {email}.{' '}
                     <Link href="/login" className="font-medium underline">
                         Sign in to accept
                     </Link>
@@ -79,9 +80,8 @@ export default function AcceptInvitation({ token, valid, agency, role, email, ha
                     </div>
                     <div className="grid gap-2">
                         <Label htmlFor="password">Choose a password</Label>
-                        <Input
+                        <PasswordInput
                             id="password"
-                            type="password"
                             autoComplete="new-password"
                             value={form.data.password}
                             onChange={(e) => form.setData('password', e.target.value)}
@@ -90,9 +90,8 @@ export default function AcceptInvitation({ token, valid, agency, role, email, ha
                     </div>
                     <div className="grid gap-2">
                         <Label htmlFor="password_confirmation">Confirm password</Label>
-                        <Input
+                        <PasswordInput
                             id="password_confirmation"
-                            type="password"
                             autoComplete="new-password"
                             value={form.data.password_confirmation}
                             onChange={(e) => form.setData('password_confirmation', e.target.value)}

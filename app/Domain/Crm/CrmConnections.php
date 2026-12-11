@@ -58,7 +58,7 @@ class CrmConnections
             throw ValidationException::withMessages(['credentials' => $e->getMessage()]);
         }
         if ($check['missing'] !== []) {
-            throw ValidationException::withMessages(['credentials' => 'Connected, but Soldly can’t see '.implode(' or ', $check['missing']).'. Tick them for Soldly in your CRM and try again.']);
+            throw ValidationException::withMessages(['credentials' => 'Connected, but SoldSolo can’t see '.implode(' or ', $check['missing']).'. Tick them for SoldSolo in your CRM and try again.']);
         }
         DB::transaction(function () use ($connection, $check, $users, $agency): void {
             $connection->forceFill(['account_name' => $check['account'], 'remote_account_id' => $check['id'], 'scopes' => $check['scopes'],
@@ -77,7 +77,7 @@ class CrmConnections
         return $connection;
     }
 
-    /** @param  array<string, int|null>  $links  CRM user ID => Soldly user ID */
+    /** @param  array<string, int|null>  $links  CRM user ID => SoldSolo user ID */
     public function staff(CrmConnection $c, array $links, Agency $agency): void
     {
         $members = User::query()->whereHas('agencies', fn ($q) => $q->where('agencies.id', $agency->id))->pluck('users.id')->all();
@@ -160,7 +160,7 @@ class CrmConnections
         RunCrmSync::dispatch($c->id, 'first');
     }
 
-    /** Called by RunCrmSync: everything in from the CRM, then Soldly's records out. Resumable. */
+    /** Called by RunCrmSync: everything in from the CRM, then SoldSolo's records out. Resumable. */
     public function runFirst(CrmConnection $c): void
     {
         $progress = $c->progress ?? [];
@@ -189,8 +189,8 @@ class CrmConnections
     }
 
     /**
-     * Takes the first sync back: records it added to Soldly are removed, and fields it changed are
-     * put back. Records Soldly added to the CRM stay there (counted, so the agency can remove them).
+     * Takes the first sync back: records it added to SoldSolo are removed, and fields it changed are
+     * put back. Records SoldSolo added to the CRM stay there (counted, so the agency can remove them).
      *
      * @return array{removed: int, restored: int, left_in_crm: int}
      */
@@ -269,9 +269,9 @@ class CrmConnections
             $local = $type === 'contact'
                 ? Contact::query()->where('agency_id', $c->agency_id)->whereNull('merged_into_id')->count()
                 : Listing::acrossAgencies()->where('agency_id', $c->agency_id)->whereNotIn('status', [ListingStatus::Draft->value, ListingStatus::Archived->value])->count();
-            $lines[] = ucfirst($plural).": {$local} in Soldly, {$remote} in {$label}, {$linked} linked."
+            $lines[] = ucfirst($plural).": {$local} in SoldSolo, {$remote} in {$label}, {$linked} linked."
                 .($remote > $linked ? ' '.($remote - $linked)." in {$label} aren’t linked yet." : '')
-                .($local > $linked ? ' '.($local - $linked).' in Soldly aren’t linked yet.' : '');
+                .($local > $linked ? ' '.($local - $linked).' in SoldSolo aren’t linked yet.' : '');
         }
         $c->forceFill(['progress' => array_merge($c->progress ?? [], ['recheck' => ['at' => now()->toIso8601String(), 'lines' => $lines]])])->save();
 
@@ -300,7 +300,7 @@ class CrmConnections
         $value = $conflict->kept === 'remote' ? $conflict->local_value : $conflict->remote_value;
         $model = $this->mapper->find($link->local_type, $link->local_id);
         if ($model === null) {
-            throw ValidationException::withMessages(['conflict' => 'That record no longer exists in Soldly.']);
+            throw ValidationException::withMessages(['conflict' => 'That record no longer exists in SoldSolo.']);
         }
         $typed = is_numeric($value) && in_array($conflict->field, ['price_min', 'price_max', 'expected_price', 'bedrooms', 'bathrooms', 'car_spaces'], true) ? (int) $value : $value;
         $this->mapper->write($c, $link->local_type, $model, [$conflict->field => $typed]);
@@ -319,7 +319,7 @@ class CrmConnections
                     'local_values' => $blank, 'remote_values' => $blank]);
                 $this->sync->apply($c, new CrmRecord('contact', (string) $review->remote_id, $review->remote_values ?? [], now()));
             } elseif ($outcome === 'separate') {
-                DB::transaction(function () use ($c, $review): void { // linked before Soldly's own change event is handled
+                DB::transaction(function () use ($c, $review): void { // linked before SoldSolo's own change event is handled
                     $model = $this->mapper->write($c, 'contact', null, array_intersect_key($review->remote_values ?? [], array_flip(CrmMapper::FIELDS['contact'])));
                     if ($model !== null) {
                         CrmLink::query()->create(['crm_connection_id' => $c->id, 'local_type' => 'contact', 'local_id' => (int) $model->getKey(), 'remote_type' => 'contact', 'remote_id' => (string) $review->remote_id,

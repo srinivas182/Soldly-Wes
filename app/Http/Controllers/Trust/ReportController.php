@@ -17,7 +17,7 @@ use Illuminate\Validation\Rule;
 
 /**
  * The report button (Sprint 17.6): on listings and agent profiles (anyone, on the storefront), on
- * an agency's storefront, and on messages in the inbox. Reports go to Soldly's trust team.
+ * an agency's storefront, and on messages in the inbox. Reports go to SoldSolo's trust team.
  */
 class ReportController extends Controller
 {
@@ -45,7 +45,7 @@ class ReportController extends Controller
         $data = $this->validated($request);
         $this->reports->report('listing', 'listing', $listing->id, $listing->id, $data['reason'], $data['details'] ?? null, $this->user($request), $data['email'] ?? null, (string) $request->ip());
 
-        return back()->with('status', 'Thank you. Soldly\'s trust team will look at this listing.');
+        return back()->with('status', 'Thank you. SoldSolo\'s trust team will look at this listing.');
     }
 
     public function agent(Request $request, int $user, CurrentStorefront $current): RedirectResponse
@@ -56,7 +56,7 @@ class ReportController extends Controller
         $data = $this->validated($request);
         $this->reports->report('profile', 'agent', $user, null, $data['reason'], $data['details'] ?? null, $this->user($request), $data['email'] ?? null, (string) $request->ip());
 
-        return back()->with('status', 'Thank you. Soldly\'s trust team will look at this profile.');
+        return back()->with('status', 'Thank you. SoldSolo\'s trust team will look at this profile.');
     }
 
     public function agency(Request $request, CurrentStorefront $current): RedirectResponse
@@ -66,7 +66,7 @@ class ReportController extends Controller
         $data = $this->validated($request);
         $this->reports->report('profile', 'agency', (int) $storefront->agency_id, null, $data['reason'], $data['details'] ?? null, $this->user($request), $data['email'] ?? null, (string) $request->ip());
 
-        return back()->with('status', 'Thank you. Soldly\'s trust team will look at this agency.');
+        return back()->with('status', 'Thank you. SoldSolo\'s trust team will look at this agency.');
     }
 
     public function message(Request $request, int $conversation, int $message, InboxAccess $access): RedirectResponse
@@ -79,7 +79,7 @@ class ReportController extends Controller
         abort_if(TrustReport::query()->where('subject_type', 'message')->where('subject_id', $msg->id)->where('reporter_user_id', $user->id)->exists(), 422, 'You have already reported this message.');
         $this->reports->report('message', 'message', $msg->id, $model->listing_id, (string) $data['reason'], $data['details'] ?? null, $user, null, (string) $request->ip());
 
-        return back()->with('status', 'Reported. Soldly\'s trust team will look at it. Don\'t reply with personal or bank details.');
+        return back()->with('status', 'Reported. SoldSolo\'s trust team will look at it. Don\'t reply with personal or bank details.');
     }
 
     /** @return array{reason: string, details?: string|null, email?: string|null} */

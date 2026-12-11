@@ -19,7 +19,7 @@ class StripePlanSync
     {
         if ($plan->stripe_product_id === null) {
             $product = $this->stripe->post('/v1/products', [
-                'name' => 'Soldly '.$plan->name,
+                'name' => 'SoldSolo '.$plan->name,
                 'metadata' => ['plan' => $plan->slug],
             ], idempotencyKey: 'soldly-plan-product-'.$plan->id);
             $plan->forceFill(['stripe_product_id' => (string) $product['id']])->save();

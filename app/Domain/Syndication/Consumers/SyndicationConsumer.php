@@ -29,7 +29,7 @@ class SyndicationConsumer implements OutboxConsumer
 
     public function handle(OutboxEvent $event): void
     {
-        // Portal publishing waits until the Soldly team has verified the agency's licence.
+        // Portal publishing waits until the SoldSolo team has verified the agency's licence.
         $agency = Listing::query()->withoutGlobalScopes()->with('agency')->find($event->aggregate_id)?->agency;
         $status = $agency === null || $agency->canPublishToPortals() ? PortalListingStatus::Queued : PortalListingStatus::OnHold;
 

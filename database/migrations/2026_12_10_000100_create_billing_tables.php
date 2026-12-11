@@ -38,7 +38,7 @@ return new class extends Migration
             $table->string('kind', 20);
             $table->string('status', 20)->default('pending')->index();
             $table->foreignId('storefront_id')->nullable()->constrained()->nullOnDelete();
-            /** The agency that sells (and invoices). Empty means Soldly. */
+            /** The agency that sells (and invoices). Empty means SoldSolo. */
             $table->foreignId('agency_id')->nullable()->constrained()->nullOnDelete();
             $table->foreignId('user_id')->nullable()->constrained()->nullOnDelete();
             $table->foreignId('listing_id')->nullable()->constrained()->nullOnDelete();

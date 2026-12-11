@@ -14,7 +14,7 @@ use Illuminate\Http\Request;
 
 /**
  * Enquiries in API v2 (Sprint 13.2). Reading needs enquiries:read; a partner's own form sends
- * enquiries with enquiries:write, and they go through the same steps as Soldly's own forms:
+ * enquiries with enquiries:write, and they go through the same steps as SoldSolo's own forms:
  * the inbox and spam checks, buyer matching, the agent's notification, and consent recorded
  * only when the partner's form asked for it, with its wording.
  */

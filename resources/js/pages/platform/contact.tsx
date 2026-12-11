@@ -7,7 +7,7 @@ interface ContactProps {
 
 export default function Contact({ contact }: ContactProps) {
     return (
-        <PlatformLayout title="Contact Soldly" description="Questions about Soldly for agencies, your account or privacy.">
+        <PlatformLayout title="Contact SoldSolo" description="Questions about SoldSolo for agencies, your account or privacy.">
             <section className="mx-auto grid max-w-6xl gap-12 px-4 py-12 sm:px-6 lg:grid-cols-[.9fr_1.1fr]">
                 <div>
                     <h1 className="text-4xl font-bold tracking-tight">Contact us</h1>

@@ -169,7 +169,7 @@ export default function NetworkEarnings({
         <BackOfficeShell area="agency" title="Referrals and payouts">
             <PageHeader
                 title="Referrals and payouts"
-                description="Referral fees and revenue share come only from commission on settled sales. Commission stays in your trust account; Soldly works out what you owe and pays it out."
+                description="Referral fees and revenue share come only from commission on settled sales. Commission stays in your trust account; SoldSolo works out what you owe and pays it out."
                 actions={
                     <a href="/agency/network" className={`${button} inline-flex items-center`}>
                         Network agents

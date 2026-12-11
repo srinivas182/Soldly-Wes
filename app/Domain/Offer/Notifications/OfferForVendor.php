@@ -33,7 +33,7 @@ class OfferForVendor extends Notification implements ShouldQueue
         if ($this->offer === null) {
             return (new MailMessage)
                 ->subject("Offers on {$address}")
-                ->line("Your agent has set up Soldly so you can see every offer on {$address} as it arrives.")
+                ->line("Your agent has set up SoldSolo so you can see every offer on {$address} as it arrives.")
                 ->action('See the offers', $url)
                 ->line('Keep this link private: anyone with it can see the offers.');
         }

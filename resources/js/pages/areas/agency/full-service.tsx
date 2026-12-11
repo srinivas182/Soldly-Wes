@@ -108,7 +108,7 @@ export default function AgencyFullService({
         <BackOfficeShell area="agency" title="Full service requests">
             <PageHeader
                 title="Full service requests"
-                description={`Private sellers who want you to take over. When the property sells you pay Soldly ${referral_percent}% of your commission; the seller sees this before signing.`}
+                description={`Private sellers who want you to take over. When the property sells you pay SoldSolo ${referral_percent}% of your commission; the seller sees this before signing.`}
             />
             <FlashStatus />
             <p>
@@ -132,7 +132,7 @@ export default function AgencyFullService({
                                         {r.commission}% commission · {r.marketing} marketing{r.agent ? ` · ${r.agent}` : ''}
                                     </p>
                                 )}
-                                {r.referral_due && <p>Referral fee due to Soldly: {r.referral_due}</p>}
+                                {r.referral_due && <p>Referral fee due to SoldSolo: {r.referral_due}</p>}
                                 {r.status === 'requested' && <Reply r={r} agents={agents} />}
                             </li>
                         ))}

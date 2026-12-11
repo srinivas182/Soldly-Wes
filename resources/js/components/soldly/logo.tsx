@@ -1,5 +1,4 @@
-import { Home } from 'lucide-react';
-
+import { BrandMark } from '@/components/soldly/brand-mark';
 import { cn } from '@/lib/utils';
 
 interface LogoProps {
@@ -8,13 +7,16 @@ interface LogoProps {
     className?: string;
 }
 
+/** The SoldSolo logo: mark and wordmark (Sprint 19.2). */
 export function Logo({ inverted = false, className }: LogoProps) {
     return (
-        <span className={cn('inline-flex items-center gap-2.5 text-xl font-bold', inverted ? 'text-white' : 'text-brand-ink', className)}>
-            <span className="bg-brand-green inline-flex size-8 items-center justify-center rounded-lg text-white" aria-hidden="true">
-                <Home className="size-[18px]" />
+        <span
+            className={cn('inline-flex items-center gap-2.5 text-xl font-bold tracking-tight', inverted ? 'text-white' : 'text-brand-ink', className)}
+        >
+            <BrandMark className="size-8 shrink-0" />
+            <span>
+                Sold<span className={inverted ? 'text-[#e3c677]' : 'text-brand-green'}>Solo</span>
             </span>
-            Soldly
         </span>
     );
 }

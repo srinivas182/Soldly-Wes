@@ -101,14 +101,14 @@ function Keys({ clients, secrets, urls, app, connectLink }: Pick<DeveloperAppPro
                     )}
                 </Section>
             ))}
-            <Section title="Connect to Soldly link">
+            <Section title="Connect to SoldSolo link">
                 {app.suspended_reason ? (
-                    <p className="text-tone-red-fg text-sm">Soldly suspended this app: {app.suspended_reason}</p>
+                    <p className="text-tone-red-fg text-sm">SoldSolo suspended this app: {app.suspended_reason}</p>
                 ) : app.needs_review && app.review_status !== 'approved' ? (
                     <p className="text-sm">
-                        {reviewLabels[app.review_status]}. Your app asks for personal information, so Soldly checks it before agencies can connect it
-                        (usually within two business days).
-                        {app.review_note && <span className="block">Soldly's note: {app.review_note}</span>}
+                        {reviewLabels[app.review_status]}. Your app asks for personal information, so SoldSolo checks it before agencies can connect
+                        it (usually within two business days).
+                        {app.review_note && <span className="block">SoldSolo's note: {app.review_note}</span>}
                     </p>
                 ) : connectLink ? (
                     <>
@@ -359,7 +359,7 @@ function Webhooks({
                             {result.error ?? `Delivered: ${result.status} in ${result.ms} ms.`}
                         </p>
                         <details className="mt-2">
-                            <summary className="cursor-pointer">What Soldly sent</summary>
+                            <summary className="cursor-pointer">What SoldSolo sent</summary>
                             <pre className={`${code} mt-2`}>
                                 {Object.entries(result.headers)
                                     .map(([k, v]) => `${k}: ${v}`)

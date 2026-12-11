@@ -54,7 +54,7 @@ class ListingEnquiryReceived extends Notification implements ShouldQueue
             : rtrim((string) config('app.url'), '/').($notifiable instanceof User && $this->listing->seller_id === $notifiable->id ? '/seller/inbox' : '/agency/inbox');
 
         return $mail
-            ->line('Reply to this email to answer them'.($reply !== null ? ' through Soldly; your own email address is not shown' : '').'. Buyers who hear back within the hour are far more likely to inspect.')
+            ->line('Reply to this email to answer them'.($reply !== null ? ' through SoldSolo; your own email address is not shown' : '').'. Buyers who hear back within the hour are far more likely to inspect.')
             ->action('Open the conversation', $url);
     }
 }

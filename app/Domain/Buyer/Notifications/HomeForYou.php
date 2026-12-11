@@ -11,7 +11,7 @@ use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
 /**
- * A seller or agency sent their home to a matched buyer who asked to hear from sellers. Soldly
+ * A seller or agency sent their home to a matched buyer who asked to hear from sellers. SoldSolo
  * sends it: the sender does not know who the buyer is.
  */
 class HomeForYou extends Notification implements ShouldQueue
@@ -50,7 +50,7 @@ class HomeForYou extends Notification implements ShouldQueue
         return $mail
             ->action($preview ? 'See the preview' : 'See the home', $this->invitation->url())
             ->line('If you are interested, reply from that page and the seller will get your name and email. If not, you need not do anything.')
-            ->line('You get this because you turned on "Let sellers and agents send me matching homes" on Soldly.')
+            ->line('You get this because you turned on "Let sellers and agents send me matching homes" on SoldSolo.')
             ->line("[Stop homes from sellers]({$this->invitation->url()}/stop) · [Stop all alert emails]({$base}/buyer/ready)");
     }
 }

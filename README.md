@@ -1,6 +1,6 @@
-# Soldly
+# SoldSolo
 
-Soldly is a private-sale property platform for Australia. Sellers run their own sale with AI tools,
+SoldSolo is a private-sale property platform for Australia. Sellers run their own sale with AI tools,
 buyers find and offer on homes, and partner agencies provide licensed portal access and paid help.
 
 Built by Mayura Consultancy Services for Wes.

@@ -18,8 +18,8 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Paying referral fees and revenue share (Sprint 18.3). Soldly makes payout runs on each network's
- * schedule; the network approves (unless it chose automatic), pays the run total by card, and Soldly
+ * Paying referral fees and revenue share (Sprint 18.3). SoldSolo makes payout runs on each network's
+ * schedule; the network approves (unless it chose automatic), pays the run total by card, and SoldSolo
  * sends each agent's share to their Stripe account. Networks that pay from their bank download an
  * ABA file instead.
  */
@@ -74,7 +74,7 @@ class Payouts
         $this->audit->log('network.payout_approved', $run->agency, [], ['run' => $run->id], $by);
     }
 
-    /** The network pays the run total to Soldly by card; the transfers follow straight away. */
+    /** The network pays the run total to SoldSolo by card; the transfers follow straight away. */
     public function fundUrl(PayoutRun $run, string $successUrl, string $cancelUrl): string
     {
         abort_unless($run->status === 'approved' && $run->method === 'stripe', 422);
@@ -197,7 +197,7 @@ class Payouts
         $this->audit->log('network.payout_cancelled', $run->agency, [], ['run' => $run->id], $by);
     }
 
-    /** Stripe's onboarding for the agent's payout account (Stripe Express, on Soldly's platform). */
+    /** Stripe's onboarding for the agent's payout account (Stripe Express, on SoldSolo's platform). */
     public function onboardingUrl(NetworkMember $member, string $returnUrl, string $refreshUrl): string
     {
         if ($member->payout_account_id === null) {

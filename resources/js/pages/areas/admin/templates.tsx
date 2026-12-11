@@ -56,7 +56,7 @@ function ask(message: string): string | null {
     return reason !== null && reason.trim() !== '' ? reason.trim() : null;
 }
 
-/** Template review for the Soldly team (Sprint 12.3). */
+/** Template review for the SoldSolo team (Sprint 12.3). */
 export default function AdminTemplates({ queue, published, designers, sales, samples, checks }: Props) {
     const [open, setOpen] = useState<Template | null>(queue[0] ?? null);
     const [brand, setBrand] = useState(samples.brands[0]?.id ?? '');

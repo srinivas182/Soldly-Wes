@@ -10,7 +10,7 @@ use App\Domain\Verification\Models\BuyerVerification;
 use Illuminate\Support\Facades\Cache;
 
 /**
- * A renter's ID check (Sprint 17.3), through the same document check buyers use. Soldly keeps only
+ * A renter's ID check (Sprint 17.3), through the same document check buyers use. SoldSolo keeps only
  * the result and the name it matched, never the ID itself. A result is reused for 12 months, for
  * renting and for buying.
  */

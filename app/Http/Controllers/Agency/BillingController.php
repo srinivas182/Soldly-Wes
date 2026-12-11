@@ -22,7 +22,7 @@ use Inertia\Inertia;
 use Inertia\Response;
 use Symfony\Component\HttpFoundation\Response as HttpResponse;
 
-/** The agency's Soldly subscription: plan, trial, card, plan changes, cancelling and invoices. Principals only. */
+/** The agency's SoldSolo subscription: plan, trial, card, plan changes, cancelling and invoices. Principals only. */
 class BillingController extends Controller
 {
     public function __construct(private readonly CurrentAgency $current, private readonly AgencyBilling $billing) {}

@@ -163,7 +163,7 @@ export default function PartnerContract({ token, verified, partner, email, job, 
                             )}
                         </dl>
                         <p className="text-brand-muted mt-3 text-sm">
-                            Please verify the sellers' identity as you normally would. Soldly doesn't hold ID documents.
+                            Please verify the sellers' identity as you normally would. SoldSolo doesn't hold ID documents.
                         </p>
                         {job.status === 'ordered' && (
                             <button

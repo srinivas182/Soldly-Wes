@@ -29,7 +29,7 @@ const props: AuthorizeProps = {
     termsUrl: '/partner-terms',
 };
 
-describe('Connect to Soldly', () => {
+describe('Connect to SoldSolo', () => {
     it('shows who the developer is, warns about overseas partners and approves only what is ticked', () => {
         render(<Authorize {...props} />);
         expect(screen.getByRole('heading', { name: /Connect Partner Homes/ })).toBeInTheDocument();
@@ -45,8 +45,8 @@ describe('Connect to Soldly', () => {
     });
 
     it('explains why an app can’t be connected', () => {
-        render(<Authorize problem="This app is waiting for Soldly’s review before agencies can connect it." />);
-        expect(screen.getByText(/waiting for Soldly’s review/)).toBeInTheDocument();
+        render(<Authorize problem="This app is waiting for SoldSolo’s review before agencies can connect it." />);
+        expect(screen.getByText(/waiting for SoldSolo’s review/)).toBeInTheDocument();
         expect(screen.queryByRole('button', { name: 'Approve' })).not.toBeInTheDocument();
     });
 });

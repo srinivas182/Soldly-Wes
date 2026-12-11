@@ -378,7 +378,7 @@ export default function Property({
                                     className="border-brand-line rounded-2xl border bg-white p-4 text-sm"
                                 >
                                     <p className="font-semibold">
-                                        {listing.private_seller ? 'Selling privately with Soldly' : `Sold by ${listing.track_record.name}`}
+                                        {listing.private_seller ? 'Selling privately with SoldSolo' : `Sold by ${listing.track_record.name}`}
                                     </p>
                                     <p className="mt-1 flex flex-wrap items-center gap-2">
                                         {listing.track_record.rating !== null && (

@@ -8,7 +8,7 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
-/** Invitation to join an agency team on Soldly. The plain token only exists in this email. */
+/** Invitation to join an agency team on SoldSolo. The plain token only exists in this email. */
 class TeamInvitation extends Notification implements ShouldQueue
 {
     use Queueable;
@@ -29,8 +29,8 @@ class TeamInvitation extends Notification implements ShouldQueue
         $inviter = $this->invitation->inviter?->name;
 
         return (new MailMessage)
-            ->subject("Join {$agency} on Soldly")
-            ->line(($inviter !== null ? "{$inviter} has" : 'You have been')." invited you to join {$agency} on Soldly as {$this->invitation->role->label()}.")
+            ->subject("Join {$agency} on SoldSolo")
+            ->line(($inviter !== null ? "{$inviter} has" : 'You have been')." invited you to join {$agency} on SoldSolo as {$this->invitation->role->label()}.")
             ->action('Accept the invitation', rtrim((string) config('app.url'), '/').'/invitations/'.$this->token)
             ->line('This link works for 7 days. If you were not expecting it, you can ignore this email.');
     }

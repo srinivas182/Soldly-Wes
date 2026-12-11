@@ -47,7 +47,7 @@ class PublicListings
 
     /**
      * Listings that belong to this storefront: an agency's own listings, or private sales on
-     * Soldly's own storefront.
+     * SoldSolo's own storefront.
      *
      * @return Builder<Listing>
      */
@@ -227,7 +227,7 @@ class PublicListings
             return null;
         }
 
-        return ['name' => $agency->name ?? 'Soldly', 'median_days' => $r['ready'] ? $r['median_days'] : null, 'count' => $r['count'], 'rating' => $r['rating'], 'reviews' => $r['reviews'], 'ready' => $r['ready']];
+        return ['name' => $agency->name ?? 'SoldSolo', 'median_days' => $r['ready'] ? $r['median_days'] : null, 'count' => $r['count'], 'rating' => $r['rating'], 'reviews' => $r['reviews'], 'ready' => $r['ready']];
     }
 
     /**

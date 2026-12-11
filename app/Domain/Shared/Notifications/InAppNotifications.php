@@ -12,7 +12,7 @@ use Illuminate\Support\Str;
 use Throwable;
 
 /**
- * The notification bell (Sprint 14.7). Every email Soldly sends to a signed-up person is also
+ * The notification bell (Sprint 14.7). Every email SoldSolo sends to a signed-up person is also
  * kept as an in-app notification, so there is one place to see what's new. Sign-in and password
  * emails are left out: they're only useful in the inbox they were sent to.
  */
@@ -39,7 +39,7 @@ class InAppNotifications
             'id' => (string) Str::uuid(),
             'type' => $event->notification::class,
             'data' => [
-                'title' => Str::limit($mail->subject !== '' ? $mail->subject : 'Update from Soldly', 160),
+                'title' => Str::limit($mail->subject !== '' ? $mail->subject : 'Update from SoldSolo', 160),
                 'body' => Str::limit(trim(str_replace(['**', '__'], '', (string) ($mail->introLines[0] ?? ''))), 240),
                 'url' => self::path($mail->actionUrl),
                 'action' => $mail->actionText,
@@ -47,7 +47,7 @@ class InAppNotifications
         ]);
     }
 
-    /** Links back into Soldly are kept as paths, so they work on any of Soldly's own domains. */
+    /** Links back into SoldSolo are kept as paths, so they work on any of SoldSolo's own domains. */
     public static function path(?string $url): ?string
     {
         if ($url === null || $url === '') {

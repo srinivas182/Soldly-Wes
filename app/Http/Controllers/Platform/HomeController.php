@@ -12,7 +12,7 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * Soldly for agencies: the landing page on the platform domain (mockup 08).
+ * SoldSolo for agencies: the landing page on the platform domain (mockup 08).
  */
 class HomeController extends Controller
 {
@@ -29,7 +29,7 @@ class HomeController extends Controller
             'canonical' => '/',
         ])->addSchema([
             '@type' => 'SoftwareApplication',
-            'name' => 'Soldly',
+            'name' => 'SoldSolo',
             'applicationCategory' => 'BusinessApplication',
             'operatingSystem' => 'Web',
             'description' => 'Private-sale portal software for Australian real estate agencies.',

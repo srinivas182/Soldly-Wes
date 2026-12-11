@@ -10,13 +10,13 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * Plan limits on team members and offices. Agencies without a subscription (set up by the
- * Soldly team) are not limited.
+ * SoldSolo team) are not limited.
  */
 class PlanLimits
 {
     /**
      * Whether a feature tied to some plans is included. Agencies without a subscription (set up
-     * by the Soldly team) are not limited; lapsed subscriptions are.
+     * by the SoldSolo team) are not limited; lapsed subscriptions are.
      *
      * @param  list<string>  $slugs
      */

@@ -14,8 +14,8 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * The portal directory: every destination Soldly can send to. The Soldly team adds a portal,
- * marks it ready once it confirms Soldly's feed, and chooses whether new listings go to it by
+ * The portal directory: every destination SoldSolo can send to. The SoldSolo team adds a portal,
+ * marks it ready once it confirms SoldSolo's feed, and chooses whether new listings go to it by
  * default, without a developer.
  */
 class PortalDirectoryController extends Controller

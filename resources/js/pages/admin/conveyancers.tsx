@@ -88,7 +88,7 @@ export default function Conveyancers({ conveyancers, states }: { conveyancers: D
                                 ['email', 'Email'],
                                 ['phone', 'Phone'],
                                 ['website', 'Website'],
-                                ['referral_note', 'Referral fee Soldly receives (if any)'],
+                                ['referral_note', 'Referral fee SoldSolo receives (if any)'],
                             ] as const
                         ).map(([key, label]) => (
                             <label key={key} className="text-sm font-medium">

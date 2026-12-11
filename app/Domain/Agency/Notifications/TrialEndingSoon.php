@@ -29,8 +29,8 @@ class TrialEndingSoon extends Notification implements ShouldQueue
         $plan = $this->subscription->plan;
 
         return (new MailMessage)
-            ->subject("Your Soldly trial ends in {$days}")
-            ->line("Your free trial of Soldly {$plan->name} ends in {$days}.")
+            ->subject("Your SoldSolo trial ends in {$days}")
+            ->line("Your free trial of SoldSolo {$plan->name} ends in {$days}.")
             ->line('Add a card to keep your storefront taking new sellers. Everything you have set up stays exactly as it is.')
             ->action('Add a card', rtrim((string) config('app.url'), '/').'/agency/billing')
             ->line('No card, no charge. If you do nothing, your storefront pauses: live listings stay live and new ones wait until you subscribe.');

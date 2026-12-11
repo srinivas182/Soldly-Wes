@@ -1,7 +1,7 @@
 <?php
 
 /*
-| Sprint 7.3: buyer ID checks and finance proof. Results only: Soldly never stores ID numbers or
+| Sprint 7.3: buyer ID checks and finance proof. Results only: SoldSolo never stores ID numbers or
 | images. See docs/integrations/buyer-verification.md.
 */
 

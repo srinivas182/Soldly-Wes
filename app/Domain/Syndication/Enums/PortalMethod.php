@@ -10,6 +10,6 @@ enum PortalMethod: string
     /** Real-time API (Domain Listings Management API). */
     case Api = 'api';
 
-    /** The portal pulls from the Soldly Listings Feed API. */
+    /** The portal pulls from the SoldSolo Listings Feed API. */
     case Feed = 'feed';
 }

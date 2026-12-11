@@ -35,7 +35,7 @@ class SubscriptionStep implements ChecklistStep
             return false;
         }
 
-        // Agencies set up by the Soldly team have no subscription to pay.
+        // Agencies set up by the SoldSolo team have no subscription to pay.
         return $subject->subscription === null || $subject->subscription->hasCard();
     }
 }

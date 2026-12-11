@@ -7,7 +7,7 @@ use App\Models\User;
 
 /**
  * A fixed two-step login code for the test site (Sprint 19.1, owner's request). Only ever works
- * when demo mode is on and SOLDLY_TEST_TWO_FACTOR_CODE is a six-digit code. Then Soldly staff
+ * when demo mode is on and SOLDLY_TEST_TWO_FACTOR_CODE is a six-digit code. Then SoldSolo staff
  * sign in with email, password and that code, without setting up an authenticator app. On the
  * live site (demo mode off) it does nothing and real two-step login is required as before.
  */

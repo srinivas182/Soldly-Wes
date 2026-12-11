@@ -53,9 +53,9 @@ return new class extends Migration
             $table->timestamp('ends_at');
             $table->boolean('busy')->default(true);
             $table->string('title', 200)->nullable(); // never stored for private events
-            $table->string('source_type', 12)->nullable(); // inspection, appraisal: one of Soldly's own
+            $table->string('source_type', 12)->nullable(); // inspection, appraisal: one of SoldSolo's own
             $table->unsignedBigInteger('source_id')->nullable();
-            $table->string('source_hash', 64)->nullable(); // what Soldly last sent
+            $table->string('source_hash', 64)->nullable(); // what SoldSolo last sent
             $table->timestamps();
             $table->unique(['calendar_connection_id', 'provider_event_id']);
             $table->index(['user_id', 'starts_at']);

@@ -8,10 +8,10 @@ interface Props {
 /** Terms for developers and partners (Sprint 13.1). Draft until the lawyer approves it. */
 export default function PartnerTerms({ legal, contact }: Props) {
     return (
-        <LegalPage title="Partner terms" description="The terms for developers and partners who use Soldly's API, widgets and feeds." legal={legal}>
+        <LegalPage title="Partner terms" description="The terms for developers and partners who use SoldSolo's API, widgets and feeds." legal={legal}>
             <p>
-                These terms apply when you build on Soldly: the API, webhooks, feeds, the website widget or the WordPress plugin. They sit alongside
-                Soldly's terms of use.
+                These terms apply when you build on SoldSolo: the API, webhooks, feeds, the website widget or the WordPress plugin. They sit alongside
+                SoldSolo's terms of use.
             </p>
 
             <h2>Access</h2>
@@ -21,10 +21,10 @@ export default function PartnerTerms({ legal, contact }: Props) {
                     for what it approved.
                 </li>
                 <li>
-                    An agency can switch your app off at any time. Soldly can suspend an app that breaks these terms or puts people's information at
+                    An agency can switch your app off at any time. SoldSolo can suspend an app that breaks these terms or puts people's information at
                     risk.
                 </li>
-                <li>Apps that ask for buyers' or contacts' details are reviewed by Soldly before agencies can approve them.</li>
+                <li>Apps that ask for buyers' or contacts' details are reviewed by SoldSolo before agencies can approve them.</li>
             </ul>
 
             <h2>Using an agency's information</h2>
@@ -33,9 +33,11 @@ export default function PartnerTerms({ legal, contact }: Props) {
                     You act for the agency that approved you. Use its information only to provide your service to that agency, never for your own
                     marketing or to sell.
                 </li>
-                <li>Show prices and addresses exactly as Soldly gives them. Don't show a sold price or a street address Soldly hasn't given you.</li>
                 <li>
-                    Don't send marketing to anyone because of information you got through Soldly. Record unsubscribes through the API when you learn
+                    Show prices and addresses exactly as SoldSolo gives them. Don't show a sold price or a street address SoldSolo hasn't given you.
+                </li>
+                <li>
+                    Don't send marketing to anyone because of information you got through SoldSolo. Record unsubscribes through the API when you learn
                     of them.
                 </li>
                 <li>
@@ -51,7 +53,7 @@ export default function PartnerTerms({ legal, contact }: Props) {
                     have leaked.
                 </li>
                 <li>
-                    Check every webhook's signature. Tell us within 72 hours at {contact.support_email} if you think information from Soldly was
+                    Check every webhook's signature. Tell us within 72 hours at {contact.support_email} if you think information from SoldSolo was
                     accessed without permission.
                 </li>
                 <li>Stay within the rate limits and don't try to reach information you weren't given.</li>

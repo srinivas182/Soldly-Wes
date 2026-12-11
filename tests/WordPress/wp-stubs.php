@@ -1,7 +1,7 @@
 <?php
 
 /*
-| The few WordPress functions the Soldly Listings plugin's own logic uses, so its tests run in
+| The few WordPress functions the SoldSolo Listings plugin's own logic uses, so its tests run in
 | the main suite without a WordPress install (Sprint 13.4). Options and post meta live in arrays.
 */
 

@@ -473,7 +473,7 @@ export default function Network({ available, network, types, licensees, team, st
                                 <a href="/agency/payments" className="font-semibold underline">
                                     Payments
                                 </a>
-                                . Fees go straight to your account; Soldly’s platform fee is {network.platform_fee_percent}% of each fee.
+                                . Fees go straight to your account; SoldSolo’s platform fee is {network.platform_fee_percent}% of each fee.
                             </p>
                         )}
                         <label className="font-medium">
@@ -495,8 +495,8 @@ export default function Network({ available, network, types, licensees, team, st
                             <InputError message={settings.errors.agreement_title} />
                         </label>
                         <label className="font-medium">
-                            Membership agreement (version {network.agreement_version}; leave empty to use Soldly’s plain starting draft, and have your
-                            lawyer check it)
+                            Membership agreement (version {network.agreement_version}; leave empty to use SoldSolo’s plain starting draft, and have
+                            your lawyer check it)
                             <textarea
                                 rows={10}
                                 className={field}

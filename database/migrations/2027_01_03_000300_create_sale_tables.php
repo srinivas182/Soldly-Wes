@@ -93,7 +93,7 @@ return new class extends Migration
             $table->string('email', 190);
             $table->string('phone', 30)->nullable();
             $table->string('website', 255)->nullable();
-            $table->string('referral_note', 500)->nullable(); // any fee Soldly receives, shown to sellers
+            $table->string('referral_note', 500)->nullable(); // any fee SoldSolo receives, shown to sellers
             $table->boolean('is_active')->default(true);
             $table->timestamps();
         });

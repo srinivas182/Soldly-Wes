@@ -13,7 +13,7 @@ use App\Domain\Storefront\Models\Storefront;
 /**
  * The socialrealestate.ai member price: a percentage off the agency subscription (a Stripe
  * coupon on the subscription, so it ends at the next renewal once membership ends) and off seller
- * packages on Soldly's own storefront. Percentages are set by the Soldly team in the admin area.
+ * packages on SoldSolo's own storefront. Percentages are set by the SoldSolo team in the admin area.
  */
 class SreDiscounts
 {
@@ -33,7 +33,7 @@ class SreDiscounts
         return max(0, min(100, (int) $this->settings->get('sre.seller_discount_percent', 15)));
     }
 
-    /** Member discount on a seller package total, in cents (Soldly's own storefront only). */
+    /** Member discount on a seller package total, in cents (SoldSolo's own storefront only). */
     public function sellerDiscount(Storefront $storefront, ?int $userId, int $subtotal): int
     {
         if (! $storefront->is_house || $userId === null || $subtotal <= 0) {

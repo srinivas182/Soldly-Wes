@@ -13,7 +13,7 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * Super admin: Soldly homes in ChatGPT, Claude and other AI assistants (Sprint 16.3). Switch the
+ * Super admin: SoldSolo homes in ChatGPT, Claude and other AI assistants (Sprint 16.3). Switch the
  * connection on or off, and see how often each tool is used and how many enquiries came from it.
  */
 class AiAssistantsController extends Controller
@@ -49,6 +49,6 @@ class AiAssistantsController extends Controller
         $data = $request->validate(['enabled' => ['required', 'boolean']]);
         $this->settings->set('mcp.enabled', (bool) $data['enabled']);
 
-        return back()->with('success', $data['enabled'] ? 'AI assistants can find Soldly homes again.' : 'AI assistants are switched off.');
+        return back()->with('success', $data['enabled'] ? 'AI assistants can find SoldSolo homes again.' : 'AI assistants are switched off.');
     }
 }

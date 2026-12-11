@@ -354,7 +354,7 @@ export default function BuyerBriefs({ briefs, can_post, has_finance_badge, optio
         <BackOfficeShell area="buyer" title="My buyer brief">
             <PageHeader
                 title="My buyer brief"
-                description="Tell sellers and agencies what you want. They see it without your name or contact details, and answer with homes through Soldly."
+                description="Tell sellers and agencies what you want. They see it without your name or contact details, and answer with homes through SoldSolo."
                 actions={
                     editing === null ? (
                         <button

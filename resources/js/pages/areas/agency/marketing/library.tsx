@@ -80,7 +80,7 @@ export default function LibraryPage({ templates, filters, kinds, styles, hasList
         <BackOfficeShell area="agency" title="Template library">
             <PageHeader
                 title="Brand and marketing"
-                description="New designs for your pieces, from Soldly and designers we've checked. Every one uses your brand kit."
+                description="New designs for your pieces, from SoldSolo and designers we've checked. Every one uses your brand kit."
             />
             <MarketingTabs current="Library" />
             <FlashStatus />

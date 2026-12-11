@@ -31,7 +31,7 @@ export default function CopilotUsage({ available, voice, allowance, topupLeft, t
             />
             <FlashStatus />
             {!available && (
-                <p className="mb-4 rounded-xl bg-amber-50 p-3 text-sm">The copilot isn’t switched on yet for Soldly. Searches still work.</p>
+                <p className="mb-4 rounded-xl bg-amber-50 p-3 text-sm">The copilot isn’t switched on yet for SoldSolo. Searches still work.</p>
             )}
             <div className="grid gap-5 xl:grid-cols-[1.4fr_1fr]">
                 <SectionCard title="This month">
@@ -104,7 +104,9 @@ export default function CopilotUsage({ available, voice, allowance, topupLeft, t
                             {errors.topup}
                         </p>
                     )}
-                    <p className="text-brand-muted mt-2 text-xs">The top-up goes on your next Soldly invoice. Unused requests end with the month.</p>
+                    <p className="text-brand-muted mt-2 text-xs">
+                        The top-up goes on your next SoldSolo invoice. Unused requests end with the month.
+                    </p>
                     {topups.length > 0 && (
                         <ul className="mt-4 space-y-1 text-sm">
                             {topups.map((t) => (

@@ -2,6 +2,7 @@ import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import { type FormEventHandler } from 'react';
 
 import InputError from '@/components/input-error';
+import { PasswordInput } from '@/components/ui/password-input';
 import AuthLayout from '@/layouts/auth-layout';
 import { monthlyFee } from '@/pages/storefront/network-join';
 import { type SharedData } from '@/types';
@@ -67,7 +68,7 @@ export default function FinishJoining({ token, member, network, agreement, accou
                     </p>
                 ) : has_account ? (
                     <p className="text-center">
-                        You already have a Soldly account with {member.email}.{' '}
+                        You already have a SoldSolo account with {member.email}.{' '}
                         <Link href={`${base}/continue`} className="font-medium underline">
                             Sign in to continue
                         </Link>
@@ -91,8 +92,7 @@ export default function FinishJoining({ token, member, network, agreement, accou
                         </label>
                         <label className="font-medium">
                             Choose a password
-                            <input
-                                type="password"
+                            <PasswordInput
                                 className={field}
                                 autoComplete="new-password"
                                 value={register.data.password}
@@ -102,8 +102,7 @@ export default function FinishJoining({ token, member, network, agreement, accou
                         </label>
                         <label className="font-medium">
                             Password again
-                            <input
-                                type="password"
+                            <PasswordInput
                                 className={field}
                                 autoComplete="new-password"
                                 value={register.data.password_confirmation}

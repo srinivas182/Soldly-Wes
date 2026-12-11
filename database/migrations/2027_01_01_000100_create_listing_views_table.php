@@ -5,7 +5,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Daily views of each listing's page on Soldly (people, not bots; once per visitor per day), so the
+ * Daily views of each listing's page on SoldSolo (people, not bots; once per visitor per day), so the
  * seller and agency dashboards can show the week's views beside the portals' own numbers.
  */
 return new class extends Migration

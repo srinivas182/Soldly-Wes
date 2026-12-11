@@ -6,7 +6,7 @@ use App\Domain\Storefront\Models\Storefront;
 use Illuminate\Database\Seeder;
 
 /**
- * Soldly's own storefront (the house storefront). Its name and domain are placeholders until
+ * SoldSolo's own storefront (the house storefront). Its name and domain are placeholders until
  * the consumer brand is chosen; change them with SOLDLY_HOUSE_NAME and SOLDLY_HOUSE_DOMAIN.
  */
 class StorefrontSeeder extends Seeder

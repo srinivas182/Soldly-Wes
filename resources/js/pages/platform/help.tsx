@@ -5,7 +5,7 @@ import PlatformLayout from '@/layouts/platform-layout';
 
 export default function Help({ faqs }: { faqs: { agency: FaqItem[]; account: FaqItem[] } }) {
     return (
-        <PlatformLayout title="Help centre" description="Answers about Soldly plans, publishing to portals, payments and your account.">
+        <PlatformLayout title="Help centre" description="Answers about SoldSolo plans, publishing to portals, payments and your account.">
             <section className="mx-auto max-w-3xl px-4 py-12 sm:px-6">
                 <h1 className="text-4xl font-bold tracking-tight">Help centre</h1>
                 <p className="text-brand-muted mt-4 text-lg">

@@ -14,7 +14,7 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * Developers and apps for the Soldly team (Sprint 13.1): review apps that reach personal
+ * Developers and apps for the SoldSolo team (Sprint 13.1): review apps that reach personal
  * information before agencies can connect them, and suspend an app across every agency.
  */
 class DevelopersController extends Controller

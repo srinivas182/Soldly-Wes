@@ -69,7 +69,7 @@ class BillingController extends Controller
                     'status' => $o->status->value,
                     'buyer' => $o->buyer_name,
                     'buyer_email' => $o->buyer_email,
-                    'paid_to' => $o->stripe_account === null ? 'Soldly' : ($o->agency !== null ? $o->agency->name : 'Agency'),
+                    'paid_to' => $o->stripe_account === null ? 'SoldSolo' : ($o->agency !== null ? $o->agency->name : 'Agency'),
                     'listing' => $o->listing?->displayAddress(),
                     'total_cents' => $o->total_cents,
                     'refunded_cents' => $o->refunded_cents,
@@ -102,7 +102,7 @@ class BillingController extends Controller
         ]);
     }
 
-    /** Refund a payment taken on Soldly's own Stripe account. Agencies refund their own sales in Stripe. */
+    /** Refund a payment taken on SoldSolo's own Stripe account. Agencies refund their own sales in Stripe. */
     public function refund(Request $request, string $order, Payments $payments, RefundPolicy $policy): RedirectResponse
     {
         $model = Order::query()->where('public_id', $order)->firstOrFail();
