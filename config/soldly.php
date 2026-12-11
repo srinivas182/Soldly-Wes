@@ -51,6 +51,12 @@ return [
     // when something breaks (errors are sent at most once an hour each).
     'backups' => [
         'status_file' => env('BACKUP_STATUS_FILE', '/backups/last-backup.json'),
+        // Set when backups are copied off the droplet (read by soldly:launch:check).
+        'offsite_bucket' => env('BACKUP_S3_BUCKET'),
+    ],
+    // Beta (Sprint 22.4): a "Feedback" button on every signed-in page.
+    'beta' => [
+        'feedback' => (bool) env('SOLDLY_BETA_FEEDBACK', false),
     ],
     'alerts' => [
         'email' => env('SOLDLY_ALERTS_EMAIL'),

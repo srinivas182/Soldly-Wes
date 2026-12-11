@@ -86,3 +86,27 @@ the compose change.
 
 **For you to do on the server:** create the Spaces bucket and key (SYD1), add the `BACKUP_S3_*`
 lines and `SOLDLY_ALERTS_EMAIL` to `/opt/soldly/.env`. The next deploy installs the schedule.
+
+## 22.4 Beta launch
+
+**Market leaders.** Mantis onboards new agencies with a call and a checklist; Rex and VaultRE run
+beta programmes with in-app feedback widgets. We combine both: a written runbook, a command that
+checks the settings, and a feedback button.
+
+**What we built.**
+- `php artisan soldly:launch:check` (and `--live`): checks production mode, https, demo mode off,
+  test code removed, company name and ABN, real contact addresses, real email sending, the partner
+  agency and its licence, Stripe keys (live keys for `--live`), bot protection, error emails, off-site
+  backups and a super admin with two-step login. Plain "what to do" for each; fails until ready.
+- `php artisan soldly:launch:fresh`: clears the demo data (refuses while demo mode is on), keeping
+  SoldSolo staff and their sign-in, and seeds only what SoldSolo ships with.
+- **Feedback button** (`SOLDLY_BETA_FEEDBACK=true`): on every signed-in page, a short form (problem,
+  idea or question) that sends the page address too. It lands in Admin > Enquiries > Beta feedback
+  and is emailed to the team.
+- `docs/launch/beta-runbook.md`: settings, inviting testers, the daily routine, going live and
+  what to do when something goes wrong.
+
+**Why the demo must be off for the beta.** Demo mode rebuilds everything at 3am and keeps emails
+in "Messages sent", so testers' work would vanish and they would never get emails.
+
+**Tests.** `BetaLaunchTest` (4), `feedback-button.test.tsx` (2).

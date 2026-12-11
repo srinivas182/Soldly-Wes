@@ -51,6 +51,9 @@ export default function Enquiries({ enquiries, filters, counts, statuses }: Enqu
                 <Link href="/admin/enquiries?type=partner" className={filterClass(filters.type === 'partner')}>
                     Agencies
                 </Link>
+                <Link href="/admin/enquiries?type=feedback" className={filterClass(filters.type === 'feedback')}>
+                    Beta feedback
+                </Link>
                 {statuses.map((s) => (
                     <Link key={s.value} href={`/admin/enquiries?status=${s.value}`} className={filterClass(filters.status === s.value)}>
                         {s.label}

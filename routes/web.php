@@ -80,6 +80,7 @@ use App\Http\Controllers\Designer\DesignerController;
 use App\Http\Controllers\Developer\AuthorizeController;
 use App\Http\Controllers\Developer\DeveloperPortalController;
 use App\Http\Controllers\DisclosurePublicController;
+use App\Http\Controllers\FeedbackController;
 use App\Http\Controllers\Feeds\ReaxmlFeedController;
 use App\Http\Controllers\Feeds\ScheduledFeedsController;
 use App\Http\Controllers\HealthController;
@@ -351,6 +352,7 @@ Route::middleware(['auth'])->group(function () {
 
 Route::middleware(['auth', 'verified'])->group(function () {
     NotificationsController::routes(); // the notification bell (Sprint 14.7)
+    Route::post('feedback', [FeedbackController::class, 'store'])->middleware('throttle:10,1')->name('feedback.store'); // beta feedback (Sprint 22.4)
     Route::get('search', SearchController::class)->middleware('throttle:90,1')->name('search');
     Route::post('tours/{tour}/seen', [ToursController::class, 'seen'])->name('tours.seen');
     Route::get('seller', SellerHomeController::class)->middleware('area:seller')->name('seller.home');
