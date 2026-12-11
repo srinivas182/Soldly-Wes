@@ -15,6 +15,7 @@ use App\Http\Middleware\RequireSite;
 use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\SetCurrentAgency;
 use App\Http\Middleware\WidgetAccess;
+use App\Support\ErrorAlerts;
 use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Application;
@@ -62,6 +63,8 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->prependToPriorityList(before: AuthenticatesRequests::class, prepend: RequireSite::class);
     })
     ->withExceptions(function (Exceptions $exceptions) {
+        // Email the team about errors on the live site, at most once an hour each (Sprint 22.3).
+        $exceptions->report(fn (Throwable $e) => ErrorAlerts::report($e));
         // API v2 answers every error as problem details (Sprint 13.2).
         $exceptions->render(function (ValidationException $e, Request $request) {
             if ($request->is('api/v2/*')) {

@@ -50,6 +50,11 @@ healthy() {
     return 1
 }
 
+# Nightly backups and the monthly restore test (Sprint 22.3).
+if [ -x ./install-cron.sh ] && command -v crontab >/dev/null; then
+    ./install-cron.sh || echo "Could not install the backup schedule; run ./install-cron.sh by hand."
+fi
+
 if healthy; then
     echo "$TAG" > .deployed
     docker image prune -af --filter "until=168h" >/dev/null 2>&1 || true

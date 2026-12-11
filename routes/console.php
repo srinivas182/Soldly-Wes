@@ -1,9 +1,13 @@
 <?php
 
+use App\Http\Controllers\HealthController;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Schedule;
 
 // Outbox: safety sweep every minute (most events are delivered right after commit),
 // and daily clean-up of fully delivered events past the retention window.
+// Health (Sprint 22.3): proves the scheduler is running.
+Schedule::call(fn () => Cache::forever(HealthController::HEARTBEAT, now()->timestamp))->everyMinute()->name('health-heartbeat')->onOneServer();
 Schedule::command('soldly:outbox:dispatch')->everyMinute()->withoutOverlapping()->onOneServer();
 Schedule::command('soldly:outbox:prune')->dailyAt('03:15')->onOneServer();
 

@@ -55,6 +55,7 @@ use App\Domain\Vault\NullScanner;
 use App\Domain\Verification\DocumentCheck;
 use App\Domain\Verification\HostedDocumentCheck;
 use App\Models\User;
+use App\Support\ErrorAlerts;
 use App\Support\SafeSsrGateway;
 use Illuminate\Auth\Events\Failed;
 use Illuminate\Auth\Events\Lockout;
@@ -66,8 +67,10 @@ use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Middleware\TrustProxies;
 use Illuminate\Http\Request;
 use Illuminate\Notifications\Events\NotificationSent;
+use Illuminate\Queue\Events\JobFailed;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Inertia\Ssr\Gateway;
@@ -180,6 +183,8 @@ class AppServiceProvider extends ServiceProvider
         }
         Event::listen(NotificationSent::class, [InAppNotifications::class, 'handle']); // the notification bell (Sprint 14.7)
         $this->registerSecurityAudit();
+        // A background job that gives up for good is an error too (Sprint 22.3).
+        Queue::failing(fn (JobFailed $event) => ErrorAlerts::report($event->exception, 'Background job failed', $event->job->resolveName()));
         $this->registerGates();
         $this->registerRateLimits();
         // Contacts, prospects and pipeline notes feed the agency's CRM (Sprint 14).

@@ -57,3 +57,32 @@ search engines and social posts send people straight to them.
 
 **Tests.** `QueryBudgetTest` sets a query budget for each busy public page, so a change that adds a
 query per listing or per currency fails in CI.
+
+## 22.3 Operations
+
+**Market leaders.** Mantis, Rex and VaultRE run on managed cloud hosting with backups and on-call
+teams. SoldSolo runs on one droplet, so the same protections are built in and documented.
+
+**Findings.** Backups were only taken before a deploy, uploaded files were never backed up, and every
+copy sat on the droplet; nothing checked that a backup could be restored; nothing told the team
+about errors, failed background jobs or a stopped scheduler.
+
+**What we built.**
+- `backup.sh`: nightly database and uploaded-files backup, 14 nightly and 8 weekly copies, optional
+  copy to a DigitalOcean Spaces bucket in Sydney, result in `last-backup.json`.
+- `restore.sh --test`: monthly automatic restore into a throwaway database with checks;
+  `restore.sh <dump> [files]` for a real restore with a typed confirmation and a backup first.
+- `install-cron.sh`, run by every deploy, schedules both.
+- `/health` gains an `operations` section: scheduler heartbeat (set every minute), failed jobs in the
+  last hour, and backup freshness (30 hours). It does not change the status, so deploys are not
+  rolled back while the scheduler starts.
+- **Uptime** workflow every 15 minutes: both sites answer, health is ok, the scheduler and backup
+  are not stale, fewer than 20 failed jobs an hour.
+- **Error emails** (`ErrorAlerts`): production errors and failed background jobs email the team, at
+  most once an hour per error, without form contents; 404s, validation and sign-in refusals ignored.
+
+**Tests.** `OperationsHealthTest` (3). Shell scripts are syntax-checked; the image smoke test covers
+the compose change.
+
+**For you to do on the server:** create the Spaces bucket and key (SYD1), add the `BACKUP_S3_*`
+lines and `SOLDLY_ALERTS_EMAIL` to `/opt/soldly/.env`. The next deploy installs the schedule.

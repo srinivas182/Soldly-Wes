@@ -125,7 +125,7 @@ jobs:
 
       - name: Copy the compose files
         if: steps.secrets.outputs.ready == 'true'
-        run: scp deploy/docker/compose.yml deploy/docker/Caddyfile deploy/docker/deploy.sh soldly:/opt/soldly/   # Caddyfile = the edge config
+        run: scp deploy/docker/compose.yml deploy/docker/Caddyfile deploy/docker/deploy.sh deploy/docker/backup.sh deploy/docker/restore.sh deploy/docker/install-cron.sh soldly:/opt/soldly/   # Caddyfile = the edge config
 
       - name: Log the server in to the container registry
         if: steps.secrets.outputs.ready == 'true'
@@ -136,7 +136,7 @@ jobs:
 
       - name: Deploy
         if: steps.secrets.outputs.ready == 'true'
-        run: ssh soldly "cd /opt/soldly && chmod +x deploy.sh && ./deploy.sh '${{ github.sha }}'"
+        run: ssh soldly "cd /opt/soldly && chmod +x deploy.sh backup.sh restore.sh install-cron.sh && ./deploy.sh '${{ github.sha }}'"
 
       - name: Log the server out of the container registry
         if: always() && steps.secrets.outputs.ready == 'true'

@@ -47,6 +47,16 @@ return [
     | once a lawyer has approved the privacy policy, terms and collection notice; until then
     | those pages show a "draft" notice.
     */
+    // Operations (Sprint 22.3): where the nightly backup writes its result, and who is emailed
+    // when something breaks (errors are sent at most once an hour each).
+    'backups' => [
+        'status_file' => env('BACKUP_STATUS_FILE', '/backups/last-backup.json'),
+    ],
+    'alerts' => [
+        'email' => env('SOLDLY_ALERTS_EMAIL'),
+        'enabled' => (bool) env('SOLDLY_ALERTS_ENABLED', env('APP_ENV') === 'production'),
+    ],
+
     'legal' => [
         'entity_name' => env('SOLDLY_LEGAL_ENTITY', 'the operator of SoldSolo'),
         'abn' => env('SOLDLY_ABN'),

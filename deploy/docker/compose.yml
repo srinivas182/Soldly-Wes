@@ -9,6 +9,7 @@ x-app: &app
   restart: unless-stopped
   volumes:
     - storage:/app/storage
+    - ./backups:/backups:ro   # /health reports the nightly backup (Sprint 22.3)
   depends_on:
     pgsql:
       condition: service_healthy

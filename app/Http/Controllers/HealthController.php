@@ -43,9 +43,41 @@ class HealthController extends Controller
                 $turnstile->enabled() ? null : 'bot_protection_not_configured',
                 config('soldly.legal.reviewed') ? null : 'legal_pages_not_reviewed',
             ])),
+            // Sprint 22.3: background work and backups. Reported, but they do not change the status,
+            // so a deploy is never rolled back just because the scheduler has not run yet.
+            'operations' => $this->operations(),
             'time' => now()->toIso8601String(),
         ], $healthy ? 200 : 503);
     }
+
+    /**
+     * @return array{scheduler: string, failed_jobs_last_hour: int, backup: string}
+     */
+    private function operations(): array
+    {
+        $beat = Cache::get(self::HEARTBEAT);
+        $scheduler = ! is_int($beat) ? 'unknown' : (now()->timestamp - $beat <= 300 ? 'ok' : 'stale');
+
+        $failed = 0;
+        try {
+            $failed = DB::table('failed_jobs')->where('failed_at', '>=', now()->subHour())->count();
+        } catch (Throwable) {
+            // no failed_jobs table: nothing to report
+        }
+
+        $backup = 'unknown';
+        $file = (string) config('soldly.backups.status_file');
+        if ($file !== '' && is_readable($file)) {
+            $status = json_decode((string) file_get_contents($file), true);
+            $at = is_array($status) && is_string($status['finished_at'] ?? null) ? strtotime($status['finished_at']) : false;
+            $backup = $at !== false && ($status['ok'] ?? false) === true && now()->timestamp - $at <= 30 * 3600 ? 'ok' : 'stale';
+        }
+
+        return ['scheduler' => $scheduler, 'failed_jobs_last_hour' => $failed, 'backup' => $backup];
+    }
+
+    /** Set every minute by the scheduler (routes/console.php). */
+    public const HEARTBEAT = 'health:scheduler';
 
     private function check(callable $probe): string
     {
