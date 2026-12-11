@@ -17,7 +17,11 @@ export default function VerifyEmail({ status }: { status?: string }) {
     };
 
     return (
-        <AuthLayout title="Verify email" description="Please verify your email address by clicking on the link we just emailed to you.">
+        <AuthLayout
+            title="Check your email"
+            description="We sent you a link to confirm your email address. Open it on this device or any other."
+            panel="secure"
+        >
             <Head title="Email verification" />
 
             {status === 'verification-link-sent' && (

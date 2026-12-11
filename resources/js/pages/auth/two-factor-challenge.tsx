@@ -33,6 +33,7 @@ export default function TwoFactorChallenge({ testSite = false }: { testSite?: bo
     return (
         <AuthLayout
             title="Two-step login"
+            panel="secure"
             description={
                 useRecovery
                     ? 'Enter one of your recovery codes.'

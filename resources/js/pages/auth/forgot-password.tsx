@@ -22,10 +22,18 @@ export default function ForgotPassword({ status }: { status?: string }) {
     };
 
     return (
-        <AuthLayout title="Forgot password" description="Enter your email to receive a password reset link">
-            <Head title="Forgot password" />
+        <AuthLayout
+            title="Reset your password"
+            description="Enter the email you signed up with and we'll send you a link to choose a new password."
+            panel="secure"
+        >
+            <Head title="Reset your password" />
 
-            {status && <div className="mb-4 text-center text-sm font-medium text-green-600">{status}</div>}
+            {status && (
+                <p role="status" className="mb-5 rounded-lg bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800">
+                    {status}
+                </p>
+            )}
 
             <div className="space-y-6">
                 <form onSubmit={submit}>

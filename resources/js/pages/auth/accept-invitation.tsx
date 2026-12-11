@@ -41,7 +41,7 @@ export default function AcceptInvitation({ token, valid, agency, role, email, ha
     const sameEmail = signedInAs !== null && signedInAs.toLowerCase() === email?.toLowerCase();
 
     return (
-        <AuthLayout title={`Join ${agency}`} description={description}>
+        <AuthLayout title={`Join ${agency}`} description={description} panel="sign-up">
             <Head title={`Join ${agency}`} />
             <InputError message={errors.invitation} className="text-center" />
 

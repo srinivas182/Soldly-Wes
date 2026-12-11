@@ -3,6 +3,7 @@ import { LoaderCircle } from 'lucide-react';
 import { FormEventHandler } from 'react';
 
 import InputError from '@/components/input-error';
+import { GoogleButton } from '@/components/soldly/passwordless';
 import TextLink from '@/components/text-link';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -17,7 +18,8 @@ type RegisterForm = {
     password_confirmation: string;
 };
 
-export default function Register() {
+/** Create an account on the platform site (Sprint 19.3). Storefronts use the seller start instead. */
+export default function Register({ googleEnabled = false }: { googleEnabled?: boolean }) {
     const { data, setData, post, processing, errors, reset } = useForm<RegisterForm>({
         name: '',
         email: '',
@@ -33,12 +35,22 @@ export default function Register() {
     };
 
     return (
-        <AuthLayout title="Create an account" description="Enter your details below to create your account">
-            <Head title="Register" />
-            <form className="flex flex-col gap-6" onSubmit={submit}>
-                <div className="grid gap-6">
+        <AuthLayout title="Create your account" description="It takes a minute. You can add your property or agency next." panel="sign-up">
+            <Head title="Create an account" />
+            {googleEnabled && (
+                <>
+                    <GoogleButton href="/auth/google" label="Sign up with Google" />
+                    <div className="text-brand-muted my-5 flex items-center gap-3 text-xs" aria-hidden="true">
+                        <span className="bg-brand-line h-px flex-1" />
+                        or with email
+                        <span className="bg-brand-line h-px flex-1" />
+                    </div>
+                </>
+            )}
+            <form className="flex flex-col gap-5" onSubmit={submit}>
+                <div className="grid gap-5">
                     <div className="grid gap-2">
-                        <Label htmlFor="name">Name</Label>
+                        <Label htmlFor="name">Your name</Label>
                         <Input
                             id="name"
                             type="text"
@@ -49,7 +61,7 @@ export default function Register() {
                             value={data.name}
                             onChange={(e) => setData('name', e.target.value)}
                             disabled={processing}
-                            placeholder="Full name"
+                            placeholder="Alex Citizen"
                         />
                         <InputError message={errors.name} className="mt-2" />
                     </div>
@@ -65,7 +77,7 @@ export default function Register() {
                             value={data.email}
                             onChange={(e) => setData('email', e.target.value)}
                             disabled={processing}
-                            placeholder="email@example.com"
+                            placeholder="name@example.com"
                         />
                         <InputError message={errors.email} />
                     </div>
@@ -80,8 +92,11 @@ export default function Register() {
                             value={data.password}
                             onChange={(e) => setData('password', e.target.value)}
                             disabled={processing}
-                            placeholder="Password"
+                            aria-describedby="password-hint"
                         />
+                        <p id="password-hint" className="text-brand-muted text-xs">
+                            At least 8 characters. A short phrase is easiest to remember.
+                        </p>
                         <InputError message={errors.password} />
                     </div>
 
@@ -95,23 +110,26 @@ export default function Register() {
                             value={data.password_confirmation}
                             onChange={(e) => setData('password_confirmation', e.target.value)}
                             disabled={processing}
-                            placeholder="Confirm password"
                         />
                         <InputError message={errors.password_confirmation} />
                     </div>
 
-                    <Button type="submit" className="mt-2 w-full" tabIndex={5} disabled={processing}>
+                    <Button type="submit" size="lg" className="mt-1 w-full" tabIndex={5} disabled={processing}>
                         {processing && <LoaderCircle className="h-4 w-4 animate-spin" />}
                         Create account
                     </Button>
                 </div>
 
-                <div className="text-muted-foreground text-center text-sm">
+                <p className="text-brand-muted text-center text-xs leading-relaxed">
+                    By creating an account you agree to the <TextLink href="/terms">terms of use</TextLink> and{' '}
+                    <TextLink href="/privacy">privacy policy</TextLink>.
+                </p>
+                <p className="text-brand-muted text-center text-sm">
                     Already have an account?{' '}
                     <TextLink href={route('login')} tabIndex={6}>
-                        Log in
+                        Sign in
                     </TextLink>
-                </div>
+                </p>
             </form>
         </AuthLayout>
     );

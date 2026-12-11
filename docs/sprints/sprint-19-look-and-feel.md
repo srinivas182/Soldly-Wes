@@ -100,3 +100,29 @@ Checks: `TestTwoFactorCodeTest` (6 tests, including that the code does nothing o
 
 Checks: `BrandTest` (brand prop, icons, manifest, configurable name), `brand.test.tsx` (eye
 button, footer links on the platform and the house storefront), the full suites after the rename.
+
+## 19.3 Sign-in pages
+
+Market check: realestate.com.au and Domain use clean, single-purpose account pages with social
+sign-in first; Mantis, Rex and VaultRE sign-in pages are plain forms with no brand story and no
+footer. SoldSolo matches the clean form and adds a brand panel that says why to use the product,
+the full footer, and the agency's own brand when signing in on an agency storefront.
+
+- `AuthBrandLayout` for every account page (sign-in, sign-up, forgot and reset password, email
+  check, two-step code, confirm password, invitation, plus network joining and the project
+  partner join): a brand panel (headline, three proof points, a trust note) beside a white form
+  card, and the full site footer below. On a phone the panel shrinks to a header with the logo.
+- Three panel messages: `sign-in`, `sign-up` (why join) and `secure` (how accounts are kept safe).
+- On an agency storefront the panel uses the agency's colour (with readable text), logo or name,
+  "Private sale service by … Powered by SoldSolo", and a slim agency footer instead of SoldSolo's.
+- Sign-in: Google first when set up, then email and password with the eye button, "Keep me signed
+  in on this device", and "Email me a sign-in link instead" in place (no second form below);
+  demo buttons below a divider on the demo site only.
+- Fixed: "Remember me" was not sent with the form; it now is.
+- Sign-up: Google ("Sign up with Google") when set up, a password hint, and links to the terms of
+  use and privacy policy.
+- Plainer titles: "Welcome back", "Create your account", "Reset your password", "Choose a new
+  password", "Check your email", "Confirm it's you".
+
+Checks: `auth-pages.test.tsx` (brand panel, Google, eye button, footer, remember me sent, email
+link switch, agency storefront variant, sign-up details), the existing authentication tests.
