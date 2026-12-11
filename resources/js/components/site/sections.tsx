@@ -1,0 +1,643 @@
+import { Link, router } from '@inertiajs/react';
+import {
+    BarChart3,
+    Camera,
+    Check,
+    Clock,
+    FileText,
+    Globe,
+    House,
+    MessageCircle,
+    ShieldCheck,
+    Sparkles,
+    Tag,
+    Users,
+    type LucideIcon,
+} from 'lucide-react';
+import { useState, type FormEventHandler, type ReactNode } from 'react';
+
+import { PropertyCard, type PropertyCardData } from '@/components/soldly/property-card';
+import { TeamGrid, type TeamMember } from '@/components/soldly/team-grid';
+import { formatCents } from '@/lib/money';
+import { cn } from '@/lib/utils';
+
+/** A section as stored by the website builder (Sprint 19.4). */
+export interface SiteSection {
+    id: string;
+    type: string;
+    hidden?: boolean;
+    data: Record<string, unknown>;
+}
+
+interface PlanItem {
+    slug: string;
+    name: string;
+    summary: string | null;
+    monthly_price_cents?: number;
+    price_cents?: number;
+    billing_note?: string | null;
+    features: string[] | null;
+    highlighted: boolean;
+}
+
+interface ResultsData {
+    ready: boolean;
+    needed: number;
+    count: number;
+    median_days: number | null;
+    price_vs_guide: number | null;
+    reviews?: number;
+    rating?: number | null;
+}
+
+/** Live figures the server worked out for this page. */
+export interface SiteLive {
+    pricing?: { kind: 'plans' | 'packages'; items: PlanItem[] };
+    results?: ResultsData;
+    listings?: PropertyCardData[];
+    team?: TeamMember[];
+}
+
+const icons: Record<string, LucideIcon> = {
+    sparkles: Sparkles,
+    globe: Globe,
+    shield: ShieldCheck,
+    camera: Camera,
+    message: MessageCircle,
+    chart: BarChart3,
+    file: FileText,
+    users: Users,
+    home: House,
+    clock: Clock,
+    tag: Tag,
+    check: Check,
+};
+
+const str = (v: unknown): string => (typeof v === 'string' ? v : '');
+const list = (v: unknown): Record<string, unknown>[] =>
+    Array.isArray(v) ? (v.filter((i) => i && typeof i === 'object') as Record<string, unknown>[]) : [];
+
+/** A link that stays in the app for pages on this site and leaves it for anything else. */
+function SmartLink({ href, className, children }: { href: string; className?: string; children: ReactNode }) {
+    if (href.startsWith('/') && !href.startsWith('//')) {
+        return (
+            <Link href={href} className={className}>
+                {children}
+            </Link>
+        );
+    }
+    return (
+        <a href={href} className={className} {...(href.startsWith('https://') ? { rel: 'noopener' } : {})}>
+            {children}
+        </a>
+    );
+}
+
+function Button({
+    href,
+    label,
+    variant = 'primary',
+    onDark = false,
+}: {
+    href: string;
+    label: string;
+    variant?: 'primary' | 'secondary';
+    onDark?: boolean;
+}) {
+    if (!href || !label) return null;
+    return (
+        <SmartLink
+            href={href}
+            className={cn(
+                'inline-flex min-h-12 items-center justify-center rounded-full px-6 text-base font-semibold transition focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none',
+                variant === 'primary'
+                    ? 'bg-[var(--site-primary)] text-[var(--site-primary-text)] hover:brightness-110'
+                    : onDark
+                      ? 'border border-white/40 text-white hover:bg-white/10'
+                      : 'border-brand-line text-brand-ink border bg-white hover:bg-black/[0.03]',
+            )}
+        >
+            {label}
+        </SmartLink>
+    );
+}
+
+function Heading({ text, sub, center = false }: { text: string; sub?: string; center?: boolean }) {
+    if (!text && !sub) return null;
+    return (
+        <div className={cn('mb-10 max-w-2xl', center && 'mx-auto text-center')}>
+            {text && <h2 className="text-brand-ink font-[family-name:var(--site-heading)] text-3xl font-bold tracking-tight sm:text-4xl">{text}</h2>}
+            {sub && <p className="text-brand-muted mt-4 text-lg leading-relaxed">{sub}</p>}
+        </div>
+    );
+}
+
+/**
+ * Plain text with a few marks: **bold**, [link](https://…) and lines starting with "- " as a list.
+ * Built as React elements, so nothing typed in the editor is ever treated as HTML.
+ */
+export function RichText({ text }: { text: string }) {
+    const inline = (line: string, key: string): ReactNode[] => {
+        const out: ReactNode[] = [];
+        const re = /\*\*([^*]+)\*\*|\[([^\]]+)\]\(((?:https:\/\/|\/|mailto:|tel:)[^)\s]+)\)/g;
+        let last = 0;
+        let m: RegExpExecArray | null;
+        let i = 0;
+        while ((m = re.exec(line)) !== null) {
+            if (m.index > last) out.push(line.slice(last, m.index));
+            if (m[1]) out.push(<strong key={`${key}-b${i++}`}>{m[1]}</strong>);
+            else
+                out.push(
+                    <SmartLink key={`${key}-a${i++}`} href={m[3]} className="text-[var(--site-primary)] underline underline-offset-2">
+                        {m[2]}
+                    </SmartLink>,
+                );
+            last = m.index + m[0].length;
+        }
+        if (last < line.length) out.push(line.slice(last));
+        return out;
+    };
+
+    const blocks = text.split(/\n{2,}/).filter((b) => b.trim() !== '');
+    return (
+        <div className="text-brand-ink/90 space-y-4 text-lg leading-relaxed">
+            {blocks.map((block, b) => {
+                const lines = block.split('\n');
+                if (lines.every((l) => l.trim().startsWith('- '))) {
+                    return (
+                        <ul key={b} className="list-disc space-y-1.5 pl-6">
+                            {lines.map((l, i) => (
+                                <li key={i}>{inline(l.trim().slice(2), `${b}-${i}`)}</li>
+                            ))}
+                        </ul>
+                    );
+                }
+                return (
+                    <p key={b}>
+                        {lines.map((l, i) => (
+                            <span key={i}>
+                                {i > 0 && <br />}
+                                {inline(l, `${b}-${i}`)}
+                            </span>
+                        ))}
+                    </p>
+                );
+            })}
+        </div>
+    );
+}
+
+function Container({ children, className, tone = 'plain' }: { children: ReactNode; className?: string; tone?: 'plain' | 'soft' }) {
+    return (
+        <section className={cn(tone === 'soft' ? 'bg-brand-cream' : 'bg-white', className)}>
+            <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:py-24">{children}</div>
+        </section>
+    );
+}
+
+function Hero({ d }: { d: Record<string, unknown> }) {
+    const style = str(d.style) || 'split';
+    const image = str(d.image);
+    const dark = style === 'dark';
+    const centered = style === 'centered' || (!image && style === 'split');
+    return (
+        <section className={cn('relative overflow-hidden', dark ? 'bg-[var(--site-primary)] text-[var(--site-primary-text)]' : 'bg-brand-cream')}>
+            <div
+                className={cn(
+                    'mx-auto grid max-w-6xl items-center gap-12 px-4 py-20 sm:px-6 lg:py-28',
+                    !centered && image ? 'lg:grid-cols-[1.05fr_1fr]' : '',
+                    centered && 'text-center',
+                )}
+            >
+                <div className={cn(centered && 'mx-auto max-w-3xl')}>
+                    {str(d.eyebrow) && (
+                        <p
+                            className={cn(
+                                'mb-5 inline-flex rounded-full px-3.5 py-1 text-sm font-semibold',
+                                dark ? 'bg-white/15' : 'bg-[var(--site-primary)]/10 text-[var(--site-primary)]',
+                            )}
+                        >
+                            {str(d.eyebrow)}
+                        </p>
+                    )}
+                    <h1
+                        className={cn(
+                            'font-[family-name:var(--site-heading)] text-4xl leading-[1.08] font-bold tracking-tight sm:text-5xl lg:text-6xl',
+                            !dark && 'text-brand-ink',
+                        )}
+                    >
+                        {str(d.heading)}
+                    </h1>
+                    {str(d.text) && (
+                        <p className={cn('mt-6 text-lg leading-relaxed sm:text-xl', dark ? 'opacity-90' : 'text-brand-muted')}>{str(d.text)}</p>
+                    )}
+                    <div className={cn('mt-9 flex flex-wrap gap-3', centered && 'justify-center')}>
+                        <Button href={str(d.primary_href)} label={str(d.primary_label)} />
+                        <Button href={str(d.secondary_href)} label={str(d.secondary_label)} variant="secondary" onDark={dark} />
+                    </div>
+                </div>
+                {image && !centered && (
+                    <div className="relative">
+                        <div className="absolute -inset-4 rounded-[2rem] bg-[var(--site-primary)]/10 blur-2xl" aria-hidden="true" />
+                        <img src={image} alt="" className="relative aspect-[4/3] w-full rounded-3xl object-cover shadow-xl" loading="eager" />
+                    </div>
+                )}
+            </div>
+        </section>
+    );
+}
+
+function Features({ d }: { d: Record<string, unknown> }) {
+    return (
+        <Container>
+            <Heading text={str(d.heading)} sub={str(d.text)} center />
+            <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                {list(d.items).map((item, i) => {
+                    const Icon = icons[str(item.icon)] ?? Sparkles;
+                    return (
+                        <li key={i} className="border-brand-line rounded-2xl border bg-white p-7 transition hover:-translate-y-0.5 hover:shadow-lg">
+                            <span className="inline-flex size-12 items-center justify-center rounded-xl bg-[var(--site-primary)]/10 text-[var(--site-primary)]">
+                                <Icon className="size-6" aria-hidden="true" />
+                            </span>
+                            <h3 className="text-brand-ink mt-5 text-lg font-semibold">{str(item.title)}</h3>
+                            <p className="text-brand-muted mt-2 leading-relaxed">{str(item.text)}</p>
+                        </li>
+                    );
+                })}
+            </ul>
+        </Container>
+    );
+}
+
+function Steps({ d }: { d: Record<string, unknown> }) {
+    return (
+        <Container tone="soft">
+            <Heading text={str(d.heading)} center />
+            <ol className="grid gap-8 md:grid-cols-3">
+                {list(d.items).map((item, i) => (
+                    <li key={i} className="relative">
+                        <span className="inline-flex size-11 items-center justify-center rounded-full bg-[var(--site-primary)] text-lg font-bold text-[var(--site-primary-text)]">
+                            {i + 1}
+                        </span>
+                        <h3 className="text-brand-ink mt-4 text-lg font-semibold">{str(item.title)}</h3>
+                        <p className="text-brand-muted mt-2 leading-relaxed">{str(item.text)}</p>
+                    </li>
+                ))}
+            </ol>
+        </Container>
+    );
+}
+
+function ImageText({ d }: { d: Record<string, unknown> }) {
+    const image = str(d.image);
+    const left = str(d.image_side) === 'left';
+    return (
+        <Container>
+            <div className={cn('grid items-center gap-12', image && 'lg:grid-cols-2')}>
+                <div className={cn(left && image && 'lg:order-2')}>
+                    <h2 className="text-brand-ink font-[family-name:var(--site-heading)] text-3xl font-bold tracking-tight sm:text-4xl">
+                        {str(d.heading)}
+                    </h2>
+                    <div className="mt-5">
+                        <RichText text={str(d.text)} />
+                    </div>
+                    <div className="mt-8">
+                        <Button href={str(d.button_href)} label={str(d.button_label)} />
+                    </div>
+                </div>
+                {image && <img src={image} alt="" className="aspect-[4/3] w-full rounded-3xl object-cover shadow-lg" loading="lazy" />}
+            </div>
+        </Container>
+    );
+}
+
+function Stats({ d }: { d: Record<string, unknown> }) {
+    const items = list(d.items);
+    return (
+        <section className="bg-[var(--site-primary)] text-[var(--site-primary-text)]">
+            <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
+                {str(d.heading) && <h2 className="mb-8 text-center text-2xl font-semibold">{str(d.heading)}</h2>}
+                <dl
+                    className={cn(
+                        'grid gap-8 text-center',
+                        items.length >= 4 ? 'sm:grid-cols-4' : items.length === 3 ? 'sm:grid-cols-3' : 'sm:grid-cols-2',
+                    )}
+                >
+                    {items.map((item, i) => (
+                        <div key={i}>
+                            <dt className="sr-only">{str(item.label)}</dt>
+                            <dd className="text-4xl font-bold tracking-tight sm:text-5xl">{str(item.value)}</dd>
+                            <dd className="mt-2 opacity-85">{str(item.label)}</dd>
+                        </div>
+                    ))}
+                </dl>
+            </div>
+        </section>
+    );
+}
+
+function Comparison({ d }: { d: Record<string, unknown> }) {
+    return (
+        <Container tone="soft">
+            <Heading text={str(d.heading)} center />
+            <div className="border-brand-line mx-auto max-w-4xl overflow-hidden rounded-2xl border bg-white">
+                <table className="w-full text-left">
+                    <thead>
+                        <tr className="bg-black/[0.02]">
+                            <th scope="col" className="p-4 font-medium">
+                                <span className="sr-only">Feature</span>
+                            </th>
+                            <th scope="col" className="p-4 font-semibold text-[var(--site-primary)]">
+                                {str(d.ours_label) || 'Us'}
+                            </th>
+                            <th scope="col" className="text-brand-muted p-4 font-semibold">
+                                {str(d.theirs_label) || 'Others'}
+                            </th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {list(d.items).map((row, i) => (
+                            <tr key={i} className="border-brand-line border-t">
+                                <th scope="row" className="text-brand-ink p-4 font-medium">
+                                    {str(row.label)}
+                                </th>
+                                <td className="p-4 font-medium">
+                                    <span className="inline-flex items-center gap-2">
+                                        <Check className="size-4 text-[var(--site-primary)]" aria-hidden="true" />
+                                        {str(row.ours)}
+                                    </span>
+                                </td>
+                                <td className="text-brand-muted p-4">{str(row.theirs)}</td>
+                            </tr>
+                        ))}
+                    </tbody>
+                </table>
+            </div>
+        </Container>
+    );
+}
+
+function Pricing({ d, live }: { d: Record<string, unknown>; live?: SiteLive['pricing'] }) {
+    const items = live?.items ?? [];
+    return (
+        <Container>
+            <Heading text={str(d.heading)} sub={str(d.text)} center />
+            {items.length === 0 ? (
+                <p className="text-brand-muted text-center">Prices will show here once they are set up.</p>
+            ) : (
+                <ul className={cn('grid gap-6', items.length >= 3 ? 'lg:grid-cols-3' : 'md:grid-cols-2')}>
+                    {items.map((item) => {
+                        const cents = live?.kind === 'plans' ? item.monthly_price_cents : item.price_cents;
+                        return (
+                            <li
+                                key={item.slug}
+                                className={cn(
+                                    'relative flex flex-col rounded-2xl border bg-white p-7',
+                                    item.highlighted
+                                        ? 'border-[var(--site-primary)] shadow-xl ring-1 ring-[var(--site-primary)]'
+                                        : 'border-brand-line',
+                                )}
+                            >
+                                {item.highlighted && (
+                                    <span className="absolute -top-3 left-7 rounded-full bg-[var(--site-primary)] px-3 py-1 text-xs font-semibold text-[var(--site-primary-text)]">
+                                        Most popular
+                                    </span>
+                                )}
+                                <h3 className="text-brand-ink text-lg font-semibold">{item.name}</h3>
+                                {item.summary && <p className="text-brand-muted mt-1 text-sm">{item.summary}</p>}
+                                <p className="text-brand-ink mt-5 text-4xl font-bold tracking-tight">
+                                    {cents === undefined || cents === null ? '' : cents === 0 ? 'Free' : formatCents(cents)}
+                                    {live?.kind === 'plans' && cents ? (
+                                        <span className="text-brand-muted text-base font-medium"> / month</span>
+                                    ) : null}
+                                </p>
+                                {item.billing_note && <p className="text-brand-muted mt-1 text-xs">{item.billing_note}</p>}
+                                <ul className="mt-6 flex-1 space-y-2.5 text-sm">
+                                    {(item.features ?? []).map((f) => (
+                                        <li key={f} className="flex gap-2.5">
+                                            <Check className="mt-0.5 size-4 shrink-0 text-[var(--site-primary)]" aria-hidden="true" />
+                                            {f}
+                                        </li>
+                                    ))}
+                                </ul>
+                            </li>
+                        );
+                    })}
+                </ul>
+            )}
+        </Container>
+    );
+}
+
+function Faq({ d }: { d: Record<string, unknown> }) {
+    return (
+        <Container tone="soft">
+            <Heading text={str(d.heading)} center />
+            <div className="mx-auto max-w-3xl space-y-3">
+                {list(d.items).map((item, i) => (
+                    <details key={i} className="group border-brand-line rounded-xl border bg-white p-5 open:shadow-sm">
+                        <summary className="text-brand-ink flex cursor-pointer list-none items-center justify-between gap-4 text-lg font-semibold">
+                            {str(item.question)}
+                            <span className="text-2xl text-[var(--site-primary)] transition group-open:rotate-45" aria-hidden="true">
+                                +
+                            </span>
+                        </summary>
+                        <div className="mt-3">
+                            <RichText text={str(item.answer)} />
+                        </div>
+                    </details>
+                ))}
+            </div>
+        </Container>
+    );
+}
+
+function Cta({ d }: { d: Record<string, unknown> }) {
+    return (
+        <section className="bg-white px-4 py-16 sm:px-6">
+            <div className="mx-auto max-w-5xl rounded-3xl bg-[var(--site-primary)] px-6 py-14 text-center text-[var(--site-primary-text)] sm:px-12">
+                <h2 className="font-[family-name:var(--site-heading)] text-3xl font-bold tracking-tight sm:text-4xl">{str(d.heading)}</h2>
+                {str(d.text) && <p className="mx-auto mt-4 max-w-2xl text-lg opacity-90">{str(d.text)}</p>}
+                {str(d.button_label) && str(d.button_href) && (
+                    <SmartLink
+                        href={str(d.button_href)}
+                        className="text-brand-ink mt-8 inline-flex min-h-12 items-center rounded-full bg-white px-7 font-semibold hover:bg-white/90"
+                    >
+                        {str(d.button_label)}
+                    </SmartLink>
+                )}
+            </div>
+        </section>
+    );
+}
+
+function TextSection({ d }: { d: Record<string, unknown> }) {
+    return (
+        <section className="bg-white">
+            <div className="mx-auto max-w-3xl px-4 py-16 sm:px-6">
+                {str(d.heading) && (
+                    <h2 className="text-brand-ink mb-6 font-[family-name:var(--site-heading)] text-3xl font-bold tracking-tight">{str(d.heading)}</h2>
+                )}
+                <RichText text={str(d.body)} />
+            </div>
+        </section>
+    );
+}
+
+function Results({ d, live }: { d: Record<string, unknown>; live?: ResultsData }) {
+    return (
+        <Container tone="soft">
+            <Heading text={str(d.heading)} center />
+            {!live || !live.ready ? (
+                <p className="text-brand-muted text-center">
+                    Results appear here once there are {live?.needed ?? 5} settled sales, so every figure is real.
+                </p>
+            ) : (
+                <dl className="mx-auto grid max-w-4xl gap-6 text-center sm:grid-cols-3">
+                    <div className="border-brand-line rounded-2xl border bg-white p-6">
+                        <dt className="text-brand-muted text-sm">Settled sales (12 months)</dt>
+                        <dd className="text-brand-ink mt-2 text-4xl font-bold">{live.count}</dd>
+                    </div>
+                    {live.median_days !== null && (
+                        <div className="border-brand-line rounded-2xl border bg-white p-6">
+                            <dt className="text-brand-muted text-sm">Median days to sell</dt>
+                            <dd className="text-brand-ink mt-2 text-4xl font-bold">{live.median_days}</dd>
+                        </div>
+                    )}
+                    {live.price_vs_guide !== null && (
+                        <div className="border-brand-line rounded-2xl border bg-white p-6">
+                            <dt className="text-brand-muted text-sm">Sale price vs estimate</dt>
+                            <dd className="text-brand-ink mt-2 text-4xl font-bold">{live.price_vs_guide}%</dd>
+                        </div>
+                    )}
+                </dl>
+            )}
+        </Container>
+    );
+}
+
+function Listings({ d, live }: { d: Record<string, unknown>; live?: PropertyCardData[] }) {
+    const count = Number(str(d.count) || '6');
+    const items = (live ?? []).slice(0, count);
+    return (
+        <Container>
+            <div className="mb-10 flex flex-wrap items-end justify-between gap-4">
+                <h2 className="text-brand-ink font-[family-name:var(--site-heading)] text-3xl font-bold tracking-tight sm:text-4xl">
+                    {str(d.heading)}
+                </h2>
+                <Link href="/properties" className="font-semibold text-[var(--site-primary)] hover:underline">
+                    See all homes
+                </Link>
+            </div>
+            {items.length === 0 ? (
+                <p className="text-brand-muted">New homes will show here as soon as they are listed.</p>
+            ) : (
+                <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                    {items.map((p) => (
+                        <li key={p.id}>
+                            <PropertyCard property={p} />
+                        </li>
+                    ))}
+                </ul>
+            )}
+        </Container>
+    );
+}
+
+function Team({ d, live }: { d: Record<string, unknown>; live?: TeamMember[] }) {
+    if (!live || live.length === 0) return null;
+    return (
+        <Container tone="soft">
+            <Heading text={str(d.heading)} />
+            <TeamGrid team={live} />
+        </Container>
+    );
+}
+
+function Estimate({ d }: { d: Record<string, unknown> }) {
+    const [address, setAddress] = useState('');
+    const submit: FormEventHandler = (e) => {
+        e.preventDefault();
+        router.get('/estimate', address.trim() ? { address: address.trim() } : {});
+    };
+    return (
+        <section className="bg-[var(--site-primary)] text-[var(--site-primary-text)]">
+            <div className="mx-auto max-w-4xl px-4 py-16 text-center sm:px-6">
+                <h2 className="font-[family-name:var(--site-heading)] text-3xl font-bold tracking-tight sm:text-4xl">{str(d.heading)}</h2>
+                {str(d.text) && <p className="mt-3 text-lg opacity-90">{str(d.text)}</p>}
+                <form
+                    onSubmit={submit}
+                    className="mx-auto mt-8 flex max-w-2xl flex-col gap-3 sm:flex-row"
+                    role="search"
+                    aria-label="Start a price estimate"
+                >
+                    <label htmlFor="site-estimate-address" className="sr-only">
+                        Your address
+                    </label>
+                    <input
+                        id="site-estimate-address"
+                        value={address}
+                        onChange={(e) => setAddress(e.target.value)}
+                        placeholder="Start typing your address"
+                        autoComplete="street-address"
+                        className="text-brand-ink min-h-14 flex-1 rounded-full bg-white px-6 text-base outline-none focus-visible:ring-4 focus-visible:ring-white/40"
+                    />
+                    <button type="submit" className="bg-brand-ink min-h-14 rounded-full px-8 font-semibold text-white hover:brightness-125">
+                        Get my estimate
+                    </button>
+                </form>
+            </div>
+        </section>
+    );
+}
+
+/** One section, by type. Unknown types show nothing rather than breaking the page. */
+export function SectionView({ section, live }: { section: SiteSection; live: SiteLive }) {
+    const d = section.data ?? {};
+    switch (section.type) {
+        case 'hero':
+            return <Hero d={d} />;
+        case 'features':
+            return <Features d={d} />;
+        case 'steps':
+            return <Steps d={d} />;
+        case 'image_text':
+            return <ImageText d={d} />;
+        case 'stats':
+            return <Stats d={d} />;
+        case 'comparison':
+            return <Comparison d={d} />;
+        case 'pricing':
+            return <Pricing d={d} live={live.pricing} />;
+        case 'faq':
+            return <Faq d={d} />;
+        case 'cta':
+            return <Cta d={d} />;
+        case 'rich_text':
+            return <TextSection d={d} />;
+        case 'results':
+            return <Results d={d} live={live.results} />;
+        case 'listings':
+            return <Listings d={d} live={live.listings} />;
+        case 'team':
+            return <Team d={d} live={live.team} />;
+        case 'estimate':
+            return <Estimate d={d} />;
+        default:
+            return null;
+    }
+}
+
+export function SiteSections({ sections, live }: { sections: SiteSection[]; live: SiteLive }) {
+    return (
+        <>
+            {sections
+                .filter((s) => !s.hidden)
+                .map((section) => (
+                    <div key={section.id} id={`section-${section.id}`}>
+                        <SectionView section={section} live={live} />
+                    </div>
+                ))}
+        </>
+    );
+}

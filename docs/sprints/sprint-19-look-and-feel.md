@@ -126,3 +126,44 @@ the full footer, and the agency's own brand when signing in on an agency storefr
 
 Checks: `auth-pages.test.tsx` (brand panel, Google, eye button, footer, remember me sent, email
 link switch, agency storefront variant, sign-up details), the existing authentication tests.
+
+## 19.4 Website builder (super admin)
+
+One engine for every site: `platform` (soldsolo.com.au) and `storefront:<id>` (SoldSolo's
+storefront now; agencies in 19.5).
+
+- **Pages** (`site_pages`): a draft and a published copy of `{sections, seo}`. The home page is
+  created with starter sections the first time the builder opens; it replaces the built-in home
+  page only once published. New pages get their own address (reserved addresses that SoldSolo
+  already uses are refused) and can be shown in the header menu. Pages are served by a fallback
+  route, so existing pages always win.
+- **Sections** (14 types, `SectionTypes`): hero, features, steps, image and text, figures,
+  comparison, pricing, questions, call to action, text, results, homes for sale, team and price
+  estimate. Pricing, results, listings and team are live: figures come from SoldSolo when the
+  page is shown (real plans and packages, verified results only after five sales, the latest
+  listings, the team). Listings, team and estimate are for storefronts only.
+- **Safety** (`Sections::clean`): only known types and fields are kept; text is cut to its limit;
+  links must be a page on the site, an anchor, https, mailto or tel; images must be uploaded to
+  SoldSolo or https; required fields are checked. The page never renders editor text as HTML:
+  the text section supports **bold**, links and lists through a small parser that builds React
+  elements.
+- **Editor**: sections list with drag and drop and up/down buttons, add (with a description of
+  each type), hide, duplicate and delete; a form built from each type's fields (including lists
+  of items and image upload); page name, menu choice, search title and description with counts;
+  a preview frame of the saved draft at desktop (scaled) or phone width; "not saved yet" warning
+  and a leave-page warning.
+- **Publishing**: save draft, publish (keeps the last 30 published versions), discard changes,
+  take off the site, delete (not the home page), and "use as draft" from any earlier version.
+  Every change is in the audit log.
+- **Theme and menus** (`site_settings`, draft and published): logo, browser icon, main and accent
+  colours (made readable automatically), heading and text fonts, header menu (up to 8 links) and
+  up to 3 footer columns (legal links always stay). Applied to the platform header, footer, fonts
+  and favicon once published.
+- **SEO**: page title and description, canonical address, and question sections become FAQPage
+  structured data. Previews are not indexed.
+- **Access**: super admins only (support staff can't edit); the admin can reach SoldSolo's own
+  site and storefront, not agencies' pages.
+
+Checks: `WebsiteBuilderTest` (8: access, draft-preview-publish, cleaning and refusals, new pages
+and menu, history and roll-back, storefront sections and live data, agency pages out of reach,
+theme, menus, logo and image upload), `sections.test.tsx` (3), `website.test.tsx` (3).

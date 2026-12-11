@@ -8,6 +8,8 @@ use App\Domain\Identity\AreaResolver;
 use App\Domain\Shared\Features\FeatureManager;
 use App\Domain\Shared\Security\Turnstile;
 use App\Domain\Shared\Tenancy\CurrentAgency;
+use App\Domain\Site\SiteBuilder;
+use App\Domain\Site\SitePages;
 use App\Domain\Storefront\CurrentStorefront;
 use App\Http\Controllers\Demo\DemoController;
 use App\Models\User;
@@ -53,6 +55,17 @@ class HandleInertiaRequests extends Middleware
             'name' => config('soldly.brand.name', 'SoldSolo'),
             // The site footer and brand details (Sprint 19.2).
             'brand' => fn () => self::brand(),
+            // Website builder theme and menu for this site, once published (Sprint 19.4).
+            'siteTheme' => function () use ($request) {
+                $site = app(SitePages::class)->siteFor($request);
+
+                return $site !== null ? app(SiteBuilder::class)->liveTheme($site) : null;
+            },
+            'siteMenu' => function () use ($request) {
+                $site = app(SitePages::class)->siteFor($request);
+
+                return $site !== null ? app(SiteBuilder::class)->menuPages($site) : [];
+            },
             'auth' => [
                 'user' => $user,
                 'isPlatformStaff' => $user instanceof User && $user->isPlatformStaff(),

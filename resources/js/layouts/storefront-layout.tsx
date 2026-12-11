@@ -53,7 +53,7 @@ export function StorefrontBrand({ storefront }: { storefront: StorefrontInfo }) 
 
 /** Header and footer for storefronts, in the storefront's brand colour. */
 export default function StorefrontLayout({ title, startUrl = '/estimate', children }: StorefrontLayoutProps) {
-    const { auth, storefront, gnafCredit } = usePage<SharedData>().props;
+    const { auth, storefront, gnafCredit, siteTheme, siteMenu } = usePage<SharedData>().props;
     const [open, setOpen] = useState(false);
 
     if (!storefront) {
@@ -66,7 +66,8 @@ export default function StorefrontLayout({ title, startUrl = '/estimate', childr
         '--sf-accent': storefront.accent_color ?? storefront.primary_color,
         ...(storefront.fonts ? { fontFamily: storefront.fonts.body_css, '--brand-heading': storefront.fonts.heading_css } : {}),
     } as CSSProperties;
-    const nav = navFor(storefront);
+    // Header menu from the website builder when published (Sprint 19.4), then its extra pages.
+    const nav = [...(siteTheme?.header?.length ? siteTheme.header : navFor(storefront)), ...(siteMenu ?? [])];
     const contact = storefront.contact ?? {};
 
     return (

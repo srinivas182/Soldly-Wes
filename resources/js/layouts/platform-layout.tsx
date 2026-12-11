@@ -1,7 +1,8 @@
 import { Head, Link, usePage } from '@inertiajs/react';
 import { Menu } from 'lucide-react';
-import { type ReactNode, useState } from 'react';
+import { type CSSProperties, type ReactNode, useState } from 'react';
 
+import { BrandFontFaces } from '@/components/soldly/brand-fonts';
 import { Logo } from '@/components/soldly/logo';
 import { SiteFooter } from '@/components/soldly/site-footer';
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
@@ -32,8 +33,11 @@ export const footerLinks = [
 
 /** Header and footer for SoldSolo for agencies (the platform domain). */
 export default function PlatformLayout({ title, children }: PlatformLayoutProps) {
-    const { auth } = usePage<SharedData>().props;
+    const { auth, siteTheme, siteMenu } = usePage<SharedData>().props;
     const [open, setOpen] = useState(false);
+    // The website builder's menu and theme, once published (Sprint 19.4); otherwise the defaults.
+    const nav = [...(siteTheme?.header?.length ? siteTheme.header : platformNav), ...(siteMenu ?? [])];
+    const themed = siteTheme ? ({ '--color-brand-green': siteTheme.primary, fontFamily: siteTheme.body_css } as CSSProperties) : undefined;
 
     const actions = auth.user ? (
         <Link href="/dashboard" className="bg-brand-ink inline-flex min-h-11 items-center rounded-full px-5 text-white">
@@ -66,7 +70,15 @@ export default function PlatformLayout({ title, children }: PlatformLayoutProps)
             >
                 Skip to main content
             </a>
-            <div className="bg-brand-cream text-brand-ink flex min-h-screen flex-col">
+            <div className="bg-brand-cream text-brand-ink flex min-h-screen flex-col" style={themed}>
+                {siteTheme && (
+                    <BrandFontFaces
+                        fonts={[
+                            { key: siteTheme.heading_font, css: siteTheme.heading_css },
+                            { key: siteTheme.body_font, css: siteTheme.body_css },
+                        ]}
+                    />
+                )}
                 <header className="mx-auto flex w-full max-w-6xl items-center gap-6 px-4 py-4 sm:px-6 md:py-5">
                     <Sheet open={open} onOpenChange={setOpen}>
                         <SheetTrigger asChild>
@@ -81,7 +93,7 @@ export default function PlatformLayout({ title, children }: PlatformLayoutProps)
                         <SheetContent side="left" className="bg-brand-cream w-72 p-6">
                             <SheetTitle className="sr-only">Menu</SheetTitle>
                             <nav aria-label="Main" className="mt-8 flex flex-col gap-1 text-lg font-medium">
-                                {platformNav.map((item) => (
+                                {nav.map((item) => (
                                     <a key={item.href} href={item.href} onClick={() => setOpen(false)} className="rounded-lg px-3 py-3">
                                         {item.label}
                                     </a>
@@ -93,11 +105,11 @@ export default function PlatformLayout({ title, children }: PlatformLayoutProps)
                         </SheetContent>
                     </Sheet>
                     <Link href="/" aria-label="SoldSolo for agencies, home" className="flex items-center gap-2">
-                        <Logo />
+                        {siteTheme?.logo_url ? <img src={siteTheme.logo_url} alt="SoldSolo" className="h-9 w-auto" /> : <Logo />}
                         <span className="text-brand-muted hidden text-sm font-medium lg:inline">for agencies</span>
                     </Link>
                     <nav aria-label="Main" className="hidden flex-1 gap-6 text-sm font-medium md:flex">
-                        {platformNav.map((item) => (
+                        {nav.map((item) => (
                             <a key={item.href} href={item.href} className="py-2">
                                 {item.label}
                             </a>

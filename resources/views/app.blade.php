@@ -16,8 +16,14 @@
         <link rel="manifest" href="/manifest.webmanifest">
         <meta name="theme-color" content="#1f5c4a">
         {{-- Brand icons (Sprint 19.2): browser tab, phones and pinned shortcuts. --}}
-        <link rel="icon" href="/favicon.ico" sizes="48x48">
-        <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+        @php($siteFavicon = rescue(fn () => ($site = app(\App\Domain\Site\SitePages::class)->siteFor(request())) !== null ? (app(\App\Domain\Site\SiteBuilder::class)->liveTheme($site)['favicon_url'] ?? null) : null, null, false))
+        @if ($siteFavicon)
+            {{-- A favicon uploaded in the website builder (Sprint 19.4). --}}
+            <link rel="icon" href="{{ $siteFavicon }}">
+        @else
+            <link rel="icon" href="/favicon.ico" sizes="48x48">
+            <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+        @endif
         <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 
         @viteReactRefresh
