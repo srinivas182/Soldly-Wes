@@ -92,7 +92,7 @@ cat <<DONE
 Server ready. Next steps:
 
 1. DNS for ${DOMAIN}: add A records pointing at $(curl -fsS https://api.ipify.org 2>/dev/null || echo 'this droplet'):
-     @   www   homes   developers   edge   *.stores
+     @   www   homes   developers   edge   *   (the * covers every agency storefront)
 
 2. GitHub, repo Settings > Secrets and variables > Actions > New repository secret:
      DEPLOY_HOST     $(curl -fsS https://api.ipify.org 2>/dev/null || echo '<droplet IP>')

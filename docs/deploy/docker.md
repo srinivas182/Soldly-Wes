@@ -57,7 +57,10 @@ Add A records pointing at the droplet for these hosts:
 - `homes` (Soldly's own storefront)
 - `developers` (the developer portal)
 - `edge` (agencies' own domains point here)
-- `*.stores` (agency storefronts)
+- `*` (agency storefronts, e.g. `harbour.soldsolo.com.au`; the named records above take priority)
+
+Keep every record "DNS only" (grey cloud) in Cloudflare. Caddy issues the certificates, and
+agencies' own domains must reach the droplet's real IP through `edge`.
 
 ### GitHub secrets
 
