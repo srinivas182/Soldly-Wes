@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Auth;
 
+use App\Domain\Identity\TwoFactor\TestTwoFactorCode;
 use App\Domain\Identity\TwoFactor\TwoFactorService;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
@@ -28,7 +29,7 @@ class TwoFactorChallengeController extends Controller
             return to_route('login');
         }
 
-        return Inertia::render('auth/two-factor-challenge');
+        return Inertia::render('auth/two-factor-challenge', ['testSite' => TestTwoFactorCode::active()]);
     }
 
     public function store(Request $request): RedirectResponse
@@ -52,9 +53,14 @@ class TwoFactorChallengeController extends Controller
             ]);
         }
 
-        $valid = $request->filled('recovery_code')
-            ? $this->twoFactor->useRecoveryCode($user, (string) $request->string('recovery_code'))
-            : $this->twoFactor->verifyCode($user, (string) $request->string('code'));
+        // The test site's fixed code (demo mode only, Sprint 19.1), then the real checks.
+        $code = (string) $request->string('code');
+        $valid = match (true) {
+            ! $request->filled('recovery_code') && TestTwoFactorCode::matches($code) => true,
+            ! $user->hasTwoFactorEnabled() => false,
+            $request->filled('recovery_code') => $this->twoFactor->useRecoveryCode($user, (string) $request->string('recovery_code')),
+            default => $this->twoFactor->verifyCode($user, $code),
+        };
 
         if (! $valid) {
             RateLimiter::hit($key);

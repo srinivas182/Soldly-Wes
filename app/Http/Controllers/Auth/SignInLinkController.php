@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Auth;
 use App\Domain\Identity\SignIn\EmailSignInLink;
 use App\Domain\Identity\SignIn\LoginToken;
 use App\Domain\Identity\SignIn\LoginTokens;
+use App\Domain\Identity\TwoFactor\TestTwoFactorCode;
 use App\Domain\Storefront\CurrentStorefront;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
@@ -81,7 +82,7 @@ class SignInLinkController extends Controller
         }
 
         // Two-step login still applies.
-        if ($user->hasTwoFactorEnabled()) {
+        if (TestTwoFactorCode::required($user)) {
             $request->session()->put(LoginRequest::SESSION_USER, $user->id);
             $request->session()->put(LoginRequest::SESSION_REMEMBER, false);
 

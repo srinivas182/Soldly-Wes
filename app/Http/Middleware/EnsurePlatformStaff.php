@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Domain\Identity\Enums\PlatformRole;
+use App\Domain\Identity\TwoFactor\TestTwoFactorCode;
 use App\Models\User;
 use Closure;
 use Illuminate\Http\Request;
@@ -26,7 +27,8 @@ class EnsurePlatformStaff
             abort_unless(in_array($user->platform_role, $allowed, true), 403);
         }
 
-        if (! $user->hasTwoFactorEnabled()) {
+        // The test site's fixed code stands in for an authenticator app (demo mode only).
+        if (! $user->hasTwoFactorEnabled() && ! TestTwoFactorCode::active()) {
             return redirect()->route('two-factor.edit')
                 ->with('status', 'two-factor-required');
         }

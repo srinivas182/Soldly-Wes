@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Auth;
 
+use App\Domain\Identity\TwoFactor\TestTwoFactorCode;
 use App\Models\User;
 use Illuminate\Auth\Events\Failed;
 use Illuminate\Auth\Events\Lockout;
@@ -72,7 +73,7 @@ class LoginRequest extends FormRequest
             throw ValidationException::withMessages(['email' => __('auth.failed')]);
         }
 
-        if ($user->hasTwoFactorEnabled()) {
+        if (TestTwoFactorCode::required($user)) {
             $this->session()->put(self::SESSION_USER, $user->id);
             $this->session()->put(self::SESSION_REMEMBER, $this->boolean('remember'));
 

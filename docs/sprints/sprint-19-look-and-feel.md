@@ -33,3 +33,16 @@ given a new random password on the server, and the owner deletes those logs.
 
 Checks: `PlatformAdminCommandTest` (create and link works, promote, support, two-step reset,
 revoke, bad email, seeder output has no password, staff survive a rebuild).
+
+### 19.1 addition: test sign-in code (owner's request, 11 December 2026)
+
+The owner asked that, while testing, staff sign in with email, password and the code 123456
+instead of setting up an authenticator app.
+
+- `SOLDLY_TEST_TWO_FACTOR_CODE` (six digits) works only when demo mode is on. Staff are then
+  asked for a code after their password and the fixed code is accepted; no authenticator set-up
+  is forced (admin area, developer portal). Real authenticator codes still work.
+- With demo mode off it is ignored, and real two-step login is required as before.
+- Must be removed, with demo mode, before real customers use the site.
+
+Checks: `TestTwoFactorCodeTest` (6 tests, including that the code does nothing on the live site).

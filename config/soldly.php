@@ -28,6 +28,9 @@ return [
         // Web requests that may leave the demo. Stripe only with test keys (checked in code).
         'allow_hosts' => array_values(array_filter(explode(',', (string) env('SOLDLY_DEMO_ALLOW_HOSTS', '')))),
         'password' => env('SOLDLY_DEMO_PASSWORD', 'demo-password'),
+        // Test site only: staff sign in with this fixed six-digit code instead of an authenticator
+        // app (Sprint 19.1). Ignored unless demo mode is on.
+        'test_two_factor_code' => env('SOLDLY_TEST_TWO_FACTOR_CODE'),
     ],
 
     /*
