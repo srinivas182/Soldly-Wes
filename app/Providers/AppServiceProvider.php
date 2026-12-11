@@ -55,6 +55,7 @@ use App\Domain\Vault\NullScanner;
 use App\Domain\Verification\DocumentCheck;
 use App\Domain\Verification\HostedDocumentCheck;
 use App\Models\User;
+use App\Support\SafeSsrGateway;
 use Illuminate\Auth\Events\Failed;
 use Illuminate\Auth\Events\Lockout;
 use Illuminate\Auth\Events\Login;
@@ -69,6 +70,7 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
+use Inertia\Ssr\Gateway;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -77,6 +79,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
+        // A misbehaving SSR server falls back to browser rendering instead of a 500 (Sprint 18.12).
+        $this->app->singleton(Gateway::class, SafeSsrGateway::class);
         $this->app->scoped(CurrentAgency::class);
         $this->app->singleton(FeedTransports::class);
         $this->app->singleton(CrmConnectors::class); // tests swap in fake CRMs (Sprint 14)
