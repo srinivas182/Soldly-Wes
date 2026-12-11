@@ -207,3 +207,19 @@ storefront), `agency-footer.test.tsx`.
 - The builder home page on the platform also gets the `SoftwareApplication` schema with each plan as an offer, as the built-in home page had.
 
 **Tests.** `SiteStarterTest` (published with SEO and schema, anchors kept, the owner's page is never replaced, an unpublished draft gets filled); the existing platform page tests and the seeder and admin-command tests still pass.
+
+## 19.7 Back offices refresh
+
+**Goal.** Every signed-in area (admin, agency, agent, seller, buyer, designer) feels like the same modern product as the public site.
+
+**Market leaders.** Mantis's back office is functional but dated: dense tables, no sense of where you are, no footer. Rex and VaultRE have a modern top bar with search, notifications and help, plus dashboard tiles with icons. Their weak points are crowded headers and help that sits behind a separate login. AgentBox and Domain's agent tools hide the legal links.
+
+**What we built.**
+- A sticky desktop top bar showing where you are (area, and the agency for agency staff), search, notifications and a Help link to the public help centre.
+- The current menu item gets a gold edge marker as well as its colour, so it does not rely on colour alone.
+- Content is held to a comfortable maximum width on very wide screens.
+- A slim footer: © year, "Hosted in Australia", and Help centre, Privacy and Terms links.
+- Dashboard tiles (`KpiTile`) take an optional icon, and the admin and agency dashboards use them. Tiles and section cards get a soft shadow, and page titles are slightly larger and tighter.
+- Shared components only: all 100+ back-office pages pick this up with no per-page changes.
+
+**Tests.** back-office-shell.test.tsx covers the area label, the Help link and the footer. All existing shell tests still pass.
