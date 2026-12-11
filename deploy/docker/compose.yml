@@ -49,15 +49,18 @@ services:
   queue:
     <<: *app
     command: queue
+    healthcheck: { disable: true }   # the image's own check looks for a web server
     deploy: { replicas: 2 }
 
   scheduler:
     <<: *app
     command: scheduler
+    healthcheck: { disable: true }   # the image's own check looks for a web server
 
   ssr:
     <<: *app
     command: ssr
+    healthcheck: { disable: true }   # the image's own check looks for a web server
 
   pgsql:
     image: postgis/postgis:16-3.4

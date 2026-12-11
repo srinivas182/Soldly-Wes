@@ -46,6 +46,10 @@ RUN rm -f .env \
     && mkdir -p /data/caddy /config/caddy \
     && chown -R www-data:www-data storage bootstrap/cache /data /config
 
+# The server-side renderer imports React, Inertia and Ziggy at run time (some are dev
+# dependencies in package.json, so the full install from the build stage is copied).
+COPY --from=assets /app/node_modules ./node_modules
+
 ARG SOLDLY_VERSION=dev
 ENV SOLDLY_VERSION=${SOLDLY_VERSION} \
     XDG_DATA_HOME=/data \
