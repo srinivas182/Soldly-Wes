@@ -177,6 +177,24 @@ class AgencyJoinTest extends TestCase
             ->where('canEdit', true));
     }
 
+    public function test_soldlys_own_sub_domains_are_never_given_to_an_agency(): void
+    {
+        // Storefronts directly under the platform domain (Sprint 18.8): homes. and developers. stay Soldly's.
+        config(['soldly.domains.storefront_base' => 'soldly.test', 'soldly.domains.house' => 'homes.soldly.test',
+            'soldly.domains.developers' => 'portal-dev.soldly.test']);
+
+        $user = User::factory()->create();
+        $form = $this->form(['agency_name' => 'Homes']);
+        unset($form['name'], $form['email'], $form['password'], $form['password_confirmation']);
+        $this->actingAs($user)->post('http://localhost/agencies/join', $form)->assertRedirect(route('agency.setup'));
+        $this->assertSame('homes-agency', Agency::query()->sole()->slug);
+
+        $other = User::factory()->create();
+        $form['agency_name'] = 'Portal Dev';
+        $this->actingAs($other)->post('http://localhost/agencies/join', $form)->assertRedirect(route('agency.setup'));
+        $this->assertSame('portal-dev-agency', Agency::query()->latest('id')->first()?->slug);
+    }
+
     public function test_bots_filling_the_hidden_field_get_nothing(): void
     {
         $this->post('http://localhost/agencies/join', $this->form(['website' => 'spam.example']))->assertRedirect();

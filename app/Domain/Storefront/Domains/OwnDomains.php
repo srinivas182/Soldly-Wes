@@ -252,8 +252,11 @@ class OwnDomains
         $base = Str::lower((string) config('soldly.domains.storefront_base'));
         if ($base !== '' && Str::endsWith($host, '.'.$base)) {
             $slug = Str::beforeLast($host, '.'.$base);
-
-            return ! str_contains($slug, '.') && Storefront::query()->where('slug', $slug)->exists();
+            // Storefronts may share the platform domain (Sprint 18.8), so a miss here falls
+            // through to Soldly's own hosts (homes., developers.) below.
+            if (! str_contains($slug, '.') && Storefront::query()->where('slug', $slug)->exists()) {
+                return true;
+            }
         }
         $platform = [
             Str::lower((string) config('soldly.domains.platform')),

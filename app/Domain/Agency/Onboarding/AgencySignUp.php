@@ -25,7 +25,10 @@ use Illuminate\Support\Str;
 class AgencySignUp
 {
     /** Sub-domains that must never be given to an agency storefront. */
-    private const RESERVED = ['www', 'app', 'admin', 'api', 'mail', 'help', 'support', 'stores', 'soldly', 'static', 'cdn', 'status'];
+    /** Sub-domains an agency can't take: storefronts may sit directly under the platform domain (Sprint 18.8). */
+    private const RESERVED = ['www', 'app', 'admin', 'api', 'mail', 'help', 'support', 'stores', 'soldly', 'static', 'cdn', 'status',
+        'homes', 'developers', 'edge', 'agents', 'network', 'blog', 'docs', 'demo', 'staging', 'test', 'dev', 'portal', 'login',
+        'account', 'billing', 'assets', 'media', 'files', 'images', 'webmail', 'smtp', 'imap', 'ftp', 'ns1', 'ns2', 'mx', 'email'];
 
     public function __construct(private readonly AgencyBilling $billing, private readonly PackageTemplates $templates, private readonly AuditLogger $audit) {}
 
@@ -81,7 +84,7 @@ class AgencySignUp
     private function slug(string $name): string
     {
         $base = Str::limit(Str::slug($name), 40, '') ?: 'agency';
-        if (in_array($base, self::RESERVED, true)) {
+        if (in_array($base, [...self::RESERVED, ...$this->ownLabels()], true)) {
             $base .= '-agency';
         }
 
@@ -92,5 +95,25 @@ class AgencySignUp
         }
 
         return $slug;
+    }
+
+    /**
+     * First labels of Soldly's own hosts that sit under the storefront base domain, e.g. "homes"
+     * when the house storefront is homes.soldsolo.com.au and storefronts are <slug>.soldsolo.com.au.
+     *
+     * @return list<string>
+     */
+    private function ownLabels(): array
+    {
+        $base = Str::lower((string) config('soldly.domains.storefront_base'));
+        $labels = [];
+        foreach (['house', 'developers', 'edge_host', 'platform'] as $key) {
+            $host = Str::lower((string) config('soldly.domains.'.$key));
+            if ($base !== '' && Str::endsWith($host, '.'.$base)) {
+                $labels[] = Str::before(Str::beforeLast($host, '.'.$base), '.');
+            }
+        }
+
+        return $labels;
     }
 }
