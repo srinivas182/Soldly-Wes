@@ -49,12 +49,14 @@ class SitePages
         $storefront ??= $this->storefront->get();
         $sections = array_values(array_filter($content['sections'], fn (array $s) => ! ($s['hidden'] ?? false)));
         $title = ($content['seo']['title'] ?? '') !== '' ? $content['seo']['title'] : $page->title;
-        $this->seo->set([
-            'title' => $page->isHome() && ($content['seo']['title'] ?? '') === '' ? null : $title,
-            'description' => ($content['seo']['description'] ?? '') !== '' ? $content['seo']['description'] : null,
-            'indexable' => ! $preview,
-            'canonical' => $page->path(),
-        ]);
+        $meta = ['indexable' => ! $preview, 'canonical' => $page->path()];
+        if (! $page->isHome() || ($content['seo']['title'] ?? '') !== '') {
+            $meta['title'] = $title;
+        }
+        if (($content['seo']['description'] ?? '') !== '') {
+            $meta['description'] = (string) $content['seo']['description'];
+        }
+        $this->seo->set($meta);
         $faqs = [];
         foreach ($sections as $section) {
             if ($section['type'] === 'faq') {

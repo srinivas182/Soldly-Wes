@@ -156,8 +156,8 @@ class SiteBuilder
     /** @return list<array{label: string, href: string}> Published pages shown in the header menu. */
     public function menuPages(string $site): array
     {
-        return SitePage::query()->where('site', $site)->where('in_menu', true)->whereNotNull('published')->orderBy('title')->get()
-            ->map(fn (SitePage $p) => ['label' => $p->title, 'href' => $p->path()])->values()->all();
+        return array_values(SitePage::query()->where('site', $site)->where('in_menu', true)->whereNotNull('published')->orderBy('title')->get()
+            ->map(fn (SitePage $p) => ['label' => $p->title, 'href' => $p->path()])->all());
     }
 
     public function settings(string $site): SiteSettings
@@ -292,6 +292,6 @@ class SiteBuilder
     {
         $types = str_starts_with($site, 'storefront:') ? ['hero', 'estimate', 'listings', 'steps', 'results', 'cta'] : ['hero', 'features', 'steps', 'pricing', 'faq', 'cta'];
 
-        return array_map(fn (string $type) => ['id' => Str::lower(Str::random(10)), 'type' => $type, 'hidden' => false, 'data' => SectionTypes::TYPES[$type]['defaults']], $types);
+        return array_values(array_map(fn (string $type): array => ['id' => Str::lower(Str::random(10)), 'type' => $type, 'hidden' => false, 'data' => (array) SectionTypes::TYPES[$type]['defaults']], $types));
     }
 }
