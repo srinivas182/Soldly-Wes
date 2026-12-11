@@ -75,6 +75,12 @@ return [
         'v1_sunset' => env('SOLDLY_API_V1_SUNSET', '2028-01-31'),
     ],
 
+    /*
+    | Proxies whose X-Forwarded-* headers are trusted (Sprint 18.7): "*" behind the Docker edge
+    | server, where only Caddy can reach the app; a comma-separated list of addresses otherwise.
+    */
+    'trusted_proxies' => env('TRUSTED_PROXIES', ''),
+
     'domains' => [
         'platform' => env('SOLDLY_PLATFORM_DOMAIN', parse_url((string) env('APP_URL', 'http://localhost'), PHP_URL_HOST) ?: 'localhost'),
         'platform_aliases' => array_values(array_filter(explode(',', (string) env('SOLDLY_PLATFORM_ALIASES', '127.0.0.1')))),

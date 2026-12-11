@@ -1,0 +1,37 @@
+# Edge server on the droplet (Sprint 18.7): HTTPS for every Soldly host. Certificates are free
+# Let's Encrypt ones, issued on the first visit to a host and renewed automatically. Caddy asks
+# the app first (/internal/tls/allow), so it only requests certificates for Soldly's own
+# addresses, live storefront subdomains and agencies' connected domains.
+{
+	email {$ACME_EMAIL}
+	on_demand_tls {
+		ask http://app:8000/internal/tls/allow?key={$SOLDLY_TLS_ASK_KEY}
+	}
+}
+
+# www goes to the bare domain.
+www.{$SOLDLY_PLATFORM_DOMAIN} {
+	redir https://{$SOLDLY_PLATFORM_DOMAIN}{uri} permanent
+}
+
+https:// {
+	tls {
+		on_demand
+	}
+	encode zstd gzip
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		-Server
+	}
+	request_body {
+		max_size 72MB
+	}
+	reverse_proxy app:8000
+}
+
+# Plain HTTP goes to HTTPS (ACME HTTP challenges are let through automatically).
+http:// {
+	redir https://{host}{uri} permanent
+}

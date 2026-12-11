@@ -128,6 +128,7 @@ class OwnDomainsTest extends TestCase
         // Certificates only for live hosts and Soldly's own addresses, and only with the key.
         $this->get('/internal/tls/allow?key=ask-key&domain=www.harbourrealty.com.au')->assertOk();
         $this->get('/internal/tls/allow?key=ask-key&domain=harbour.stores.soldly.test')->assertOk();
+        $this->get('/internal/tls/allow?key=ask-key&domain=developers.soldly.test')->assertOk();
         $this->get('/internal/tls/allow?key=ask-key&domain=evil.example')->assertNotFound();
         $this->get('/internal/tls/allow?key=ask-key&domain=nobody.stores.soldly.test')->assertNotFound();
         $this->get('/internal/tls/allow?key=wrong&domain=www.harbourrealty.com.au')->assertForbidden();

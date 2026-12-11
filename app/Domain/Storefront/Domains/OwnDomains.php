@@ -255,7 +255,11 @@ class OwnDomains
 
             return ! str_contains($slug, '.') && Storefront::query()->where('slug', $slug)->exists();
         }
-        $platform = [Str::lower((string) config('soldly.domains.platform')), Str::lower((string) config('soldly.domains.house'))];
+        $platform = [
+            Str::lower((string) config('soldly.domains.platform')),
+            Str::lower((string) config('soldly.domains.house')),
+            Str::lower((string) config('soldly.domains.developers')),
+        ];
 
         return in_array($host, $platform, true) || in_array(Str::after($host, 'www.'), $platform, true);
     }
