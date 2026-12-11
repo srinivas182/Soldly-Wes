@@ -13,7 +13,7 @@ type ChallengeForm = {
     recovery_code: string;
 };
 
-export default function TwoFactorChallenge() {
+export default function TwoFactorChallenge({ testSite = false }: { testSite?: boolean }) {
     const [useRecovery, setUseRecovery] = useState(false);
     const { data, setData, post, processing, errors, reset } = useForm<ChallengeForm>({
         code: '',
@@ -33,7 +33,13 @@ export default function TwoFactorChallenge() {
     return (
         <AuthLayout
             title="Two-step login"
-            description={useRecovery ? 'Enter one of your recovery codes.' : 'Enter the 6-digit code from your authenticator app.'}
+            description={
+                useRecovery
+                    ? 'Enter one of your recovery codes.'
+                    : testSite
+                      ? 'Test site: enter the test code you were given.'
+                      : 'Enter the 6-digit code from your authenticator app.'
+            }
         >
             <Head title="Two-step login" />
 
