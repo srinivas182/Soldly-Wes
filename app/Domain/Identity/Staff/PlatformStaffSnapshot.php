@@ -24,8 +24,14 @@ class PlatformStaffSnapshot
             return [];
         }
 
-        return DB::table('users')->whereNotNull('platform_role')->get($this->columns())
-            ->map(fn (object $row) => (array) $row)->values()->all();
+        $staff = [];
+        foreach (DB::table('users')->whereNotNull('platform_role')->get($this->columns()) as $row) {
+            /** @var array<string, mixed> $values */
+            $values = (array) $row;
+            $staff[] = $values;
+        }
+
+        return $staff;
     }
 
     /**

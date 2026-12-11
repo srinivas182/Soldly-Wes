@@ -60,7 +60,7 @@ class PlatformAdmin extends Command
         }
         $user->save();
 
-        $token = Password::broker()->createToken($user);
+        $token = Password::createToken($user);
         $link = route('password.reset', ['token' => $token, 'email' => $email]);
         $minutes = (int) config('auth.passwords.users.expire', 60);
 
