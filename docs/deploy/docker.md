@@ -109,3 +109,43 @@ docker compose exec app php artisan soldly:demo:reset --force   # rebuild the de
 - Scaling: the database and Redis can move to DigitalOcean managed services (change `DB_*` and
   `REDIS_*` in `.env`). The app containers can then run on more droplets behind the edge setup
   in `docs/integrations/own-domains.md`.
+
+## Backups, restores and alerts (Sprint 22.3)
+
+**Nightly backup.** `backup.sh` runs at 16:30 UTC (2:30 or 3:30 am in Sydney). It saves the database
+and the uploaded files (photos, documents, logos) to `/opt/soldly/backups/nightly`, keeps 14 nightly
+and 8 weekly (Sunday) copies, and writes the result to `backups/last-backup.json`. The schedule is
+installed by `install-cron.sh`, which every deploy runs. A database backup is also taken before every
+deploy (`backups/pre-<commit>.dump`).
+
+**Copy off the droplet.** Backups on the droplet are lost with it. Create a DigitalOcean Spaces bucket
+in **SYD1** (Australian data stays in Australia), a Spaces access key, and add to `.env`:
+
+```
+BACKUP_S3_BUCKET=soldsolo-backups
+BACKUP_S3_KEY=...
+BACKUP_S3_SECRET=...
+```
+
+Set a lifecycle rule on the bucket to delete files after 35 days.
+
+**Restore test.** On the 1st of each month, `restore.sh --test` restores the newest backup into a
+throwaway database and checks it has accounts, listings and migrations. The result is in
+`backups/last-restore-test.json` and `backups/restore-test.log`. Run it any time:
+
+```
+cd /opt/soldly && ./restore.sh --test
+```
+
+**Real restore.** `./restore.sh backups/nightly/db-<date>.dump [backups/nightly/files-<date>.tgz]`
+asks you to type RESTORE, backs up the current state first, then replaces the live database (and
+files). Run `./deploy.sh $(cat .deployed)` afterwards if the backup is from an older version.
+
+**Health and uptime.** `https://soldsolo.com.au/health` reports the database, cache and storage
+(these decide the status) and, under `operations`, whether the scheduler ran in the last five
+minutes, how many background jobs failed in the last hour, and whether last night's backup worked.
+The **Uptime** GitHub workflow checks it every 15 minutes; a failure emails the repository owner.
+
+**Error emails.** In production, an error on the site or a background job that gives up emails
+`SOLDLY_ALERTS_EMAIL` (or the support email), at most once an hour for each distinct error, with
+where it happened but never form contents.

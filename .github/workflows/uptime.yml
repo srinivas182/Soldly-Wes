@@ -1,0 +1,34 @@
+name: Uptime
+
+# Every 15 minutes (Sprint 22.3): is SoldSolo up, is its background work running, and was last
+# night's backup made? A failed run emails the repository owner (GitHub's notification settings).
+on:
+  schedule:
+    - cron: '7,22,37,52 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      SITE: https://soldsolo.com.au
+    steps:
+      - name: Check the site and its health page
+        run: |
+          set -euo pipefail
+          for page in "$SITE/" "https://homes.soldsolo.com.au/"; do
+            code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 "$page")
+            echo "$page answered $code"
+            [ "$code" = 200 ] || { echo "::error::$page answered $code"; exit 1; }
+          done
+          body=$(curl -fsS --max-time 20 "$SITE/health")
+          echo "$body" | jq .
+          [ "$(echo "$body" | jq -r .status)" = ok ] || { echo "::error::Health check is not ok"; exit 1; }
+          [ "$(echo "$body" | jq -r '.operations.scheduler // "unknown"')" != stale ] || { echo "::error::The scheduler has stopped"; exit 1; }
+          [ "$(echo "$body" | jq -r '.operations.backup // "unknown"')" != stale ] || { echo "::error::Last night's backup is missing or failed"; exit 1; }
+          failed=$(echo "$body" | jq -r '.operations.failed_jobs_last_hour // 0')
+          [ "$failed" -lt 20 ] || { echo "::error::$failed background jobs failed in the last hour"; exit 1; }
