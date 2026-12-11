@@ -14,6 +14,8 @@ vi.mock('@inertiajs/react', () => ({
         props: {
             auth: { user: { name: 'Jess Morgan', email: 'jess@example.com' } },
             currentAgency: { id: 1, name: 'Northbank Property', role: 'principal' },
+            name: 'SoldSolo',
+            brand: { name: 'SoldSolo', platformUrl: 'https://soldsolo.com.au' },
             areas: [
                 { key: 'agency', label: 'Agency', path: '/agency' },
                 { key: 'agent', label: 'Agent', path: '/agent' },
@@ -68,6 +70,20 @@ describe('BackOfficeShell', () => {
 
         expect(screen.getByRole('link', { name: 'Agent' })).toHaveAttribute('href', '/agent');
         expect(screen.getByRole('link', { name: 'My home search' })).toHaveAttribute('href', '/buyer');
-        expect(screen.getByText('Northbank Property')).toBeInTheDocument();
+        expect(screen.getAllByText('Northbank Property')[0]).toBeInTheDocument();
+    });
+
+    it('shows where you are, a help link and a slim footer (Sprint 19.7)', () => {
+        render(
+            <BackOfficeShell area="agency" title="Agency dashboard">
+                <p>Content</p>
+            </BackOfficeShell>,
+        );
+
+        expect(screen.getAllByText('Northbank Property').length).toBeGreaterThan(1);
+        expect(screen.getByRole('link', { name: 'Help' })).toHaveAttribute('href', 'https://soldsolo.com.au/help');
+        const footer = screen.getByRole('contentinfo');
+        expect(footer).toHaveTextContent('Hosted in Australia');
+        expect(screen.getByRole('link', { name: 'Privacy' })).toHaveAttribute('href', '/privacy');
     });
 });

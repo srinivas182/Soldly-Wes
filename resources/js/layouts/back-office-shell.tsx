@@ -3,7 +3,7 @@ import { GlobalSearch, type SearchArea } from '@/components/soldly/global-search
 import { GuidedTour, replayTour, type TourKey } from '@/components/soldly/guided-tour';
 import { NotificationBell } from '@/components/soldly/notification-bell';
 import { Head, Link, router, usePage } from '@inertiajs/react';
-import { CircleHelp, LogOut, Menu } from 'lucide-react';
+import { CircleHelp, LifeBuoy, LogOut, Menu } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
 
 import { InitialsAvatar } from '@/components/soldly/initials-avatar';
@@ -70,12 +70,18 @@ function SidebarContent({ area, path, onNavigate }: { area: AreaKey; path: strin
                                             onClick={onNavigate}
                                             aria-current={current ? 'page' : undefined}
                                             className={cn(
-                                                'flex min-h-11 items-center gap-3 rounded-lg px-2.5 text-sm transition-colors',
+                                                'relative flex min-h-11 items-center gap-3 rounded-lg px-2.5 text-sm transition-colors',
                                                 current
-                                                    ? 'bg-brand-green font-semibold text-white'
+                                                    ? 'bg-brand-green font-semibold text-white shadow-sm'
                                                     : 'text-sidebar-foreground hover:bg-white/5 hover:text-white',
                                             )}
                                         >
+                                            {current && (
+                                                <span
+                                                    aria-hidden="true"
+                                                    className="absolute top-2 bottom-2 -left-4 w-1 rounded-r-full bg-[#c8a24a]"
+                                                />
+                                            )}
                                             <Icon className="size-[18px]" aria-hidden="true" />
                                             {item.title}
                                         </Link>
@@ -141,6 +147,70 @@ function SidebarContent({ area, path, onNavigate }: { area: AreaKey; path: strin
     );
 }
 
+const areaNames: Record<AreaKey, string> = {
+    admin: 'SoldSolo admin',
+    agency: 'Agency',
+    agent: 'Agent',
+    seller: 'My sale',
+    buyer: 'My home search',
+    designer: 'Designer',
+};
+
+/** Where you are: the area and, for agency staff, which agency. */
+function AreaLabel({ area }: { area: AreaKey }) {
+    const { currentAgency } = usePage<SharedData>().props;
+    const agency = currentAgency && (area === 'agency' || area === 'agent') ? currentAgency.name : null;
+
+    return (
+        <p className="flex min-w-0 items-center gap-2 text-sm">
+            <span className="font-semibold">{areaNames[area]}</span>
+            {agency && (
+                <>
+                    <span aria-hidden="true" className="text-brand-line">
+                        /
+                    </span>
+                    <span className="text-brand-muted truncate">{agency}</span>
+                </>
+            )}
+        </p>
+    );
+}
+
+/** A slim footer for signed-in areas: help and the legal links, nothing to distract from work. */
+export function BackOfficeFooter({ helpUrl }: { helpUrl: string }) {
+    const { brand, name } = usePage<SharedData>().props;
+    const brandName = brand?.name ?? name ?? 'SoldSolo';
+    const links = [
+        { label: 'Help centre', href: helpUrl },
+        { label: 'Privacy', href: '/privacy' },
+        { label: 'Terms', href: '/terms' },
+    ];
+
+    return (
+        <footer className="border-brand-line text-brand-muted border-t px-4 py-4 text-xs md:px-8">
+            <div className="mx-auto flex max-w-[1400px] flex-wrap items-center justify-between gap-3">
+                <p>
+                    © {new Date().getFullYear()} {brandName}. Hosted in Australia.
+                </p>
+                <nav aria-label="Footer">
+                    <ul className="flex flex-wrap gap-x-4 gap-y-1">
+                        {links.map((link) => (
+                            <li key={link.label}>
+                                <a
+                                    href={link.href}
+                                    className="hover:text-brand-ink inline-flex min-h-6 items-center underline-offset-2 hover:underline"
+                                >
+                                    {link.label}
+                                </a>
+                            </li>
+                        ))}
+                    </ul>
+                </nav>
+            </div>
+        </footer>
+    );
+}
+
 /**
  * The shell for every back-office area: seller, buyer, agent, agency and platform admin.
  * Sidebar on large screens, slide-out menu on phones.
@@ -149,6 +219,7 @@ export default function BackOfficeShell({ area, title, children }: BackOfficeShe
     const page = usePage<SharedData>();
     const path = page.url;
     const [open, setOpen] = useState(false);
+    const helpUrl = `${page.props.brand?.platformUrl ?? ''}/help`;
 
     return (
         <>
@@ -191,13 +262,24 @@ export default function BackOfficeShell({ area, title, children }: BackOfficeShe
                         </div>
                     </header>
 
-                    <div className="hidden items-center justify-end gap-2 px-8 pt-4 lg:flex">
-                        {isSearchArea(area) && <GlobalSearch area={area} />}
-                        <NotificationBell unread={Number(page.props.notificationsUnread ?? 0)} />
+                    <div className="border-brand-line sticky top-0 z-30 hidden items-center gap-3 border-b bg-white/90 px-8 py-3 backdrop-blur lg:flex">
+                        <AreaLabel area={area} />
+                        <div className="ml-auto flex items-center gap-1">
+                            {isSearchArea(area) && <GlobalSearch area={area} />}
+                            <NotificationBell unread={Number(page.props.notificationsUnread ?? 0)} />
+                            <a
+                                href={helpUrl}
+                                className="text-brand-muted hover:text-brand-ink inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3 text-sm font-medium hover:bg-black/5"
+                            >
+                                <LifeBuoy className="size-[18px]" aria-hidden="true" />
+                                Help
+                            </a>
+                        </div>
                     </div>
-                    <main id="main" tabIndex={-1} data-tour="page" className="flex-1 px-4 pt-6 pb-24 md:px-8 lg:pt-3">
+                    <main id="main" tabIndex={-1} data-tour="page" className="mx-auto w-full max-w-[1400px] flex-1 px-4 pt-6 pb-24 md:px-8">
                         {children}
                     </main>
+                    <BackOfficeFooter helpUrl={helpUrl} />
                     {isTourArea(area) && (
                         <GuidedTour
                             tour={area}

@@ -1,4 +1,4 @@
-import { Send } from 'lucide-react';
+import { FilePen, Home, MessageSquare, Send, Users } from 'lucide-react';
 
 import {
     type DashboardAction,
@@ -63,15 +63,16 @@ export default function AgencyHome({
             {week && <WeekTiles week={week} />}
 
             <div className="mb-5 grid grid-cols-2 gap-3 md:gap-4 xl:grid-cols-4">
-                <KpiTile label="Active listings" value={stats.activeListings} />
-                <KpiTile label="Drafts" value={stats.drafts} />
+                <KpiTile label="Active listings" icon={Home} value={stats.activeListings} />
+                <KpiTile label="Drafts" icon={FilePen} value={stats.drafts} />
                 <KpiTile
                     label="New enquiries"
+                    icon={MessageSquare}
                     value={stats.newEnquiries}
                     trend={stats.newEnquiries > 0 ? 'up' : 'neutral'}
                     note={stats.newEnquiries > 0 ? 'Waiting for a reply' : undefined}
                 />
-                <KpiTile label="Team members" value={stats.team} />
+                <KpiTile label="Team members" icon={Users} value={stats.team} />
             </div>
 
             <SectionCard title="Portal syndication">

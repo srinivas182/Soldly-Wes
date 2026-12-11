@@ -1,4 +1,5 @@
 import { Link } from '@inertiajs/react';
+import { Sparkles, TrendingDown, TrendingUp, Wallet } from 'lucide-react';
 
 import { KpiTile } from '@/components/soldly/kpi-tile';
 import { PageHeader } from '@/components/soldly/page-header';
@@ -33,20 +34,28 @@ export default function AdminDashboard({ stats, billing }: AdminDashboardProps) 
         <BackOfficeShell area="admin" title="Platform overview">
             <PageHeader title="Platform overview" description="All agencies, all states. Amounts include GST." />
             <div className="grid grid-cols-2 gap-3 md:gap-4 xl:grid-cols-4">
-                <KpiTile label="Monthly recurring revenue" value={formatCents(billing.mrr_cents)} note={`${billing.paying} paying agencies`} />
+                <KpiTile
+                    label="Monthly recurring revenue"
+                    icon={TrendingUp}
+                    value={formatCents(billing.mrr_cents)}
+                    note={`${billing.paying} paying agencies`}
+                />
                 <KpiTile
                     label="Trial conversion (90 days)"
+                    icon={Sparkles}
                     value={percent(billing.trial_conversion)}
                     note={`${billing.trialing} on trial now, ${formatCents(billing.trial_mrr_cents)} a month if they convert`}
                 />
                 <KpiTile
                     label="Churn (30 days)"
+                    icon={TrendingDown}
                     value={percent(billing.churn)}
                     trend={billing.churned > 0 ? 'down' : 'neutral'}
                     note={`${billing.churned} cancelled`}
                 />
                 <KpiTile
                     label="Collected this month"
+                    icon={Wallet}
                     value={formatCents(billing.seller_revenue_cents + billing.subscription_revenue_cents - billing.refunds_cents)}
                     note={`${formatCents(billing.subscription_revenue_cents)} plans · ${formatCents(billing.seller_revenue_cents)} seller packages`}
                 />
