@@ -37,7 +37,7 @@ export default function ResetPassword({ token, email }: ResetPasswordProps) {
     };
 
     return (
-        <AuthLayout title="Reset password" description="Please enter your new password below">
+        <AuthLayout title="Choose a new password" description="Use something you don't use on other sites." panel="secure">
             <Head title="Reset password" />
 
             <form onSubmit={submit}>
@@ -58,7 +58,7 @@ export default function ResetPassword({ token, email }: ResetPasswordProps) {
                     </div>
 
                     <div className="grid gap-2">
-                        <Label htmlFor="password">Password</Label>
+                        <Label htmlFor="password">New password</Label>
                         <PasswordInput
                             id="password"
                             name="password"
@@ -73,7 +73,7 @@ export default function ResetPassword({ token, email }: ResetPasswordProps) {
                     </div>
 
                     <div className="grid gap-2">
-                        <Label htmlFor="password_confirmation">Confirm password</Label>
+                        <Label htmlFor="password_confirmation">Type it again</Label>
                         <PasswordInput
                             id="password_confirmation"
                             name="password_confirmation"

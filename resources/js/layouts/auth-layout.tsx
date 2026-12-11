@@ -1,9 +1,20 @@
-import AuthLayoutTemplate from '@/layouts/auth/auth-simple-layout';
+import AuthBrandLayout, { type AuthPanel } from '@/layouts/auth/auth-brand-layout';
 
-export default function AuthLayout({ children, title, description, ...props }: { children: React.ReactNode; title: string; description: string }) {
+/** Every sign-in and account page uses the branded split layout (Sprint 19.3). */
+export default function AuthLayout({
+    children,
+    title,
+    description,
+    panel,
+}: {
+    children: React.ReactNode;
+    title: string;
+    description?: string;
+    panel?: AuthPanel;
+}) {
     return (
-        <AuthLayoutTemplate title={title} description={description} {...props}>
+        <AuthBrandLayout title={title} description={description} panel={panel}>
             {children}
-        </AuthLayoutTemplate>
+        </AuthBrandLayout>
     );
 }

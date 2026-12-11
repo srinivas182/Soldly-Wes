@@ -32,7 +32,7 @@ class RegisteredUserController extends Controller
     public function create(Request $request, GoogleSignIn $google, Funnel $funnel): Response
     {
         if (! $this->storefront->has()) {
-            return Inertia::render('auth/register');
+            return Inertia::render('auth/register', ['googleEnabled' => $google->configured()]);
         }
 
         $estimate = $this->estimate($request->query('estimate'));
