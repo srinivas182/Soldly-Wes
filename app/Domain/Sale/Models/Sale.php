@@ -42,6 +42,24 @@ class Sale extends Model
 {
     public const STATUSES = ['open' => 'Under contract', 'unconditional' => 'Unconditional', 'settled' => 'Settled', 'fell_through' => 'Fell through'];
 
+    /**
+     * The sale's status in plain words. Until the contract binds (signed, or exchanged in NSW and the
+     * ACT) an accepted offer is not "under contract" yet, so it says so (Sprint 26.3).
+     */
+    public function statusLabel(): string
+    {
+        if ($this->status === 'open') {
+            if ($this->contract_signed_at === null && $this->exchanged_at === null) {
+                return 'Offer accepted, contract not signed yet';
+            }
+            if (in_array($this->state, ['NSW', 'ACT'], true) && $this->exchanged_at === null) {
+                return 'Contract signed, not exchanged yet';
+            }
+        }
+
+        return self::STATUSES[$this->status] ?? $this->status;
+    }
+
     protected $fillable = ['listing_id', 'agency_id', 'offer_id', 'offer_version_id', 'buyer_contact_id', 'state', 'price_cents', 'status',
         'contract_signed_at', 'exchanged_at', 'cooling_off_ends_at', 'unconditional_at', 'settlement_due_on', 'settled_at', 'fell_through_at', 'show_price'];
 

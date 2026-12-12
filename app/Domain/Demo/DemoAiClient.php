@@ -111,23 +111,47 @@ class DemoAiClient implements AiClient
         $details = $this->firstJson($text, 'LISTING DETAILS:') ?? [];
         $times = json_decode(trim(Str::between($text, 'INSPECTION TIMES:', 'CONVERSATION SO FAR:')), true);
         $times = is_array($times) ? $times : [];
-        $question = Str::lower(trim(Str::after($text, 'LATEST BUYER MESSAGE:')));
-        if (preg_match('/inspect|open home|view|see it|when can/', $question) === 1 && $times !== []) {
-            $first = $times[0];
+        $question = trim(Str::after($text, 'LATEST BUYER MESSAGE:'));
 
-            return $this->json(['answer' => 'The next inspection is '.($first['when'] ?? 'coming up').'. Would you like me to book you in?', 'sources' => ['inspection times'],
-                'handover' => false, 'reason' => null, 'book_inspection_id' => null, 'private_inspection' => false]);
-        }
-        foreach (['bedrooms' => 'bedroom', 'bathrooms' => 'bathroom', 'car spaces' => 'car|park|garage', 'land size' => 'land|block|size', 'features' => 'pool|solar|air|feature|heating'] as $key => $pattern) {
-            if (preg_match("/{$pattern}/", $question) === 1 && isset($details[$key])) {
-                $value = is_array($details[$key]) ? implode(', ', $details[$key]) : (string) $details[$key];
+        // Each sentence on its own, like a real assistant: answer what the details cover and pass
+        // the rest to a person (Sprint 26.3).
+        $answers = [];
+        $sources = [];
+        $unanswered = [];
+        foreach (preg_split('/(?<=[?.!])\s+|\s+and\s+(?=(?:how|what|when|is|are|does|do|can|where|why)\b)/i', $question) ?: [] as $part) {
+            $part = trim((string) preg_replace("/^(hi|hello|hey|g'day)\\b[^,]{0,30},\\s*/i", '', trim($part)));
+            $lower = Str::lower($part);
+            if ($lower === '') {
+                continue;
+            }
+            if (preg_match('/inspect|open home|view|see it|when can/', $lower) === 1 && $times !== []) {
+                $answers[] = 'The next inspection is '.($times[0]['when'] ?? 'coming up').'. Would you like me to book you in?';
+                $sources[] = 'inspection times';
 
-                return $this->json(['answer' => ucfirst($key).': '.$value.'. Happy to help with anything else about the home.', 'sources' => [$key],
-                    'handover' => false, 'reason' => null, 'book_inspection_id' => null, 'private_inspection' => false]);
+                continue;
+            }
+            // "Is the solar owned outright?" or "how old is the roof?" are not in any listing's details.
+            $beyond = preg_match('/\b(owned|own|lease|old|age|year|built|warranty|why|council|rates|strata fees|neighbou?r)/', $lower) === 1;
+            foreach (['bedrooms' => 'bedroom', 'bathrooms' => 'bathroom', 'car spaces' => 'car|park|garage', 'land size' => 'land|block|size', 'features' => 'pool|solar|air|feature|heating'] as $key => $pattern) {
+                if (! $beyond && preg_match("/{$pattern}/", $lower) === 1 && isset($details[$key])) {
+                    $value = is_array($details[$key]) ? implode(', ', $details[$key]) : (string) $details[$key];
+                    $answers[] = ucfirst($key).': '.$value.'.';
+                    $sources[] = $key;
+
+                    continue 2;
+                }
+            }
+            if (str_contains($part, '?') || preg_match('/^(how|what|when|is|are|does|do|can|where|why|which)\b/', $lower) === 1) {
+                $unanswered[] = ucfirst(rtrim($part, '?.!, ')).'?';
             }
         }
 
-        return $this->json(['answer' => '', 'sources' => [], 'handover' => true, 'reason' => 'not_in_details', 'book_inspection_id' => null, 'private_inspection' => false]);
+        if ($answers === []) {
+            return $this->json(['answer' => '', 'sources' => [], 'unanswered' => $unanswered, 'handover' => true, 'reason' => 'not_in_details', 'book_inspection_id' => null, 'private_inspection' => false]);
+        }
+
+        return $this->json(['answer' => implode(' ', $answers), 'sources' => array_values(array_unique($sources)), 'unanswered' => $unanswered,
+            'handover' => false, 'reason' => null, 'book_inspection_id' => null, 'private_inspection' => false]);
     }
 
     /** The AI phone line (Sprint 16.2): short spoken answers from the listing. */

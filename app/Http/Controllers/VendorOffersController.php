@@ -10,7 +10,6 @@ use App\Domain\Offer\Models\OfferVersion;
 use App\Domain\Offer\Notifications\VendorMessage;
 use App\Domain\Offer\OfferRoom;
 use App\Domain\Offer\OfferTerms;
-use App\Domain\Sale\Models\Sale;
 use App\Domain\Sale\Sales;
 use App\Domain\Shared\Audit\AuditLogger;
 use App\Models\User;
@@ -43,7 +42,7 @@ class VendorOffersController extends Controller
 
         return Inertia::render('offer/vendor', [
             'sale' => $sale === null ? null : [
-                'status' => Sale::STATUSES[$sale->status] ?? $sale->status,
+                'status' => $sale->statusLabel(),
                 'steps' => ConveyancerWorkspaceController::milestones($sale->milestones()->get(), Sales::steps($sale)),
             ],
             'token' => $token,

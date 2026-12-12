@@ -143,6 +143,17 @@ class BuyerAssistant
                 ." . We'll text you a code to confirm your mobile, then the {$owner} will offer you a time.";
         }
 
+        // Part of the message the details can't answer goes to a person, with what was answered (Sprint 26.3).
+        $unanswered = array_values(array_filter(array_map(fn ($q) => is_string($q) ? trim($q) : '', (array) ($result['unanswered'] ?? [])), fn (string $q) => $q !== ''));
+        if ($unanswered !== []) {
+            $answer .= "\n\nI've passed your other ".(count($unanswered) === 1 ? 'question' : 'questions')." to the {$owner}, who will reply to you here soon.";
+            $waiting = $conversation->waiting_since ?? now();
+            $message = $this->send($conversation, $this->withDisclosure($conversation, $answer, $owner), $channel, 'handed_over');
+            $this->forPerson($conversation, 'The assistant answered part of this. Still to answer: '.implode('; ', array_slice($unanswered, 0, 5)).'.', $waiting);
+
+            return $message;
+        }
+
         return $this->send($conversation, $this->withDisclosure($conversation, $answer, $owner), $channel, 'active');
     }
 
@@ -172,14 +183,20 @@ class BuyerAssistant
             $text .= ' If you would like to make an offer, you can put it in writing here: '.$this->public->absoluteUrl($listing).'/offer';
         }
         $message = $this->send($conversation, $this->withDisclosure($conversation, $text, $owner), $channel, 'handed_over');
-        $conversation->forceFill(['assistant_note' => "Handed to you because {$why}.", 'status' => 'open', 'waiting_since' => $waiting])->save();
+        $this->forPerson($conversation, "Handed to you because {$why}.", $waiting);
+
+        return $message;
+    }
+
+    /** Back to "Needs a reply" with a note saying why, and the seller or agent told. */
+    private function forPerson(Conversation $conversation, string $note, ?\DateTimeInterface $waiting = null): void
+    {
+        $conversation->forceFill(['assistant_note' => $note, 'status' => 'open', 'waiting_since' => $waiting ?? now()])->save();
         $last = $conversation->messages()->where('direction', 'in')->latest('id')->first();
         $recipients = $this->inbox->recipients($conversation);
         if ($last !== null && $recipients->isNotEmpty()) {
             Notification::send($recipients, new BuyerMessageReceived($conversation, $last));
         }
-
-        return $message;
     }
 
     private function send(Conversation $conversation, string $text, ?string $channel, string $state): ?Message
@@ -229,13 +246,14 @@ class BuyerAssistant
 You are the AI assistant for one Australian property listing, answering a buyer's messages for the {$owner}.
 Rules:
 - Use only the LISTING DETAILS and INSPECTION TIMES given. Never guess or add facts (no school zones, sale history, prices, measurements or features that are not listed).
-- If the answer is not in the details, or the buyer asks about price negotiation, offers, legal or finance matters, or asks for a person, set "handover": true.
+- If nothing the buyer asks is in the details, or the buyer asks about price negotiation, offers, legal or finance matters, or asks for a person, set "handover": true.
+- If the buyer asks several things and the details answer only some, answer those and list each other question, in a few words, in "unanswered". Never guess an answer to them.
 - Never give out phone numbers, email addresses or the street number if the details do not show it.
 - Be brief, friendly and plain: two to four short sentences, Australian English, no marketing claims.
 - If the buyer clearly asks to book one of the listed open home times, set "book_inspection_id" to that time's id. Otherwise null.
 - If the buyer wants to see the home at another time, set "private_inspection": true and say a private time can be requested.
 - Suburb figures come from public data: say where they come from and that they are for the suburb, not this home.
-Reply with JSON only: {"answer": string, "sources": [the detail names you used], "handover": boolean, "reason": "not_in_details|price|legal|finance|person|null", "book_inspection_id": number|null, "private_inspection": boolean}
+Reply with JSON only: {"answer": string, "sources": [the detail names you used], "unanswered": [string], "handover": boolean, "reason": "not_in_details|price|legal|finance|person|null", "book_inspection_id": number|null, "private_inspection": boolean}
 TXT;
     }
 

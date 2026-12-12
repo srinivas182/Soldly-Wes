@@ -7,6 +7,7 @@ use App\Domain\Agency\Models\Agency;
 use App\Domain\Ai\AiClient;
 use App\Domain\Ai\FakeAiClient;
 use App\Domain\Assistant\BuyerAssistant;
+use App\Domain\Demo\DemoAiClient;
 use App\Domain\Geo\Models\Suburb;
 use App\Domain\Inbox\Models\Conversation;
 use App\Domain\Inbox\Models\Message;
@@ -139,6 +140,34 @@ class BuyerAssistantTest extends TestCase
         $this->ask('Is the kitchen new?')->assertOk();
         $this->assertSame('Handed to you because the answer needed a person to check it.', $this->conversation()->assistant_note);
         $this->assertSame(0, Message::query()->where('body', 'like', '%0412%')->count());
+    }
+
+    public function test_a_partly_answered_message_still_goes_to_the_seller(): void
+    {
+        $this->aiSays(['answer' => 'There are two car spaces.', 'sources' => ['car spaces'], 'unanswered' => ['How old is the roof?']]);
+
+        $this->ask('How many car spaces, and how old is the roof?')->assertOk();
+
+        $conversation = $this->conversation();
+        $this->assertSame('handed_over', $conversation->assistant_state);
+        $this->assertSame('open', $conversation->status); // "Needs a reply", not "Waiting on the buyer"
+        $this->assertSame('The assistant answered part of this. Still to answer: How old is the roof?.', $conversation->assistant_note);
+        $body = (string) $conversation->messages()->where('sender_kind', 'ai')->value('body');
+        $this->assertStringContainsString('two car spaces', $body);
+        $this->assertStringContainsString("I've passed your other question to the seller", $body);
+        $this->assertStringContainsString('"unanswered"', $this->ai->calls[0]['system']);
+        Notification::assertSentTo($this->seller, BuyerMessageReceived::class);
+    }
+
+    public function test_the_demo_assistant_answers_part_and_passes_on_the_rest(): void
+    {
+        $text = "LISTING DETAILS:\n".json_encode(['features' => ['Solar panels', 'Deck']])."\nINSPECTION TIMES:\n".json_encode([['id' => 1, 'when' => 'Sat 19 Dec, 10:00-10:30am']])
+            ."\nCONVERSATION SO FAR:\n\nLATEST BUYER MESSAGE:\nHi Olivia, is the solar system owned outright, and how old is the roof? We'd like to come to the open home.";
+        $reply = app(DemoAiClient::class)->complete('demo', 'Reply with "book_inspection_id"', [['type' => 'text', 'text' => $text]], 600)->json();
+
+        $this->assertFalse($reply['handover']);
+        $this->assertStringContainsString('Sat 19 Dec', $reply['answer']);
+        $this->assertSame(['Is the solar system owned outright?', 'How old is the roof?'], $reply['unanswered']);
     }
 
     public function test_the_assistant_books_an_open_home_time(): void

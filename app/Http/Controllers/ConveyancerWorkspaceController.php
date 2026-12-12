@@ -73,7 +73,7 @@ class ConveyancerWorkspaceController extends Controller
             'state' => strtoupper((string) $listing->state),
             'sale' => ! $verified || $sale === null ? null : [
                 'status' => $sale->status,
-                'status_label' => Sale::STATUSES[$sale->status] ?? $sale->status,
+                'status_label' => $sale->statusLabel(),
                 'advice' => app(SaleAdvice::class)->fields($sale),
                 'milestones' => self::milestones($sale->milestones()->get(), Sales::steps($sale)),
             ],

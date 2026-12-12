@@ -15,7 +15,6 @@ use App\Domain\Listing\Models\Listing;
 use App\Domain\Offer\Models\ListingOfferSettings;
 use App\Domain\Sale\Conveyancers;
 use App\Domain\Sale\Models\DirectoryConveyancer;
-use App\Domain\Sale\Models\Sale;
 use App\Domain\Sale\Models\SaleMessage;
 use App\Domain\Sale\Models\SaleParty;
 use App\Domain\Sale\NetProceeds;
@@ -156,7 +155,7 @@ class LegalController extends Controller
                 'id' => $sale->id,
                 'show_price' => $sale->show_price,
                 'status' => $sale->status,
-                'status_label' => Sale::STATUSES[$sale->status] ?? $sale->status,
+                'status_label' => $sale->statusLabel(),
                 'active' => $sale->isActive(),
                 'advice' => app(SaleAdvice::class)->fields($sale),
                 'milestones' => ConveyancerWorkspaceController::milestones($sale->milestones()->get(), Sales::steps($sale)),

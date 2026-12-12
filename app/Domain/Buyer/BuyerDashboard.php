@@ -81,7 +81,7 @@ class BuyerDashboard
             ])->all(),
             'offers' => $offers->take(4)->map(fn (Offer $o) => [
                 'address' => $o->listing?->displayAddress(),
-                'status' => $o->statusLabel(),
+                'status' => $o->buyerStatusLabel(),
                 'your_turn' => $o->isOpen() && $o->awaiting === 'buyer',
                 'url' => '/offers/'.$o->token,
             ])->all(),
@@ -147,7 +147,7 @@ class BuyerDashboard
 
                 return [
                     'address' => $sale->listing->displayAddress(),
-                    'status' => Sale::STATUSES[$sale->status] ?? $sale->status,
+                    'status' => $sale->statusLabel(),
                     'done' => $done,
                     'total' => count($steps),
                     'next' => $next === null ? null : [

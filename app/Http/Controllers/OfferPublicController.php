@@ -45,12 +45,12 @@ class OfferPublicController extends Controller
             'token' => $token,
             'documents_url' => $disclosure?->usable() ? $disclosure->url() : null,
             'sale' => ($sale = Sale::query()->where('offer_id', $offer->id)->latest('id')->first()) === null ? null : [
-                'status' => Sale::STATUSES[$sale->status] ?? $sale->status,
+                'status' => $sale->statusLabel(),
                 'steps' => ConveyancerWorkspaceController::milestones($sale->milestones()->get(), Sales::steps($sale)),
             ],
             'offer' => [
                 'status' => $offer->status,
-                'label' => $offer->held_for_id_at !== null && $offer->isOpen() ? Offer::HELD_LABEL : $offer->statusLabel(),
+                'label' => $offer->held_for_id_at !== null && $offer->isOpen() ? Offer::HELD_LABEL : $offer->buyerStatusLabel(),
                 'held' => $offer->held_for_id_at !== null && $offer->isOpen(),
                 'awaiting' => $offer->awaiting,
                 'open' => $offer->isOpen(),

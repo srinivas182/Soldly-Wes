@@ -241,7 +241,7 @@ class OfferRoomController extends Controller
         if ($open->isEmpty()) {
             return null;
         }
-        $describe = fn (Offer $o) => $o->current?->priceText().', '.mb_strtolower(($o->current?->conditionsText() ?? '') === 'No conditions' ? 'unconditional' : (string) $o->current?->conditionsText())
+        $describe = fn (Offer $o) => $o->current?->priceText().', '.(($o->current?->conditionsText() ?? '') === 'No conditions' ? 'unconditional' : str_replace('Subject to', 'subject to', (string) $o->current?->conditionsText()))
             .($o->current?->settlement_days !== null ? ', '.$o->current->settlement_days.'-day settlement' : '');
         $highest = $open->sortByDesc(fn (Offer $o) => $o->current->price_cents ?? 0)->first();
         $cleanest = $open->sortBy([fn (Offer $a, Offer $b) => count($a->current->conditions ?? []) <=> count($b->current->conditions ?? []), fn (Offer $a, Offer $b) => ($b->current->price_cents ?? 0) <=> ($a->current->price_cents ?? 0)])->first();

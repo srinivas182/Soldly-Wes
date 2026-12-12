@@ -66,3 +66,40 @@ number on the profile for enquiries. Their account emails are branded and short.
 
 **Tests.** `SellerPaymentSubmitTest`, `ProfilePhoneTest`, `AccountEmailsTest`, vitest for the order
 page and demand summary.
+
+## 26.3 Buyers' questions, offers and the sale, in accurate words
+
+**Problems.**
+- S-11 (high): a buyer asked two things the listing doesn't say (is the solar owned, how old is the
+  roof) and asked to come to the open home. The AI assistant answered only the open home, and the
+  conversation went to "Waiting on the buyer". The seller was never told, and "To do today" said
+  "All done for now".
+- S-16 (medium): once an offer was accepted, the seller's Legal and documents page, the buyer's offer
+  page and the buyer's dashboard said "Under contract", although nothing is signed and the offers
+  page rightly says "Nothing is binding until a contract is signed".
+- S-13: sending the offer code too often showed the framework's full-page "429 | TOO MANY REQUESTS".
+- S-14: the offers room summary lower-cased the whole condition, so "Commonwealth Bank" became
+  "commonwealth bank".
+- S-15: the buyer's own offer page said "Countered: waiting for the buyer", the seller's wording.
+- S-17: the sale advice showed the buyer's mobile as "+61412555019".
+
+**Market leaders.** Mantis's and Domain's enquiry assistants pass anything they cannot answer to the
+agent and keep the enquiry in the agent's "to answer" list; partial answers are flagged. Rex and
+VaultRE separate "offer accepted" from "under contract" (exchanged or signed). Every leader shows
+Australian mobiles as 04xx xxx xxx.
+
+**What we build.**
+- The assistant answers what the listing covers and lists anything else as "unanswered". It then tells
+  the buyer the rest has gone to the seller, puts the conversation back in "Needs a reply" with the
+  questions still to answer, and tells the seller. The demo assistant does the same, sentence by
+  sentence.
+- A sale reads "Offer accepted, contract not signed yet" until the contract is signed, and in NSW and
+  the ACT "Contract signed, not exchanged yet" until exchange; then "Under contract".
+- A rate limit shows a plain notice: "Too many tries in a short time. Please wait a few minutes, then
+  try again."
+- The summary keeps names as written ("subject to finance (21 days, Commonwealth Bank)").
+- Buyers see "Sent: waiting for the seller" and "The seller has countered: your answer is needed".
+- Mobiles in the sale advice read "0412 555 019".
+
+**Tests.** `BuyerAssistantTest` (partial answers, demo assistant), `SellerOfferWordsTest`, updated
+sale-status tests, vitest `too-many-tries`.

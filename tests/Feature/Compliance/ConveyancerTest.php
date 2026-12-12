@@ -137,7 +137,7 @@ class ConveyancerTest extends TestCase
         $this->assertSame($sale->id, $party->refresh()->sale_id);
 
         $this->actingAs($this->seller)->get($this->base)->assertInertia(fn (AssertableInertia $p) => $p
-            ->where('sale.status_label', 'Under contract')
+            ->where('sale.status_label', 'Offer accepted, contract not signed yet') // nothing binds until it is signed (Sprint 26.3)
             ->where('sale.advice.Price', '$1,250,000')
             ->where('sale.advice.Buyer', 'Bea Buyer')
             ->where('sale.advice.Conditions', fn ($v) => str_contains((string) $v, 'finance'))

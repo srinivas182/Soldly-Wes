@@ -1,12 +1,13 @@
 import '../css/app.css';
 
-import { createInertiaApp } from '@inertiajs/react';
+import { createInertiaApp, router } from '@inertiajs/react';
 import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers';
 import { createRoot } from 'react-dom/client';
 import { type Config, route as routeFn } from 'ziggy-js';
 import { DemoBanner, type DemoInfo } from './components/soldly/demo-banner';
 import { initializeTheme } from './hooks/use-appearance';
 import { pageTitle } from './lib/page-title';
+import { handleInvalidResponse } from './lib/too-many-tries';
 
 declare global {
     const route: typeof routeFn;
@@ -39,6 +40,11 @@ createInertiaApp({
     progress: {
         color: '#4B5563',
     },
+});
+
+// A rate limit (429) gets a plain notice, not the full-page error (Sprint 26.3).
+router.on('invalid', (event) => {
+    handleInvalidResponse(event);
 });
 
 // This will set light / dark mode on load...
