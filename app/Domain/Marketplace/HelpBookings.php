@@ -548,8 +548,13 @@ class HelpBookings
         if ($task->urgent) {
             $deadline = now()->addMinutes((int) config('marketplace.urgent_minutes', 60));
             $giveUp = ($task->first_offered_at ?? now())->copy()->addMinutes((int) config('marketplace.urgent_give_up_minutes', 120));
+            $deadline = $deadline->isAfter($giveUp) ? $giveUp : $deadline;
+            // Not after the job starts (Sprint 24.3: a 2:45pm job said "answer by 3:00pm"), but always a few minutes.
+            if ($task->scheduled_for !== null && $deadline->isAfter($task->scheduled_for->copy()->subMinutes(15))) {
+                $deadline = $task->scheduled_for->copy()->subMinutes(15);
+            }
 
-            return $deadline->isAfter($giveUp) ? $giveUp : $deadline;
+            return $deadline->isBefore(now()->addMinutes(10)) ? now()->addMinutes(10) : $deadline;
         }
         $deadline = $this->businessMinutes(now(), (int) config('marketplace.response_hours', 4) * 60, $task->state);
 

@@ -162,6 +162,16 @@ class BookingTest extends TestCase
         $this->actingAs($hp)->post('/agency/help/jobs/'.$task->id.'/accept')->assertSessionHasErrors(['job' => 'Another agency took this job first.']);
     }
 
+    public function test_an_urgent_job_must_be_answered_before_it_starts(): void
+    {
+        [$harbour] = $this->helpAgency($this->seaview, ['host_open_home' => 220]);
+        $task = $this->book($harbour->id, '2027-03-01T10:45'); // in 45 minutes
+        $this->assertTrue($task->urgent);
+        $offer = HelpTaskOffer::query()->where('help_task_id', $task->id)->whereNotNull('offered_at')->firstOrFail();
+        // Sprint 24.3: the answer-by time was an hour away, after the job had started.
+        $this->assertSame('10:30', $offer->expires_at?->setTimezone('Australia/Melbourne')->format('H:i'));
+    }
+
     public function test_cancelling_late_charges_half_and_an_agency_cancel_refunds(): void
     {
         [$harbour, $hp] = $this->helpAgency($this->seaview, ['host_open_home' => 220]);
