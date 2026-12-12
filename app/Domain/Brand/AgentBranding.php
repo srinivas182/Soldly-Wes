@@ -10,6 +10,7 @@ use App\Models\User;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
 
@@ -31,6 +32,10 @@ class AgentBranding
             'phone' => ['nullable', 'string', 'max:32', 'regex:/^[0-9 +()\-]{8,}$/'],
             'tagline' => ['nullable', 'string', 'max:80'],
             'photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:10240', 'dimensions:min_width=300,min_height=300'],
+            // The agent's own licence or registration (Sprint 24.3): on documents, and needed for Get Help jobs.
+            'licence_number' => ['nullable', 'string', 'max:40', 'regex:/^[A-Za-z0-9\-\/ ]+$/'],
+            'licence_state' => ['nullable', Rule::in(['NSW', 'VIC', 'QLD', 'WA', 'SA', 'TAS', 'ACT', 'NT'])],
+            'licence_expires_at' => ['nullable', 'date', 'after:today'],
         ];
     }
 
@@ -58,6 +63,16 @@ class AgentBranding
             'phone' => self::clean($data['phone'] ?? null),
             'tagline' => self::clean($data['tagline'] ?? null),
         ]);
+        if (array_key_exists('licence_number', $data)) {
+            $number = self::clean($data['licence_number']);
+            $profile->forceFill([
+                'licence_number' => $number !== null ? strtoupper($number) : null,
+                'licence_state' => $data['licence_state'] ?? $profile->licence_state,
+                'licence_expires_at' => $data['licence_expires_at'] ?? null,
+                // Without a licence the agent can't do Get Help jobs.
+                'marketplace' => $number !== null && $profile->marketplace,
+            ]);
+        }
         if ($photo !== null) {
             try {
                 // Re-encoded: upright, resized, location data removed.

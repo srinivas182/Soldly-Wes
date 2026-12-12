@@ -65,8 +65,12 @@ class SellerHelpController extends Controller
             ];
         }
 
+        // Sellers on an agency's storefront: that agency looks after their sale (Sprint 24.3).
+        $withAgency = Listing::acrossAgencies()->with('agency:id,name,phone,email')->where('seller_id', $user->id)->whereNotNull('agency_id')->latest('id')->get();
+
         return Inertia::render('help/index', [
-            'area' => $listings->isNotEmpty() ? 'seller' : 'buyer',
+            'area' => $listings->isNotEmpty() || $withAgency->isNotEmpty() ? 'seller' : 'buyer',
+            'agency_listings' => $withAgency->map(fn (Listing $l) => ['address' => $l->displayAddress(), 'agency' => $l->agency?->name, 'phone' => $l->agency?->phone, 'email' => $l->agency?->email])->values(),
             'properties' => [
                 ...$listings->map(fn (Listing $l) => ['key' => 'listing:'.$l->public_id, 'label' => $l->displayAddress(), 'assisted' => $l->package?->slug === 'assisted'])->all(),
                 ...$estimates->map(fn (PriceEstimate $e) => ['key' => 'estimate:'.$e->public_id, 'label' => $e->address_label.' (price estimate)', 'assisted' => false])->all(),
@@ -139,9 +143,9 @@ class SellerHelpController extends Controller
                 'charged' => $task->charged_cents > 0 ? AgencyService::money($task->charged_cents - $task->refunded_cents) : null,
                 'agency' => $task->agency !== null ? $this->directory->card($task->agency) : null,
                 'waiting_for' => $waiting?->agency->name,
-                'waiting_until' => $waiting?->expires_at?->setTimezone('Australia/Sydney')->format('g:ia D j M'),
+                'waiting_until' => $waiting?->expires_at?->setTimezone($task->timezone())->format('g:ia D j M'),
                 'sign_url' => $task->status === 'agreement_sent' && $signer !== null && $signer->signed_at === null ? $signer->url() : null,
-                'agreement_wait' => $task->status === 'accepted' && $task->agreement_due_at !== null ? $task->agreement_due_at->setTimezone('Australia/Sydney')->format('l j F') : null,
+                'agreement_wait' => $task->status === 'accepted' && $task->agreement_due_at !== null ? $task->agreement_due_at->setTimezone($task->timezone())->format('l j F') : null,
                 'done_note' => $task->done_note,
                 'can_cancel' => ! in_array($task->status, ['confirmed', 'cancelled', 'unmatched', 'done', 'disputed'], true) && $task->task_type !== 'signboard',
                 'late_cancel' => $task->status === 'booked' && ! $task->assisted && $task->scheduled_for !== null && $task->scheduled_for->isBefore(now()->addHours((int) config('marketplace.free_cancel_hours', 24))),

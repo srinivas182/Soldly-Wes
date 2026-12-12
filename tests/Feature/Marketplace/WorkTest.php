@@ -109,6 +109,9 @@ class WorkTest extends TestCase
         $this->post('/agency/help/jobs/'.$task->id.'/messages', ['body' => 'I will be there at 9:45.']);
         $this->actingAs($this->seller)->post('/get-help/tasks/'.$task->id.'/messages', ['body' => 'Key is in the lockbox.']);
 
+        // Not before the open home has happened (Sprint 24.3).
+        $this->actingAs($principal)->post('/agency/help/jobs/'.$task->id.'/done', ['note' => 'All done', 'groups' => 9, 'feedback' => 'x'])->assertSessionHasErrors('job');
+        $this->travelTo(Carbon::parse('2027-03-06 11:00', 'Australia/Melbourne'));
         $this->actingAs($principal)->post('/agency/help/jobs/'.$task->id.'/done', ['note' => 'All done'])->assertSessionHasErrors(['groups', 'feedback']);
         $this->post('/agency/help/jobs/'.$task->id.'/done', ['note' => 'All done', 'groups' => 9, 'feedback' => 'Two keen buyers asked about strata.'])->assertSessionHas('status');
 
@@ -137,6 +140,7 @@ class WorkTest extends TestCase
     {
         [$harbour, $principal] = $this->helpAgency($this->seaview, ['host_open_home' => 220]);
         $task = $this->booked($this->book($harbour->id), $principal);
+        $this->travelTo(Carbon::parse('2027-03-06 11:00', 'Australia/Melbourne'));
         $this->post('/agency/help/jobs/'.$task->id.'/done', ['note' => 'Done', 'groups' => 2, 'feedback' => 'Quiet day.']);
 
         $this->actingAs($this->seller)->post('/get-help/tasks/'.$task->id.'/dispute', ['reason' => 'The agent arrived 30 minutes late.'])->assertSessionHas('status');

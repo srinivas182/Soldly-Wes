@@ -59,7 +59,7 @@ class HelpController extends Controller
             'agents' => AgentProfile::query()->with('user')->orderBy('position')->get()->map(fn (AgentProfile $p) => [
                 'id' => $p->id,
                 'name' => $p->user->name ?? '',
-                'licence' => trim("{$p->licence_state} {$p->licence_number}"),
+                'licence' => $p->licence_number !== null && $p->licence_number !== '' ? trim("{$p->licence_state} {$p->licence_number}") : null, // not just the state (Sprint 24.3)
                 'marketplace' => $p->marketplace,
             ])->values(),
             'checks' => [
@@ -101,6 +101,10 @@ class HelpController extends Controller
                 throw ValidationException::withMessages(["availability.{$day}" => 'The finish time must be after the start time.']);
             }
             $hours[$day] = is_array($h) ? [(string) $h[0], (string) $h[1]] : null;
+        }
+        // A radius is measured from the office suburb (Sprint 24.3: it saved without one).
+        if (($data['radius_km'] ?? null) !== null && ($data['base_suburb_id'] ?? null) === null) {
+            throw ValidationException::withMessages(['base_suburb_id' => 'Choose your office suburb, so we know where the radius starts.']);
         }
         if ($data['active'] && $settings->terms_accepted_at === null) {
             throw ValidationException::withMessages(['active' => 'A principal needs to accept the marketplace terms first.']);
@@ -163,7 +167,8 @@ class HelpController extends Controller
         $data = $request->validate(['marketplace' => ['required', 'boolean']]);
         $agent = AgentProfile::query()->findOrFail($profile);
         if ($data['marketplace'] && ($agent->licence_number === null || $agent->licence_number === '')) {
-            throw ValidationException::withMessages(['marketplace' => 'Add this agent\'s licence or registration number to their profile first.']);
+            $name = $agent->user->name ?? 'This agent';
+            throw ValidationException::withMessages(['marketplace' => "{$name} needs a licence number first. They add it under My brand."]);
         }
         $agent->forceFill(['marketplace' => (bool) $data['marketplace']])->save();
 

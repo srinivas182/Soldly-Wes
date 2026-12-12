@@ -12,6 +12,8 @@ interface SuburbPickerProps {
     max?: number;
     error?: string;
     fetchSuburbs?: (query: string) => Promise<SuburbOption[]>;
+    /** The field's label (Sprint 24.3: it said "Suburbs you want to buy in" everywhere). */
+    label?: string;
 }
 
 async function fetchSuburbSuggestions(query: string): Promise<SuburbOption[]> {
@@ -21,7 +23,14 @@ async function fetchSuburbSuggestions(query: string): Promise<SuburbOption[]> {
 }
 
 /** Choose one or more suburbs: type, pick from the list, remove with the × buttons. */
-export function SuburbPicker({ value, onChange, max = 10, error, fetchSuburbs = fetchSuburbSuggestions }: SuburbPickerProps) {
+export function SuburbPicker({
+    value,
+    onChange,
+    max = 10,
+    error,
+    fetchSuburbs = fetchSuburbSuggestions,
+    label = 'Suburbs you want to buy in',
+}: SuburbPickerProps) {
     const id = useId();
     const [query, setQuery] = useState('');
     const [options, setOptions] = useState<SuburbOption[]>([]);
@@ -58,7 +67,7 @@ export function SuburbPicker({ value, onChange, max = 10, error, fetchSuburbs = 
     return (
         <div className="relative">
             <label htmlFor={`${id}-input`} className="font-medium">
-                Suburbs you want to buy in
+                {label}
             </label>
             {value.length > 0 && (
                 <ul className="mt-2 flex flex-wrap gap-2" aria-label="Chosen suburbs">

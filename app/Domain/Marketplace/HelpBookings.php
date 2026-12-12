@@ -10,6 +10,8 @@ use App\Domain\Contact\Phone;
 use App\Domain\Esign\Envelopes;
 use App\Domain\Esign\Models\Envelope;
 use App\Domain\Geo\Models\Suburb;
+use App\Domain\Inspection\Inspections;
+use App\Domain\Listing\Models\Inspection;
 use App\Domain\Listing\Models\Listing;
 use App\Domain\Marketplace\Models\HelpTask;
 use App\Domain\Marketplace\Models\HelpTaskOffer;
@@ -328,9 +330,46 @@ class HelpBookings
     private function booked(HelpTask $task): void
     {
         $task->forceFill(['status' => 'booked', 'booked_at' => now()])->save();
+        $this->putOpenHomeOnListing($task);
         $this->outbox->record('help_task', $task->id, 'help_task.booked', [], $task->agency_id);
         $this->tellSeller($task, "Booked: {$task->label()}", ["{$task->agency?->name} is booked for your {$task->label()} at {$task->address}".($task->when() ? ", {$task->when()}" : '').'.']);
         $this->tellAgency($task, "Booked: {$task->label()} at {$task->address}", ['The task agreement is done. The job is booked.']);
+    }
+
+    /**
+     * A booked "Host an open home" job puts the open home on the seller's listing, hosted by the agent,
+     * so buyers can book it and check-ins are recorded (Sprint 24.3). Cancelling the job cancels it.
+     */
+    private function putOpenHomeOnListing(HelpTask $task): void
+    {
+        $listing = $task->task_type === 'host_open_home' && $task->listing_id !== null ? Listing::acrossAgencies()->find($task->listing_id) : null;
+        $host = $task->agent?->user;
+        if ($listing === null || $host === null || $task->scheduled_for === null || $task->scheduled_for->isPast()) {
+            return;
+        }
+        $exists = Inspection::query()->withoutGlobalScopes()->where('listing_id', $listing->id)->where('starts_at', $task->scheduled_for)->whereNull('cancelled_at')->exists();
+        if ($exists) {
+            return;
+        }
+        try {
+            app(Inspections::class)->schedule($listing, ['starts_at' => $task->scheduled_for->copy(), 'ends_at' => $task->scheduled_for->copy()->addMinutes(30),
+                'notes' => 'Hosted by '.($task->agency->name ?? 'the agency').' (Get Help job)'], $host);
+        } catch (ValidationException $e) {
+            report($e); // the agent's calendar is busy: the job page still links to Inspections to add it
+        }
+    }
+
+    private function takeOpenHomeOffListing(HelpTask $task): void
+    {
+        $host = $task->agent?->user;
+        if ($task->task_type !== 'host_open_home' || $task->listing_id === null || $task->scheduled_for === null || $host === null) {
+            return;
+        }
+        $inspection = Inspection::query()->withoutGlobalScopes()->where('listing_id', $task->listing_id)->where('starts_at', $task->scheduled_for)
+            ->where('host_user_id', $host->id)->whereNull('cancelled_at')->first();
+        if ($inspection !== null) {
+            app(Inspections::class)->cancel($inspection, $host);
+        }
     }
 
     /**
@@ -342,6 +381,10 @@ class HelpBookings
     {
         if ($task->status !== 'booked') {
             throw ValidationException::withMessages(['job' => 'Only booked jobs can be marked done.']);
+        }
+        // Not before it has happened: the seller is charged when it is confirmed (Sprint 24.3).
+        if ($task->scheduled_for !== null && $task->scheduled_for->isFuture()) {
+            throw ValidationException::withMessages(['job' => "You can mark it done once the job has happened ({$task->when()})."]);
         }
         $task->forceFill(['status' => 'done', 'done_at' => now(), 'done_note' => $note, 'proof' => $proof])->save();
         $this->audit->log('help_task.done', $task, [], ['note' => $note, 'proof' => array_keys($proof)], $by);
@@ -399,7 +442,11 @@ class HelpBookings
         if ($by === 'agency' && $task->charged_cents > $task->refunded_cents) {
             $this->payments->refund($task, $task->charged_cents - $task->refunded_cents);
         }
+        $wasBooked = $task->status === 'booked';
         $task->forceFill(['status' => 'cancelled', 'cancelled_at' => now(), 'cancelled_by' => $by, 'cancel_reason' => $reason])->save();
+        if ($wasBooked) {
+            $this->takeOpenHomeOffListing($task);
+        }
         HelpTaskOffer::query()->where('help_task_id', $task->id)->where('response', 'waiting')->update(['response' => 'withdrawn', 'updated_at' => now()]);
         if ($task->envelope_id !== null) {
             Envelope::query()->whereKey($task->envelope_id)->where('status', 'sent')->update(['status' => 'voided', 'voided_at' => now(), 'void_reason' => 'Get Help task cancelled']);

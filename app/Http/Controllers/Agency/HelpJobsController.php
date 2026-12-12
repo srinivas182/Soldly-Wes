@@ -74,7 +74,7 @@ class HelpJobsController extends Controller
                 'address' => $t->address,
                 'when' => $t->when(),
                 'status' => $t->status,
-                'status_label' => $t->statusLabel(),
+                'status_label' => $t->statusLabel('agency'),
                 'price' => AgencyService::money($t->price_cents),
             ])->values(),
         ]);
@@ -99,7 +99,7 @@ class HelpJobsController extends Controller
                 'address' => $task->address,
                 'when' => $task->when(),
                 'status' => $task->status,
-                'status_label' => $task->statusLabel(),
+                'status_label' => $task->statusLabel('agency'),
                 'price' => AgencyService::money($task->price_cents),
                 'paid_by_soldly' => $task->assisted,
                 'includes' => (string) config("marketplace.tasks.{$task->task_type}.includes"),

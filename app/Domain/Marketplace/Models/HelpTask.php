@@ -90,6 +90,22 @@ class HelpTask extends Model
         'payment_failed' => 'Payment didn\'t go through',
     ];
 
+    /** The same statuses as the agency and its agents see them (Sprint 24.3). */
+    public const AGENCY_STATUSES = [
+        'requested' => 'The seller is adding a card',
+        'offered' => 'Waiting for your answer',
+        'accepted' => 'Accepted: the task agreement goes to the seller',
+        'approve' => 'Waiting for the seller to confirm you',
+        'agreement_sent' => 'Waiting for the seller to sign the task agreement',
+        'booked' => 'Booked',
+        'done' => 'Done: waiting for the seller to confirm',
+        'confirmed' => 'Done and paid',
+        'disputed' => 'Being looked at by SoldSolo',
+        'cancelled' => 'Cancelled',
+        'unmatched' => 'No agency available',
+        'payment_failed' => 'The seller\'s payment didn\'t go through',
+    ];
+
     /** Statuses while an agency is (or may be) on the job. */
     public const ACTIVE = ['accepted', 'agreement_sent', 'booked', 'done', 'disputed'];
 
@@ -154,15 +170,22 @@ class HelpTask extends Model
         return (string) config("marketplace.tasks.{$this->task_type}.label", $this->task_type);
     }
 
-    public function statusLabel(): string
+    /** In the seller's words, or (side "agency") the agency's. */
+    public function statusLabel(string $side = 'seller'): string
     {
-        return self::STATUSES[$this->status] ?? $this->status;
+        return ($side === 'agency' ? self::AGENCY_STATUSES : self::STATUSES)[$this->status] ?? $this->status;
     }
 
-    /** When the job happens (or is due), in Sydney time, for people to read. */
+    /** When the job happens (or is due), in the property's time, for people to read. */
+    /** The property's time zone: times are entered and shown in it (Sprint 24.3). */
+    public function timezone(): string
+    {
+        return (string) config('sale.timezones.'.strtoupper((string) $this->state), 'Australia/Sydney');
+    }
+
     public function when(): ?string
     {
-        return $this->scheduled_for?->copy()->setTimezone('Australia/Sydney')->format('D j M, g:ia')
+        return $this->scheduled_for?->copy()->setTimezone($this->timezone())->format('D j M, g:ia')
             ?? ($this->due_by !== null ? 'by '.$this->due_by->format('D j M') : null);
     }
 }
