@@ -145,10 +145,13 @@ offer), vitest for the studio.
 - S-23: a locked Listing Studio (waiting for approval) still said "Changes save as you go".
 - S-24: the assistant's note read "Still to answer: Is the solar system owned outright?; How old is
   the roof?." with doubled punctuation.
+- S-25: SoldSolo Homes' footer ran "My rental application" on from the partner-agency notice, as if
+  it were part of it.
 
 **Market leaders.** Not applicable: these are wording fixes.
 
 **What we build.** A locked studio's heading says "Your listing." The note lists the questions as
-written: "Still to answer: Is the solar system owned outright? How old is the roof?"
+written: "Still to answer: Is the solar system owned outright? How old is the roof?" The footer puts
+"Renting? My rental application" on its own line.
 
 **Tests.** `BuyerAssistantTest`, vitest for the studio.

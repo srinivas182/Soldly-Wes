@@ -144,8 +144,9 @@ export default function StorefrontLayout({ title, startUrl = '/estimate', childr
                     <SiteFooter
                         notes={
                             <>
+                                <p>Portal listings are published through a licensed partner agency.</p>
                                 <p>
-                                    Portal listings are published through a licensed partner agency.{' '}
+                                    Renting?{' '}
                                     <Link href="/renter" className="underline">
                                         My rental application
                                     </Link>
