@@ -212,3 +212,33 @@
 .sf-accent {
     accent-color: var(--sf, var(--color-brand-green));
 }
+
+/*
+ * The back-office side menu's scrollbar (Sprint 27.3): thin and quiet on the dark green menu instead
+ * of the browser's white default; a little brighter while the pointer is over the menu.
+ */
+@utility scrollbar-menu {
+    scrollbar-width: thin;
+    scrollbar-color: rgb(255 255 255 / 0.14) transparent;
+    scrollbar-gutter: stable;
+
+    &:hover {
+        scrollbar-color: rgb(255 255 255 / 0.32) transparent;
+    }
+    &::-webkit-scrollbar {
+        width: 6px;
+    }
+    &::-webkit-scrollbar-track {
+        background: transparent;
+    }
+    &::-webkit-scrollbar-thumb {
+        background-color: rgb(255 255 255 / 0.14);
+        border-radius: 9999px;
+    }
+    &:hover::-webkit-scrollbar-thumb {
+        background-color: rgb(255 255 255 / 0.32);
+    }
+    &::-webkit-scrollbar-button {
+        display: none;
+    }
+}
