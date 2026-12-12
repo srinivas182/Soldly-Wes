@@ -133,7 +133,7 @@ class MakeOfferTest extends TestCase
         $this->assertSame(0, Message::query()->where('sender_kind', 'ai')->count());
 
         $this->get('/offers/'.$offer->token)->assertInertia(fn (AssertableInertia $p) => $p
-            ->component('offer/show')->where('offer.label', 'Waiting for the seller')->where('offer.current.price_text', '$1,250,000')->has('offer.versions', 1));
+            ->component('offer/show')->where('offer.label', 'Sent: waiting for the seller')->where('offer.current.price_text', '$1,250,000')->has('offer.versions', 1));
     }
 
     public function test_the_buyer_updates_and_withdraws_from_their_link(): void

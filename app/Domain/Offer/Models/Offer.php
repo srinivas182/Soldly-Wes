@@ -57,6 +57,12 @@ class Offer extends Model
         'fell_through' => 'Accepted, then fell through',
     ];
 
+    /** The same statuses in the buyer's own words, where the seller's view would confuse them (Sprint 26.3). */
+    public const BUYER_STATUSES = [
+        'submitted' => 'Sent: waiting for the seller',
+        'countered' => 'The seller has countered: your answer is needed',
+    ];
+
     /** Shown to the buyer while the offer waits for their ID. */
     public const HELD_LABEL = 'Waiting for you to verify your ID';
 
@@ -134,5 +140,10 @@ class Offer extends Model
     public function statusLabel(): string
     {
         return self::STATUSES[$this->status] ?? $this->status;
+    }
+
+    public function buyerStatusLabel(): string
+    {
+        return self::BUYER_STATUSES[$this->status] ?? $this->statusLabel();
     }
 }

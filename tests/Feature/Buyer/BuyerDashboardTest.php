@@ -173,7 +173,7 @@ class BuyerDashboardTest extends TestCase
 
         $this->actingAs($this->buyer)->get('/buyer')->assertInertia(fn (AssertableInertia $page) => $page
             ->has('settlement', 1)
-            ->where('settlement.0.status', 'Under contract')
+            ->where('settlement.0.status', 'Offer accepted, contract not signed yet') // Sprint 26.3
             ->where('settlement.0.done', 0)
             ->where('settlement.0.total', fn ($total) => $total > 0)
             ->where('settlement.0.url', '/offers/'.$offer->token));

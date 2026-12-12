@@ -199,7 +199,7 @@ class SaleTrackerTest extends TestCase
         app(Sales::class)->update($sale, 'contract_signed', ['done' => true], 'Carla', 'conveyancer');
 
         $this->get('/offers/'.$offer->token)->assertInertia(fn (AssertableInertia $p) => $p
-            ->where('sale.status', 'Under contract')
+            ->where('sale.status', 'Contract signed, not exchanged yet') // NSW: binding at exchange (Sprint 26.3)
             ->where('sale.steps.0.key', 'contract_signed')
             ->where('sale.steps.0.done_by', 'Carla'));
 

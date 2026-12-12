@@ -2,6 +2,7 @@
 
 namespace App\Domain\Sale;
 
+use App\Domain\Contact\Phone;
 use App\Domain\Offer\Models\OfferVersion;
 use App\Domain\Pdf\TextReport;
 use App\Domain\Sale\Models\Sale;
@@ -30,7 +31,7 @@ class SaleAdvice
             'Seller' => $listing->seller->name ?? ($listing->agency_id !== null ? 'Vendor of an agency listing' : null),
             'Selling agency' => $listing->agency_id !== null ? (string) $listing->agency?->name : 'Private sale through SoldSolo',
             'Buyer' => $version instanceof OfferVersion && $version->buyer_names !== null && $version->buyer_names !== [] ? implode(', ', $version->buyer_names) : $sale->buyer?->displayName(),
-            'Buyer contact' => implode(' · ', array_filter([$sale->buyer?->email, $sale->buyer?->mobile])),
+            'Buyer contact' => implode(' · ', array_filter([$sale->buyer?->email, Phone::display($sale->buyer?->mobile)])), // 0412 345 678, not +61 (Sprint 26.3)
             'Price' => $sale->priceText(),
             'Deposit' => $version?->depositText(),
             'Settlement' => $version?->settlement_days !== null ? $version->settlement_days.' days' : null,

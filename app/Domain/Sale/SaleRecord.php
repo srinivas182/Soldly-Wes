@@ -27,7 +27,7 @@ class SaleRecord
     {
         $report = new TextReport('Sale record');
         $report->title('Sale record')->line($sale->listing->displayAddress(), 12, true)
-            ->line('Made '.TextReport::when(now()).' (Sydney time). Status: '.(Sale::STATUSES[$sale->status] ?? $sale->status).'.', 9)->gap();
+            ->line('Made '.TextReport::when(now()).' (Sydney time). Status: '.$sale->statusLabel().'.', 9)->gap();
         $report->heading('Agreed terms');
         foreach (app(SaleAdvice::class)->fields($sale) as $label => $value) {
             $report->field($label, $value);
