@@ -38,7 +38,13 @@ class Pipeline
             throw ValidationException::withMessages(['lost_reason' => 'Say why it was lost. It helps the agency see patterns.']);
         }
         $from = $deal->stage;
-        $deal->forceFill(['stage' => $stage, 'stage_changed_at' => now(), 'lost_reason' => $stage === 'lost' ? trim((string) $lostReason) : null])->save();
+        $deal->forceFill(['stage' => $stage, 'stage_changed_at' => now(), 'lost_reason' => $stage === 'lost' ? trim((string) $lostReason) : null]);
+        // The next step moves on with the stage, unless the agent wrote their own (Sprint 25.1).
+        if ($deal->next_action === null || $deal->next_action === '' || in_array($deal->next_action, PipelineDeal::NEXT_STEPS, true)) {
+            $next = PipelineDeal::NEXT_STEPS[$stage] ?? null;
+            $deal->forceFill(['next_action' => $next, 'next_action_at' => $next !== null ? now()->addDay() : null]);
+        }
+        $deal->save();
         $this->activity($deal, $by, 'stage', PipelineDeal::STAGES[$from].' → '.PipelineDeal::STAGES[$stage].($stage === 'lost' ? ': '.trim((string) $lostReason) : ''));
         if ($by !== null) {
             $this->leads->contacted($deal, $by);

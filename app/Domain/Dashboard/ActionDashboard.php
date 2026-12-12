@@ -315,7 +315,10 @@ class ActionDashboard
     public function today(User $user, string $area): array
     {
         $listingIds = $this->listingIds($user, $area);
-        $candidates = Inspection::query()->with(['listing.leadAgent', 'host'])->whereIn('listing_id', $listingIds)->whereNull('cancelled_at')
+        // An agent's own listings, plus inspections they host elsewhere, such as a Get Help open home (Sprint 25.1).
+        $candidates = Inspection::query()->with(['listing.leadAgent', 'host'])
+            ->where(fn ($q) => $area === 'agent' ? $q->whereIn('listing_id', $listingIds)->orWhere('host_user_id', $user->id) : $q->whereIn('listing_id', $listingIds))
+            ->whereNull('cancelled_at')
             ->whereBetween('starts_at', [now()->subDay(), now()->addDays(2)])->orderBy('starts_at')->get()
             ->filter(fn (Inspection $i) => InspectionTimes::local($i->starts_at, $i->listing)->isSameDay(InspectionTimes::local(now(), $i->listing)));
         $booked = $candidates->isEmpty() ? collect() : InspectionBooking::query()->whereIn('inspection_id', $candidates->pluck('id'))->where('status', 'booked')

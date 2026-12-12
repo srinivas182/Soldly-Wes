@@ -48,6 +48,18 @@ use Illuminate\Support\Carbon;
  */
 class PipelineDeal extends Model
 {
+    /** The usual next step at each stage; it replaces the previous stage's own default (Sprint 25.1). */
+    public const NEXT_STEPS = [
+        'new' => 'Call to book an appraisal',
+        'appraisal_booked' => 'Prepare comparable sales for the appraisal',
+        'appraised' => 'Create and send the proposal',
+        'proposal_sent' => 'Follow up the proposal',
+        'authority_signed' => 'Finish the listing and book photos',
+        'listed' => 'Send the first vendor report',
+        'under_offer' => 'Chase the contract and conditions',
+        'sold' => 'Keep the settlement on track',
+    ];
+
     public const STAGES = [
         'new' => 'New lead',
         'appraisal_booked' => 'Appraisal booked',

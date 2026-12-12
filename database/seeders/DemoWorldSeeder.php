@@ -126,6 +126,7 @@ class DemoWorldSeeder extends Seeder
         $this->step('copilot', fn () => $this->copilot());
         $this->step('buyer', fn () => $this->buyer($listings));
         $this->step('tidy', fn () => $this->tidy($listings));
+        $this->step('marketing', fn () => $this->marketingConsent()); // Sprint 25.1: so demo campaigns reach someone
         $this->step('portals', fn () => $this->portals($listings)); // last: earlier steps re-queue portal sends
         $this->step('coach', function () use ($listings): void { // this week's price and speed coach checks (Sprint 16.1)
             foreach ($listings as $listing) {
@@ -649,10 +650,19 @@ class DemoWorldSeeder extends Seeder
         }
     }
 
+    /** Most demo buyers agreed to hear from the agency at an open home, so campaigns have an audience. */
+    private function marketingConsent(): void
+    {
+        $contacts = Contact::query()->withoutGlobalScopes()->where('agency_id', $this->agency->id)->whereNull('owner_user_id')->whereNotNull('email')->orderBy('id')->get();
+        foreach ($contacts->filter(fn (Contact $c, int $i) => $i % 4 !== 3) as $contact) {
+            app(Contacts::class)->giveConsent($contact, 'open home check-in', null, (string) config('consent.marketing.version'));
+        }
+    }
+
     private function copilot(): void
     {
         foreach ([['sam', 'draft', 14, 'used'], ['sam', 'draft', 11, 'edited'], ['sam', 'follow_ups', 9, 'used'], ['sam', 'notes', 6, 'used'], ['sam', 'search', 5, null],
-            ['aisha', 'draft', 13, 'used'], ['aisha', 'offers', 4, 'used'], ['aisha', 'ask', 2, null], ['ben', 'draft', 3, 'discarded'], ['sam', 'brief', 0, null]] as [$who, $feature, $daysAgo, $outcome]) {
+            ['aisha', 'draft', 13, 'used'], ['aisha', 'offers', 4, 'used'], ['aisha', 'ask', 2, null], ['ben', 'draft', 3, 'discarded']] as [$who, $feature, $daysAgo, $outcome]) {
             $this->at(now()->subDays($daysAgo)->setTime(9, 15), fn () => CopilotRequest::query()->create([
                 'agency_id' => $this->agency->id, 'user_id' => $this->people[$who]->id, 'feature' => $feature, 'status' => 'done', 'counted' => ! in_array($feature, ['search', 'brief'], true),
                 'model' => 'demo-sample', 'input_tokens' => 900, 'output_tokens' => 220, 'sources' => [], 'outcome' => $outcome, 'answer' => 'Sample copilot answer from the demo.',
