@@ -5,7 +5,9 @@ namespace Database\Seeders;
 use App\Domain\Agency\Enums\AgencyRole;
 use App\Domain\Agency\Enums\AgencyStatus;
 use App\Domain\Agency\Enums\MembershipStatus;
+use App\Domain\Agency\Enums\SubscriptionStatus;
 use App\Domain\Agency\Models\Agency;
+use App\Domain\Agency\Models\AgencySubscription;
 use App\Domain\Agency\Models\AgentProfile;
 use App\Domain\Agency\Models\Office;
 use App\Domain\Enquiry\Enums\EnquirySource;
@@ -18,8 +20,10 @@ use App\Domain\Listing\Enums\ListingType;
 use App\Domain\Listing\Enums\PropertyCategory;
 use App\Domain\Listing\Enums\SaleMethod;
 use App\Domain\Listing\Models\Listing;
+use App\Domain\Marketing\Models\AgencyPlan;
 use App\Domain\Storefront\Models\Storefront;
 use App\Domain\Syndication\Enums\PortalListingStatus;
+use App\Domain\Syndication\Models\AgencyPortalAccount;
 use App\Domain\Syndication\Models\ListingPortalState;
 use App\Domain\Syndication\Models\Portal;
 use App\Domain\Valuation\Models\SuburbMedian;
@@ -38,7 +42,7 @@ class DemoSeeder extends Seeder
 {
     public function run(): void
     {
-        $this->call(PortalSeeder::class);
+        $this->call([PortalSeeder::class, AgencyPlanSeeder::class]);
 
         $suburbs = $this->suburbs();
         $agency = Agency::query()->updateOrCreate(['slug' => 'northbank-property'], [
@@ -51,6 +55,19 @@ class DemoSeeder extends Seeder
             'status' => AgencyStatus::Active,
         ]);
         $agency->forceFill(['licence_verified_at' => $agency->licence_verified_at ?? now()])->save();
+
+        // Consistent with what the demo shows (Sprint 23.3, AO-08): a Pro free trial, and the portals
+        // the listings are live on are connected. The full demo world adds a card later.
+        if (($plan = AgencyPlan::query()->where('slug', 'pro')->first()) !== null) {
+            AgencySubscription::query()->firstOrCreate(['agency_id' => $agency->id], [
+                'agency_plan_id' => $plan->id, 'interval' => 'month', 'status' => SubscriptionStatus::Trialing, 'trial_ends_at' => now()->addDays(14),
+            ]);
+        }
+        foreach (Portal::query()->whereIn('key', ['rea', 'domain', 'homely'])->get() as $portal) {
+            AgencyPortalAccount::acrossAgencies()->firstOrCreate(['agency_id' => $agency->id, 'portal_id' => $portal->id], [
+                'portal_agency_id' => 'NBK'.$portal->id, 'status' => 'connected', 'connected_at' => now()->subMonths(6), 'last_synced_at' => now()->subMinutes(12),
+            ]);
+        }
 
         Storefront::query()->updateOrCreate(['agency_id' => $agency->id], [
             'name' => 'Northbank Property Private Sale',

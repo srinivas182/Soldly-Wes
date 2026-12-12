@@ -17,6 +17,7 @@ use App\Domain\Marketplace\Reviews;
 use App\Domain\Valuation\Models\PriceEstimate;
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Support\Leave;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -254,7 +255,7 @@ class SellerHelpController extends Controller
     {
         abort_unless($this->payments->configured(), 503, 'Payments are not available right now.');
 
-        return Inertia::location($this->payments->setupUrl($task, url('/get-help/tasks/'.$task->id.'/card/return'), url('/get-help/tasks/'.$task->id)));
+        return Leave::to($this->payments->setupUrl($task, url('/get-help/tasks/'.$task->id.'/card/return'), url('/get-help/tasks/'.$task->id)));
     }
 
     private function chosen(Request $request, User $user): Listing|PriceEstimate|null

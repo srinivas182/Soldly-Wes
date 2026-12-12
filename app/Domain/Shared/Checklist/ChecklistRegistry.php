@@ -27,6 +27,9 @@ class ChecklistRegistry
         foreach ($definitions[$name] as $class) {
             /** @var ChecklistStep $step */
             $step = app($class);
+            if ($step instanceof ConditionalStep && ! $step->appliesTo($subject)) {
+                continue;
+            }
 
             $steps[] = [
                 'key' => $step->key(),

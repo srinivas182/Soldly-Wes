@@ -15,6 +15,7 @@ use App\Domain\Shared\Tenancy\CurrentAgency;
 use App\Domain\Verification\IdCheckUsage;
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Support\Leave;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -77,7 +78,7 @@ class BillingController extends Controller
 
     public function checkout(): HttpResponse
     {
-        return Inertia::location($this->billing->checkout(
+        return Leave::to($this->billing->checkout(
             $this->agency(),
             url('/agency/billing?checkout=done'),
             url('/agency/billing?checkout=cancelled'),
@@ -86,7 +87,7 @@ class BillingController extends Controller
 
     public function portal(): HttpResponse
     {
-        return Inertia::location($this->billing->portal($this->agency(), url('/agency/billing')));
+        return Leave::to($this->billing->portal($this->agency(), url('/agency/billing')));
     }
 
     public function changePlan(Request $request): RedirectResponse

@@ -1,6 +1,6 @@
 import { useForm, usePage } from '@inertiajs/react';
 import { CheckCircle2, Clock } from 'lucide-react';
-import { type FormEventHandler } from 'react';
+import { type FormEventHandler, useState } from 'react';
 
 import InputError from '@/components/input-error';
 import { PageHeader } from '@/components/soldly/page-header';
@@ -15,6 +15,7 @@ interface SetupProps {
         legal_name: string | null;
         abn: string | null;
         abn_checked: boolean;
+        abn_lookup?: boolean;
         gst_registered: boolean;
         phone: string | null;
         licence_number: string | null;
@@ -182,6 +183,7 @@ export default function Setup({ agency, storefront, subscription, states, canEdi
                             </p>
                         )}
                     </form>
+                    {canEdit && <AbnForm agency={agency} status={typeof flash.status === 'string' ? flash.status : null} />}
                 </SectionCard>
 
                 {storefront && (
@@ -283,5 +285,88 @@ export default function Setup({ agency, storefront, subscription, states, canEdi
                 )}
             </div>
         </BackOfficeShell>
+    );
+}
+
+/**
+ * The legal name, ABN and GST on sellers' tax invoices (Sprint 23.3, AO-06). Checked with ABN Lookup
+ * when SoldSolo has it set up; otherwise saved for the SoldSolo team to check.
+ */
+function AbnForm({ agency, status }: { agency: SetupProps['agency']; status: string | null }) {
+    const [open, setOpen] = useState(false);
+    const form = useForm({ abn: agency.abn ?? '', legal_name: agency.legal_name ?? '', gst_registered: agency.gst_registered as boolean });
+    const save: FormEventHandler = (e) => {
+        e.preventDefault();
+        form.put('/agency/setup/abn', { preserveScroll: true, onSuccess: () => setOpen(false) });
+    };
+
+    return (
+        <div className="border-brand-line mt-5 border-t pt-4">
+            {status === 'abn-checked' && (
+                <p role="status" className="text-tone-green-fg mb-3 text-sm">
+                    ABN checked with the Australian Business Register. Your legal name and GST were filled in from it.
+                </p>
+            )}
+            {status === 'abn-saved' && (
+                <p role="status" className="text-tone-green-fg mb-3 text-sm">
+                    Saved. SoldSolo will check your ABN, usually within one business day.
+                </p>
+            )}
+            {!open ? (
+                <button type="button" className="text-brand-green text-sm font-semibold underline" onClick={() => setOpen(true)}>
+                    {agency.abn ? 'Change legal name or ABN' : 'Add your ABN'}
+                </button>
+            ) : (
+                <form onSubmit={save} className="space-y-4" noValidate>
+                    <p className="text-brand-muted text-sm">
+                        Sellers&apos; tax invoices show these details. Invoices already sent keep the details they had.
+                        {agency.abn_lookup ? ' We check the ABN with the Australian Business Register and fill in the rest.' : ''}
+                    </p>
+                    <div>
+                        <label htmlFor="agency-abn" className="font-medium">
+                            ABN
+                        </label>
+                        <input
+                            id="agency-abn"
+                            inputMode="numeric"
+                            autoComplete="off"
+                            className={field}
+                            value={form.data.abn}
+                            onChange={(e) => form.setData('abn', e.target.value)}
+                            aria-describedby={form.errors.abn ? 'agency-abn-error' : undefined}
+                        />
+                        <InputError id="agency-abn-error" message={form.errors.abn} className="mt-1" />
+                    </div>
+                    <div>
+                        <label htmlFor="agency-legal-name" className="font-medium">
+                            Legal name{agency.abn_lookup ? ' (filled in from the ABN register)' : ''}
+                        </label>
+                        <input
+                            id="agency-legal-name"
+                            className={field}
+                            value={form.data.legal_name}
+                            onChange={(e) => form.setData('legal_name', e.target.value)}
+                        />
+                        <InputError message={form.errors.legal_name} className="mt-1" />
+                    </div>
+                    <label className="flex items-center gap-2 text-sm">
+                        <input
+                            type="checkbox"
+                            checked={form.data.gst_registered}
+                            onChange={(e) => form.setData('gst_registered', e.target.checked)}
+                        />
+                        Registered for GST
+                    </label>
+                    <div className="flex flex-wrap gap-3">
+                        <button type="submit" disabled={form.processing} className={button}>
+                            Save ABN
+                        </button>
+                        <button type="button" className="text-sm font-semibold underline" onClick={() => setOpen(false)}>
+                            Cancel
+                        </button>
+                    </div>
+                </form>
+            )}
+        </div>
     );
 }

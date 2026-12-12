@@ -26,8 +26,10 @@ class SetupChecklistTest extends TestCase
         $checklists = app(ChecklistRegistry::class);
 
         $result = $checklists->evaluate('agency_onboarding', $agency);
-        $this->assertSame(1, $result['completed']); // no subscription to pay: set up by the SoldSolo team
-        $this->assertSame(9, $result['total']);
+        // No subscription to pay (set up by the SoldSolo team): "Add a card" is left out, not ticked (Sprint 23.3).
+        $this->assertSame(0, $result['completed']);
+        $this->assertSame(8, $result['total']);
+        $this->assertNotContains('subscription', array_column($result['steps'], 'key'));
         $this->assertSame('profile', $result['nextStep']);
 
         $agency->update(['phone' => '07 5555 0100', 'status' => 'active']);
@@ -42,7 +44,7 @@ class SetupChecklistTest extends TestCase
         Listing::factory()->create(['agency_id' => $agency->id]);
 
         $result = $checklists->evaluate('agency_onboarding', $agency->refresh());
-        $this->assertSame(9, $result['completed']);
+        $this->assertSame(8, $result['completed']);
         $this->assertSame(100, $result['percent']);
         $this->assertNull($result['nextStep']);
     }
@@ -72,7 +74,7 @@ class SetupChecklistTest extends TestCase
 
         $this->actingAs($principal)->get('/agency')->assertInertia(fn (AssertableInertia $page) => $page
             ->where('checklist.name', 'agency_onboarding')
-            ->has('checklist.steps', 9));
+            ->has('checklist.steps', 8)); // no subscription: no "Add a card" step (Sprint 23.3)
 
         $seller = User::factory()->create();
         Listing::factory()->create(['seller_id' => $seller->id]);
