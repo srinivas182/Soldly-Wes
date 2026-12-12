@@ -58,7 +58,7 @@ class AuthoritiesController extends DealsController
             ],
             'deal' => $this->present($a->deal),
             'problems' => $a->status === 'draft' ? app(Authorities::class)->problems($a) : [],
-            'can_copy_proposal' => $a->status === 'draft' && $a->deal !== null && app(Authorities::class)->proposalFor($a->deal) !== null,
+            'can_copy_proposal' => $a->status === 'draft' && app(Authorities::class)->proposalFor($a->deal) !== null,
             'types' => ListingAuthority::TYPES,
         ]);
     }

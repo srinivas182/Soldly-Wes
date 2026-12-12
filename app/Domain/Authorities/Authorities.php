@@ -54,7 +54,7 @@ class Authorities
     public function copyFromProposal(ListingAuthority $authority, User $by): bool
     {
         $deal = $authority->deal;
-        $proposal = $authority->status === 'draft' && $deal !== null ? $this->proposalFor($deal) : null;
+        $proposal = $authority->status === 'draft' ? $this->proposalFor($deal) : null;
         if ($proposal === null) {
             return false;
         }
