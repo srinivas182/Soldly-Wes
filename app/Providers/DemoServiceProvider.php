@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Domain\Ai\AiClient;
+use App\Domain\Ai\AiClients;
 use App\Domain\Crm\Connectors\CrmConnectors;
 use App\Domain\Demo\Demo;
 use App\Domain\Demo\DemoAiClient;
@@ -42,7 +43,7 @@ class DemoServiceProvider extends ServiceProvider
             'services.stripe.secret' => config('services.stripe.secret') ?: 'sk_demo',
             'services.stripe.key' => config('services.stripe.key') ?: 'pk_demo',
         ]);
-        if (config('ai.driver') !== 'bedrock') {
+        if (! AiClients::real()) {
             $this->app->singleton(AiClient::class, fn (): AiClient => new DemoAiClient);
         }
     }

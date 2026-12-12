@@ -1,0 +1,160 @@
+<?php
+
+namespace Tests\Feature\Admin;
+
+use App\Domain\Ai\AiClients;
+use App\Domain\Ai\AnthropicClient;
+use App\Domain\Ai\BedrockClient;
+use App\Domain\Integrations\IntegrationSettings;
+use App\Domain\Integrations\Models\IntegrationSetting;
+use App\Domain\Shared\Audit\AuditLog;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\Request as HttpRequest;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Mail;
+use Inertia\Testing\AssertableInertia;
+use Tests\TestCase;
+
+/** Admin › Integrations (Sprint 28.1). */
+class IntegrationsTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private User $admin;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        config(['soldly.demo.enabled' => false, 'ai.driver' => 'none', 'mail.default' => 'array', 'messaging.twilio.account_sid' => null]);
+        IntegrationSettings::apply(app('config'));
+        $this->admin = User::factory()->superAdmin()->withTwoFactor()->create(['email' => 'srini@mcs.example']);
+    }
+
+    private function confirmed(?User $user = null): static
+    {
+        return $this->actingAs($user ?? $this->admin)->withSession(['auth.password_confirmed_at' => time()]);
+    }
+
+    public function test_staff_see_every_integration_and_its_status(): void
+    {
+        config(['messaging.twilio.account_sid' => 'AC123', 'messaging.twilio.auth_token' => 'tok', 'messaging.twilio.sms_from' => '+61400000001']);
+        IntegrationSettings::apply(app('config'));
+
+        $this->actingAs(User::factory()->support()->withTwoFactor()->create())->get('/admin/integrations')->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page->component('admin/integrations/index')
+                ->where('integrations.0.key', 'ai')->where('integrations.0.status', 'not_set')
+                ->where('integrations.2.key', 'sms')->where('integrations.2.status', 'server'));
+        $this->actingAs(User::factory()->create())->get('/admin/integrations')->assertForbidden();
+    }
+
+    public function test_a_super_admin_saves_keys_that_are_encrypted_masked_used_and_audited(): void
+    {
+        $this->get('/admin/integrations/ai')->assertRedirect(); // not signed in
+        $this->actingAs($this->admin)->get('/admin/integrations/ai')->assertRedirect('/confirm-password');
+
+        $this->confirmed()->put('/admin/integrations/ai', ['driver' => 'bedrock', 'bedrock_key' => 'AKIAEXAMPLE123', 'bedrock_secret' => 'super-secret-value-9z9z', 'bedrock_region' => 'ap-southeast-2'])
+            ->assertSessionHasNoErrors()->assertRedirect();
+
+        // Stored encrypted; in use now; the AI client follows.
+        $raw = (string) DB::table('integration_settings')->where('key', 'ai')->value('values');
+        $this->assertStringNotContainsString('super-secret-value', $raw);
+        $this->assertSame('bedrock', config('ai.driver'));
+        $this->assertSame('super-secret-value-9z9z', config('ai.bedrock.secret'));
+        $this->assertInstanceOf(BedrockClient::class, AiClients::make());
+
+        // The browser only ever sees the last four characters.
+        $this->confirmed()->get('/admin/integrations/ai')->assertOk()->assertDontSee('super-secret-value')
+            ->assertInertia(fn (AssertableInertia $page) => $page->component('admin/integrations/show')
+                ->where('integration.status', 'connected')
+                ->where('integration.fields.2.name', 'bedrock_secret')->where('integration.fields.2.value', null)->where('integration.fields.2.masked', '•••• 9z9z')
+                ->where('integration.fields.2.source', 'page')->where('integration.fields.1.value', 'AKIAEXAMPLE123'));
+
+        // A blank secret keeps it; "remove" brings back the server's value.
+        $this->confirmed()->put('/admin/integrations/ai', ['driver' => 'bedrock', 'bedrock_secret' => ''])->assertSessionHas('status', 'Nothing changed.');
+        $this->assertSame('super-secret-value-9z9z', config('ai.bedrock.secret'));
+        $this->confirmed()->put('/admin/integrations/ai', ['driver' => 'none', 'clear' => ['bedrock_secret']]);
+        $this->assertNull(config('ai.bedrock.secret'));
+        $this->assertSame('none', config('ai.driver'));
+
+        $log = AuditLog::query()->where('event', 'integration.updated')->latest('id')->firstOrFail();
+        $this->assertStringNotContainsString('super-secret', (string) json_encode($log->toArray()));
+        $this->assertSame(['driver', 'bedrock_secret'], $log->new_values['fields']);
+    }
+
+    public function test_settings_saved_on_the_page_are_laid_over_the_server_at_start_up(): void
+    {
+        config(['valuation.address.driver' => 'suburbs']);
+        IntegrationSettings::apply(app('config'));
+        IntegrationSetting::query()->create(['key' => 'address', 'values' => ['driver' => 'addressfinder', 'addressfinder_key' => 'KEY1', 'addressfinder_secret' => 'SECRET1']]);
+        cache()->flush();
+
+        IntegrationSettings::apply(app('config')); // as at start-up
+        $this->assertSame('addressfinder', config('valuation.address.driver'));
+        $this->assertSame('SECRET1', config('valuation.address.addressfinder.secret'));
+    }
+
+    public function test_support_staff_cannot_change_or_test(): void
+    {
+        $support = User::factory()->support()->withTwoFactor()->create();
+        $this->confirmed($support)->get('/admin/integrations/email')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page->where('canEdit', false));
+        $this->confirmed($support)->put('/admin/integrations/email', ['mailer' => 'log'])->assertForbidden();
+        $this->confirmed($support)->post('/admin/integrations/email/test')->assertForbidden();
+        $this->assertSame(0, IntegrationSetting::query()->count());
+    }
+
+    public function test_the_claude_api_test_and_the_model_names(): void
+    {
+        $this->assertSame('claude-sonnet-4-5-20250929', AnthropicClient::model('au.anthropic.claude-sonnet-4-5-20250929-v1:0'));
+        $this->assertSame('claude-haiku-4-5-20251001', AnthropicClient::model('au.anthropic.claude-haiku-4-5-20251001-v1:0'));
+
+        Http::fake(['api.anthropic.com/*' => Http::response(['content' => [['type' => 'text', 'text' => 'Connection works.']], 'usage' => ['input_tokens' => 9, 'output_tokens' => 3]])]);
+        $this->confirmed()->put('/admin/integrations/ai', ['driver' => 'anthropic', 'anthropic_key' => 'sk-ant-test-1234567890']);
+        $this->assertInstanceOf(AnthropicClient::class, AiClients::make());
+
+        $this->confirmed()->post('/admin/integrations/ai/test')->assertSessionHas('status', fn ($s) => str_contains((string) $s, 'Test passed. Connected to the Claude API'));
+        Http::assertSent(fn (HttpRequest $r) => $r->hasHeader('x-api-key', 'sk-ant-test-1234567890') && $r['model'] === 'claude-haiku-4-5-20251001');
+        $row = IntegrationSetting::query()->where('key', 'ai')->sole();
+        $this->assertTrue($row->test_ok);
+    }
+
+    public function test_brevo_email_checks_the_key_and_sends_through_the_api(): void
+    {
+        Http::fake([
+            'api.brevo.com/v3/account' => Http::response(['email' => 'srini@mcs.example']),
+            'api.brevo.com/v3/smtp/email' => Http::response(['messageId' => '<abc@smtp-relay.brevo.com>'], 201),
+        ]);
+        $this->confirmed()->put('/admin/integrations/email', ['mailer' => 'brevo', 'brevo_key' => 'xkeysib-1234567890', 'from_address' => 'noreply@soldsolo.com.au', 'from_name' => 'SoldSolo'])
+            ->assertSessionHasNoErrors();
+        $this->assertSame('brevo', config('mail.default'));
+        Mail::forgetMailers();
+
+        $this->confirmed()->post('/admin/integrations/email/test')->assertSessionHas('status', 'Test passed. Sent a test email to srini@mcs.example. Check the inbox (and spam).');
+        Http::assertSent(fn (HttpRequest $r) => $r->url() === 'https://api.brevo.com/v3/smtp/email' && $r->hasHeader('api-key', 'xkeysib-1234567890')
+            && $r['sender']['email'] === 'noreply@soldsolo.com.au' && $r['to'][0]['email'] === 'srini@mcs.example' && $r['subject'] === 'SoldSolo test email');
+    }
+
+    public function test_a_failed_test_shows_on_the_list(): void
+    {
+        Http::fake(['api.brevo.com/*' => Http::response(['message' => 'Key not found'], 401)]);
+        $this->confirmed()->put('/admin/integrations/email', ['mailer' => 'brevo', 'brevo_key' => 'xkeysib-wrong-000000', 'from_address' => 'noreply@soldsolo.com.au']);
+        $this->confirmed()->post('/admin/integrations/email/test')->assertSessionHas('status', fn ($s) => str_starts_with((string) $s, 'Test failed. Brevo did not accept the API key (401)'));
+
+        $this->actingAs($this->admin)->get('/admin/integrations')->assertInertia(fn (AssertableInertia $page) => $page->where('integrations.1.key', 'email')->where('integrations.1.status', 'failed'));
+    }
+
+    public function test_text_messages_and_address_lookup_tests(): void
+    {
+        Http::fake([
+            'api.twilio.com/2010-04-01/Accounts/AC123.json' => Http::response(['status' => 'active', 'type' => 'Full']),
+            '*/Messages.json' => Http::response(['sid' => 'SM1', 'status' => 'queued'], 201),
+            'api.addressfinder.io/*' => Http::response(['completions' => [['full_address' => '1 George Street, SYDNEY NSW 2000']]]),
+        ]);
+        $this->confirmed()->put('/admin/integrations/sms', ['account_sid' => 'AC123', 'auth_token' => 'token-0000000000', 'sms_from' => '+61480000000']);
+        $this->confirmed()->post('/admin/integrations/sms/test', ['mobile' => '0412 345 678'])->assertSessionHas('status', 'Test passed. Sent a test text to 0412 345 678.');
+
+        $this->confirmed()->put('/admin/integrations/address', ['driver' => 'addressfinder', 'addressfinder_key' => 'AFKEY', 'addressfinder_secret' => 'AFSECRET-123456']);
+        $this->confirmed()->post('/admin/integrations/address/test')->assertSessionHas('status', fn ($s) => str_contains((string) $s, '1 George Street, SYDNEY NSW 2000'));
+    }
+}

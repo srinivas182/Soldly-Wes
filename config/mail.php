@@ -37,6 +37,12 @@ return [
 
     'mailers' => [
 
+        // Brevo's transactional API (Sprint 28.1): set the key in Admin › Integrations or BREVO_API_KEY.
+        'brevo' => [
+            'transport' => 'brevo',
+            'key' => env('BREVO_API_KEY'),
+        ],
+
         'smtp' => [
             'transport' => 'smtp',
             'url' => env('MAIL_URL'),

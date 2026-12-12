@@ -5,8 +5,7 @@ namespace App\Providers;
 use App\Domain\Agent\Calendar\CalendarProviders;
 use App\Domain\Agent\Models\Task;
 use App\Domain\Ai\AiClient;
-use App\Domain\Ai\BedrockClient;
-use App\Domain\Ai\NoAiClient;
+use App\Domain\Ai\AiClients;
 use App\Domain\Billing\Events\OrderPaid;
 use App\Domain\Billing\Stripe\Handlers\ChargeRefunded;
 use App\Domain\Billing\Stripe\Handlers\CheckoutCompleted;
@@ -38,6 +37,7 @@ use App\Domain\Listing\Reels\FfmpegReelRenderer;
 use App\Domain\Listing\Reels\ReelRenderer;
 use App\Domain\Marketing\Seo\Seo;
 use App\Domain\Marketplace\HelpWork;
+use App\Domain\Messaging\Mail\BrevoTransport;
 use App\Domain\Network\Stripe\NetworkStripeEvents;
 use App\Domain\Seller\Checkout\ApplyPaidPackage;
 use App\Domain\Shared\Audit\AuditLogger;
@@ -71,6 +71,7 @@ use Illuminate\Notifications\Events\NotificationSent;
 use Illuminate\Queue\Events\JobFailed;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
@@ -102,9 +103,7 @@ class AppServiceProvider extends ServiceProvider
             ? new ClamdScanner((string) config('compliance.vault.clamd'))
             : new NullScanner);
         $this->registerValuation();
-        $this->app->singleton(AiClient::class, fn (): AiClient => config('ai.driver') === 'bedrock'
-            ? new BedrockClient((string) config('ai.bedrock.region'), (string) config('ai.bedrock.key'), (string) config('ai.bedrock.secret'))
-            : new NoAiClient);
+        $this->app->singleton(AiClient::class, fn (): AiClient => AiClients::make()); // Bedrock, Claude API or none (Sprint 28.1)
         $this->app->singleton(MediaStore::class, fn (): MediaStore => config('listing.store') === 'spaces'
             ? new SpacesMediaStore(
                 (string) config('listing.spaces.bucket'),
@@ -184,6 +183,7 @@ class AppServiceProvider extends ServiceProvider
         }
         Event::listen(NotificationSent::class, [InAppNotifications::class, 'handle']); // the notification bell (Sprint 14.7)
         $this->registerSecurityAudit();
+        Mail::extend('brevo', fn (array $config) => new BrevoTransport((string) ($config['key'] ?? config('mail.mailers.brevo.key')))); // Sprint 28.1
         AccountEmails::register(); // SoldSolo's own wording for email confirmation and password reset (Sprint 26.2)
         // A background job that gives up for good is an error too (Sprint 22.3).
         Queue::failing(fn (JobFailed $event) => ErrorAlerts::report($event->exception, 'Background job failed', $event->job->resolveName()));
