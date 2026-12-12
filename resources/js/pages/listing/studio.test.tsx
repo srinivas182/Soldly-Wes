@@ -162,6 +162,7 @@ describe('Listing Studio', () => {
         );
 
         expect(screen.getByText('Your listing is waiting for approval.')).toBeInTheDocument();
+        expect(screen.queryByText(/Changes save as you go/)).not.toBeInTheDocument(); // Sprint 26.5
         expect(screen.getByLabelText(/Bedrooms/)).toBeDisabled();
     });
 });
