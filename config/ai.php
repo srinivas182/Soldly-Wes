@@ -6,12 +6,18 @@
 | AI off (the studio says so); tests use a fake.
 */
 return [
-    'driver' => env('AI_DRIVER', 'none'), // bedrock | none
+    'driver' => env('AI_DRIVER', 'none'), // bedrock | anthropic | none (also set in Admin › Integrations, Sprint 28.1)
 
     'bedrock' => [
         'region' => env('BEDROCK_REGION', 'ap-southeast-2'),
         'key' => env('BEDROCK_ACCESS_KEY_ID'),
         'secret' => env('BEDROCK_SECRET_ACCESS_KEY'),
+    ],
+
+    // Claude API (direct), Sprint 28.1: processed outside Australia ("global"), so Bedrock stays the default.
+    'anthropic' => [
+        'key' => env('ANTHROPIC_API_KEY'),
+        'url' => env('ANTHROPIC_API_URL', 'https://api.anthropic.com/v1/messages'),
     ],
 
     // Australian inference profile ids. Writing uses a Sonnet-class model; photo features and

@@ -1,0 +1,199 @@
+<?php
+
+namespace App\Domain\Integrations;
+
+use App\Domain\Integrations\Models\IntegrationSetting;
+use App\Domain\Shared\Audit\AuditLogger;
+use App\Models\User;
+use Illuminate\Contracts\Config\Repository;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\DB;
+use Throwable;
+
+/**
+ * Integration settings saved in Admin › Integrations (Sprint 28.1). At start-up they are laid over
+ * the values from .env, so a value saved on the page wins and everything else keeps coming from
+ * the server. The cache holds only the encrypted values; secrets never leave the server.
+ */
+class IntegrationSettings
+{
+    private const CACHE_KEY = 'integration_settings.v1';
+
+    /**
+     * Config values as the server set them, before anything saved on the page was laid over.
+     *
+     * @var array<string, mixed>
+     */
+    private static array $server = [];
+
+    /**
+     * Fields saved on the page: integration => field => value.
+     *
+     * @var array<string, array<string, string>>
+     */
+    private static array $saved = [];
+
+    /** Lays the saved settings over the config. Called once at start-up, and again after a save. */
+    public static function apply(Repository $config, bool $startUp = true): void
+    {
+        if ($startUp) {
+            self::$server = []; // a new start-up reads the server's values afresh
+        }
+        $rows = self::load();
+        self::$saved = [];
+        foreach (IntegrationCatalog::all() as $key => $integration) {
+            foreach ($integration['fields'] as $field) {
+                $path = (string) $field['config'];
+                if (! array_key_exists($path, self::$server)) {
+                    self::$server[$path] = $config->get($path);
+                }
+                $value = $rows[$key][$field['name']] ?? null;
+                if (is_string($value) && $value !== '') {
+                    self::$saved[$key][$field['name']] = $value;
+                    $config->set($path, $value);
+                } elseif (array_key_exists($path, self::$server)) {
+                    $config->set($path, self::$server[$path]); // removed from the page: back to the server's value
+                }
+            }
+        }
+    }
+
+    /** @return array<string, array<string, string>> */
+    private static function load(): array
+    {
+        try {
+            $encrypted = Cache::rememberForever(self::CACHE_KEY, fn () => DB::table('integration_settings')->pluck('values', 'key')->all());
+            $out = [];
+            foreach ((array) $encrypted as $key => $value) {
+                $decoded = json_decode(Crypt::decryptString(is_string($value) ? $value : ''), true);
+                $out[(string) $key] = is_array($decoded) ? array_filter($decoded, fn ($v, $k) => is_string($v) && is_string($k), ARRAY_FILTER_USE_BOTH) : [];
+            }
+
+            return $out;
+        } catch (Throwable) {
+            return []; // before the table exists (fresh install, migrations) nothing is laid over
+        }
+    }
+
+    /** Where a field's value comes from: "page", "server" or null (not set). */
+    public function source(string $integration, string $field): ?string
+    {
+        if (isset(self::$saved[$integration][$field])) {
+            return 'page';
+        }
+        $definition = self::field($integration, $field);
+        $server = $definition !== null ? (self::$server[$definition['config']] ?? config($definition['config'])) : null;
+
+        return is_scalar($server) && (string) $server !== '' ? 'server' : null;
+    }
+
+    /** The value in use now (secrets included: for the server only, never for the browser). */
+    public function current(string $integration, string $field): ?string
+    {
+        $definition = self::field($integration, $field);
+        $value = $definition !== null ? config($definition['config']) : null;
+
+        return is_scalar($value) && (string) $value !== '' ? (string) $value : null;
+    }
+
+    /** @return array{name: string, config: string}|null */
+    private static function field(string $integration, string $field): ?array
+    {
+        foreach (IntegrationCatalog::find($integration)['fields'] ?? [] as $definition) {
+            if ($definition['name'] === $field) {
+                return $definition;
+            }
+        }
+
+        return null;
+    }
+
+    /** Whether the fields the chosen option needs are all set, from the page or the server. */
+    public function connected(string $integration): bool
+    {
+        $definition = IntegrationCatalog::find($integration);
+        if ($definition === null) {
+            return false;
+        }
+        $choice = $definition['switch'] !== null ? (string) $this->current($integration, $definition['switch']) : '*';
+        $needed = $definition['required'][$choice] ?? null;
+        if ($needed === null) {
+            return false; // "off", or a choice that needs nothing set up
+        }
+
+        return collect($needed)->every(fn (string $field) => $this->current($integration, $field) !== null);
+    }
+
+    /**
+     * Saves what the super admin entered. A secret left blank keeps its saved value; "clear"
+     * removes a field so the server's value (if any) applies again.
+     *
+     * @param  array<string, mixed>  $input
+     * @param  list<string>  $clear
+     * @return list<string> the fields that changed
+     */
+    public function save(string $integration, array $input, array $clear, User $by): array
+    {
+        $definition = IntegrationCatalog::find($integration);
+        abort_if($definition === null, 404);
+        $row = IntegrationSetting::query()->firstOrNew(['key' => $integration]);
+        $values = (array) ($row->values ?? []);
+        $changed = [];
+        foreach ($definition['fields'] as $field) {
+            $name = $field['name'];
+            if (in_array($name, $clear, true)) {
+                if (array_key_exists($name, $values)) {
+                    unset($values[$name]);
+                    $changed[] = $name;
+                }
+
+                continue;
+            }
+            $value = is_scalar($input[$name] ?? null) ? trim((string) $input[$name]) : '';
+            if ($value === '' || ($value === ($values[$name] ?? null))) {
+                continue; // blank keeps what is saved (secrets are never sent back to be re-saved)
+            }
+            $values[$name] = $value;
+            $changed[] = $name;
+        }
+        if ($changed === []) {
+            return [];
+        }
+        $row->forceFill(['values' => $values, 'updated_by' => $by->id, 'tested_at' => null, 'test_ok' => null, 'test_message' => null])->save();
+        $this->refresh();
+        app(AuditLogger::class)->log('integration.updated', $row, [], ['integration' => $integration, 'fields' => $changed], $by); // names only, never values
+
+        return $changed;
+    }
+
+    /** @param array{ok: bool, message: string} $result */
+    public function recordTest(string $integration, array $result, User $by): void
+    {
+        $row = IntegrationSetting::query()->firstOrNew(['key' => $integration]);
+        $row->forceFill(['values' => $row->values ?? [], 'tested_at' => now(), 'test_ok' => $result['ok'], 'test_message' => mb_substr($result['message'], 0, 500)])->save();
+        $this->refresh(false);
+        app(AuditLogger::class)->log('integration.tested', $row, [], ['integration' => $integration, 'ok' => $result['ok']], $by);
+    }
+
+    /** Clears the cache, lays the settings over the config again, and tells workers to restart. */
+    private function refresh(bool $restartWorkers = true): void
+    {
+        Cache::forget(self::CACHE_KEY);
+        self::apply(app('config'), false);
+        if ($restartWorkers && ! app()->runningUnitTests()) {
+            Artisan::call('queue:restart');
+        }
+    }
+
+    /** "set, ending 1a2b" for the browser: never the secret itself. */
+    public static function mask(?string $value): ?string
+    {
+        if ($value === null || $value === '') {
+            return null;
+        }
+
+        return mb_strlen($value) > 8 ? '•••• '.mb_substr($value, -4) : '••••';
+    }
+}

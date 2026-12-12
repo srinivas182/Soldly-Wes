@@ -9,6 +9,7 @@ use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\DevelopersController as AdminDevelopersController;
 use App\Http\Controllers\Admin\EnquiryController as AdminEnquiryController;
 use App\Http\Controllers\Admin\FunnelController;
+use App\Http\Controllers\Admin\IntegrationsController as AdminIntegrationsController;
 use App\Http\Controllers\Admin\LetterboxPartnersController;
 use App\Http\Controllers\Admin\ListingsController as AdminListingsController;
 use App\Http\Controllers\Admin\MarketplaceController as AdminMarketplaceController;
@@ -823,6 +824,13 @@ Route::middleware(['site:platform', 'auth', 'verified', 'platform'])->prefix('ad
         Route::get('pages/{page}/preview', [WebsiteBuilderController::class, 'preview'])->whereNumber('page')->name('pages.preview');
         Route::post('settings', [WebsiteBuilderController::class, 'settings'])->name('settings');
         Route::post('images', [WebsiteBuilderController::class, 'image'])->middleware('throttle:60,1')->name('images');
+    });
+    // Integrations (Sprint 28.1): staff see the status; super admins change and test, after confirming their password.
+    Route::get('integrations', [AdminIntegrationsController::class, 'index'])->name('integrations.index');
+    Route::get('integrations/{integration}', [AdminIntegrationsController::class, 'show'])->where('integration', '[a-z_]+')->middleware('password.confirm')->name('integrations.show');
+    Route::middleware(['platform:super_admin', 'password.confirm'])->group(function () {
+        Route::put('integrations/{integration}', [AdminIntegrationsController::class, 'update'])->where('integration', '[a-z_]+')->middleware('throttle:30,1')->name('integrations.update');
+        Route::post('integrations/{integration}/test', [AdminIntegrationsController::class, 'test'])->where('integration', '[a-z_]+')->middleware('throttle:10,1')->name('integrations.test');
     });
     Route::get('ai-assistants', [AdminAiAssistantsController::class, 'index'])->name('ai-assistants.index');
     Route::put('ai-assistants', [AdminAiAssistantsController::class, 'update'])->name('ai-assistants.update');

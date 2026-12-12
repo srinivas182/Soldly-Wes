@@ -14,10 +14,10 @@ describe('navigation', () => {
         expect(isCurrent('/admin/design-system', '/admin/design-system')).toBe(true);
     });
 
-    it('gives every area a menu of at most 16 items, each with a title and link', () => {
-        for (const groups of Object.values(navigation)) {
+    it('gives every area a menu of at most 16 items (the grouped admin menu 18), each with a title and link', () => {
+        for (const [area, groups] of Object.entries(navigation)) {
             const items = groups.flatMap((group) => group.items);
-            expect(items.length).toBeLessThanOrEqual(16);
+            expect(items.length).toBeLessThanOrEqual(area === 'admin' ? 18 : 16); // Sprint 28.1: admin's Platform group
             for (const item of items) {
                 expect(item.title).not.toBe('');
                 expect(item.href.startsWith('/')).toBe(true);
