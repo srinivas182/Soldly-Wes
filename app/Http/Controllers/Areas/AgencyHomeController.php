@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Areas;
 use App\Domain\Agency\Enums\SubscriptionStatus;
 use App\Domain\Agency\Models\Agency;
 use App\Domain\Dashboard\ActionDashboard;
-use App\Domain\Enquiry\Models\Enquiry;
 use App\Domain\Listing\Enums\ListingStatus;
 use App\Domain\Listing\Models\Listing;
 use App\Domain\Shared\Checklist\ChecklistRegistry;
@@ -53,7 +52,7 @@ class AgencyHomeController extends Controller
             'stats' => [
                 'activeListings' => $listings->filter(fn (Listing $l) => $l->status->isPublic())->count(),
                 'drafts' => $listings->where('status', ListingStatus::Draft)->count(),
-                'newEnquiries' => Enquiry::query()->where('status', 'new')->count(),
+                'newEnquiries' => $dashboard->needsReply($user, 'agency'), // the Inbox's "Needs a reply" (Sprint 23.1, AO-02)
                 'team' => $agency->members()->count(),
             ],
             'portalRows' => $portalRows,

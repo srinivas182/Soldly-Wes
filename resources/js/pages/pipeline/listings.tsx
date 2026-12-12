@@ -25,8 +25,20 @@ interface ListingRow {
     } | null;
 }
 
-/** The agency's listings, or an agent's own. */
-export default function Listings({ area, listings }: { area: 'agency' | 'agent'; listings: ListingRow[] }) {
+interface SellerRow {
+    id: string;
+    address: string;
+    seller: string;
+    package: string | null;
+    status: string;
+    waiting: boolean;
+    days: number | null;
+    enquiries: number;
+    url: string | null;
+}
+
+/** The agency's listings, or an agent's own; for the agency, also private sellers on its storefront. */
+export default function Listings({ area, listings, sellers = [] }: { area: 'agency' | 'agent'; listings: ListingRow[]; sellers?: SellerRow[] }) {
     return (
         <BackOfficeShell area={area} title={area === 'agent' ? 'My listings' : 'Listings and pipeline'}>
             {area === 'agency' && <PipelineTabs current="Listings" />}
@@ -111,6 +123,65 @@ export default function Listings({ area, listings }: { area: 'agency' | 'agent';
                     </div>
                 )}
             </SectionCard>
+            {area === 'agency' && <StorefrontSellers sellers={sellers} />}
         </BackOfficeShell>
+    );
+}
+
+/** Private sellers' listings on the agency's storefront (AO-01): sellers manage them; the agency approves them. */
+function StorefrontSellers({ sellers }: { sellers: SellerRow[] }) {
+    return (
+        <div className="mt-5">
+            <SectionCard title={`Private sellers on your storefront: ${sellers.length} ${sellers.length === 1 ? 'listing' : 'listings'}`}>
+                <p className="text-brand-muted mb-3 text-sm">
+                    Sellers manage these listings and answer their own buyers. You approve them before they go live, and they go to the portals under
+                    your agency.
+                </p>
+                {sellers.length === 0 ? (
+                    <p className="text-brand-muted text-sm">No private sellers on your storefront yet.</p>
+                ) : (
+                    <div className="overflow-x-auto">
+                        <table className="w-full text-left text-sm">
+                            <thead>
+                                <tr>
+                                    <th className="py-1">Property</th>
+                                    <th>Seller</th>
+                                    <th>Package</th>
+                                    <th>Status</th>
+                                    <th>Days</th>
+                                    <th>Enquiries this week</th>
+                                    <th>
+                                        <span className="sr-only">Open</span>
+                                    </th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {sellers.map((l) => (
+                                    <tr key={l.id} className="border-brand-line border-t">
+                                        <td className="py-2">{l.address}</td>
+                                        <td>{l.seller}</td>
+                                        <td>{l.package ?? 'None'}</td>
+                                        <td>{l.status}</td>
+                                        <td>{l.days ?? 'Not listed'}</td>
+                                        <td>{l.enquiries}</td>
+                                        <td>
+                                            {l.waiting ? (
+                                                <Link href="/agency/approvals" className="underline">
+                                                    Review in Approvals
+                                                </Link>
+                                            ) : l.url ? (
+                                                <a href={l.url} target="_blank" rel="noopener noreferrer" className="underline">
+                                                    View listing<span className="sr-only"> (opens in a new tab)</span>
+                                                </a>
+                                            ) : null}
+                                        </td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
+                )}
+            </SectionCard>
+        </div>
     );
 }

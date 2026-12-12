@@ -282,6 +282,12 @@ class ActionDashboard
         return $actions;
     }
 
+    /** Conversations marked "Needs a reply": the same number the Inbox shows (Sprint 23.1). */
+    public function needsReply(User $user, string $area): int
+    {
+        return $this->inbox->query($user, $area)->where('status', 'open')->count();
+    }
+
     /**
      * Buyers waiting for a reply, longest first.
      *

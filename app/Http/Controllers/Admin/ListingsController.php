@@ -41,8 +41,8 @@ class ListingsController extends Controller
             })
             ->when($status === 'live', fn ($w) => $w->whereIn('status', self::LIVE))
             ->when(! in_array($status, ['all', 'live'], true), fn ($w) => $w->where('status', $status))
-            ->when($owner === 'private', fn ($w) => $w->whereNull('agency_id'))
-            ->when($owner === 'agency', fn ($w) => $w->whereNotNull('agency_id'))
+            ->when($owner === 'private', fn ($w) => $w->where(fn ($p) => $p->whereNull('agency_id')->orWhereNotNull('seller_id'))) // incl. sellers on agencies' storefronts (Sprint 23.1)
+            ->when($owner === 'agency', fn ($w) => $w->whereNotNull('agency_id')->whereNull('seller_id'))
             ->when($state !== 'all', fn ($w) => $w->where('state', $state));
 
         $page = (clone $query)->with('seller:id,name,email')->latest('id')->paginate(25)->withQueryString();
@@ -54,7 +54,7 @@ class ListingsController extends Controller
             'counts' => [
                 'all' => Listing::acrossAgencies()->count(),
                 'live' => Listing::acrossAgencies()->whereIn('status', self::LIVE)->count(),
-                'private' => Listing::acrossAgencies()->whereNull('agency_id')->count(),
+                'private' => Listing::acrossAgencies()->where(fn ($p) => $p->whereNull('agency_id')->orWhereNotNull('seller_id'))->count(),
             ],
             'listings' => [
                 'data' => collect($page->items())->map(function (Listing $l) use ($agencies, $storefronts, $public): array {
@@ -69,8 +69,9 @@ class ListingsController extends Controller
                         'status' => $l->status->value,
                         'statusLabel' => $l->status->label(),
                         'price' => $l->price_display,
-                        'owner' => $l->agency_id !== null ? (string) ($agencies[$l->agency_id] ?? 'Agency') : 'Private seller: '.($l->seller->name ?? 'account deleted'),
-                        'private' => $l->agency_id === null,
+                        'owner' => $l->seller_id === null ? (string) ($agencies[$l->agency_id] ?? 'Agency')
+                            : 'Private seller: '.($l->seller->name ?? 'account deleted').($l->agency_id !== null ? ' (on '.($agencies[$l->agency_id] ?? 'an agency').'\'s storefront)' : ''),
+                        'private' => $l->seller_id !== null || $l->agency_id === null,
                         'listed_at' => $l->listed_at?->toIso8601String(),
                         'updated_at' => $l->updated_at?->toIso8601String(),
                         'publicUrl' => $live && $storefront !== null ? $storefront->url($public->path($l)) : null,

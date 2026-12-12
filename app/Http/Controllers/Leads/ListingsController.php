@@ -5,11 +5,14 @@ namespace App\Http\Controllers\Leads;
 use App\Domain\Enquiry\Models\Enquiry;
 use App\Domain\Inspection\InspectionTimes;
 use App\Domain\Listing\Coach\Models\ListingCoachCheck;
+use App\Domain\Listing\Enums\ListingStatus;
 use App\Domain\Listing\Enums\ListingType;
 use App\Domain\Listing\Models\Inspection;
 use App\Domain\Listing\Models\Listing;
+use App\Domain\Listing\Public\PublicListings;
 use App\Domain\Rental\Models\RentalApplication;
 use App\Domain\Shared\Tenancy\CurrentAgency;
+use App\Domain\Storefront\Models\Storefront;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Http\Request;
@@ -22,7 +25,7 @@ use Inertia\Response;
  */
 class ListingsController extends Controller
 {
-    public function __invoke(Request $request, CurrentAgency $current): Response
+    public function __invoke(Request $request, CurrentAgency $current, PublicListings $public): Response
     {
         $area = $request->route('area') === 'agent' ? 'agent' : 'agency';
         $user = $request->user();
@@ -40,6 +43,7 @@ class ListingsController extends Controller
 
         return Inertia::render('pipeline/listings', [
             'area' => $area,
+            'sellers' => $area === 'agency' ? $this->storefrontSellers((int) $current->id(), $public) : [],
             'listings' => $listings->map(fn (Listing $l) => [
                 'id' => $l->public_id,
                 'address' => $l->displayAddress(),
@@ -54,5 +58,32 @@ class ListingsController extends Controller
                 'next_inspection' => ($i = $next->get($l->id)) !== null ? InspectionTimes::label($i) : null,
             ])->values(),
         ]);
+    }
+
+    /**
+     * Private sellers' listings on the agency's storefront (Sprint 23.1, AO-01). Sellers manage them
+     * and answer their own buyers; the agency approves them and sends them to the portals.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function storefrontSellers(int $agencyId, PublicListings $public): array
+    {
+        $listings = Listing::acrossAgencies()->with(['seller:id,name', 'package:id,name'])->where('agency_id', $agencyId)->whereNotNull('seller_id')
+            ->whereNotIn('status', ['archived'])->latest('id')->limit(300)->get();
+        $enquiries = Enquiry::acrossAgencies()->whereIn('listing_id', $listings->pluck('id'))->where('received_at', '>=', now()->subDays(7))
+            ->selectRaw('listing_id, count(*) as n')->groupBy('listing_id')->pluck('n', 'listing_id');
+        $storefront = Storefront::query()->where('agency_id', $agencyId)->first();
+
+        return array_values($listings->map(fn (Listing $l) => [
+            'id' => $l->public_id,
+            'address' => $l->displayAddress(),
+            'seller' => $l->seller->name ?? 'Account deleted',
+            'package' => $l->package?->name,
+            'status' => $l->status->label(),
+            'waiting' => $l->status === ListingStatus::PendingApproval,
+            'days' => $l->listed_at !== null ? (int) $l->listed_at->diffInDays($l->sold_at ?? now()) : null,
+            'enquiries' => (int) ($enquiries[$l->id] ?? 0),
+            'url' => $storefront !== null && ($l->status->isPublic() || $l->status === ListingStatus::Sold) ? $storefront->url($public->path($l)) : null,
+        ])->all());
     }
 }

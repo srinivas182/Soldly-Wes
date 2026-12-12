@@ -6,6 +6,7 @@ import InputError from '@/components/input-error';
 import { PageHeader } from '@/components/soldly/page-header';
 import { SectionCard } from '@/components/soldly/section-card';
 import BackOfficeShell from '@/layouts/back-office-shell';
+import { plural } from '@/lib/plural';
 import { type SharedData } from '@/types';
 
 export interface ContactRow {
@@ -83,7 +84,7 @@ export default function Contacts({ filters, kinds, contacts, preview, history }:
         <BackOfficeShell area="agency" title="Contacts">
             <PageHeader
                 title="Contacts"
-                description={`${contacts.total} people: buyers, vendors and others. Marketing goes only to those who agreed.`}
+                description={`${plural(contacts.total, 'person', 'people')}: buyers, vendors and others. Marketing goes only to those who agreed.`}
             />
             {typeof flash.status === 'string' && (
                 <p role="status" className="bg-tone-green-bg text-tone-green-fg mb-4 rounded-xl p-3 text-sm">
