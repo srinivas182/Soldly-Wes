@@ -124,3 +124,17 @@ and the portals when it is booked.
   later of "marked done" and the job time.
 - G-23 (found while capturing the manual): an urgent job's "answer by" time could fall after the job
   started (a 2:45pm job said "answer by 3:00pm"). It is now at most 15 minutes before the start.
+
+## 24.4 Saving a proposal or authority
+
+**Problem.** G-24 (found while capturing the manual): after **Save** on a proposal or a listing
+authority, **Send** stayed greyed out with "Save your changes first" until the page was reloaded,
+because the form still compared itself with the values it was opened with. The Get Help job page also
+showed the "mark it done once the job has happened" message twice.
+
+**Market leaders.** Rex, VaultRE and Mantis enable sending as soon as a document is saved.
+
+**What we build.** After a successful save, the saved values become the form's starting point, so
+Send is ready at once. One error line on the job page.
+
+**Tests.** `proposal.test.tsx`.
