@@ -75,7 +75,7 @@ class IntegrationsTest extends TestCase
         $this->confirmed()->put('/admin/integrations/ai', ['driver' => 'bedrock', 'bedrock_secret' => ''])->assertSessionHas('status', 'Nothing changed.');
         $this->assertSame('super-secret-value-9z9z', config('ai.bedrock.secret'));
         $this->confirmed()->put('/admin/integrations/ai', ['driver' => 'none', 'clear' => ['bedrock_secret']]);
-        $this->assertNull(config('ai.bedrock.secret'));
+        $this->assertEmpty(config('ai.bedrock.secret')); // back to the server's value (none here)
         $this->assertSame('none', config('ai.driver'));
 
         $log = AuditLog::query()->where('event', 'integration.updated')->latest('id')->firstOrFail();

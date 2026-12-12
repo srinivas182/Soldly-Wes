@@ -186,8 +186,14 @@ export const navigation: Record<AreaKey, ShellNavGroup[]> = {
                 { title: 'Promo codes', href: '/admin/promo-codes', icon: Ticket },
                 { title: 'Billing', href: '/admin/billing', icon: CreditCard },
                 { title: 'Get Help marketplace', href: '/admin/marketplace', icon: Briefcase },
-                { title: 'Website builder', href: '/admin/website', icon: LayoutTemplate, superAdminOnly: true },
+            ],
+        },
+        {
+            // Sprint 28.1: the platform's own set-up in one group.
+            title: 'Platform',
+            items: [
                 { title: 'Integrations', href: '/admin/integrations', icon: Plug },
+                { title: 'Website builder', href: '/admin/website', icon: LayoutTemplate, superAdminOnly: true },
                 { title: 'Design system and templates', href: '/admin/templates', icon: Palette },
                 { title: 'Settings', href: '/settings/profile', icon: Settings },
             ],
