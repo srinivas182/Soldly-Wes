@@ -45,6 +45,8 @@ interface AuthorityProps {
     };
     deal: DealData;
     problems: string[];
+    /** A proposal exists to copy from while the authority is being prepared (Sprint 24.2). */
+    can_copy_proposal?: boolean;
     types: Record<string, string>;
 }
 
@@ -93,7 +95,7 @@ function PriceChange({ area, id, state }: { area: string; id: number; state: str
 }
 
 /** The listing authority: fill it in, check the state's rules, send it, follow it. */
-export default function Authority({ area, authority: a, deal, problems, types }: AuthorityProps) {
+export default function Authority({ area, authority: a, deal, problems, types, can_copy_proposal = false }: AuthorityProps) {
     const draft = a.status === 'draft';
     const [file, setFile] = useState<File | null>(null);
     const form = useForm({
@@ -137,10 +139,19 @@ export default function Authority({ area, authority: a, deal, problems, types }:
                 <a href={`/${area}/authorities/${a.id}/pdf`} className="underline">
                     Download the agreement (PDF)
                 </a>
-                {a.listing_id && area === 'agency' && a.status === 'signed' && (
-                    <Link href={`/agency/listings/${a.listing_id}/edit`} className="underline">
+                {a.listing_id && a.status === 'signed' && (
+                    <Link href={`/${area}/listings/${a.listing_id}/edit`} className="underline">
                         Open the listing
                     </Link>
+                )}
+                {can_copy_proposal && (
+                    <button
+                        type="button"
+                        className="underline"
+                        onClick={() => router.post(`/${area}/authorities/${a.id}/from-proposal`, {}, { preserveScroll: true, preserveState: false })}
+                    >
+                        Copy from the proposal
+                    </button>
                 )}
             </p>
             {!draft && (

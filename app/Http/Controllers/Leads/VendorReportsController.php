@@ -40,7 +40,7 @@ class VendorReportsController extends Controller
     {
         $model = $this->listing($request, $listing);
         $s = $this->reports->settings($model);
-        $preview = app(SellerReports::class)->build($model, now('Australia/Sydney')->subDays(7)->startOfDay(), keep: false);
+        $preview = app(SellerReports::class)->build($model, SellerReports::lastSevenDays(), keep: false);
 
         return Inertia::render('pipeline/vendor-report', [
             'area' => $this->area($request),
@@ -84,7 +84,7 @@ class VendorReportsController extends Controller
     {
         $model = $this->listing($request, $listing);
         abort_unless($this->reports->included($this->agency()), 403, 'Vendor reports come with the Pro and Network plans.');
-        $this->reports->send($model, now('Australia/Sydney')->subDays(7)->startOfDay(), $this->user($request));
+        $this->reports->send($model, SellerReports::lastSevenDays(), $this->user($request));
 
         return back()->with('status', 'Sent to the vendors.');
     }

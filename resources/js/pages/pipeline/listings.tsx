@@ -83,13 +83,9 @@ export default function Listings({ area, listings, sellers = [] }: { area: 'agen
                                 {listings.map((l) => (
                                     <tr key={l.id} className="border-brand-line border-t">
                                         <td className="py-2">
-                                            {area === 'agency' ? (
-                                                <Link href={`/agency/listings/${l.id}/edit`} className="underline">
-                                                    {l.address}
-                                                </Link>
-                                            ) : (
-                                                l.address
-                                            )}
+                                            <Link href={`/${area}/listings/${l.id}/edit`} className="underline">
+                                                {l.address}
+                                            </Link>
                                             {l.price && <span className="text-brand-muted block text-xs">{l.price}</span>}
                                         </td>
                                         <td>{l.status}</td>

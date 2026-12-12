@@ -74,7 +74,7 @@ function Check({ t, base, label }: { t: Translation; base: string; label: string
 export default function Languages({ listing, locales, translations, available, base }: Props) {
     const { errors } = usePage<{ errors: Record<string, string> }>().props;
     const [busy, setBusy] = useState(false);
-    const area = base.startsWith('/agency') ? 'agency' : 'seller';
+    const area = base.startsWith('/agency') ? 'agency' : base.startsWith('/agent/') ? 'agent' : 'seller';
 
     return (
         <BackOfficeShell area={area} title="Other languages">

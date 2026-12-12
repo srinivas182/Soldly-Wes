@@ -135,7 +135,7 @@ class VendorReports
     /** An AI draft of the agent's note, from the figures only. Never sent unless the agent saves it. */
     public function draftNote(Listing $listing): string
     {
-        $report = $this->reports->build($listing, now('Australia/Sydney')->subDays(7)->startOfDay(), keep: false);
+        $report = $this->reports->build($listing, SellerReports::lastSevenDays(), keep: false);
         $f = $report->figures;
         $facts = "Property: {$listing->displayAddress()}. Days on market: ".($listing->listed_at !== null ? (int) $listing->listed_at->diffInDays(now()) : 0).
             ". Views on SoldSolo: {$f['soldly_views']}. Portal views: ".(collect($f['portals'])->map(fn ($p) => "{$p['portal']} {$p['views']}")->implode(', ') ?: 'not available').
