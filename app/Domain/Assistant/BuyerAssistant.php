@@ -149,7 +149,9 @@ class BuyerAssistant
             $answer .= "\n\nI've passed your other ".(count($unanswered) === 1 ? 'question' : 'questions')." to the {$owner}, who will reply to you here soon.";
             $waiting = $conversation->waiting_since ?? now();
             $message = $this->send($conversation, $this->withDisclosure($conversation, $answer, $owner), $channel, 'handed_over');
-            $this->forPerson($conversation, 'The assistant answered part of this. Still to answer: '.implode('; ', array_slice($unanswered, 0, 5)).'.', $waiting);
+            // "Still to answer: Is the solar owned? How old is the roof?" (Sprint 26.5: no "?;" or "?.")
+            $questions = array_map(fn (string $q) => preg_match('/[?.!]$/', $q) === 1 ? $q : $q.'.', array_slice($unanswered, 0, 5));
+            $this->forPerson($conversation, 'The assistant answered part of this. Still to answer: '.implode(' ', $questions), $waiting);
 
             return $message;
         }

@@ -151,7 +151,7 @@ class BuyerAssistantTest extends TestCase
         $conversation = $this->conversation();
         $this->assertSame('handed_over', $conversation->assistant_state);
         $this->assertSame('open', $conversation->status); // "Needs a reply", not "Waiting on the buyer"
-        $this->assertSame('The assistant answered part of this. Still to answer: How old is the roof?.', $conversation->assistant_note);
+        $this->assertSame('The assistant answered part of this. Still to answer: How old is the roof?', $conversation->assistant_note);
         $body = (string) $conversation->messages()->where('sender_kind', 'ai')->value('body');
         $this->assertStringContainsString('two car spaces', $body);
         $this->assertStringContainsString("I've passed your other question to the seller", $body);

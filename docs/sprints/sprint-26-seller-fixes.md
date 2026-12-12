@@ -138,3 +138,17 @@ Agents' CRMs (Rex, VaultRE) work dates to business days and say so.
 
 **Tests.** `SellerLiveEditTest`, `SaleTrackerTest` (weekend), `PriceCoachTest` (trend, plural, under
 offer), vitest for the studio.
+
+## 26.5 Two small wording fixes from the final run
+
+**Problems.**
+- S-23: a locked Listing Studio (waiting for approval) still said "Changes save as you go".
+- S-24: the assistant's note read "Still to answer: Is the solar system owned outright?; How old is
+  the roof?." with doubled punctuation.
+
+**Market leaders.** Not applicable: these are wording fixes.
+
+**What we build.** A locked studio's heading says "Your listing." The note lists the questions as
+written: "Still to answer: Is the solar system owned outright? How old is the roof?"
+
+**Tests.** `BuyerAssistantTest`, vitest for the studio.

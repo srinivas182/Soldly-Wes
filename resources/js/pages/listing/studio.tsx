@@ -355,11 +355,13 @@ export default function Studio({
             <PageHeader
                 title={listing.address}
                 description={
-                    area === 'seller' && ['active', 'under_offer'].includes(listing.status)
-                        ? 'Your listing is live. Changes save as you go and update your listing page and the portals.'
-                        : area === 'seller' || area === 'agent'
-                          ? 'Your listing. Changes save as you go.'
-                          : 'Editing as the approver. Changes save as you go.'
+                    !canEdit
+                        ? 'Your listing.'
+                        : area === 'seller' && ['active', 'under_offer'].includes(listing.status)
+                          ? 'Your listing is live. Changes save as you go and update your listing page and the portals.'
+                          : area === 'seller' || area === 'agent'
+                            ? 'Your listing. Changes save as you go.'
+                            : 'Editing as the approver. Changes save as you go.'
                 }
                 actions={<StatusBadge tone={listingStatusTone[listing.status]}>{listing.status_label}</StatusBadge>}
             />
