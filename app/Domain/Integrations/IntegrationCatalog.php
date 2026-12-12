@@ -411,8 +411,7 @@ final class IntegrationCatalog
         $out = [];
         foreach ($items as $item) {
             $fields = [];
-            foreach ((array) $item['fields'] as $f) {
-                /** @var array<string, mixed> $f */
+            foreach ($item['fields'] as $f) {
                 $fields[] = self::field($f);
             }
             $item['fields'] = $fields;
@@ -425,25 +424,31 @@ final class IntegrationCatalog
     /**
      * A field with its defaults filled in.
      *
-     * @param  array<string, mixed>  $f
+     * @param  array<mixed>  $f
      * @return Field
      */
     private static function field(array $f): array
     {
         $secret = ($f['secret'] ?? false) === true;
-        $options = is_array($f['options'] ?? null) ? array_map('strval', $f['options']) : null;
+        $options = null;
+        if (is_array($f['options'] ?? null)) {
+            $options = [];
+            foreach ($f['options'] as $value => $label) {
+                $options[(string) $value] = is_string($label) ? $label : '';
+            }
+        }
         $showWhen = null;
         if (is_array($f['showWhen'] ?? null)) {
             $showWhen = [];
             foreach ($f['showWhen'] as $other => $allowed) {
-                $showWhen[(string) $other] = array_values(array_map('strval', (array) $allowed));
+                $showWhen[(string) $other] = array_values(array_filter((array) $allowed, 'is_string'));
             }
         }
 
         return [
-            'name' => (string) $f['name'],
-            'label' => (string) $f['label'],
-            'config' => (string) $f['config'],
+            'name' => is_string($f['name'] ?? null) ? $f['name'] : '',
+            'label' => is_string($f['label'] ?? null) ? $f['label'] : '',
+            'config' => is_string($f['config'] ?? null) ? $f['config'] : '',
             'type' => is_string($f['type'] ?? null) ? $f['type'] : ($secret ? 'password' : 'text'),
             'secret' => $secret,
             'help' => is_string($f['help'] ?? null) ? $f['help'] : null,
