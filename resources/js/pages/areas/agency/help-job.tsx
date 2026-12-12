@@ -219,7 +219,6 @@ function DoneForm({ job, base }: { job: JobProps['job']; base: string }) {
                     Mark done
                 </button>
             </div>
-            <InputError message={(form.errors as Record<string, string | undefined>).job} className="mt-2" />
         </form>
     );
 }

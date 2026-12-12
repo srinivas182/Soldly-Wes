@@ -202,7 +202,7 @@ export default function Authority({ area, authority: a, deal, problems, types, c
                 onSubmit={(e) => {
                     e.preventDefault();
                     form.transform((d) => ({ ...d, price_low: d.price_low || null, price_high: d.price_high || null }));
-                    form.put(`/${area}/authorities/${a.id}`, { preserveScroll: true });
+                    form.put(`/${area}/authorities/${a.id}`, { preserveScroll: true, onSuccess: () => form.setDefaults() }); // saved: Send is ready (Sprint 24.4)
                 }}
             >
                 <fieldset disabled={!draft} className="contents">

@@ -114,7 +114,7 @@ export default function ProposalEditor({ area, proposal, deal, suggestions, prob
                         price_high: d.price_high || null,
                         commission_percent: d.commission_percent || null,
                     }));
-                    form.put(`/${area}/proposals/${proposal.id}`, { preserveScroll: true });
+                    form.put(`/${area}/proposals/${proposal.id}`, { preserveScroll: true, onSuccess: () => form.setDefaults() }); // saved: Send is ready (Sprint 24.4)
                 }}
             >
                 <fieldset disabled={locked} className="contents">
