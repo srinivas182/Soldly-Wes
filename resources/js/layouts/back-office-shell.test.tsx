@@ -40,6 +40,16 @@ describe('BackOfficeShell', () => {
         expect(screen.getByRole('link', { name: 'Dashboard' })).toHaveAttribute('aria-current', 'page');
     });
 
+    it('gives the side menu its own quiet scrollbar (Sprint 27.3)', () => {
+        render(
+            <BackOfficeShell area="agency" title="Agency dashboard">
+                <p>Content</p>
+            </BackOfficeShell>,
+        );
+
+        expect(screen.getAllByRole('navigation', { name: 'Main menu' })[0]).toHaveClass('scrollbar-menu', 'overflow-y-auto');
+    });
+
     it('links Listings now that it is built, with no Soon items left (Sprint 21.1)', () => {
         render(
             <BackOfficeShell area="admin" title="Overview">

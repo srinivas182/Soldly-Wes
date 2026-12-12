@@ -36,7 +36,7 @@ function SidebarContent({ area, path, onNavigate }: { area: AreaKey; path: strin
                 {badge && <span className="bg-tone-green-bg text-tone-green-fg rounded-full px-2 py-0.5 text-[10px] font-semibold">{badge}</span>}
             </Link>
 
-            <nav aria-label="Main menu" data-tour="nav" className="flex-1 overflow-y-auto">
+            <nav aria-label="Main menu" data-tour="nav" className="scrollbar-menu -mr-2 flex-1 overflow-y-auto pr-1">
                 {navigation[area].map((group, index) => (
                     <div key={group.title ?? index} className="mb-2">
                         {group.title && (

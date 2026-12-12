@@ -50,3 +50,18 @@ share one known login per role for training.
 - Two-step login on the demo site keeps using the fixed test code (`SOLDLY_TEST_TWO_FACTOR_CODE`).
 
 **Tests.** `BetaTeamTest`.
+
+## 27.3 A quiet scrollbar in the side menu
+
+**Problem.** In every back-office area (agency, agent, seller, buyer, admin), a menu taller than the
+screen showed the browser's default white scrollbar, with arrow buttons, on the dark green menu
+(reported by Srini on 12 December from the agency dashboard on Windows).
+
+**Market leaders.** Mantis, Rex, VaultRE and Domain's agent tools use a thin scrollbar in the menu's
+own colours, or show it only while the pointer is over the menu.
+
+**What we build.** A `scrollbar-menu` style on the side menu: a thin, rounded, translucent thumb
+with no track or arrow buttons, a little brighter on hover, in Chrome, Edge, Safari and Firefox.
+Keyboard and mouse scrolling are unchanged.
+
+**Tests.** vitest for the back-office shell; checked by eye in the built page.
