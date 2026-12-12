@@ -32,3 +32,21 @@ is the standard way to test payments. None of them check SMS or AI settings befo
   without it.
 
 **Tests.** `BetaTeamTest`, `LaunchCheckTest`.
+
+## 27.2 Testing on the demo site: one password, no nightly wipe
+
+**Problem.** The team wants to test now, on the demo site as it is, without the full beta set-up.
+Two things get in the way: the demo rebuilds itself at 3am Sydney time, wiping the test agency and
+its accounts, and demo emails are only shown on "Messages sent", so set-password links have to be
+handed out by hand every day.
+
+**Market leaders.** Rex's and VaultRE's training sites keep data until it is reset on request, and
+share one known login per role for training.
+
+**What we build.**
+- `SOLDLY_DEMO_NIGHTLY_RESET=false` pauses the 3am rebuild while the team tests. It is on by default.
+- `soldly:beta:team <inbox> --password=...` gives every test account the same password, on the demo
+  site only (refused when demo mode is off; at least 8 characters). The password is never printed.
+- Two-step login on the demo site keeps using the fixed test code (`SOLDLY_TEST_TWO_FACTOR_CODE`).
+
+**Tests.** `BetaTeamTest`.
