@@ -66,11 +66,11 @@ export default function AgencyHome({
                 <KpiTile label="Active listings" icon={Home} value={stats.activeListings} />
                 <KpiTile label="Drafts" icon={FilePen} value={stats.drafts} />
                 <KpiTile
-                    label="New enquiries"
+                    label="Needs a reply"
                     icon={MessageSquare}
                     value={stats.newEnquiries}
                     trend={stats.newEnquiries > 0 ? 'up' : 'neutral'}
-                    note={stats.newEnquiries > 0 ? 'Waiting for a reply' : undefined}
+                    note={stats.newEnquiries > 0 ? 'In your inbox' : undefined}
                 />
                 <KpiTile label="Team members" icon={Users} value={stats.team} />
             </div>

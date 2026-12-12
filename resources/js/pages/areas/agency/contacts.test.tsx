@@ -60,6 +60,7 @@ describe('Contacts', () => {
             />,
         );
         expect(screen.getByText('Bea Buyer')).toBeInTheDocument();
+        expect(screen.getByText(/^1 person: buyers, vendors and others/)).toBeInTheDocument();
         expect(screen.getByText('Marketing', { selector: 'span.rounded-full' })).toBeInTheDocument();
         expect(screen.getByRole('link', { name: /Export/ })).toHaveAttribute('href', '/agency/contacts/export');
     });
