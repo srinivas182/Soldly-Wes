@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Agency;
 
 use App\Domain\Agency\Enums\AgencyStatus;
 use App\Domain\Agency\Models\Agency;
+use App\Domain\Agency\Onboarding\AbnLookup;
 use App\Domain\Brand\BrandKits;
 use App\Domain\Geo\Models\Suburb;
 use App\Domain\Shared\Audit\AuditLogger;
@@ -15,6 +16,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -37,6 +39,7 @@ class SetupController extends Controller
                 'legal_name' => $agency->legal_name,
                 'abn' => $agency->abn,
                 'abn_checked' => $agency->abn_verified_at !== null,
+                'abn_lookup' => app(AbnLookup::class)->configured(),
                 'gst_registered' => $agency->gst_registered,
                 'phone' => $agency->phone,
                 'licence_number' => $agency->licence_number,
@@ -85,6 +88,44 @@ class SetupController extends Controller
         $audit->log('agency.details_updated', $agency, $old, $data, $request->user());
 
         return back()->with('status', 'details-saved');
+    }
+
+    /**
+     * The legal name, ABN and GST that sellers' tax invoices carry (Sprint 23.3, AO-06). Checked with
+     * ABN Lookup when it is set up, which fills the legal name and GST; otherwise saved as entered for
+     * the SoldSolo team to check, as at sign-up. Invoices already issued keep the details they had.
+     */
+    public function updateAbn(Request $request, AbnLookup $lookup, AuditLogger $audit): RedirectResponse
+    {
+        $agency = $this->agency();
+        $data = $request->validate([
+            'abn' => ['required', 'string', 'max:20'],
+            'legal_name' => ['nullable', 'string', 'max:160'],
+            'gst_registered' => ['boolean'],
+        ]);
+        $digits = AbnLookup::normalise($data['abn']);
+        if ($digits === null) {
+            throw ValidationException::withMessages(['abn' => 'That ABN is not valid. Check the 11 digits.']);
+        }
+        $found = $lookup->lookup($digits);
+        if ($found !== null && ! $found->active) {
+            throw ValidationException::withMessages(['abn' => 'That ABN is cancelled on the Australian Business Register.']);
+        }
+        $legal = trim((string) ($data['legal_name'] ?? ''));
+        if ($found === null && $legal === '') {
+            throw ValidationException::withMessages(['legal_name' => 'Enter your legal name as it appears on the ABN register.']);
+        }
+
+        $old = $agency->only(['legal_name', 'abn', 'gst_registered']);
+        $agency->forceFill([
+            'abn' => AbnLookup::format($digits),
+            'legal_name' => $found !== null && $found->entityName !== '' ? $found->entityName : $legal,
+            'gst_registered' => $found !== null ? $found->gstRegistered : $request->boolean('gst_registered'),
+            'abn_verified_at' => $found !== null ? now() : null,
+        ])->save();
+        $audit->log('agency.abn_updated', $agency, $old, $agency->only(['legal_name', 'abn', 'gst_registered']), $request->user());
+
+        return back()->with('status', $found !== null ? 'abn-checked' : 'abn-saved');
     }
 
     public function updateBrand(Request $request, AuditLogger $audit): RedirectResponse

@@ -16,6 +16,7 @@ use App\Domain\Shared\Audit\AuditLogger;
 use App\Domain\Shared\Tenancy\CurrentAgency;
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Support\Leave;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -151,7 +152,7 @@ class NetworkEarningsController extends Controller
             default => null,
         };
         if ($action === 'pay') {
-            return Inertia::location($this->payouts->fundUrl($model, url("/agency/network/payouts/{$model->id}/done"), url('/agency/network/earnings')));
+            return Leave::to($this->payouts->fundUrl($model, url("/agency/network/payouts/{$model->id}/done"), url('/agency/network/earnings')));
         }
 
         return back()->with('status', match ($action) {

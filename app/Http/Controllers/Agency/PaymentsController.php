@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Agency;
 use App\Domain\Storefront\Payments\StripeConnect;
 use App\Http\Controllers\Agency\Concerns\AgencyStorefront;
 use App\Http\Controllers\Controller;
+use App\Support\Leave;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -38,7 +39,7 @@ class PaymentsController extends Controller
 
     public function connect(Request $request): HttpResponse
     {
-        return Inertia::location($this->connect->onboardingUrl(
+        return Leave::to($this->connect->onboardingUrl(
             $this->storefront()->load(['paymentAccount', 'agency']),
             $this->actor($request),
             url('/agency/payments/return'),

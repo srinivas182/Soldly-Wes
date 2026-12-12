@@ -16,6 +16,7 @@ use App\Domain\Sre\SreMemberships;
 use App\Domain\Storefront\Models\Storefront;
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Support\Leave;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -70,7 +71,7 @@ class CheckoutController extends Controller
         $done = url('/seller/orders/'.$order->public_id);
         $url = $payments->checkout($order, $done, url('/seller/listings/'.$model->public_id.'/package?checkout=cancelled'), $this->checkout->methods($order));
 
-        return $url === $done ? redirect($done) : Inertia::location($url);
+        return $url === $done ? redirect($done) : Leave::to($url);
     }
 
     /**

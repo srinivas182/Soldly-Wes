@@ -664,6 +664,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::put('help/agents/{profile}', [AgencyHelpController::class, 'agent'])->whereNumber('profile')->name('help.agent');
             Route::post('help/terms', [AgencyHelpController::class, 'terms'])->name('help.terms');
             Route::put('setup/details', [SetupController::class, 'updateDetails'])->name('setup.details');
+            Route::put('setup/abn', [SetupController::class, 'updateAbn'])->middleware('throttle:10,1')->name('setup.abn'); // Sprint 23.3
             Route::redirect('marketing', '/agency/marketing/brand')->name('marketing');
             Route::get('marketing/brand', [BrandKitController::class, 'show'])->name('marketing.brand');
             Route::post('marketing/brand', [BrandKitController::class, 'update'])->middleware('throttle:30,1')->name('marketing.brand.update');

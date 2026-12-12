@@ -15,6 +15,7 @@ use App\Domain\Network\RevenueShare;
 use App\Domain\Shared\Tenancy\CurrentAgency;
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Support\Leave;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -103,7 +104,7 @@ class ReferralsController extends Controller
     {
         $member = $this->member($request);
 
-        return Inertia::location($this->payouts->onboardingUrl($member, url('/agent/referral-payouts/return'), url('/agent/referrals')));
+        return Leave::to($this->payouts->onboardingUrl($member, url('/agent/referral-payouts/return'), url('/agent/referrals')));
     }
 
     public function stripeReturn(Request $request): RedirectResponse
