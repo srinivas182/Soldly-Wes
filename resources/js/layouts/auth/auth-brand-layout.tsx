@@ -90,7 +90,7 @@ export default function AuthBrandLayout({ children, title, description, panel = 
                         <span className="opacity-90">
                             {agency
                                 ? `Private sale service by ${agency.agency_name ?? agency.name}. Powered by ${brandName}.`
-                                : 'Results come only from real, settled sales.'}
+                                : 'Private sale, made professional. Built and hosted in Australia.'}
                         </span>
                     </div>
                     {/* Soft brand shape in the corner, purely decorative. */}

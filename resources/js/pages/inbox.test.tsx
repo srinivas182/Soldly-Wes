@@ -84,7 +84,7 @@ const current = {
             sender: 'Bea Buyer',
             status: 'received',
             error: null,
-            source: 'Agency storefront',
+            source: 'Storefront website',
             unverified: false,
             at: '2026-12-09T01:00:00Z',
         },

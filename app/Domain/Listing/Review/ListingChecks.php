@@ -42,9 +42,11 @@ class ListingChecks
     }
 
     /**
+     * The details every listing needs before it can go live (also used at payment, Sprint 26.2).
+     *
      * @return array{key: string, label: string, passed: bool, detail: string|null}
      */
-    private function details(Listing $listing): array
+    public function details(Listing $listing): array
     {
         $missing = array_keys(array_filter([
             'headline' => blank($listing->headline),

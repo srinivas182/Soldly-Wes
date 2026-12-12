@@ -17,6 +17,7 @@ vi.mock('@inertiajs/react', () => ({
     }),
 }));
 
+import OrderResult, { nextSteps } from './order';
 import ChoosePackage from './package';
 
 const pkg = (slug: string, name: string, cents: number, highlighted = false) => ({
@@ -71,5 +72,43 @@ describe('Choose a package', () => {
 
         expect(screen.getByText('Harbour Private Sale is not taking card payments yet.')).toBeInTheDocument();
         expect(screen.getByRole('button', { name: 'Pay securely' })).toBeDisabled();
+    });
+});
+
+describe('After paying (Sprint 26.2)', () => {
+    const order = {
+        id: 'o1',
+        status: 'paid',
+        settled: true,
+        items: [{ description: 'Plus package', total_cents: 129500 }],
+        discount_cents: 0,
+        total_cents: 129500,
+        gst_cents: 11773,
+        listing: '14 Gull Street, Seaview QLD 4561',
+        listing_id: 'l1',
+    };
+
+    it('says a finished listing has gone to be checked', () => {
+        render(<OrderResult order={{ ...order, listing_status: 'pending_approval', listing_missing: null }} invoice={null} />);
+
+        expect(screen.getByText(/Your listing has gone to be checked/)).toBeInTheDocument();
+        expect(screen.queryByText(/Finish your listing/)).not.toBeInTheDocument();
+    });
+
+    it('lists what is still missing and links to the studio when it stays a draft', () => {
+        render(<OrderResult order={{ ...order, listing_status: 'draft', listing_missing: 'headline, photos' }} invoice={null} />);
+
+        expect(screen.getByText('Finish your listing. Still to add: headline, photos.')).toBeInTheDocument();
+        expect(screen.getByRole('link', { name: 'Finish your listing' })).toHaveAttribute('href', '/seller/listings/l1/edit');
+        expect(nextSteps('active', null)).toEqual([
+            'We have emailed your receipt and tax invoice.',
+            'The extras in this order are added to your listing now.',
+        ]);
+    });
+
+    it('tells a first-time buyer that paying sends a finished listing to be checked', () => {
+        render(<ChoosePackage {...props} listing={{ ...props.listing, first: true }} />);
+
+        expect(screen.getByText(/a finished listing goes straight to a licensed agent/)).toBeInTheDocument();
     });
 });

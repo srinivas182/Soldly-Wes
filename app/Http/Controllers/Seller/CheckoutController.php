@@ -8,7 +8,9 @@ use App\Domain\Billing\Models\Invoice;
 use App\Domain\Billing\Models\Order;
 use App\Domain\Billing\Payments;
 use App\Domain\Compliance\Contracts\ContractBundles;
+use App\Domain\Listing\Enums\ListingStatus;
 use App\Domain\Listing\Models\Listing;
+use App\Domain\Listing\Review\ListingChecks;
 use App\Domain\Marketing\Models\SellerPackage;
 use App\Domain\Seller\Checkout\SellerCheckout;
 use App\Domain\Sre\SreDiscounts;
@@ -40,7 +42,8 @@ class CheckoutController extends Controller
         $account = $storefront->is_house ? null : $storefront->paymentAccount;
 
         return Inertia::render('areas/seller/package', [
-            'listing' => ['id' => $model->public_id, 'address' => $model->displayAddress()],
+            // The first package for a draft: paying sends a finished listing to approval (Sprint 26.2).
+            'listing' => ['id' => $model->public_id, 'address' => $model->displayAddress(), 'first' => $model->seller_package_id === null && $model->status === ListingStatus::Draft],
             'packages' => $catalog->where('is_addon', false)->map->toPublicArray()->values(),
             'addons' => $catalog->where('is_addon', true)->map(fn (SellerPackage $a) => $a->slug === ContractBundles::SLUG ? [ // priced by state (Sprint 17.1)
                 ...$a->toPublicArray(), 'price_cents' => app(ContractBundles::class)->price($model), 'available' => app(ContractBundles::class)->available($model),
@@ -127,9 +130,20 @@ class CheckoutController extends Controller
                 'gst_cents' => $model->gst_cents,
                 'listing' => $model->listing?->displayAddress(),
                 'listing_id' => $model->listing?->public_id,
+                // What happens next depends on whether paying sent the listing to approval (Sprint 26.2).
+                'listing_status' => $model->listing?->status->value,
+                'listing_missing' => $model->listing === null ? null : $this->stillToAdd($model->listing),
             ],
             'invoice' => $invoice === null ? null : ['id' => $invoice->public_id, 'number' => $invoice->number, 'title' => $invoice->type->title()],
         ]);
+    }
+
+    /** The required details still to add, in words ("headline, description"), or null when done. */
+    private function stillToAdd(Listing $listing): ?string
+    {
+        $details = app(ListingChecks::class)->details($listing);
+
+        return $details['passed'] ? null : preg_replace('/^Missing: /', '', (string) $details['detail']);
     }
 
     /** All of the seller's receipts, tax invoices and adjustment notes. */

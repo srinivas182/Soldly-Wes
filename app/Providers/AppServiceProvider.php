@@ -28,6 +28,7 @@ use App\Domain\Geo\Address\AddressLookup;
 use App\Domain\Geo\Address\GnafAddressLookup;
 use App\Domain\Geo\Address\ResilientAddressLookup;
 use App\Domain\Geo\Address\SuburbAddressLookup;
+use App\Domain\Identity\AccountEmails;
 use App\Domain\Leads\Models\PipelineActivity;
 use App\Domain\Leads\Models\PipelineDeal;
 use App\Domain\Listing\Media\LocalMediaStore;
@@ -183,6 +184,7 @@ class AppServiceProvider extends ServiceProvider
         }
         Event::listen(NotificationSent::class, [InAppNotifications::class, 'handle']); // the notification bell (Sprint 14.7)
         $this->registerSecurityAudit();
+        AccountEmails::register(); // SoldSolo's own wording for email confirmation and password reset (Sprint 26.2)
         // A background job that gives up for good is an error too (Sprint 22.3).
         Queue::failing(fn (JobFailed $event) => ErrorAlerts::report($event->exception, 'Background job failed', $event->job->resolveName()));
         $this->registerGates();

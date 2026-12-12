@@ -20,7 +20,7 @@ interface Pkg {
 }
 
 interface PackageProps {
-    listing: { id: string; address: string };
+    listing: { id: string; address: string; first?: boolean };
     packages: Pkg[];
     addons: Pkg[];
     current: { slug: string; name: string; price_cents: number } | null;
@@ -250,6 +250,12 @@ export default function ChoosePackage({
                 </div>
                 <InputError message={errors.package ?? errors.addons ?? errors.promo_code} className="mt-2" />
                 {!canPay && total > 0 && <p className="text-tone-orange-fg mt-2 text-sm">{seller} is not taking card payments yet.</p>}
+                {listing.first && (
+                    <p className="mt-3 text-sm">
+                        After you pay, a finished listing goes straight to a licensed agent to check. If anything is still missing, finish it and
+                        choose "Submit for approval".
+                    </p>
+                )}
                 {refundPolicy && <p className="mt-3 text-sm">Refunds: {refundPolicy}</p>}
                 <p className="text-brand-muted mt-1 text-xs">Payments are handled by Stripe. Your card details are never stored by SoldSolo.</p>
             </div>

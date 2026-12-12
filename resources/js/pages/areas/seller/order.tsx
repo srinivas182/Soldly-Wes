@@ -18,8 +18,35 @@ interface OrderProps {
         gst_cents: number;
         listing: string | null;
         listing_id: string | null;
+        listing_status?: string | null;
+        listing_missing?: string | null;
     };
     invoice: { id: string; number: string; title: string } | null;
+}
+
+const CHECKED = 'A licensed agent checks it, usually within one business day.';
+const LIVE = 'Once approved it goes live on your storefront and the portals in your package.';
+
+/** What really happens next, from where the listing is now (Sprint 26.2). */
+export function nextSteps(status: string | null | undefined, missing: string | null | undefined): string[] {
+    const receipt = 'We have emailed your receipt and tax invoice.';
+    if (status === 'pending_approval') {
+        return [
+            receipt,
+            `Your listing has gone to be checked. ${CHECKED} You can't change it while it is being checked.`,
+            `${LIVE} We'll email you.`,
+        ];
+    }
+    if (status === 'draft') {
+        return [
+            receipt,
+            missing ? `Finish your listing. Still to add: ${missing}.` : 'Your listing has everything it needs.',
+            `Choose "Submit for approval" on the Review step. ${CHECKED}`,
+            LIVE,
+        ];
+    }
+
+    return [receipt, 'The extras in this order are added to your listing now.'];
 }
 
 /** "What happens next" after paying. Waits a moment for Stripe to confirm the payment. */
@@ -72,12 +99,7 @@ export default function OrderResult({ order, invoice }: OrderProps) {
                 </SectionCard>
                 <SectionCard title="What happens next">
                     <ol className="space-y-3">
-                        {[
-                            'We have emailed your receipt and tax invoice.',
-                            'Finish your listing: photos, description and price. The Listing Studio helps you write it.',
-                            'When you are happy, submit it. A licensed agent checks it, usually within one business day.',
-                            'Once approved it goes live on your storefront and the portals in your package.',
-                        ].map((step, i) => (
+                        {nextSteps(order.listing_status, order.listing_missing).map((step, i) => (
                             <li key={step} className="flex gap-3">
                                 <span className="bg-brand-mint text-brand-green inline-flex size-7 shrink-0 items-center justify-center rounded-full text-sm font-bold">
                                     {i + 1}
@@ -91,12 +113,26 @@ export default function OrderResult({ order, invoice }: OrderProps) {
                             <CheckCircle2 className="text-brand-green size-5" aria-hidden="true" /> Payment received
                         </p>
                     )}
-                    <Link
-                        href="/seller"
-                        className="bg-brand-ink mt-5 inline-flex min-h-11 items-center rounded-full px-5 text-sm font-semibold text-white"
-                    >
-                        Back to my sale
-                    </Link>
+                    <div className="mt-5 flex flex-wrap gap-3">
+                        {order.listing_status === 'draft' && order.listing_id && (
+                            <Link
+                                href={`/seller/listings/${order.listing_id}/edit`}
+                                className="bg-brand-ink inline-flex min-h-11 items-center rounded-full px-5 text-sm font-semibold text-white"
+                            >
+                                Finish your listing
+                            </Link>
+                        )}
+                        <Link
+                            href="/seller"
+                            className={
+                                order.listing_status === 'draft'
+                                    ? 'border-brand-line inline-flex min-h-11 items-center rounded-full border px-5 text-sm font-semibold'
+                                    : 'bg-brand-ink inline-flex min-h-11 items-center rounded-full px-5 text-sm font-semibold text-white'
+                            }
+                        >
+                            Back to my sale
+                        </Link>
+                    </div>
                 </SectionCard>
             </div>
         </BackOfficeShell>

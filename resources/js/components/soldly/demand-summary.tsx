@@ -12,11 +12,14 @@ const money = (n: number) => (n >= 1_000_000 ? `$${(n / 1_000_000).toFixed(2).re
  * Real buyer demand from scored matching: counts only, never fewer than the threshold, never who.
  * Used on the estimate, the seller's dashboard and listing, and agency views.
  */
-export function DemandSummary({ demand, subject = 'a home like this' }: { demand: Demand; subject?: string }) {
+export function DemandSummary({ demand, subject = 'a home like this', listed = false }: { demand: Demand; subject?: string; listed?: boolean }) {
     if (demand.count === null) {
         return (
             <p>
-                Fewer than {demand.threshold} buyers match {subject} so far. We're gathering more, and matching buyers are told when it lists.
+                Fewer than {demand.threshold} buyers match {subject} so far.{' '}
+                {listed
+                    ? 'As more buyers sign up, the ones who match are told about it.'
+                    : "We're gathering more, and matching buyers are told when it lists."}
             </p>
         );
     }

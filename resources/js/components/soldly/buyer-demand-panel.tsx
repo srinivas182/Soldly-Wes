@@ -28,7 +28,7 @@ export function BuyerDemandPanel({ panel, base }: { panel: BuyerPanel; base: str
                 <Users className="size-4" aria-hidden /> Buyers for this home
             </h3>
             <div className="mt-2">
-                <DemandSummary demand={panel.demand} subject="a home like this" />
+                <DemandSummary demand={panel.demand} subject="a home like this" listed={send?.kind === 'invite'} />
             </div>
             {send && (
                 <div className="mt-3 grid gap-2">

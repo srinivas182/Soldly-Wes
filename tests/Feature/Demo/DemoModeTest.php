@@ -69,7 +69,7 @@ class DemoModeTest extends TestCase
 
         $email = DemoMessage::query()->where('kind', 'email')->firstOrFail();
         $this->assertSame('pat@example.com', $email->to);
-        $this->assertSame('Reset Password Notification', $email->subject);
+        $this->assertSame('Reset your '.config('app.name').' password', $email->subject); // SoldSolo's own wording (Sprint 26.2)
         $this->assertIsString($email->payload['html'] ?? null);
 
         $sent = app(TwilioClient::class)->send(['To' => '+61412555101', 'From' => '+61400000000', 'Body' => 'Your open home starts in 30 minutes.']);
