@@ -187,7 +187,7 @@ class InspectionsController extends Controller
         $area = $this->area($request);
         $model = InspectionBooking::query()->whereHas('inspection', fn ($q) => $q->whereIn('listing_id', $this->access->listings($this->authUser($request), $area, 'inspections')->select('id')))->findOrFail($booking);
         $status = (string) $request->validate(['status' => ['required', Rule::in(['booked', 'attended', 'no_show', 'cancelled'])]])['status'];
-        $model->forceFill(['status' => $status])->save();
+        $this->inspections->markBooking($model, $status);
 
         return back();
     }

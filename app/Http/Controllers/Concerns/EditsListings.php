@@ -130,6 +130,29 @@ trait EditsListings
     }
 
     /** Routes for the languages page, in each area that edits listings. */
+    /** The Studio's routes for one area (the agency's and, from Sprint 24.2, the agent's). */
+    public static function studioRoutes(string $controller): void
+    {
+        Route::get('listings/{listing}/edit', [$controller, 'edit'])->name('listings.edit');
+        Route::post('listings/{listing}/media', [$controller, 'mediaStore'])->middleware('throttle:studio')->name('listings.media.store');
+        Route::post('listings/{listing}/media/links', [$controller, 'mediaLink'])->middleware('throttle:studio')->name('listings.media.link');
+        Route::put('listings/{listing}/media/order', [$controller, 'mediaOrder'])->middleware('throttle:studio')->name('listings.media.order');
+        Route::get('listings/{listing}/media', [$controller, 'mediaIndex'])->name('listings.media.index');
+        Route::post('listings/{listing}/media/recommended-order', [$controller, 'mediaRecommendedOrder'])->middleware('throttle:studio')->name('listings.media.recommended');
+        Route::patch('listings/{listing}/media/{media}', [$controller, 'mediaUpdate'])->middleware('throttle:studio')->name('listings.media.update');
+        Route::delete('listings/{listing}/media/{media}', [$controller, 'mediaDestroy'])->middleware('throttle:studio')->name('listings.media.destroy');
+        Route::post('listings/{listing}/ai/photos', [$controller, 'aiPhotos'])->middleware('throttle:checkout')->name('listings.ai.photos');
+        Route::post('listings/{listing}/ai/suggestions/{suggestion}', [$controller, 'aiAnswer'])->middleware('throttle:studio')->name('listings.ai.answer');
+        Route::post('listings/{listing}/ai/write', [$controller, 'aiWrite'])->middleware('throttle:checkout')->name('listings.ai.write');
+        Route::patch('listings/{listing}', [$controller, 'update'])->middleware('throttle:studio')->name('listings.update');
+        Route::post('listings/{listing}/status', [$controller, 'changeStatus'])->middleware('throttle:studio')->name('listings.status');
+        Route::get('listings/{listing}/marketing', [$controller, 'marketing'])->name('listings.marketing');
+        Route::post('listings/{listing}/marketing', [$controller, 'marketingGenerate'])->middleware('throttle:checkout')->name('listings.marketing.generate');
+        Route::post('listings/{listing}/marketing/reel', [$controller, 'marketingReel'])->middleware('throttle:10,60')->name('listings.marketing.reel'); // Sprint 16.4
+        self::languageRoutes($controller); // other languages (Sprint 18.5)
+        Route::post('listings/{listing}/marketing/templates', [$controller, 'marketingTemplate'])->middleware('throttle:30,1')->name('listings.marketing.templates');
+    }
+
     public static function languageRoutes(string $controller): void
     {
         Route::get('listings/{listing}/languages', [$controller, 'languages'])->name('listings.languages');

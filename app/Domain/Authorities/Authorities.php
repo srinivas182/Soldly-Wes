@@ -43,9 +43,35 @@ class Authorities
 
     public function __construct(private readonly AuditLogger $audit, private readonly Outbox $outbox, private readonly Pipeline $pipeline) {}
 
+    /** The proposal to start from: the accepted or sent one, otherwise the latest draft (Sprint 24.2). */
+    public function proposalFor(PipelineDeal $deal): ?Proposal
+    {
+        return Proposal::query()->where('pipeline_deal_id', $deal->id)->whereIn('status', ['accepted', 'sent'])->latest('accepted_at')->latest('id')->first()
+            ?? Proposal::query()->where('pipeline_deal_id', $deal->id)->latest('id')->first();
+    }
+
+    /** While it is being prepared, the authority picks up the proposal's price, sales, commission and marketing. */
+    public function copyFromProposal(ListingAuthority $authority, User $by): bool
+    {
+        $deal = $authority->deal;
+        $proposal = $authority->status === 'draft' && $deal !== null ? $this->proposalFor($deal) : null;
+        if ($proposal === null) {
+            return false;
+        }
+        $authority->forceFill([
+            'proposal_id' => $proposal->id, 'authority_type' => $proposal->method_of_sale === 'auction' ? 'auction' : $authority->authority_type,
+            'price_low' => $proposal->price_low ?? $authority->price_low, 'price_high' => $proposal->price_high ?? $authority->price_high,
+            'comparables' => $proposal->comparables ?? [], 'commission_percent' => $proposal->commission_percent ?? $authority->commission_percent,
+            'marketing' => $proposal->marketing ?? [],
+        ])->save();
+        $this->audit->log('authority.copied_from_proposal', $authority, [], ['proposal' => $proposal->id], $by);
+
+        return true;
+    }
+
     public function prepare(PipelineDeal $deal, User $agent): ListingAuthority
     {
-        $proposal = Proposal::query()->where('pipeline_deal_id', $deal->id)->whereIn('status', ['accepted', 'sent'])->latest('accepted_at')->latest('id')->first();
+        $proposal = $this->proposalFor($deal);
         $state = strtoupper((string) ($deal->suburb->state ?? Agency::query()->whereKey($deal->agency_id)->value('licence_state') ?? 'NSW'));
         $authority = ListingAuthority::query()->create([
             'agency_id' => $deal->agency_id, 'pipeline_deal_id' => $deal->id, 'proposal_id' => $proposal?->id, 'agent_id' => $agent->id, 'state' => $state, 'form' => 'soldly',

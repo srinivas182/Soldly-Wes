@@ -28,6 +28,7 @@ class AuthoritiesController extends DealsController
         Route::post('authorities/{authority}/upload', [self::class, 'upload'])->defaults('area', $area)->whereNumber('authority')->middleware('throttle:20,1')->name('authorities.upload');
         Route::post('authorities/{authority}/send', [self::class, 'send'])->defaults('area', $area)->whereNumber('authority')->middleware('throttle:20,1')->name('authorities.send');
         Route::post('authorities/{authority}/cancel', [self::class, 'cancelAuthority'])->defaults('area', $area)->whereNumber('authority')->name('authorities.cancel');
+        Route::post('authorities/{authority}/from-proposal', [self::class, 'fromProposal'])->defaults('area', $area)->whereNumber('authority')->name('authorities.from-proposal'); // Sprint 24.2
         Route::post('authorities/{authority}/price', [self::class, 'price'])->defaults('area', $area)->whereNumber('authority')->name('authorities.price');
         Route::get('authorities/{authority}/pdf', [self::class, 'pdf'])->defaults('area', $area)->whereNumber('authority')->name('authorities.pdf');
     }
@@ -57,6 +58,7 @@ class AuthoritiesController extends DealsController
             ],
             'deal' => $this->present($a->deal),
             'problems' => $a->status === 'draft' ? app(Authorities::class)->problems($a) : [],
+            'can_copy_proposal' => $a->status === 'draft' && $a->deal !== null && app(Authorities::class)->proposalFor($a->deal) !== null,
             'types' => ListingAuthority::TYPES,
         ]);
     }
@@ -114,6 +116,13 @@ class AuthoritiesController extends DealsController
         app(Authorities::class)->cancel($this->authority($request, $authority), $this->user($request), (string) $data['reason']);
 
         return back()->with('status', 'Cancelled.');
+    }
+
+    public function fromProposal(Request $request, int $authority): RedirectResponse
+    {
+        $copied = app(Authorities::class)->copyFromProposal($this->authority($request, $authority), $this->user($request));
+
+        return back()->with('status', $copied ? 'Copied the price, comparable sales, commission and marketing from the proposal.' : 'There is no proposal to copy from.');
     }
 
     public function price(Request $request, int $authority): RedirectResponse

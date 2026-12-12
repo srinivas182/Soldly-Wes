@@ -39,8 +39,20 @@ describe('Listings', () => {
         expect(screen.getByRole('link', { name: /View listing/ })).toHaveAttribute('href', 'https://x.test/p/1');
     });
 
-    it('does not show the sellers section to agents', () => {
-        render(<Listings area="agent" listings={[]} />);
+    it('does not show the sellers section to agents, and links their listings to the Studio', () => {
+        const row = {
+            id: 'xyz',
+            address: '9 Fig Tree Lane',
+            status: 'For sale',
+            agent: 'Sam Reid',
+            price: null,
+            days: 9,
+            enquiries: 1,
+            next_inspection: null,
+            coach: null,
+        };
+        render(<Listings area="agent" listings={[row]} />);
+        expect(screen.getByRole('link', { name: '9 Fig Tree Lane' })).toHaveAttribute('href', '/agent/listings/xyz/edit');
         expect(screen.queryByText(/Private sellers on your storefront/)).not.toBeInTheDocument();
     });
 });

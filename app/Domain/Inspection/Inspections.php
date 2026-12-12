@@ -254,6 +254,34 @@ class Inspections
     }
 
     /**
+     * The host marks a booking (Sprint 24.2): "Came" records an attendance like a check-in, so the
+     * buyer counts in "Who came", the vendor report and the feedback request; changing it back
+     * removes an attendance that was only marked.
+     */
+    public function markBooking(InspectionBooking $booking, string $status): void
+    {
+        $booking->forceFill(['status' => $status])->save();
+        $inspection = $booking->inspection;
+        $listing = $inspection?->listing;
+        if ($inspection === null || $listing === null) {
+            return;
+        }
+        if ($status === 'attended') {
+            $attendance = InspectionAttendance::query()->firstOrCreate(
+                ['inspection_id' => $inspection->id, 'contact_id' => $booking->contact_id],
+                ['listing_id' => $listing->id, 'booking_id' => $booking->id, 'method' => 'marked', 'share_with_seller' => true,
+                    'feedback_token' => Str::random(40), 'checked_in_at' => $inspection->ends_at->isPast() ? $inspection->ends_at : now()],
+            );
+            if ($attendance->wasRecentlyCreated) {
+                $this->outbox->record('inspection', $inspection->id, 'inspection.checked_in', ['listing_id' => $listing->id, 'attendance_id' => $attendance->id, 'method' => 'marked'], $listing->agency_id);
+            }
+
+            return;
+        }
+        InspectionAttendance::query()->where('inspection_id', $inspection->id)->where('booking_id', $booking->id)->where('method', 'marked')->delete();
+    }
+
+    /**
      * Other parts of SoldSolo (and later the Listings API webhooks) hear about a changed inspection.
      * Portals already get new times through `listing.inspections_changed` from the model.
      *

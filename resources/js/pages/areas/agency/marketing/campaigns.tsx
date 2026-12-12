@@ -175,7 +175,7 @@ export default function CampaignsPage({ moments, channels, groups, smsMoments, c
                     <a href="/agency/marketing/social" className="font-medium underline">
                         Social accounts
                     </a>{' '}
-                    so campaigns can post to them.
+                    so campaigns can post to them. Until then, a moment that only posts to social media doesn&apos;t make a campaign.
                 </p>
             )}
             <div className="space-y-4">

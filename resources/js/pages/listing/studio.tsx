@@ -58,7 +58,7 @@ export interface StudioListing {
 }
 
 interface StudioProps {
-    area: Extract<AreaKey, 'seller' | 'agency' | 'admin'>;
+    area: Extract<AreaKey, 'seller' | 'agency' | 'agent' | 'admin'>;
     base: string;
     listing: StudioListing;
     canEdit: boolean;
@@ -352,7 +352,11 @@ export default function Studio({
         <BackOfficeShell area={area} title={`Edit ${listing.address}`}>
             <PageHeader
                 title={listing.address}
-                description={area === 'seller' ? 'Your listing. Changes save as you go.' : 'Editing as the approver. Changes save as you go.'}
+                description={
+                    area === 'seller' || area === 'agent'
+                        ? 'Your listing. Changes save as you go.'
+                        : 'Editing as the approver. Changes save as you go.'
+                }
                 actions={<StatusBadge tone={listingStatusTone[listing.status]}>{listing.status_label}</StatusBadge>}
             />
             {!canEdit && lockReason && (

@@ -44,6 +44,7 @@ use App\Http\Controllers\Agent\EarningsController;
 use App\Http\Controllers\Agent\NetworkMembershipController;
 use App\Http\Controllers\Agent\ReferralsController as AgentReferralsController;
 use App\Http\Controllers\Agent\ScorecardController as AgentScorecardController;
+use App\Http\Controllers\Agent\StudioController as AgentStudioController;
 use App\Http\Controllers\Agent\TasksController;
 use App\Http\Controllers\AlertClickController;
 use App\Http\Controllers\Areas\AgencyDemandController;
@@ -516,6 +517,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         AuthoritiesController::routes('agent');
         VendorReportsController::routes('agent');
         Route::get('listings', ListingsController::class)->defaults('area', 'agent')->name('listings.index');
+        AgentStudioController::studioRoutes(AgentStudioController::class); // agents edit the listings they lead (Sprint 24.2)
         Route::post('availability', [RoutingController::class, 'availability'])->name('availability');
         Route::get('scorecard', AgentScorecardController::class)->name('scorecard');
         Route::get('brand', [AgentBrandController::class, 'show'])->name('brand');
@@ -609,24 +611,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('saved-replies', [InboxController::class, 'storeReply'])->defaults('area', 'agency')->name('saved-replies.store');
         Route::delete('saved-replies/{reply}', [InboxController::class, 'destroyReply'])->defaults('area', 'agency')->name('saved-replies.destroy');
         Route::get('team', [TeamController::class, 'index'])->name('team');
-        Route::get('listings/{listing}/edit', [AgencyStudioController::class, 'edit'])->name('listings.edit');
-        Route::post('listings/{listing}/media', [AgencyStudioController::class, 'mediaStore'])->middleware('throttle:studio')->name('listings.media.store');
-        Route::post('listings/{listing}/media/links', [AgencyStudioController::class, 'mediaLink'])->middleware('throttle:studio')->name('listings.media.link');
-        Route::put('listings/{listing}/media/order', [AgencyStudioController::class, 'mediaOrder'])->middleware('throttle:studio')->name('listings.media.order');
-        Route::get('listings/{listing}/media', [AgencyStudioController::class, 'mediaIndex'])->name('listings.media.index');
-        Route::post('listings/{listing}/media/recommended-order', [AgencyStudioController::class, 'mediaRecommendedOrder'])->middleware('throttle:studio')->name('listings.media.recommended');
-        Route::patch('listings/{listing}/media/{media}', [AgencyStudioController::class, 'mediaUpdate'])->middleware('throttle:studio')->name('listings.media.update');
-        Route::delete('listings/{listing}/media/{media}', [AgencyStudioController::class, 'mediaDestroy'])->middleware('throttle:studio')->name('listings.media.destroy');
-        Route::post('listings/{listing}/ai/photos', [AgencyStudioController::class, 'aiPhotos'])->middleware('throttle:checkout')->name('listings.ai.photos');
-        Route::post('listings/{listing}/ai/suggestions/{suggestion}', [AgencyStudioController::class, 'aiAnswer'])->middleware('throttle:studio')->name('listings.ai.answer');
-        Route::post('listings/{listing}/ai/write', [AgencyStudioController::class, 'aiWrite'])->middleware('throttle:checkout')->name('listings.ai.write');
-        Route::patch('listings/{listing}', [AgencyStudioController::class, 'update'])->middleware('throttle:studio')->name('listings.update');
-        Route::post('listings/{listing}/status', [AgencyStudioController::class, 'changeStatus'])->middleware('throttle:studio')->name('listings.status');
-        Route::get('listings/{listing}/marketing', [AgencyStudioController::class, 'marketing'])->name('listings.marketing');
-        Route::post('listings/{listing}/marketing', [AgencyStudioController::class, 'marketingGenerate'])->middleware('throttle:checkout')->name('listings.marketing.generate');
-        Route::post('listings/{listing}/marketing/reel', [AgencyStudioController::class, 'marketingReel'])->middleware('throttle:10,60')->name('listings.marketing.reel'); // Sprint 16.4
-        AgencyStudioController::languageRoutes(AgencyStudioController::class); // other languages (Sprint 18.5)
-        Route::post('listings/{listing}/marketing/templates', [AgencyStudioController::class, 'marketingTemplate'])->middleware('throttle:30,1')->name('listings.marketing.templates');
+        AgencyStudioController::studioRoutes(AgencyStudioController::class);
 
         Route::get('help', [AgencyHelpController::class, 'show'])->name('help');
         DealsController::routes('agency');

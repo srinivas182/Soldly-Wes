@@ -23,8 +23,16 @@ class ListingAccess
                 && ! in_array($listing->status, self::CLOSED, true)
                 && $user->roleIn($listing->agency_id)?->canManageSettings() === true,
             'admin' => $user->isPlatformStaff() && $listing->agency_id === null && ! in_array($listing->status, self::CLOSED, true),
+            'agent' => $this->leads($user, $listing) && ! in_array($listing->status, self::CLOSED, true),
             default => false,
         };
+    }
+
+    /** The listing agent of an agency listing, still selling in that agency (Sprint 24.2). */
+    private function leads(User $user, Listing $listing): bool
+    {
+        return $listing->agency_id !== null && $listing->seller_id === null && $listing->lead_agent_id === $user->id
+            && $user->roleIn($listing->agency_id)?->canSell() === true;
     }
 
     /** Who may see the listing in the studio and download its marketing pieces. */
@@ -34,6 +42,7 @@ class ListingAccess
             'seller' => $listing->seller_id === $user->id,
             'agency' => $listing->agency_id !== null && $user->roleIn($listing->agency_id) !== null,
             'admin' => $user->isPlatformStaff() && $listing->agency_id === null,
+            'agent' => $this->leads($user, $listing),
             default => false,
         };
     }
@@ -47,7 +56,7 @@ class ListingAccess
 
         return match ($area) {
             'seller' => $listing->seller_id === $user->id,
-            'agency', 'admin' => $this->canEdit($user, $listing, $area),
+            'agency', 'admin', 'agent' => $this->canEdit($user, $listing, $area),
             default => false,
         };
     }

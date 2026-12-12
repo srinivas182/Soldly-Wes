@@ -19,6 +19,12 @@ class SellerReports
 {
     public function __construct(private readonly DemandCounter $demand) {}
 
+    /** The start of "this week so far": the last seven days, today included (Sprint 24.2). */
+    public static function lastSevenDays(): Carbon
+    {
+        return now('Australia/Sydney')->subDays(6)->startOfDay();
+    }
+
     public function build(Listing $listing, Carbon $weekStarting, bool $keep = true): SellerReport
     {
         $from = $weekStarting->copy()->startOfDay();

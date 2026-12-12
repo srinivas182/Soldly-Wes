@@ -108,6 +108,13 @@ class Campaigns
             return null;
         }
 
+        // Only when it has somewhere to go: social channels need a connected account (Sprint 24.2).
+        $connected = SocialAccount::query()->where('agency_id', $agency->id)->where('enabled', true)->where('status', 'active')->pluck('provider')->all();
+        $reachable = array_filter($settings['channels'], fn (string $c) => ! in_array($c, ['facebook', 'instagram', 'linkedin'], true) || in_array($c, $connected, true));
+        if ($reachable === []) {
+            return null;
+        }
+
         $campaign = DB::transaction(function () use ($listing, $agency, $moment, $settings): Campaign {
             $campaign = Campaign::query()->create([
                 'agency_id' => $agency->id, 'listing_id' => $listing->id, 'moment' => $moment, 'token' => Str::lower(Str::random(24)),
