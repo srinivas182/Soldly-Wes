@@ -225,7 +225,7 @@ export default function HelpIndex({ area, properties, tasks, chosen, shortlist, 
                             Get a free price estimate
                         </Link>{' '}
                         or{' '}
-                        <Link href="/start" className="underline">
+                        <Link href="/estimate" className="underline">
                             start a listing
                         </Link>
                         .

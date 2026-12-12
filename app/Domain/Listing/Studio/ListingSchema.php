@@ -75,6 +75,11 @@ class ListingSchema
             'title' => 'Property',
             'fields' => array_values(array_filter([
                 ['key' => 'property_type', 'label' => 'Property type', 'type' => 'select', 'groups' => self::TYPES, 'required' => true],
+                // The street address (Sprint 26.1): it only came from the estimate, so a suburb-only
+                // estimate left no way to add it. The suburb itself comes from the estimate.
+                ['key' => 'unit_number', 'label' => 'Unit or apartment (if any)', 'type' => 'text'],
+                ['key' => 'street_number', 'label' => 'Street number', 'type' => 'text', 'required' => true],
+                ['key' => 'street_name', 'label' => 'Street name', 'type' => 'text', 'required' => true, 'help' => 'For example: Gull Street. Buyers see it only if you tick the box below.'],
                 ['key' => 'display_street_address', 'label' => 'Show the street address to buyers', 'type' => 'checkbox', 'help' => 'Untick to show only the suburb until a buyer enquires.'],
                 $listing->seller_id !== null ? ['key' => 'show_seller_phone', 'label' => 'Show my phone number on the listing page', 'type' => 'checkbox', 'help' => 'Off by default: buyers enquire through the page and you reply by email.'] : null,
                 $home ? ['key' => 'bedrooms', 'label' => 'Bedrooms', 'type' => 'number', 'required' => $category === PropertyCategory::Residential] : null,
@@ -181,6 +186,9 @@ class ListingSchema
 
         return [
             'property_type' => ['sometimes', 'required', Rule::in($types)],
+            'unit_number' => ['nullable', 'string', 'max:20', 'regex:/^[A-Za-z0-9\/\- ]+$/'],
+            'street_number' => ['nullable', 'string', 'max:20', 'regex:/^[A-Za-z0-9\/\- ]+$/'],
+            'street_name' => ['nullable', 'string', 'max:120', 'regex:/^[\pL\pN\'\.\- ]+$/u'],
             'display_street_address' => ['boolean'],
             'show_seller_phone' => ['boolean'],
             'bedrooms' => $count, 'bathrooms' => $count, 'ensuites' => $count, 'toilets' => $count,
