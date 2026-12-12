@@ -2,10 +2,16 @@
 
 namespace App\Domain\Integrations;
 
+use App\Domain\Integrations\Tests\AbrTest;
 use App\Domain\Integrations\Tests\AddressTest;
 use App\Domain\Integrations\Tests\AiTest;
+use App\Domain\Integrations\Tests\DomainApiTest;
 use App\Domain\Integrations\Tests\EmailTest;
+use App\Domain\Integrations\Tests\MetaTest;
 use App\Domain\Integrations\Tests\SmsTest;
+use App\Domain\Integrations\Tests\SpacesTest;
+use App\Domain\Integrations\Tests\StripeTest;
+use App\Domain\Integrations\Tests\TurnstileTest;
 
 /**
  * Every outside service the super admin connects in Admin › Integrations (Sprint 28.1): what it
@@ -15,7 +21,7 @@ use App\Domain\Integrations\Tests\SmsTest;
  * A field: name, label, config (the config key it sets), secret, type (text, password, email,
  * select), options, help, showWhen (other field => allowed values).
  *
- * @phpstan-type Field array{name: string, label: string, config: string, type: string, secret: bool, help: string|null, options: array<string, string>|null, showWhen: array<string, list<string>>|null}
+ * @phpstan-type Field array{name: string, label: string, config: string, type: string, secret: bool, help: string|null, options: array<string, string>|null, showWhen: array<string, list<string>>|null, cast: string|null, readonly: bool}
  * @phpstan-type Integration array{key: string, name: string, group: string, summary: string, link: string|null, steps: list<string>, tips: list<string>, fields: list<Field>, required: array<string, list<string>>, switch: string|null, test: class-string|null, test_input: array{name: string, label: string, placeholder: string}|null}
  */
 final class IntegrationCatalog
@@ -23,7 +29,12 @@ final class IntegrationCatalog
     public const GROUPS = [
         'ai' => 'AI',
         'messages' => 'Email and text messages',
+        'payments' => 'Payments',
+        'security' => 'Sign-in and security',
         'property' => 'Property data',
+        'storage' => 'Storage and backups',
+        'marketing' => 'Marketing',
+        'calendars' => 'Calendars and CRMs',
     ];
 
     /**
@@ -150,11 +161,262 @@ final class IntegrationCatalog
                 'test' => AddressTest::class,
                 'test_input' => null,
             ],
+            [
+                'key' => 'stripe',
+                'name' => 'Stripe payments',
+                'group' => 'payments',
+                'summary' => 'Seller packages, agency plans, Get Help jobs, refunds, and payouts to agencies through Stripe Connect.',
+                'link' => 'https://dashboard.stripe.com/apikeys',
+                'steps' => [
+                    'Sign in at dashboard.stripe.com. For the beta keep "Test mode" on (top right); switch to live keys only at launch.',
+                    'Open Developers › API keys. Copy the publishable key (pk_…) and reveal and copy the secret key (sk_…).',
+                    'Open Developers › Webhooks › Add endpoint: https://soldsolo.com.au/webhooks/stripe. Select the events checkout.session.completed, checkout.session.async_payment_succeeded, charge.refunded, customer.subscription.created, customer.subscription.updated, customer.subscription.deleted, invoice.paid, invoice.payment_failed, account.updated and account.application.deauthorized. Also tick "Listen to events on Connected accounts".',
+                    'Copy the endpoint\'s signing secret (whsec_…) and paste all three below. Then test.',
+                    'For agency payouts, open Settings › Connect and finish the platform profile.',
+                ],
+                'tips' => [
+                    'Test card: 4242 4242 4242 4242, any future date, any CVC.',
+                    'Several webhook secrets can be pasted, separated by commas (for example the platform and Connect endpoints).',
+                    'In demo mode only test keys (sk_test_…) reach Stripe; anything else is captured.',
+                ],
+                'fields' => [
+                    ['name' => 'key', 'label' => 'Publishable key', 'config' => 'services.stripe.key', 'help' => 'Starts with pk_test_ or pk_live_.'],
+                    ['name' => 'secret', 'label' => 'Secret key', 'config' => 'services.stripe.secret', 'secret' => true, 'help' => 'Starts with sk_test_ or sk_live_.'],
+                    ['name' => 'webhook_secrets', 'label' => 'Webhook signing secrets', 'config' => 'services.stripe.webhook_secrets', 'secret' => true, 'cast' => 'csv', 'help' => 'whsec_…, separated by commas.'],
+                ],
+                'required' => ['*' => ['key', 'secret', 'webhook_secrets']],
+                'switch' => null,
+                'test' => StripeTest::class,
+                'test_input' => null,
+            ],
+            [
+                'key' => 'google',
+                'name' => 'Google sign-in',
+                'group' => 'security',
+                'summary' => '"Continue with Google" on the sign-in and sign-up pages.',
+                'link' => 'https://console.cloud.google.com/apis/credentials',
+                'steps' => [
+                    'Sign in at console.cloud.google.com and create (or choose) a project for SoldSolo.',
+                    'Open APIs and services › OAuth consent screen: app name SoldSolo, support email, the domain soldsolo.com.au, and publish it.',
+                    'Open Credentials › Create credentials › OAuth client ID › Web application. Add the authorised redirect URI https://soldsolo.com.au/auth/google/callback.',
+                    'Paste the client ID and secret below and save. Then sign out and try "Continue with Google".',
+                ],
+                'tips' => ['Google has no test call for this: signing in with Google is the test.'],
+                'fields' => [
+                    ['name' => 'client_id', 'label' => 'Client ID', 'config' => 'services.google.client_id', 'help' => 'Ends with .apps.googleusercontent.com.'],
+                    ['name' => 'client_secret', 'label' => 'Client secret', 'config' => 'services.google.client_secret', 'secret' => true],
+                ],
+                'required' => ['*' => ['client_id', 'client_secret']],
+                'switch' => null,
+                'test' => null,
+                'test_input' => null,
+            ],
+            [
+                'key' => 'turnstile',
+                'name' => 'Bot protection (Cloudflare Turnstile)',
+                'group' => 'security',
+                'summary' => 'Stops bots on public forms: enquiries, estimates, sign-up and sign-in links.',
+                'link' => 'https://dash.cloudflare.com/?to=/:account/turnstile',
+                'steps' => [
+                    'Sign in at dash.cloudflare.com and open Turnstile › Add widget.',
+                    'Name it SoldSolo, add the hostnames soldsolo.com.au, homes.soldsolo.com.au and the storefront domains, and choose "Managed".',
+                    'Copy the site key and secret key and paste them below. Then test.',
+                ],
+                'tips' => ['Needed before going live; optional for the beta.'],
+                'fields' => [
+                    ['name' => 'site_key', 'label' => 'Site key', 'config' => 'services.turnstile.site_key'],
+                    ['name' => 'secret_key', 'label' => 'Secret key', 'config' => 'services.turnstile.secret_key', 'secret' => true],
+                ],
+                'required' => ['*' => ['site_key', 'secret_key']],
+                'switch' => null,
+                'test' => TurnstileTest::class,
+                'test_input' => null,
+            ],
+            [
+                'key' => 'domain_api',
+                'name' => 'Domain API (price estimates)',
+                'group' => 'property',
+                'summary' => 'Property price estimates from Domain\'s data on the free estimate. Without it, estimates use suburb medians.',
+                'link' => 'https://developer.domain.com.au',
+                'steps' => [
+                    'Sign in at developer.domain.com.au and create a project for SoldSolo.',
+                    'Add the Properties and Locations API (and price estimates, if Domain has approved it for the project).',
+                    'Open Credentials, create an OAuth client (client credentials) and paste the client ID and secret below. Then test.',
+                ],
+                'tips' => ['Domain approves price-estimate access per project; until then the estimate uses suburb medians.'],
+                'fields' => [
+                    ['name' => 'client_id', 'label' => 'Client ID', 'config' => 'valuation.domain.client_id'],
+                    ['name' => 'client_secret', 'label' => 'Client secret', 'config' => 'valuation.domain.client_secret', 'secret' => true],
+                ],
+                'required' => ['*' => ['client_id', 'client_secret']],
+                'switch' => null,
+                'test' => DomainApiTest::class,
+                'test_input' => null,
+            ],
+            [
+                'key' => 'abr',
+                'name' => 'ABN Lookup',
+                'group' => 'property',
+                'summary' => 'Checks agencies\' ABNs and business names when they sign up.',
+                'link' => 'https://abr.business.gov.au/Tools/WebServices',
+                'steps' => [
+                    'Open abr.business.gov.au › Tools › Web services and register for the ABN Lookup web services (free).',
+                    'The Australian Business Register emails a GUID. Paste it below and test.',
+                ],
+                'tips' => ['Free. Without it, agencies type their business name and SoldSolo checks the ABN\'s format only.'],
+                'fields' => [
+                    ['name' => 'guid', 'label' => 'GUID', 'config' => 'services.abr.guid', 'secret' => true],
+                ],
+                'required' => ['*' => ['guid']],
+                'switch' => null,
+                'test' => AbrTest::class,
+                'test_input' => null,
+            ],
+            [
+                'key' => 'spaces',
+                'name' => 'Photo and document storage',
+                'group' => 'storage',
+                'summary' => 'Where photos, floor plans and documents are kept. DigitalOcean Spaces in Sydney keeps them off the droplet and in Australia.',
+                'link' => 'https://cloud.digitalocean.com/spaces',
+                'steps' => [
+                    'In DigitalOcean open Spaces Object Storage › Create a Spaces bucket, region Sydney (SYD1), named for example soldsolo-media. Keep "Restrict file listing" on.',
+                    'Open API › Spaces keys › Generate new key, name it SoldSolo, and copy the key and secret.',
+                    'Paste the bucket, region (syd1), key and secret below, choose Spaces and save. Then test.',
+                ],
+                'tips' => [
+                    'Switch to Spaces before real photos are uploaded: files already on the droplet are not moved, and would no longer show.',
+                    'Files stay private; SoldSolo gives short-lived links when they are viewed.',
+                ],
+                'fields' => [
+                    ['name' => 'store', 'label' => 'Store files', 'config' => 'listing.store', 'type' => 'select', 'options' => ['local' => 'On the droplet', 'spaces' => 'DigitalOcean Spaces (Sydney)']],
+                    ['name' => 'bucket', 'label' => 'Bucket', 'config' => 'listing.spaces.bucket', 'showWhen' => ['store' => ['spaces']]],
+                    ['name' => 'region', 'label' => 'Region', 'config' => 'listing.spaces.region', 'help' => 'syd1.', 'showWhen' => ['store' => ['spaces']]],
+                    ['name' => 'key', 'label' => 'Spaces key', 'config' => 'listing.spaces.key', 'showWhen' => ['store' => ['spaces']]],
+                    ['name' => 'secret', 'label' => 'Spaces secret', 'config' => 'listing.spaces.secret', 'secret' => true, 'showWhen' => ['store' => ['spaces']]],
+                ],
+                'required' => ['spaces' => ['bucket', 'key', 'secret'], 'local' => []],
+                'switch' => 'store',
+                'test' => SpacesTest::class,
+                'test_input' => null,
+            ],
+            [
+                'key' => 'backups',
+                'name' => 'Off-site backups',
+                'group' => 'storage',
+                'summary' => 'Copies the nightly database and file backups off the droplet. Set on the server, because the backup script runs on the droplet itself.',
+                'link' => 'https://cloud.digitalocean.com/spaces',
+                'steps' => [
+                    'Create a second Spaces bucket in Sydney (SYD1), for example soldsolo-backups, and a Spaces key for it.',
+                    'On the droplet add BACKUP_S3_BUCKET, BACKUP_S3_ENDPOINT (https://syd1.digitaloceanspaces.com), BACKUP_S3_KEY and BACKUP_S3_SECRET to /opt/soldly/.env.',
+                    'Run ./backup.sh, then ./restore.sh --test. The status here shows the bucket once it is set.',
+                ],
+                'tips' => ['Keep backups in a different bucket (and key) from photos, so one leaked key can\'t remove both.'],
+                'fields' => [
+                    ['name' => 'bucket', 'label' => 'Backup bucket', 'config' => 'soldly.backups.offsite_bucket', 'readonly' => true],
+                ],
+                'required' => ['*' => ['bucket']],
+                'switch' => null,
+                'test' => null,
+                'test_input' => null,
+            ],
+            [
+                'key' => 'meta',
+                'name' => 'Facebook and Instagram',
+                'group' => 'marketing',
+                'summary' => 'Agencies connect their Facebook pages and Instagram accounts so campaigns (just listed, open home, sold) post for them.',
+                'link' => 'https://developers.facebook.com/apps',
+                'steps' => [
+                    'Sign in at developers.facebook.com › My apps › Create app, type Business, named SoldSolo.',
+                    'Add the Facebook Login for Business and Instagram products. Valid OAuth redirect URI: https://soldsolo.com.au/agency/marketing/social/meta/callback.',
+                    'Open App settings › Basic, copy the App ID and App secret and paste them below. Then test.',
+                    'Submit the app for review for pages_manage_posts and instagram_content_publish before agencies post for real.',
+                ],
+                'tips' => ['Until Meta\'s review is approved, only people with a role on the app can connect pages.'],
+                'fields' => [
+                    ['name' => 'app_id', 'label' => 'App ID', 'config' => 'campaigns.meta.app_id'],
+                    ['name' => 'app_secret', 'label' => 'App secret', 'config' => 'campaigns.meta.app_secret', 'secret' => true],
+                ],
+                'required' => ['*' => ['app_id', 'app_secret']],
+                'switch' => null,
+                'test' => MetaTest::class,
+                'test_input' => null,
+            ],
+            [
+                'key' => 'linkedin',
+                'name' => 'LinkedIn',
+                'group' => 'marketing',
+                'summary' => 'Agencies connect their LinkedIn company page so campaigns post there too.',
+                'link' => 'https://www.linkedin.com/developers/apps',
+                'steps' => [
+                    'Sign in at linkedin.com/developers › Create app, linked to SoldSolo\'s LinkedIn page.',
+                    'Request the Community Management API product. Redirect URL: https://soldsolo.com.au/agency/marketing/social/linkedin/callback.',
+                    'Open Auth, copy the client ID and secret and paste them below.',
+                ],
+                'tips' => ['LinkedIn has no test call for this: connecting a company page from an agency is the test.'],
+                'fields' => [
+                    ['name' => 'client_id', 'label' => 'Client ID', 'config' => 'campaigns.linkedin.client_id'],
+                    ['name' => 'client_secret', 'label' => 'Client secret', 'config' => 'campaigns.linkedin.client_secret', 'secret' => true],
+                ],
+                'required' => ['*' => ['client_id', 'client_secret']],
+                'switch' => null,
+                'test' => null,
+                'test_input' => null,
+            ],
+            [
+                'key' => 'calendars',
+                'name' => 'Google and Microsoft calendars',
+                'group' => 'calendars',
+                'summary' => 'Agents connect their own calendars, so appraisals, open homes and jobs appear there, and busy times block bookings.',
+                'link' => 'https://console.cloud.google.com/apis/credentials',
+                'steps' => [
+                    'Google: in the same Google Cloud project, enable the Google Calendar API, create an OAuth client (web) with the redirect https://soldsolo.com.au/calendar/google/callback, and paste its ID and secret below. Calendar access needs Google\'s app verification.',
+                    'Microsoft: at entra.microsoft.com › App registrations › New registration (any organisation and personal accounts), redirect https://soldsolo.com.au/calendar/microsoft/callback, add the Calendars.ReadWrite permission, create a client secret and paste both below.',
+                ],
+                'tips' => ['Connecting a calendar from an agent\'s My day is the test.'],
+                'fields' => [
+                    ['name' => 'google_client_id', 'label' => 'Google client ID', 'config' => 'calendar.google.client_id'],
+                    ['name' => 'google_client_secret', 'label' => 'Google client secret', 'config' => 'calendar.google.client_secret', 'secret' => true],
+                    ['name' => 'microsoft_client_id', 'label' => 'Microsoft application (client) ID', 'config' => 'calendar.microsoft.client_id'],
+                    ['name' => 'microsoft_client_secret', 'label' => 'Microsoft client secret', 'config' => 'calendar.microsoft.client_secret', 'secret' => true],
+                ],
+                'required' => ['*' => ['google_client_id', 'google_client_secret']],
+                'switch' => null,
+                'test' => null,
+                'test_input' => null,
+            ],
+            [
+                'key' => 'crm',
+                'name' => 'Agency CRMs (VaultRE, Eagle)',
+                'group' => 'calendars',
+                'summary' => 'SoldSolo\'s partner keys for syncing listings, contacts and enquiries with agencies\' own CRMs. Agencies then connect their own account.',
+                'link' => 'https://www.vaultre.com.au/integrations',
+                'steps' => [
+                    'VaultRE: apply to VaultRE\'s integration partner programme. They issue SoldSolo\'s integrator API key: paste it below.',
+                    'Eagle: apply to MRI\'s partner programme for Eagle; paste the partner client ID and secret below.',
+                    'Rex and AgentBox are switched on by the team once their partner terms are signed.',
+                ],
+                'tips' => ['An agency connecting its CRM from Portals, API & CRM is the test.'],
+                'fields' => [
+                    ['name' => 'vaultre_key', 'label' => 'VaultRE integrator key', 'config' => 'crm.vaultre.api_key', 'secret' => true],
+                    ['name' => 'eagle_client_id', 'label' => 'Eagle client ID', 'config' => 'crm.eagle.client_id'],
+                    ['name' => 'eagle_client_secret', 'label' => 'Eagle client secret', 'config' => 'crm.eagle.client_secret', 'secret' => true],
+                ],
+                'required' => ['*' => ['vaultre_key']],
+                'switch' => null,
+                'test' => null,
+                'test_input' => null,
+            ],
         ];
 
         $out = [];
         foreach ($items as $item) {
-            $item['fields'] = array_values(array_map(fn (array $f) => self::field($f), $item['fields']));
+            $fields = [];
+            foreach ((array) $item['fields'] as $f) {
+                if (is_array($f)) {
+                    $fields[] = self::field($f);
+                }
+            }
+            $item['fields'] = $fields;
             $out[$item['key']] = $item;
         }
 
@@ -164,30 +426,38 @@ final class IntegrationCatalog
     /**
      * A field with its defaults filled in.
      *
-     * @param  array<string, mixed>  $f
+     * @param  array<mixed>  $f
      * @return Field
      */
     private static function field(array $f): array
     {
         $secret = ($f['secret'] ?? false) === true;
-        $options = is_array($f['options'] ?? null) ? array_map('strval', $f['options']) : null;
+        $options = null;
+        if (is_array($f['options'] ?? null)) {
+            $options = [];
+            foreach ($f['options'] as $value => $label) {
+                $options[(string) $value] = is_string($label) ? $label : '';
+            }
+        }
         $showWhen = null;
         if (is_array($f['showWhen'] ?? null)) {
             $showWhen = [];
             foreach ($f['showWhen'] as $other => $allowed) {
-                $showWhen[(string) $other] = array_values(array_map('strval', (array) $allowed));
+                $showWhen[(string) $other] = array_values(array_filter((array) $allowed, 'is_string'));
             }
         }
 
         return [
-            'name' => (string) $f['name'],
-            'label' => (string) $f['label'],
-            'config' => (string) $f['config'],
+            'name' => is_string($f['name'] ?? null) ? $f['name'] : '',
+            'label' => is_string($f['label'] ?? null) ? $f['label'] : '',
+            'config' => is_string($f['config'] ?? null) ? $f['config'] : '',
             'type' => is_string($f['type'] ?? null) ? $f['type'] : ($secret ? 'password' : 'text'),
             'secret' => $secret,
             'help' => is_string($f['help'] ?? null) ? $f['help'] : null,
             'options' => $options,
             'showWhen' => $showWhen,
+            'cast' => is_string($f['cast'] ?? null) ? $f['cast'] : null, // "csv": a comma-separated list in config
+            'readonly' => ($f['readonly'] ?? false) === true, // set on the server only (Sprint 28.2)
         ];
     }
 

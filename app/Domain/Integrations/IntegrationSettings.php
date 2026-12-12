@@ -49,10 +49,10 @@ class IntegrationSettings
                 if (! array_key_exists($path, self::$server)) {
                     self::$server[$path] = $config->get($path);
                 }
-                $value = $rows[$key][$field['name']] ?? null;
+                $value = $field['readonly'] ? null : ($rows[$key][$field['name']] ?? null);
                 if (is_string($value) && $value !== '') {
                     self::$saved[$key][$field['name']] = $value;
-                    $config->set($path, $value);
+                    $config->set($path, $field['cast'] === 'csv' ? array_values(array_filter(array_map('trim', explode(',', $value)))) : $value);
                 } elseif (array_key_exists($path, self::$server)) {
                     $config->set($path, self::$server[$path]); // removed from the page: back to the server's value
                 }
@@ -86,19 +86,28 @@ class IntegrationSettings
         $definition = self::field($integration, $field);
         $server = $definition !== null ? (self::$server[$definition['config']] ?? config($definition['config'])) : null;
 
-        return is_scalar($server) && (string) $server !== '' ? 'server' : null;
+        return self::text($server) !== null ? 'server' : null;
     }
 
     /** The value in use now (secrets included: for the server only, never for the browser). */
     public function current(string $integration, string $field): ?string
     {
         $definition = self::field($integration, $field);
-        $value = $definition !== null ? config($definition['config']) : null;
+
+        return $definition !== null ? self::text(config($definition['config'])) : null;
+    }
+
+    /** A config value as text: lists (webhook secrets) joined with commas; blank as null. */
+    private static function text(mixed $value): ?string
+    {
+        if (is_array($value)) {
+            $value = implode(', ', array_filter($value, 'is_scalar'));
+        }
 
         return is_scalar($value) && (string) $value !== '' ? (string) $value : null;
     }
 
-    /** @return array{name: string, config: string}|null */
+    /** @return array{name: string, config: string, cast: string|null, readonly: bool}|null */
     private static function field(string $integration, string $field): ?array
     {
         foreach (IntegrationCatalog::find($integration)['fields'] ?? [] as $definition) {
@@ -143,6 +152,9 @@ class IntegrationSettings
         $changed = [];
         foreach ($definition['fields'] as $field) {
             $name = $field['name'];
+            if ($field['readonly']) {
+                continue; // set on the server only
+            }
             if (in_array($name, $clear, true)) {
                 if (array_key_exists($name, $values)) {
                     unset($values[$name]);

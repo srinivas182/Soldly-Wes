@@ -16,6 +16,7 @@ export interface IntegrationField {
     type: 'text' | 'password' | 'email' | 'select';
     secret: boolean;
     help: string | null;
+    readonly?: boolean;
     options: Record<string, string> | null;
     show_when: Record<string, string[]> | null;
     source: 'page' | 'server' | null;
@@ -32,6 +33,7 @@ export interface IntegrationDetail {
     tips: string[];
     switch: string | null;
     test_input: { name: string; label: string; placeholder: string } | null;
+    has_test?: boolean;
     status: IntegrationStatus;
     fields: IntegrationField[];
     updated_at: string | null;
@@ -142,17 +144,21 @@ export default function IntegrationShow({ integration, canEdit }: { integration:
                                             value={String(form.data[f.name] ?? '')}
                                             placeholder={f.secret && f.masked ? `Set (${f.masked}). Type to replace it.` : undefined}
                                             onChange={(e) => form.setData(f.name, e.target.value)}
-                                            disabled={!canEdit}
+                                            disabled={!canEdit || f.readonly}
                                             aria-describedby={`f-${f.name}-note`}
                                         />
                                     )}
                                     <p id={`f-${f.name}-note`} className="text-brand-muted mt-1 text-xs">
                                         {f.help ? `${f.help} ` : ''}
-                                        {f.source === 'page'
-                                            ? 'Saved here.'
-                                            : f.source === 'server'
-                                              ? 'Set on the server (.env). Saving a value here replaces it.'
-                                              : 'Not set.'}
+                                        {f.readonly
+                                            ? f.source
+                                                ? 'Set on the server (.env). It can only be changed there.'
+                                                : 'Not set. It can only be set on the server (.env).'
+                                            : f.source === 'page'
+                                              ? 'Saved here.'
+                                              : f.source === 'server'
+                                                ? 'Set on the server (.env). Saving a value here replaces it.'
+                                                : 'Not set.'}
                                         {canEdit && f.source === 'page' && (
                                             <label className="ml-2 inline-flex items-center gap-1">
                                                 <input type="checkbox" checked={cleared.includes(f.name)} onChange={() => clear(f.name)} />
@@ -163,7 +169,7 @@ export default function IntegrationShow({ integration, canEdit }: { integration:
                                     <InputError message={form.errors[f.name]} className="mt-1" />
                                 </div>
                             ))}
-                            {canEdit ? (
+                            {integration.fields.every((f) => f.readonly) ? null : canEdit ? (
                                 <button
                                     type="submit"
                                     disabled={form.processing}
@@ -190,7 +196,9 @@ export default function IntegrationShow({ integration, canEdit }: { integration:
                                 <b>{integration.test.ok ? 'Passed' : 'Failed'}</b> {when(integration.test.at)}: {integration.test.message}
                             </p>
                         )}
-                        {canEdit ? (
+                        {integration.has_test === false ? (
+                            <p className="text-brand-muted text-sm">This service has no automatic test. The tips say how to check it.</p>
+                        ) : canEdit ? (
                             <form onSubmit={runTest} className="flex flex-wrap items-end gap-3">
                                 {integration.test_input && (
                                     <div className="min-w-56 flex-1">
