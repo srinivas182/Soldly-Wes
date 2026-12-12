@@ -79,6 +79,19 @@ class SaleTrackerTest extends TestCase
         return $at?->copy()->setTimezone('Australia/Sydney')->format('Y-m-d H:i');
     }
 
+    public function test_a_condition_date_on_a_weekend_moves_to_the_next_business_day(): void
+    {
+        $this->listing->forceFill(['state' => 'QLD'])->save();
+        $this->accept();
+        $sale = Sale::query()->sole();
+
+        // Signed Saturday 12 December 2026: 21 days of finance lands on Saturday 2 January 2027 (Sprint 26.4).
+        $this->travelTo(Carbon::parse('2026-12-12 16:00', 'Australia/Sydney'));
+        app(Sales::class)->update($sale, 'contract_signed', ['done' => true], 'Olivia', 'seller');
+
+        $this->assertSame('2027-01-04 18:00', $this->local($this->step($sale->refresh(), 'finance_approved')->due_at)); // Monday, 5 pm in Brisbane
+    }
+
     public function test_dates_are_worked_out_from_exchange_and_never_overwrite_a_conveyancers(): void
     {
         $this->accept();

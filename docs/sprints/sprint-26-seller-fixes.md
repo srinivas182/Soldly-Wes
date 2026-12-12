@@ -103,3 +103,38 @@ Australian mobiles as 04xx xxx xxx.
 
 **Tests.** `BuyerAssistantTest` (partial answers, demo assistant), `SellerOfferWordsTest`, updated
 sale-status tests, vitest `too-many-tries`.
+
+## 26.4 Changing a live listing, dates and the coach
+
+**Problems.**
+- S-02 (high): once a private seller's listing was live, the Listing Studio was locked: "Your listing
+  is live. To change it, contact the team that approved it", with no way to do so. A seller could not
+  fix a typo, add photos or change the price guide.
+- S-19 (medium): a finance condition of 21 days from Saturday 12 December was due on Saturday
+  2 January. Standard contracts in every state move a date that falls on a weekend or public holiday
+  to the next business day.
+- S-21: the price and speed coach told a seller under offer to "hold steady ... keep answering
+  enquiries", and its chart showed empty weeks from before the home was listed.
+- S-20: "You had 1 enquiries last week."
+- S-22: on My sale, "Need a hand? Local agents can help ..." linked to "Browse homes for sale" (the
+  buyer area) instead of Get Help.
+- S-01: in the demo, Kate (a seller on Northbank's storefront) had no receipt to show.
+
+**Market leaders.** Mantis, Buymyplace and Forsalebyowner let sellers edit a live listing at any time;
+realestate.com.au and Domain pick up the change within minutes. Mantis keeps the address as approved.
+Agents' CRMs (Rex, VaultRE) work dates to business days and say so.
+
+**What we build.**
+- Sellers edit their live (for sale or under offer) listings: price guide, text, photos and features.
+  The address and property type stay as approved and show "Fixed once your listing is live". New
+  text must pass the same contact-details and wording checks as at approval, or nothing is saved and
+  the seller is told what to change. A withdrawn listing can be finished and submitted again. A sold
+  listing stays locked and says why.
+- Condition due dates that fall on a weekend or public holiday move to the next business day.
+- The coach has an "Under offer" recommendation (follow it to settlement, keep in touch with other
+  buyers) and shows only the weeks a home has been on the market. "1 enquiry", "1 view".
+- My sale's "Need a hand?" links to "Get help from an agent".
+- The demo world gives Kate a paid Plus package with its tax invoice.
+
+**Tests.** `SellerLiveEditTest`, `SaleTrackerTest` (weekend), `PriceCoachTest` (trend, plural, under
+offer), vitest for the studio.

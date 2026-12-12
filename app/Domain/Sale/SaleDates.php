@@ -50,7 +50,13 @@ class SaleDates
         $due['deposit_paid'] = self::addBusinessDays($local, (int) config('sale.deposit_days', 1), $sale->state)->setTime(17, 0);
         foreach (['finance_approved' => 'finance', 'building_pest' => 'building_pest', 'sale_of_home' => 'sale_of_home', 'other_condition' => 'other'] as $key => $type) {
             if ($milestones->has($key) && ($days[$type] ?? 0) > 0) {
-                $due[$key] = $local->copy()->addDays($days[$type])->setTime(17, 0);
+                // A date that falls on a weekend or public holiday moves to the next business day,
+                // as every state's standard contract says (Sprint 26.4).
+                $date = $local->copy()->addDays($days[$type]);
+                while (self::isHoliday($date, $sale->state)) {
+                    $date->addDay();
+                }
+                $due[$key] = $date->setTime(17, 0);
             }
         }
         // Unconditional follows the latest condition date, using a date someone set over the worked-out one.

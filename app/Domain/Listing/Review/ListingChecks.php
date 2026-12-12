@@ -42,6 +42,27 @@ class ListingChecks
     }
 
     /**
+     * Problems with the text that stop a seller's change to a live listing being published, as
+     * plain sentences (Sprint 26.4). Empty when the text is fine.
+     *
+     * @return list<string>
+     */
+    public function textProblems(Listing $listing): array
+    {
+        $problems = [];
+        $contact = $this->contactDetails($listing);
+        if (! $contact['passed']) {
+            $problems[] = 'Take out the contact details ('.strtolower(substr((string) $contact['detail'], 7)).'). Buyers reach you through SoldSolo, so your own details stay private.';
+        }
+        $wording = $this->wording($listing);
+        if (! $wording['passed']) {
+            $problems[] = 'Change the wording buyers cannot check or that could be unfair: '.substr((string) $wording['detail'], 7).'.';
+        }
+
+        return $problems;
+    }
+
+    /**
      * The details every listing needs before it can go live (also used at payment, Sprint 26.2).
      *
      * @return array{key: string, label: string, passed: bool, detail: string|null}

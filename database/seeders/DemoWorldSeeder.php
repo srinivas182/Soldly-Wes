@@ -11,6 +11,8 @@ use App\Domain\Agency\Models\AgentProfile;
 use App\Domain\Agency\Models\Office;
 use App\Domain\Agent\Models\CommissionSplit;
 use App\Domain\Agent\Tasks;
+use App\Domain\Billing\Models\Order;
+use App\Domain\Billing\Payments;
 use App\Domain\Buyer\Models\SavedHome;
 use App\Domain\Contact\Contacts;
 use App\Domain\Contact\Models\Contact;
@@ -44,6 +46,7 @@ use App\Domain\Marketing\Models\SellerPackage;
 use App\Domain\Offer\OfferRoom;
 use App\Domain\Offer\Offers;
 use App\Domain\Sale\Sales;
+use App\Domain\Seller\Checkout\SellerCheckout;
 use App\Domain\Storefront\Models\Storefront;
 use App\Domain\Storefront\Models\StorefrontPaymentAccount;
 use App\Domain\Syndication\Enums\PortalListingStatus;
@@ -127,6 +130,7 @@ class DemoWorldSeeder extends Seeder
         $this->step('buyer', fn () => $this->buyer($listings));
         $this->step('tidy', fn () => $this->tidy($listings));
         $this->step('marketing', fn () => $this->marketingConsent()); // Sprint 25.1: so demo campaigns reach someone
+        $this->step('receipts', fn () => $this->sellerReceipt()); // Sprint 26.4: Kate's paid package, so Receipts has something
         $this->step('portals', fn () => $this->portals($listings)); // last: earlier steps re-queue portal sends
         $this->step('coach', function () use ($listings): void { // this week's price and speed coach checks (Sprint 16.1)
             foreach ($listings as $listing) {
@@ -168,6 +172,19 @@ class DemoWorldSeeder extends Seeder
     }
 
     /** Each part is independent: one failing doesn't stop the rest of the demo being built. */
+    /** Kate paid for the Plus package on Northbank's storefront five weeks ago, with its tax invoice. */
+    private function sellerReceipt(): void
+    {
+        $listing = Listing::acrossAgencies()->where('reaxml_unique_id', 'demo-elm-court')->first();
+        if ($listing === null || Order::query()->where('listing_id', $listing->id)->exists()) {
+            return;
+        }
+        Carbon::setTestNow(now()->subWeeks(5));
+        $order = app(SellerCheckout::class)->createOrder($listing, $this->people['kate'], 'plus', [], null);
+        app(Payments::class)->markPaid($order, 'pi_demo_elm_court', 'card');
+        Carbon::setTestNow();
+    }
+
     private function step(string $name, callable $fn): void
     {
         try {

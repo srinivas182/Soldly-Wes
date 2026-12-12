@@ -126,6 +126,27 @@ describe('Listing Studio', () => {
         expect(screen.getByRole('button', { name: 'Submit for approval' })).toBeInTheDocument();
     });
 
+    it('lets a seller change a live listing but keeps the property type as approved (Sprint 26.4)', () => {
+        render(
+            <Studio
+                area="seller"
+                base="/seller/listings/l1"
+                listing={{ ...listing, status: 'active', status_label: 'For sale' }}
+                canEdit
+                lockReason={null}
+                fixedFields={['property_type']}
+                media={[]}
+                mediaLimits={limits}
+                docKinds={{}}
+            />,
+        );
+
+        expect(screen.getByText(/Your listing is live. Changes save as you go/)).toBeInTheDocument();
+        expect(screen.getByLabelText(/Property type/)).toBeDisabled();
+        expect(screen.getByText('Fixed once your listing is live. Contact us if it is wrong.')).toBeInTheDocument();
+        expect(screen.getByLabelText(/Bedrooms/)).toBeEnabled();
+    });
+
     it('locks the form while the listing waits for approval', () => {
         render(
             <Studio

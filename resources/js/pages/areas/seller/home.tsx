@@ -411,8 +411,8 @@ export default function SellerHome({
 
             <p className="text-brand-muted mt-6 text-sm">
                 Need a hand? Local agents can help with a price review, an open home or negotiating offers.{' '}
-                <Link href="/buyer" className="text-brand-green font-medium underline">
-                    Browse homes for sale
+                <Link href="/get-help" className="text-brand-green font-medium underline">
+                    Get help from an agent
                 </Link>
             </p>
             {sre && (

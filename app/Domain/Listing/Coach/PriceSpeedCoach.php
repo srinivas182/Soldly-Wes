@@ -145,7 +145,8 @@ class PriceSpeedCoach
             'price_guide' => $listing->price_display,
             'price_min' => $guide,
             'listing_score' => $listing->listing_score,
-            'trend' => $trend,
+            // Only the weeks it has been on the market (Sprint 26.4): never empty weeks before it listed.
+            'trend' => array_slice($trend, -max(1, min(6, $listing->listed_at !== null ? intdiv((int) $listing->listed_at->diffInDays($now), 7) + 1 : 6))),
         ];
     }
 
@@ -223,7 +224,9 @@ class PriceSpeedCoach
         $benchViews = $b['views_week'];
         $benchEnquiries = $b['enquiries_week'];
         $compare = function (string $what, int $mine, ?float $theirs) use ($b, $area): ?string {
-            return $theirs === null ? null : "You had {$mine} {$what} last week. Similar homes in {$area} average ".round($theirs, 1)." a week ({$b['similar']} homes on SoldSolo).";
+            $words = $mine === 1 ? ['views' => 'view', 'enquiries' => 'enquiry'][$what] ?? $what : $what; // "1 enquiry" (Sprint 26.4)
+
+            return $theirs === null ? null : "You had {$mine} {$words} last week. Similar homes in {$area} average ".round($theirs, 1)." a week ({$b['similar']} homes on SoldSolo).";
         };
         $sold = $b['median_days_to_sell'] !== null ? "Homes like yours in {$area} sold in a median of {$b['median_days_to_sell']} days. Yours has been on the market {$f['days_on_market']} days." : null;
 
@@ -236,6 +239,13 @@ class PriceSpeedCoach
             $reasons[] = 'Buyers lose interest quickly. Reply within a day, even if it\'s a counter-offer.';
 
             return ['answer_offers', 'Answer your offers within a day', $reasons];
+        }
+        // Under offer with nothing left to answer: the job now is the contract, not the campaign (Sprint 26.4).
+        if ($listing->status === ListingStatus::UnderOffer) {
+            return ['under_offer', 'You\'ve accepted an offer: now follow it to settlement', [
+                'Your home is under offer. Keep track of the contract, deposit and conditions in Legal and documents.',
+                'Keep in touch with the other buyers who were interested. If this sale falls through, they are the first people to call.',
+            ]];
         }
         if ($f['days_on_market'] >= 35 && $f['offers_ever'] === 0) {
             $reasons[] = "Your home has been on the market {$f['days_on_market']} days without an offer.";
