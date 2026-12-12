@@ -110,8 +110,10 @@ class SigningController extends Controller
             'image' => ['nullable', 'string', 'max:200000'],
         ], ['consent.accepted' => 'Tick the box to agree to sign electronically.']);
         $this->envelopes->sign($signer, ['type' => (string) $data['type'], 'text' => $data['text'] ?? null, 'image' => $data['image'] ?? null], $request->ip(), $request->userAgent());
+        $done = $signer->envelope()->value('status') === 'completed';
 
-        return back()->with('status', 'Signed. We have emailed you, and will send the signed copy once everyone has signed.');
+        // One line that fits: the last signer gets the signed copy now (Sprint 24.3).
+        return back()->with('status', $done ? 'Signed. Everyone has signed: download the signed copy below.' : 'Signed. We have emailed you, and will send the signed copy once everyone has signed.');
     }
 
     public function decline(Request $request, string $token): RedirectResponse

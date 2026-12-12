@@ -1,4 +1,4 @@
-import { Link, router, useForm } from '@inertiajs/react';
+import { Link, router, useForm, usePage } from '@inertiajs/react';
 import { CheckCircle2, Circle } from 'lucide-react';
 import { type FormEventHandler, useState } from 'react';
 
@@ -63,6 +63,7 @@ function Check({ done, children }: { done: boolean; children: string }) {
 
 /** Get Help (Sprint 10.1): the agency's fixed-price tasks, area, hours, agents and terms. */
 export default function AgencyHelp({ settings, services, agents, checks, card, fee_percent, can_edit, is_principal }: HelpProps) {
+    const pageErrors = (usePage().props as { errors?: Record<string, string> }).errors ?? {};
     const [base, setBase] = useState<SuburbOption[]>(settings.base_suburb ? [settings.base_suburb] : []);
     const [suburbs, setSuburbs] = useState<SuburbOption[]>(settings.suburbs);
     const area = useForm({
@@ -190,6 +191,7 @@ export default function AgencyHelp({ settings, services, agents, checks, card, f
                         <form onSubmit={saveArea} className="grid gap-4" noValidate>
                             <fieldset disabled={!can_edit} className="grid gap-4">
                                 <SuburbPicker
+                                    label="Suburbs you work in"
                                     value={suburbs}
                                     max={100}
                                     error={area.errors.suburb_ids}
@@ -206,8 +208,10 @@ export default function AgencyHelp({ settings, services, agents, checks, card, f
                                     <div>
                                         <p className="text-sm font-medium">Or a radius from your office suburb</p>
                                         <SuburbPicker
+                                            label="Your office suburb"
                                             value={base}
                                             max={1}
+                                            error={area.errors.base_suburb_id}
                                             fetchSuburbs={fetchSuburbs}
                                             onChange={(next) => {
                                                 setBase(next);
@@ -379,12 +383,15 @@ export default function AgencyHelp({ settings, services, agents, checks, card, f
                     </SectionCard>
 
                     <SectionCard title="Agents doing Get Help jobs">
+                        <InputError message={pageErrors.marketplace} className="mb-2" />
                         <ul className="grid gap-2 text-sm">
                             {agents.map((a) => (
                                 <li key={a.id} className="flex items-center justify-between gap-2">
                                     <span>
                                         <span className="font-medium">{a.name}</span>
-                                        <span className="text-brand-muted block">{a.licence || 'No licence number on their profile'}</span>
+                                        <span className="text-brand-muted block">
+                                            {a.licence || 'No licence number yet: they add it under My brand'}
+                                        </span>
                                     </span>
                                     <label className="flex min-h-11 items-center gap-2">
                                         <input

@@ -27,6 +27,8 @@ interface HelpIndexProps {
     mobile: string;
     jobs: { id: number; label: string; address: string; agency: string | null; when: string | null; status: string }[];
     fee_percent: number;
+    /** The seller's listings on an agency's storefront (Sprint 24.3). */
+    agency_listings?: { address: string; agency: string | null; phone?: string | null; email?: string | null }[];
 }
 
 const field =
@@ -170,7 +172,7 @@ function AgencyChoice({
 }
 
 /** Get Help: pick a task and a property, see the top three local agencies and why, and book one. */
-export default function HelpIndex({ area, properties, tasks, chosen, shortlist, mobile, jobs, fee_percent }: HelpIndexProps) {
+export default function HelpIndex({ area, properties, tasks, chosen, shortlist, mobile, jobs, fee_percent, agency_listings = [] }: HelpIndexProps) {
     const [task, setTask] = useState(chosen.task || tasks[0]?.value || '');
     const [property, setProperty] = useState(chosen.property || properties[0]?.key || '');
     const [more, setMore] = useState(false);
@@ -188,7 +190,35 @@ export default function HelpIndex({ area, properties, tasks, chosen, shortlist, 
             />
             <FlashStatus />
             <SectionCard title="What do you need?">
-                {properties.length === 0 ? (
+                {properties.length === 0 && agency_listings.length > 0 ? (
+                    <div className="grid gap-2">
+                        {agency_listings.map((l) => (
+                            <p key={l.address}>
+                                {l.address} is on {l.agency ?? 'an agency'}&apos;s storefront, so {l.agency ?? 'that agency'} looks after your sale.
+                                Ask them for any help you need
+                                {l.phone && (
+                                    <>
+                                        {' '}
+                                        on{' '}
+                                        <a href={`tel:${l.phone.replace(/\s/g, '')}`} className="underline">
+                                            {l.phone}
+                                        </a>
+                                    </>
+                                )}
+                                {l.email && (
+                                    <>
+                                        {' '}
+                                        or at{' '}
+                                        <a href={`mailto:${l.email}`} className="underline">
+                                            {l.email}
+                                        </a>
+                                    </>
+                                )}
+                                .
+                            </p>
+                        ))}
+                    </div>
+                ) : properties.length === 0 ? (
                     <p>
                         Get help works with your listing or a price estimate.{' '}
                         <Link href="/estimate" className="underline">

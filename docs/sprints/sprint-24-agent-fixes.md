@@ -9,7 +9,7 @@ issue and was dropped). This sprint fixes the ones in the product. Each sub-spri
 |---|---|
 | 24.1 My day and the Inbox | G-01, G-02, G-03, G-04, G-05, G-07, G-15 (demo), G-21 |
 | 24.2 Listings, inspections, proposals and campaigns | G-06, G-08, G-09, G-10, G-22 |
-| 24.3 Get Help jobs | G-11, G-12, G-13, G-14, G-16, G-17, G-19, G-20 |
+| 24.3 Get Help jobs | G-11, G-12, G-13, G-14, G-16, G-17, G-19, G-20, G-23 |
 
 ## 24.1 My day and the Inbox
 
@@ -122,3 +122,5 @@ and the portals when it is booked.
   the agent; it moves or is cancelled with the job.
 - "Mark done" is refused before the job's start time, and the 48-hour auto-confirm runs from the
   later of "marked done" and the job time.
+- G-23 (found while capturing the manual): an urgent job's "answer by" time could fall after the job
+  started (a 2:45pm job said "answer by 3:00pm"). It is now at most 15 minutes before the start.

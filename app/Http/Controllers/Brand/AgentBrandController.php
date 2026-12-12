@@ -29,6 +29,8 @@ class AgentBrandController extends Controller
 
         return Inertia::render('areas/agent/brand', [
             'profile' => ['title' => $profile->title, 'phone' => $profile->phone, 'tagline' => $profile->tagline,
+                'licence_number' => $profile->licence_number, 'licence_state' => $profile->licence_state ?? $agency->licence_state,
+                'licence_expires_at' => $profile->licence_expires_at?->toDateString(),
                 'photo_url' => $url($profile->photo_path), 'pending_photo_url' => $url($profile->pending_photo_path)],
             'approveHeadshots' => $this->kits->agencyKit($agency)->approve_headshots,
             'brand' => $this->kits->resolve($agency, $profile->office_id)->toArray(),

@@ -6,6 +6,7 @@ use App\Domain\Esign\Models\Envelope;
 use App\Domain\Esign\Models\EnvelopeSigner;
 use App\Domain\Geo\Models\Suburb;
 use App\Domain\Listing\Enums\ListingStatus;
+use App\Domain\Listing\Models\Inspection;
 use App\Domain\Listing\Models\Listing;
 use App\Domain\Marketing\Models\SellerPackage;
 use App\Domain\Marketplace\HelpBookings;
@@ -112,6 +113,9 @@ class BookingTest extends TestCase
         app(HelpBookings::class)->envelopeFinished($envelope);
         $this->assertSame('booked', $task->refresh()->status);
 
+        // The open home is on the listing, hosted by the agency (Sprint 24.3).
+        $this->assertTrue(Inspection::query()->withoutGlobalScopes()->where('listing_id', $task->listing_id)->where('starts_at', $task->scheduled_for)->whereNull('cancelled_at')->exists());
+        $this->travelTo(Carbon::parse('2027-03-06 11:00', 'Australia/Melbourne'));
         $this->post('/agency/help/jobs/'.$task->id.'/done', ['note' => 'Open home run.', 'groups' => 12, 'feedback' => 'Good interest.'])->assertSessionHas('status');
         $this->assertSame('done', $task->refresh()->status);
         Http::assertNotSent(fn (HttpRequest $r) => str_contains($r->url(), 'payment_intents'));
@@ -156,6 +160,16 @@ class BookingTest extends TestCase
         $this->assertSame($bay->id, $task->refresh()->agency_id);
         $this->assertSame(26000, $task->price_cents);
         $this->actingAs($hp)->post('/agency/help/jobs/'.$task->id.'/accept')->assertSessionHasErrors(['job' => 'Another agency took this job first.']);
+    }
+
+    public function test_an_urgent_job_must_be_answered_before_it_starts(): void
+    {
+        [$harbour] = $this->helpAgency($this->seaview, ['host_open_home' => 220]);
+        $task = $this->book($harbour->id, '2027-03-01T10:45'); // in 45 minutes
+        $this->assertTrue($task->urgent);
+        $offer = HelpTaskOffer::query()->where('help_task_id', $task->id)->whereNotNull('offered_at')->firstOrFail();
+        // Sprint 24.3: the answer-by time was an hour away, after the job had started.
+        $this->assertSame('10:30', $offer->expires_at?->setTimezone('Australia/Melbourne')->format('H:i'));
     }
 
     public function test_cancelling_late_charges_half_and_an_agency_cancel_refunds(): void
