@@ -139,4 +139,39 @@ describe('Integrations (Sprint 28.1)', () => {
         expect(screen.queryByRole('button', { name: 'Save' })).not.toBeInTheDocument();
         expect(screen.getByText('Only a super admin can change these.')).toBeInTheDocument();
     });
+
+    it('shows server-only settings read-only and says when there is no test (Sprint 28.2)', () => {
+        render(
+            <IntegrationShow
+                integration={{
+                    ...ai,
+                    key: 'backups',
+                    name: 'Off-site backups',
+                    has_test: false,
+                    test: null,
+                    fields: [
+                        {
+                            name: 'bucket',
+                            label: 'Backup bucket',
+                            type: 'text',
+                            secret: false,
+                            help: null,
+                            readonly: true,
+                            options: null,
+                            show_when: null,
+                            source: 'server',
+                            value: 'soldsolo-backups',
+                            masked: null,
+                        },
+                    ],
+                }}
+                canEdit
+            />,
+        );
+
+        expect(screen.getByLabelText('Backup bucket')).toBeDisabled();
+        expect(screen.getByText(/It can only be changed there/)).toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'Save' })).not.toBeInTheDocument();
+        expect(screen.getByText(/no automatic test/)).toBeInTheDocument();
+    });
 });

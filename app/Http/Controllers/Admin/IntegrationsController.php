@@ -47,9 +47,10 @@ class IntegrationsController extends Controller
             'integration' => [
                 'key' => $definition['key'], 'name' => $definition['name'], 'summary' => $definition['summary'], 'link' => $definition['link'],
                 'steps' => $definition['steps'], 'tips' => $definition['tips'], 'switch' => $definition['switch'], 'test_input' => $definition['test_input'],
+                'has_test' => $definition['test'] !== null,
                 'status' => $this->status($integration, $row),
                 'fields' => array_map(fn (array $f) => [
-                    'name' => $f['name'], 'label' => $f['label'], 'type' => $f['type'], 'secret' => $f['secret'], 'help' => $f['help'],
+                    'name' => $f['name'], 'label' => $f['label'], 'type' => $f['type'], 'secret' => $f['secret'], 'help' => $f['help'], 'readonly' => $f['readonly'],
                     'options' => $f['options'], 'show_when' => $f['showWhen'],
                     'source' => $this->settings->source($integration, $f['name']),
                     // Never a secret: only whether it's set and its last four characters.

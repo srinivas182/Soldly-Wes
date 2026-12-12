@@ -157,4 +157,46 @@ class IntegrationsTest extends TestCase
         $this->confirmed()->put('/admin/integrations/address', ['driver' => 'addressfinder', 'addressfinder_key' => 'AFKEY', 'addressfinder_secret' => 'AFSECRET-123456']);
         $this->confirmed()->post('/admin/integrations/address/test')->assertSessionHas('status', fn ($s) => str_contains((string) $s, '1 George Street, SYDNEY NSW 2000'));
     }
+
+    public function test_stripe_webhook_secrets_are_a_list_and_the_test_reads_the_account(): void
+    {
+        Http::fake(['api.stripe.com/v1/account' => Http::response(['id' => 'acct_1', 'settings' => ['dashboard' => ['display_name' => 'SoldSolo']]])]);
+        $this->confirmed()->put('/admin/integrations/stripe', ['key' => 'pk_test_1', 'secret' => 'sk_test_1234567890', 'webhook_secrets' => 'whsec_a, whsec_b']);
+
+        $this->assertSame(['whsec_a', 'whsec_b'], config('services.stripe.webhook_secrets'));
+        $this->confirmed()->post('/admin/integrations/stripe/test')->assertSessionHas('status', 'Test passed. Connected to SoldSolo in test mode. 2 webhook secret(s) set.');
+        $this->confirmed()->get('/admin/integrations/stripe')->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('integration.status', 'connected')->where('integration.fields.2.masked', '•••• ec_b'));
+    }
+
+    public function test_server_only_settings_cannot_be_saved_and_services_without_a_test_say_so(): void
+    {
+        config(['soldly.backups.offsite_bucket' => 'soldsolo-backups']);
+        IntegrationSettings::apply(app('config'));
+
+        $this->confirmed()->get('/admin/integrations/backups')->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('integration.status', 'server')->where('integration.has_test', false)
+            ->where('integration.fields.0.readonly', true)->where('integration.fields.0.value', 'soldsolo-backups'));
+        $this->confirmed()->put('/admin/integrations/backups', ['bucket' => 'something-else'])->assertSessionHas('status', 'Nothing changed.');
+        $this->assertSame('soldsolo-backups', config('soldly.backups.offsite_bucket'));
+        $this->confirmed()->post('/admin/integrations/backups/test')->assertNotFound();
+    }
+
+    public function test_abn_meta_turnstile_and_domain_tests(): void
+    {
+        Http::fake([
+            'abr.business.gov.au/*' => Http::response('c({"Abn":"51824753556","EntityName":"AUSTRALIAN TAXATION OFFICE","Message":""})'),
+            'graph.facebook.com/*' => Http::response(['access_token' => 'x|y']),
+            'challenges.cloudflare.com/*' => Http::response(['success' => false, 'error-codes' => ['invalid-input-response']]),
+            'auth.domain.com.au/*' => Http::response(['access_token' => 'tok']),
+        ]);
+        $this->confirmed()->put('/admin/integrations/abr', ['guid' => 'guid-1234-5678']);
+        $this->confirmed()->post('/admin/integrations/abr/test')->assertSessionHas('status', 'Test passed. The GUID works: ABN 51 824 753 556 is AUSTRALIAN TAXATION OFFICE.');
+        $this->confirmed()->put('/admin/integrations/meta', ['app_id' => '123', 'app_secret' => 'meta-secret-123']);
+        $this->confirmed()->post('/admin/integrations/meta/test')->assertSessionHas('status', 'Test passed. Meta accepted the App ID and secret.');
+        $this->confirmed()->put('/admin/integrations/turnstile', ['site_key' => '0x4AAA', 'secret_key' => '0x4AAA-secret']);
+        $this->confirmed()->post('/admin/integrations/turnstile/test')->assertSessionHas('status', 'Test passed. Cloudflare accepted the secret key. Forms now check for bots.');
+        $this->confirmed()->put('/admin/integrations/domain_api', ['client_id' => 'client_1', 'client_secret' => 'secret-1234']);
+        $this->confirmed()->post('/admin/integrations/domain_api/test')->assertSessionHas('status', 'Test passed. Domain accepted the client ID and secret.');
+    }
 }
