@@ -18,6 +18,7 @@ use App\Domain\Listing\Public\PublicListings;
 use App\Domain\Listing\Reels\ListingReel;
 use App\Domain\Listing\Reels\ListingReels;
 use App\Domain\Listing\Reels\MakeListingReel;
+use App\Domain\Listing\Review\ListingChecks;
 use App\Domain\Listing\Studio\ListingAccess;
 use App\Domain\Listing\Studio\ListingStudio;
 use App\Domain\Listing\Translations\ListingTranslation;
@@ -61,6 +62,8 @@ trait EditsListings
             'base' => '/'.$this->area().'/listings/'.$model->public_id,
             'listing' => $studio->state($model),
             'canEdit' => $canEdit,
+            // Fixed once a seller's listing is live (Sprint 26.4).
+            'fixedFields' => $this->area() === 'seller' && in_array($model->status, ListingAccess::SELLER_LIVE, true) ? ListingAccess::FIXED_WHEN_LIVE : [],
             'lockReason' => $canEdit ? null : $access->sellerLockReason($model),
             'media' => $library->present($model),
             'mediaLimits' => config('listing.media'),
@@ -78,7 +81,11 @@ trait EditsListings
         abort_unless($access->canEdit($user, $model, $this->area()), 403, 'This listing cannot be changed right now.');
 
         $before = $studio->state($model)['sections'];
-        $studio->save($model, $request->all(), $user);
+        if ($this->area() === 'seller' && in_array($model->status, ListingAccess::SELLER_LIVE, true)) {
+            $this->saveLiveSellerChange($model, $request->all(), $user, $studio);
+        } else {
+            $studio->save($model, $request->all(), $user);
+        }
         $state = $studio->state($model->refresh());
 
         return response()->json([
@@ -86,6 +93,33 @@ trait EditsListings
             'listing' => $state,
             'form_changed' => $before !== $state['sections'],
         ]);
+    }
+
+    /**
+     * A seller changing their live listing (Sprint 26.4). The address and property type stay as
+     * approved; new text must pass the same contact-details and wording checks as at approval,
+     * or nothing is saved and the seller is told what to change. Price guides still follow the
+     * underquoting rules in the studio's own validation.
+     *
+     * @param  array<string, mixed>  $input
+     */
+    private function saveLiveSellerChange(Listing $model, array $input, User $user, ListingStudio $studio): void
+    {
+        foreach (ListingAccess::FIXED_WHEN_LIVE as $key) {
+            if (array_key_exists($key, $input) && (string) ($input[$key] ?? '') !== (string) ($model->getAttribute($key) instanceof \BackedEnum ? $model->getAttribute($key)->value : $model->getAttribute($key) ?? '')) {
+                throw ValidationException::withMessages([$key => 'The address and property type can\'t change once your listing is live. Contact us if they are wrong.']);
+            }
+        }
+
+        DB::transaction(function () use ($model, $input, $user, $studio): void {
+            $studio->save($model, $input, $user);
+            $problems = array_key_exists('headline', $input) || array_key_exists('description', $input)
+                ? app(ListingChecks::class)->textProblems($model->refresh())
+                : [];
+            if ($problems !== []) {
+                throw ValidationException::withMessages([array_key_exists('description', $input) ? 'description' : 'headline' => implode(' ', $problems)]);
+            }
+        });
     }
 
     /** The listing in other languages (Sprint 18.5): AI drafts, checked and approved by a person. */

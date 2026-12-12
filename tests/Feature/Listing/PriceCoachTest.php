@@ -148,7 +148,23 @@ class PriceCoachTest extends TestCase
         $this->assertSame('Manly', $check->benchmark['area']);
         $this->assertEquals(210, $check->benchmark['views_week']);
         $this->assertStringContainsString('Similar homes in Manly average 210 a week (3 homes on SoldSolo)', implode(' ', $check->reasons));
-        $this->assertCount(6, $check->figures['trend']);
+        $this->assertCount(3, $check->figures['trend']); // on the market 20 days: three weeks, none before it listed (Sprint 26.4)
+        $this->assertCount(6, app(PriceSpeedCoach::class)->figures($this->listing([], days: 60), now())['trend']);
+    }
+
+    public function test_one_enquiry_reads_as_one_and_an_accepted_offer_turns_the_coach_to_settlement(): void
+    {
+        $this->similarHomes(viewsPerDay: 20, enquiriesPerWeek: 2);
+        $listing = $this->listing();
+        $this->views($listing, 22);
+        $this->enquiries($listing, 1);
+        $this->inspection($listing);
+        $this->assertStringContainsString('You had 1 enquiry last week.', implode(' ', app(PriceSpeedCoach::class)->check($listing)->reasons));
+
+        $listing->forceFill(['status' => ListingStatus::UnderOffer])->save();
+        $check = app(PriceSpeedCoach::class)->check($listing);
+        $this->assertSame('under_offer', $check->recommendation);
+        $this->assertStringContainsString('Legal and documents', implode(' ', $check->reasons));
     }
 
     public function test_no_open_homes_means_add_inspections_and_on_track_means_hold(): void

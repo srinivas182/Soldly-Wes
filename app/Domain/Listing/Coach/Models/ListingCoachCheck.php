@@ -24,6 +24,7 @@ class ListingCoachCheck extends Model
     public const RECOMMENDATIONS = [
         'answer_offers' => 'Answer your offers',
         'hold' => 'Hold steady',
+        'under_offer' => 'Under offer',
         'review_price' => 'Review your price',
         'refresh_listing' => 'Refresh your listing',
         'add_inspections' => 'Add inspection times',

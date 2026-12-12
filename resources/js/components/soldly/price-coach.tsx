@@ -4,7 +4,7 @@ import { useState } from 'react';
 
 /** A check by the price and speed coach (Sprint 16.1). */
 export interface CoachCheck {
-    recommendation: 'answer_offers' | 'hold' | 'review_price' | 'refresh_listing' | 'add_inspections' | 'get_help';
+    recommendation: 'answer_offers' | 'hold' | 'under_offer' | 'review_price' | 'refresh_listing' | 'add_inspections' | 'get_help';
     label: string;
     headline: string;
     reasons: string[];
@@ -20,6 +20,7 @@ export interface CoachCheck {
 
 const tone: Record<CoachCheck['recommendation'], string> = {
     hold: 'bg-tone-green-bg text-tone-green-fg',
+    under_offer: 'bg-tone-green-bg text-tone-green-fg',
     answer_offers: 'bg-amber-100 text-amber-900',
     add_inspections: 'bg-sky-100 text-sky-900',
     refresh_listing: 'bg-sky-100 text-sky-900',

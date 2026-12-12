@@ -63,6 +63,7 @@ interface StudioProps {
     listing: StudioListing;
     canEdit: boolean;
     lockReason: string | null;
+    fixedFields?: string[];
     media: MediaItem[];
     mediaLimits: { max_photos: number; max_floor_plans: number; max_documents: number; max_upload_kb: number };
     docKinds: Record<string, string>;
@@ -259,6 +260,7 @@ export default function Studio({
     listing: initial,
     canEdit,
     lockReason,
+    fixedFields = [],
     media: initialMedia,
     mediaLimits,
     docKinds,
@@ -353,9 +355,11 @@ export default function Studio({
             <PageHeader
                 title={listing.address}
                 description={
-                    area === 'seller' || area === 'agent'
-                        ? 'Your listing. Changes save as you go.'
-                        : 'Editing as the approver. Changes save as you go.'
+                    area === 'seller' && ['active', 'under_offer'].includes(listing.status)
+                        ? 'Your listing is live. Changes save as you go and update your listing page and the portals.'
+                        : area === 'seller' || area === 'agent'
+                          ? 'Your listing. Changes save as you go.'
+                          : 'Editing as the approver. Changes save as you go.'
                 }
                 actions={<StatusBadge tone={listingStatusTone[listing.status]}>{listing.status_label}</StatusBadge>}
             />
@@ -480,9 +484,13 @@ export default function Studio({
                                     }
                                 >
                                     <FieldInput
-                                        f={f}
+                                        f={
+                                            fixedFields.includes(f.key)
+                                                ? { ...f, help: 'Fixed once your listing is live. Contact us if it is wrong.' }
+                                                : f
+                                        }
                                         value={values[f.key] ?? null}
-                                        disabled={!canEdit}
+                                        disabled={!canEdit || fixedFields.includes(f.key)}
                                         error={errors[f.key]}
                                         onChange={(v) => change(f.key, v)}
                                     />
@@ -576,7 +584,7 @@ export default function Studio({
                                 </p>
                             ))}
                             {area === 'seller' &&
-                                listing.status === 'draft' &&
+                                (listing.status === 'draft' || listing.status === 'withdrawn') &&
                                 (listing.has_package ? (
                                     <button
                                         type="button"

@@ -8,17 +8,24 @@ use App\Models\User;
 
 /**
  * Who may edit a listing in the studio. Sellers edit their own drafts (including after
- * "Changes needed"); the agency's principals and admins edit its listings at any stage before
- * they are sold; the SoldSolo team edits listings on SoldSolo's own storefront.
+ * "Changes needed") and, within limits, their live listings (Sprint 26.4); the agency's principals
+ * and admins edit its listings at any stage before they are sold; the SoldSolo team edits listings
+ * on SoldSolo's own storefront.
  */
 class ListingAccess
 {
     private const CLOSED = [ListingStatus::Sold, ListingStatus::Leased, ListingStatus::Archived];
 
+    /** Live listings a seller may still change: price, text, photos and features, re-checked on save. */
+    public const SELLER_LIVE = [ListingStatus::Active, ListingStatus::UnderOffer];
+
+    /** What a seller cannot change once a listing is live: it was checked for approval and the portals. */
+    public const FIXED_WHEN_LIVE = ['unit_number', 'street_number', 'street_name', 'suburb_id', 'suburb_name', 'state', 'postcode', 'property_type', 'listing_type', 'category'];
+
     public function canEdit(User $user, Listing $listing, string $area): bool
     {
         return match ($area) {
-            'seller' => $listing->seller_id === $user->id && $listing->status === ListingStatus::Draft,
+            'seller' => $listing->seller_id === $user->id && (in_array($listing->status, [ListingStatus::Draft, ListingStatus::Withdrawn], true) || in_array($listing->status, self::SELLER_LIVE, true)),
             'agency' => $listing->agency_id !== null
                 && ! in_array($listing->status, self::CLOSED, true)
                 && $user->roleIn($listing->agency_id)?->canManageSettings() === true,
@@ -65,9 +72,10 @@ class ListingAccess
     public function sellerLockReason(Listing $listing): ?string
     {
         return match ($listing->status) {
-            ListingStatus::Draft => null,
+            ListingStatus::Draft, ListingStatus::Withdrawn, ListingStatus::Active, ListingStatus::UnderOffer => null,
             ListingStatus::PendingApproval => 'Your listing is waiting for approval, so it cannot be changed right now. We will let you know within one business day.',
-            default => 'Your listing is live. To change it, contact the team that approved it.',
+            ListingStatus::OffMarket => 'Your listing is off the market, so it cannot be changed here. Contact us to bring it back.',
+            default => 'Your home has sold, so the listing can no longer be changed.',
         };
     }
 }
