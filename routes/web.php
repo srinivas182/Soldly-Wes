@@ -189,6 +189,7 @@ Route::middleware('site:storefront')->group(function () {
     Route::get('estimate/{estimate}', [EstimateController::class, 'show'])->name('estimate.show');
     Route::post('estimate/{estimate}/track', [TrackController::class, 'store'])->middleware('throttle:public-forms')->name('track.store');
     Route::post('estimate/{estimate}/appraisal', AppraisalRequestController::class)->middleware('throttle:public-forms')->name('estimate.appraisal');
+    Route::get('estimate/{estimate}/start', [EstimateController::class, 'start'])->middleware(['auth', 'throttle:public-forms'])->name('estimate.start'); // Sprint 26.1
     Route::get('track/{token}/confirm', [TrackController::class, 'confirm'])->name('track.confirm');
     Route::get('track/{token}/stop', [TrackController::class, 'stop'])->name('track.stop');
 

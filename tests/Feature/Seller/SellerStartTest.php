@@ -159,4 +159,18 @@ class SellerStartTest extends TestCase
         $this->assertSame('residential_land', $listing->property_type);
         $this->assertSame(PropertyCategory::Land, $listing->category);
     }
+
+    public function test_someone_already_signed_in_starts_their_listing_from_an_estimate(): void
+    {
+        config(['inertia.ssr.enabled' => false]);
+        $user = User::factory()->create();
+        $this->actingAs($user);
+        $this->post(self::HOUSE.'/estimate', ['address_ref' => 'street:'.$this->suburb->id.':'.rtrim(strtr(base64_encode('14 Gull Street'), '+/', '-_'), '='), 'property_type' => 'house', 'bedrooms' => 4, 'bathrooms' => 2]);
+        $estimate = PriceEstimate::query()->latest('id')->firstOrFail();
+
+        $this->get(self::HOUSE.'/estimate/'.$estimate->public_id)->assertInertia(fn (AssertableInertia $p) => $p->where('startUrl', '/estimate/'.$estimate->public_id.'/start'));
+        $this->get(self::HOUSE.'/estimate/'.$estimate->public_id.'/start')->assertRedirectContains('/seller/listings/');
+        $listing = Listing::acrossAgencies()->where('seller_id', $user->id)->sole();
+        $this->assertSame('14 Gull Street, Seaview VIC 3999', $listing->displayAddress());
+    }
 }

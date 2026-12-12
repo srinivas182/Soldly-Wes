@@ -26,7 +26,7 @@ class SellerListingStep implements ChecklistStep
 
     public function actionUrl(): ?string
     {
-        return null;
+        return '/estimate'; // the estimate starts the listing (Sprint 26.1)
     }
 
     public function isComplete(Model $subject): bool

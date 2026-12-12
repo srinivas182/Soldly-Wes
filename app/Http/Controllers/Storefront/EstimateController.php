@@ -6,6 +6,7 @@ use App\Domain\Buyer\Matching\DemandCounter;
 use App\Domain\Geo\Address\AddressLookup;
 use App\Domain\Marketing\Analytics\Funnel;
 use App\Domain\Marketing\Seo\Seo;
+use App\Domain\Seller\SellerStart;
 use App\Domain\Storefront\CurrentStorefront;
 use App\Domain\Valuation\EstimateService;
 use App\Domain\Valuation\Models\PriceEstimate;
@@ -74,7 +75,8 @@ class EstimateController extends Controller
             'estimate' => $estimate->load('suburb')->toPublicArray(),
             'propertyTypes' => array_map(fn (PropertyType $t) => ['value' => $t->value, 'label' => $t->label()], PropertyType::cases()),
             'addressRef' => $estimate->address_ref,
-            'startUrl' => '/register?estimate='.$estimate->public_id,
+            // Signed in already: start the listing straight from the estimate (Sprint 26.1).
+            'startUrl' => $request->user() !== null ? '/estimate/'.$estimate->public_id.'/start' : '/register?estimate='.$estimate->public_id,
             'buyers' => $suburb !== null
                 ? $buyers->forDisplay($suburb, $estimate->property_type, $estimate->bedrooms, $estimate->mid)
                 : null,
@@ -97,5 +99,19 @@ class EstimateController extends Controller
     private function int(mixed $value): ?int
     {
         return is_numeric($value) ? (int) $value : null;
+    }
+
+    /**
+     * A signed-in person starts their draft listing from this estimate (Sprint 26.1). Sign-up does
+     * this for new people; before, someone already signed in had no way to start one.
+     */
+    public function start(Request $request, PriceEstimate $estimate, CurrentStorefront $storefront, SellerStart $start): RedirectResponse
+    {
+        abort_unless($estimate->storefront_id === $storefront->id(), 404);
+        $user = $request->user();
+        abort_unless($user instanceof User, 403);
+        $listing = $start->begin($user, $estimate, $storefront->get());
+
+        return $listing !== null ? redirect('/seller/listings/'.$listing->public_id.'/edit') : redirect('/seller')->with('status', 'Your listing is ready to finish.');
     }
 }
