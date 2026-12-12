@@ -3,6 +3,7 @@
 namespace App\Domain\Offer\Notifications;
 
 use App\Domain\Inbox\InboxAccess;
+use App\Domain\Leads\Models\LeadAssignment;
 use App\Domain\Offer\Models\Offer;
 use App\Domain\Offer\Offers;
 use App\Models\User;
@@ -44,6 +45,11 @@ class OfferReceived extends Notification implements ShouldQueue
             $mail->line($sealed !== null
                 ? 'It is sealed until '.$sealed->copy()->setTimezone('Australia/Sydney')->format('j M, g:ia').'.'
                 : app(Offers::class)->summary($this->offer));
+        }
+        if ($this->what === 'new') {
+            foreach (LeadAssignment::replyByLines($this->offer->conversation_id, $notifiable) as $line) {
+                $mail->line($line);
+            }
         }
         $area = $notifiable instanceof User && $this->offer->conversation !== null ? InboxAccess::areaFor($notifiable, $this->offer->conversation) : 'seller';
 

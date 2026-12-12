@@ -17,6 +17,7 @@ use App\Domain\Leads\Models\PipelineDeal;
 use App\Domain\Leads\Notifications\LeadAssigned;
 use App\Domain\Listing\Enums\ListingStatus;
 use App\Domain\Listing\Models\Listing;
+use App\Domain\Listing\Notifications\ListingEnquiryReceived;
 use App\Domain\Listing\Public\ListingEnquiries;
 use App\Domain\Shared\Consent\Consent;
 use App\Domain\Storefront\Models\Storefront;
@@ -102,7 +103,9 @@ class LeadRoutingTest extends TestCase
         $this->assertSame('Listing agent', $a->rule);
         $this->assertSame('portal', $a->source);
         $this->assertSame('2027-03-01 10:15', $a->due_at->setTimezone('Australia/Melbourne')->format('Y-m-d H:i'));
-        Notification::assertSentTo($this->sam, LeadAssigned::class);
+        // One email: the enquiry itself, which says why and by when (Sprint 23.2).
+        Notification::assertSentTo($this->sam, ListingEnquiryReceived::class);
+        Notification::assertNotSentTo($this->sam, LeadAssigned::class);
 
         $this->settings($this->sam, ['working' => false, 'away_until' => now()->addDays(5), 'cover_user_id' => $this->tia->id]);
         $second = $this->enquire($listing, 'cal@buyer.test');

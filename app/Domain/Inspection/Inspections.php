@@ -124,7 +124,7 @@ class Inspections
         }
         $owner = Inbox::ownerFor($listing);
         $contact ??= $this->contacts->match($owner, $data['name'], $data['email'] ?? null, $data['phone'] ?? null, 'booking');
-        $conversation = $this->inbox->conversationFor($owner, $contact, $listing);
+        $conversation = $this->inbox->conversationFor($owner, $contact, $listing, 'inspection_booking');
 
         $booking = InspectionBooking::query()->where('inspection_id', $inspection->id)->where('contact_id', $contact->id)->first();
         if ($booking !== null && $booking->status === 'booked') {
@@ -171,7 +171,7 @@ class Inspections
     {
         $owner = Inbox::ownerFor($listing);
         $contact = $this->contacts->match($owner, $data['name'], $data['email'] ?? null, $data['phone'], 'inspection request');
-        $conversation = $this->inbox->conversationFor($owner, $contact, $listing);
+        $conversation = $this->inbox->conversationFor($owner, $contact, $listing, 'inspection_request', notifyLead: false); // the message email tells the agent
         $request = InspectionRequest::query()->create([
             'listing_id' => $listing->id, 'contact_id' => $contact->id, 'conversation_id' => $conversation->id,
             'preferred_times' => mb_substr($data['preferred_times'], 0, 500), 'mobile_verified_at' => now(),
@@ -291,7 +291,7 @@ class Inspections
         if ($comments !== '') {
             $lines[] = $comments;
         }
-        $conversation = $this->inbox->conversationFor(Inbox::ownerFor($listing), $contact, $listing);
+        $conversation = $this->inbox->conversationFor(Inbox::ownerFor($listing), $contact, $listing, 'inspection_feedback', notifyLead: false);
         $this->inbox->receive($conversation, implode("\n", $lines), 'web', 'contact', ['source' => 'Inspection feedback']);
     }
 

@@ -186,4 +186,18 @@ describe('Inbox', () => {
         expect(screen.getByText('Handed to you because the buyer asked about price or an offer.')).toBeInTheDocument();
         expect(screen.queryByRole('button', { name: 'Take over' })).not.toBeInTheDocument();
     });
+
+    it('shows a team note when it is all a conversation has, not an empty "You:"', () => {
+        const note = {
+            ...base.conversations[0],
+            id: 6,
+            snippet: 'Offer entered by Jess from a call',
+            from_buyer: false,
+            from: 'note' as const,
+            waiting_minutes: null,
+        };
+        render(<InboxPage {...base} conversations={[note]} current={null} savedReplies={[]} />);
+        expect(screen.getByText(/Note: Offer entered by Jess/)).toBeInTheDocument();
+        expect(screen.queryByText(/You:/)).not.toBeInTheDocument();
+    });
 });

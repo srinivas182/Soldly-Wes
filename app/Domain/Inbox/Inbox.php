@@ -61,7 +61,7 @@ class Inbox
             $body .= "\n\n(Would like the contract or disclosure documents.)";
         }
 
-        return $this->receive($this->conversationFor($owner, $contact, $listing, $channel === 'portal' ? 'portal' : 'storefront'), $body, $channel, 'contact', ['source' => $enquiry->source->label()], $enquiry->id, notify: false);
+        return $this->receive($this->conversationFor($owner, $contact, $listing, $channel === 'portal' ? 'portal' : 'storefront', notifyLead: false), $body, $channel, 'contact', ['source' => $enquiry->source->label()], $enquiry->id, notify: false);
     }
 
     /**
@@ -69,7 +69,7 @@ class Inbox
      *
      * @param  array{agency_id: int|null, owner_user_id: int|null}  $owner
      */
-    public function conversationFor(array $owner, Contact $contact, ?Listing $listing, string $source = 'storefront'): Conversation
+    public function conversationFor(array $owner, Contact $contact, ?Listing $listing, string $source = 'storefront', bool $notifyLead = true): Conversation
     {
         $existing = Conversation::query()->where('contact_id', $contact->id)->where('listing_id', $listing?->id)
             ->where('agency_id', $owner['agency_id'])->where('owner_user_id', $owner['owner_user_id'])
@@ -90,7 +90,8 @@ class Inbox
             'last_message_at' => now(),
         ]);
         // A new buyer conversation for an agency goes to the right agent (Sprint 11.1).
-        app(LeadRouter::class)->conversation($conversation, $source);
+        // $notifyLead is false when the caller's own email tells the agent (Sprint 23.2).
+        app(LeadRouter::class)->conversation($conversation, $source, $notifyLead);
 
         return $conversation->refresh();
     }

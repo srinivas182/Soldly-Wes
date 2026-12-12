@@ -20,6 +20,8 @@ export interface ConversationRow {
     channel: string;
     snippet: string;
     from_buyer: boolean;
+    /** Who wrote the last entry; "note" when a team note is all there is (Sprint 23.2). */
+    from?: 'buyer' | 'you' | 'note' | null;
     waiting_minutes: number | null;
     last_at: string | null;
     assignee: string | null;
@@ -205,7 +207,7 @@ export default function InboxPage(props: InboxProps) {
                                                 {c.assignee && ` · ${c.assignee}`}
                                             </span>
                                             <span className="mt-0.5 block truncate text-sm">
-                                                {!c.from_buyer && 'You: '}
+                                                {c.from === 'note' ? 'Note: ' : !c.from_buyer && c.from !== null ? 'You: ' : ''}
                                                 {c.snippet}
                                             </span>
                                         </Link>
