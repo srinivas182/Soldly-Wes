@@ -27,7 +27,20 @@ Run these on the droplet (`ssh deploy@170.64.227.239`, then `cd /opt/soldly`).
 6. **Backups:** `./backup.sh` then `./restore.sh --test`. Both should end with "done" / "passed".
 7. **Uptime:** in GitHub, Actions > Uptime > Run workflow. It should go green.
 
-## 2. Inviting testers
+## 2. The team's test accounts (Sprint 27.1)
+
+One command makes a test agency, "Beta Test Realty" (active, licence checked, 90-day trial), and an
+account for every role: support staff, principal, admin, two agents, an assistant, a private seller
+on SoldSolo Homes, a seller on the test agency's storefront and two buyers.
+
+    docker compose -f compose.yml exec app php artisan soldly:beta:team qa@yourcompany.com --send
+
+Each account is a "+role" alias of the inbox (qa+beta-agent@yourcompany.com), so every email lands
+in one inbox. Use `--as=principal:someone@company.com` for a real address per role. `--send`
+emails each person a link to choose their password; without it the links are printed (60 minutes,
+run again for fresh ones). The super admin stays your own account.
+
+## 3. Inviting testers
 
 | Who | How they start | What to ask them to try |
 |---|---|---|
@@ -39,14 +52,14 @@ Run these on the droplet (`ssh deploy@170.64.227.239`, then `cd /opt/soldly`).
 Tell testers: payments are test payments (use the card above); listings are real and go to the
 portals only after approval; use the **Feedback** button (bottom right) for anything odd.
 
-## 3. During the beta (daily, 10 minutes)
+## 4. During the beta (daily, 10 minutes)
 
 1. Admin > Overview: clear Approvals, Licences to check and Enquiries.
 2. Admin > Enquiries > **Beta feedback**: reply to each, set Contacted, and log fixes as issues.
 3. Check the error emails and the Uptime workflow; anything red is looked at the same day.
 4. Weekly: run the load test (Actions > Load test) after big changes.
 
-## 4. Going live (after the beta)
+## 5. Going live (after the beta)
 
 1. Stripe **live** keys and webhook secret; Turnstile keys; legal pages reviewed
    (`SOLDLY_LEGAL_REVIEWED=true`); `SOLDLY_BETA_FEEDBACK=false` if you no longer want the button.

@@ -54,6 +54,10 @@ class LaunchCheck extends Command
         $this->row($live ? 'Stripe live keys' : 'Stripe keys (test keys are fine for the beta)', $stripe && filled(config('services.stripe.webhook_secrets')),
             $live ? 'Set the live STRIPE_KEY, STRIPE_SECRET and STRIPE_WEBHOOK_SECRETS.' : 'Set STRIPE_KEY, STRIPE_SECRET and STRIPE_WEBHOOK_SECRETS (test mode).');
         $this->row('Bot protection on public forms', filled(config('services.turnstile.site_key')) && filled(config('services.turnstile.secret_key')), 'Set TURNSTILE_SITE_KEY and TURNSTILE_SECRET_KEY (Cloudflare Turnstile).', $live);
+        // Sprint 27.1: buyers need a texted code to make an offer or ask for a private inspection.
+        $this->row('Text messages (offer and inspection codes)', filled(config('messaging.twilio.account_sid')) && filled(config('messaging.twilio.auth_token')) && filled(config('messaging.twilio.sms_from')),
+            'Set TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN and TWILIO_SMS_FROM.');
+        $this->row('AI (writer, buyer assistant, copilot)', config('ai.driver') === 'bedrock', 'Optional: set AI_DRIVER=bedrock and the BEDROCK_* lines. Without it the AI writer, buyer assistant and copilot are switched off.', false);
         $this->row('Error emails', (bool) config('soldly.alerts.enabled'), 'Set SOLDLY_ALERTS_EMAIL (and SOLDLY_ALERTS_ENABLED if not in production).', false);
         $this->row('Backups copied off the droplet', filled(config('soldly.backups.offsite_bucket')), 'Add the BACKUP_S3_* lines (DigitalOcean Spaces, SYD1).', $live);
 
