@@ -40,4 +40,24 @@ class LeadAssignment extends Model
     {
         return $this->belongsTo(User::class);
     }
+
+    /**
+     * "Why you" and "reply by" for the email that tells an agent about a new buyer conversation,
+     * so a separate "New lead" email is not needed (Sprint 23.2, AO-03).
+     *
+     * @return list<string>
+     */
+    public static function replyByLines(?int $conversationId, object $notifiable): array
+    {
+        if ($conversationId === null || ! $notifiable instanceof User) {
+            return [];
+        }
+        $open = self::query()->where('lead_type', 'conversation')->where('lead_id', $conversationId)->where('user_id', $notifiable->id)
+            ->whereNull('first_reply_at')->whereNull('moved_at')->latest('id')->first();
+
+        return $open === null ? [] : [
+            "Why you: {$open->reason}.",
+            'Please reply by '.$open->due_at->copy()->setTimezone('Australia/Sydney')->format('g:ia D j M').', or it moves to the next agent.',
+        ];
+    }
 }

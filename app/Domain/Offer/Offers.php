@@ -85,7 +85,8 @@ class Offers
         }
         $owner = Inbox::ownerFor($listing);
         $contact = $this->contacts->match($owner, $buyer['name'], $buyer['email'] ?? null, $buyer['phone'] ?? null, 'offer');
-        $conversation = $this->inbox->conversationFor($owner, $contact, $listing);
+        // The offer email tells the agent about a web offer; one entered by the team needs no email (AO-04).
+        $conversation = $this->inbox->conversationFor($owner, $contact, $listing, 'offer', notifyLead: false);
 
         $settings = ListingOfferSettings::for($listing->id);
         $held = $source === 'web' && $settings->require_id_to_offer && BuyerIdentity::current($contact) === null;

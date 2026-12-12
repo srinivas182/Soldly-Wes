@@ -173,6 +173,9 @@ class InboxController extends Controller
             ->limit(100)->get();
         $last = Message::query()->whereIn('id', Message::query()->selectRaw('max(id)')->whereIn('conversation_id', $list->pluck('id'))->where('direction', '!=', 'note')->groupBy('conversation_id'))
             ->get()->keyBy('conversation_id');
+        // A conversation whose only entry is a team note (an offer taken by phone) shows the note (Sprint 23.2, AO-04).
+        $notes = Message::query()->whereIn('id', Message::query()->selectRaw('max(id)')->whereIn('conversation_id', $list->pluck('id')->diff($last->keys()))->groupBy('conversation_id'))
+            ->get()->keyBy('conversation_id');
 
         $owner = $current !== null ? ['agency_id' => $current->agency_id, 'owner_user_id' => $current->owner_user_id] : $this->owner($request, $area);
 
@@ -187,8 +190,13 @@ class InboxController extends Controller
                 'subject' => $c->subject,
                 'status' => $c->status,
                 'channel' => $c->last_channel,
-                'snippet' => mb_strimwidth((string) $last->get($c->id)?->body, 0, 120, '…'),
+                'snippet' => mb_strimwidth((string) ($last->get($c->id) ?? $notes->get($c->id))?->body, 0, 120, '…'),
                 'from_buyer' => $last->get($c->id)?->direction === 'in',
+                'from' => match (true) {
+                    $last->has($c->id) => $last->get($c->id)?->direction === 'in' ? 'buyer' : 'you',
+                    $notes->has($c->id) => 'note',
+                    default => null,
+                },
                 'waiting_minutes' => $c->waiting_since !== null ? (int) floor($c->waiting_since->diffInMinutes(now())) : null,
                 'last_at' => $c->last_message_at?->toIso8601String(),
                 'assignee' => $c->assignee?->name,

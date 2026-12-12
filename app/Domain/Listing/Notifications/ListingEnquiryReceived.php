@@ -5,6 +5,7 @@ namespace App\Domain\Listing\Notifications;
 use App\Domain\Enquiry\Models\Enquiry;
 use App\Domain\Inbox\InboxAccess;
 use App\Domain\Inbox\Models\Conversation;
+use App\Domain\Leads\Models\LeadAssignment;
 use App\Domain\Listing\Models\Listing;
 use App\Models\User;
 use Illuminate\Bus\Queueable;
@@ -47,6 +48,10 @@ class ListingEnquiryReceived extends Notification implements ShouldQueue
         }
         if ($e->message !== null && $e->message !== '') {
             $mail->line('Message: '.$e->message);
+        }
+
+        foreach (LeadAssignment::replyByLines($this->conversation?->id, $notifiable) as $line) {
+            $mail->line($line);
         }
 
         $url = $notifiable instanceof User && $this->conversation !== null

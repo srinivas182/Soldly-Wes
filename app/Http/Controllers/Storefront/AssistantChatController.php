@@ -43,7 +43,7 @@ class AssistantChatController extends Controller
         ]);
         $owner = Inbox::ownerFor($listing);
         $contact = $contacts->match($owner, (string) $data['name'], (string) $data['email'], $data['phone'] ?? null, 'listing chat');
-        $conversation = $this->inbox->conversationFor($owner, $contact, $listing);
+        $conversation = $this->inbox->conversationFor($owner, $contact, $listing, 'assistant_chat');
         $this->ask($conversation, (string) $data['message']);
 
         return response()->json(['token' => $conversation->reply_token, 'messages' => $this->messages($conversation)]);

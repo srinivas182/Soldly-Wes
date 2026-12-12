@@ -11,6 +11,13 @@ final class LeadContext
         'appraisal_request' => 'Appraisal request',
         'full_service' => 'Private seller moving to full service',
         'manual' => 'Added by the team',
+        // Sprint 23.2: named for what happened, not all "Website enquiry".
+        'offer' => 'Offer',
+        'inspection_booking' => 'Inspection booking',
+        'inspection_request' => 'Private inspection request',
+        'inspection_feedback' => 'Inspection feedback',
+        'voice' => 'Phone call',
+        'assistant_chat' => 'Chat on the website',
     ];
 
     public function __construct(

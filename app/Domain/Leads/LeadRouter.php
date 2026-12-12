@@ -79,8 +79,11 @@ class LeadRouter
         return $principal !== null ? ['user' => $principal, 'rule' => 'Principal', 'reason' => 'Nobody else was available, so it went to the principal'] : null;
     }
 
-    /** Assigns a buyer conversation (enquiry) to an agent. */
-    public function conversation(Conversation $conversation, string $source = 'storefront'): ?LeadAssignment
+    /**
+     * Assigns a buyer conversation (enquiry) to an agent. $notify is false when another email
+     * (the enquiry, the buyer's message, the offer) already tells the agent (Sprint 23.2, AO-03).
+     */
+    public function conversation(Conversation $conversation, string $source = 'storefront', bool $notify = true): ?LeadAssignment
     {
         if ($conversation->agency_id === null || $conversation->owner_user_id !== null) {
             return null;
@@ -100,7 +103,7 @@ class LeadRouter
             state: (string) ($listing->state ?? $this->state($agency)),
         );
 
-        return $this->assign($agency, 'conversation', $conversation->id, $context);
+        return $this->assign($agency, 'conversation', $conversation->id, $context, notify: $notify);
     }
 
     /** Assigns a seller prospect to an agent. */
@@ -119,7 +122,7 @@ class LeadRouter
     /**
      * @param  list<int>  $exclude
      */
-    public function assign(Agency $agency, string $type, int $id, LeadContext $context, array $exclude = []): ?LeadAssignment
+    public function assign(Agency $agency, string $type, int $id, LeadContext $context, array $exclude = [], bool $notify = true): ?LeadAssignment
     {
         $decision = $this->decide($agency, $context, $exclude);
         if ($decision === null) {
@@ -142,7 +145,9 @@ class LeadRouter
             return $assignment;
         });
         $this->outbox->record('lead', $assignment->id, 'lead.assigned', ['type' => $type, 'id' => $id, 'user_id' => $user->id], $agency->id);
-        $user->notify(new LeadAssigned($assignment, $context->sourceLabel()));
+        if ($notify) {
+            $user->notify(new LeadAssigned($assignment, $context->sourceLabel()));
+        }
 
         return $assignment;
     }
