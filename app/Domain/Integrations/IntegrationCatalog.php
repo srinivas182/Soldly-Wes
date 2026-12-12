@@ -410,7 +410,12 @@ final class IntegrationCatalog
 
         $out = [];
         foreach ($items as $item) {
-            $item['fields'] = array_values(array_map(fn (array $f) => self::field($f), $item['fields']));
+            $fields = [];
+            foreach ((array) $item['fields'] as $f) {
+                /** @var array<string, mixed> $f */
+                $fields[] = self::field($f);
+            }
+            $item['fields'] = $fields;
             $out[$item['key']] = $item;
         }
 
