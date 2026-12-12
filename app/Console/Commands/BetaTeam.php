@@ -35,7 +35,8 @@ class BetaTeam extends Command
         {--state=QLD : The agency\'s state}
         {--trial-days=90 : Length of the agency\'s free trial}
         {--as=* : A real address for one role, e.g. --as=principal:jess@agency.com.au}
-        {--send : Email each person their set-password link instead of printing the links}';
+        {--send : Email each person their set-password link instead of printing the links}
+        {--password= : Demo site only: give every account this password instead of set-password links}';
 
     protected $description = 'Create the beta test agency and an account for every role, with one-time set-password links';
 
@@ -69,6 +70,19 @@ class BetaTeam extends Command
             $existing = User::query()->where('email', $email)->first();
             if ($existing?->isSuperAdmin() === true || ($existing?->isPlatformStaff() === true && $role !== 'support')) {
                 $this->error("{$email} is already SoldSolo staff, so it can't be the beta {$role}. Use another address with --as={$role}:email.");
+
+                return self::FAILURE;
+            }
+        }
+        $password = $this->option('password');
+        if ($password !== null) {
+            if (! config('soldly.demo.enabled')) {
+                $this->error('--password is for the demo site only. On the live site each person chooses their own password from the link.');
+
+                return self::FAILURE;
+            }
+            if (mb_strlen((string) $password) < 8) {
+                $this->error('Use a password of at least 8 characters.');
 
                 return self::FAILURE;
             }
@@ -109,6 +123,19 @@ class BetaTeam extends Command
         $this->line('');
 
         $rows = [];
+        if ($password !== null) {
+            foreach ($users as $role => $user) {
+                $user->forceFill(['password' => Hash::make((string) $password)])->save();
+                $rows[] = [$role, $user->name, $user->email, self::ROLES[$role][1], 'The password you gave'];
+            }
+            $this->table(['Role', 'Name', 'Email', 'Tests', 'Password'], $rows);
+            $code = config('soldly.demo.test_two_factor_code');
+            $this->line('');
+            $this->line(filled($code) ? 'Two-step login on the demo site uses the test code set in SOLDLY_TEST_TWO_FACTOR_CODE.' : 'Two-step login: set SOLDLY_TEST_TWO_FACTOR_CODE to a six-digit code for a fixed test code.');
+            $this->line('Super admin: use your own account (php artisan soldly:admin <email>).');
+
+            return self::SUCCESS;
+        }
         foreach ($users as $role => $user) {
             $link = url(route('password.reset', ['token' => Password::createToken($user), 'email' => $user->email], false));
             if ($this->option('send')) {

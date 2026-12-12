@@ -31,6 +31,9 @@ return [
         // Test site only: staff sign in with this fixed six-digit code instead of an authenticator
         // app (Sprint 19.1). Ignored unless demo mode is on.
         'test_two_factor_code' => env('SOLDLY_TEST_TWO_FACTOR_CODE'),
+        // The 3am rebuild (Sprint 27.2): set SOLDLY_DEMO_NIGHTLY_RESET=false to keep the team's test
+        // data while they test on the demo site.
+        'nightly_reset' => (bool) env('SOLDLY_DEMO_NIGHTLY_RESET', true),
     ],
 
     /*
