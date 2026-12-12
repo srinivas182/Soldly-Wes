@@ -18,6 +18,7 @@ import { Calendars, Earnings, type MyDayData, MyDayTasks, NextUp, PipelineAndLis
 import { PageHeader } from '@/components/soldly/page-header';
 import { SectionCard } from '@/components/soldly/section-card';
 import BackOfficeShell from '@/layouts/back-office-shell';
+import { plural } from '@/lib/plural';
 import { type SharedData } from '@/types';
 import { usePage } from '@inertiajs/react';
 
@@ -36,10 +37,19 @@ interface AgentInspection {
     endsAt: string;
     listing: string | null;
     type: string;
+    /** The property's time zone (Sprint 24.1). */
+    tz?: string | null;
 }
 
-const time = (iso: string) =>
-    new Date(iso).toLocaleString('en-AU', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+const time = (iso: string, tz?: string | null) =>
+    new Date(iso).toLocaleString('en-AU', {
+        weekday: 'short',
+        day: 'numeric',
+        month: 'short',
+        hour: 'numeric',
+        minute: '2-digit',
+        ...(tz ? { timeZone: tz } : {}),
+    });
 
 interface AgentHomeProps {
     /** Legacy enquiry list; buyers waiting now come from the inbox. */
@@ -73,7 +83,7 @@ export default function AgentHome({
         <BackOfficeShell area="agent" title="My day">
             <PageHeader
                 title={`Your day, ${auth.user.name.split(' ')[0]}`}
-                description={`${inspections.length} upcoming inspections · ${waiting.length} buyers waiting`}
+                description={`${plural(inspections.length, 'upcoming inspection')} · ${plural(waiting.length, 'buyer')} waiting`}
             />
             {network && (
                 <p className={`mb-5 rounded-xl p-3 text-sm ${network.status === 'paused' ? 'bg-tone-amber-bg' : 'bg-brand-cream'}`}>
@@ -128,7 +138,7 @@ export default function AgentHome({
                             <ActionItem
                                 key={inspection.id}
                                 icon={Calendar}
-                                title={<b>{time(inspection.startsAt)}</b>}
+                                title={<b>{time(inspection.startsAt, inspection.tz)}</b>}
                                 description={`${inspection.type === 'open_home' ? 'Open home' : 'Private inspection'} · ${inspection.listing ?? ''}`}
                             />
                         ))}

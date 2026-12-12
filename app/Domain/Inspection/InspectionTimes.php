@@ -13,7 +13,13 @@ final class InspectionTimes
 
     public static function zone(?Listing $listing): string
     {
-        return self::ZONES[strtoupper((string) $listing?->state)] ?? 'Australia/Sydney';
+        return self::forState($listing?->state);
+    }
+
+    /** A state's time zone (Sydney when unknown). */
+    public static function forState(?string $state): string
+    {
+        return self::ZONES[strtoupper((string) $state)] ?? 'Australia/Sydney';
     }
 
     public static function local(Carbon $at, ?Listing $listing): Carbon

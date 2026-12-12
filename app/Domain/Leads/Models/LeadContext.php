@@ -20,6 +20,15 @@ final class LeadContext
         'assistant_chat' => 'Chat on the website',
     ];
 
+    /** Where seller prospects come from; the rest above are buyer conversations only (Sprint 24.1). */
+    public const DEAL_SOURCES = ['portal', 'storefront', 'appraisal_request', 'full_service', 'manual'];
+
+    /** @return array<string, string> */
+    public static function dealSources(): array
+    {
+        return array_intersect_key(self::SOURCES, array_flip(self::DEAL_SOURCES));
+    }
+
     public function __construct(
         public readonly string $source,
         public readonly ?int $suburbId = null,

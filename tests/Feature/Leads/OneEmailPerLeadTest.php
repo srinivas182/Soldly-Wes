@@ -76,8 +76,10 @@ class OneEmailPerLeadTest extends TestCase
         Notification::assertNotSentTo($this->sam, LeadAssigned::class);
         $this->assertSame('offer', LeadAssignment::query()->sole()->source);
 
-        // The Inbox shows the team note rather than an empty "You:".
-        $this->actingAs($this->sam)->get('/agent/inbox')->assertInertia(fn ($p) => $p
+        // Nothing to answer yet, so it isn't in "Needs a reply" (Sprint 24.1); and the Inbox shows the
+        // team note rather than an empty "You:".
+        $this->actingAs($this->sam)->get('/agent/inbox')->assertInertia(fn ($p) => $p->where('counts.open', 0));
+        $this->get('/agent/inbox?status=all')->assertInertia(fn ($p) => $p
             ->where('conversations.0.from', 'note')
             ->where('conversations.0.snippet', fn ($s) => str_starts_with((string) $s, 'Offer entered by Sam Agent')));
     }

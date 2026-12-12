@@ -46,7 +46,7 @@ class AgencyStats
             'rating' => $rating,
             'reviews' => $reviews,
             'response_minutes' => $median,
-            'response_label' => $median === null ? null : ($median < 60 ? max(1, $median).' minutes' : (intdiv($median, 60) === 1 ? 'an hour' : intdiv($median, 60).' hours')),
+            'response_label' => $median === null ? null : ($median < 60 ? (max(1, $median) === 1 ? '1 minute' : $median.' minutes') : (intdiv($median, 60) === 1 ? 'an hour' : intdiv($median, 60).' hours')),
             'completion' => ($jobs + $agencyCancelled) === 0 ? null : round($jobs / ($jobs + $agencyCancelled), 3),
             'accepted' => $offers->isEmpty() ? null : round($offers->where('response', 'accepted')->count() / $offers->count(), 3),
         ];

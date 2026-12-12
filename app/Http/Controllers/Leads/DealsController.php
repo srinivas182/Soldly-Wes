@@ -55,7 +55,7 @@ class DealsController extends Controller
         $area = $this->area($request);
         $query = $this->scope($request)->with(['agent']);
         $filters = $request->validate([
-            'agent' => ['nullable', 'integer'], 'office' => ['nullable', 'integer'], 'source' => ['nullable', Rule::in(array_keys(LeadContext::SOURCES))],
+            'agent' => ['nullable', 'integer'], 'office' => ['nullable', 'integer'], 'source' => ['nullable', Rule::in(LeadContext::DEAL_SOURCES)],
             'view' => ['nullable', Rule::in(['board', 'list'])], 'closed' => ['nullable', 'boolean'],
         ]);
         if (isset($filters['agent']) && $area === 'agency') {
@@ -86,7 +86,7 @@ class DealsController extends Controller
             'filters' => $filters,
             'agents' => $area === 'agency' ? Agency::query()->findOrFail($agencyId)->members()->orderBy('name')->get(['users.id', 'users.name']) : [],
             'offices' => Office::query()->where('agency_id', $agencyId)->orderBy('name')->get(['id', 'name']),
-            'sources' => LeadContext::SOURCES,
+            'sources' => LeadContext::dealSources(), // seller prospects only (Sprint 24.1)
             'property_types' => config('leads.property_types'),
         ]);
     }

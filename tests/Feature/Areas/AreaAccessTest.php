@@ -72,7 +72,7 @@ class AreaAccessTest extends TestCase
         $this->actingAs($sam)->get('/agent')->assertInertia(fn (AssertableInertia $page) => $page
             ->component('areas/agent/home')
             ->has('enquiries', 3)
-            ->has('inspections', 2));
+            ->has('inspections', 0)); // the demo's two open homes are private sellers', not Sam's (Sprint 24.1)
 
         $this->actingAs($kate)->get('/seller')->assertInertia(fn (AssertableInertia $page) => $page
             ->component('areas/seller/home')

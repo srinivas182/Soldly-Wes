@@ -86,6 +86,9 @@ class Inbox
             'contact_id' => $contact->id,
             'assigned_to' => $owner['owner_user_id'] === null ? $listing?->lead_agent_id : null,
             'subject' => $listing !== null ? $listing->displayAddress() : 'General enquiry',
+            // Nothing to answer until the buyer writes: a booking or an offer taken by phone doesn't
+            // put the conversation in "Needs a reply" (Sprint 24.1). receive() opens it.
+            'status' => 'waiting',
             'reply_token' => Str::lower(Str::random(24)),
             'last_message_at' => now(),
         ]);

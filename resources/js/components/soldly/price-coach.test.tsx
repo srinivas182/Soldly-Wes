@@ -32,7 +32,7 @@ describe('price and speed coach', () => {
         expect(screen.getByText('vs 210')).toBeInTheDocument();
         expect(screen.getByText('31')).toBeInTheDocument();
         expect(screen.getByText(/5 similar homes on SoldSolo in Manly/)).toBeInTheDocument();
-        expect(screen.getByText('Week of 9 Nov: 180 views, 1 enquiries')).toBeInTheDocument();
+        expect(screen.getByText('Week of 9 Nov: 180 views, 1 enquiry')).toBeInTheDocument();
     });
 
     it('runs a check on request', () => {
