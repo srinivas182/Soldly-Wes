@@ -571,7 +571,8 @@ class DemoWorldSeeder extends Seeder
         foreach ($deals as [$name, $address, $stage, $agent, $source, $daysAgo, $price]) {
             $deal = $this->at(now()->subDays($daysAgo), fn () => PipelineDeal::query()->firstOrCreate(['agency_id' => $this->agency->id, 'address' => $address], [
                 'agent_id' => $this->people[$agent]->id, 'office_id' => $this->office->id, 'name' => $name, 'email' => Str::slug($name, '.').'@example.com', 'phone' => '0413 555 '.random_int(100, 999),
-                'source' => 'manual', 'stage' => 'new', 'expected_price' => $price, 'commission_percent' => 2.2, 'message' => $source,
+                'source' => $source === 'Website appraisal request' ? 'appraisal_request' : 'manual', // matches what the prospect said (Sprint 24.1)
+                'stage' => 'new', 'expected_price' => $price, 'commission_percent' => 2.2, 'message' => $source,
             ]));
             $this->at(now()->subDays($daysAgo), fn () => $pipeline->activity($deal, $this->people[$agent], 'note', "New prospect: {$source}."));
             if ($stage === 'appraisal_booked') {

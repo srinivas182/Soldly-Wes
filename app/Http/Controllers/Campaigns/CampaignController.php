@@ -50,7 +50,7 @@ class CampaignController extends Controller
         return Inertia::render('campaigns/index', [
             'area' => $area,
             'campaigns' => $this->scope($request)->with('listing')->latest('id')->limit(50)->get()->map(fn (Campaign $c) => [
-                'id' => $c->id, 'moment' => $c->label(), 'status' => $c->status, 'address' => $c->listing?->displayAddress(), 'created_at' => $c->created_at?->toDateString(),
+                'id' => $c->id, 'moment' => $c->label(), 'status' => $c->status, 'address' => $c->listing?->displayAddress(), 'created_at' => $c->created_at?->setTimezone('Australia/Sydney')->format('j M Y'), // "12 Dec 2026" (Sprint 24.1)
             ])->values(),
         ]);
     }

@@ -15,6 +15,7 @@ use App\Domain\Shared\Audit\AuditLogger;
 use App\Domain\Shared\BusinessHours;
 use App\Domain\Shared\Outbox\Outbox;
 use App\Models\User;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -163,12 +164,29 @@ class LeadRouter
     {
         $moved = 0;
         LeadAssignment::query()->whereNull('first_reply_at')->whereNull('moved_at')->where('due_at', '<', now())->orderBy('id')->each(function (LeadAssignment $a) use (&$moved): void {
+            // Nothing to answer yet (a booking, an offer taken by phone): the lead waits (Sprint 24.1).
+            if ($a->lead_type === 'conversation' && Conversation::query()->whereKey($a->lead_id)->where('status', 'waiting')->whereNull('first_replied_at')->exists()) {
+                return;
+            }
             $agency = Agency::query()->find($a->agency_id);
             $context = $this->contextFor($a);
             if ($agency === null || $context === null) {
                 $a->forceFill(['moved_at' => now(), 'move_reason' => 'The lead is no longer open'])->save();
 
                 return;
+            }
+            // A conversation that only needed a reply later (a booking, then a question) gets the full
+            // reply time from when the buyer wrote, not from when it was assigned (Sprint 24.1).
+            if ($a->lead_type === 'conversation') {
+                $waiting = Conversation::query()->whereKey($a->lead_id)->value('waiting_since');
+                if ($waiting !== null && Carbon::parse($waiting)->gt($a->assigned_at)) {
+                    $due = BusinessHours::addMinutes(Carbon::parse($waiting), (int) config('leads.reply_minutes', 15), $context->state);
+                    if ($due->isFuture()) {
+                        $a->forceFill(['due_at' => $due])->save();
+
+                        return;
+                    }
+                }
             }
             $before = LeadAssignment::query()->where('lead_type', $a->lead_type)->where('lead_id', $a->lead_id)->pluck('user_id')->map(fn ($v) => (int) $v)->all();
             $before = array_values($before);
@@ -191,7 +209,7 @@ class LeadRouter
     {
         if ($a->lead_type === 'conversation') {
             $c = Conversation::query()->find($a->lead_id);
-            if ($c === null || in_array($c->status, ['closed', 'spam'], true) || $c->first_replied_at !== null) {
+            if ($c === null || in_array($c->status, ['done', 'closed', 'spam'], true) || $c->first_replied_at !== null) {
                 return null;
             }
             $l = $c->listing;

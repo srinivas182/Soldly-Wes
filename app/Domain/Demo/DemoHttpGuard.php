@@ -56,7 +56,24 @@ class DemoHttpGuard
             // never let recording break the page
         }
 
-        return new Response(200, ['Content-Type' => 'application/json'], (string) json_encode(self::answer($host, $request->getMethod(), $path, $id)));
+        $answer = self::answer($host, $request->getMethod(), $path, $id);
+        // Reading a checkout session back gives the metadata it was created with, so the return page
+        // can match it to its order or job (Sprint 24.1: Get Help cards failed in the demo).
+        if (str_contains($host, 'stripe') && $request->getMethod() === 'GET' && str_contains($path, '/checkout/sessions/')) {
+            $answer['metadata'] = self::sessionMetadata((string) Str::afterLast($path, '/'));
+        }
+
+        return new Response(200, ['Content-Type' => 'application/json'], (string) json_encode($answer));
+    }
+
+    /** @return array<mixed> */
+    private static function sessionMetadata(string $session): array
+    {
+        $created = DemoMessage::query()->where('kind', 'payment')->where('method', 'POST')->where('path', 'like', '%/checkout/sessions')
+            ->whereRaw("payload->>'_demo_id' = ?", [Str::after($session, 'cs_')])->latest('id')->first();
+        $metadata = $created?->payload['metadata'] ?? [];
+
+        return is_array($metadata) ? $metadata : [];
     }
 
     /** @param  array<mixed>  $payload */

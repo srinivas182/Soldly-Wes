@@ -1,3 +1,4 @@
+import { plural } from '@/lib/plural';
 import { router } from '@inertiajs/react';
 import { useState } from 'react';
 
@@ -36,7 +37,7 @@ function Trend({ trend }: { trend: CoachCheck['figures']['trend'] }) {
                 {trend.map((t) => (
                     <li key={t.week} className="flex flex-1 flex-col items-center gap-1">
                         <span className="sr-only">
-                            Week of {t.week}: {t.views} views, {t.enquiries} enquiries
+                            Week of {t.week}: {plural(t.views, 'view')}, {plural(t.enquiries, 'enquiry', 'enquiries')}
                         </span>
                         <span
                             aria-hidden="true"

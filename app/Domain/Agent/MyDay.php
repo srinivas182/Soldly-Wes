@@ -2,6 +2,7 @@
 
 namespace App\Domain\Agent;
 
+use App\Domain\Agency\Models\Agency;
 use App\Domain\Agent\Calendar\CalendarProviders;
 use App\Domain\Agent\Models\CalendarConnection;
 use App\Domain\Agent\Models\CalendarEvent;
@@ -54,19 +55,21 @@ class MyDay
     private function timeline(User $user, int $agencyId, Carbon $start, Carbon $end): array
     {
         $items = [];
+        $state = Agency::query()->whereKey($agencyId)->value('licence_state');
+        $agencyZone = InspectionTimes::forState(is_string($state) ? $state : null); // appraisals: the agency's own zone
         foreach (Inspection::query()->where('host_user_id', $user->id)->whereNull('cancelled_at')->whereBetween('starts_at', [$start, $end])->get() as $i) {
             $listing = Listing::acrossAgencies()->whereKey($i->listing_id)->first();
             $items[] = ['kind' => $i->type->value === 'private' ? 'Private inspection' : 'Open home', 'title' => $listing?->displayAddress() ?? 'Inspection', 'starts_at' => $i->starts_at->toIso8601String(),
-                'ends_at' => $i->ends_at->toIso8601String(), 'where' => $listing?->displayAddress(), 'href' => "/agent/inspections/{$i->id}", 'phone' => null];
+                'ends_at' => $i->ends_at->toIso8601String(), 'where' => $listing?->displayAddress(), 'href' => "/agent/inspections/{$i->id}", 'phone' => null, 'tz' => InspectionTimes::zone($listing)];
         }
         foreach (Appraisal::query()->where('agent_id', $user->id)->whereBetween('starts_at', [$start, $end])->get() as $a) {
             $deal = PipelineDeal::query()->withoutGlobalScopes()->whereKey($a->pipeline_deal_id)->first();
             $items[] = ['kind' => 'Appraisal', 'title' => $deal->name ?? 'Appraisal', 'starts_at' => $a->starts_at->toIso8601String(), 'ends_at' => $a->starts_at->copy()->addMinutes($a->minutes)->toIso8601String(),
-                'where' => $a->location, 'href' => $deal !== null ? "/agent/pipeline/{$deal->id}" : null, 'phone' => $deal?->phone];
+                'where' => $a->location, 'href' => $deal !== null ? "/agent/pipeline/{$deal->id}" : null, 'phone' => $deal?->phone, 'tz' => $agencyZone];
         }
         foreach (Listing::acrossAgencies()->where('agency_id', $agencyId)->where('lead_agent_id', $user->id)->whereBetween('auction_at', [$start, $end])->get() as $l) {
             $items[] = ['kind' => 'Auction', 'title' => $l->displayAddress(), 'starts_at' => $l->auction_at?->toIso8601String() ?? $start->toIso8601String(), 'ends_at' => null, 'where' => $l->displayAddress(),
-                'href' => "/agent/offers/{$l->public_id}", 'phone' => null];
+                'href' => "/agent/offers/{$l->public_id}", 'phone' => null, 'tz' => InspectionTimes::zone($l)];
         }
         $mine = Listing::acrossAgencies()->where('agency_id', $agencyId)->where('lead_agent_id', $user->id)->pluck('id');
         foreach (Sale::query()->withoutGlobalScopes()->whereIn('listing_id', $mine)->whereDate('settlement_due_on', now('Australia/Sydney')->toDateString())->whereNull('settled_at')->get() as $s) {
@@ -116,6 +119,7 @@ class MyDay
 
         return [
             'id' => $i->id, 'starts_at' => $i->starts_at->toIso8601String(), 'address' => $listing?->displayAddress(), 'booked' => $booked, 'running_late' => $i->running_late_minutes,
+            'tz' => InspectionTimes::zone($listing),
             'messages' => collect([10, 15, 20])->mapWithKeys(fn (int $m) => [$m => InspectionUpdate::text('late', InspectionTimes::where($listing), InspectionTimes::label($i), $m)[1]])->all(),
         ];
     }
@@ -143,6 +147,7 @@ class MyDay
                 'address' => $l->displayAddress(), 'status' => $l->status->label(), 'days' => $l->listed_at !== null ? (int) $l->listed_at->diffInDays(now()) : null,
                 'enquiries' => Enquiry::query()->withoutGlobalScopes()->where('listing_id', $l->id)->where('received_at', '>=', now()->subDays(7))->count(),
                 'next_inspection' => Inspection::query()->where('listing_id', $l->id)->whereNull('cancelled_at')->where('starts_at', '>', now())->orderBy('starts_at')->first()?->starts_at->toIso8601String(),
+                'tz' => InspectionTimes::zone($l),
                 'href' => "/{$area}/listings/{$l->public_id}/edit",
             ])->all());
     }

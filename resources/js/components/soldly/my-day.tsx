@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 
 import InputError from '@/components/input-error';
 import { SectionCard } from '@/components/soldly/section-card';
+import { plural } from '@/lib/plural';
 
 export type MyDayTask = {
     id: number;
@@ -24,6 +25,8 @@ export type MyDayData = {
         where: string | null;
         href: string | null;
         phone: string | null;
+        /** The property's time zone, so times match the listing and the texts buyers get (Sprint 24.1). */
+        tz?: string | null;
     }[];
     tasks: { overdue: MyDayTask[]; today: MyDayTask[]; later: MyDayTask[] };
     next_inspection: {
@@ -33,9 +36,18 @@ export type MyDayData = {
         booked: number;
         running_late: number | null;
         messages: Record<string, string>;
+        tz?: string | null;
     } | null;
     pipeline: { stages: { stage: string; label: string; deals: number }[]; next_actions: number; href: string };
-    listings: { address: string; status: string; days: number | null; enquiries: number; next_inspection: string | null; href: string }[];
+    listings: {
+        address: string;
+        status: string;
+        days: number | null;
+        enquiries: number;
+        next_inspection: string | null;
+        tz?: string | null;
+        href: string;
+    }[];
     earnings: {
         forecast: number;
         under_contract: number;
@@ -61,9 +73,11 @@ const field = 'border-brand-line mt-1 block w-full rounded-xl border bg-white px
 const ghost = 'border-brand-line inline-flex min-h-11 items-center rounded-full border px-4 text-sm font-medium';
 const solid = 'bg-brand-ink inline-flex min-h-11 items-center rounded-full px-5 text-sm font-semibold text-white disabled:opacity-50';
 const money = (cents: number) => `$${Math.round(cents / 100).toLocaleString('en-AU')}`;
-const clock = (iso: string) => new Date(iso).toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit' });
-const day = (iso: string) =>
-    new Date(iso).toLocaleString('en-AU', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+/** Times show in the property's own time zone when it has one (Sprint 24.1), otherwise the device's. */
+const zone = (tz?: string | null) => (tz ? { timeZone: tz } : {});
+const clock = (iso: string, tz?: string | null) => new Date(iso).toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit', ...zone(tz) });
+const day = (iso: string, tz?: string | null) =>
+    new Date(iso).toLocaleString('en-AU', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', ...zone(tz) });
 
 type SpeechWindow = Window & { SpeechRecognition?: new () => SpeechRecognitionLike; webkitSpeechRecognition?: new () => SpeechRecognitionLike };
 type SpeechRecognitionLike = {
@@ -229,7 +243,7 @@ export function NextUp({ next }: { next: NonNullable<MyDayData['next_inspection'
     return (
         <SectionCard title="Next up">
             <p className="text-sm">
-                <span className="font-semibold">{clock(next.starts_at)}</span> · {next.address} · {next.booked} booked
+                <span className="font-semibold">{clock(next.starts_at, next.tz)}</span> · {next.address} · {next.booked} booked
             </p>
             {next.running_late !== null ? (
                 <p className="mt-2 text-sm">Everyone booked knows you’re about {next.running_late} minutes late.</p>
@@ -275,8 +289,8 @@ export function Timeline({ items }: { items: MyDayData['timeline'] }) {
                     {items.map((item, i) => (
                         <li key={i} className="flex flex-wrap items-start justify-between gap-2 py-2 text-sm">
                             <span>
-                                <span className="font-semibold">{clock(item.starts_at)}</span>
-                                {item.ends_at && <span className="text-brand-muted">–{clock(item.ends_at)}</span>} ·{' '}
+                                <span className="font-semibold">{clock(item.starts_at, item.tz)}</span>
+                                {item.ends_at && <span className="text-brand-muted">–{clock(item.ends_at, item.tz)}</span>} ·{' '}
                                 <span className="text-brand-muted">{item.kind}</span>
                                 <span className="block">
                                     {item.href ? (
@@ -411,8 +425,8 @@ export function PipelineAndListings({ pipeline, listings }: { pipeline: MyDayDat
                                 </a>
                                 <span className="text-brand-muted block">
                                     {l.status}
-                                    {l.days !== null && ` · ${l.days} days`} · {l.enquiries} enquiries this week
-                                    {l.next_inspection && ` · next inspection ${day(l.next_inspection)}`}
+                                    {l.days !== null && ` · ${plural(l.days, 'day')}`} · {plural(l.enquiries, 'enquiry', 'enquiries')} this week
+                                    {l.next_inspection && ` · next inspection ${day(l.next_inspection, l.tz)}`}
                                 </span>
                             </li>
                         ))}

@@ -8,9 +8,9 @@ use App\Domain\Copilot\Transcribe\Transcriber;
 use App\Domain\Dashboard\ActionDashboard;
 use App\Domain\Enquiry\Enums\EnquiryStatus;
 use App\Domain\Enquiry\Models\Enquiry;
+use App\Domain\Inspection\InspectionTimes;
 use App\Domain\Leads\Models\AgentSetting;
 use App\Domain\Listing\Models\Inspection;
-use App\Domain\Listing\Models\Listing;
 use App\Domain\Network\NetworkMembers;
 use App\Domain\Shared\Tenancy\CurrentAgency;
 use App\Http\Controllers\Controller;
@@ -46,11 +46,12 @@ class AgentHomeController extends Controller
                 'receivedAt' => $enquiry->received_at->toIso8601String(),
             ]);
 
-        $listingIds = Listing::query()->pluck('id');
+        // The agent's own: listings they lead and inspections they host (Sprint 24.1; it showed the whole agency's).
+        $listingIds = $dashboard->listingIds($user, 'agent');
 
         $inspections = Inspection::query()
             ->with('listing')
-            ->whereIn('listing_id', $listingIds)
+            ->where(fn ($q) => $q->whereIn('listing_id', $listingIds)->orWhere('host_user_id', $user->id))
             ->upcoming()
             ->limit(5)
             ->get()
@@ -60,6 +61,7 @@ class AgentHomeController extends Controller
                 'endsAt' => $inspection->ends_at->toIso8601String(),
                 'listing' => $inspection->listing?->displayAddress(),
                 'type' => $inspection->type->value,
+                'tz' => InspectionTimes::zone($inspection->listing),
             ]);
 
         return Inertia::render('areas/agent/home', [
