@@ -154,12 +154,41 @@ final class IntegrationCatalog
 
         $out = [];
         foreach ($items as $item) {
-            $item['fields'] = array_values(array_map(fn (array $f) => $f + ['type' => ($f['secret'] ?? false) ? 'password' : 'text', 'secret' => false, 'help' => null, 'options' => null, 'showWhen' => null], $item['fields']));
+            $item['fields'] = array_values(array_map(fn (array $f) => self::field($f), $item['fields']));
             $out[$item['key']] = $item;
         }
 
-        /** @var array<string, Integration> $out */
         return $out;
+    }
+
+    /**
+     * A field with its defaults filled in.
+     *
+     * @param  array<string, mixed>  $f
+     * @return Field
+     */
+    private static function field(array $f): array
+    {
+        $secret = ($f['secret'] ?? false) === true;
+        $options = is_array($f['options'] ?? null) ? array_map('strval', $f['options']) : null;
+        $showWhen = null;
+        if (is_array($f['showWhen'] ?? null)) {
+            $showWhen = [];
+            foreach ($f['showWhen'] as $other => $allowed) {
+                $showWhen[(string) $other] = array_values(array_map('strval', (array) $allowed));
+            }
+        }
+
+        return [
+            'name' => (string) $f['name'],
+            'label' => (string) $f['label'],
+            'config' => (string) $f['config'],
+            'type' => is_string($f['type'] ?? null) ? $f['type'] : ($secret ? 'password' : 'text'),
+            'secret' => $secret,
+            'help' => is_string($f['help'] ?? null) ? $f['help'] : null,
+            'options' => $options,
+            'showWhen' => $showWhen,
+        ];
     }
 
     /** @return Integration|null */

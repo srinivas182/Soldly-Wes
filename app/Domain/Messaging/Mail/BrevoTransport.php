@@ -7,6 +7,7 @@ use Symfony\Component\Mailer\Exception\TransportException;
 use Symfony\Component\Mailer\SentMessage;
 use Symfony\Component\Mailer\Transport\AbstractTransport;
 use Symfony\Component\Mime\Address;
+use Symfony\Component\Mime\Message;
 use Symfony\Component\Mime\MessageConverter;
 use Throwable;
 
@@ -25,7 +26,11 @@ class BrevoTransport extends AbstractTransport
 
     protected function doSend(SentMessage $message): void
     {
-        $email = MessageConverter::toEmail($message->getOriginalMessage());
+        $original = $message->getOriginalMessage();
+        if (! $original instanceof Message) {
+            throw new TransportException('Brevo can only send complete email messages.');
+        }
+        $email = MessageConverter::toEmail($original);
         $from = $email->getFrom()[0] ?? $message->getEnvelope()->getSender();
         $people = fn (array $addresses) => array_values(array_map(fn (Address $a) => array_filter(['email' => $a->getAddress(), 'name' => $a->getName() ?: null]), $addresses));
 

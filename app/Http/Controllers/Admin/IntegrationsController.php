@@ -76,7 +76,8 @@ class IntegrationsController extends Controller
         $user = $request->user();
         abort_unless($user instanceof User, 403);
 
-        $changed = $this->settings->save($integration, $data, (array) ($data['clear'] ?? []), $user);
+        $clear = array_values(array_filter((array) ($data['clear'] ?? []), 'is_string'));
+        $changed = $this->settings->save($integration, $data, $clear, $user);
 
         return back()->with('status', $changed === [] ? 'Nothing changed.' : 'Saved. It is in use now. Select "Test connection" to check it.');
     }
