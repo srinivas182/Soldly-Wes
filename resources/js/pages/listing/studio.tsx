@@ -403,7 +403,7 @@ export default function Studio({
 
             {demand && area !== 'admin' && (
                 <section className="border-brand-line mb-5 rounded-2xl border bg-white px-5 py-4" aria-label="Buyers for this home">
-                    <DemandSummary demand={demand} subject="this home" />
+                    <DemandSummary demand={demand} subject="this home" listed={['active', 'under_offer'].includes(listing.status)} />
                 </section>
             )}
 

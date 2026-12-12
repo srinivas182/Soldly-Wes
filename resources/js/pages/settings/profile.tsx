@@ -11,12 +11,23 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import SettingsLayout from '@/layouts/settings/layout';
 
-export default function Profile({ mustVerifyEmail, status, canDelete = true }: { mustVerifyEmail: boolean; status?: string; canDelete?: boolean }) {
+export default function Profile({
+    mustVerifyEmail,
+    status,
+    canDelete = true,
+    phone = null,
+}: {
+    mustVerifyEmail: boolean;
+    status?: string;
+    canDelete?: boolean;
+    phone?: string | null;
+}) {
     const { auth } = usePage<SharedData>().props;
 
     const { data, setData, patch, errors, processing, recentlySuccessful } = useForm({
         name: auth.user.name,
         email: auth.user.email,
+        phone: phone ?? '',
     });
 
     const submit: FormEventHandler = (e) => {
@@ -28,7 +39,7 @@ export default function Profile({ mustVerifyEmail, status, canDelete = true }: {
     return (
         <SettingsLayout title="Profile">
             <div className="space-y-6">
-                <HeadingSmall title="Profile information" description="Update your name and email address" />
+                <HeadingSmall title="Profile information" description="Your name, email address and phone number" />
 
                 <form onSubmit={submit} className="space-y-6">
                     <div className="grid gap-2">
@@ -62,6 +73,27 @@ export default function Profile({ mustVerifyEmail, status, canDelete = true }: {
                         />
 
                         <InputError className="mt-2" message={errors.email} />
+                    </div>
+
+                    <div className="grid gap-2">
+                        <Label htmlFor="phone">Mobile number (optional)</Label>
+
+                        <Input
+                            id="phone"
+                            type="tel"
+                            inputMode="tel"
+                            className="mt-1 block w-full"
+                            value={data.phone}
+                            onChange={(e) => setData('phone', e.target.value)}
+                            autoComplete="tel"
+                            placeholder="0412 345 678"
+                            aria-describedby="phone-help"
+                        />
+                        <p id="phone-help" className="text-muted-foreground text-sm">
+                            Buyers who call or text you go through a private number, so this one stays hidden.
+                        </p>
+
+                        <InputError className="mt-2" message={errors.phone} />
                     </div>
 
                     {mustVerifyEmail && auth.user.email_verified_at === null && (

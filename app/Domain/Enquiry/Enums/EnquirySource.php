@@ -25,7 +25,7 @@ enum EnquirySource: string
     {
         return match ($this) {
             self::SoldSolo => 'SoldSolo',
-            self::Storefront => 'Agency storefront',
+            self::Storefront => 'Storefront website', // the agency's or SoldSolo's own website (Sprint 26.2)
             self::RealEstateComAu => 'realestate.com.au',
             self::Domain => 'Domain',
             self::Homely => 'Homely',

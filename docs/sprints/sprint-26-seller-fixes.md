@@ -28,3 +28,41 @@ corrected before publishing.
   listing" and "start a listing" go to the free estimate.
 
 **Tests.** `SellerAddressTest`, `SellerStartTest`.
+
+## 26.2 Paying, the profile and plain words
+
+**Problems.**
+- S-08 (high): paying for a package sent the listing straight to approval, even when details were
+  still missing, and then locked it ("waiting for approval, so it cannot be changed"). The thank-you
+  page still told the seller to "finish your listing" and "submit it", which they no longer could.
+- S-10 (medium): the seller checklist says "Add your phone number" and links to Settings, Profile,
+  which had no phone field. The step could never be done.
+- S-09: once a listing was live, "Buyers for this home" still said matching buyers "are told when it
+  lists".
+- S-04: the sign-in side panel said "Results come only from real, settled sales", which means
+  nothing on a sign-in page and cannot be true for a new seller.
+- S-05: the email-confirmation and password-reset emails were the framework's defaults ("Hello!",
+  "Verify Email Address", "Regards").
+- S-12: an enquiry from a private seller's listing page was labelled "Agency storefront" in the
+  seller's inbox.
+
+**Market leaders.** Mantis and Buymyplace take payment at the end of the listing form and then queue
+the listing for checking; neither lets a seller pay for an incomplete listing and get stuck. Both
+say plainly what happens next on the receipt page. realestate.com.au and Domain keep a mobile
+number on the profile for enquiries. Their account emails are branded and short.
+
+**What we build.**
+- Paying moves a listing to approval only when every required detail is in. Otherwise it stays a
+  draft with its package, and the Listing Studio's Review step shows "Submit for approval".
+- The thank-you page says what really happens next: "with a licensed agent to check" when it went
+  to approval, or "still to add: …" and a "Finish your listing" button when it did not.
+- The package page says, before paying, that a finished listing goes straight to approval.
+- Settings, Profile has an optional mobile number (Australian numbers, checked and tidied), which
+  completes the checklist step.
+- "Buyers for this home" on a live listing says new matching buyers are told as they sign up.
+- The sign-in side panel says "Private sale, made professional. Built and hosted in Australia."
+- SoldSolo's own wording for the email-confirmation and password-reset emails.
+- The enquiry source "Agency storefront" becomes "Storefront website".
+
+**Tests.** `SellerPaymentSubmitTest`, `ProfilePhoneTest`, `AccountEmailsTest`, vitest for the order
+page and demand summary.

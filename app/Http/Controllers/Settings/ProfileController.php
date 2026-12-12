@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Settings;
 
+use App\Domain\Contact\Phone;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Settings\ProfileUpdateRequest;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
@@ -22,6 +23,7 @@ class ProfileController extends Controller
         return Inertia::render('settings/profile', [
             'mustVerifyEmail' => $request->user() instanceof MustVerifyEmail,
             'status' => $request->session()->get('status'),
+            'phone' => $this->authUser($request)->phone, // buyers reach sellers through it, privately (Sprint 26.2)
             // SoldSolo staff cannot delete their own account here (Sprint 20.1).
             'canDelete' => ! $this->authUser($request)->isPlatformStaff(),
         ]);
@@ -32,7 +34,12 @@ class ProfileController extends Controller
      */
     public function update(ProfileUpdateRequest $request): RedirectResponse
     {
-        $this->authUser($request)->fill($request->validated());
+        $data = $request->validated();
+        // Kept tidy ("0412 345 678") so it reads well and always matches (Sprint 26.2).
+        if (array_key_exists('phone', $data)) {
+            $data['phone'] = filled($data['phone']) ? Phone::display(Phone::normalise((string) $data['phone'])) : null;
+        }
+        $this->authUser($request)->fill($data);
 
         if ($this->authUser($request)->isDirty('email')) {
             $this->authUser($request)->email_verified_at = null;
