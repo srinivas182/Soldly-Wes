@@ -28,6 +28,7 @@ use App\Domain\Marketing\Templates\Layout;
 use App\Domain\Marketing\Templates\MarketingAssets;
 use App\Domain\Marketing\Templates\MarketingData;
 use App\Domain\Marketing\Templates\Templates;
+use App\Domain\Sre\SrePackages;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -168,6 +169,7 @@ trait EditsListings
     public static function studioRoutes(string $controller): void
     {
         Route::get('listings/{listing}/edit', [$controller, 'edit'])->name('listings.edit');
+        Route::post('listings/{listing}/sre-order', [$controller, 'sreOrder'])->middleware('throttle:20,60')->name('listings.sre-order'); // Sprint 31.2
         Route::post('listings/{listing}/media', [$controller, 'mediaStore'])->middleware('throttle:studio')->name('listings.media.store');
         Route::post('listings/{listing}/media/links', [$controller, 'mediaLink'])->middleware('throttle:studio')->name('listings.media.link');
         Route::put('listings/{listing}/media/order', [$controller, 'mediaOrder'])->middleware('throttle:studio')->name('listings.media.order');
@@ -441,5 +443,18 @@ trait EditsListings
         $listing->refresh();
 
         return response()->json(['media' => $library->present($listing), 'listing' => $studio->state($listing)]);
+    }
+
+    /** Orders an SRE package for the listing; SRE invoices the agent (Sprint 31.2). */
+    public function sreOrder(Request $request, string $listing, SrePackages $packages): RedirectResponse
+    {
+        $model = $this->find($request, $listing);
+        abort_if($model->agency_id === null, 404);
+        $data = $request->validate(['package' => ['required', 'string', 'max:64']]);
+        $user = $request->user();
+        abort_unless($user instanceof User, 403);
+        $order = $packages->order($model, (string) $data['package'], $user);
+
+        return back()->with('status', "{$order->name} ordered on socialrealestate.ai. They will invoice you directly.");
     }
 }

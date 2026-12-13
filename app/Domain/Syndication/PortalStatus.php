@@ -4,7 +4,7 @@ namespace App\Domain\Syndication;
 
 use App\Domain\Listing\Enums\ListingStatus;
 use App\Domain\Listing\Models\Listing;
-use App\Domain\Sre\SreMemberships;
+use App\Domain\Sre\SreFeed;
 use App\Domain\Syndication\Enums\PortalListingStatus;
 use App\Domain\Syndication\Launches\PortalLaunch;
 use App\Domain\Syndication\Launches\PortalLaunches;
@@ -49,8 +49,8 @@ class PortalStatus
                 $choice = $choices->get($p->id);
 
                 if ($p->connector === 'sre') {
-                    // socialrealestate.ai is ticked by default for members only (decision 11).
-                    return $p->suits($listing) && $choice !== false && $p->default_on && app(SreMemberships::class)->memberFor($listing) !== null;
+                    // socialrealestate.ai follows the package bought, or the agency's SRE feed switch (Sprint 31.2).
+                    return $p->suits($listing) && $choice !== false && $p->default_on && SreFeed::wants($listing);
                 }
 
                 return $p->suits($listing) && ($choice === null ? $p->default_on : (bool) $choice);

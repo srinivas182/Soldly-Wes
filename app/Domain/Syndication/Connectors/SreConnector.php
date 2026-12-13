@@ -5,7 +5,9 @@ namespace App\Domain\Syndication\Connectors;
 use App\Domain\Listing\Models\Listing;
 use App\Domain\Listing\Public\PublicListings;
 use App\Domain\Sre\SreDiscounts;
+use App\Domain\Sre\SreFeed;
 use App\Domain\Sre\SreMemberships;
+use App\Domain\Sre\SrePackages;
 use App\Domain\Syndication\Enums\PortalListingStatus;
 use App\Domain\Syndication\Models\AgencyPortalAccount;
 use App\Domain\Syndication\Models\ListingPortalState;
@@ -18,7 +20,7 @@ use App\Domain\Syndication\Models\Portal;
  */
 class SreConnector implements PortalConnector
 {
-    public function __construct(private readonly SreMemberships $memberships, private readonly SreDiscounts $discounts) {}
+    public function __construct(private readonly SreMemberships $memberships, private readonly SreDiscounts $discounts, private readonly SrePackages $packages) {}
 
     public function configured(): bool
     {
@@ -30,12 +32,17 @@ class SreConnector implements PortalConnector
         if (! in_array($listing->status, PublicListings::VISIBLE, true)) {
             return DeliveryResult::removed();
         }
-        if ($this->memberships->memberFor($listing) === null) {
+        if (SreFeed::excluded($listing)) {
+            return DeliveryResult::removed(); // the package bought doesn't include SRE (Sprint 31.2)
+        }
+        if (! SreFeed::paidBySoldly($listing) && $this->memberships->memberFor($listing) === null) {
             return DeliveryResult::waiting("Only members on a paid socialrealestate.ai plan list there. Join to list there and pay {$this->discounts->agencyPercent()}% less for SoldSolo.");
         }
         if ($state->status === PortalListingStatus::Live) {
             return DeliveryResult::live($state->ad_url, $state->external_id, 'Updated on socialrealestate.ai.');
         }
+
+        $this->packages->orderDefault($listing); // the agency's default SRE package (Sprint 31.2)
 
         return new DeliveryResult(PortalListingStatus::Sending, 'Sent to socialrealestate.ai; waiting for it to confirm.', null, $listing->public_id, null);
     }

@@ -85,4 +85,52 @@ class SreClient
             'plan' => $plan, 'partner' => 'soldly', 'email' => $email, 'name' => $name, 'return_to' => $returnTo,
         ]));
     }
+
+    /**
+     * SRE's packages an agent can order for a listing (Sprint 31.2).
+     *
+     * @return list<array{id: string, name: string, price_cents: int, summary: string}>
+     *
+     * @throws PortalUnavailable
+     */
+    public function packages(): array
+    {
+        $response = Http::timeout(20)->withToken($this->token())->acceptJson()->get(config('sre.base_url').'/api/partner/v1/packages');
+        if (! $response->successful()) {
+            throw new PortalUnavailable('socialrealestate.ai is not answering ('.$response->status().').');
+        }
+
+        return array_values(array_map(fn (array $p) => [
+            'id' => (string) ($p['id'] ?? ''),
+            'name' => (string) ($p['name'] ?? ''),
+            'price_cents' => (int) ($p['price_cents'] ?? 0),
+            'summary' => (string) ($p['summary'] ?? ''),
+        ], array_filter((array) $response->json('data', []), 'is_array')));
+    }
+
+    /**
+     * Orders an SRE package for a listing; SRE invoices the agent directly (Sprint 31.2).
+     *
+     * @param  array<string, mixed>  $order
+     * @return array{id: string, status: string}
+     *
+     * @throws PortalUnavailable
+     */
+    public function order(array $order): array
+    {
+        $response = Http::timeout(20)->withToken($this->token())->acceptJson()->post(config('sre.base_url').'/api/partner/v1/orders', $order);
+        if ($response->status() === 422) {
+            throw new PortalUnavailable('socialrealestate.ai could not take this order: '.(string) $response->json('message', 'please check the listing.'));
+        }
+        if (! $response->successful() || ! is_string($response->json('id'))) {
+            throw new PortalUnavailable('socialrealestate.ai is not answering ('.$response->status().').');
+        }
+
+        return ['id' => (string) $response->json('id'), 'status' => (string) $response->json('status', 'ordered')];
+    }
+
+    private function token(): string
+    {
+        return $this->credentials->token(config('sre.base_url').'/oauth/token', (string) config('sre.client_id'), (string) config('sre.client_secret'));
+    }
 }

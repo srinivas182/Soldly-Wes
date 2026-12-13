@@ -41,6 +41,7 @@ use Illuminate\Support\Carbon;
  * @property int $response_target_minutes
  * @property bool $assistant_enabled
  * @property bool $private_selling_enabled whether the agency offers private-selling packages (Sprint 30.2)
+ * @property string|null $sre_default_package SRE package ordered for new listings (Sprint 31.2)
  * @property bool $sre_feed whether the agency pays for its listings to go to socialrealestate.ai (Sprint 30.1)
  * @property string|null $offer_require_id accept or offer: verified buyer ID by default on new listings
  * @property string $appraisal_sharing rules, claim or named: appraisal requests sent to the agency (Sprint 29.6)

@@ -734,6 +734,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::get('portals', [PortalsController::class, 'agencyIndex'])->name('portals.index');
             Route::put('portals/{portal}', [PortalsController::class, 'agencyUpdate'])->name('portals.update');
             Route::put('portals/{portal}/route', [PortalsController::class, 'agencyRoute'])->name('portals.route'); // Sprint 31.1
+            Route::put('sre/default-package', [PortalsController::class, 'agencySreDefault'])->name('sre.default-package'); // Sprint 31.2
             Route::post('portals/{portal}/feed', [PortalsController::class, 'agencyFeed'])->name('portals.feed');
             Route::post('portals/{portal}/resend', [PortalsController::class, 'agencyResend'])->middleware('throttle:10,1')->name('portals.resend');
             Route::post('portal-requests', [PortalsController::class, 'agencyRequest'])->middleware('throttle:5,1')->name('portals.request');
@@ -933,6 +934,7 @@ Route::middleware(['site:platform', 'auth', 'verified', 'platform'])->prefix('ad
     Route::put('pricing/savings', [PricingController::class, 'updateSavings'])->name('pricing.savings.update');
     Route::put('pricing/agency-packages', [PricingController::class, 'updateAgencyPackages'])->name('pricing.agency-packages.update'); // Sprint 30.2
     Route::put('pricing/portal-launches', [PricingController::class, 'updatePortalLaunches'])->name('pricing.portal-launches.update'); // Sprint 31.1
+    Route::put('pricing/sre-packages', [PricingController::class, 'updateSrePackages'])->name('pricing.sre-packages.update'); // Sprint 31.2
     Route::put('pricing/socialrealestate', [PricingController::class, 'updateSre'])->name('pricing.sre.update');
     Route::put('pricing/messaging', [PricingController::class, 'updateMessaging'])->name('pricing.messaging.update');
     Route::put('pricing/id-checks', [PricingController::class, 'updateIdChecks'])->name('pricing.id-checks.update');

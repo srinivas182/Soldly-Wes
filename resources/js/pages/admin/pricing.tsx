@@ -1,4 +1,4 @@
-import { useForm, usePage } from '@inertiajs/react';
+import { router, useForm, usePage } from '@inertiajs/react';
 import { type FormEventHandler } from 'react';
 
 import InputError from '@/components/input-error';
@@ -131,6 +131,7 @@ interface PricingProps {
     savings: { commission_rate: number; compare_package: string };
     agencyPackages?: AgencyPackageRules;
     portalLaunches?: PortalLaunchRules;
+    srePackagesEnabled?: boolean;
     templates?: { key: string; name: string }[];
     channels?: Record<string, string>;
     sre: SreReport;
@@ -1062,6 +1063,7 @@ export default function Pricing({
     savings,
     agencyPackages,
     portalLaunches,
+    srePackagesEnabled = false,
     templates,
     sre,
     messaging,
@@ -1146,6 +1148,14 @@ export default function Pricing({
                 )}
                 <SectionCard title="socialrealestate.ai member prices">
                     <SreEditor sre={sre} />
+                    <label className="mt-4 flex items-center gap-2 text-sm">
+                        <input
+                            type="checkbox"
+                            checked={srePackagesEnabled}
+                            onChange={(e) => router.put('/admin/pricing/sre-packages', { enabled: e.target.checked }, { preserveScroll: true })}
+                        />
+                        Show SRE packages on listings (switch on once socialrealestate.ai's packages API is live)
+                    </label>
                 </SectionCard>
             </div>
         </BackOfficeShell>

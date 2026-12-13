@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Domain\Agency\Models\Agency;
 use App\Domain\Shared\Tenancy\CurrentAgency;
 use App\Domain\Sre\SreMemberships;
+use App\Domain\Sre\SrePackages;
 use App\Domain\Syndication\Launches\PortalLaunches;
 use App\Domain\Syndication\Models\AgencyPortalAccount;
 use App\Domain\Syndication\Models\Portal;
@@ -67,6 +68,15 @@ class PortalsController extends Controller
             : "Your listings now go to {$model->name} through your own account.");
     }
 
+    /** The agency's default SRE package for new listings (Sprint 31.2). */
+    public function agencySreDefault(Request $request, SrePackages $packages): RedirectResponse
+    {
+        $data = $request->validate(['package' => ['nullable', 'string', 'max:64']]);
+        $packages->setDefault($this->agency(), $data['package'] ?? null, $this->authUser($request));
+
+        return back()->with('status', ($data['package'] ?? null) === null ? 'No default SRE package.' : 'Default SRE package saved.');
+    }
+
     public function agencyFeed(string $portal): RedirectResponse
     {
         return $this->rotate($this->agency(), $portal);
@@ -102,6 +112,7 @@ class PortalsController extends Controller
             'groups' => Portal::GROUPS,
             'sre' => $area === 'agency' ? app(SreMemberships::class)->panel(app(SreMemberships::class)->forAgency($agency->id)) : null,
             'launches' => $area === 'agency' ? app(PortalLaunches::class)->summary($agency) : null, // Sprint 31.1
+            'srePackages' => $area === 'agency' && app(SrePackages::class)->enabled() ? ['packages' => app(SrePackages::class)->catalog(), 'default' => $agency->sre_default_package] : null, // Sprint 31.2
         ]);
     }
 
