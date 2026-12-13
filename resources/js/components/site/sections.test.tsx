@@ -161,4 +161,28 @@ describe('Website builder sections', () => {
             if (original) Object.defineProperty(window, 'parent', original);
         }
     });
+
+    it('shows a photo banner behind the headline (Sprint 30.7)', () => {
+        const { container } = render(
+            <SiteSections
+                live={{}}
+                sections={[
+                    {
+                        id: 'b1',
+                        type: 'hero',
+                        data: {
+                            heading: 'Selling homes, made simple',
+                            style: 'banner',
+                            image: '/images/site-templates/modern-hero.jpg',
+                            primary_label: 'Go',
+                            primary_href: '/estimate',
+                        },
+                    },
+                ]}
+            />,
+        );
+        expect(screen.getByRole('heading', { level: 1, name: 'Selling homes, made simple' })).toBeInTheDocument();
+        expect(container.querySelector('img')).toHaveAttribute('src', '/images/site-templates/modern-hero.jpg');
+        expect(screen.getByRole('link', { name: 'Go' }).className).toContain('bg-white');
+    });
 });

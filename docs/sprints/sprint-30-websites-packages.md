@@ -400,6 +400,22 @@ upfront. When it's done, HQ can offer the finished change to other agencies as a
 - A template creates draft pages filled with the agency's data.
 - Template access follows the tier.
 
+**Built (30.7)**
+- `agency_plans`: `page_limit`, `ai_allowance`, `allowed_templates` (set in Admin › Pricing). The builder shows
+  "9 of 10 pages used"; adding a page or a template past the limit is refused with a plain message; moving to a
+  smaller tier never deletes pages. The AI allowance from 30.6 now follows the tier.
+- `site_templates` with six built-in ready-made websites (Classic, Modern, Coastal, Prestige, Rural, Rentals
+  first), each with Home, Our story, Selling, Renting and Get in touch pages, fully written, with professional
+  photos and the agency's name, about text, phone and email filled in; listings, team, results and reviews
+  come live. Owner request (13 December 2026): every template ships with default photos and content, so an
+  agency only needs to edit.
+- Photos: free-to-use Pexels photos (Pexels licence: free for commercial use, no attribution needed), stored
+  on Soldly at `/images/site-templates/`. New hero style "Photo behind the text" (full-width banner).
+- Template cards show a preview picture (`/images/site-templates/previews/<key>.jpg`, captured from the real
+  page), a Preview button (the full home page with the agency's details, nothing saved), and Use (all pages
+  added as drafts; nothing published). Templates outside the tier show as locked.
+- HQ: retire or offer templates, and "Save these pages as a template" from Soldly's storefront site.
+
 ---
 
 ## 30.8 Rentals from private landlords ("Rent out privately")

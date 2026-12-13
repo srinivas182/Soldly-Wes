@@ -30,6 +30,9 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $sre_feed_monthly_cents per agent on a per-agent plan, otherwise per agency
  * @property int $sre_feed_yearly_cents
  * @property array<string, array{id: string, cents: int}>|null $stripe_component_prices
+ * @property int|null $page_limit website pages included; null is unlimited (Sprint 30.7)
+ * @property int|null $ai_allowance AI uses for website pages a month; null is the default
+ * @property list<string>|null $allowed_templates template keys this tier can use; null is all
  */
 class AgencyPlan extends Model
 {
@@ -39,7 +42,7 @@ class AgencyPlan extends Model
         'slug', 'name', 'summary', 'monthly_price_cents', 'yearly_price_cents', 'trial_days',
         'max_offices', 'max_members', 'features', 'highlighted', 'sort_order', 'active',
         'pricing_model', 'included_agents', 'extra_agent_monthly_cents', 'extra_agent_yearly_cents',
-        'sre_feed_monthly_cents', 'sre_feed_yearly_cents',
+        'sre_feed_monthly_cents', 'sre_feed_yearly_cents', 'page_limit', 'ai_allowance', 'allowed_templates',
     ];
 
     public const FLAT = 'flat';
@@ -71,6 +74,9 @@ class AgencyPlan extends Model
             'sre_feed_monthly_cents' => 'integer',
             'sre_feed_yearly_cents' => 'integer',
             'stripe_component_prices' => 'array',
+            'page_limit' => 'integer',
+            'ai_allowance' => 'integer',
+            'allowed_templates' => 'array',
         ];
     }
 
@@ -91,7 +97,7 @@ class AgencyPlan extends Model
     }
 
     /**
-     * @return array{slug: string, name: string, summary: string, monthly_price_cents: int, yearly_price_cents: int, trial_days: int, max_offices: int|null, max_members: int|null, features: list<string>, highlighted: bool, pricing_model: string, included_agents: int|null, extra_agent_monthly_cents: int, extra_agent_yearly_cents: int, sre_feed_monthly_cents: int, sre_feed_yearly_cents: int}
+     * @return array{slug: string, name: string, summary: string, monthly_price_cents: int, yearly_price_cents: int, trial_days: int, max_offices: int|null, max_members: int|null, features: list<string>, highlighted: bool, pricing_model: string, included_agents: int|null, extra_agent_monthly_cents: int, extra_agent_yearly_cents: int, sre_feed_monthly_cents: int, sre_feed_yearly_cents: int, page_limit: int|null}
      */
     public function toPublicArray(): array
     {
@@ -112,6 +118,7 @@ class AgencyPlan extends Model
             'extra_agent_yearly_cents' => $this->extra_agent_yearly_cents,
             'sre_feed_monthly_cents' => $this->sre_feed_monthly_cents,
             'sre_feed_yearly_cents' => $this->sre_feed_yearly_cents,
+            'page_limit' => $this->page_limit,
         ];
     }
 }

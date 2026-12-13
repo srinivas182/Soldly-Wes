@@ -48,7 +48,7 @@ final class SectionTypes
                 'secondary_label' => ['type' => 'text', 'label' => 'Second button', 'max' => 40],
                 'secondary_href' => ['type' => 'url', 'label' => 'Second button goes to'],
                 'image' => ['type' => 'image', 'label' => 'Image'],
-                'style' => ['type' => 'select', 'label' => 'Style', 'options' => ['split' => 'Text beside the image', 'centered' => 'Centred text', 'dark' => 'Dark background']],
+                'style' => ['type' => 'select', 'label' => 'Style', 'options' => ['split' => 'Text beside the image', 'centered' => 'Centred text', 'dark' => 'Dark background', 'banner' => 'Photo behind the text']],
             ],
             'defaults' => ['eyebrow' => 'Private sale, made professional', 'heading' => 'Sell your home your way', 'text' => 'Everything you need to sell privately, in one place.', 'primary_label' => 'Get started', 'primary_href' => '/register', 'style' => 'split'],
         ],

@@ -28,6 +28,9 @@ interface PlanRow {
     extra_agent_yearly_cents?: number;
     sre_feed_monthly_cents?: number;
     sre_feed_yearly_cents?: number;
+    page_limit?: number | null;
+    ai_allowance?: number | null;
+    allowed_templates?: string[] | null;
 }
 
 interface PackageRow {
@@ -66,6 +69,7 @@ interface PricingProps {
     packages: PackageRow[];
     savings: { commission_rate: number; compare_package: string };
     agencyPackages?: AgencyPackageRules;
+    templates?: { key: string; name: string }[];
     channels?: Record<string, string>;
     sre: SreReport;
     messaging: { allowance: Record<string, number>; overage_cents: Record<string, number>; seller_cap: number };
@@ -145,7 +149,7 @@ function Toggles({
     );
 }
 
-function PlanEditor({ plan }: { plan: PlanRow }) {
+function PlanEditor({ plan, templates = [] }: { plan: PlanRow; templates?: { key: string; name: string }[] }) {
     const id = `plan-${plan.slug}`;
     const { data, setData, transform, put, processing, errors } = useForm({
         name: plan.name,
@@ -164,6 +168,10 @@ function PlanEditor({ plan }: { plan: PlanRow }) {
         extra_agent_yearly_price: String((plan.extra_agent_yearly_cents ?? 0) / 100),
         sre_feed_monthly_price: String((plan.sre_feed_monthly_cents ?? 0) / 100),
         sre_feed_yearly_price: String((plan.sre_feed_yearly_cents ?? 0) / 100),
+        page_limit: plan.page_limit == null ? '' : String(plan.page_limit),
+        ai_allowance: plan.ai_allowance == null ? '' : String(plan.ai_allowance),
+        all_templates: plan.allowed_templates == null,
+        allowed_templates: plan.allowed_templates ?? [],
     });
 
     transform((d) => ({
@@ -172,6 +180,9 @@ function PlanEditor({ plan }: { plan: PlanRow }) {
         max_offices: d.max_offices || null,
         max_members: d.max_members || null,
         included_agents: d.included_agents || null,
+        page_limit: d.page_limit || null,
+        ai_allowance: d.ai_allowance === '' ? null : d.ai_allowance,
+        allowed_templates: d.all_templates ? null : d.allowed_templates,
     }));
 
     const cents = (v: string) => Math.round((parseFloat(v) || 0) * 100);
@@ -323,6 +334,62 @@ function PlanEditor({ plan }: { plan: PlanRow }) {
             <Field id={`${id}-f`} label="Features (one per line)" error={errors.features}>
                 <textarea id={`${id}-f`} rows={6} className={input} value={data.features} onChange={(e) => setData('features', e.target.value)} />
             </Field>
+            <div className="grid gap-3 sm:grid-cols-2">
+                <Field id={`${id}-pages`} label="Website pages (empty = unlimited)" error={errors.page_limit}>
+                    <input
+                        id={`${id}-pages`}
+                        inputMode="numeric"
+                        className={input}
+                        value={data.page_limit}
+                        onChange={(e) => setData('page_limit', e.target.value)}
+                    />
+                </Field>
+                <Field id={`${id}-ai`} label="AI uses for pages a month (empty = default)" error={errors.ai_allowance}>
+                    <input
+                        id={`${id}-ai`}
+                        inputMode="numeric"
+                        className={input}
+                        value={data.ai_allowance}
+                        onChange={(e) => setData('ai_allowance', e.target.value)}
+                    />
+                </Field>
+            </div>
+            {templates.length > 0 && (
+                <fieldset>
+                    <legend className="text-sm font-medium">Ready-made websites on this plan</legend>
+                    <label className="mt-1 flex min-h-10 items-center gap-2 text-sm">
+                        <input
+                            type="checkbox"
+                            className="size-4"
+                            checked={data.all_templates}
+                            onChange={(e) => setData('all_templates', e.target.checked)}
+                        />
+                        All templates
+                    </label>
+                    {!data.all_templates && (
+                        <div className="flex flex-wrap gap-x-5">
+                            {templates.map((t) => (
+                                <label key={t.key} className="flex min-h-10 items-center gap-2 text-sm">
+                                    <input
+                                        type="checkbox"
+                                        className="size-4"
+                                        checked={data.allowed_templates.includes(t.key)}
+                                        onChange={(e) =>
+                                            setData(
+                                                'allowed_templates',
+                                                e.target.checked
+                                                    ? [...data.allowed_templates, t.key]
+                                                    : data.allowed_templates.filter((k) => k !== t.key),
+                                            )
+                                        }
+                                    />
+                                    {t.name}
+                                </label>
+                            ))}
+                        </div>
+                    )}
+                </fieldset>
+            )}
             {data.pricing_model !== 'flat' && (
                 <table className="w-full max-w-md text-sm">
                     <caption className="text-left font-medium">Monthly price by number of agents</caption>
@@ -916,7 +983,19 @@ function MessagingEditor({ messaging, plans }: { messaging: PricingProps['messag
 }
 
 /** Super admin: agency plans, seller packages and the savings calculator. */
-export default function Pricing({ plans, packages, savings, agencyPackages, sre, messaging, id_checks, esign, proceeds, contracts }: PricingProps) {
+export default function Pricing({
+    plans,
+    packages,
+    savings,
+    agencyPackages,
+    templates,
+    sre,
+    messaging,
+    id_checks,
+    esign,
+    proceeds,
+    contracts,
+}: PricingProps) {
     const { flash } = usePage<SharedData>().props;
 
     return (
@@ -931,7 +1010,7 @@ export default function Pricing({ plans, packages, savings, agencyPackages, sre,
                 <SectionCard title="Agency plans (soldsolo.com.au)">
                     <div className="grid gap-4 xl:grid-cols-3">
                         {plans.map((plan) => (
-                            <PlanEditor key={plan.id} plan={plan} />
+                            <PlanEditor key={plan.id} plan={plan} templates={templates} />
                         ))}
                     </div>
                 </SectionCard>

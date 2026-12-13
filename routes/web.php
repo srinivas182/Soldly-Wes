@@ -871,6 +871,10 @@ Route::middleware(['site:platform', 'auth', 'verified', 'platform'])->prefix('ad
         Route::post('pages/{page}/ai/draft', [WebsiteBuilderController::class, 'aiDraft'])->whereNumber('page')->middleware('throttle:10,1')->name('pages.ai.draft'); // Sprint 30.6
         Route::post('pages/{page}/ai/rewrite', [WebsiteBuilderController::class, 'aiRewrite'])->whereNumber('page')->middleware('throttle:30,1')->name('pages.ai.rewrite');
         Route::post('pages/{page}/review', [WebsiteBuilderController::class, 'review'])->whereNumber('page')->middleware('throttle:30,1')->name('pages.review');
+        Route::get('templates/{template}/preview', [WebsiteBuilderController::class, 'previewTemplate'])->name('templates.preview');
+        Route::post('templates/{template}/apply', [WebsiteBuilderController::class, 'applyTemplate'])->middleware('throttle:10,1')->name('templates.apply'); // Sprint 30.7
+        Route::post('templates', [WebsiteBuilderController::class, 'saveTemplate'])->name('templates.store');
+        Route::post('templates/{template}/toggle', [WebsiteBuilderController::class, 'toggleTemplate'])->name('templates.toggle');
         Route::post('settings', [WebsiteBuilderController::class, 'settings'])->name('settings');
         Route::post('images', [WebsiteBuilderController::class, 'image'])->middleware('throttle:60,1')->name('images');
     });

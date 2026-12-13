@@ -1,5 +1,5 @@
-import { Link, useForm, usePage } from '@inertiajs/react';
-import { ArrowDown, ArrowUp, ExternalLink, FilePlus2, Globe, Plus, Trash2 } from 'lucide-react';
+import { Link, router, useForm, usePage } from '@inertiajs/react';
+import { ArrowDown, ArrowUp, ExternalLink, Eye, FilePlus2, Globe, Lock, Plus, Trash2 } from 'lucide-react';
 import { type FormEventHandler, useState } from 'react';
 
 import InputError from '@/components/input-error';
@@ -55,6 +55,19 @@ interface WebsiteIndexProps {
         preview: { logo_url: string | null; favicon_url: string | null } | null;
     };
     fonts: Record<string, string>;
+    pageLimit?: number | null;
+    pagesUsed?: number;
+    templates?: TemplateRow[];
+    manageTemplates?: { key: string; name: string; active: boolean; builtin: boolean }[] | null;
+}
+
+/** A ready-made website (Sprint 30.7). */
+interface TemplateRow {
+    key: string;
+    name: string;
+    description: string;
+    pages: string[];
+    allowed: boolean;
 }
 
 const input =
@@ -70,10 +83,28 @@ const statusText: Record<string, string> = {
     'settings-saved': 'Theme and menus saved as a draft. Publish them to show visitors.',
     'settings-published': 'Theme and menus are live.',
     'page-deleted': 'Page deleted.',
+    'template-applied': 'Template added as drafts. Check each page, then publish it. Visitors still see your current pages.',
+    'template-saved': 'Saved as a template. Agencies can now use it.',
+    'template-offered': 'Template offered to agencies again.',
+    'template-retired': 'Template retired. Agencies already using it keep their pages.',
 };
 
 /** Website builder home (Sprint 19.4): the site's pages, theme and menus. */
-export default function WebsiteIndex({ base, shell, sites, site, related = [], themeEditable = true, pages, settings, fonts }: WebsiteIndexProps) {
+export default function WebsiteIndex({
+    base,
+    shell,
+    sites,
+    site,
+    related = [],
+    themeEditable = true,
+    pages,
+    settings,
+    fonts,
+    pageLimit = null,
+    pagesUsed,
+    templates = [],
+    manageTemplates = null,
+}: WebsiteIndexProps) {
     const { flash } = usePage<SharedData>().props;
     const create = useForm({ title: '', slug: '' });
     const createPage: FormEventHandler = (e) => {
@@ -140,6 +171,37 @@ export default function WebsiteIndex({ base, shell, sites, site, related = [], t
 
             <div className="grid gap-6 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
                 <SectionCard title="Pages">
+                    {pageLimit !== null && (
+                        <div className="mb-3">
+                            <p className="text-sm">
+                                <strong>
+                                    {pagesUsed ?? pages.length} of {pageLimit}
+                                </strong>{' '}
+                                pages used on your plan.
+                                {(pagesUsed ?? pages.length) >= pageLimit - 2 && (
+                                    <>
+                                        {' '}
+                                        <Link href="/agency/billing" className="text-brand-green font-medium underline">
+                                            More pages
+                                        </Link>
+                                    </>
+                                )}
+                            </p>
+                            <div
+                                className="bg-brand-cream mt-1 h-2 overflow-hidden rounded-full"
+                                role="progressbar"
+                                aria-label="Pages used"
+                                aria-valuemin={0}
+                                aria-valuemax={pageLimit}
+                                aria-valuenow={pagesUsed ?? pages.length}
+                            >
+                                <div
+                                    className="bg-brand-green h-full"
+                                    style={{ width: `${Math.min(100, ((pagesUsed ?? pages.length) / pageLimit) * 100)}%` }}
+                                />
+                            </div>
+                        </div>
+                    )}
                     <ul className="divide-brand-line divide-y">
                         {pages.map((page) => (
                             <li key={page.id} className="flex flex-wrap items-center gap-3 py-3">
@@ -208,6 +270,9 @@ export default function WebsiteIndex({ base, shell, sites, site, related = [], t
 
                 <ThemeForm base={base} site={site.key} settings={settings} fonts={fonts} themeEditable={themeEditable} />
             </div>
+
+            {templates.length > 0 && <Templates base={base} siteKey={site.key} templates={templates} />}
+            {manageTemplates && <ManageTemplates base={base} siteKey={site.key} templates={manageTemplates} />}
         </BackOfficeShell>
     );
 }
@@ -544,5 +609,132 @@ export function LinkRows({
                 </button>
             )}
         </div>
+    );
+}
+
+/** Ready-made websites (Sprint 30.7): preview first, then add them as drafts. */
+function Templates({ base, siteKey, templates }: { base: string; siteKey: string; templates: TemplateRow[] }) {
+    const { errors } = usePage<SharedData & { errors: Record<string, string> }>().props;
+    const apply = (t: TemplateRow) => {
+        if (!window.confirm(`Add the ${t.name} pages as drafts? Your live pages stay as they are until you publish.`)) return;
+        router.post(`${base}/templates/${t.key}/apply?site=${siteKey}`, {}, { preserveScroll: true });
+    };
+    return (
+        <SectionCard title="Ready-made websites" className="mt-6">
+            <p className="text-brand-muted mb-4 text-sm">
+                Each one is a full website already written for an agency: home, our story, selling, renting and contact pages, with your name, phone
+                and email filled in and your own listings, team and reviews shown live. Pages arrive as drafts for you to check and publish.
+            </p>
+            {errors.template && <InputError message={errors.template} className="mb-3" />}
+            <ul className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+                {templates.map((t) => (
+                    <li key={t.key} className="border-brand-line flex flex-col overflow-hidden rounded-2xl border bg-white">
+                        <img
+                            src={`/images/site-templates/previews/${t.key}.jpg`}
+                            alt={`Preview of the ${t.name} template's home page`}
+                            className="bg-brand-cream aspect-[4/3] w-full object-cover object-top"
+                            loading="lazy"
+                            onError={(e) => {
+                                e.currentTarget.style.visibility = 'hidden';
+                            }}
+                        />
+                        <div className="flex flex-1 flex-col p-4">
+                            <h3 className="font-semibold">
+                                {t.name}
+                                {!t.allowed && <Lock className="text-brand-muted ml-1.5 inline size-4" aria-label="Not on your plan" />}
+                            </h3>
+                            <p className="text-brand-muted mt-1 flex-1 text-sm">{t.description}</p>
+                            <p className="text-brand-muted mt-2 text-xs">Pages: {t.pages.join(', ')}</p>
+                            <div className="mt-3 flex flex-wrap gap-2">
+                                <a
+                                    href={`${base}/templates/${t.key}/preview?site=${siteKey}`}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    className="border-brand-line inline-flex min-h-10 items-center gap-1.5 rounded-full border px-4 text-sm font-medium"
+                                >
+                                    <Eye className="size-4" aria-hidden="true" /> Preview<span className="sr-only"> {t.name}</span>
+                                </a>
+                                {t.allowed ? (
+                                    <button
+                                        type="button"
+                                        onClick={() => apply(t)}
+                                        className="bg-brand-ink inline-flex min-h-10 items-center rounded-full px-4 text-sm font-medium text-white"
+                                    >
+                                        Use {t.name}
+                                    </button>
+                                ) : (
+                                    <Link
+                                        href="/agency/billing"
+                                        className="text-brand-green inline-flex min-h-10 items-center text-sm font-medium underline"
+                                    >
+                                        Available on a bigger plan
+                                    </Link>
+                                )}
+                            </div>
+                        </div>
+                    </li>
+                ))}
+            </ul>
+        </SectionCard>
+    );
+}
+
+/** HQ: offer or retire templates, and keep this site's pages as a new one (Sprint 30.7). */
+function ManageTemplates({
+    base,
+    siteKey,
+    templates,
+}: {
+    base: string;
+    siteKey: string;
+    templates: { key: string; name: string; active: boolean; builtin: boolean }[];
+}) {
+    const form = useForm({ name: '', description: '' });
+    const submit: FormEventHandler = (e) => {
+        e.preventDefault();
+        form.post(`${base}/templates?site=${siteKey}`, { preserveScroll: true, onSuccess: () => form.reset() });
+    };
+    return (
+        <SectionCard title="Templates for agencies" className="mt-6">
+            <ul className="divide-brand-line divide-y">
+                {templates.map((t) => (
+                    <li key={t.key} className="flex flex-wrap items-center justify-between gap-3 py-2">
+                        <span>
+                            {t.name}
+                            <span className="text-brand-muted text-sm">
+                                {t.builtin ? ' · built in' : ' · made by HQ'}
+                                {t.active ? '' : ' · retired'}
+                            </span>
+                        </span>
+                        <button
+                            type="button"
+                            className="border-brand-line min-h-10 rounded-full border px-4 text-sm font-medium"
+                            onClick={() => router.post(`${base}/templates/${t.key}/toggle?site=${siteKey}`, {}, { preserveScroll: true })}
+                        >
+                            {t.active ? 'Retire' : 'Offer again'}
+                            <span className="sr-only"> {t.name}</span>
+                        </button>
+                    </li>
+                ))}
+            </ul>
+            <form
+                onSubmit={submit}
+                className="border-brand-line mt-4 grid gap-3 rounded-xl border border-dashed p-4 sm:grid-cols-[1fr_2fr_auto] sm:items-end"
+            >
+                <label className="text-sm font-medium">
+                    New template name
+                    <input className={input} value={form.data.name} onChange={(e) => form.setData('name', e.target.value)} />
+                    <InputError message={form.errors.name} />
+                </label>
+                <label className="text-sm font-medium">
+                    What it's for
+                    <input className={input} value={form.data.description} onChange={(e) => form.setData('description', e.target.value)} />
+                    <InputError message={form.errors.description} />
+                </label>
+                <button type="submit" disabled={form.processing} className="bg-brand-ink min-h-11 rounded-full px-5 text-sm font-medium text-white">
+                    Save these pages as a template
+                </button>
+            </form>
+        </SectionCard>
     );
 }
