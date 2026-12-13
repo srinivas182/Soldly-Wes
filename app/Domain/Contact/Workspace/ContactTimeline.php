@@ -2,6 +2,7 @@
 
 namespace App\Domain\Contact\Workspace;
 
+use App\Domain\Booking\Booking;
 use App\Domain\Contact\Models\Contact;
 use App\Domain\Contact\Models\ContactActivity;
 use App\Domain\Leads\Models\PipelineDeal;
@@ -82,6 +83,9 @@ class ContactTimeline
             $add(Carbon::parse($e->sent_at), 'campaign', $what, $e->clicked_at !== null ? 'Opened and clicked' : ($e->opened_at !== null ? 'Opened' : null));
         }
 
+        foreach (Booking::query()->where('contact_id', $contact->id)->latest('starts_at')->limit(30)->get() as $b) { // Sprint 33.3
+            $add($b->created_at, 'booking', 'Booked a '.strtolower($b->label()).' for '.$b->when(), $b->status === 'booked' ? $b->notes : 'Now '.str_replace('_', ' ', $b->status));
+        }
         foreach (PipelineDeal::query()->withoutGlobalScopes()->where('contact_id', $contact->id)->get() as $d) {
             $add($d->created_at, 'deal', 'Deal: '.$d->address, 'Now '.strtolower(PipelineDeal::STAGES[$d->stage] ?? $d->stage), "/{$area}/pipeline/{$d->id}");
         }

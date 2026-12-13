@@ -38,7 +38,15 @@ const field =
 type ContactForm = { kind: string; name: string; email: string; phone: string; address: string; message: string; website: string };
 
 /** A network agent's own page (Sprint 18.2): listings, sales, verified reviews, contact and appraisal. */
-export default function AgentSite({ agent, listings, sold, figures, reviews, own_domain }: AgentSiteProps) {
+export default function AgentSite({
+    agent,
+    listings,
+    sold,
+    figures,
+    reviews,
+    own_domain,
+    booking_url = null,
+}: AgentSiteProps & { booking_url?: string | null }) {
     const { flash, storefront } = usePage<SharedData>().props;
     const form = useForm<ContactForm>({ kind: 'message', name: '', email: '', phone: '', address: '', message: '', website: '' });
     const first = agent.name.split(' ')[0];
@@ -82,6 +90,14 @@ export default function AgentSite({ agent, listings, sold, figures, reviews, own
                                 <Stars rating={Math.round(reviews.average)} /> {reviews.average} from {reviews.count} verified{' '}
                                 {reviews.count === 1 ? 'review' : 'reviews'}
                             </p>
+                        )}
+                        {booking_url && (
+                            <a
+                                href={booking_url}
+                                className="mt-4 inline-flex min-h-11 items-center rounded-full bg-white px-5 font-semibold text-black"
+                            >
+                                Book a time with {first}
+                            </a>
                         )}
                         <div className="mt-3 flex flex-wrap gap-4 text-sm">
                             {agent.phone && (

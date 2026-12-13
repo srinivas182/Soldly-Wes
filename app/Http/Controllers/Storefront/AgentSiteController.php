@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Storefront;
 
+use App\Domain\Booking\BookingSetting;
 use App\Domain\Enquiry\Enums\EnquirySource;
 use App\Domain\Enquiry\Enums\EnquiryStatus;
 use App\Domain\Enquiry\Models\Enquiry;
@@ -60,7 +61,9 @@ class AgentSiteController extends Controller
             return app(SitePages::class)->render($built, $built->published, storefront: $storefront);
         }
 
-        return Inertia::render('storefront/agent-site', [...$page, 'own_domain' => $ownDomain]);
+        $booking = BookingSetting::query()->where('agency_id', $site->agency_id)->where('user_id', $site->user_id)->value('enabled');
+
+        return Inertia::render('storefront/agent-site', [...$page, 'own_domain' => $ownDomain, 'booking_url' => $booking === false ? null : $site->path().'/book']);
     }
 
     /** Another page of an agent's built website (Sprint 33.2). */
