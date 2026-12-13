@@ -39,6 +39,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $message
  * @property Carbon|null $first_contacted_at
  * @property Carbon|null $stage_changed_at
+ * @property Carbon|null $claim_until first to claim: the agency's rules take over after this (Sprint 29.6)
  * @property Carbon $created_at
  * @property-read User|null $agent
  * @property-read Suburb|null $suburb
@@ -78,7 +79,7 @@ class PipelineDeal extends Model
 
     protected function casts(): array
     {
-        return ['expected_price' => 'integer', 'next_action_at' => 'datetime', 'first_contacted_at' => 'datetime', 'stage_changed_at' => 'datetime'];
+        return ['expected_price' => 'integer', 'next_action_at' => 'datetime', 'first_contacted_at' => 'datetime', 'stage_changed_at' => 'datetime', 'claim_until' => 'datetime'];
     }
 
     /** @return BelongsTo<User, $this> */

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Leads;
 use App\Domain\Agency\Models\Agency;
 use App\Domain\Agency\Models\Office;
 use App\Domain\Geo\Models\Suburb;
+use App\Domain\Leads\AgencyAppraisals;
 use App\Domain\Leads\LeadRouter;
 use App\Domain\Leads\Models\AgentSetting;
 use App\Domain\Leads\Models\LeadAssignment;
@@ -71,6 +72,8 @@ class RoutingController extends Controller
             'by_source' => $assignments->groupBy('source')->map(fn ($rows, $source) => ['label' => LeadContext::SOURCES[$source] ?? $source, 'leads' => $rows->count(), 'median_minutes' => $minutes($rows), 'moved' => $rows->whereNotNull('moved_at')->count()])->values(),
             'by_agent' => $assignments->groupBy('user_id')->map(fn ($rows) => ['label' => (string) $rows->first()?->user->name, 'leads' => $rows->count(), 'median_minutes' => $minutes($rows), 'moved' => $rows->whereNotNull('moved_at')->count()])->values(),
             'can_edit' => $this->current->role()?->canManageTeam() === true,
+            // Appraisal requests sent to the agency on the main site (Sprint 29.6).
+            'appraisal_sharing' => ['mode' => $agency->appraisal_sharing, 'agent_id' => $agency->appraisal_agent_id, 'options' => AgencyAppraisals::SHARING],
         ]);
     }
 
@@ -81,6 +84,22 @@ class RoutingController extends Controller
         abort_unless($agency->members()->whereKey($user)->exists(), 404);
         $data = $this->validateSettings($request, $agency);
         $this->saveSettings($agency, $user, $data, $request->user());
+
+        return back()->with('status', 'Saved.');
+    }
+
+    public function appraisals(Request $request): RedirectResponse
+    {
+        $this->editor();
+        $agency = $this->agency();
+        $members = $agency->members()->pluck('users.id')->map(fn ($v) => (int) $v)->all();
+        $data = $request->validate([
+            'mode' => ['required', Rule::in(array_keys(AgencyAppraisals::SHARING))],
+            'agent_id' => ['nullable', 'required_if:mode,named', 'integer', Rule::in($members)],
+        ], ['agent_id.required_if' => 'Choose the agent who gets them.']);
+        $before = $agency->only(['appraisal_sharing', 'appraisal_agent_id']);
+        $agency->forceFill(['appraisal_sharing' => $data['mode'], 'appraisal_agent_id' => $data['mode'] === 'named' ? (int) $data['agent_id'] : null])->save();
+        $this->audit->log('agency.appraisal_sharing_updated', $agency, $before, $agency->only(['appraisal_sharing', 'appraisal_agent_id']), $request->user());
 
         return back()->with('status', 'Saved.');
     }

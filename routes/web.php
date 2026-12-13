@@ -654,6 +654,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('team/routing/test', [RoutingController::class, 'test'])->middleware('throttle:60,1')->name('routing.test');
         Route::put('team/routing/agents/{user}', [RoutingController::class, 'agent'])->whereNumber('user')->name('routing.agent');
         Route::put('team/routing/rules', [RoutingController::class, 'rules'])->name('routing.rules');
+        Route::put('team/routing/appraisals', [RoutingController::class, 'appraisals'])->name('routing.appraisals'); // Sprint 29.6
         Route::post('availability', [RoutingController::class, 'availability'])->name('availability');
         AgencyHelpJobsController::routes('agency', 'help/jobs');
         Route::middleware('agency.role:principal,admin')->group(function () {

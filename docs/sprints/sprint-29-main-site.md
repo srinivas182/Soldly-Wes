@@ -1,6 +1,6 @@
 # Sprint 29: the main site (week 1 of the 30-day plan)
 
-Status: approved by the owner (13 December 2026); building. Built so far: 29.1, 29.2 (and its fix), 29.3, 29.4, 29.5, 29.9.
+Status: approved by the owner (13 December 2026); building. Built so far: 29.1, 29.2 (and its fix), 29.3, 29.4, 29.5, 29.6, 29.9.
 
 ## Why
 
@@ -202,10 +202,20 @@ Built:
 
 ### 29.6 How an agency shares requests sent to it
 
-- **Agency setting (Team settings): how requests sent to the agency are shared:** by the agency's
-  lead rules (today: listing agent, rules, territory, then in turn among agents working now, and
-  on to the next agent if nobody replies in time), **first to claim** (every agent is told and the
-  first to claim it gets it), or a **named agent**.
+Built: a new card on the agency's Lead routing page (principals and others who manage the team
+change it; everyone sees it), "Appraisal requests sent to the agency". It applies when an owner
+asks the agency from its main-site profile without picking an agent; a request to a named agent
+always goes to that agent.
+
+- **By our lead rules** (default): listing agent, rules, territory, then in turn among agents
+  working now (round robin), and on to the next agent if nobody replies in time.
+- **First to claim:** every active agent and principal is emailed; the request waits on their
+  Appraisal requests page (suburb and type only) with a Claim button; the first claim wins
+  (locked) and it becomes their lead. If nobody claims within the agency's reply time (business
+  hours), the lead rules place it (the 15-minute check).
+- **Always to one agent:** a named member of the agency (if they leave, the lead rules apply).
+
+Columns: `agencies.appraisal_sharing`, `agencies.appraisal_agent_id`, `pipeline_deals.claim_until`.
 
 ### 29.7 Ways to sell, websites for agents, pricing and joining
 
