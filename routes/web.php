@@ -99,6 +99,7 @@ use App\Http\Controllers\DisclosurePublicController;
 use App\Http\Controllers\FeedbackController;
 use App\Http\Controllers\Feeds\ReaxmlFeedController;
 use App\Http\Controllers\Feeds\ScheduledFeedsController;
+use App\Http\Controllers\GoalsController;
 use App\Http\Controllers\HealthController;
 use App\Http\Controllers\Help\FullServiceController;
 use App\Http\Controllers\Help\SellerHelpController;
@@ -576,6 +577,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         AgentBookingsController::routes(); // booking times and bookings (Sprint 33.3)
         PlansController::routes('agent'); // follow-up plans (Sprint 33.4)
         NewslettersController::routes('agent'); // newsletters and the monthly market update (Sprint 33.5)
+        GoalsController::agentRoutes(); // the agent's own monthly goals (Sprint 33.7)
         TasksController::routes('agent'); // Sprint 14.4
         CopilotController::routes('agent'); // Sprint 14.5
         CoachController::routes('agent'); // Sprint 16.1
@@ -643,6 +645,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         PlansController::routes('agency'); // follow-up plans: approve wording, switch on or off (Sprint 33.4)
         NewslettersController::routes('agency'); // newsletters; approve the market update template (Sprint 33.5)
         AgentNumbersController::routes(); // agents' own text numbers (Sprint 33.6)
+        GoalsController::agencyRoutes(); // the team's goals and results (Sprint 33.7)
         TasksController::routes('agency'); // Sprint 14.4
         CopilotController::routes('agency'); // Sprint 14.5
         CoachController::routes('agency'); // Sprint 16.1

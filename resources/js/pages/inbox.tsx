@@ -4,6 +4,7 @@ import { ArrowLeft, Mail, MessageCircle, MessageSquare, Search, StickyNote } fro
 import { type FormEventHandler, useState } from 'react';
 
 import InputError from '@/components/input-error';
+import { type LeadBrief, LeadBriefCard } from '@/components/soldly/lead-brief';
 import { PageHeader } from '@/components/soldly/page-header';
 import { ReportButton } from '@/components/soldly/report-button';
 import BackOfficeShell from '@/layouts/back-office-shell';
@@ -49,6 +50,7 @@ export interface CurrentConversation {
     assigned_to: number | null;
     waiting_minutes: number | null;
     assistant?: { state: string | null; note: string | null };
+    brief?: LeadBrief | null;
     contact: {
         id: number;
         name: string;
@@ -426,6 +428,9 @@ function ConversationPane({
                             ))}
                         </select>
                     </label>
+                )}
+                {mode === 'reply' && (area === 'agent' || area === 'agency') && current.brief && (
+                    <LeadBriefCard brief={current.brief} compact onUseDraft={(text) => form.setData('body', text)} />
                 )}
                 {mode === 'reply' && (area === 'agent' || area === 'agency') && (
                     <DraftReplyButton area={area} conversationId={current.id} onDraft={(text) => form.setData('body', text)} />

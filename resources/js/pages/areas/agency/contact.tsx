@@ -4,6 +4,7 @@ import { type FormEventHandler, useState } from 'react';
 import InputError from '@/components/input-error';
 import { type ContactPlans, ContactPlansCard } from '@/components/soldly/contact-plans';
 import { ContactTimeline, type TimelineItem } from '@/components/soldly/contact-timeline';
+import { type LeadBrief, LeadBriefCard } from '@/components/soldly/lead-brief';
 import { LogTouch } from '@/components/soldly/log-touch';
 import { RecordTasks } from '@/components/soldly/my-day';
 import { PageHeader } from '@/components/soldly/page-header';
@@ -34,6 +35,7 @@ interface ContactProps {
     timeline?: TimelineItem[];
     plans?: ContactPlans;
     engagement?: { score: number; reasons: string[] };
+    brief?: LeadBrief | null;
     outcomes?: Record<string, string>;
     consents: { purpose: string; channel: string | null; source: string; given_at: string; withdrawn_at: string | null }[];
     conversations: { id: number; subject: string | null; status: string; last_at: string | null; messages: number }[];
@@ -63,6 +65,7 @@ export default function ContactPage({
     outcomes = {},
     plans,
     engagement,
+    brief,
 }: ContactProps) {
     const { flash, errors } = usePage<SharedData & { errors: Record<string, string> }>().props;
     const form = useForm({
@@ -282,6 +285,11 @@ export default function ContactPage({
                     <ContactTimeline items={timeline} />
                 </SectionCard>
             </div>
+            {brief && (
+                <div className="mt-5">
+                    <LeadBriefCard brief={brief} />
+                </div>
+            )}
             {plans && (
                 <div className="mt-5">
                     <ContactPlansCard area="agency" contactId={contact.id} plans={plans} />

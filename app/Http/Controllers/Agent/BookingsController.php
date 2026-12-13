@@ -6,6 +6,7 @@ use App\Domain\Booking\Booking;
 use App\Domain\Booking\Bookings;
 use App\Domain\Booking\BookingSlots;
 use App\Domain\Network\Models\AgentSite;
+use App\Domain\Performance\LeadBriefs;
 use App\Domain\Shared\Tenancy\CurrentAgency;
 use App\Domain\Storefront\Models\Storefront;
 use App\Http\Controllers\Controller;
@@ -48,6 +49,7 @@ class BookingsController extends Controller
                     'id' => $b->id, 'kind' => $b->label(), 'when' => $this->bookings->when($b), 'starts_at' => $b->starts_at->toIso8601String(), 'past' => $b->starts_at->isPast(),
                     'status' => $b->status, 'name' => $b->contact->displayName(), 'contact_id' => $b->contact_id, 'address' => $b->address, 'notes' => $b->notes,
                     'mobile' => $b->contact->mobile, 'conversation_id' => $b->conversation_id,
+                    'brief' => app(LeadBriefs::class)->present('booking', $b->id), // Sprint 33.7
                 ])->values(),
         ]);
     }

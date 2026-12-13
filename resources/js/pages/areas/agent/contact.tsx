@@ -4,6 +4,7 @@ import { type FormEventHandler } from 'react';
 import InputError from '@/components/input-error';
 import { type ContactPlans, ContactPlansCard } from '@/components/soldly/contact-plans';
 import { ContactTimeline, type TimelineItem } from '@/components/soldly/contact-timeline';
+import { type LeadBrief, LeadBriefCard } from '@/components/soldly/lead-brief';
 import { LogTouch } from '@/components/soldly/log-touch';
 import { PageHeader } from '@/components/soldly/page-header';
 import { SectionCard } from '@/components/soldly/section-card';
@@ -35,6 +36,7 @@ export interface AgentContactProps {
     timeline: TimelineItem[];
     plans?: ContactPlans;
     engagement?: { score: number; reasons: string[] };
+    brief?: LeadBrief | null;
     emails?: { id: number; subject: string; sent_at: string; private: boolean }[];
 }
 
@@ -47,7 +49,7 @@ function day(iso: string): string {
 }
 
 /** One contact for an agent: call, text or email in a tap, what happened, and every touch so far (Sprint 33.1). */
-export default function AgentContact({ contact, kinds, outcomes, consents, timeline, plans, engagement, emails = [] }: AgentContactProps) {
+export default function AgentContact({ contact, kinds, outcomes, consents, timeline, plans, engagement, emails = [], brief }: AgentContactProps) {
     const { flash } = usePage<SharedData>().props;
     const form = useForm({
         name: contact.name,
@@ -203,6 +205,7 @@ export default function AgentContact({ contact, kinds, outcomes, consents, timel
                             </p>
                         </SectionCard>
                     )}
+                    {brief && <LeadBriefCard brief={brief} />}
                     {plans && <ContactPlansCard area="agent" contactId={contact.id} plans={plans} />}
                     {emails.length > 0 && (
                         <SectionCard title="Your emails with them">

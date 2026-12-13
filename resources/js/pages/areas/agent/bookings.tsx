@@ -2,6 +2,7 @@ import { Link, router, useForm, usePage } from '@inertiajs/react';
 import { type FormEventHandler, useState } from 'react';
 
 import InputError from '@/components/input-error';
+import { type LeadBrief, LeadBriefCard } from '@/components/soldly/lead-brief';
 import { PageHeader } from '@/components/soldly/page-header';
 import { SectionCard } from '@/components/soldly/section-card';
 import BackOfficeShell from '@/layouts/back-office-shell';
@@ -36,6 +37,7 @@ export interface AgentBookingsProps {
         notes: string | null;
         mobile: string | null;
         conversation_id: number | null;
+        brief?: LeadBrief | null;
     }[];
 }
 
@@ -116,6 +118,14 @@ export default function AgentBookings({ settings, kinds, link, upcoming }: Agent
                                         <span className="text-brand-muted"> · {statusLabel[b.status] ?? b.status}</span>
                                     </p>
                                     {b.notes && <p className="text-brand-muted mt-1">{b.notes}</p>}
+                                    {b.brief && b.status === 'booked' && !b.past && (
+                                        <details className="mt-2">
+                                            <summary className="cursor-pointer text-sm font-medium">Lead brief</summary>
+                                            <div className="mt-2">
+                                                <LeadBriefCard brief={b.brief} compact />
+                                            </div>
+                                        </details>
+                                    )}
                                     {b.status === 'booked' && (
                                         <div className="mt-2 flex flex-wrap gap-2">
                                             {b.past ? (
