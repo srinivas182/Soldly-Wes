@@ -405,6 +405,9 @@ final class SectionTypes
         ],
     ];
 
+    /** Sections about the whole agency, left out of agents' own sites. */
+    public const NOT_FOR_AGENTS = ['team', 'pricing', 'comparison'];
+
     /**
      * The types a site can use, for the editor's "Add section" list.
      *
@@ -413,8 +416,10 @@ final class SectionTypes
     public static function forSite(string $site): array
     {
         $storefront = str_starts_with($site, 'storefront:');
+        $agent = str_starts_with($site, 'agent:'); // Sprint 33.2: an agent's site has the storefront's sections about them, not the agency's
 
-        $types = array_filter(self::TYPES, fn (array $type) => $type['sites'] === self::SITES_ANY || $storefront);
+        $types = array_filter(self::TYPES, fn (array $type, string $key) => ! ($agent && in_array($key, self::NOT_FOR_AGENTS, true))
+            && ($type['sites'] === self::SITES_ANY || $storefront || $agent), ARRAY_FILTER_USE_BOTH);
         foreach ($types as $key => $type) {
             $types[$key]['group'] = $type['group'] ?? self::GROUP_OF[$key] ?? 'content';
         }

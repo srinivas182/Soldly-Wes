@@ -25,6 +25,7 @@ use App\Http\Controllers\Admin\SuburbsController as AdminSuburbsController;
 use App\Http\Controllers\Admin\TemplateReviewController;
 use App\Http\Controllers\Admin\TrustController as AdminTrustController;
 use App\Http\Controllers\Admin\WebsiteRequestsController as AdminWebsiteRequestsController;
+use App\Http\Controllers\Agency\AgentWebsitesController as AgencyAgentWebsitesController;
 use App\Http\Controllers\Agency\ApiPartnersController;
 use App\Http\Controllers\Agency\ApprovalController as AgencyApprovalController;
 use App\Http\Controllers\Agency\BillingController;
@@ -148,6 +149,7 @@ use App\Http\Controllers\Seller\StudioEntryController as SellerStudioEntryContro
 use App\Http\Controllers\Seller\SubmitListingController;
 use App\Http\Controllers\SigningController;
 use App\Http\Controllers\Site\AgencyWebsiteBuilderController;
+use App\Http\Controllers\Site\AgentWebsiteBuilderController;
 use App\Http\Controllers\Site\SitePageController;
 use App\Http\Controllers\Site\WebsiteBuilderController;
 use App\Http\Controllers\SiteFilesController;
@@ -554,6 +556,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('agent', AgentHomeController::class)->middleware('area:agent')->name('agent.home');
     Route::middleware('area:agent')->prefix('agent')->name('agent.')->group(function () {
         AgentContactsController::routes(); // contacts, timelines and who to call (Sprint 33.1)
+        AgentWebsiteBuilderController::routes(); // every agent's own website in the builder (Sprint 33.2)
         TasksController::routes('agent'); // Sprint 14.4
         CopilotController::routes('agent'); // Sprint 14.5
         CoachController::routes('agent'); // Sprint 16.1
@@ -683,6 +686,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         AgencyHelpJobsController::routes('agency', 'help/jobs');
         Route::middleware('agency.role:principal,admin')->group(function () {
             AgencyMoveController::routes(); // move from MRI or another CRM (Sprint 34.1)
+            AgencyAgentWebsitesController::routes(); // every agent's website: rules and approvals (Sprint 33.2)
             Route::get('reviews', [ManageReviewsController::class, 'agency'])->name('reviews.index'); // verified reviews (Sprint 17.2)
             AgencyNetworkController::routes(); // agent networks (Sprint 18.1)
             AgencyWebsiteBuilderController::routes(); // storefront pages and menus (Sprint 19.5)

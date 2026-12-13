@@ -50,7 +50,8 @@ class SitePages
         $storefront ??= $this->storefront->get();
         $sections = array_values(array_filter($content['sections'], fn (array $s) => ! ($s['hidden'] ?? false)));
         $title = ($content['seo']['title'] ?? '') !== '' ? $content['seo']['title'] : $page->title;
-        $meta = ['indexable' => ! $preview, 'canonical' => $page->path()];
+        $agent = SiteBuilder::agentSite($page->site); // Sprint 33.2: an agent's pages live under /agents/<slug>
+        $meta = ['indexable' => ! $preview, 'canonical' => $agent !== null ? rtrim($agent->path().$page->path(), '/') : $page->path()];
         if (! $page->isHome() || ($content['seo']['title'] ?? '') !== '') {
             $meta['title'] = $title;
         }
@@ -69,7 +70,7 @@ class SitePages
             }
         }
         $this->seo->addFaqs($faqs);
-        $live = $this->data->for($sections, $storefront, $preview);
+        $live = $this->data->for($sections, $storefront, $preview, $agent);
         // SoldSolo's plans as a software offer for search engines, as on the built-in home page.
         if ($storefront === null && ($live['pricing']['kind'] ?? null) === 'plans') {
             $offers = [];

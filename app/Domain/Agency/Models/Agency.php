@@ -50,6 +50,8 @@ use Illuminate\Support\Carbon;
  * @property-read AgencySubscription|null $subscription
  * @property-read Storefront|null $storefront
  * @property string $contact_sharing
+ * @property string $agent_site_lock
+ * @property bool $agent_site_approval
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
@@ -79,6 +81,7 @@ class Agency extends Model
             'status' => AgencyStatus::class,
             'gst_registered' => 'boolean',
             'assistant_enabled' => 'boolean',
+            'agent_site_approval' => 'boolean',
             'sre_feed' => 'boolean',
             'sre_feed_off_at' => 'datetime',
             'private_selling_enabled' => 'boolean',

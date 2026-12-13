@@ -24,6 +24,7 @@ use Illuminate\Support\Facades\Storage;
  * @property list<string>|null $languages
  * @property string|null $accent_color
  * @property string|null $hero_path
+ * @property string|null $video_url
  * @property string|null $domain
  * @property string|null $pending_domain
  * @property string|null $domain_token
@@ -36,7 +37,7 @@ use Illuminate\Support\Facades\Storage;
  */
 class AgentSite extends Model
 {
-    protected $fillable = ['agency_id', 'user_id', 'slug', 'published', 'headline', 'bio', 'areas', 'languages', 'accent_color'];
+    protected $fillable = ['agency_id', 'user_id', 'slug', 'published', 'headline', 'bio', 'areas', 'languages', 'accent_color', 'video_url'];
 
     protected function casts(): array
     {

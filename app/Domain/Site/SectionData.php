@@ -8,6 +8,7 @@ use App\Domain\Listing\Models\Listing;
 use App\Domain\Listing\Public\PublicListings;
 use App\Domain\Marketing\Models\AgencyPlan;
 use App\Domain\Marketing\Models\SellerPackage;
+use App\Domain\Network\Models\AgentSite;
 use App\Domain\Sale\Results\SaleResults;
 use App\Domain\Sale\Results\SaleReview;
 use App\Domain\Storefront\Branding\StorefrontEditor;
@@ -30,10 +31,15 @@ class SectionData
      * @param  list<array<string, mixed>>  $sections
      * @return array<string, mixed> keyed by what the sections need
      */
-    public function for(array $sections, ?Storefront $storefront, bool $preview = false): array
+    public function for(array $sections, ?Storefront $storefront, bool $preview = false, ?AgentSite $agent = null): array
     {
         $types = array_unique(array_map(fn (array $s) => (string) $s['type'], array_filter($sections, fn (array $s) => ! ($s['hidden'] ?? false))));
         $data = [];
+        // Sprint 33.2: on an agent's own site, homes, figures and reviews are theirs, and messages go to them.
+        $owned = fn (Storefront $sf) => $this->listings->owned($sf)->when($agent !== null, fn ($q) => $q->where('lead_agent_id', $agent?->user_id));
+        if ($agent !== null) {
+            $data['contact_url'] = $agent->path().'/contact';
+        }
 
         if (in_array('pricing', $types, true)) {
             $data['pricing'] = $storefront === null
@@ -44,10 +50,10 @@ class SectionData
             $data['results'] = $this->results->for($storefront === null || $storefront->is_house ? null : $storefront->agency_id);
         }
         if ($storefront !== null && (in_array('listings', $types, true) || in_array('featured_listing', $types, true))) {
-            $data['listings'] = $this->listings->owned($storefront)->with('photos')->published()->latest('listed_at')->limit(9)->get()
+            $data['listings'] = $owned($storefront)->with('photos')->published()->latest('listed_at')->limit(9)->get()
                 ->map(fn (Listing $l) => $this->listings->card($l))->values()->all();
         }
-        if ($storefront !== null && in_array('team', $types, true)) {
+        if ($storefront !== null && $agent === null && in_array('team', $types, true)) {
             $data['team'] = $this->editor->team($storefront, true);
         }
         // Sprint 30.7b: a template preview with no homes that have photos shows example homes, marked as examples.
@@ -58,11 +64,12 @@ class SectionData
         if ($storefront !== null && in_array('numbers', $types, true)) {
             $results = $this->results->for($storefront->is_house ? null : $storefront->agency_id);
             $reviews = SaleReview::query()->where('status', 'live')->whereNotNull('rating')
-                ->when(! $storefront->is_house, fn ($q) => $q->where('agency_id', $storefront->agency_id));
+                ->when(! $storefront->is_house, fn ($q) => $q->where('agency_id', $storefront->agency_id))
+                ->when($agent !== null, fn ($q) => $q->whereHas('listing', fn ($q) => $q->where('lead_agent_id', $agent?->user_id)));
             $count = (clone $reviews)->count();
             $data['numbers'] = [
-                'for_sale' => $this->listings->owned($storefront)->published()->count(),
-                'sold' => $this->listings->owned($storefront)->where('status', ListingStatus::Sold->value)->where('sold_at', '>=', now()->subYear())->count(),
+                'for_sale' => $owned($storefront)->published()->count(),
+                'sold' => $owned($storefront)->where('status', ListingStatus::Sold->value)->where('sold_at', '>=', now()->subYear())->count(),
                 'median_days' => $results['ready'] ? ($results['median_days'] ?? null) : null,
                 'rating' => $count > 0 ? round((float) (clone $reviews)->avg('rating'), 1) : null,
                 'reviews' => $count,
@@ -81,6 +88,7 @@ class SectionData
             $data['testimonials'] = SaleReview::query()
                 ->where('status', 'live')->whereNotNull('text')->where('text', '!=', '')
                 ->when($storefront !== null && ! $storefront->is_house, fn ($q) => $q->where('agency_id', $storefront?->agency_id))
+                ->when($agent !== null, fn ($q) => $q->whereHas('listing', fn ($q) => $q->where('lead_agent_id', $agent?->user_id)))
                 ->latest('id')->limit(6)->get()
                 ->map(fn (SaleReview $r) => [
                     'name' => Str::before(trim($r->name), ' ') ?: 'A client',
@@ -103,7 +111,7 @@ class SectionData
                 if ($name === '') {
                     continue;
                 }
-                $inSuburb = fn () => $this->listings->owned($storefront)->whereRaw('lower(suburb_name) = ?', [Str::lower($name)]);
+                $inSuburb = fn () => $owned($storefront)->whereRaw('lower(suburb_name) = ?', [Str::lower($name)]);
                 $data['suburbs'][(string) $section['id']] = [
                     'name' => $name,
                     'for_sale' => $inSuburb()->published()->count(),

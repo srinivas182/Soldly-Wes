@@ -19,6 +19,9 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $published_at
  * @property bool $in_menu
  * @property int|null $updated_by
+ * @property Carbon|null $review_requested_at
+ * @property int|null $review_requested_by
+ * @property string|null $review_note
  * @property Carbon|null $updated_at
  */
 class SitePage extends Model
@@ -27,7 +30,7 @@ class SitePage extends Model
 
     protected function casts(): array
     {
-        return ['draft' => 'array', 'published' => 'array', 'published_at' => 'datetime', 'in_menu' => 'boolean'];
+        return ['draft' => 'array', 'published' => 'array', 'published_at' => 'datetime', 'in_menu' => 'boolean', 'review_requested_at' => 'datetime'];
     }
 
     /** @return HasMany<SitePageVersion, $this> */

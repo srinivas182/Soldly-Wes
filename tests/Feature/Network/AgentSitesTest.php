@@ -88,13 +88,14 @@ class AgentSitesTest extends TestCase
         $jane = $this->activeAgent('Jane Smith');
         $this->actingAs($jane)->get('http://localhost/agent/website')->assertInertia(fn (AssertableInertia $page) => $page->component('areas/agent/website')
             ->where('site.url', self::SITE.'/agents/jane-smith'));
-        $this->actingAs($this->principal)->get('http://localhost/agent/website')->assertNotFound(); // not a network member
+        // Sprint 33.2: every agent has a website; outside a network it starts as a draft, published through the builder.
+        $this->actingAs($this->principal)->get('http://localhost/agent/website')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page->where('network', false)->where('site.published', false));
 
         $this->actingAs($jane)->post('http://localhost/agent/website', ['headline' => 'Manly specialist', 'bio' => '<b>Ten</b> years selling.', 'areas' => ['manly', ' Fairlight', 'manly'],
             'languages' => ['English', 'Greek', 'Klingon'], 'accent_color' => 'red'])->assertSessionHasErrors(['accent_color', 'languages.2']);
         $this->actingAs($jane)->post('http://localhost/agent/website', ['headline' => 'Manly specialist', 'bio' => '<b>Ten</b> years selling.', 'areas' => ['manly', ' Fairlight', 'manly'],
             'languages' => ['English', 'Greek'], 'accent_color' => '#AA3311', 'hero' => UploadedFile::fake()->image('hero.jpg', 1600, 600)])->assertSessionHasNoErrors();
-        $site = AgentSite::query()->sole();
+        $site = AgentSite::query()->where('user_id', $jane->id)->sole();
         $this->assertSame(['Manly', 'Fairlight'], $site->areas);
         $this->assertSame('Ten years selling.', $site->bio);
         Storage::disk('public')->assertExists((string) $site->hero_path);

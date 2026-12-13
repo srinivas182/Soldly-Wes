@@ -9,6 +9,8 @@ use App\Domain\Inbox\Inbox;
 use App\Domain\Marketing\Seo\Seo;
 use App\Domain\Network\AgentSites;
 use App\Domain\Network\Models\AgentSite;
+use App\Domain\Site\SiteBuilder;
+use App\Domain\Site\SitePages;
 use App\Domain\Storefront\CurrentStorefront;
 use App\Domain\Storefront\Notifications\StorefrontEnquiryReceived;
 use App\Http\Controllers\Controller;
@@ -27,6 +29,7 @@ class AgentSiteController extends Controller
     public static function routes(): void
     {
         Route::get('agents/{slug}', [self::class, 'show'])->where('slug', '[a-z0-9-]+')->name('agent-site.show');
+        Route::get('agents/{slug}/{page}', [self::class, 'subpage'])->where(['slug' => '[a-z0-9-]+', 'page' => '[a-z0-9-]+'])->name('agent-site.page'); // Sprint 33.2
         Route::post('agents/{slug}/contact', [self::class, 'contact'])->where('slug', '[a-z0-9-]+')->middleware('throttle:public-forms')->name('agent-site.contact');
     }
 
@@ -41,6 +44,8 @@ class AgentSiteController extends Controller
         $page = $this->sites->page($site);
         $storefront = $this->current->get();
         $name = $site->user->name;
+        // Sprint 33.2: once the agent publishes a page in the builder, visitors see that instead.
+        $built = app(SiteBuilder::class)->live(SiteBuilder::forAgent($site), '');
         $seo->set([
             'title' => $name.($site->headline !== null ? ': '.$site->headline : ''),
             'description' => Str::limit(Str::squish($site->bio ?? "{$name}, real estate agent with {$storefront?->name}. Homes for sale, recent sales and verified reviews."), 160),
@@ -51,8 +56,21 @@ class AgentSiteController extends Controller
             'worksFor' => ['@type' => 'RealEstateAgent', 'name' => $storefront?->name],
             'aggregateRating' => $page['reviews']['count'] > 0 ? ['@type' => 'AggregateRating', 'ratingValue' => $page['reviews']['average'], 'reviewCount' => $page['reviews']['count']] : null,
         ], fn ($v) => $v !== null));
+        if ($built !== null && is_array($built->published)) {
+            return app(SitePages::class)->render($built, $built->published, storefront: $storefront);
+        }
 
         return Inertia::render('storefront/agent-site', [...$page, 'own_domain' => $ownDomain]);
+    }
+
+    /** Another page of an agent's built website (Sprint 33.2). */
+    public function subpage(string $slug, string $page): Response
+    {
+        $site = $this->site($slug);
+        $built = app(SiteBuilder::class)->live(SiteBuilder::forAgent($site), $page);
+        abort_if($built === null || ! is_array($built->published), 404);
+
+        return app(SitePages::class)->render($built, $built->published, storefront: $this->current->get());
     }
 
     /** A message or appraisal request, straight to the agent's inbox. */
