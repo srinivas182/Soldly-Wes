@@ -265,3 +265,25 @@ sync keeps only emails with known contacts; the order above; and the MRI move (S
   who opted out only appear if they wrote first.
 - Agency contacts: filter by agent; the export now includes other phone, address, tags, agent and
   date added.
+
+## Built (33.2)
+
+- **Every agent has a website**, not only network members, in the same drag-and-drop builder as
+  the agency (`/agent/website-builder`, site key `agent:<id>`), with AI draft, rewrite and review.
+  The first page is filled in from what Soldly knows: name, title, headline, photo, about,
+  suburbs, video, then their homes for sale, verified reviews and a contact form. Homes, figures
+  and reviews on an agent's site are theirs only, and messages go to them.
+- **Public address** `/agents/<name>` on the agency storefront (plus extra pages at
+  `/agents/<name>/<page>`), or the agent's own domain as before. Search engines get the
+  RealEstateAgent details and a canonical address.
+- **Brand lock** (Storefront > Agent websites, principals): text and photos only (default); also
+  sections and up to five pages; or also the look. Checked on the server, so the editor can't
+  get around it.
+- **Approval**: on by default. "Ask to publish" emails the principals, who preview, approve or
+  send back with a note (the agent is emailed). An agent's first publish makes them count on a
+  per-agent plan (Sprint 30.1), so the page says so. Principals can take a site offline; its
+  pages are kept.
+- **Completeness meter** (photo, phone and licence, headline, about, suburbs, video, a verified
+  review, live) with why each matters, on the builder and on "My website", which now also takes a
+  YouTube or Vimeo link. Outside a network, publishing goes through the builder, not a switch.
+- Network members' sites keep working as before (live from the start).

@@ -3,6 +3,7 @@
 namespace App\Domain\Site;
 
 use App\Domain\Brand\Fonts;
+use App\Domain\Network\Models\AgentSite;
 use App\Domain\Shared\Audit\AuditLogger;
 use App\Domain\Site\Models\SitePage;
 use App\Domain\Site\Models\SitePageVersion;
@@ -47,6 +48,18 @@ class SiteBuilder
     }
 
     /** @return Collection<int, SitePage> */
+    /** An agent's own website (Sprint 33.2). */
+    public static function forAgent(AgentSite|int $site): string
+    {
+        return 'agent:'.($site instanceof AgentSite ? $site->id : $site);
+    }
+
+    /** The agent site behind a site key, or null for other sites. */
+    public static function agentSite(string $site): ?AgentSite
+    {
+        return str_starts_with($site, 'agent:') ? AgentSite::query()->find((int) substr($site, 6)) : null;
+    }
+
     public function pages(string $site): Collection
     {
         return SitePage::query()->where('site', $site)->orderByRaw("slug = '' desc")->orderBy('title')->get();
@@ -301,6 +314,9 @@ class SiteBuilder
     /** @return list<array<string, mixed>> */
     private function starter(string $site): array
     {
+        if (($agent = self::agentSite($site)) !== null) {
+            return AgentSiteStarter::home($agent);
+        }
         $types = str_starts_with($site, 'storefront:') ? ['hero', 'estimate', 'listings', 'steps', 'results', 'cta'] : ['hero', 'features', 'steps', 'pricing', 'faq', 'cta'];
 
         return array_values(array_map(fn (string $type): array => ['id' => Str::lower(Str::random(10)), 'type' => $type, 'hidden' => false, 'data' => (array) SectionTypes::TYPES[$type]['defaults']], $types));

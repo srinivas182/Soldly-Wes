@@ -22,6 +22,7 @@ type Site = {
     domain_status: string | null;
     domain_error: string | null;
     domain_checked_at: string | null;
+    video_url?: string | null;
 };
 
 type SiteForm = {
@@ -33,23 +34,30 @@ type SiteForm = {
     accent_color: string;
     hero: File | null;
     remove_hero: boolean;
+    video_url: string;
 };
 
 const field = 'border-brand-line mt-1 block w-full rounded-xl border bg-white px-3 py-2 font-normal';
 const primary = 'bg-brand-ink min-h-11 rounded-full px-5 text-sm font-semibold text-white';
 const button = 'border-brand-ink min-h-11 rounded-full border px-4 text-sm font-semibold';
 
-/** A network agent edits their own website (Sprint 18.2). */
+/** An agent's own website details: network agents since Sprint 18.2, every agent since Sprint 33.2. */
 export default function AgentWebsite({
     site,
     records,
     languages,
     brand,
+    network = true,
+    builder_url,
+    completeness,
 }: {
     site: Site;
     records: { type: string; name: string; value: string; why: string }[];
     languages: string[];
     brand: { primary: string | null; network: string };
+    network?: boolean;
+    builder_url?: string;
+    completeness?: { percent: number; items: { key: string; label: string; done: boolean; why: string }[] };
 }) {
     const form = useForm<SiteForm>({
         published: site.published,
@@ -60,6 +68,7 @@ export default function AgentWebsite({
         accent_color: site.accent_color ?? '',
         hero: null,
         remove_hero: false,
+        video_url: site.video_url ?? '',
     });
     const [areaText, setAreaText] = useState(site.areas.join(', '));
     const domain = useForm({ domain: '' });
@@ -72,6 +81,7 @@ export default function AgentWebsite({
                 .map((a) => a.trim())
                 .filter(Boolean),
             accent_color: d.accent_color || null,
+            video_url: d.video_url || null,
         }));
         form.post('/agent/website', { preserveScroll: true, forceFormData: true });
     };
@@ -80,7 +90,7 @@ export default function AgentWebsite({
         <BackOfficeShell area="agent" title="My website">
             <PageHeader
                 title="My website"
-                description={`Your own page under ${brand.network}'s brand: your listings, sales and verified reviews.`}
+                description={`Your own website under ${brand.network}'s brand: your listings, sales and verified reviews.`}
                 actions={
                     site.url ? (
                         <a href={site.url} className={`${button} inline-flex items-center`} target="_blank" rel="noreferrer">
@@ -91,12 +101,40 @@ export default function AgentWebsite({
             />
             <FlashStatus />
             <div className="grid gap-5">
+                {completeness && (
+                    <SectionCard title={`Your website is ${completeness.percent}% complete`}>
+                        <ul className="grid gap-1.5 text-sm">
+                            {completeness.items.map((i) => (
+                                <li key={i.key}>
+                                    <span aria-hidden>{i.done ? '✓' : '○'}</span> <span className="font-medium">{i.label}</span>
+                                    <span className="sr-only">{i.done ? ' (done)' : ' (to do)'}</span>
+                                    {!i.done && <span className="text-brand-muted"> · {i.why}</span>}
+                                </li>
+                            ))}
+                        </ul>
+                        {builder_url && (
+                            <a href={builder_url} className={`${primary} mt-3 inline-flex items-center`}>
+                                Design my pages
+                            </a>
+                        )}
+                    </SectionCard>
+                )}
                 <SectionCard title="Your page">
                     <div className="grid gap-3">
-                        <label className="flex min-h-11 items-center gap-2">
-                            <input type="checkbox" checked={form.data.published} onChange={(e) => form.setData('published', e.target.checked)} /> Show
-                            my page publicly
-                        </label>
+                        {network ? (
+                            <label className="flex min-h-11 items-center gap-2">
+                                <input type="checkbox" checked={form.data.published} onChange={(e) => form.setData('published', e.target.checked)} />{' '}
+                                Show my page publicly
+                            </label>
+                        ) : (
+                            <p className="text-sm">
+                                {site.published ? 'Your website is live.' : 'Your website isn’t live yet.'} You publish it from{' '}
+                                <a href={builder_url} className="underline">
+                                    the builder
+                                </a>
+                                .
+                            </p>
+                        )}
                         <label className="font-medium">
                             Headline
                             <input
@@ -111,6 +149,17 @@ export default function AgentWebsite({
                             About you
                             <textarea rows={6} className={field} value={form.data.bio} onChange={(e) => form.setData('bio', e.target.value)} />
                             <InputError message={form.errors.bio} />
+                        </label>
+                        <label className="font-medium">
+                            Video (YouTube or Vimeo link)
+                            <input
+                                type="url"
+                                className={field}
+                                value={form.data.video_url}
+                                placeholder="https://www.youtube.com/watch?v=…"
+                                onChange={(e) => form.setData('video_url', e.target.value)}
+                            />
+                            <InputError message={form.errors.video_url} />
                         </label>
                         <label className="font-medium">
                             Suburbs you work in (separate with commas)

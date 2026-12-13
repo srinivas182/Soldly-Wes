@@ -72,7 +72,15 @@ interface EditProps {
     looks?: Record<string, string>;
     versions: { id: number; at: string | null; by: string | null }[];
     ai?: AiInfo;
+    /** Sprint 33.2: an agent's page, within the agency's rules. */
+    agentReview?: { approval: boolean; lock: 'content' | 'layout' | 'full'; requested_at: string | null; note: string | null };
 }
+
+const lockText: Record<string, string> = {
+    content: 'Your agency lets you change the text and photos in these sections. Ask your principal if you need more.',
+    layout: 'You can add, remove and move sections. Your agency sets the look.',
+    full: '',
+};
 
 /** AI for pages (Sprint 30.6). */
 interface AiInfo {
@@ -122,6 +130,7 @@ const input =
     'border-brand-line focus-visible:ring-brand-green mt-1 block w-full rounded-lg border bg-white px-3 py-2 outline-none focus-visible:ring-2';
 
 const statusText: Record<string, string> = {
+    'review-requested': 'Sent to your principal to approve. You’ll get an email when it’s live.',
     'draft-saved': 'Draft saved. The preview shows it; visitors still see the published page.',
     'page-published': 'Published. Visitors now see this page.',
     'draft-discarded': 'Draft thrown away. You are back to the published page.',
@@ -304,7 +313,7 @@ function Thumb({ type }: { type: string }) {
 }
 
 /** Edits one builder page (Sprint 19.4): sections, page settings, preview, publishing and history. */
-export default function WebsiteEdit({ base, shell, site, page, types, looks = {}, versions, ai }: EditProps) {
+export default function WebsiteEdit({ base, shell, site, page, types, looks = {}, versions, ai, agentReview }: EditProps) {
     const { flash } = usePage<SharedData>().props;
     const form = useForm({
         title: page.title,
@@ -610,10 +619,22 @@ export default function WebsiteEdit({ base, shell, site, page, types, looks = {}
                         onClick={() => void publish()}
                         className="bg-brand-green min-h-10 rounded-full px-5 text-sm font-semibold text-white"
                     >
-                        Publish
+                        {agentReview?.approval ? 'Ask to publish' : 'Publish'}
                     </button>
                 </div>
             </div>
+
+            {agentReview && (agentReview.requested_at || agentReview.note || lockText[agentReview.lock]) && (
+                <div className="bg-brand-cream mb-4 space-y-1 rounded-lg px-4 py-3 text-sm" role="note">
+                    {agentReview.requested_at && <p className="font-medium">Waiting for your principal to approve these changes.</p>}
+                    {agentReview.note && (
+                        <p>
+                            <span className="font-medium">Your principal asked for changes:</span> {agentReview.note}
+                        </p>
+                    )}
+                    {lockText[agentReview.lock] && <p>{lockText[agentReview.lock]}</p>}
+                </div>
+            )}
 
             {flash?.status && statusText[flash.status] && !(flash.status === 'draft-saved' && autoSaving.current) && (
                 <p role="status" className="mb-4 rounded-lg bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800">

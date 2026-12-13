@@ -91,6 +91,8 @@ export interface SiteLive {
     testimonials?: Testimonial[];
     suburbs?: Record<string, SuburbFigures>;
     numbers?: NumbersData;
+    /** Sprint 33.2: on an agent's own site, messages go to the agent. */
+    contact_url?: string;
     /** Example homes or figures in a template preview (Sprint 30.7b). */
     examples?: boolean;
 }
@@ -238,9 +240,19 @@ export function RichText({ text }: { text: string }) {
     );
 }
 
-export function Container({ children, className, tone = 'plain' }: { children: ReactNode; className?: string; tone?: 'plain' | 'soft' }) {
+export function Container({
+    children,
+    className,
+    tone = 'plain',
+    id,
+}: {
+    children: ReactNode;
+    className?: string;
+    tone?: 'plain' | 'soft';
+    id?: string;
+}) {
     return (
-        <section className={cn(tone === 'soft' ? 'bg-[var(--look-surface)]' : 'bg-white', className)}>
+        <section id={id} className={cn(tone === 'soft' ? 'bg-[var(--look-surface)]' : 'bg-white', className)}>
             <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:py-24">{children}</div>
         </section>
     );
@@ -811,14 +823,14 @@ function MapSection({ d }: { d: Record<string, unknown> }) {
     );
 }
 
-function ContactForm({ d }: { d: Record<string, unknown> }) {
+function ContactForm({ d, url }: { d: Record<string, unknown>; url?: string }) {
     const [data, setData] = useState({ name: '', email: '', phone: '', message: '', website: '' });
     const [state, setState] = useState<'idle' | 'sending' | 'sent'>('idle');
     const [errors, setErrors] = useState<Record<string, string>>({});
     const field = 'border-brand-line mt-1 block min-h-11 w-full rounded-xl border bg-white px-4 py-2.5';
     const submit: FormEventHandler = (e) => {
         e.preventDefault();
-        router.post('/contact-us', data, {
+        router.post(url ?? '/contact-us', url ? { ...data, kind: 'message' } : data, {
             preserveScroll: true,
             onStart: () => setState('sending'),
             onSuccess: () => setState('sent'),
@@ -829,7 +841,7 @@ function ContactForm({ d }: { d: Record<string, unknown> }) {
         });
     };
     return (
-        <Container>
+        <Container id="contact">
             <div className="mx-auto max-w-2xl">
                 <Heading text={str(d.heading)} sub={str(d.text)} center />
                 {state === 'sent' ? (
@@ -1017,7 +1029,7 @@ export function SectionView({ section, live }: { section: SiteSection; live: Sit
         case 'map':
             return <MapSection d={d} />;
         case 'contact_form':
-            return <ContactForm d={d} />;
+            return <ContactForm d={d} url={live?.contact_url} />;
         case 'logo_strip':
             return <LogoStrip d={d} />;
         case 'two_columns':

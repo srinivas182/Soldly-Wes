@@ -6,6 +6,7 @@ use App\Domain\Network\AgentSites;
 use App\Domain\Network\Models\AgentSite;
 use App\Domain\Network\NetworkMembers;
 use App\Domain\Shared\Tenancy\CurrentAgency;
+use App\Domain\Site\AgentSitePublishing;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
@@ -33,13 +34,19 @@ class AgentWebsiteController extends Controller
     {
         $site = $this->site($request);
         $storefront = $site->agency->storefront;
+        $network = $this->isNetwork($request);
 
         return Inertia::render('areas/agent/website', [
+            // Sprint 33.2: every agent has a website; outside a network it is published through the builder.
+            'network' => $network,
+            'builder_url' => '/agent/website-builder',
+            'completeness' => app(AgentSitePublishing::class)->completeness($site),
             'site' => [
                 'slug' => $site->slug, 'published' => $site->published, 'headline' => $site->headline, 'bio' => $site->bio, 'areas' => $site->areas ?? [],
                 'languages' => $site->languages ?? [], 'accent_color' => $site->accent_color, 'hero_url' => $site->heroUrl(),
                 'url' => $storefront?->url($site->path()), 'domain' => $site->domain, 'pending_domain' => $site->pending_domain, 'domain_status' => $site->domain_status,
                 'domain_error' => $site->domain_error, 'domain_checked_at' => $site->domain_checked_at?->toIso8601String(),
+                'video_url' => $site->video_url,
             ],
             'records' => $this->sites->records($site),
             'languages' => AgentSites::LANGUAGES,
@@ -55,7 +62,11 @@ class AgentWebsiteController extends Controller
             'areas' => ['array', 'max:20'], 'areas.*' => ['string', 'max:60'], 'languages' => ['array', 'max:8'], 'languages.*' => [Rule::in(AgentSites::LANGUAGES)],
             'accent_color' => ['nullable', 'regex:/^#[0-9a-fA-F]{6}$/'], 'hero' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:10240', 'dimensions:min_width=1200,min_height=500'],
             'remove_hero' => ['boolean'],
-        ], ['hero.dimensions' => 'Use a photo at least 1200 pixels wide and 500 high.', 'accent_color.regex' => 'Choose a colour.']);
+            'video_url' => ['nullable', 'url', 'max:255', 'regex:#^https://(www\.)?(youtube\.com/|youtu\.be/|vimeo\.com/|player\.vimeo\.com/)#'],
+        ], ['video_url.regex' => 'Use a YouTube or Vimeo link.', 'hero.dimensions' => 'Use a photo at least 1200 pixels wide and 500 high.', 'accent_color.regex' => 'Choose a colour.']);
+        if (! $this->isNetwork($request)) {
+            unset($data['published']); // published through the builder, with the agency's approval (Sprint 33.2)
+        }
         $this->sites->update($site, $data, $request->file('hero'), $this->user($request));
 
         return back()->with('status', 'Your website is saved.');
@@ -86,10 +97,20 @@ class AgentWebsiteController extends Controller
     private function site(Request $request): AgentSite
     {
         $agency = $this->current->get();
-        $member = $agency === null ? null : $this->members->memberFor($this->user($request), $agency->id);
-        abort_if($member === null || ! in_array($member->status, ['active', 'paused'], true), 404);
+        abort_if($agency === null, 404);
+        $network = $this->isNetwork($request);
+        abort_if(! $network && $this->user($request)->roleIn($agency->id) === null, 404);
 
-        return $this->sites->ensure($agency->id, $this->user($request))->load('agency.storefront');
+        return $this->sites->ensure($agency->id, $this->user($request), published: $network)->load('agency.storefront');
+    }
+
+    /** A network member (Sprint 18.2) runs their own site; other agents publish through the builder. */
+    private function isNetwork(Request $request): bool
+    {
+        $agency = $this->current->get();
+        $member = $agency === null ? null : $this->members->memberFor($this->user($request), $agency->id);
+
+        return $member !== null && in_array($member->status, ['active', 'paused'], true);
     }
 
     private function user(Request $request): User

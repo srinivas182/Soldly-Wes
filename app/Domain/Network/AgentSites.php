@@ -39,8 +39,11 @@ class AgentSites
         private readonly AuditLogger $audit,
     ) {}
 
-    /** The agent's site in this network, made the first time they need it. */
-    public function ensure(int $agencyId, User $user): AgentSite
+    /**
+     * The agent's site, made the first time they need it. Sprint 33.2: every agent has one;
+     * outside a network it starts as a draft until a principal approves it (it counts on the plan).
+     */
+    public function ensure(int $agencyId, User $user, bool $published = true): AgentSite
     {
         $site = AgentSite::query()->where('agency_id', $agencyId)->where('user_id', $user->id)->first();
         if ($site !== null) {
@@ -52,7 +55,7 @@ class AgentSites
             $slug = $base.'-'.$i;
         }
 
-        return AgentSite::query()->create(['agency_id' => $agencyId, 'user_id' => $user->id, 'slug' => $slug, 'languages' => ['English']]);
+        return AgentSite::query()->create(['agency_id' => $agencyId, 'user_id' => $user->id, 'slug' => $slug, 'languages' => ['English'], 'published' => $published]);
     }
 
     /** A published site whose agent is still in the network's team. */
@@ -119,7 +122,7 @@ class AgentSites
     /**
      * The agent's changes to their site.
      *
-     * @param  array{published?: bool, headline?: string|null, bio?: string|null, areas?: list<string>, languages?: list<string>, accent_color?: string|null, remove_hero?: bool}  $data
+     * @param  array{published?: bool, headline?: string|null, bio?: string|null, areas?: list<string>, languages?: list<string>, accent_color?: string|null, remove_hero?: bool, video_url?: string|null}  $data
      */
     public function update(AgentSite $site, array $data, ?UploadedFile $hero, User $by): void
     {
@@ -130,6 +133,7 @@ class AgentSites
             'areas' => array_values(array_unique(array_filter(array_map(fn ($a) => Str::title(trim((string) $a)), $data['areas'] ?? [])))),
             'languages' => array_values(array_intersect(self::LANGUAGES, $data['languages'] ?? [])),
             'accent_color' => $data['accent_color'] ?? null,
+            'video_url' => array_key_exists('video_url', $data) ? ($data['video_url'] ?: null) : $site->video_url,
         ]);
         if ($hero !== null) {
             if ($site->hero_path !== null) {

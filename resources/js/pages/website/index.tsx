@@ -59,6 +59,16 @@ interface WebsiteIndexProps {
     pagesUsed?: number;
     templates?: TemplateRow[];
     manageTemplates?: { key: string; name: string; active: boolean; builtin: boolean }[] | null;
+    /** Sprint 33.2: an agent's own website. */
+    agentSite?: AgentSiteInfo;
+}
+
+export interface AgentSiteInfo {
+    published: boolean;
+    lock: 'content' | 'layout' | 'full';
+    lock_label: string;
+    approval: boolean;
+    completeness: { percent: number; items: { key: string; label: string; done: boolean; why: string }[] };
 }
 
 /** A ready-made website (Sprint 30.7). */
@@ -87,7 +97,41 @@ const statusText: Record<string, string> = {
     'template-saved': 'Saved as a template. Agencies can now use it.',
     'template-offered': 'Template offered to agencies again.',
     'template-retired': 'Template retired. Agencies already using it keep their pages.',
+    'review-requested': 'Sent to your principal to approve. You’ll get an email when it’s live.',
 };
+
+/** An agent's site: how complete it is, and what the agency allows (Sprint 33.2). */
+function AgentSiteCard({ info }: { info: AgentSiteInfo }) {
+    const todo = info.completeness.items.filter((i) => !i.done);
+
+    return (
+        <SectionCard title={`Your website is ${info.completeness.percent}% complete`}>
+            <div
+                className="bg-brand-line h-2 overflow-hidden rounded-full"
+                role="progressbar"
+                aria-valuenow={info.completeness.percent}
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-label="How complete your website is"
+            >
+                <div className="bg-brand-green h-full" style={{ width: `${info.completeness.percent}%` }} />
+            </div>
+            {todo.length > 0 && (
+                <ul className="mt-3 space-y-1.5 text-sm">
+                    {todo.map((i) => (
+                        <li key={i.key}>
+                            <span className="font-medium">{i.label}.</span> <span className="text-brand-muted">{i.why}</span>
+                        </li>
+                    ))}
+                </ul>
+            )}
+            <p className="text-brand-muted mt-3 text-sm">
+                {info.lock_label}. {info.approval ? 'Your principal approves changes before they go live.' : 'Your changes go live when you publish.'}
+                {!info.published && ' Your website isn’t live yet.'}
+            </p>
+        </SectionCard>
+    );
+}
 
 /** Website builder home (Sprint 19.4): the site's pages, theme and menus. */
 export default function WebsiteIndex({
@@ -104,6 +148,7 @@ export default function WebsiteIndex({
     pagesUsed,
     templates = [],
     manageTemplates = null,
+    agentSite,
 }: WebsiteIndexProps) {
     const { flash } = usePage<SharedData>().props;
     const create = useForm({ title: '', slug: '' });
@@ -147,6 +192,12 @@ export default function WebsiteIndex({
                 <p role="status" className="mb-5 rounded-lg bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800">
                     {statusText[flash.status]}
                 </p>
+            )}
+
+            {agentSite && (
+                <div className="mb-6">
+                    <AgentSiteCard info={agentSite} />
+                </div>
             )}
 
             {Object.keys(sites).length > 1 && (
@@ -268,10 +319,10 @@ export default function WebsiteIndex({
                     </form>
                 </SectionCard>
 
-                <ThemeForm base={base} site={site.key} settings={settings} fonts={fonts} themeEditable={themeEditable} />
+                {shell !== 'agent' && <ThemeForm base={base} site={site.key} settings={settings} fonts={fonts} themeEditable={themeEditable} />}
             </div>
 
-            {templates.length > 0 && <Templates base={base} siteKey={site.key} templates={templates} />}
+            {shell !== 'agent' && templates.length > 0 && <Templates base={base} siteKey={site.key} templates={templates} />}
             {manageTemplates && <ManageTemplates base={base} siteKey={site.key} templates={manageTemplates} />}
         </BackOfficeShell>
     );
