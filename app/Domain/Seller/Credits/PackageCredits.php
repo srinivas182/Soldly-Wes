@@ -246,7 +246,7 @@ class PackageCredits
                 'offer_expires_at' => now()->addDays(self::OFFER_DAYS),
             ])->save();
             $this->audit->log('package_credit.given', $credit, [], ['agent' => $profile->user_id, 'agency' => $profile->agency_id], $seller);
-            $profile->user->notify(new PackageGiven($credit));
+            $profile->user?->notify(new PackageGiven($credit));
 
             return $credit;
         });
