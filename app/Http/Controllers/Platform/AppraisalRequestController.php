@@ -102,7 +102,7 @@ class AppraisalRequestController extends Controller
         ];
 
         // "Match me with agents" (Sprint 29.5): every agent who covers the suburb; the first three to accept.
-        if ($matchMe && $suburb !== null) {
+        if ($matchMe) {
             $match = $matches->open($suburb, $lead, $user);
             if ($match === null) {
                 return back()->withErrors(['suburb' => "No agents on {$this->siteName()} cover {$suburb->label()} yet. Try a nearby suburb, or pick agents yourself."])->withInput();
