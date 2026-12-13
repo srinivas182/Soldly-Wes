@@ -29,6 +29,9 @@ return [
     /* Agent accounts created with consent (Sprint 31.3): 'api' or 'stub' (tests and demo). */
     'accounts_driver' => env('SRE_ACCOUNTS_DRIVER', 'api'),
 
+    /* Where the monthly SRE statement goes when it is closed (Sprint 32.1). */
+    'statements_email' => env('SRE_STATEMENTS_EMAIL'),
+
     /* Members keep the discount this many days after their SRE plan lapses. */
     'grace_days' => 7,
 ];

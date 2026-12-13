@@ -166,6 +166,33 @@ class SreClient
         }
     }
 
+    /**
+     * SRE's own figures for a month (Sprint 32.1): what it expects from Soldly, by order reference.
+     *
+     * @return list<array{reference: string, amount_cents: int}>
+     *
+     * @throws PortalUnavailable
+     */
+    public function statement(string $period): array
+    {
+        if (! $this->configured()) {
+            throw new PortalUnavailable('socialrealestate.ai is not connected yet. Upload their figures as a CSV instead.');
+        }
+        $response = Http::timeout(30)->withToken($this->token())->acceptJson()->get(config('sre.base_url').'/api/partner/v1/statements/'.rawurlencode($period));
+        if (! $response->successful()) {
+            throw new PortalUnavailable('socialrealestate.ai is not answering ('.$response->status().'). Upload their figures as a CSV instead.');
+        }
+
+        $lines = [];
+        foreach ((array) $response->json('lines', []) as $line) {
+            if (is_array($line) && is_string($line['reference'] ?? null) && $line['reference'] !== '') {
+                $lines[] = ['reference' => $line['reference'], 'amount_cents' => (int) ($line['amount_cents'] ?? 0)];
+            }
+        }
+
+        return $lines;
+    }
+
     private function token(): string
     {
         return $this->credentials->token(config('sre.base_url').'/oauth/token', (string) config('sre.client_id'), (string) config('sre.client_secret'));

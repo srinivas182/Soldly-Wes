@@ -132,6 +132,14 @@ withdrawn), "sold_price"?}`. Soldly applies it when `changed_at` is newer than S
 to the listing (newest wins), records it in the audit log, and sends the result back to SRE as a
 normal listing update. Older changes are answered with `older_than_soldly` and ignored.
 
+### 9. Monthly figures (Sprint 32.1)
+
+`GET /api/partner/v1/statements/{YYYY-MM}` returns `{"lines": [{"reference": "<Soldly order
+reference>", "amount_cents": 19900}]}`: what SRE expects Soldly to pay for that month (Australian
+time). Soldly matches it line by line with its own statement; the team can upload the same figures
+as a CSV (order reference, amount) when the API isn't available. The closed statement is emailed
+to `SRE_STATEMENTS_EMAIL` as a PDF and a CSV.
+
 ## Privacy and consent
 
 - Linking shows who gets what: listing details as buyers see them go to SRE; seller contact
