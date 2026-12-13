@@ -74,7 +74,10 @@ class GoogleAds implements AdPlatform
         return ['reach' => 0, 'impressions' => (int) ($m['impressions'] ?? 0), 'clicks' => (int) ($m['clicks'] ?? 0), 'spend_cents' => (int) round(((int) ($m['costMicros'] ?? 0)) / 10000)];
     }
 
-    /** @param  array<string, string>  $account @param  array<string, mixed>  $operation */
+    /**
+     * @param  array<string, string>  $account
+     * @param  array<string, mixed>  $operation
+     */
     private function mutate(array $account, string $token, string $resource, array $operation): string
     {
         return (string) $this->call($account, $token, "{$resource}:mutate", ['operations' => [$operation]])->json('results.0.resourceName');
@@ -96,7 +99,10 @@ class GoogleAds implements AdPlatform
         return $token;
     }
 
-    /** @param  array<string, string>  $account @param  array<string, mixed>  $body */
+    /**
+     * @param  array<string, string>  $account
+     * @param  array<string, mixed>  $body
+     */
     private function call(array $account, string $token, string $path, array $body): Response
     {
         $url = rtrim((string) config('ads.google.base_url', 'https://googleads.googleapis.com/v18'), '/').'/customers/'.preg_replace('/\D/', '', $account['customer_id']).'/'.$path;

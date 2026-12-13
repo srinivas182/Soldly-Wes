@@ -91,11 +91,11 @@ class Ads
         }
         $suburb = $listing?->suburb_id !== null ? Suburb::query()->find($listing->suburb_id) : $this->agentSuburb($agency, $agent);
         $ad = AdCampaign::query()->create([
-            'agency_id' => $agency->id, 'user_id' => $listing?->lead_agent_id ?? $agent->id, 'listing_id' => $listing?->id, 'goal' => $listing !== null ? 'buyers' : 'appraisals',
+            'agency_id' => $agency->id, 'user_id' => $listing !== null && $listing->lead_agent_id !== null ? $listing->lead_agent_id : $agent->id, 'listing_id' => $listing?->id, 'goal' => $listing !== null ? 'buyers' : 'appraisals',
             'token' => Str::lower(Str::random(24)), 'platforms' => ['meta'], 'budget_cents' => 30000,
             'starts_on' => now('Australia/Sydney')->addDay()->toDateString(), 'ends_on' => now('Australia/Sydney')->addDays(14)->toDateString(),
             'status' => 'draft', 'creative' => [], 'margin_percent' => $this->margin(),
-            'audience' => ['radius_km' => 15, 'retarget' => true, 'contacts' => true, 'place' => $suburb?->name ?? '',
+            'audience' => ['radius_km' => 15, 'retarget' => true, 'contacts' => true, 'place' => $suburb !== null ? $suburb->name : '',
                 'centre' => $suburb !== null && $suburb->latitude !== null && $suburb->longitude !== null ? ['lat' => (float) $suburb->latitude, 'lng' => (float) $suburb->longitude] : null],
         ]);
         $this->write($ad);
@@ -346,10 +346,10 @@ class Ads
     /** @return list<string> consenting contacts' emails, normalised for hashing */
     private function emails(AdCampaign $ad): array
     {
-        return Contact::query()->where('agency_id', $ad->agency_id)->whereNull('merged_into_id')->whereNull('opted_out_at')->whereNotNull('email')
+        return array_values(Contact::query()->where('agency_id', $ad->agency_id)->whereNull('merged_into_id')->whereNull('opted_out_at')->whereNotNull('email')
             ->whereHas('consents', fn (Builder $q) => $q->where('purpose', 'marketing')->whereNull('withdrawn_at'))
             ->when($ad->goal === 'appraisals', fn (Builder $q) => $q->where('agent_id', $ad->user_id))
-            ->limit(10000)->pluck('email')->map(fn ($e) => strtolower(trim((string) $e)))->unique()->values()->all();
+            ->limit(10000)->pluck('email')->map(fn ($e): string => strtolower(trim((string) $e)))->unique()->values()->all());
     }
 
     /**

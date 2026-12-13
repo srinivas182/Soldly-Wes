@@ -73,13 +73,19 @@ class MetaAds implements AdPlatform
         return ['reach' => (int) ($row['reach'] ?? 0), 'impressions' => (int) ($row['impressions'] ?? 0), 'clicks' => (int) ($row['clicks'] ?? 0), 'spend_cents' => (int) round((float) ($row['spend'] ?? 0) * 100)];
     }
 
-    /** @param  array<string, string>  $account @param  array<string, mixed>  $data */
+    /**
+     * @param  array<string, string>  $account
+     * @param  array<string, mixed>  $data
+     */
     private function post(array $account, string $path, array $data): Response
     {
         return $this->call($account, 'POST', $path, $data);
     }
 
-    /** @param  array<string, string>  $account @param  array<string, mixed>  $data */
+    /**
+     * @param  array<string, string>  $account
+     * @param  array<string, mixed>  $data
+     */
     private function call(array $account, string $method, string $path, array $data): Response
     {
         $url = rtrim((string) config('ads.meta.base_url', 'https://graph.facebook.com/v21.0'), '/').$path;
