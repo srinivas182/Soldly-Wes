@@ -18,6 +18,7 @@ use App\Http\Controllers\Admin\PricingController;
 use App\Http\Controllers\Admin\PrivacyRequestController as AdminPrivacyRequestController;
 use App\Http\Controllers\Admin\PromoCodeController as AdminPromoCodeController;
 use App\Http\Controllers\Admin\StudioController as AdminStudioController;
+use App\Http\Controllers\Admin\SuburbsController as AdminSuburbsController;
 use App\Http\Controllers\Admin\TemplateReviewController;
 use App\Http\Controllers\Admin\TrustController as AdminTrustController;
 use App\Http\Controllers\Agency\ApiPartnersController;
@@ -857,6 +858,9 @@ Route::middleware(['site:platform', 'auth', 'verified', 'platform'])->prefix('ad
         Route::put('integrations/{integration}', [AdminIntegrationsController::class, 'update'])->where('integration', '[a-z_]+')->middleware('throttle:30,1')->name('integrations.update');
         Route::post('integrations/{integration}/test', [AdminIntegrationsController::class, 'test'])->where('integration', '[a-z_]+')->middleware('throttle:10,1')->name('integrations.test');
     });
+    // Every Australian suburb (Sprint 29.9): staff see the list; super admins refresh it.
+    Route::get('suburbs', [AdminSuburbsController::class, 'index'])->name('suburbs.index');
+    Route::post('suburbs/refresh', [AdminSuburbsController::class, 'refresh'])->middleware(['platform:super_admin', 'throttle:5,60'])->name('suburbs.refresh');
     Route::get('ai-assistants', [AdminAiAssistantsController::class, 'index'])->name('ai-assistants.index');
     Route::put('ai-assistants', [AdminAiAssistantsController::class, 'update'])->name('ai-assistants.update');
     Route::get('design-system', fn () => Inertia::render('admin/design-system'))->name('design-system');

@@ -30,7 +30,7 @@ class ImportSuburbsTest extends TestCase
         ]));
 
         $this->artisan('soldly:suburbs:import', ['file' => $path])
-            ->expectsOutputToContain('Imported 2 suburbs. Skipped 3 rows')
+            ->expectsOutputToContain('Imported 2 new and updated 0 suburbs. Skipped 3 rows')
             ->assertSuccessful();
 
         $seaview = Suburb::query()->where('name', 'Seaview')->firstOrFail();
@@ -57,7 +57,7 @@ class ImportSuburbsTest extends TestCase
         $path = $this->csv("name,state\nSeaview,QLD\n");
 
         $this->artisan('soldly:suburbs:import', ['file' => $path])
-            ->expectsOutputToContain('The CSV needs a postcode column.')
+            ->expectsOutputToContain('The suburb list needs a postcode column.')
             ->assertFailed();
     }
 

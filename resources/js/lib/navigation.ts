@@ -16,6 +16,7 @@ import {
     Layers,
     LayoutGrid,
     LayoutTemplate,
+    MapPin,
     Megaphone,
     Palette,
     Plug,
@@ -193,6 +194,7 @@ export const navigation: Record<AreaKey, ShellNavGroup[]> = {
             title: 'Platform',
             items: [
                 { title: 'Integrations', href: '/admin/integrations', icon: Plug },
+                { title: 'Suburbs', href: '/admin/suburbs', icon: MapPin },
                 { title: 'Website builder', href: '/admin/website', icon: LayoutTemplate, superAdminOnly: true },
                 { title: 'Design system and templates', href: '/admin/templates', icon: Palette },
                 { title: 'Settings', href: '/settings/profile', icon: Settings },

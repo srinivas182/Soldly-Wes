@@ -30,6 +30,9 @@ log "Running migrations"
 # Takes the untouched agency starter home page off the main site (Sprint 29.2; it was Sprint 19.6's starter).
 "${COMPOSE[@]}" run --rm --no-deps app php artisan soldly:site:starter
 
+# Every Australian suburb, the first time (Sprint 29.9). A failed download never stops the deploy.
+"${COMPOSE[@]}" run --rm --no-deps app php artisan soldly:suburbs:refresh --if-short || true
+
 # The demo world is built on the first deploy, and on every deploy if asked.
 if grep -qE '^SOLDLY_DEMO=true' .env && { [ -z "$PREVIOUS" ] || grep -qE '^RESET_DEMO_ON_DEPLOY=true' .env; }; then
     log "Rebuilding the demo world"
