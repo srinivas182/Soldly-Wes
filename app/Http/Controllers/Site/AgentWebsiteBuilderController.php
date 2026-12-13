@@ -108,7 +108,7 @@ class AgentWebsiteBuilderController extends WebsiteBuilderController
     public function update(Request $request, SitePage $page): RedirectResponse
     {
         $this->own($request, $page);
-        app(AgentSitePublishing::class)->assertEdit($this->agency(), $page, (array) $request->input('sections', []), $request->has('look') ? (string) $request->input('look', '') : null);
+        app(AgentSitePublishing::class)->assertEdit($this->agency(), $page, array_values((array) $request->input('sections', [])), $request->has('look') ? (string) $request->input('look', '') : null);
         if (! $request->boolean('publish')) {
             return parent::update($request, $page);
         }

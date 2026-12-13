@@ -19,15 +19,16 @@ class AgentSiteStarter
     {
         $user = $site->user;
         $profile = AgentProfile::query()->withoutGlobalScopes()->where('agency_id', $site->agency_id)->where('user_id', $site->user_id)->first();
-        $first = Str::before((string) $user?->name, ' ') ?: 'me';
-        $photo = $site->heroUrl() ?? ($profile?->photo_path !== null ? Storage::disk('public')->url($profile->photo_path) : null);
+        $first = Str::before($user->name, ' ') ?: 'me';
+        $photoPath = $profile?->photo_path;
+        $photo = $site->heroUrl() ?? ($photoPath !== null ? Storage::disk('public')->url($photoPath) : null);
         $areas = $site->areas ?? [];
         $section = fn (string $type, array $data): array => ['id' => Str::lower(Str::random(10)), 'type' => $type, 'hidden' => false, 'data' => [...(array) SectionTypes::TYPES[$type]['defaults'], ...$data]];
 
         $sections = [
             $section('hero', array_filter([
-                'eyebrow' => $profile?->title ?? 'Real estate agent',
-                'heading' => $site->headline ?? (string) $user?->name,
+                'eyebrow' => $profile->title ?? 'Real estate agent',
+                'heading' => $site->headline ?? $user->name,
                 'text' => $areas !== [] ? 'Selling homes in '.implode(', ', array_slice($areas, 0, 4)).'.' : 'Selling homes with care, and with results you can check.',
                 'primary_label' => 'Get in touch', 'primary_href' => '#contact',
                 'secondary_label' => 'Book a free appraisal', 'secondary_href' => '#contact',
@@ -37,7 +38,7 @@ class AgentSiteStarter
                 'heading' => "About {$first}",
                 'text' => $site->bio ?? 'Tell sellers and buyers how you work, where you know best and what clients say about you.',
                 'image_side' => 'left',
-            ], fn ($v) => $v !== null)),
+            ])),
             $section('listings', ['heading' => 'My homes for sale', 'count' => '6']),
             $section('testimonials', ['heading' => 'What my clients say', 'count' => '3', 'style' => 'cards']),
         ];

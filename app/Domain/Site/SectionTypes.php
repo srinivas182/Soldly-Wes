@@ -405,14 +405,14 @@ final class SectionTypes
         ],
     ];
 
+    /** Sections about the whole agency, left out of agents' own sites. */
+    public const NOT_FOR_AGENTS = ['team', 'pricing', 'comparison'];
+
     /**
      * The types a site can use, for the editor's "Add section" list.
      *
      * @return array<string, array<string, mixed>>
      */
-    /** Sections about the whole agency, left out of agents' own sites. */
-    public const NOT_FOR_AGENTS = ['team', 'pricing', 'comparison'];
-
     public static function forSite(string $site): array
     {
         $storefront = str_starts_with($site, 'storefront:');

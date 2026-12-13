@@ -47,7 +47,6 @@ class SiteBuilder
         return 'storefront:'.($storefront instanceof Storefront ? $storefront->id : $storefront);
     }
 
-    /** @return Collection<int, SitePage> */
     /** An agent's own website (Sprint 33.2). */
     public static function forAgent(AgentSite|int $site): string
     {
@@ -60,6 +59,7 @@ class SiteBuilder
         return str_starts_with($site, 'agent:') ? AgentSite::query()->find((int) substr($site, 6)) : null;
     }
 
+    /** @return Collection<int, SitePage> */
     public function pages(string $site): Collection
     {
         return SitePage::query()->where('site', $site)->orderByRaw("slug = '' desc")->orderBy('title')->get();

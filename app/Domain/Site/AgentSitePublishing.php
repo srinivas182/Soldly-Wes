@@ -157,9 +157,12 @@ class AgentSitePublishing
         $profile = AgentProfile::query()->withoutGlobalScopes()->where('agency_id', $site->agency_id)->where('user_id', $site->user_id)->first();
         $home = $this->builder->live(SiteBuilder::forAgent($site), '');
         $reviews = SaleReview::query()->where('status', 'live')->where('agency_id', $site->agency_id)->whereHas('listing', fn ($q) => $q->where('lead_agent_id', $site->user_id))->count();
+        $photo = $profile?->photo_path;
+        $phone = $profile?->phone;
+        $licence = $profile?->licence_number;
         $items = [
-            ['key' => 'photo', 'label' => 'Your photo', 'done' => $profile?->photo_path !== null || $site->hero_path !== null, 'why' => 'People choose agents they can picture.'],
-            ['key' => 'contact', 'label' => 'Phone and licence number', 'done' => filled($profile?->phone) && filled($profile?->licence_number), 'why' => 'Sellers check you are licensed before they call.'],
+            ['key' => 'photo', 'label' => 'Your photo', 'done' => $photo !== null || $site->hero_path !== null, 'why' => 'People choose agents they can picture.'],
+            ['key' => 'contact', 'label' => 'Phone and licence number', 'done' => filled($phone) && filled($licence), 'why' => 'Sellers check you are licensed before they call.'],
             ['key' => 'headline', 'label' => 'A one-line headline', 'done' => filled($site->headline), 'why' => 'It is the first thing visitors and search engines read.'],
             ['key' => 'bio', 'label' => 'About you (at least 400 characters)', 'done' => mb_strlen((string) $site->bio) >= 400, 'why' => 'Your story is why a seller picks you over the agent down the road.'],
             ['key' => 'areas', 'label' => 'The suburbs you work in', 'done' => count($site->areas ?? []) > 0, 'why' => 'People search for agents by suburb.'],

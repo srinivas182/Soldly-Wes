@@ -36,7 +36,7 @@ class SectionData
         $types = array_unique(array_map(fn (array $s) => (string) $s['type'], array_filter($sections, fn (array $s) => ! ($s['hidden'] ?? false))));
         $data = [];
         // Sprint 33.2: on an agent's own site, homes, figures and reviews are theirs, and messages go to them.
-        $owned = fn () => $this->listings->owned($storefront)->when($agent !== null, fn ($q) => $q->where('lead_agent_id', $agent?->user_id));
+        $owned = fn (Storefront $sf) => $this->listings->owned($sf)->when($agent !== null, fn ($q) => $q->where('lead_agent_id', $agent?->user_id));
         if ($agent !== null) {
             $data['contact_url'] = $agent->path().'/contact';
         }
@@ -50,7 +50,7 @@ class SectionData
             $data['results'] = $this->results->for($storefront === null || $storefront->is_house ? null : $storefront->agency_id);
         }
         if ($storefront !== null && (in_array('listings', $types, true) || in_array('featured_listing', $types, true))) {
-            $data['listings'] = $owned()->with('photos')->published()->latest('listed_at')->limit(9)->get()
+            $data['listings'] = $owned($storefront)->with('photos')->published()->latest('listed_at')->limit(9)->get()
                 ->map(fn (Listing $l) => $this->listings->card($l))->values()->all();
         }
         if ($storefront !== null && $agent === null && in_array('team', $types, true)) {
@@ -68,8 +68,8 @@ class SectionData
                 ->when($agent !== null, fn ($q) => $q->whereHas('listing', fn ($q) => $q->where('lead_agent_id', $agent?->user_id)));
             $count = (clone $reviews)->count();
             $data['numbers'] = [
-                'for_sale' => $owned()->published()->count(),
-                'sold' => $owned()->where('status', ListingStatus::Sold->value)->where('sold_at', '>=', now()->subYear())->count(),
+                'for_sale' => $owned($storefront)->published()->count(),
+                'sold' => $owned($storefront)->where('status', ListingStatus::Sold->value)->where('sold_at', '>=', now()->subYear())->count(),
                 'median_days' => $results['ready'] ? ($results['median_days'] ?? null) : null,
                 'rating' => $count > 0 ? round((float) (clone $reviews)->avg('rating'), 1) : null,
                 'reviews' => $count,
@@ -111,7 +111,7 @@ class SectionData
                 if ($name === '') {
                     continue;
                 }
-                $inSuburb = fn () => $owned()->whereRaw('lower(suburb_name) = ?', [Str::lower($name)]);
+                $inSuburb = fn () => $owned($storefront)->whereRaw('lower(suburb_name) = ?', [Str::lower($name)]);
                 $data['suburbs'][(string) $section['id']] = [
                     'name' => $name,
                     'for_sale' => $inSuburb()->published()->count(),
