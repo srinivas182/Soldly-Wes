@@ -22,7 +22,8 @@ class PackageTemplates
         $existing = $storefront->ownPackages()->pluck('slug')->all();
         $added = 0;
 
-        SellerPackage::query()->whereNull('storefront_id')->active()->ordered()->get()
+        // Landlord packages (Sprint 30.8) are Soldly's own; agencies list rentals from Listing Studio.
+        SellerPackage::query()->whereNull('storefront_id')->active()->where('audience', 'sale')->ordered()->get()
             // The contract bundle is SoldSolo's own partner service (Sprint 17.1), not a template for agencies.
             ->reject(fn (SellerPackage $template) => in_array($template->slug, $existing, true) || $template->slug === ContractBundles::SLUG)
             ->each(function (SellerPackage $template) use ($storefront, &$added): void {

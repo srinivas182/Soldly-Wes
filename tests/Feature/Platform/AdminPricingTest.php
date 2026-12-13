@@ -37,7 +37,7 @@ class AdminPricingTest extends TestCase
         $this->actingAs($this->admin)->get('/admin/pricing')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
             ->component('admin/pricing')
             ->has('plans', 3)
-            ->has('packages', 9)
+            ->has('packages', 11) // with the two landlord packages (Sprint 30.8)
             ->where('savings.commission_rate', 0.025)
             ->where('savings.compare_package', 'plus'));
     }

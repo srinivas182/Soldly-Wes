@@ -44,6 +44,21 @@ class SellPagesController extends Controller
         return Inertia::render('platform/sell-way', ['way' => 'privately', 'packages' => $this->packages(), 'tasks' => [], 'houseUrl' => $this->houseUrl()]);
     }
 
+    /** Rent out privately (Sprint 30.8): packages for private landlords, listed until leased. */
+    public function rentPrivately(): Response
+    {
+        $this->seo->set([
+            'title' => 'Rent out your property privately',
+            'description' => 'List your rental on realestate.com.au, Domain and SoldSolo until it is leased, with online applications and tenant selection in one place.',
+            'indexable' => true, 'canonical' => '/rent-out-privately',
+        ]);
+        $packages = SellerPackage::query()->active()->forLandlords()->whereNull('storefront_id')->ordered()->get();
+
+        return Inertia::render('platform/rent-privately', [
+            'packages' => array_values($packages->map->toPublicArray()->all()),
+        ]);
+    }
+
     public function assisted(): Response
     {
         $this->seo->set([

@@ -488,3 +488,17 @@ shows them beside agencies' rentals.
 - Page "Design" setting in the editor; sections fade in on scroll (off for reduced motion); photos zoom gently on hover.
 - Previews show example homes, figures and reviews only when the agency has none yet, each marked
   "example" and never shown on a live site.
+
+### Built (30.8): rentals from private landlords
+
+- Packages have an audience: sale (default) or rental. Two landlord packages, set in admin under
+  "Landlord packages": Lease Essentials $199 and Lease Plus $349, both until leased, on
+  realestate.com.au, Domain and SoldSolo. Prices are starting points for Wes to confirm.
+- `/rent-out-privately` on the main site (menu footer under Homes): how it works, packages, the free
+  start, the tools and questions. A package links to `/packages/buy?package=…`, which shows only
+  landlord packages.
+- A landlord package credit starts a rental listing. It cannot be given to an agent, and agencies
+  cannot buy one (they list rentals from Listing Studio).
+- "Private landlord" on rental cards in the main-site Rent search and on the listing page. Rent
+  search has the "Listed by" filter: anyone, private landlords, agencies.
+- Applications and tenant selection use the existing rental flow; agency rentals are unchanged.

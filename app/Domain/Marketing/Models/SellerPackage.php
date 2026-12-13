@@ -27,13 +27,14 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int $sort_order
  * @property bool $active
  * @property bool $includes_sre SRE FlexSale is included (Soldly's packages, Sprint 30.3)
+ * @property string $audience 'sale' or 'rental' (private landlords, Sprint 30.8)
  * @property list<string>|null $channels where it is published: website, rea, domain, sre (Sprint 30.2)
  */
 class SellerPackage extends Model
 {
     use Auditable;
 
-    protected $fillable = ['storefront_id', 'slug', 'name', 'summary', 'price_cents', 'is_addon', 'billing_note', 'features', 'highlighted', 'sort_order', 'active', 'includes_phone_line', 'channels', 'includes_sre'];
+    protected $fillable = ['storefront_id', 'slug', 'name', 'summary', 'price_cents', 'is_addon', 'billing_note', 'features', 'highlighted', 'sort_order', 'active', 'includes_phone_line', 'channels', 'includes_sre', 'audience'];
 
     protected function casts(): array
     {
@@ -71,7 +72,22 @@ class SellerPackage extends Model
      */
     public function scopePackages(Builder $query): void
     {
-        $query->where('is_addon', false);
+        $query->where('is_addon', false)->where('audience', 'sale');
+    }
+
+    /**
+     * Packages for private landlords renting out their home (Sprint 30.8).
+     *
+     * @param  Builder<SellerPackage>  $query
+     */
+    public function scopeForLandlords(Builder $query): void
+    {
+        $query->where('is_addon', false)->where('audience', 'rental');
+    }
+
+    public function forRental(): bool
+    {
+        return $this->audience === 'rental';
     }
 
     /**
@@ -110,6 +126,7 @@ class SellerPackage extends Model
             'highlighted' => $this->highlighted,
             'channels' => $this->channels ?? [],
             'includes_sre' => $this->includes_sre,
+            'audience' => $this->audience ?? 'sale',
         ];
     }
 }

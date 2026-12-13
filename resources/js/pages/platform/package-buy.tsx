@@ -24,6 +24,8 @@ interface PackageOption {
 interface PackageBuyProps {
     packages: PackageOption[];
     chosen: string;
+    /** Landlord packages, to rent out a home privately (Sprint 30.8). */
+    rent?: boolean;
     agencies: { id: number; name: string }[];
     cancelled: boolean;
 }
@@ -44,7 +46,7 @@ async function fetchMainAddresses(query: string): Promise<AddressOption[]> {
  * Buy a package for your property (Sprint 30.3): the address first, then the package. Use it to list
  * the property yourself, or give it to any agent.
  */
-export default function PackageBuy({ packages, chosen, agencies, cancelled }: PackageBuyProps) {
+export default function PackageBuy({ packages, chosen, rent = false, agencies, cancelled }: PackageBuyProps) {
     const form = useForm({
         package: packages.some((p) => p.slug === chosen) ? chosen : (packages.find((p) => p.highlighted)?.slug ?? packages[0]?.slug ?? ''),
         street_address: '',
@@ -61,12 +63,13 @@ export default function PackageBuy({ packages, chosen, agencies, cancelled }: Pa
     const picked = packages.find((p) => p.slug === form.data.package);
 
     return (
-        <PlatformLayout title="Buy a package for your property">
+        <PlatformLayout title={rent ? 'Rent out your property privately' : 'Buy a package for your property'}>
             <section className="mx-auto max-w-4xl px-4 py-10 sm:px-6">
-                <h1 className="text-3xl font-bold tracking-tight">Buy a package for your property</h1>
+                <h1 className="text-3xl font-bold tracking-tight">{rent ? 'Rent out your property privately' : 'Buy a package for your property'}</h1>
                 <p className="text-brand-muted mt-2">
-                    Pay once for the property you're selling. Then list it yourself, or give the package to any agent on our site to list it for you.
-                    It's yours for 12 months, and refundable until the listing starts.
+                    {rent
+                        ? "Pay once for the property you're renting out, then list it yourself. It stays listed until it's leased. Use it within 12 months; it's refundable until the listing starts."
+                        : "Pay once for the property you're selling. Then list it yourself, or give the package to any agent on our site to list it for you. It's yours for 12 months, and refundable until the listing starts."}
                 </p>
                 {cancelled && (
                     <p role="status" className="bg-tone-blue-bg text-tone-blue-fg mt-5 rounded-2xl px-5 py-4 font-medium">

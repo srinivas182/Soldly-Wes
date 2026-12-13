@@ -45,7 +45,7 @@ class CheckoutController extends Controller
             // The first package for a draft: paying sends a finished listing to approval (Sprint 26.2).
             'listing' => ['id' => $model->public_id, 'address' => $model->displayAddress(), 'first' => $model->seller_package_id === null && $model->status === ListingStatus::Draft],
             // No new packages once the agency switched private selling off; sellers already on one keep their add-ons (Sprint 30.2).
-            'packages' => $storefront->offersPrivateSelling() ? $catalog->where('is_addon', false)->map->toPublicArray()->values() : [],
+            'packages' => $storefront->offersPrivateSelling() ? $catalog->where('is_addon', false)->where('audience', $this->checkout->audienceFor($model))->map->toPublicArray()->values() : [],
             'addons' => $catalog->where('is_addon', true)->map(fn (SellerPackage $a) => $a->slug === ContractBundles::SLUG ? [ // priced by state (Sprint 17.1)
                 ...$a->toPublicArray(), 'price_cents' => app(ContractBundles::class)->price($model), 'available' => app(ContractBundles::class)->available($model),
                 'summary' => app(ContractBundles::class)->bundle($model)['label'] ?? $a->summary,

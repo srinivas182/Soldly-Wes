@@ -46,6 +46,9 @@ export function SiteFooter({ notes }: { notes?: ReactNode }) {
                 { label: 'Buy', href: `${main}/buy`, external: true },
                 { label: 'Rent', href: `${main}/rent`, external: true },
                 { label: 'Sold', href: `${main}/sold`, external: true },
+                ...(brand?.mainPages?.includes('rent-privately')
+                    ? [{ label: 'Rent out privately', href: `${main}/rent-out-privately`, external: true }]
+                    : []),
                 ...(brand?.mainPages?.includes('agents') ? [{ label: 'Find an agent', href: `${main}/agents`, external: true }] : []),
             ],
         },

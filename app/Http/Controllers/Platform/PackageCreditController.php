@@ -63,12 +63,17 @@ class PackageCreditController extends Controller
     public function create(Request $request): Response
     {
         $user = $this->user($request);
+        $chosen = (string) $request->query('package', '');
+        $catalog = $this->credits->catalog();
+        // Landlords see the landlord packages, sellers the sale ones (Sprint 30.8).
+        $rent = $request->query('for') === 'rent' || $catalog->firstWhere('slug', $chosen)?->forRental() === true;
 
         return Inertia::render('platform/package-buy', [
-            'packages' => $this->credits->catalog()->map(fn (SellerPackage $p) => $p->toPublicArray())->values(),
-            'chosen' => (string) $request->query('package', ''),
-            // An agent can buy for their agency, to launch a listing (Sprint 30.3).
-            'agencies' => $this->agentAgencies($user)->map(fn (Agency $a) => ['id' => $a->id, 'name' => $a->name])->values(),
+            'packages' => $catalog->filter(fn (SellerPackage $p) => $p->forRental() === $rent)->map(fn (SellerPackage $p) => $p->toPublicArray())->values(),
+            'chosen' => $chosen,
+            'rent' => $rent,
+            // An agent can buy for their agency, to launch a listing (Sprint 30.3); landlord packages are for landlords.
+            'agencies' => $rent ? [] : $this->agentAgencies($user)->map(fn (Agency $a) => ['id' => $a->id, 'name' => $a->name])->values(),
             'cancelled' => $request->query('checkout') === 'cancelled',
         ]);
     }
@@ -166,6 +171,7 @@ class PackageCreditController extends Controller
             'includes_sre' => $c->includes_sre,
             'status' => $c->status,
             'agent_bought' => $c->boughtByAgent(),
+            'rental' => $c->package?->forRental() === true,
             'offered_to' => $c->offeredUser?->name,
             'offered_agency' => $c->offeredAgency?->name,
             'answer_by' => $c->offer_expires_at?->toIso8601String(),

@@ -291,6 +291,11 @@ export default function Property({
                                 {money && <CurrencyPrice money={money} />}
                                 <h1 className="text-xl font-semibold">{listing.address}</h1>
                                 <p className="text-brand-muted">{listing.type}</p>
+                                {listing.private_seller && listing.listing_type === 'rental' && (
+                                    <p className="bg-tone-blue-bg text-tone-blue-fg inline-flex rounded-full px-3 py-1 text-sm font-semibold">
+                                        Private landlord
+                                    </p>
+                                )}
                                 <KeyFacts beds={listing.beds} baths={listing.baths} cars={listing.cars} land={listing.land} />
                             </header>
                             <LanguageLinks languages={languages} available={Object.keys(translations)} current={translated ? lang : null} />

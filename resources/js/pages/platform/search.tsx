@@ -15,7 +15,7 @@ interface SearchProps {
 
 const intros: Record<SearchProps['mode'], string> = {
     buy: 'Homes for sale from local agencies and private sellers, in one search.',
-    rent: 'Homes for rent from local agencies.',
+    rent: 'Homes for rent from local agencies and private landlords, in one search.',
     sold: 'Homes recently sold by local agencies and private sellers.',
 };
 
@@ -52,7 +52,7 @@ export default function Search({ mode, title, filters, results, propertyTypes, a
                 tabs={tabs}
                 accent="bg-brand-ink text-white"
                 suggestUrl="/suggest/suburbs"
-                sellerFilter={mode !== 'rent'}
+                sellerFilter
                 alertsUrl={alerts}
                 onSearch={(query) => router.get(`/${mode}`, query, { preserveScroll: true })}
             />

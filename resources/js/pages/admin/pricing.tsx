@@ -46,6 +46,7 @@ interface PackageRow {
     is_addon?: boolean;
     channels?: string[];
     includes_sre?: boolean;
+    audience?: string;
 }
 
 interface AgencyPackageRules {
@@ -1016,18 +1017,31 @@ export default function Pricing({
                 </SectionCard>
                 <SectionCard title="Seller packages (SoldSolo's own storefront)">
                     <div className="grid gap-4 xl:grid-cols-2">
-                        {packages.map((pkg) => (
-                            <PackageEditor key={pkg.id} pkg={pkg} />
-                        ))}
+                        {packages
+                            .filter((pkg) => pkg.audience !== 'rental')
+                            .map((pkg) => (
+                                <PackageEditor key={pkg.id} pkg={pkg} />
+                            ))}
                     </div>
                 </SectionCard>
+                {packages.some((pkg) => pkg.audience === 'rental') && (
+                    <SectionCard title="Landlord packages (Rent out privately)">
+                        <div className="grid gap-4 xl:grid-cols-2">
+                            {packages
+                                .filter((pkg) => pkg.audience === 'rental')
+                                .map((pkg) => (
+                                    <PackageEditor key={pkg.id} pkg={pkg} />
+                                ))}
+                        </div>
+                    </SectionCard>
+                )}
                 {agencyPackages && (
                     <SectionCard title="Agencies' packages">
                         <AgencyPackagesEditor rules={agencyPackages} />
                     </SectionCard>
                 )}
                 <SectionCard title="Savings calculator">
-                    <SavingsEditor savings={savings} packages={packages} />
+                    <SavingsEditor savings={savings} packages={packages.filter((pkg) => pkg.audience !== 'rental')} />
                 </SectionCard>
                 <SectionCard title="SMS and WhatsApp">
                     <MessagingEditor messaging={messaging} plans={plans} />

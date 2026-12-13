@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Domain\Marketing\LandlordPackages;
 use App\Domain\Marketing\Models\SellerPackage;
 use Illuminate\Database\Seeder;
 
@@ -122,6 +123,10 @@ class SellerPackageSeeder extends Seeder
                 $package['channels'] = $package['price_cents'] > 0 ? ['website', 'rea', 'domain'] : ['website'];
             }
             SellerPackage::query()->firstOrCreate(['storefront_id' => null, 'slug' => $package['slug']], $package);
+        }
+        // Packages for private landlords (Sprint 30.8).
+        foreach (LandlordPackages::DEFAULTS as $package) {
+            SellerPackage::query()->firstOrCreate(['storefront_id' => null, 'slug' => $package['slug']], [...$package, 'audience' => LandlordPackages::AUDIENCE]);
         }
     }
 }
