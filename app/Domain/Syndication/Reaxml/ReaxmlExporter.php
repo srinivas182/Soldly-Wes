@@ -196,7 +196,7 @@ class ReaxmlExporter
         foreach ($contacts as $i => $contact) {
             $agentEl = $doc->createElement('listingAgent');
             $agentEl->setAttribute('id', (string) ($i + 1));
-            if ($i === 0 && $soldlyAgentId !== null) {
+            if ($soldlyAgentId !== null) { // one contact at most: the lead agent
                 $this->text($doc, $agentEl, 'agentID', $soldlyAgentId);
             }
             $this->text($doc, $agentEl, 'name', $contact['name']);
