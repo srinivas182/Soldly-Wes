@@ -3,6 +3,7 @@ import { Check } from 'lucide-react';
 import { useMemo, useState } from 'react';
 
 import InputError from '@/components/input-error';
+import { PackageChannels } from '@/components/soldly/package-channels';
 import { PageHeader } from '@/components/soldly/page-header';
 import { SectionCard } from '@/components/soldly/section-card';
 import BackOfficeShell from '@/layouts/back-office-shell';
@@ -16,6 +17,7 @@ interface Pkg {
     billing_note: string;
     features: string[];
     highlighted: boolean;
+    channels?: string[];
     available?: boolean;
 }
 
@@ -113,6 +115,11 @@ export default function ChoosePackage({
                 </p>
             )}
             {current && <p className="mb-4">You are on the {current.name} package. Moving to a bigger package costs only the difference.</p>}
+            {!current && packages.length === 0 && (
+                <p role="status" className="bg-tone-blue-bg text-tone-blue-fg mb-5 rounded-2xl px-5 py-4 font-medium">
+                    {seller ?? 'This agency'} isn't offering private-selling packages right now. Please contact them about selling your home.
+                </p>
+            )}
 
             {upgrades.length > 0 && (
                 <fieldset className="mb-6">
@@ -139,6 +146,7 @@ export default function ChoosePackage({
                                     <span className="mt-2 text-2xl font-bold">{price === 0 ? 'Free' : formatCentsExact(price)}</span>
                                     <span className="text-brand-muted text-sm">{current ? 'to upgrade' : p.billing_note}</span>
                                     <span className="text-brand-muted mt-2 text-sm">{p.summary}</span>
+                                    <PackageChannels channels={p.channels} className="mt-2" />
                                     <ul className="mt-3 space-y-1 text-sm">
                                         {p.features.map((f) => (
                                             <li key={f} className="flex gap-1.5">

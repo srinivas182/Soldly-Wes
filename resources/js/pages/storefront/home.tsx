@@ -1,4 +1,5 @@
 import { AgencyCard, type AgencyCardData } from '@/components/soldly/agency-card';
+import { PackageChannels } from '@/components/soldly/package-channels';
 import { Link, router, usePage } from '@inertiajs/react';
 import { Check, DollarSign, MapPin, Sparkles } from 'lucide-react';
 import { type FormEventHandler, useState } from 'react';
@@ -19,6 +20,7 @@ export interface SellerPackage {
     billing_note: string;
     features: string[];
     highlighted: boolean;
+    channels?: string[];
 }
 
 interface StorefrontHomeProps {
@@ -314,6 +316,7 @@ export default function StorefrontHome({
                                         </p>
                                     )}
                                     <p className="mt-3">{pkg.summary}</p>
+                                    <PackageChannels channels={pkg.channels} className="mt-2" />
                                     <ul className="mt-4 flex-1 space-y-2 text-sm">
                                         {pkg.features.map((f) => (
                                             <li key={f} className="flex gap-2">

@@ -93,6 +93,12 @@ class Storefront extends Model
         );
     }
 
+    /** Whether sellers can buy private-selling packages here: always on Soldly's own storefront (Sprint 30.2). */
+    public function offersPrivateSelling(): bool
+    {
+        return $this->is_house || $this->agency?->private_selling_enabled === true;
+    }
+
     /**
      * @return HasOne<StorefrontPaymentAccount, $this>
      */

@@ -117,6 +117,10 @@ class SellerPackageSeeder extends Seeder
         ];
 
         foreach ($packages as $package) {
+            // Where each package is published (Sprint 30.2): free is website only, paid ones reach the portals.
+            if (! ($package['is_addon'] ?? false)) {
+                $package['channels'] = $package['price_cents'] > 0 ? ['website', 'rea', 'domain'] : ['website'];
+            }
             SellerPackage::query()->firstOrCreate(['storefront_id' => null, 'slug' => $package['slug']], $package);
         }
     }

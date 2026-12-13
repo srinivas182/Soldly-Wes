@@ -112,6 +112,18 @@ There is no switch.
 - The switch hides and shows the packages.
 - Raising the minimum flags old packages.
 
+**Built (30.2)**
+- `agencies.private_selling_enabled` (off for new agencies; on for agencies already selling packages, the demo
+  agency and developer sandboxes). Off hides packages on the storefront home, builder pricing sections and
+  checkout; sellers already on a package keep their add-ons.
+- `seller_packages.channels` (website, rea, domain, sre), set on existing packages from their price.
+  `PackageRules`: the minimum ($695 by default, setting `packages.agency_minimum_cents`), checked when an agency
+  saves a package that publishes to the portals or SRE; website-only packages and add-ons are free of it.
+- Agency Packages page: the switch, "Where it's published" ticks, and a "Below the minimum" badge.
+- Admin Pricing: "Agencies' packages" minimum with the list of packages below it; raising it emails the
+  agencies affected (`PackagesBelowMinimum`) and changes nothing. Soldly's packages get channel ticks too.
+- Sellers see "Listed on: ..." on package cards (storefront, main Prices page, builder pricing, checkout).
+
 ---
 
 ## 30.3 Soldly's three packages, bought for a property, given to an agent

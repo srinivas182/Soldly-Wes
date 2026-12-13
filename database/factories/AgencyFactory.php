@@ -32,6 +32,7 @@ class AgencyFactory extends Factory
             'phone' => '07 '.fake()->numerify('#### ####'),
             'status' => AgencyStatus::Active,
             'licence_verified_at' => now(),
+            'private_selling_enabled' => true,
         ];
     }
 

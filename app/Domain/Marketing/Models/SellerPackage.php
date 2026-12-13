@@ -3,8 +3,10 @@
 namespace App\Domain\Marketing\Models;
 
 use App\Domain\Shared\Audit\Auditable;
+use App\Domain\Storefront\Models\Storefront;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * A package a private seller can buy from SoldSolo, shown on the public pricing section.
@@ -16,6 +18,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $name
  * @property string $summary
  * @property int|null $storefront_id
+ * @property-read Storefront|null $storefront
  * @property int $price_cents GST inclusive
  * @property bool $is_addon an extra bought on top of a package
  * @property string $billing_note
@@ -23,12 +26,13 @@ use Illuminate\Database\Eloquent\Model;
  * @property bool $highlighted
  * @property int $sort_order
  * @property bool $active
+ * @property list<string>|null $channels where it is published: website, rea, domain, sre (Sprint 30.2)
  */
 class SellerPackage extends Model
 {
     use Auditable;
 
-    protected $fillable = ['storefront_id', 'slug', 'name', 'summary', 'price_cents', 'is_addon', 'billing_note', 'features', 'highlighted', 'sort_order', 'active', 'includes_phone_line'];
+    protected $fillable = ['storefront_id', 'slug', 'name', 'summary', 'price_cents', 'is_addon', 'billing_note', 'features', 'highlighted', 'sort_order', 'active', 'includes_phone_line', 'channels'];
 
     protected function casts(): array
     {
@@ -40,6 +44,7 @@ class SellerPackage extends Model
             'is_addon' => 'boolean',
             'sort_order' => 'integer',
             'active' => 'boolean',
+            'channels' => 'array',
         ];
     }
 
@@ -76,9 +81,19 @@ class SellerPackage extends Model
     }
 
     /**
+     * The agency storefront that sells it; null for Soldly's own packages.
+     *
+     * @return BelongsTo<Storefront, $this>
+     */
+    public function storefront(): BelongsTo
+    {
+        return $this->belongsTo(Storefront::class);
+    }
+
+    /**
      * Shape sent to public pages.
      *
-     * @return array{slug: string, name: string, summary: string, price_cents: int, is_addon: bool, billing_note: string, features: list<string>, highlighted: bool}
+     * @return array{slug: string, name: string, summary: string, price_cents: int, is_addon: bool, billing_note: string, features: list<string>, highlighted: bool, channels: list<string>}
      */
     public function toPublicArray(): array
     {
@@ -91,6 +106,7 @@ class SellerPackage extends Model
             'billing_note' => $this->billing_note,
             'features' => $this->features,
             'highlighted' => $this->highlighted,
+            'channels' => $this->channels ?? [],
         ];
     }
 }

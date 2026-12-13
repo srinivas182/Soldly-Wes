@@ -17,6 +17,7 @@ use App\Domain\Storefront\Branding\StorefrontEditor;
 use App\Domain\Storefront\CurrentStorefront;
 use App\Domain\Storefront\Models\Storefront;
 use App\Http\Controllers\Controller;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
@@ -36,7 +37,8 @@ class HomeController extends Controller
             return app(AgentSiteController::class)->render($seo, $agentSite->load('user'), ownDomain: true); // an agent's own domain (Sprint 18.2)
         }
 
-        $packages = $storefront->sellerPackages()->packages()->active()->ordered()->get();
+        // An agency that switched private selling off shows no packages (Sprint 30.2).
+        $packages = $storefront->offersPrivateSelling() ? $storefront->sellerPackages()->packages()->active()->ordered()->get() : new Collection;
         $compareSlug = $settings->string('savings.compare_package');
         $compare = $packages->firstWhere('slug', $compareSlug)
             ?? $packages->first(fn (SellerPackage $p): bool => $p->price_cents > 0);
