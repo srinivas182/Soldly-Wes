@@ -1,6 +1,6 @@
 # Sprint 29: the main site (week 1 of the 30-day plan)
 
-Status: approved by the owner (13 December 2026); building. Built so far: 29.1, 29.2 (and its fix), 29.3, 29.4, 29.9.
+Status: approved by the owner (13 December 2026); building. Built so far: 29.1, 29.2 (and its fix), 29.3, 29.4, 29.5, 29.9.
 
 ## Why
 
@@ -183,13 +183,22 @@ are where Addressfinder (Platform, Integrations, Address lookup) helps.
 
 ### 29.5 Match me with agents (first three to accept)
 
-- **"Match me with agents":** the owner gives their suburb instead of picking agents. Every
-  directory agent who covers the suburb sees the suburb, property type and timing (never the
-  owner's details) and can accept; the **first three to accept** get the owner's details, the
-  rest see "Already taken". If nobody accepts within 4 business hours, the owner is told and
-  shown nearby agents to pick from.
-- Agents see and accept requests on a new "Appraisal requests" page in their area, and are
-  emailed when one comes in near them. The owner is emailed as each agent accepts.
+Built:
+- On the appraisal form, picking nobody means "Match me with agents who cover my suburb". The
+  suburb must be picked from the suggestions (so it is a real suburb); the consent wording
+  (`main_appraisal_match`) says only the first three agents to accept get the owner's details.
+- Every directory agent who covers the suburb (territory, homes there, or office) gets a place
+  and an email with the suburb, type of home and timing only. If nobody covers it, the owner is
+  told straight away and offered nearby suburbs or picking agents.
+- Agents answer on **Appraisal requests** in their area (`/agent/appraisal-requests`): Accept or
+  Decline. Accepting is locked so only three ever succeed; each accepted place becomes an
+  appraisal lead in that agent's Pipeline ("Asked for by name") and the owner is emailed with
+  the agent's name and agency. The fourth agent sees "taken". The owner's details appear only
+  after accepting.
+- Every 15 minutes: if nobody has accepted within 4 business hours (in the suburb's state), the
+  owner is emailed once with a link to nearby agents; requests close after 7 days.
+- Tables `appraisal_matches` and `appraisal_match_agents`. A request belongs to no agency until
+  an agent accepts, so agencies never see each other's places.
 
 ### 29.6 How an agency shares requests sent to it
 
