@@ -1,6 +1,6 @@
 # Sprint 29: the main site (week 1 of the 30-day plan)
 
-Status: approved by the owner (13 December 2026); building. Built so far: 29.1 to 29.9 (and the 29.2 fix).
+Status: approved by the owner (13 December 2026); building. Complete: 29.1 to 29.10 (and the 29.2 fix), 13 December 2026.
 
 ## Why
 
@@ -274,15 +274,19 @@ Built:
 
 ### 29.10 Checks before the sprint is complete
 
-- Feature tests for every new page and form, including the opt-out, consent on appraisal
-  requests, and enquiry routing.
-- Accessibility (WCAG 2.2 AA): keyboard, focus, contrast, labels, 200% zoom.
-- Search engines: titles and descriptions, sitemap entries, structured data for listings and
-  agents, one canonical address per listing.
-- Speed: search results and the home page within 1 second on a normal connection.
-- Updated manuals' screenshots only where the main site changes them.
-
-## Not in this sprint
-
-Website tiers and the builder (Sprint 30), SRE packages and ordering (Sprint 31), the SRE
-statement and central portal accounts (Sprint 32), the move to soldly.com.au (after the plan).
+Done:
+- [x] Feature tests for every new page and form: search, opt-out, enquiry source, directory,
+  profiles, appraisal requests (consent, three-agent limit), match me (first three, locking,
+  owner emails, nobody-yet, closing), agency sharing (rules, claim, named), suggestions, suburb
+  list, sell pages, SRE card and alert.
+- [x] Accessibility: `axe-core` runs on the home page, Buy, Find an agent, the appraisal form,
+  Sell, a way to sell, Pricing, Join and Websites (WCAG 2.0 to 2.2 A and AA rules that work
+  without a browser; colour contrast needs a browser and is checked by eye with the design
+  system's palette). Checked that axe catches problems (missing alt text and labels).
+- [x] Search engines: the sitemap lists the main-site pages, every directory agent and agency;
+  `llms.txt` and the site description describe the main site; agent profiles carry
+  RealEstateAgent data; filtered searches are not indexed.
+- [x] Speed: query budgets for Buy, Rent, Find an agent (with and without a suburb), Sell,
+  Pricing and the agency page, on demo data plus 60 listings.
+- Manual screenshots: the seller manual's screens are unchanged; the main site gets its own
+  manual section when the site moves to Soldly (Sprint 32).

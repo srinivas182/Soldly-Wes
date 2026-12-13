@@ -23,7 +23,7 @@ class SiteIdentity
         $storefront = $this->storefront->get();
 
         if ($storefront === null) {
-            return 'Private-sale software for Australian real estate agencies: branded storefronts, price estimates, buyer matching and portal publishing.';
+            return 'Homes for sale and rent from local agencies and private sellers, every way to sell side by side, and local agents with free appraisals. Hosted in Australia.'; // the main site (Sprint 29.10)
         }
 
         return $storefront->is_house

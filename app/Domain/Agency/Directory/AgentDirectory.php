@@ -80,6 +80,16 @@ class AgentDirectory
         return $userIds === [] ? collect() : $this->profiles($this->storefronts()->keys()->all())->whereIn('user_id', $userIds)->with('user:id,name')->get();
     }
 
+    /**
+     * Every agent in the directory, for the sitemap (Sprint 29.10).
+     *
+     * @return Collection<int, AgentProfile>
+     */
+    public function profilesForSitemap(int $limit = 5000): Collection
+    {
+        return $this->profiles($this->storefronts()->keys()->all())->with('user:id,name')->limit($limit)->get();
+    }
+
     /** One agent's public profile, or null when they are not in the directory. */
     public function find(int $id): ?AgentProfile
     {
