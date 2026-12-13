@@ -24,6 +24,7 @@ use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use Symfony\Component\Mime\Message;
 use Throwable;
 
 /**
@@ -129,7 +130,8 @@ class Newsletters
             $unsubscribe = url("/n/{$token}/unsubscribe");
             $html = $this->render($newsletter, $contact, $token, $unsubscribe);
             $sentMail = Mail::to((string) $contact->email)->send(new CampaignEmail($this->merge($newsletter->subject, $contact, $sender, $agency), $html, $from, $fromName, $unsubscribe, $sender?->email, $token));
-            $sesId = $sentMail?->getOriginalMessage()->getHeaders()->get('X-SES-Message-ID')?->getBodyAsString();
+            $original = $sentMail?->getOriginalMessage();
+            $sesId = $original instanceof Message ? $original->getHeaders()->get('X-SES-Message-ID')?->getBodyAsString() : null;
             DB::table('newsletter_recipients')->where('token', $token)->update(['sent_at' => now(), 'ses_message_id' => is_string($sesId) && $sesId !== '' ? mb_substr($sesId, 0, 120) : null, 'updated_at' => now()]);
             $sent++;
         }

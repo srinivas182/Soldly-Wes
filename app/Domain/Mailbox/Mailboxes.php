@@ -142,9 +142,9 @@ class Mailboxes
      */
     public function threads(int $contactId, int $userId): array
     {
-        return DB::table('contact_emails')->where('contact_id', $contactId)->where('user_id', $userId)->orderByDesc('sent_at')->limit(50)->get(['id', 'thread_id', 'subject', 'sent_at', 'private'])
+        return array_values(DB::table('contact_emails')->where('contact_id', $contactId)->where('user_id', $userId)->orderByDesc('sent_at')->limit(50)->get(['id', 'thread_id', 'subject', 'sent_at', 'private'])
             ->unique(fn ($r) => $r->thread_id ?? 'id'.$r->id)->take(10)
-            ->map(fn ($r) => ['id' => (int) $r->id, 'subject' => (string) ($r->subject ?: '(no subject)'), 'sent_at' => Carbon::parse($r->sent_at)->toIso8601String(), 'private' => (bool) $r->private])->values()->all();
+            ->map(fn ($r) => ['id' => (int) $r->id, 'subject' => (string) ($r->subject ?: '(no subject)'), 'sent_at' => Carbon::parse($r->sent_at)->toIso8601String(), 'private' => (bool) $r->private])->all());
     }
 
     /** @param  array{id: string, thread_id: string|null, from: string, to: list<string>, subject: string, snippet: string, sent_at: Carbon}  $m */
@@ -163,7 +163,7 @@ class Mailboxes
         }
         // An answer to a reply the agent sent from their own address goes back into the conversation.
         if (! $out && $m['thread_id'] !== null && $contacts->isNotEmpty()) {
-            $this->intoConversation($c, $m, $contacts->pluck('id')->all());
+            $this->intoConversation($c, $m, array_values(array_map('intval', $contacts->pluck('id')->all())));
         }
 
         return $logged;
@@ -190,7 +190,7 @@ class Mailboxes
     {
         $conversationId = Message::query()->whereIn('conversation_id', Conversation::query()->where('agency_id', $c->agency_id)->whereIn('contact_id', $contactIds)->select('id'))
             ->where('meta->mail_thread', $m['thread_id'])->latest('id')->value('conversation_id');
-        $conversation = $conversationId !== null ? Conversation::query()->find($conversationId) : null;
+        $conversation = $conversationId !== null ? Conversation::query()->find((int) $conversationId) : null;
         if ($conversation === null || Message::query()->where('conversation_id', $conversation->id)->where('meta->mail_id', $m['id'])->exists()) {
             return;
         }
