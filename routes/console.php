@@ -1,5 +1,6 @@
 <?php
 
+use App\Domain\Sre\SreHealth;
 use App\Http\Controllers\HealthController;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Schedule;
@@ -16,6 +17,7 @@ Schedule::command('soldly:tracks:send')->dailyAt('08:15')->timezone('Australia/S
 
 // Abandoned-start recovery: one reminder a day after sign-up (opted-in sellers only).
 Schedule::command('soldly:sellers:remind')->hourly()->withoutOverlapping()->onOneServer();
+Schedule::call(fn () => app(SreHealth::class)->alertIfFailing())->hourly()->name('sre-health')->onOneServer(); // Sprint 29.8
 Schedule::command('soldly:appraisal-matches:tick')->everyFifteenMinutes()->withoutOverlapping()->onOneServer(); // Sprint 29.5
 
 // Agency subscriptions: trial reminders each morning, and pausing ended trials and overdue accounts.
