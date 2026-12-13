@@ -30,7 +30,7 @@ class SectionData
      * @param  list<array<string, mixed>>  $sections
      * @return array<string, mixed> keyed by what the sections need
      */
-    public function for(array $sections, ?Storefront $storefront): array
+    public function for(array $sections, ?Storefront $storefront, bool $preview = false): array
     {
         $types = array_unique(array_map(fn (array $s) => (string) $s['type'], array_filter($sections, fn (array $s) => ! ($s['hidden'] ?? false))));
         $data = [];
@@ -43,13 +43,39 @@ class SectionData
         if (in_array('results', $types, true)) {
             $data['results'] = $this->results->for($storefront === null || $storefront->is_house ? null : $storefront->agency_id);
         }
-        if ($storefront !== null && in_array('listings', $types, true)) {
+        if ($storefront !== null && (in_array('listings', $types, true) || in_array('featured_listing', $types, true))) {
             $data['listings'] = $this->listings->owned($storefront)->with('photos')->published()->latest('listed_at')->limit(9)->get()
                 ->map(fn (Listing $l) => $this->listings->card($l))->values()->all();
         }
         if ($storefront !== null && in_array('team', $types, true)) {
             $data['team'] = $this->editor->team($storefront, true);
         }
+        // Sprint 30.7b: a template preview with no homes that have photos shows example homes, marked as examples.
+        if ($preview && $storefront !== null && array_filter($data['listings'] ?? [], fn (array $l) => ($l['photo'] ?? null) !== null) === [] && (in_array('listings', $types, true) || in_array('featured_listing', $types, true))) {
+            $data['listings'] = SampleListings::cards();
+            $data['examples'] = true;
+        }
+        if ($storefront !== null && in_array('numbers', $types, true)) {
+            $results = $this->results->for($storefront->is_house ? null : $storefront->agency_id);
+            $reviews = SaleReview::query()->where('status', 'live')->whereNotNull('rating')
+                ->when(! $storefront->is_house, fn ($q) => $q->where('agency_id', $storefront->agency_id));
+            $count = (clone $reviews)->count();
+            $data['numbers'] = [
+                'for_sale' => $this->listings->owned($storefront)->published()->count(),
+                'sold' => $this->listings->owned($storefront)->where('status', ListingStatus::Sold->value)->where('sold_at', '>=', now()->subYear())->count(),
+                'median_days' => $results['ready'] ? ($results['median_days'] ?? null) : null,
+                'rating' => $count > 0 ? round((float) (clone $reviews)->avg('rating'), 1) : null,
+                'reviews' => $count,
+            ];
+            $n = $data['numbers'];
+            $shown = ($n['for_sale'] > 0 ? 1 : 0) + ($n['sold'] > 0 ? 1 : 0) + ($n['median_days'] !== null ? 1 : 0) + ($n['rating'] !== null && $n['reviews'] > 0 ? 1 : 0);
+            // A preview with too few real figures to judge the design shows example ones, marked as examples.
+            if ($preview && $shown < 3) {
+                $data['numbers'] = ['for_sale' => 24, 'sold' => 86, 'median_days' => 21, 'rating' => 4.9, 'reviews' => 132];
+                $data['examples'] = true;
+            }
+        }
+
         // Sprint 30.5: verified reviews, and live numbers for each suburb profile.
         if (in_array('testimonials', $types, true)) {
             $data['testimonials'] = SaleReview::query()
@@ -62,6 +88,10 @@ class SectionData
                     'rating' => $r->rating,
                     'text' => Str::limit((string) $r->text, 600),
                 ])->values()->all();
+            if ($preview && $data['testimonials'] === []) {
+                $data['testimonials'] = SampleListings::reviews();
+                $data['examples'] = true;
+            }
         }
         if ($storefront !== null && in_array('suburb_profile', $types, true)) {
             $data['suburbs'] = [];

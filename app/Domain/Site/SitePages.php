@@ -42,7 +42,7 @@ class SitePages
     }
 
     /**
-     * @param  array{sections: list<array<string, mixed>>, seo: array<string, string>}  $content
+     * @param  array{sections: list<array<string, mixed>>, seo: array<string, string>, look?: string}  $content
      */
     public function render(SitePage $page, array $content, bool $preview = false, ?Storefront $storefront = null): Response
     {
@@ -68,7 +68,7 @@ class SitePages
             }
         }
         $this->seo->addFaqs($faqs);
-        $live = $this->data->for($sections, $storefront);
+        $live = $this->data->for($sections, $storefront, $preview);
         // SoldSolo's plans as a software offer for search engines, as on the built-in home page.
         if ($storefront === null && ($live['pricing']['kind'] ?? null) === 'plans') {
             $offers = [];
@@ -82,7 +82,7 @@ class SitePages
         }
 
         return Inertia::render('site/page', [
-            'page' => ['title' => $title, 'slug' => $page->slug, 'home' => $page->isHome(), 'sections' => $sections],
+            'page' => ['title' => $title, 'slug' => $page->slug, 'home' => $page->isHome(), 'sections' => $sections, 'look' => SiteLooks::valid($content['look'] ?? null)],
             'live' => $live,
             'preview' => $preview,
         ]);

@@ -12,7 +12,7 @@ use Illuminate\Support\Carbon;
  *
  * @property int $id
  * @property int $site_page_id
- * @property array{sections: list<array<string, mixed>>, seo: array<string, string>} $content
+ * @property array{sections: list<array<string, mixed>>, seo: array<string, string>, look?: string} $content
  * @property int|null $published_by
  * @property Carbon|null $created_at
  */

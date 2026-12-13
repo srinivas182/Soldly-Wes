@@ -16,8 +16,22 @@ import {
 } from 'lucide-react';
 import { useState, type FormEventHandler, type ReactNode } from 'react';
 
+import {
+    AppraisalSplit,
+    FeaturedListing,
+    Gallery,
+    HeroSearch,
+    HomesGrid,
+    ImageBand,
+    ImageCards,
+    Numbers,
+    Reveal,
+    SpotlightReviews,
+    TeamPortraits,
+    type NumbersData,
+} from '@/components/site/sections-extra';
 import { PackageChannels } from '@/components/soldly/package-channels';
-import { PropertyCard, type PropertyCardData } from '@/components/soldly/property-card';
+import { type PropertyCardData } from '@/components/soldly/property-card';
 import { TeamGrid, type TeamMember } from '@/components/soldly/team-grid';
 import { formatCents } from '@/lib/money';
 import { cn } from '@/lib/utils';
@@ -76,6 +90,9 @@ export interface SiteLive {
     team?: TeamMember[];
     testimonials?: Testimonial[];
     suburbs?: Record<string, SuburbFigures>;
+    numbers?: NumbersData;
+    /** Example homes or figures in a template preview (Sprint 30.7b). */
+    examples?: boolean;
 }
 
 const icons: Record<string, LucideIcon> = {
@@ -93,12 +110,12 @@ const icons: Record<string, LucideIcon> = {
     check: Check,
 };
 
-const str = (v: unknown): string => (typeof v === 'string' ? v : '');
-const list = (v: unknown): Record<string, unknown>[] =>
+export const str = (v: unknown): string => (typeof v === 'string' ? v : '');
+export const list = (v: unknown): Record<string, unknown>[] =>
     Array.isArray(v) ? (v.filter((i) => i && typeof i === 'object') as Record<string, unknown>[]) : [];
 
 /** A link that stays in the app for pages on this site and leaves it for anything else. */
-function SmartLink({ href, className, children }: { href: string; className?: string; children: ReactNode }) {
+export function SmartLink({ href, className, children }: { href: string; className?: string; children: ReactNode }) {
     if (href.startsWith('/') && !href.startsWith('//')) {
         return (
             <Link href={href} className={className}>
@@ -113,7 +130,7 @@ function SmartLink({ href, className, children }: { href: string; className?: st
     );
 }
 
-function Button({
+export function Button({
     href,
     label,
     variant = 'primary',
@@ -145,14 +162,14 @@ function Button({
     );
 }
 
-function Heading({ text, sub, center = false }: { text: string; sub?: string; center?: boolean }) {
+export function Heading({ text, sub, center = false }: { text: string; sub?: string; center?: boolean }) {
     if (!text && !sub) return null;
     return (
         <div className={cn('mb-10 max-w-2xl', center && 'mx-auto text-center')}>
             {text && (
                 <h2
                     data-field="heading"
-                    className="text-brand-ink font-[family-name:var(--site-heading)] text-3xl font-bold tracking-tight sm:text-4xl"
+                    className="text-brand-ink font-[family-name:var(--site-heading)] text-3xl font-[number:var(--look-heading-weight)] tracking-[var(--look-heading-tracking)] sm:text-4xl"
                 >
                     {text}
                 </h2>
@@ -221,9 +238,9 @@ export function RichText({ text }: { text: string }) {
     );
 }
 
-function Container({ children, className, tone = 'plain' }: { children: ReactNode; className?: string; tone?: 'plain' | 'soft' }) {
+export function Container({ children, className, tone = 'plain' }: { children: ReactNode; className?: string; tone?: 'plain' | 'soft' }) {
     return (
-        <section className={cn(tone === 'soft' ? 'bg-brand-cream' : 'bg-white', className)}>
+        <section className={cn(tone === 'soft' ? 'bg-[var(--look-surface)]' : 'bg-white', className)}>
             <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:py-24">{children}</div>
         </section>
     );
@@ -236,26 +253,32 @@ function BannerHero({ d }: { d: Record<string, unknown> }) {
         <section className="relative isolate overflow-hidden bg-[var(--site-primary)] text-white">
             {image && <img src={image} alt="" className="absolute inset-0 -z-10 size-full object-cover" loading="eager" />}
             <div className="absolute inset-0 -z-10 bg-gradient-to-r from-black/70 via-black/45 to-black/10" aria-hidden="true" />
-            <div className="mx-auto max-w-6xl px-4 py-28 sm:px-6 lg:py-40">
-                <div className="max-w-2xl">
+            <div className="mx-auto flex min-h-[78vh] max-w-6xl items-center px-4 py-28 sm:px-6 lg:py-36">
+                <div className="max-w-3xl">
                     {str(d.eyebrow) && (
-                        <p className="mb-5 inline-flex rounded-full bg-white/15 px-3.5 py-1 text-sm font-semibold backdrop-blur">{str(d.eyebrow)}</p>
+                        <p className="mb-6 inline-flex rounded-full bg-white/15 px-4 py-1.5 text-sm font-semibold tracking-[0.14em] [text-transform:var(--look-eyebrow-case)] backdrop-blur">
+                            {str(d.eyebrow)}
+                        </p>
                     )}
                     <h1
                         data-field="heading"
-                        className="font-[family-name:var(--site-heading)] text-4xl leading-[1.08] font-bold tracking-tight sm:text-5xl lg:text-6xl"
+                        className="font-[family-name:var(--site-heading)] text-5xl leading-[1.03] font-[number:var(--look-heading-weight)] tracking-[var(--look-heading-tracking)] sm:text-6xl lg:text-7xl"
                     >
                         {str(d.heading)}
                     </h1>
                     {str(d.text) && (
-                        <p data-field="text" className="mt-6 text-lg leading-relaxed opacity-95 sm:text-xl">
+                        <p data-field="text" className="mt-6 max-w-2xl text-lg leading-relaxed opacity-95 sm:text-xl">
                             {str(d.text)}
                         </p>
                     )}
-                    <div className="mt-9 flex flex-wrap gap-3">
-                        <Button href={str(d.primary_href)} label={str(d.primary_label)} onDark />
-                        <Button href={str(d.secondary_href)} label={str(d.secondary_label)} variant="secondary" onDark />
-                    </div>
+                    {d.show_search === true ? (
+                        <HeroSearch />
+                    ) : (
+                        <div className="mt-9 flex flex-wrap gap-3">
+                            <Button href={str(d.primary_href)} label={str(d.primary_label)} onDark />
+                            <Button href={str(d.secondary_href)} label={str(d.secondary_label)} variant="secondary" onDark />
+                        </div>
+                    )}
                 </div>
             </div>
         </section>
@@ -269,7 +292,9 @@ function Hero({ d }: { d: Record<string, unknown> }) {
     const dark = style === 'dark';
     const centered = style === 'centered' || (!image && style === 'split');
     return (
-        <section className={cn('relative overflow-hidden', dark ? 'bg-[var(--site-primary)] text-[var(--site-primary-text)]' : 'bg-brand-cream')}>
+        <section
+            className={cn('relative overflow-hidden', dark ? 'bg-[var(--site-primary)] text-[var(--site-primary-text)]' : 'bg-[var(--look-surface)]')}
+        >
             <div
                 className={cn(
                     'mx-auto grid max-w-6xl items-center gap-12 px-4 py-20 sm:px-6 lg:py-28',
@@ -302,15 +327,26 @@ function Hero({ d }: { d: Record<string, unknown> }) {
                             {str(d.text)}
                         </p>
                     )}
-                    <div className={cn('mt-9 flex flex-wrap gap-3', centered && 'justify-center')}>
-                        <Button href={str(d.primary_href)} label={str(d.primary_label)} onDark={dark} />
-                        <Button href={str(d.secondary_href)} label={str(d.secondary_label)} variant="secondary" onDark={dark} />
-                    </div>
+                    {d.show_search === true ? (
+                        <div className={cn(centered && 'flex justify-center')}>
+                            <HeroSearch />
+                        </div>
+                    ) : (
+                        <div className={cn('mt-9 flex flex-wrap gap-3', centered && 'justify-center')}>
+                            <Button href={str(d.primary_href)} label={str(d.primary_label)} onDark={dark} />
+                            <Button href={str(d.secondary_href)} label={str(d.secondary_label)} variant="secondary" onDark={dark} />
+                        </div>
+                    )}
                 </div>
                 {image && !centered && (
                     <div className="relative">
                         <div className="absolute -inset-4 rounded-[2rem] bg-[var(--site-primary)]/10 blur-2xl" aria-hidden="true" />
-                        <img src={image} alt="" className="relative aspect-[4/3] w-full rounded-3xl object-cover shadow-xl" loading="eager" />
+                        <img
+                            src={image}
+                            alt=""
+                            className="relative aspect-[4/3] w-full rounded-[var(--look-radius)] object-cover shadow-xl"
+                            loading="eager"
+                        />
                     </div>
                 )}
             </div>
@@ -344,7 +380,7 @@ function Steps({ d }: { d: Record<string, unknown> }) {
     return (
         <Container tone="soft">
             <Heading text={str(d.heading)} center />
-            <ol className="grid gap-8 md:grid-cols-3">
+            <ol className={cn('grid gap-8', list(d.items).length === 4 ? 'md:grid-cols-2 lg:grid-cols-4' : 'md:grid-cols-3')}>
                 {list(d.items).map((item, i) => (
                     <li key={i} className="relative">
                         <span className="inline-flex size-11 items-center justify-center rounded-full bg-[var(--site-primary)] text-lg font-bold text-[var(--site-primary-text)]">
@@ -366,7 +402,7 @@ function ImageText({ d }: { d: Record<string, unknown> }) {
         <Container>
             <div className={cn('grid items-center gap-12', image && 'lg:grid-cols-2')}>
                 <div className={cn(left && image && 'lg:order-2')}>
-                    <h2 className="text-brand-ink font-[family-name:var(--site-heading)] text-3xl font-bold tracking-tight sm:text-4xl">
+                    <h2 className="text-brand-ink font-[family-name:var(--site-heading)] text-3xl font-[number:var(--look-heading-weight)] tracking-[var(--look-heading-tracking)] sm:text-4xl">
                         {str(d.heading)}
                     </h2>
                     <div className="mt-5">
@@ -376,7 +412,9 @@ function ImageText({ d }: { d: Record<string, unknown> }) {
                         <Button href={str(d.button_href)} label={str(d.button_label)} />
                     </div>
                 </div>
-                {image && <img src={image} alt="" className="aspect-[4/3] w-full rounded-3xl object-cover shadow-lg" loading="lazy" />}
+                {image && (
+                    <img src={image} alt="" className="aspect-[4/3] w-full rounded-[var(--look-radius)] object-cover shadow-lg" loading="lazy" />
+                )}
             </div>
         </Container>
     );
@@ -527,8 +565,10 @@ function Faq({ d }: { d: Record<string, unknown> }) {
 function Cta({ d }: { d: Record<string, unknown> }) {
     return (
         <section className="bg-white px-4 py-16 sm:px-6">
-            <div className="mx-auto max-w-5xl rounded-3xl bg-[var(--site-primary)] px-6 py-14 text-center text-[var(--site-primary-text)] sm:px-12">
-                <h2 className="font-[family-name:var(--site-heading)] text-3xl font-bold tracking-tight sm:text-4xl">{str(d.heading)}</h2>
+            <div className="mx-auto max-w-5xl rounded-[var(--look-radius)] bg-[var(--site-primary)] px-6 py-14 text-center text-[var(--site-primary-text)] sm:px-12">
+                <h2 className="font-[family-name:var(--site-heading)] text-3xl font-[number:var(--look-heading-weight)] tracking-[var(--look-heading-tracking)] sm:text-4xl">
+                    {str(d.heading)}
+                </h2>
                 {str(d.text) && <p className="mx-auto mt-4 max-w-2xl text-lg opacity-90">{str(d.text)}</p>}
                 {str(d.button_label) && str(d.button_href) && (
                     <SmartLink
@@ -548,7 +588,9 @@ function TextSection({ d }: { d: Record<string, unknown> }) {
         <section className="bg-white">
             <div className="mx-auto max-w-3xl px-4 py-16 sm:px-6">
                 {str(d.heading) && (
-                    <h2 className="text-brand-ink mb-6 font-[family-name:var(--site-heading)] text-3xl font-bold tracking-tight">{str(d.heading)}</h2>
+                    <h2 className="text-brand-ink mb-6 font-[family-name:var(--site-heading)] text-3xl font-[number:var(--look-heading-weight)] tracking-[var(--look-heading-tracking)]">
+                        {str(d.heading)}
+                    </h2>
                 )}
                 <RichText text={str(d.body)} />
             </div>
@@ -588,34 +630,6 @@ function Results({ d, live }: { d: Record<string, unknown>; live?: ResultsData }
     );
 }
 
-function Listings({ d, live }: { d: Record<string, unknown>; live?: PropertyCardData[] }) {
-    const count = Number(str(d.count) || '6');
-    const items = (live ?? []).slice(0, count);
-    return (
-        <Container>
-            <div className="mb-10 flex flex-wrap items-end justify-between gap-4">
-                <h2 className="text-brand-ink font-[family-name:var(--site-heading)] text-3xl font-bold tracking-tight sm:text-4xl">
-                    {str(d.heading)}
-                </h2>
-                <Link href="/properties" className="font-semibold text-[var(--site-primary)] hover:underline">
-                    See all homes
-                </Link>
-            </div>
-            {items.length === 0 ? (
-                <p className="text-brand-muted">New homes will show here as soon as they are listed.</p>
-            ) : (
-                <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-                    {items.map((p) => (
-                        <li key={p.id}>
-                            <PropertyCard property={p} />
-                        </li>
-                    ))}
-                </ul>
-            )}
-        </Container>
-    );
-}
-
 function Team({ d, live }: { d: Record<string, unknown>; live?: TeamMember[] }) {
     if (!live || live.length === 0) return null;
     return (
@@ -635,7 +649,9 @@ function Estimate({ d }: { d: Record<string, unknown> }) {
     return (
         <section className="bg-[var(--site-primary)] text-[var(--site-primary-text)]">
             <div className="mx-auto max-w-4xl px-4 py-16 text-center sm:px-6">
-                <h2 className="font-[family-name:var(--site-heading)] text-3xl font-bold tracking-tight sm:text-4xl">{str(d.heading)}</h2>
+                <h2 className="font-[family-name:var(--site-heading)] text-3xl font-[number:var(--look-heading-weight)] tracking-[var(--look-heading-tracking)] sm:text-4xl">
+                    {str(d.heading)}
+                </h2>
                 {str(d.text) && <p className="mt-3 text-lg opacity-90">{str(d.text)}</p>}
                 <form
                     onSubmit={submit}
@@ -680,7 +696,7 @@ function Testimonials({ d, live }: { d: Record<string, unknown>; live?: Testimon
             <Heading text={str(d.heading)} center />
             <ul className="grid gap-6 md:grid-cols-3">
                 {items.map((t, i) => (
-                    <li key={i} className="border-brand-line flex flex-col rounded-3xl border bg-white p-6">
+                    <li key={i} className="border-brand-line flex flex-col rounded-[var(--look-radius)] border bg-white p-6">
                         {t.rating !== null && (
                             <p className="text-[var(--site-primary)]" aria-label={`${t.rating} out of 5 stars`}>
                                 {'★'.repeat(t.rating)}
@@ -704,7 +720,7 @@ function Video({ d }: { d: Record<string, unknown> }) {
     return (
         <Container>
             <Heading text={str(d.heading)} center />
-            <div className="mx-auto aspect-video max-w-4xl overflow-hidden rounded-3xl bg-black shadow-lg">
+            <div className="mx-auto aspect-video max-w-4xl overflow-hidden rounded-[var(--look-radius)] bg-black shadow-lg">
                 <iframe
                     src={embed}
                     title={str(d.heading) || 'Video'}
@@ -727,7 +743,7 @@ function SuburbProfile({ d, live }: { d: Record<string, unknown>; live?: SuburbF
                 <div>
                     <h2
                         data-field="heading"
-                        className="text-brand-ink font-[family-name:var(--site-heading)] text-3xl font-bold tracking-tight sm:text-4xl"
+                        className="text-brand-ink font-[family-name:var(--site-heading)] text-3xl font-[number:var(--look-heading-weight)] tracking-[var(--look-heading-tracking)] sm:text-4xl"
                     >
                         {str(d.heading)}
                     </h2>
@@ -736,11 +752,11 @@ function SuburbProfile({ d, live }: { d: Record<string, unknown>; live?: SuburbF
                     </div>
                     {live && (
                         <dl className="mt-8 grid max-w-sm grid-cols-2 gap-4">
-                            <div className="bg-brand-cream rounded-2xl p-4">
+                            <div className="rounded-2xl bg-[var(--look-surface)] p-4">
                                 <dt className="text-brand-muted text-sm">For sale now</dt>
                                 <dd className="text-3xl font-bold">{live.for_sale}</dd>
                             </div>
-                            <div className="bg-brand-cream rounded-2xl p-4">
+                            <div className="rounded-2xl bg-[var(--look-surface)] p-4">
                                 <dt className="text-brand-muted text-sm">Sold this year</dt>
                                 <dd className="text-3xl font-bold">{live.sold}</dd>
                             </div>
@@ -752,7 +768,9 @@ function SuburbProfile({ d, live }: { d: Record<string, unknown>; live?: SuburbF
                         </div>
                     )}
                 </div>
-                {image && <img src={image} alt="" className="aspect-[4/3] w-full rounded-3xl object-cover shadow-lg" loading="lazy" />}
+                {image && (
+                    <img src={image} alt="" className="aspect-[4/3] w-full rounded-[var(--look-radius)] object-cover shadow-lg" loading="lazy" />
+                )}
             </div>
         </Container>
     );
@@ -765,7 +783,10 @@ function MapSection({ d }: { d: Record<string, unknown> }) {
         <Container tone="soft">
             <div className="grid gap-8 lg:grid-cols-[1fr_1.6fr] lg:items-center">
                 <div>
-                    <h2 data-field="heading" className="text-brand-ink font-[family-name:var(--site-heading)] text-3xl font-bold tracking-tight">
+                    <h2
+                        data-field="heading"
+                        className="text-brand-ink font-[family-name:var(--site-heading)] text-3xl font-[number:var(--look-heading-weight)] tracking-[var(--look-heading-tracking)]"
+                    >
                         {str(d.heading)}
                     </h2>
                     <p className="mt-4 text-lg">{address}</p>
@@ -781,7 +802,7 @@ function MapSection({ d }: { d: Record<string, unknown> }) {
                 <iframe
                     title={`Map of ${address}`}
                     src={`https://maps.google.com/maps?q=${encodeURIComponent(address)}&output=embed`}
-                    className="aspect-[4/3] w-full rounded-3xl border-0 shadow-lg"
+                    className="aspect-[4/3] w-full rounded-[var(--look-radius)] border-0 shadow-lg"
                     loading="lazy"
                     referrerPolicy="no-referrer-when-downgrade"
                 />
@@ -812,7 +833,7 @@ function ContactForm({ d }: { d: Record<string, unknown> }) {
             <div className="mx-auto max-w-2xl">
                 <Heading text={str(d.heading)} sub={str(d.text)} center />
                 {state === 'sent' ? (
-                    <p role="status" className="bg-brand-cream rounded-2xl p-6 text-center font-medium">
+                    <p role="status" className="rounded-2xl bg-[var(--look-surface)] p-6 text-center font-medium">
                         Thanks, we've got your message and will be in touch soon.
                     </p>
                 ) : (
@@ -887,15 +908,34 @@ function ContactForm({ d }: { d: Record<string, unknown> }) {
 function LogoStrip({ d }: { d: Record<string, unknown> }) {
     const items = list(d.items).filter((i) => str(i.image));
     if (items.length === 0) return null;
+    const logo = (item: Record<string, unknown>, i: number, hidden = false) => {
+        const img = (
+            <img
+                src={str(item.image)}
+                alt={hidden ? '' : str(item.name)}
+                className="h-12 w-auto object-contain opacity-80 grayscale transition hover:opacity-100 hover:grayscale-0"
+                loading="lazy"
+            />
+        );
+        return (
+            <li key={`${hidden ? 'b' : 'a'}${i}`} aria-hidden={hidden || undefined} className="shrink-0">
+                {str(item.href) && !hidden ? <SmartLink href={str(item.href)}>{img}</SmartLink> : img}
+            </li>
+        );
+    };
     return (
         <Container>
             <Heading text={str(d.heading)} center />
-            <ul className="flex flex-wrap items-center justify-center gap-x-10 gap-y-6">
-                {items.map((item, i) => {
-                    const img = <img src={str(item.image)} alt={str(item.name)} className="h-12 w-auto object-contain" loading="lazy" />;
-                    return <li key={i}>{str(item.href) ? <SmartLink href={str(item.href)}>{img}</SmartLink> : img}</li>;
-                })}
-            </ul>
+            {d.moving === true ? (
+                <div className="overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_10%,black_90%,transparent)]">
+                    <ul className="flex w-max animate-[soldly-marquee_40s_linear_infinite] items-center gap-x-16 motion-reduce:animate-none">
+                        {items.map((item, i) => logo(item, i))}
+                        {items.map((item, i) => logo(item, i, true))}
+                    </ul>
+                </div>
+            ) : (
+                <ul className="flex flex-wrap items-center justify-center gap-x-10 gap-y-6">{items.map((item, i) => logo(item, i))}</ul>
+            )}
         </Container>
     );
 }
@@ -947,13 +987,29 @@ export function SectionView({ section, live }: { section: SiteSection; live: Sit
         case 'results':
             return <Results d={d} live={live.results} />;
         case 'listings':
-            return <Listings d={d} live={live.listings} />;
+            return <HomesGrid d={d} live={live.listings} />;
         case 'team':
-            return <Team d={d} live={live.team} />;
+            return str(d.style) === 'portraits' ? <TeamPortraits d={d} live={live.team} /> : <Team d={d} live={live.team} />;
         case 'estimate':
             return <Estimate d={d} />;
         case 'testimonials':
-            return <Testimonials d={d} live={live.testimonials} />;
+            return str(d.style) === 'spotlight' ? (
+                <SpotlightReviews d={d} live={live.testimonials} examples={live.examples} />
+            ) : (
+                <Testimonials d={d} live={live.testimonials} />
+            );
+        case 'numbers':
+            return <Numbers d={d} live={live.numbers} />;
+        case 'featured_listing':
+            return <FeaturedListing d={d} live={live.listings} />;
+        case 'gallery':
+            return <Gallery d={d} />;
+        case 'image_cards':
+            return <ImageCards d={d} />;
+        case 'image_band':
+            return <ImageBand d={d} />;
+        case 'appraisal_split':
+            return <AppraisalSplit d={d} />;
         case 'video':
             return <Video d={d} />;
         case 'suburb_profile':
@@ -988,7 +1044,7 @@ export function SiteSections({ sections, live, editable = false }: { sections: S
         <>
             {sections
                 .filter((s) => !s.hidden)
-                .map((section) => (
+                .map((section, i) => (
                     <div
                         key={section.id}
                         id={section.id}
@@ -1000,7 +1056,13 @@ export function SiteSections({ sections, live, editable = false }: { sections: S
                         )}
                         onClickCapture={editable ? (e) => pickInEditor(e, section.id) : undefined}
                     >
-                        <SectionView section={section} live={live} />
+                        {i === 0 || section.type === 'numbers' ? (
+                            <SectionView section={section} live={live} />
+                        ) : (
+                            <Reveal>
+                                <SectionView section={section} live={live} />
+                            </Reveal>
+                        )}
                     </div>
                 ))}
         </>

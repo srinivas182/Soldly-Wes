@@ -87,12 +87,14 @@ class SiteBuilder
      * @param  array<mixed>  $sections
      * @param  array<mixed>  $seo
      */
-    public function saveDraft(SitePage $page, string $title, array $sections, array $seo, bool $inMenu, User $user): SitePage
+    public function saveDraft(SitePage $page, string $title, array $sections, array $seo, bool $inMenu, User $user, ?string $look = null): SitePage
     {
+        // The page's design (Sprint 30.7b) stays as it is unless the editor changes it.
+        $look = $look === null ? SiteLooks::valid($page->draft['look'] ?? null) : SiteLooks::valid($look);
         $page->forceFill([
             'title' => Str::limit(trim($title), 160, '') ?: $page->title,
             'in_menu' => $page->isHome() ? false : $inMenu,
-            'draft' => ['sections' => Sections::clean($sections, $page->site), 'seo' => $this->seo($seo)],
+            'draft' => ['sections' => Sections::clean($sections, $page->site), 'seo' => $this->seo($seo), ...($look !== '' ? ['look' => $look] : [])],
             'updated_by' => $user->id,
         ])->save();
 
