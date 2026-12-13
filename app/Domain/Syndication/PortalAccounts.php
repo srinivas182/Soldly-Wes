@@ -8,7 +8,8 @@ use App\Domain\Syndication\Models\Portal;
 
 /**
  * The agency account a listing is sent under: the listing's agency, or for private sales on
- * SoldSolo's own storefront, the licensed partner agency.
+ * SoldSolo's own storefront, the licensed partner agency. An agency that lists through Soldly's
+ * accounts (Sprint 31.1) is sent under the partner agency's account too.
  */
 class PortalAccounts
 {
@@ -27,6 +28,13 @@ class PortalAccounts
         $agencyId = self::agencyIdFor($listing);
         if ($agencyId === null) {
             return null;
+        }
+        // Through Soldly's account (Sprint 31.1): the agency's listing goes out under Soldly's.
+        if ($listing->agency_id !== null && SoldlyRoute::uses($listing->agency_id, $portal)) {
+            $house = SoldlyRoute::houseAgencyId();
+
+            return $house === null ? null : AgencyPortalAccount::query()->withoutGlobalScopes()
+                ->where('agency_id', $house)->where('portal_id', $portal->id)->where('status', 'connected')->first();
         }
 
         $account = AgencyPortalAccount::query()->withoutGlobalScopes()

@@ -5,10 +5,12 @@ namespace App\Http\Controllers;
 use App\Domain\Agency\Models\Agency;
 use App\Domain\Shared\Tenancy\CurrentAgency;
 use App\Domain\Sre\SreMemberships;
+use App\Domain\Syndication\Launches\PortalLaunches;
 use App\Domain\Syndication\Models\AgencyPortalAccount;
 use App\Domain\Syndication\Models\Portal;
 use App\Domain\Syndication\Notifications\PortalRequested;
 use App\Domain\Syndication\PortalConnections;
+use App\Domain\Syndication\SoldlyRoute;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Notification;
@@ -53,6 +55,18 @@ class PortalsController extends Controller
         return $this->update($request, $this->houseAgency(), $portal);
     }
 
+    /** Own account or through Soldly's (Sprint 31.1). */
+    public function agencyRoute(Request $request, SoldlyRoute $route, string $portal): RedirectResponse
+    {
+        $data = $request->validate(['via' => ['required', 'in:own,soldly']]);
+        $model = $this->portal($portal);
+        $route->set($this->agency(), $model, $data['via'] === 'soldly', $this->authUser($request));
+
+        return back()->with('status', $data['via'] === 'soldly'
+            ? "Your listings now go to {$model->name} through Soldly's account."
+            : "Your listings now go to {$model->name} through your own account.");
+    }
+
     public function agencyFeed(string $portal): RedirectResponse
     {
         return $this->rotate($this->agency(), $portal);
@@ -87,6 +101,7 @@ class PortalsController extends Controller
             'portals' => $this->connections->overview($agency),
             'groups' => Portal::GROUPS,
             'sre' => $area === 'agency' ? app(SreMemberships::class)->panel(app(SreMemberships::class)->forAgency($agency->id)) : null,
+            'launches' => $area === 'agency' ? app(PortalLaunches::class)->summary($agency) : null, // Sprint 31.1
         ]);
     }
 

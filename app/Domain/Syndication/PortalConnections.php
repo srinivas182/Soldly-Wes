@@ -47,7 +47,7 @@ class PortalConnections
                 'ready' => $portal->isReady(),
                 'connector' => $portal->connector,
                 'states' => $portal->states,
-                'connected' => $account !== null && $account->status === 'connected',
+                'connected' => $account !== null && $account->status === 'connected' && ($account->settings['via'] ?? 'own') !== 'soldly',
                 'portal_agency_id' => $account?->portal_agency_id,
                 'default' => (bool) ($account?->settings['default'] ?? $portal->default_on),
                 'delivery' => $account?->settings['delivery'] ?? 'feed',
@@ -55,6 +55,9 @@ class PortalConnections
                 'feed_url' => $account?->feed_token !== null ? route('feeds.reaxml', ['token' => $account->feed_token]) : null,
                 'last_synced_at' => $account?->last_synced_at?->toIso8601String(),
                 'last_error' => $account?->last_error,
+                // Sprint 31.1: list through the agency's own account, or through Soldly's.
+                'via' => ($account?->settings['via'] ?? 'own') === 'soldly' ? 'soldly' : 'own',
+                'soldly_route' => ! $house && SoldlyRoute::eligible($portal),
                 'live' => (int) ($byStatus['live'] ?? 0),
                 'needs_fix' => (int) ($byStatus['rejected'] ?? 0),
                 'waiting' => (int) ($byStatus['queued'] ?? 0) + (int) ($byStatus['sending'] ?? 0),

@@ -6,6 +6,8 @@ use App\Domain\Listing\Enums\ListingStatus;
 use App\Domain\Listing\Models\Listing;
 use App\Domain\Sre\SreMemberships;
 use App\Domain\Syndication\Enums\PortalListingStatus;
+use App\Domain\Syndication\Launches\PortalLaunch;
+use App\Domain\Syndication\Launches\PortalLaunches;
 use App\Domain\Syndication\Models\AgencyPortalAccount;
 use App\Domain\Syndication\Models\ListingPortalState;
 use App\Domain\Syndication\Models\Portal;
@@ -65,6 +67,9 @@ class PortalStatus
             ? $states->map(fn (ListingPortalState $s) => $s->portal)->filter()->sortBy('sort_order')->values()->all()
             : $this->defaults($listing);
         $draft = in_array($listing->status, [ListingStatus::Draft, ListingStatus::PendingApproval], true);
+        // Sprint 31.1: the launch fee is shown before the listing first goes live through Soldly's account.
+        $launched = $listing->agency_id === null || PortalLaunch::query()->where('listing_id', $listing->id)->exists();
+        $fee = app(PortalLaunches::class)->feeCents();
 
         $rows = [];
         foreach ($portals as $portal) {
@@ -73,6 +78,9 @@ class PortalStatus
             $problems = $this->checks->for($listing, $portal);
             if ($state !== null && $state->status === PortalListingStatus::Rejected && $state->last_error !== null) {
                 $problems[] = ['key' => 'portal_error', 'message' => "{$portal->name} said: {$state->last_error}", 'fix' => null, 'blocks' => true];
+            }
+            if (! $launched && $fee > 0 && SoldlyRoute::uses($listing->agency_id, $portal)) {
+                $problems[] = ['key' => 'soldly_launch', 'message' => 'Listed through Soldly\'s realestate.com.au and Domain accounts: a $'.number_format($fee / 100, $fee % 100 === 0 ? 0 : 2).' launch fee goes on your next invoice when it first goes live. If a portal refuses it, there is no charge.', 'fix' => null, 'blocks' => false];
             }
             $status = $state !== null ? $state->status->value : ($draft ? 'queued' : PortalListingStatus::Queued->value);
             if ($status !== 'not_selected' && $status !== 'removed' && PortalChecks::blocks($problems)) {

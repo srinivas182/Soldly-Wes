@@ -14,6 +14,7 @@ use App\Domain\Listing\Models\Listing;
 use App\Domain\Listing\Models\ListingMedia;
 use App\Domain\Listing\Public\PublicListings;
 use App\Domain\Storefront\Models\Storefront;
+use App\Domain\Syndication\SoldlyRoute;
 use App\Domain\Voice\Models\ListingPhoneLine;
 use Carbon\CarbonInterface;
 use DOMDocument;
@@ -81,8 +82,9 @@ class ReaxmlExporter
      * A full propertyList document.
      *
      * @param  iterable<Listing>  $listings
+     * @param  int|null  $accountAgencyId  the agency whose portal account sends it: Soldly's partner agency names the listing's agency (Sprint 31.1)
      */
-    public function document(iterable $listings, ?string $portalAgencyId): string
+    public function document(iterable $listings, ?string $portalAgencyId, ?int $accountAgencyId = null): string
     {
         $doc = new DOMDocument('1.0', 'UTF-8');
         $doc->formatOutput = true;
@@ -91,7 +93,7 @@ class ReaxmlExporter
         $root->setAttribute('date', now('Australia/Sydney')->format('Y-m-d-H:i:s'));
         $doc->appendChild($root);
         foreach ($listings as $listing) {
-            $root->appendChild($this->element($doc, $listing, $portalAgencyId));
+            $root->appendChild($this->element($doc, $listing, $portalAgencyId, $accountAgencyId));
         }
 
         return (string) $doc->saveXML();
@@ -103,8 +105,9 @@ class ReaxmlExporter
         return $listing->reaxml_unique_id ?? $listing->public_id;
     }
 
-    public function element(DOMDocument $doc, Listing $listing, ?string $portalAgencyId): DOMElement
+    public function element(DOMDocument $doc, Listing $listing, ?string $portalAgencyId, ?int $accountAgencyId = null): DOMElement
     {
+        $throughSoldly = $accountAgencyId !== null && $listing->agency_id !== null && $listing->agency_id !== $accountAgencyId;
         $rental = $listing->listing_type === ListingType::Rental;
         $el = $doc->createElement($listing->category->reaxmlElement($listing->listing_type));
         $el->setAttribute('modTime', $this->time($listing->updated_at ?? now(), $listing->state));
@@ -131,7 +134,9 @@ class ReaxmlExporter
         $this->category($doc, $el, $listing);
 
         $this->text($doc, $el, 'headline', (string) $listing->headline);
-        $this->text($doc, $el, 'description', (string) $listing->description);
+        // Under Soldly's account the ad names the listing's agency, its licence and the agent (Sprint 31.1).
+        $credit = $throughSoldly ? SoldlyRoute::credit($listing) : null;
+        $this->text($doc, $el, 'description', (string) $listing->description.($credit !== null ? "\n\n".$credit : ''));
 
         if (! in_array($listing->category, [PropertyCategory::Land, PropertyCategory::Business], true)) {
             $this->features($doc, $el, $listing);

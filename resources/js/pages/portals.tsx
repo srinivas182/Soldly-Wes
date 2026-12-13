@@ -29,7 +29,18 @@ export interface PortalConnection {
     live: number;
     needs_fix: number;
     waiting: number;
+    /** Sprint 31.1: through the agency's own account, or Soldly's. */
+    via?: 'own' | 'soldly';
+    soldly_route?: boolean;
 }
+
+export interface LaunchSummary {
+    fee_cents: number;
+    free_left: number;
+    launches: { address: string; status: string; amount_cents: number; at: string | null }[];
+}
+
+const money = (cents: number) => `$${(cents / 100).toLocaleString('en-AU', { minimumFractionDigits: cents % 100 === 0 ? 0 : 2 })}`;
 
 interface PortalsProps {
     area: 'agency' | 'admin';
@@ -37,6 +48,7 @@ interface PortalsProps {
     portals: PortalConnection[];
     groups: Record<string, string>;
     sre?: SrePanelData | null;
+    launches?: LaunchSummary | null;
 }
 
 const field =
@@ -44,7 +56,9 @@ const field =
 const button = 'bg-brand-ink inline-flex min-h-10 items-center rounded-full px-4 text-sm font-semibold text-white disabled:opacity-60';
 const ghost = 'border-brand-line inline-flex min-h-10 items-center rounded-full border bg-white px-4 text-sm font-medium';
 
-function PortalCard({ portal, base, area }: { portal: PortalConnection; base: string; area: 'agency' | 'admin' }) {
+function PortalCard({ portal, base, area, feeCents = 0 }: { portal: PortalConnection; base: string; area: 'agency' | 'admin'; feeCents?: number }) {
+    const viaSoldly = portal.via === 'soldly';
+    const route = area === 'agency' && portal.soldly_route === true;
     const form = useForm({
         portal_agency_id: portal.portal_agency_id ?? '',
         default: portal.default,
@@ -102,12 +116,55 @@ function PortalCard({ portal, base, area }: { portal: PortalConnection; base: st
                     )}
                 </div>
                 <span
-                    className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${portal.connected ? 'bg-tone-green-bg text-tone-green-fg' : portal.ready ? 'bg-gray-100 text-gray-700' : 'bg-tone-orange-bg text-tone-orange-fg'}`}
+                    className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${portal.connected || viaSoldly ? 'bg-tone-green-bg text-tone-green-fg' : portal.ready ? 'bg-gray-100 text-gray-700' : 'bg-tone-orange-bg text-tone-orange-fg'}`}
                 >
-                    {portal.connected ? 'Connected' : portal.ready ? 'Not connected' : 'Not confirmed by the portal yet'}
+                    {viaSoldly
+                        ? 'Through Soldly'
+                        : portal.connected
+                          ? 'Connected'
+                          : portal.ready
+                            ? 'Not connected'
+                            : 'Not confirmed by the portal yet'}
                 </span>
             </div>
-            {portal.connected && (
+            {route && (
+                <fieldset className="border-brand-line mt-3 rounded-xl border p-3">
+                    <legend className="px-1 text-sm font-semibold">How do you list on {portal.name}?</legend>
+                    <label className="flex items-start gap-2 py-1 text-sm">
+                        <input
+                            type="radio"
+                            name={`via-${portal.key}`}
+                            className="mt-1"
+                            checked={!viaSoldly}
+                            onChange={() => router.put(`${base}/${portal.key}/route`, { via: 'own' }, { preserveScroll: true })}
+                        />
+                        <span>
+                            <span className="font-medium">With our own {portal.name} account</span>
+                            <span className="text-brand-muted block">Your subscription, your branding. No launch fee.</span>
+                        </span>
+                    </label>
+                    <label className="flex items-start gap-2 py-1 text-sm">
+                        <input
+                            type="radio"
+                            name={`via-${portal.key}`}
+                            className="mt-1"
+                            checked={viaSoldly}
+                            onChange={() => router.put(`${base}/${portal.key}/route`, { via: 'soldly' }, { preserveScroll: true })}
+                        />
+                        <span>
+                            <span className="font-medium">Through Soldly's account</span>
+                            <span className="text-brand-muted block">
+                                No {portal.name} subscription needed. The ad shows Soldly's branding with your agent's name, phone and your licence.
+                                {feeCents > 0
+                                    ? ` ${money(feeCents)} once per listing when it first goes live (realestate.com.au and Domain together).`
+                                    : ''}
+                            </span>
+                        </span>
+                    </label>
+                    <p className="text-brand-muted mt-1 text-xs">Switching moves your live listings over without taking them down.</p>
+                </fieldset>
+            )}
+            {(portal.connected || viaSoldly) && (
                 <p className="mt-2 text-sm">
                     {portal.live} live · {portal.waiting} waiting · {portal.needs_fix} need a fix
                     {portal.last_synced_at && (
@@ -129,116 +186,122 @@ function PortalCard({ portal, base, area }: { portal: PortalConnection; base: st
                     {portal.last_error}
                 </p>
             )}
-            <form onSubmit={save} className="mt-3 space-y-3" noValidate>
-                <label className="block text-sm font-medium">
-                    Your {portal.name} agency ID
-                    <input
-                        className={field}
-                        value={form.data.portal_agency_id}
-                        onChange={(e) => form.setData('portal_agency_id', e.target.value)}
-                        placeholder="As the portal gives it"
-                    />
-                    <InputError message={errors.portal_agency_id} />
-                </label>
-                <label className="flex items-center gap-2 text-sm">
-                    <input
-                        type="checkbox"
-                        className="size-4"
-                        checked={form.data.default}
-                        onChange={(e) => form.setData('default', e.target.checked)}
-                    />
-                    Send new listings here by default
-                </label>
-                {reaxml && (
-                    <fieldset className="space-y-2">
-                        <legend className="text-sm font-medium">How {portal.name} gets listings</legend>
-                        <label className="flex items-center gap-2 text-sm">
-                            <input
-                                type="radio"
-                                name={`delivery-${portal.key}`}
-                                className="size-4"
-                                checked={form.data.delivery === 'feed'}
-                                onChange={() => form.setData('delivery', 'feed')}
-                            />
-                            It collects them from our feed address
-                        </label>
-                        <label className="flex items-center gap-2 text-sm">
-                            <input
-                                type="radio"
-                                name={`delivery-${portal.key}`}
-                                className="size-4"
-                                checked={form.data.delivery === 'ftp'}
-                                onChange={() => form.setData('delivery', 'ftp')}
-                            />
-                            We upload them by FTP
-                        </label>
-                        {form.data.delivery === 'ftp' && ftpFields}
-                    </fieldset>
-                )}
-                {juwai && (
-                    <fieldset className="space-y-2">
-                        <legend className="text-sm font-medium">Your Juwai FTP details</legend>
-                        <p className="text-brand-muted text-sm">
-                            Juwai gives these to agencies with a Juwai account. Prices go in US dollars at the Reserve Bank's daily rate.
-                        </p>
-                        {ftpFields}
-                    </fieldset>
-                )}
-                {portal.feed_url && form.data.delivery === 'feed' && (
-                    <div className="text-sm">
-                        <p className="font-medium">Feed address for {portal.name}</p>
-                        <div className="mt-1 flex flex-wrap items-center gap-2">
-                            <code className="bg-brand-cream rounded px-2 py-1 text-xs break-all">{portal.feed_url}</code>
-                            <button
-                                type="button"
-                                className={ghost}
-                                onClick={() => {
-                                    void navigator.clipboard?.writeText(portal.feed_url ?? '');
-                                    setCopied(true);
-                                }}
-                            >
-                                {copied ? (
-                                    <CheckCircle2 className="mr-1 size-4" aria-hidden="true" />
-                                ) : (
-                                    <Copy className="mr-1 size-4" aria-hidden="true" />
-                                )}
-                                {copied ? 'Copied' : 'Copy'}
-                            </button>
-                            <button
-                                type="button"
-                                className={ghost}
-                                onClick={() => {
-                                    if (window.confirm(`Make a new feed address? ${portal.name} will need the new one; the old one stops working.`)) {
-                                        router.post(`${base}/${portal.key}/feed`, {}, { preserveScroll: true });
-                                    }
-                                }}
-                            >
-                                New address
-                            </button>
-                        </div>
-                    </div>
-                )}
-                <div className="flex flex-wrap gap-2">
-                    <button type="submit" disabled={form.processing} className={button}>
-                        Save
-                    </button>
-                    {area === 'agency' && portal.connected && portal.needs_fix + portal.waiting > 0 && (
-                        <button
-                            type="button"
-                            className={ghost}
-                            onClick={() => router.post(`${base}/${portal.key}/resend`, {}, { preserveScroll: true })}
-                        >
-                            Send again
-                        </button>
+            {!viaSoldly && (
+                <form onSubmit={save} className="mt-3 space-y-3" noValidate>
+                    <label className="block text-sm font-medium">
+                        Your {portal.name} agency ID
+                        <input
+                            className={field}
+                            value={form.data.portal_agency_id}
+                            onChange={(e) => form.setData('portal_agency_id', e.target.value)}
+                            placeholder="As the portal gives it"
+                        />
+                        <InputError message={errors.portal_agency_id} />
+                    </label>
+                    <label className="flex items-center gap-2 text-sm">
+                        <input
+                            type="checkbox"
+                            className="size-4"
+                            checked={form.data.default}
+                            onChange={(e) => form.setData('default', e.target.checked)}
+                        />
+                        Send new listings here by default
+                    </label>
+                    {reaxml && (
+                        <fieldset className="space-y-2">
+                            <legend className="text-sm font-medium">How {portal.name} gets listings</legend>
+                            <label className="flex items-center gap-2 text-sm">
+                                <input
+                                    type="radio"
+                                    name={`delivery-${portal.key}`}
+                                    className="size-4"
+                                    checked={form.data.delivery === 'feed'}
+                                    onChange={() => form.setData('delivery', 'feed')}
+                                />
+                                It collects them from our feed address
+                            </label>
+                            <label className="flex items-center gap-2 text-sm">
+                                <input
+                                    type="radio"
+                                    name={`delivery-${portal.key}`}
+                                    className="size-4"
+                                    checked={form.data.delivery === 'ftp'}
+                                    onChange={() => form.setData('delivery', 'ftp')}
+                                />
+                                We upload them by FTP
+                            </label>
+                            {form.data.delivery === 'ftp' && ftpFields}
+                        </fieldset>
                     )}
-                </div>
-            </form>
+                    {juwai && (
+                        <fieldset className="space-y-2">
+                            <legend className="text-sm font-medium">Your Juwai FTP details</legend>
+                            <p className="text-brand-muted text-sm">
+                                Juwai gives these to agencies with a Juwai account. Prices go in US dollars at the Reserve Bank's daily rate.
+                            </p>
+                            {ftpFields}
+                        </fieldset>
+                    )}
+                    {portal.feed_url && form.data.delivery === 'feed' && (
+                        <div className="text-sm">
+                            <p className="font-medium">Feed address for {portal.name}</p>
+                            <div className="mt-1 flex flex-wrap items-center gap-2">
+                                <code className="bg-brand-cream rounded px-2 py-1 text-xs break-all">{portal.feed_url}</code>
+                                <button
+                                    type="button"
+                                    className={ghost}
+                                    onClick={() => {
+                                        void navigator.clipboard?.writeText(portal.feed_url ?? '');
+                                        setCopied(true);
+                                    }}
+                                >
+                                    {copied ? (
+                                        <CheckCircle2 className="mr-1 size-4" aria-hidden="true" />
+                                    ) : (
+                                        <Copy className="mr-1 size-4" aria-hidden="true" />
+                                    )}
+                                    {copied ? 'Copied' : 'Copy'}
+                                </button>
+                                <button
+                                    type="button"
+                                    className={ghost}
+                                    onClick={() => {
+                                        if (
+                                            window.confirm(
+                                                `Make a new feed address? ${portal.name} will need the new one; the old one stops working.`,
+                                            )
+                                        ) {
+                                            router.post(`${base}/${portal.key}/feed`, {}, { preserveScroll: true });
+                                        }
+                                    }}
+                                >
+                                    New address
+                                </button>
+                            </div>
+                        </div>
+                    )}
+                    <div className="flex flex-wrap gap-2">
+                        <button type="submit" disabled={form.processing} className={button}>
+                            Save
+                        </button>
+                        {area === 'agency' && portal.connected && portal.needs_fix + portal.waiting > 0 && (
+                            <button
+                                type="button"
+                                className={ghost}
+                                onClick={() => router.post(`${base}/${portal.key}/resend`, {}, { preserveScroll: true })}
+                            >
+                                Send again
+                            </button>
+                        )}
+                    </div>
+                </form>
+            )}
         </li>
     );
 }
 
 /** Portals: connect each portal, choose the defaults, and see how sending is going. */
-export default function Portals({ area, agency, portals, groups, sre = null }: PortalsProps) {
+export default function Portals({ area, agency, portals, groups, sre = null, launches = null }: PortalsProps) {
     const { flash } = usePage<SharedData>().props;
     const base = area === 'agency' ? '/agency/portals' : '/admin/storefront/portals';
     const request = useForm({ name: '', website: '' });
@@ -284,7 +347,7 @@ export default function Portals({ area, agency, portals, groups, sre = null }: P
                         <SectionCard key={group.key} title={group.label}>
                             <ul className="grid gap-4 lg:grid-cols-2">
                                 {group.items.map((p) => (
-                                    <PortalCard key={p.key} portal={p} base={base} area={area} />
+                                    <PortalCard key={p.key} portal={p} base={base} area={area} feeCents={launches?.fee_cents ?? 0} />
                                 ))}
                             </ul>
                         </SectionCard>
@@ -295,11 +358,36 @@ export default function Portals({ area, agency, portals, groups, sre = null }: P
                             </summary>
                             <ul className="mt-4 grid gap-4 lg:grid-cols-2">
                                 {group.items.map((p) => (
-                                    <PortalCard key={p.key} portal={p} base={base} area={area} />
+                                    <PortalCard key={p.key} portal={p} base={base} area={area} feeCents={launches?.fee_cents ?? 0} />
                                 ))}
                             </ul>
                         </details>
                     ),
+                )}
+                {launches && portals.some((p) => p.via === 'soldly') && (
+                    <SectionCard title="Launches through Soldly">
+                        <p className="text-sm">
+                            {money(launches.fee_cents)} once per listing, when it first goes live on realestate.com.au or Domain through Soldly's
+                            account. It goes on your next invoice. If a portal refuses a listing, there is no charge.
+                            {launches.free_left > 0 &&
+                                ` ${launches.free_left} free ${launches.free_left === 1 ? 'launch' : 'launches'} left this month.`}
+                        </p>
+                        {launches.launches.length > 0 && (
+                            <ul className="divide-brand-line mt-3 divide-y text-sm">
+                                {launches.launches.map((l, i) => (
+                                    <li key={i} className="flex flex-wrap justify-between gap-2 py-2">
+                                        <span>{l.address}</span>
+                                        <span className="text-brand-muted">
+                                            {l.status === 'free'
+                                                ? 'Free launch'
+                                                : `${money(l.amount_cents)} · ${l.status === 'charged' ? 'on your invoice' : 'due'}`}
+                                            {l.at && ` · ${new Date(l.at).toLocaleDateString('en-AU', { day: 'numeric', month: 'short' })}`}
+                                        </span>
+                                    </li>
+                                ))}
+                            </ul>
+                        )}
+                    </SectionCard>
                 )}
                 {area === 'agency' && (
                     <SectionCard title="Missing a portal?">

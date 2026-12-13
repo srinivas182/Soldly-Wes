@@ -31,6 +31,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $sre_feed_yearly_cents
  * @property array<string, array{id: string, cents: int}>|null $stripe_component_prices
  * @property int|null $page_limit website pages included; null is unlimited (Sprint 30.7)
+ * @property int $free_launches free launches through Soldly's portal accounts each month (Sprint 31.1)
  * @property int|null $ai_allowance AI uses for website pages a month; null is the default
  * @property list<string>|null $allowed_templates template keys this tier can use; null is all
  */
@@ -42,7 +43,7 @@ class AgencyPlan extends Model
         'slug', 'name', 'summary', 'monthly_price_cents', 'yearly_price_cents', 'trial_days',
         'max_offices', 'max_members', 'features', 'highlighted', 'sort_order', 'active',
         'pricing_model', 'included_agents', 'extra_agent_monthly_cents', 'extra_agent_yearly_cents',
-        'sre_feed_monthly_cents', 'sre_feed_yearly_cents', 'page_limit', 'ai_allowance', 'allowed_templates',
+        'sre_feed_monthly_cents', 'sre_feed_yearly_cents', 'page_limit', 'ai_allowance', 'allowed_templates', 'free_launches',
     ];
 
     public const FLAT = 'flat';
@@ -76,6 +77,7 @@ class AgencyPlan extends Model
             'stripe_component_prices' => 'array',
             'page_limit' => 'integer',
             'ai_allowance' => 'integer',
+            'free_launches' => 'integer',
             'allowed_templates' => 'array',
         ];
     }
