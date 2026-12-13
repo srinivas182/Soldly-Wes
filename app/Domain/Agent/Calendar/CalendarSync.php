@@ -5,6 +5,7 @@ namespace App\Domain\Agent\Calendar;
 use App\Domain\Agent\Models\CalendarConnection;
 use App\Domain\Agent\Models\CalendarEvent;
 use App\Domain\Agent\Tasks;
+use App\Domain\Booking\Booking;
 use App\Domain\Leads\Models\Appraisal;
 use App\Domain\Leads\Models\PipelineDeal;
 use App\Domain\Listing\Models\Inspection;
@@ -143,6 +144,12 @@ class CalendarSync
             $deal = PipelineDeal::query()->withoutGlobalScopes()->whereKey($a->pipeline_deal_id)->first();
             $out["appraisal:{$a->id}"] = ['type' => 'appraisal', 'id' => $a->id, 'title' => 'Appraisal: '.($deal->name ?? $a->location), 'starts_at' => $a->starts_at,
                 'ends_at' => $a->starts_at->copy()->addMinutes($a->minutes), 'location' => (string) $a->location, 'details' => 'From '.Brand::name().'. Move it here or in '.Brand::name().'.'];
+        }
+
+        // Sprint 33.3: calls and video calls people booked (appraisals are above).
+        foreach (Booking::query()->with('contact')->where('user_id', $userId)->where('status', 'booked')->whereNull('appraisal_id')->where('starts_at', '>', now())->where('starts_at', '<', $until)->get() as $b) {
+            $out["booking:{$b->id}"] = ['type' => 'booking', 'id' => $b->id, 'title' => $b->label().': '.$b->contact->displayName(), 'starts_at' => $b->starts_at,
+                'ends_at' => $b->ends_at, 'location' => $b->kind === 'call' ? (string) ($b->contact->mobile ?? '') : '', 'details' => 'Booked through '.Brand::name().'. Change it in '.Brand::name().' so they are told.'];
         }
 
         return $out;

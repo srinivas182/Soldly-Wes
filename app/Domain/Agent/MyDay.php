@@ -7,6 +7,7 @@ use App\Domain\Agent\Calendar\CalendarProviders;
 use App\Domain\Agent\Models\CalendarConnection;
 use App\Domain\Agent\Models\CalendarEvent;
 use App\Domain\Agent\Models\Task;
+use App\Domain\Booking\Booking;
 use App\Domain\Contact\Workspace\CallList;
 use App\Domain\Enquiry\Models\Enquiry;
 use App\Domain\Inspection\InspectionTimes;
@@ -79,6 +80,10 @@ class MyDay
             $l = Listing::acrossAgencies()->whereKey($s->listing_id)->first();
             $items[] = ['kind' => 'Settlement', 'title' => $l?->displayAddress() ?? 'Settlement', 'starts_at' => $start->copy()->addHours(9)->toIso8601String(), 'ends_at' => null, 'where' => null,
                 'href' => $l !== null ? "/agent/listings/{$l->public_id}/legal" : null, 'phone' => null];
+        }
+        foreach (Booking::query()->with('contact')->where('user_id', $user->id)->where('status', 'booked')->whereNull('appraisal_id')->whereBetween('starts_at', [$start, $end])->get() as $b) {
+            $items[] = ['kind' => $b->label(), 'title' => $b->contact->displayName(), 'starts_at' => $b->starts_at->toIso8601String(), 'ends_at' => $b->ends_at->toIso8601String(),
+                'where' => null, 'href' => "/agent/contacts/{$b->contact_id}", 'phone' => $b->contact->mobile]; // Sprint 33.3
         }
         foreach (CalendarEvent::query()->where('user_id', $user->id)->whereNull('source_type')->where('starts_at', '<', $end)->where('ends_at', '>', $start)->get() as $e) {
             $items[] = ['kind' => 'Your calendar', 'title' => $e->title ?? 'Busy', 'starts_at' => $e->starts_at->toIso8601String(), 'ends_at' => $e->ends_at->toIso8601String(), 'where' => null, 'href' => null, 'phone' => null];

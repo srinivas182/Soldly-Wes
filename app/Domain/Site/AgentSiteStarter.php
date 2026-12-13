@@ -31,7 +31,7 @@ class AgentSiteStarter
                 'heading' => $site->headline ?? $user->name,
                 'text' => $areas !== [] ? 'Selling homes in '.implode(', ', array_slice($areas, 0, 4)).'.' : 'Selling homes with care, and with results you can check.',
                 'primary_label' => 'Get in touch', 'primary_href' => '#contact',
-                'secondary_label' => 'Book a free appraisal', 'secondary_href' => '#contact',
+                'secondary_label' => 'Book a time', 'secondary_href' => $site->path().'/book', // Sprint 33.3
                 'image' => $photo, 'style' => 'split', 'show_search' => false,
             ], fn ($v) => $v !== null)),
             $section('image_text', array_filter([

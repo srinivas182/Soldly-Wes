@@ -287,3 +287,27 @@ sync keeps only emails with known contacts; the order above; and the MRI move (S
   review, live) with why each matters, on the builder and on "My website", which now also takes a
   YouTube or Vimeo link. Outside a network, publishing goes through the builder, not a switch.
 - Network members' sites keep working as before (live from the start).
+
+## Built (33.3)
+
+- **Book a time** (`/agents/<name>/book` on the agency storefront, linked from the agent's
+  website): a phone call (15 minutes), a video call (30) or an appraisal at the visitor's home
+  (45). Visitors pick a day and a time in the agent's own time zone (from the agency's state).
+- **Free times** come from the agent's working hours (weekdays 9 to 5 and Saturday morning to
+  start), less the notice they need, and stay clear of their bookings, open homes, appraisals and
+  the busy blocks in their connected Google or Microsoft calendar (only busy times are read).
+  Bookings keep a gap; appraisals keep travel time either side. A time is checked again, locked,
+  at the moment of booking.
+- A booking makes the person the agent's contact, opens an inbox thread with the agent, and for
+  an appraisal adds a deal at "appraisal booked" with the appraisal in their diary. Calls and video
+  calls go into the agent's connected calendar and on My day; bookings show on the contact's
+  timeline.
+- The visitor gets an email and a text with a link to add it to their calendar, move or cancel;
+  reminders the day before and an hour before (texts keep quiet hours). The agent is emailed for
+  each booking, move and cancellation; they can cancel with a note to the visitor, and mark done
+  or didn't show.
+- **While an agent is away** with a colleague covering (lead routing), bookings go to the
+  colleague, and the page says so.
+- **My bookings** (`/agent/bookings`): on or off, which kinds, hours per day, gap, travel time,
+  notice, how far ahead, the video room link, the shareable booking link, and what's coming up.
+- The lead brief for each booking comes in 33.7.

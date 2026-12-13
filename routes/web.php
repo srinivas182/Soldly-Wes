@@ -49,6 +49,7 @@ use App\Http\Controllers\Agency\TeamController;
 use App\Http\Controllers\Agency\WebsiteRequestsController;
 use App\Http\Controllers\Agent\AgentWebsiteController;
 use App\Http\Controllers\Agent\AppraisalRequestsController as AgentAppraisalRequestsController;
+use App\Http\Controllers\Agent\BookingsController as AgentBookingsController;
 use App\Http\Controllers\Agent\CalendarController;
 use App\Http\Controllers\Agent\ContactsController as AgentContactsController;
 use App\Http\Controllers\Agent\EarningsController;
@@ -65,6 +66,7 @@ use App\Http\Controllers\Areas\BuyerHomeController;
 use App\Http\Controllers\Areas\HomeController;
 use App\Http\Controllers\Areas\SellerDocumentsController;
 use App\Http\Controllers\Areas\SellerHomeController;
+use App\Http\Controllers\BookingManageController;
 use App\Http\Controllers\Brand\AgentBrandController;
 use App\Http\Controllers\Brand\BrandFontController;
 use App\Http\Controllers\Brand\BrandKitController;
@@ -157,6 +159,7 @@ use App\Http\Controllers\SiteHomeController;
 use App\Http\Controllers\SreAgentAccountController;
 use App\Http\Controllers\SreConnectController;
 use App\Http\Controllers\Storefront\AddressController;
+use App\Http\Controllers\Storefront\AgentBookingController;
 use App\Http\Controllers\Storefront\AgentSiteController;
 use App\Http\Controllers\Storefront\AppraisalRequestController;
 use App\Http\Controllers\Storefront\AssistantChatController;
@@ -228,6 +231,7 @@ Route::middleware('site:storefront')->group(function () {
     RenterController::routes(); // online rental applications (Sprint 17.3)
     ReportController::storefrontRoutes(); // the report button (Sprint 17.6)
     NetworkJoinController::routes(); // "Join our network" (Sprint 18.1)
+    AgentBookingController::routes(); // book a call, video call or appraisal (Sprint 33.3); before the agent's other pages
     AgentSiteController::routes(); // agents' own pages (Sprint 18.2)
     ReferController::routes(); // "Refer someone" (Sprint 18.3)
     ProjectPageController::routes(); // project pages (Sprint 18.4)
@@ -341,6 +345,7 @@ Route::get('feeds/{token}.{ext}', [ScheduledFeedsController::class, 'pull'])->wh
 Route::get('feeds/reaxml/{token}.xml', ReaxmlFeedController::class)->where('token', '[A-Za-z0-9]{48}')->middleware('throttle:60,1')->name('feeds.reaxml');
 Route::post('webhooks/stripe', StripeWebhookController::class)->middleware('site:platform')->name('webhooks.stripe');
 Route::post('crm/webhooks/{crm}/{uuid?}', CrmWebhookController::class)->where(['crm' => 'vaultre|rex|agentbox|eagle', 'uuid' => '[0-9a-f-]{36}'])->middleware(['site:platform', 'throttle:600,1'])->name('crm.webhooks');
+BookingManageController::routes(); // a visitor's own booking: calendar, move, cancel (Sprint 33.3)
 Route::controller(InspectionPublicController::class)->middleware('throttle:public-forms')->group(function () {
     Route::get('check-in/{token}', 'checkIn')->where('token', '[a-z0-9]{24}')->name('inspections.check-in');
     Route::post('check-in/{token}', 'checkInStore')->where('token', '[a-z0-9]{24}')->name('inspections.check-in.store');
@@ -557,6 +562,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::middleware('area:agent')->prefix('agent')->name('agent.')->group(function () {
         AgentContactsController::routes(); // contacts, timelines and who to call (Sprint 33.1)
         AgentWebsiteBuilderController::routes(); // every agent's own website in the builder (Sprint 33.2)
+        AgentBookingsController::routes(); // booking times and bookings (Sprint 33.3)
         TasksController::routes('agent'); // Sprint 14.4
         CopilotController::routes('agent'); // Sprint 14.5
         CoachController::routes('agent'); // Sprint 16.1
