@@ -15,6 +15,7 @@ use App\Domain\Inbox\Models\SavedReply;
 use App\Domain\Inbox\SavedReplies;
 use App\Domain\Inspection\InspectionAccess;
 use App\Domain\Listing\Models\Listing;
+use App\Domain\Performance\LeadBriefs;
 use App\Domain\Shared\Tenancy\CurrentAgency;
 use App\Domain\Trust\BankDetails;
 use App\Domain\Trust\TrustSignals;
@@ -242,6 +243,7 @@ class InboxController extends Controller
             'assigned_to' => $c->assigned_to,
             'waiting_minutes' => $c->waiting_since !== null ? (int) floor($c->waiting_since->diffInMinutes(now())) : null,
             'assistant' => ['state' => $c->assistant_state, 'note' => $c->assistant_note],
+            'brief' => $c->owner_user_id === null ? app(LeadBriefs::class)->present('conversation', $c->id) : null, // Sprint 33.7
             'contact' => $contact === null ? null : [
                 'id' => $contact->id,
                 'name' => $contact->displayName(),

@@ -14,6 +14,7 @@ use App\Domain\Inspection\BuyerMessages;
 use App\Domain\Leads\Models\Appraisal;
 use App\Domain\Leads\Models\PipelineDeal;
 use App\Domain\Leads\Pipeline;
+use App\Domain\Performance\Jobs\GenerateLeadBrief;
 use App\Domain\Shared\Audit\AuditLogger;
 use App\Models\User;
 use Illuminate\Support\Carbon;
@@ -95,6 +96,8 @@ class Bookings
             $booking->address !== null ? "Home: {$booking->address}" : 'They expect you to '.($booking->kind === 'video' ? 'start the video call.' : 'call them.'),
         ], 'See it in your inbox', url('/agent/inbox/'.$booking->conversation_id)));
         $this->audit->log('booking.made', $booking, [], ['kind' => $kind, 'agent' => $agent->id], null);
+
+        GenerateLeadBrief::dispatch('booking', $booking->id)->afterCommit(); // Sprint 33.7: the agent's brief for this booking
 
         return $booking;
     }

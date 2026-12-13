@@ -7,8 +7,10 @@ use App\Domain\Marketplace\MarketplaceReports;
 use App\Domain\Marketplace\Models\AgencyReview;
 use App\Domain\Marketplace\Models\AgencyService;
 use App\Domain\Marketplace\Models\HelpTaskOffer;
+use App\Domain\Performance\Kpis;
 use App\Domain\Shared\Tenancy\CurrentAgency;
 use App\Http\Controllers\Controller;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -46,7 +48,12 @@ class ScorecardController extends Controller
             $tips[] = 'Ask sellers to leave a review when they confirm the job: with fewer than five reviews your rating counts as close to average.';
         }
 
+        $user = $request->user();
+        abort_unless($user instanceof User, 401);
+        $period = is_string($request->query('month')) && preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $request->query('month')) === 1 ? $request->query('month') : null;
+
         return Inertia::render('areas/agent/scorecard', [
+            'kpis' => app(Kpis::class)->scorecard($agencyId, $user, $period), // Sprint 33.7: goals, conversion, speed, sources
             'figures' => [...$figures, 'earned' => AgencyService::money($figures['earned_cents'])],
             'rating' => $rating,
             'reviews' => $count,

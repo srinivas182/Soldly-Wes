@@ -7,6 +7,7 @@ use App\Domain\Mailbox\Mailboxes;
 use App\Domain\Newsletter\Engagement;
 use App\Domain\Newsletter\MarketUpdates;
 use App\Domain\Newsletter\Newsletters;
+use App\Domain\Performance\WeeklyCoaching;
 use App\Domain\Plans\FollowUpPlans;
 use App\Domain\Seller\Credits\PackageCredits;
 use App\Domain\Sre\SreHealth;
@@ -42,6 +43,7 @@ Schedule::call(fn () => app(Newsletters::class)->tick())->everyFiveMinutes()->na
 Schedule::call(fn () => app(MarketUpdates::class)->monthly())->dailyAt('08:12')->timezone('Australia/Sydney')->name('market-updates')->onOneServer(); // Sprint 33.5
 Schedule::call(fn () => app(Engagement::class)->decay())->dailyAt('02:22')->name('engagement-decay')->onOneServer(); // Sprint 33.5
 Schedule::call(fn () => app(Mailboxes::class)->syncAll())->everyFiveMinutes()->name('mailbox-sync')->withoutOverlapping()->onOneServer(); // Sprint 33.6
+Schedule::call(fn () => app(WeeklyCoaching::class)->send())->weeklyOn(1, '07:41')->timezone('Australia/Sydney')->name('weekly-coach')->onOneServer(); // Sprint 33.7
 Schedule::call(fn () => app(AgencyMoves::class)->remind())->dailyAt('09:05')->timezone('Australia/Sydney')->name('agency-moves-remind')->onOneServer(); // Sprint 34.1
 Schedule::command('soldly:trials:remind')->dailyAt('09:10')->timezone('Australia/Sydney')->withoutOverlapping()->onOneServer();
 Schedule::command('soldly:subscriptions:enforce')->hourly()->withoutOverlapping()->onOneServer();

@@ -411,3 +411,26 @@ sync keeps only emails with known contacts; the order above; and the MRI move (S
   address, and newsletters and campaign emails skip it from then on. A complaint opts the person out
   of the agency's marketing at once. Both fill in the newsletter reports from 33.5. Each newsletter
   email carries a reference header so a report is matched to the right send.
+
+## Built (33.7)
+
+- **Goals:** each month an agent sets goals for calls, appraisals, new listings, sales and
+  commission (Scorecard → Set goals). A principal sees the whole team and sets anyone's (Team →
+  Goals), month by month. Results are counted from what agents already do: calls logged on contacts,
+  appraisals completed, listings that went live and homes sold, with commission from the sold
+  deal. There is no manual entry.
+- **Scorecard** (agents): progress against each goal with where they should be by now ("on
+  track" or "behind"), conversion of the last six months' leads (lead → appraised → listed →
+  sold), speed to reply (the usual time and the share answered within 15 minutes over 30 days),
+  and where the last year's listings came from (portal, website, appraisal request, booked online
+  and so on). The Get Help numbers stay below.
+- **AI lead brief** on every new lead (an enquiry or appraisal request, once it is given to an
+  agent) and every booking: who they are, the homes they looked at, what they asked, whether they
+  may also need to sell, the next step and a draft reply. It is built from what Soldly holds
+  (messages, open homes, homes viewed from newsletters, deals, purchases), and Claude writes it up
+  without inventing anything. Without AI, a plain version is written from the same facts. It shows
+  in the inbox, where "Use the draft reply" fills the reply box, on bookings and on the contact
+  page. It is written a minute after the lead arrives, so their message is included.
+- **Weekly coach:** Monday 7:41am, an email (also in the bell) with last week's calls, appraisals,
+  listings and sales, the goals that are behind for the month, and the top three people to call.
+  It is sent only to people with goals or activity.
