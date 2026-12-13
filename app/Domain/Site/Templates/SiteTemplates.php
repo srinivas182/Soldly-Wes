@@ -68,7 +68,7 @@ class SiteTemplates
             'key' => $t->key,
             'name' => $t->name,
             'description' => $t->description,
-            'pages' => array_values(array_map(fn (array $p) => (string) $p['title'], $t->pages)),
+            'pages' => array_map(fn (array $p) => (string) $p['title'], $t->pages),
             'allowed' => $allowed === null || in_array($t->key, $allowed, true),
         ]);
     }
@@ -109,7 +109,7 @@ class SiteTemplates
                 $page->forceFill([
                     'title' => $page->exists ? $page->title : (string) $p['title'],
                     'draft' => $draft,
-                    'in_menu' => $page->exists ? $page->in_menu : (bool) ($p['in_menu'] ?? false),
+                    'in_menu' => $page->exists ? $page->in_menu : $p['in_menu'],
                     'updated_by' => $by->id,
                 ])->save();
             }
