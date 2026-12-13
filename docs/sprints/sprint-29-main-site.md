@@ -1,6 +1,6 @@
 # Sprint 29: the main site (week 1 of the 30-day plan)
 
-Status: approved by the owner (13 December 2026); building. Built so far: 29.1, 29.2, 29.3.
+Status: approved by the owner (13 December 2026); building. Built so far: 29.1, 29.2, 29.3, 29.4.
 
 ## Why
 
@@ -148,10 +148,10 @@ and none that lets them request several appraisals in one go with clear consent.
      from a profile, then one form. Only those agents receive the owner's details; the consent
      wording says so and is recorded. Each becomes an appraisal lead in that agency's Pipeline,
      routed to the named agent ("Asked for by name"; if the agent is away, their cover agent).
-  2. **"Match me with agents", first three to accept** (29.4).
-  3. **Inside an agency** (29.4): an agency profile's "Ask for an appraisal" is routed by the
+  2. **"Match me with agents", first three to accept** (29.5).
+  3. **Inside an agency** (29.6): an agency profile's "Ask for an appraisal" is routed by the
      agency's own lead rules, which already include round robin among agents working now (built
-     in 29.3); 29.4 adds the agency's choice of first to claim or a named agent.
+     in 29.3); 29.6 adds the agency's choice of first to claim or a named agent.
 - Addresses: the directory is `/agents`, an agent's profile `/agent/{id}-{name}` (the agency
   storefronts already use `/agents/{name}` for agents' own pages), an agency `/agencies/{name}`.
 - "Soldly agent" badge on profiles (the same label SRE shows, Sprint 31).
@@ -161,21 +161,40 @@ and none that lets them request several appraisals in one go with clear consent.
 **Easiest for everyone:** owners compare and ask in one step; agents get the lead in the
 pipeline they already use.
 
-### 29.4 Match me with agents, and how an agency shares requests
+### 29.4 Suburb and address suggestions
 
-Split from 29.3 so each pull request stays small.
+Owner question (13 December 2026): should we connect an address finder so suburb search works
+perfectly? Suburb search needs SoldSolo's own suburbs list, not a paid service; street addresses
+are where Addressfinder (Platform, Integrations, Address lookup) helps.
+
+- Every main-site suburb box (home, Buy, Rent, Sold, Find an agent, appraisal form) and storefront
+  search suggests real suburbs as people type; picking one fills in "Manly NSW 2095".
+- Searches read a picked suggestion as that exact suburb and postcode (`PlaceQuery`); typed names
+  and postcodes still work.
+- The appraisal form suggests full street addresses (Addressfinder when connected, otherwise
+  suburbs and street parsing) and fills in the street and suburb boxes.
+- Main-site addresses are `/suggest/suburbs` and `/suggest/addresses`: storefronts already use
+  `/suburb-suggestions` and `/address-suggestions`, and one address can only have one route
+  (the 29.3 lesson).
+
+### 29.5 Match me with agents (first three to accept)
 
 - **"Match me with agents":** the owner gives their suburb instead of picking agents. Every
   directory agent who covers the suburb sees the suburb, property type and timing (never the
   owner's details) and can accept; the **first three to accept** get the owner's details, the
   rest see "Already taken". If nobody accepts within 4 business hours, the owner is told and
   shown nearby agents to pick from.
+- Agents see and accept requests on a new "Appraisal requests" page in their area, and are
+  emailed when one comes in near them. The owner is emailed as each agent accepts.
+
+### 29.6 How an agency shares requests sent to it
+
 - **Agency setting (Team settings): how requests sent to the agency are shared:** by the agency's
   lead rules (today: listing agent, rules, territory, then in turn among agents working now, and
   on to the next agent if nobody replies in time), **first to claim** (every agent is told and the
   first to claim it gets it), or a **named agent**.
 
-### 29.5 Ways to sell, websites for agents, pricing and joining
+### 29.7 Ways to sell, websites for agents, pricing and joining
 
 **Market leaders**
 
@@ -204,7 +223,7 @@ their own website on the same platform.
 
 **Easiest for everyone:** plain comparisons, real prices, one obvious next step.
 
-### 29.6 socialrealestate.ai in Integrations
+### 29.8 socialrealestate.ai in Integrations
 
 **Today:** SRE is set up with a server command (`soldly:sre:install`) and `.env` values.
 
@@ -218,7 +237,22 @@ their own website on the same platform.
   is emailed when deliveries keep failing.
 - The install command keeps working and fills the same settings.
 
-### 29.7 Checks before the sprint is complete
+### 29.9 Every Australian suburb, loaded by default
+
+Owner request (13 December 2026): load all Australian suburbs by default (about 15,000 to
+20,000) so everyone's search works; HQ can see the list; one Refresh button pulls it again.
+
+- The full list of suburbs and localities with postcodes, states and map points ships with
+  SoldSolo and loads on deploy when the table is short (demo suburbs only), without touching
+  suburbs already in use.
+- Admin, Platform: a "Suburbs" page for HQ: search the list, counts by state, when it was last
+  refreshed and from where, and a **Refresh** button that pulls the latest list again (in the
+  background, with a result message). Refreshing updates and adds; it never deletes a suburb
+  that listings, territories or alerts use.
+- The source is an openly licensed national list (checked when building; attribution shown on
+  the page if the licence asks for it).
+
+### 29.10 Checks before the sprint is complete
 
 - Feature tests for every new page and form, including the opt-out, consent on appraisal
   requests, and enquiry routing.

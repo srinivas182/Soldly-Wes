@@ -6,6 +6,7 @@ use App\Domain\Agency\Models\Agency;
 use App\Domain\Ai\AiClient;
 use App\Domain\Assistant\BuyerAssistant;
 use App\Domain\Contact\Phone;
+use App\Domain\Geo\PlaceQuery;
 use App\Domain\Inspection\InspectionTimes;
 use App\Domain\Listing\Enums\InspectionType;
 use App\Domain\Listing\Enums\ListingStatus;
@@ -263,8 +264,15 @@ class PublicListings
         $query->where('listing_type', $type->value);
 
         if (($suburb = trim((string) ($filters['suburb'] ?? ''))) !== '') {
-            $like = '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], mb_strtolower($suburb)).'%';
-            $query->where(fn (Builder $q) => $q->whereRaw("lower(suburb_name) like ? escape '!'", [$like])->orWhere('postcode', $suburb));
+            // "Manly", "2095" or a picked "Manly NSW 2095" (Sprint 29.4).
+            ['name' => $name, 'postcode' => $postcode] = PlaceQuery::parse($suburb);
+            $like = PlaceQuery::like($name);
+            if ($like !== null) {
+                $query->whereRaw("lower(suburb_name) like ? escape '!'", [$like]);
+            }
+            if ($postcode !== null) {
+                $query->where('postcode', $postcode);
+            }
         }
         if (($beds = $filters['beds'] ?? null) !== null && $beds > 0) {
             $query->where('bedrooms', '>=', $beds);

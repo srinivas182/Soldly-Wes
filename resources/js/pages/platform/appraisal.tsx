@@ -2,7 +2,9 @@ import { useForm, usePage } from '@inertiajs/react';
 import { type FormEventHandler, useCallback } from 'react';
 
 import InputError from '@/components/input-error';
+import { AddressCombobox, type AddressOption } from '@/components/soldly/address-combobox';
 import { type AgentCardData } from '@/components/soldly/agent-card';
+import { SuburbInput } from '@/components/soldly/suburb-input';
 import { Turnstile } from '@/components/soldly/turnstile';
 import PlatformLayout from '@/layouts/platform-layout';
 import { type SharedData } from '@/types';
@@ -14,6 +16,16 @@ interface AppraisalProps {
     propertyTypes: Record<string, string>;
     maxPicks: number;
     consent: string;
+}
+
+/** Address suggestions on the main site (Addressfinder when connected, else suburbs and street parsing). */
+async function fetchMainAddresses(query: string): Promise<AddressOption[]> {
+    try {
+        const response = await fetch(`/suggest/addresses?q=${encodeURIComponent(query)}`, { headers: { Accept: 'application/json' } });
+        return response.ok ? ((await response.json()) as { data: AddressOption[] }).data : [];
+    } catch {
+        return [];
+    }
 }
 
 const field =
@@ -92,6 +104,20 @@ export default function Appraisal({ agents, agency, timings, propertyTypes, maxP
                 <form onSubmit={submit} className="mt-6 space-y-4" noValidate>
                     <fieldset className="border-brand-line space-y-4 rounded-2xl border bg-white p-5">
                         <legend className="px-1 font-semibold">Your home</legend>
+                        <div className="text-sm font-medium">
+                            <AddressCombobox
+                                fetchSuggestions={fetchMainAddresses}
+                                onSelect={(option) => {
+                                    if (!option) return;
+                                    form.setData((d) => ({
+                                        ...d,
+                                        address: option.street_address ?? d.address,
+                                        suburb: `${option.suburb} ${option.state} ${option.postcode}`,
+                                    }));
+                                }}
+                            />
+                            <p className="text-brand-muted mt-1 font-normal">Start typing and pick your address, or fill in the boxes below.</p>
+                        </div>
                         <label className="block text-sm font-medium">
                             Street address
                             <input
@@ -103,17 +129,18 @@ export default function Appraisal({ agents, agency, timings, propertyTypes, maxP
                             />
                             <InputError message={errors.address} />
                         </label>
-                        <label className="block text-sm font-medium">
-                            Suburb and postcode
-                            <input
+                        <div>
+                            <SuburbInput
+                                label="Suburb and postcode"
+                                labelClassName="block text-sm font-medium"
                                 className={field}
                                 value={form.data.suburb}
-                                maxLength={80}
-                                placeholder="For example, Manly 2095"
-                                onChange={(e) => form.setData('suburb', e.target.value)}
+                                suggestUrl="/suggest/suburbs"
+                                placeholder="For example, Manly NSW 2095"
+                                onChange={(suburb) => form.setData('suburb', suburb)}
                             />
                             <InputError message={errors.suburb} />
-                        </label>
+                        </div>
                         <div className="grid gap-4 sm:grid-cols-2">
                             <label className="block text-sm font-medium">
                                 Type of home (optional)

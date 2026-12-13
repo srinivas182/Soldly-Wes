@@ -3,6 +3,7 @@ import { Handshake, KeyRound, MapPin, Search, ShieldCheck, UserRound } from 'luc
 import { type FormEventHandler, useState } from 'react';
 
 import { PropertyCard, type PropertyCardData } from '@/components/soldly/property-card';
+import { SuburbInput } from '@/components/soldly/suburb-input';
 import PlatformLayout from '@/layouts/platform-layout';
 import { type SharedData } from '@/types';
 
@@ -100,19 +101,19 @@ export default function MainHome({ latest, totalForSale, privateFrom, houseUrl }
                             ))}
                         </fieldset>
                         <div className="mt-3 flex flex-col gap-2 sm:flex-row">
-                            <label className="flex-1">
-                                <span className="sr-only">Suburb or postcode</span>
-                                <span className="relative block">
-                                    <MapPin className="text-brand-muted absolute top-1/2 left-3 size-5 -translate-y-1/2" aria-hidden="true" />
-                                    <input
-                                        value={place}
-                                        onChange={(e) => setPlace(e.target.value)}
-                                        maxLength={60}
-                                        placeholder="Suburb or postcode"
-                                        className="border-brand-line focus-visible:ring-brand-green block min-h-12 w-full rounded-xl border bg-white pr-3 pl-10 outline-none focus-visible:ring-2"
-                                    />
-                                </span>
-                            </label>
+                            <div className="relative flex-1">
+                                <MapPin className="text-brand-muted pointer-events-none absolute top-3.5 left-3 z-10 size-5" aria-hidden="true" />
+                                <SuburbInput
+                                    label="Suburb or postcode"
+                                    hideLabel
+                                    labelClassName=""
+                                    value={place}
+                                    onChange={setPlace}
+                                    suggestUrl="/suggest/suburbs"
+                                    placeholder="Suburb or postcode"
+                                    className="border-brand-line focus-visible:ring-brand-green block min-h-12 w-full rounded-xl border bg-white pr-3 pl-10 outline-none focus-visible:ring-2"
+                                />
+                            </div>
                             <button
                                 type="submit"
                                 className="bg-brand-green inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-6 font-semibold text-white"

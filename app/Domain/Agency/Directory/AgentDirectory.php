@@ -7,6 +7,7 @@ use App\Domain\Agency\Models\Agency;
 use App\Domain\Agency\Models\AgentProfile;
 use App\Domain\Agency\Models\Office;
 use App\Domain\Geo\Models\Suburb;
+use App\Domain\Geo\PlaceQuery;
 use App\Domain\Leads\Models\AgentSetting;
 use App\Domain\Listing\Enums\ListingStatus;
 use App\Domain\Listing\Models\Listing;
@@ -158,11 +159,20 @@ class AgentDirectory
      */
     private function coveringUsers(string $place): array
     {
-        $like = '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], mb_strtolower($place)).'%';
-        $suburbIds = Suburb::query()->where(fn (Builder $q) => $q->whereRaw("lower(name) like ? escape '!'", [$like])->orWhere('postcode', $place))->pluck('id')->all();
+        ['name' => $name, 'postcode' => $postcode] = PlaceQuery::parse($place);
+        $like = PlaceQuery::like($name);
+        $inPlace = function (Builder $q, string $nameColumn) use ($like, $postcode): void {
+            if ($like !== null) {
+                $q->whereRaw("lower({$nameColumn}) like ? escape '!'", [$like]);
+            }
+            if ($postcode !== null) {
+                $q->where('postcode', $postcode);
+            }
+        };
+        $suburbIds = Suburb::query()->where(fn (Builder $q) => $inPlace($q, 'name'))->pluck('id')->all();
 
         $users = Listing::acrossAgencies()->whereNotNull('lead_agent_id')
-            ->where(fn (Builder $q) => $q->whereRaw("lower(suburb_name) like ? escape '!'", [$like])->orWhere('postcode', $place))
+            ->where(fn (Builder $q) => $inPlace($q, 'suburb_name'))
             ->whereIn('status', [ListingStatus::Active->value, ListingStatus::UnderOffer->value, ListingStatus::Sold->value])
             ->pluck('lead_agent_id')->all();
         if ($suburbIds !== []) {

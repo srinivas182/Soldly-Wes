@@ -50,6 +50,7 @@ export default function Properties({ title, filters, results, propertyTypes }: P
                 propertyTypes={propertyTypes}
                 tabs={tabs}
                 accent="sf-bg"
+                suggestUrl="/suburb-suggestions"
                 alertsUrl={!rent && !filters.sold ? alertsUrl : null}
                 onSearch={(query) =>
                     router.get(
