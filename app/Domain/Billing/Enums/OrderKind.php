@@ -8,4 +8,6 @@ enum OrderKind: string
     case SellerPackage = 'seller_package';
     /** An agency's plan payment, from a Stripe subscription invoice. */
     case Subscription = 'subscription';
+    /** An agency paying Soldly for website work: a quoted change or an add-on (Sprint 30.4). */
+    case WebsiteWork = 'website_work';
 }

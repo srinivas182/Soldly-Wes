@@ -223,6 +223,17 @@ upfront. When it's done, HQ can offer the finished change to other agencies as a
 - An add-on made from a request can be bought by another agency.
 - Each agency sees only its own requests.
 
+**Built (30.4)**
+- `website_change_requests` and `website_addons`; order kind `website_work` (Soldly invoices the agency; the
+  invoices show on the agency's Billing page).
+- `WebsiteRequests`: submit (with screenshot, urgent flag; HQ emailed), quote, pay (Stripe Checkout on Soldly's
+  account; a second click reuses the unpaid order), paid and refunded (order events), start, finish, decline,
+  cancel, offer as add-on, buy add-on (an already-quoted request at the add-on price, so HQ sees it in the
+  same queue). Emails at each step (`WebsiteRequestUpdate`).
+- Agency: Marketing › Website changes (`/agency/website/requests`), principals and admins. HQ: Business ›
+  Website requests (`/admin/website-requests`) with quote, start, done, decline, offer to other agencies, and
+  the add-on list with how many agencies bought each.
+
 ---
 
 ## 30.5 Website builder: section library, editing on the page, undo

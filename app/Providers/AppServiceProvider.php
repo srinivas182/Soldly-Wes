@@ -48,6 +48,7 @@ use App\Domain\Shared\Notifications\InAppNotifications;
 use App\Domain\Shared\Outbox\Outbox;
 use App\Domain\Shared\Search\Meilisearch;
 use App\Domain\Shared\Tenancy\CurrentAgency;
+use App\Domain\Site\Requests\WebsiteRequests;
 use App\Domain\Storefront\CurrentStorefront;
 use App\Domain\Valuation\EstimateService;
 use App\Domain\Valuation\Providers\DomainPriceEstimator;
@@ -239,6 +240,8 @@ class AppServiceProvider extends ServiceProvider
         Event::listen(OrderPaid::class, fn (OrderPaid $event) => app(ContractBundles::class)->orderPaid($event->order)); // Sprint 17.1
         Event::listen(OrderPaid::class, fn (OrderPaid $event) => app(PackageCredits::class)->paid($event->order)); // Sprint 30.3
         Event::listen(OrderRefunded::class, fn (OrderRefunded $event) => app(PackageCredits::class)->refunded($event->refund)); // Sprint 30.3
+        Event::listen(OrderPaid::class, fn (OrderPaid $event) => app(WebsiteRequests::class)->paid($event->order)); // Sprint 30.4
+        Event::listen(OrderRefunded::class, fn (OrderRefunded $event) => app(WebsiteRequests::class)->refunded($event->refund)); // Sprint 30.4
 
         Event::listen(function (Login $event): void {
             if ($event->user instanceof User) {

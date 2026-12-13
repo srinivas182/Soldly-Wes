@@ -145,10 +145,10 @@ class Order extends Model
 
     /**
      * Who issues the invoice: the agency for its own storefront sales, SoldSolo for everything
-     * else, including agencies' SoldSolo subscriptions (the agency is then the buyer).
+     * else, including agencies' SoldSolo subscriptions and website work (the agency is then the buyer).
      */
     public function issuerAgency(): ?Agency
     {
-        return $this->kind === OrderKind::Subscription ? null : $this->agency;
+        return in_array($this->kind, [OrderKind::Subscription, OrderKind::WebsiteWork], true) ? null : $this->agency;
     }
 }
