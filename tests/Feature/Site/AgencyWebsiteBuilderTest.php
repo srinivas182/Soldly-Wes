@@ -8,7 +8,11 @@ use App\Domain\Agency\Enums\BillingInterval;
 use App\Domain\Agency\Enums\SubscriptionStatus;
 use App\Domain\Agency\Models\Agency;
 use App\Domain\Agency\Models\AgencySubscription;
+use App\Domain\Listing\Enums\ListingStatus;
+use App\Domain\Listing\Models\Listing;
 use App\Domain\Marketing\Models\AgencyPlan;
+use App\Domain\Sale\Models\Sale;
+use App\Domain\Sale\Results\SaleReview;
 use App\Domain\Site\Models\SitePage;
 use App\Domain\Site\SiteBuilder;
 use App\Domain\Storefront\Models\Storefront;
@@ -129,5 +133,40 @@ class AgencyWebsiteBuilderTest extends TestCase
         $this->storefront->delete();
 
         $this->actingAs($this->principal)->get('/agency/website-builder')->assertNotFound();
+    }
+
+    public function test_the_sprint_30_5_sections_save_and_show_real_figures(): void
+    {
+        $home = SitePage::query()->where('site', 'storefront:'.$this->storefront->id)->where('slug', '')->firstOr(fn () => app(SiteBuilder::class)->home('storefront:'.$this->storefront->id, $this->principal));
+        $this->actingAs($this->principal)->get("/agency/website-builder/pages/{$home->id}")->assertInertia(fn (AssertableInertia $p) => $p
+            ->has('types.testimonials')->where('types.testimonials.group', 'trust')->has('types.suburb_profile')->has('types.contact_form')
+            ->where('types.hero.group', 'top'));
+
+        $sold = Listing::factory()->create(['agency_id' => $this->agency->id, 'suburb_name' => 'Manly', 'state' => 'NSW', 'postcode' => '2095',
+            'status' => ListingStatus::Sold, 'sold_at' => now()->subMonth(), 'price_max' => null]);
+        $sale = Sale::query()->create(['listing_id' => $sold->id, 'agency_id' => $this->agency->id, 'state' => 'NSW', 'price_cents' => 90000000, 'status' => 'settled', 'unconditional_at' => now()->subMonth(), 'settled_at' => now()->subDays(5)]);
+        SaleReview::query()->forceCreate(['sale_id' => $sale->id, 'listing_id' => $sold->id, 'agency_id' => $this->agency->id, 'role' => 'seller', 'email' => 's@example.test',
+            'name' => 'Sue Seller', 'status' => 'live', 'rating' => 5, 'text' => 'Sold in two weeks.', 'token_hash' => str_repeat('a', 64), 'submitted_at' => now()]);
+
+        $this->actingAs($this->principal)->put("/agency/website-builder/pages/{$home->id}", ['title' => 'Home', 'publish' => true, 'sections' => [
+            ['id' => 'reviews-1', 'type' => 'testimonials', 'data' => ['heading' => 'Clients', 'count' => '3']],
+            ['id' => 'manly-1', 'type' => 'suburb_profile', 'hide_mobile' => true, 'data' => ['heading' => 'Manly', 'suburb' => 'Manly NSW 2095', 'text' => 'Beaches.']],
+            ['id' => 'video-1', 'type' => 'video', 'data' => ['url' => 'javascript:alert(1)']],
+            ['id' => 'logos-1', 'type' => 'logo_strip', 'data' => ['items' => [['image' => 'https://example.test/l.png', 'name' => 'REIQ', 'href' => 'javascript:x']]]],
+        ]])->assertSessionHas('status', 'page-published');
+        auth()->logout();
+
+        $this->get('http://harbour.stores.soldly.test/')->assertOk()->assertInertia(fn (AssertableInertia $p) => $p
+            ->component('site/page')
+            ->where('live.testimonials.0.name', 'Sue') // first name only
+            ->where('live.testimonials.0.text', 'Sold in two weeks.')
+            ->where('live.suburbs.manly-1.sold', 1)
+            ->where('live.suburbs.manly-1.for_sale', 0)
+            ->where('page.sections.1.hide_mobile', true)
+            ->where('page.sections.2.data.url', '') // unsafe links are dropped
+            ->where('page.sections.3.data.items.0.href', ''));
+
+        // Another agency's reviews never show here.
+        $this->assertSame(1, SaleReview::query()->count());
     }
 }

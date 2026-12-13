@@ -11,12 +11,14 @@ import {
     ImagePlus,
     Monitor,
     Plus,
+    Redo2,
     RotateCcw,
     Smartphone,
     Trash2,
+    Undo2,
     X,
 } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import InputError from '@/components/input-error';
 import { type SiteSection } from '@/components/site/sections';
@@ -41,6 +43,7 @@ interface TypeDef {
     label: string;
     description: string;
     live?: boolean;
+    group?: string;
     fields: Record<string, FieldDef>;
     defaults: Record<string, unknown>;
 }
@@ -78,6 +81,133 @@ const statusText: Record<string, string> = {
 
 const newId = () => Math.random().toString(36).slice(2, 12).padEnd(10, '0');
 
+/** The section library's groups (Sprint 30.5), in the order shown. */
+const GROUPS: [string, string][] = [
+    ['top', 'Top of page'],
+    ['selling', 'Selling'],
+    ['trust', 'Trust'],
+    ['listings', 'Listings and people'],
+    ['content', 'Text and media'],
+    ['contact', 'Contact'],
+];
+const HISTORY_LIMIT = 50;
+const AUTOSAVE_MS = 3000;
+const LIBRARY_MIME = 'application/x-soldly-section';
+
+interface Snapshot {
+    sections: SiteSection[];
+    title: string;
+}
+
+/**
+ * Undo and redo for the page being edited (Sprint 30.5): the last 50 changes to its sections and
+ * name, kept in this browser tab only.
+ */
+function useHistory(initial: Snapshot) {
+    const [state, setState] = useState<{ past: Snapshot[]; present: Snapshot; future: Snapshot[] }>({ past: [], present: initial, future: [] });
+    const set = useCallback((next: Snapshot) => {
+        setState((h) =>
+            JSON.stringify(next) === JSON.stringify(h.present)
+                ? h
+                : { past: [...h.past, h.present].slice(-HISTORY_LIMIT), present: next, future: [] },
+        );
+    }, []);
+    const undo = useCallback(() => {
+        setState((h) =>
+            h.past.length === 0 ? h : { past: h.past.slice(0, -1), present: h.past[h.past.length - 1], future: [h.present, ...h.future] },
+        );
+    }, []);
+    const redo = useCallback(() => {
+        setState((h) => (h.future.length === 0 ? h : { past: [...h.past, h.present], present: h.future[0], future: h.future.slice(1) }));
+    }, []);
+    return { present: state.present, set, undo, redo, canUndo: state.past.length > 0, canRedo: state.future.length > 0 };
+}
+
+/** A small sketch of what a section looks like, for the library. Decorative only. */
+function Thumb({ type }: { type: string }) {
+    const bar = (x: number, y: number, w: number, h = 3, o = 0.35) => (
+        <rect x={x} y={y} width={w} height={h} rx={1.5} fill="currentColor" opacity={o} />
+    );
+    const box = (x: number, y: number, w: number, h: number, o = 0.15) => (
+        <rect x={x} y={y} width={w} height={h} rx={3} fill="currentColor" opacity={o} />
+    );
+    const shapes: Record<string, React.ReactNode> = {
+        hero: (
+            <>
+                {bar(8, 10, 34, 5, 0.6)}
+                {bar(8, 19, 28)}
+                {box(8, 27, 16, 6, 0.5)}
+                {box(48, 8, 24, 26)}
+            </>
+        ),
+        features: [0, 1, 2].map((i) => <g key={i}>{box(6 + i * 23, 10, 20, 24)}</g>),
+        steps: [0, 1, 2].map((i) => (
+            <g key={i}>
+                {bar(8 + i * 22, 12, 6, 6, 0.6)}
+                {bar(8 + i * 22, 22, 16)}
+            </g>
+        )),
+        stats: [0, 1, 2].map((i) => (
+            <g key={i}>
+                {bar(8 + i * 22, 14, 14, 7, 0.6)}
+                {bar(8 + i * 22, 25, 16)}
+            </g>
+        )),
+        pricing: [0, 1, 2].map((i) => <g key={i}>{box(6 + i * 23, 6, 20, 30, i === 1 ? 0.3 : 0.15)}</g>),
+        testimonials: [0, 1, 2].map((i) => (
+            <g key={i}>
+                {box(6 + i * 23, 10, 20, 24)}
+                {bar(9 + i * 23, 14, 10, 2, 0.6)}
+            </g>
+        )),
+        logo_strip: [0, 1, 2, 3].map((i) => <g key={i}>{box(6 + i * 18, 16, 14, 8, 0.4)}</g>),
+        video: (
+            <>
+                {box(14, 6, 52, 30, 0.3)}
+                <path d="M36 15 L46 21 L36 27 Z" fill="currentColor" opacity={0.6} />
+            </>
+        ),
+        map: (
+            <>
+                {box(30, 6, 44, 30)}
+                <circle cx={52} cy={19} r={4} fill="currentColor" opacity={0.6} />
+                {bar(6, 12, 20, 4, 0.6)}
+                {bar(6, 20, 18)}
+            </>
+        ),
+        two_columns: (
+            <>
+                {bar(6, 10, 30, 4, 0.6)}
+                {bar(6, 18, 30)}
+                {bar(6, 24, 26)}
+                {bar(44, 10, 30, 4, 0.6)}
+                {bar(44, 18, 30)}
+                {bar(44, 24, 26)}
+            </>
+        ),
+        cta: (
+            <>
+                {box(4, 8, 72, 26, 0.35)}
+                {bar(20, 15, 40, 4, 0.7)}
+                {box(30, 23, 20, 6, 0.7)}
+            </>
+        ),
+    };
+    const fallback = (
+        <>
+            {bar(8, 10, 40, 5, 0.6)}
+            {bar(8, 19, 64)}
+            {bar(8, 25, 58)}
+            {bar(8, 31, 46)}
+        </>
+    );
+    return (
+        <svg viewBox="0 0 80 42" aria-hidden="true" className="text-brand-ink h-10 w-20 shrink-0 rounded-md bg-white">
+            {shapes[type] ?? fallback}
+        </svg>
+    );
+}
+
 /** Edits one builder page (Sprint 19.4): sections, page settings, preview, publishing and history. */
 export default function WebsiteEdit({ base, shell, site, page, types, versions }: EditProps) {
     const { flash } = usePage<SharedData>().props;
@@ -87,19 +217,30 @@ export default function WebsiteEdit({ base, shell, site, page, types, versions }
         in_menu: page.in_menu,
         publish: false,
     });
-    // Sections live in their own state (they are richer than a plain form value) and go with the form on save.
-    const [sections, setSections] = useState<SiteSection[]>(page.sections);
+    // Sections live in their own state, with undo and redo (Sprint 30.5), and go with the form on save.
+    // Only what the editor changes counts towards "not saved yet", so a reload after saving is not a change.
+    const snapshot = (title: string, secs: SiteSection[], seo: unknown, inMenu: boolean) =>
+        JSON.stringify({ title, sections: secs, seo, in_menu: inMenu });
+    const [saved, setSaved] = useState(() =>
+        snapshot(page.title, page.sections, { title: page.seo?.title ?? '', description: page.seo?.description ?? '' }, page.in_menu),
+    );
+    const history = useHistory({ sections: page.sections, title: page.title });
+    const sections = history.present.sections;
+    const setSections = (next: SiteSection[]) => history.set({ sections: next, title: form.data.title });
+    const dirty = useMemo(
+        () => snapshot(form.data.title, sections, form.data.seo, form.data.in_menu) !== saved,
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+        [form.data, sections, saved],
+    );
     const [selected, setSelected] = useState<string | null>(page.sections[0]?.id ?? null);
-    const [adding, setAdding] = useState(false);
+    const [adding, setAdding] = useState<number | null>(null); // where a new section goes, or null when the library is closed
+    const [autoState, setAutoState] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
+    const [savedAt, setSavedAt] = useState<Date | null>(null);
+    const autoSaving = useRef(false);
     const [device, setDevice] = useState<'desktop' | 'phone'>('desktop');
     const [previewKey, setPreviewKey] = useState(0);
     const [showHistory, setShowHistory] = useState(false);
     const [dragging, setDragging] = useState<number | null>(null);
-    const [saved, setSaved] = useState(JSON.stringify(page));
-    const dirty = useMemo(
-        () => JSON.stringify({ ...page, title: form.data.title, sections, seo: form.data.seo, in_menu: form.data.in_menu }) !== saved,
-        [form.data, sections, page, saved],
-    );
 
     useEffect(() => {
         const warn = (e: BeforeUnloadEvent) => {
@@ -111,16 +252,73 @@ export default function WebsiteEdit({ base, shell, site, page, types, versions }
 
     const current = sections.find((s) => s.id === selected) ?? null;
 
-    const save = (publish: boolean) => {
+    // Undo and redo also bring back the page name.
+    useEffect(() => {
+        if (history.present.title !== form.data.title) form.setData('title', history.present.title);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [history.present]);
+
+    const save = (publish: boolean, auto = false) => {
+        autoSaving.current = auto;
+        if (auto) setAutoState('saving');
         form.transform((d) => ({ ...d, sections, publish }));
         form.put(`${base}/pages/${page.id}`, {
             preserveScroll: true,
+            preserveState: true,
             onSuccess: () => {
-                setSaved(JSON.stringify({ ...page, title: form.data.title, sections, seo: form.data.seo, in_menu: form.data.in_menu }));
+                setSaved(snapshot(form.data.title, sections, form.data.seo, form.data.in_menu));
                 setPreviewKey((k) => k + 1);
+                setSavedAt(new Date());
+                setAutoState('saved');
             },
+            onError: () => setAutoState('error'),
         });
     };
+
+    // Autosave (Sprint 30.5): a few seconds after the last change, the draft is saved and the preview
+    // refreshed. Publishing is always a separate, deliberate click.
+    useEffect(() => {
+        if (!dirty || form.processing) return;
+        const timer = window.setTimeout(() => save(false, true), AUTOSAVE_MS);
+        return () => window.clearTimeout(timer);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [dirty, sections, form.data]);
+
+    // Keyboard: Ctrl or Cmd + Z to undo, + Shift + Z (or Y) to redo, outside text boxes.
+    useEffect(() => {
+        const onKey = (e: KeyboardEvent) => {
+            const el = e.target as HTMLElement | null;
+            if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable)) return;
+            if (!(e.metaKey || e.ctrlKey)) return;
+            const key = e.key.toLowerCase();
+            if (key === 'z' && !e.shiftKey) {
+                e.preventDefault();
+                history.undo();
+            } else if ((key === 'z' && e.shiftKey) || key === 'y') {
+                e.preventDefault();
+                history.redo();
+            }
+        };
+        window.addEventListener('keydown', onKey);
+        return () => window.removeEventListener('keydown', onKey);
+    }, [history]);
+
+    // A click in the preview opens that section, and the text clicked (Sprint 30.5).
+    useEffect(() => {
+        const onMessage = (e: MessageEvent) => {
+            if (e.origin !== window.location.origin) return;
+            const msg = e.data as { source?: string; section?: string; field?: string | null };
+            if (msg?.source !== 'soldly-builder' || typeof msg.section !== 'string') return;
+            setSelected(msg.section);
+            window.setTimeout(() => {
+                const target = (msg.field && document.getElementById(`${msg.section}-${msg.field}`)) || document.getElementById('edit-section');
+                target?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                if (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement) target.focus();
+            }, 50);
+        };
+        window.addEventListener('message', onMessage);
+        return () => window.removeEventListener('message', onMessage);
+    }, []);
     const action = (path: string, confirmText?: string) => {
         if (confirmText && !window.confirm(confirmText)) return;
         router.post(`${base}/pages/${page.id}/${path}`, {}, { preserveScroll: true, onSuccess: () => router.reload() });
@@ -134,15 +332,18 @@ export default function WebsiteEdit({ base, shell, site, page, types, versions }
         setSections(next);
     };
     const update = (id: string, data: Record<string, unknown>) => setSections(sections.map((s) => (s.id === id ? { ...s, data } : s)));
-    const add = (type: string) => {
+    const add = (type: string, at?: number) => {
         const section: SiteSection = { id: newId(), type, hidden: false, data: structuredClone(types[type].defaults) };
-        const at = current ? sections.findIndex((s) => s.id === current.id) + 1 : sections.length;
+        const index = at ?? adding ?? (current ? sections.findIndex((s) => s.id === current.id) + 1 : sections.length);
         const next = [...sections];
-        next.splice(at, 0, section);
+        next.splice(Math.min(Math.max(0, index), next.length), 0, section);
         setSections(next);
         setSelected(section.id);
-        setAdding(false);
+        setAdding(null);
     };
+    const grouped = GROUPS.map(([key, label]) => [label, Object.entries(types).filter(([, t]) => (t.group ?? 'content') === key)] as const).filter(
+        ([, items]) => items.length > 0,
+    );
     const previewUrl = `${base}/pages/${page.id}/preview`;
 
     return (
@@ -157,8 +358,26 @@ export default function WebsiteEdit({ base, shell, site, page, types, versions }
                 <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${statusBadge[page.status].className}`}>
                     {statusBadge[page.status].label}
                 </span>
-                {dirty && <span className="rounded-full bg-sky-50 px-2.5 py-1 text-xs font-medium text-sky-900">Not saved yet</span>}
+                <span role="status" aria-live="polite" className="text-brand-muted text-xs">
+                    {autoState === 'saving'
+                        ? 'Saving draft…'
+                        : autoState === 'error'
+                          ? "Couldn't save. Check the messages below."
+                          : dirty
+                            ? 'Changes not saved yet'
+                            : savedAt
+                              ? `Draft saved ${savedAt.toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit' })}`
+                              : ''}
+                </span>
                 <div className="ml-auto flex flex-wrap gap-2">
+                    <div role="group" aria-label="Undo and redo" className="bg-brand-cream flex rounded-full p-0.5">
+                        <IconButton label="Undo (Ctrl+Z)" onClick={history.undo} disabled={!history.canUndo}>
+                            <Undo2 className="size-4" />
+                        </IconButton>
+                        <IconButton label="Redo (Ctrl+Shift+Z)" onClick={history.redo} disabled={!history.canRedo}>
+                            <Redo2 className="size-4" />
+                        </IconButton>
+                    </div>
                     <button
                         type="button"
                         onClick={() => setShowHistory((v) => !v)}
@@ -195,7 +414,7 @@ export default function WebsiteEdit({ base, shell, site, page, types, versions }
                 </div>
             </div>
 
-            {flash?.status && statusText[flash.status] && (
+            {flash?.status && statusText[flash.status] && !(flash.status === 'draft-saved' && autoSaving.current) && (
                 <p role="status" className="mb-4 rounded-lg bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800">
                     {statusText[flash.status]}
                 </p>
@@ -245,34 +464,55 @@ export default function WebsiteEdit({ base, shell, site, page, types, versions }
                         <h2 className="font-semibold">Sections</h2>
                         <button
                             type="button"
-                            onClick={() => setAdding((v) => !v)}
+                            onClick={() => setAdding((v) => (v === null ? sections.length : null))}
                             className="bg-brand-ink inline-flex min-h-9 items-center gap-1 rounded-full px-3 text-sm font-medium text-white"
-                            aria-expanded={adding}
+                            aria-expanded={adding !== null}
                         >
                             <Plus className="size-4" aria-hidden="true" /> Add
                         </button>
                     </div>
-                    {adding && (
-                        <ul
-                            className="border-brand-line mb-3 max-h-80 space-y-1 overflow-y-auto rounded-xl border p-2"
-                            aria-label="Choose a section to add"
+                    {adding !== null && (
+                        <div
+                            className="border-brand-line mb-3 max-h-[28rem] overflow-y-auto rounded-xl border p-2"
+                            aria-label="Section library"
+                            role="region"
                         >
-                            {Object.entries(types).map(([key, type]) => (
-                                <li key={key}>
-                                    <button type="button" onClick={() => add(key)} className="hover:bg-brand-cream w-full rounded-lg p-2 text-left">
-                                        <span className="block text-sm font-semibold">
-                                            {type.label}
-                                            {type.live && (
-                                                <span className="ml-1.5 rounded bg-emerald-50 px-1.5 text-[11px] font-medium text-emerald-800">
-                                                    live data
-                                                </span>
-                                            )}
-                                        </span>
-                                        <span className="text-brand-muted block text-xs">{type.description}</span>
-                                    </button>
-                                </li>
+                            <p className="text-brand-muted px-1 pb-2 text-xs">
+                                Click a section to add it {adding >= sections.length ? 'at the end' : `in place ${adding + 1}`}, or drag it into the
+                                list.
+                            </p>
+                            {grouped.map(([label, items]) => (
+                                <div key={label} className="mb-2">
+                                    <h3 className="text-brand-muted px-1 pb-1 text-[11px] font-semibold tracking-wide uppercase">{label}</h3>
+                                    <ul className="space-y-1">
+                                        {items.map(([key, type]) => (
+                                            <li key={key}>
+                                                <button
+                                                    type="button"
+                                                    draggable
+                                                    onDragStart={(e) => e.dataTransfer.setData(LIBRARY_MIME, key)}
+                                                    onClick={() => add(key)}
+                                                    className="hover:bg-brand-cream flex w-full items-center gap-2 rounded-lg p-1.5 text-left"
+                                                >
+                                                    <Thumb type={key} />
+                                                    <span className="min-w-0">
+                                                        <span className="block text-sm font-semibold">
+                                                            {type.label}
+                                                            {type.live && (
+                                                                <span className="ml-1.5 rounded bg-emerald-50 px-1.5 text-[11px] font-medium text-emerald-800">
+                                                                    live data
+                                                                </span>
+                                                            )}
+                                                        </span>
+                                                        <span className="text-brand-muted block text-xs">{type.description}</span>
+                                                    </span>
+                                                </button>
+                                            </li>
+                                        ))}
+                                    </ul>
+                                </div>
                             ))}
-                        </ul>
+                        </div>
                     )}
                     <ol className="space-y-1.5">
                         {sections.map((section, i) => (
@@ -281,8 +521,10 @@ export default function WebsiteEdit({ base, shell, site, page, types, versions }
                                 draggable
                                 onDragStart={() => setDragging(i)}
                                 onDragOver={(e) => e.preventDefault()}
-                                onDrop={() => {
-                                    if (dragging !== null) move(dragging, i);
+                                onDrop={(e) => {
+                                    const fromLibrary = e.dataTransfer.getData(LIBRARY_MIME);
+                                    if (fromLibrary && types[fromLibrary]) add(fromLibrary, i);
+                                    else if (dragging !== null) move(dragging, i);
                                     setDragging(null);
                                 }}
                                 className={cn(
@@ -307,16 +549,34 @@ export default function WebsiteEdit({ base, shell, site, page, types, versions }
                                 <IconButton label="Move down" onClick={() => move(i, i + 1)} disabled={i === sections.length - 1}>
                                     <ArrowDown className="size-3.5" />
                                 </IconButton>
+                                <IconButton
+                                    label={`Add a section after ${types[section.type]?.label ?? section.type}`}
+                                    onClick={() => setAdding(i + 1)}
+                                >
+                                    <Plus className="size-3.5" />
+                                </IconButton>
                             </li>
                         ))}
                     </ol>
                     {sections.length === 0 && <p className="text-brand-muted text-sm">This page is empty. Add a section to start.</p>}
+                    <div
+                        className="border-brand-line text-brand-muted mt-2 rounded-xl border border-dashed p-2 text-center text-xs"
+                        onDragOver={(e) => e.preventDefault()}
+                        onDrop={(e) => {
+                            const fromLibrary = e.dataTransfer.getData(LIBRARY_MIME);
+                            if (fromLibrary && types[fromLibrary]) add(fromLibrary, sections.length);
+                            else if (dragging !== null) move(dragging, sections.length - 1);
+                            setDragging(null);
+                        }}
+                    >
+                        Drop a section here to add it at the end
+                    </div>
                 </section>
 
                 {/* Section editor and page settings */}
                 <div className="space-y-5">
                     {current && types[current.type] ? (
-                        <section aria-label="Edit section" className="border-brand-line rounded-2xl border bg-white p-5">
+                        <section id="edit-section" aria-label="Edit section" className="border-brand-line rounded-2xl border bg-white p-5">
                             <div className="mb-1 flex items-center gap-2">
                                 <h2 className="flex-1 font-semibold">{types[current.type].label}</h2>
                                 <IconButton
@@ -324,6 +584,15 @@ export default function WebsiteEdit({ base, shell, site, page, types, versions }
                                     onClick={() => setSections(sections.map((s) => (s.id === current.id ? { ...s, hidden: !s.hidden } : s)))}
                                 >
                                     {current.hidden ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+                                </IconButton>
+                                <IconButton
+                                    label={current.hide_mobile ? 'Show on phones' : 'Hide on phones'}
+                                    pressed={current.hide_mobile}
+                                    onClick={() =>
+                                        setSections(sections.map((s) => (s.id === current.id ? { ...s, hide_mobile: !s.hide_mobile } : s)))
+                                    }
+                                >
+                                    <Smartphone className="size-4" />
                                 </IconButton>
                                 <IconButton
                                     label="Duplicate this section"
@@ -356,6 +625,9 @@ export default function WebsiteEdit({ base, shell, site, page, types, versions }
                             {current.hidden && (
                                 <p className="mb-4 rounded-lg bg-slate-100 px-3 py-2 text-sm">Hidden: visitors won't see this section.</p>
                             )}
+                            {current.hide_mobile && !current.hidden && (
+                                <p className="mb-4 rounded-lg bg-slate-100 px-3 py-2 text-sm">Not shown on phones; shown on tablets and computers.</p>
+                            )}
                             <Fields
                                 fields={types[current.type].fields}
                                 value={current.data}
@@ -381,7 +653,10 @@ export default function WebsiteEdit({ base, shell, site, page, types, versions }
                                 id="page-title"
                                 className={input}
                                 value={form.data.title}
-                                onChange={(e) => form.setData('title', e.target.value)}
+                                onChange={(e) => {
+                                    form.setData('title', e.target.value);
+                                    history.set({ sections, title: e.target.value });
+                                }}
                             />
                             <InputError message={form.errors.title} />
                         </div>
@@ -449,7 +724,7 @@ export default function WebsiteEdit({ base, shell, site, page, types, versions }
                 {/* Preview */}
                 <section aria-label="Preview" className="border-brand-line h-fit rounded-2xl border bg-white p-3 xl:sticky xl:top-4">
                     <div className="mb-2 flex items-center gap-2">
-                        <h2 className="flex-1 text-sm font-semibold">Preview of your saved draft</h2>
+                        <h2 className="flex-1 text-sm font-semibold">Preview: click any part to edit it</h2>
                         <div role="group" aria-label="Preview size" className="bg-brand-cream flex rounded-full p-0.5">
                             <IconButton label="Desktop" onClick={() => setDevice('desktop')} pressed={device === 'desktop'}>
                                 <Monitor className="size-4" />
@@ -460,7 +735,9 @@ export default function WebsiteEdit({ base, shell, site, page, types, versions }
                         </div>
                     </div>
                     {dirty && (
-                        <p className="mb-2 rounded-lg bg-sky-50 px-3 py-1.5 text-xs text-sky-900">Save the draft to see your latest changes here.</p>
+                        <p className="mb-2 rounded-lg bg-sky-50 px-3 py-1.5 text-xs text-sky-900">
+                            Your latest changes show here once the draft saves.
+                        </p>
                     )}
                     <PreviewFrame key={previewKey} src={previewUrl} device={device} />
                 </section>

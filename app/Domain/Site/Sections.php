@@ -16,7 +16,7 @@ final class Sections
 
     /**
      * @param  array<mixed>  $sections
-     * @return list<array{id: string, type: string, hidden: bool, data: array<string, mixed>}>
+     * @return list<array{id: string, type: string, hidden: bool, hide_mobile: bool, data: array<string, mixed>}>
      */
     public static function clean(array $sections, string $site): array
     {
@@ -33,6 +33,7 @@ final class Sections
                 'id' => $id,
                 'type' => $section['type'],
                 'hidden' => (bool) ($section['hidden'] ?? false),
+                'hide_mobile' => (bool) ($section['hide_mobile'] ?? false), // Sprint 30.5
                 'data' => self::fields($type['fields'], $data, "sections.$i.data"),
             ];
         }

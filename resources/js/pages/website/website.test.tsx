@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { useState } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -89,10 +89,10 @@ describe('Website builder editor', () => {
         render(<WebsiteEdit {...(props as unknown as React.ComponentProps<typeof WebsiteEdit>)} />);
 
         fireEvent.change(screen.getByLabelText(/Headline/), { target: { value: 'Sell your way' } });
-        expect(screen.getByText('Not saved yet')).toBeInTheDocument();
+        expect(screen.getByText('Changes not saved yet')).toBeInTheDocument();
 
         fireEvent.click(screen.getByRole('button', { name: 'Add' }));
-        fireEvent.click(within(screen.getByRole('list', { name: 'Choose a section to add' })).getByRole('button', { name: /Questions/ }));
+        fireEvent.click(within(screen.getByRole('region', { name: 'Section library' })).getByRole('button', { name: /Questions/ }));
         fireEvent.click(screen.getByRole('button', { name: /Add\s*to Questions/ }));
         fireEvent.change(screen.getByLabelText('Question'), { target: { value: 'Any fees?' } });
 
@@ -105,6 +105,57 @@ describe('Website builder editor', () => {
         expect(data.sections.map((s) => s.type)).toEqual(['faq', 'hero']);
         expect(data.sections[1].data.heading).toBe('Sell your way');
         expect((data.sections[0].data.items as { question: string }[])[0].question).toBe('Any fees?');
+    });
+
+    it('undoes and redoes, adds a section in place, hides one on phones and opens what was clicked in the preview (Sprint 30.5)', () => {
+        render(<WebsiteEdit {...(props as unknown as React.ComponentProps<typeof WebsiteEdit>)} />);
+
+        fireEvent.change(screen.getByLabelText(/Headline/), { target: { value: 'Changed' } });
+        expect(screen.getByLabelText(/Headline/)).toHaveValue('Changed');
+        fireEvent.click(screen.getByRole('button', { name: 'Undo (Ctrl+Z)' }));
+        expect(screen.getByLabelText(/Headline/)).not.toHaveValue('Changed');
+        fireEvent.click(screen.getByRole('button', { name: 'Redo (Ctrl+Shift+Z)' }));
+        expect(screen.getByLabelText(/Headline/)).toHaveValue('Changed');
+        fireEvent.keyDown(window, { key: 'z', ctrlKey: true });
+        expect(screen.getByLabelText(/Headline/)).not.toHaveValue('Changed');
+
+        // "Add a section after Hero" opens the library at that place, grouped with sketches.
+        fireEvent.click(screen.getByRole('button', { name: /Add a section after/ }));
+        const library = screen.getByRole('region', { name: 'Section library' });
+        expect(within(library).getByRole('heading', { name: 'Text and media' })).toBeInTheDocument();
+        fireEvent.click(within(library).getByRole('button', { name: /Questions/ }));
+        expect(screen.getAllByRole('button', { name: /Move up/ })).toHaveLength(2);
+
+        fireEvent.click(screen.getByRole('button', { name: 'Hide on phones' }));
+        expect(screen.getByText(/Not shown on phones/)).toBeInTheDocument();
+
+        // A click on the hero's headline in the preview opens the hero and its headline.
+        const heroId = (props.page.sections[0] as { id: string }).id;
+        act(() => {
+            window.dispatchEvent(
+                new MessageEvent('message', {
+                    origin: window.location.origin,
+                    data: { source: 'soldly-builder', section: heroId, field: 'heading' },
+                }),
+            );
+        });
+        expect(screen.getByRole('region', { name: 'Edit section' })).toHaveTextContent('Hero');
+    });
+
+    it('saves the draft by itself a few seconds after a change', () => {
+        vi.useFakeTimers();
+        try {
+            render(<WebsiteEdit {...(props as unknown as React.ComponentProps<typeof WebsiteEdit>)} />);
+            fireEvent.change(screen.getByLabelText(/Headline/), { target: { value: 'Autosaved' } });
+            expect(sent).toHaveLength(0);
+            act(() => {
+                vi.advanceTimersByTime(3100);
+            });
+            expect(sent).toHaveLength(1);
+            expect((sent[0].data as { publish: boolean }).publish).toBe(false);
+        } finally {
+            vi.useRealTimers();
+        }
     });
 
     it('hides a section and publishes', () => {
