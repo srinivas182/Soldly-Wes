@@ -13,6 +13,7 @@ use App\Http\Controllers\Admin\IntegrationsController as AdminIntegrationsContro
 use App\Http\Controllers\Admin\LetterboxPartnersController;
 use App\Http\Controllers\Admin\ListingsController as AdminListingsController;
 use App\Http\Controllers\Admin\MarketplaceController as AdminMarketplaceController;
+use App\Http\Controllers\Admin\MovesController as AdminMovesController;
 use App\Http\Controllers\Admin\PortalDirectoryController;
 use App\Http\Controllers\Admin\PortalLinksController;
 use App\Http\Controllers\Admin\PricingController;
@@ -33,6 +34,7 @@ use App\Http\Controllers\Agency\HelpController as AgencyHelpController;
 use App\Http\Controllers\Agency\HelpJobsController as AgencyHelpJobsController;
 use App\Http\Controllers\Agency\HelpReportsController as AgencyHelpReportsController;
 use App\Http\Controllers\Agency\ListingImportController;
+use App\Http\Controllers\Agency\MoveController as AgencyMoveController;
 use App\Http\Controllers\Agency\NetworkAdminController;
 use App\Http\Controllers\Agency\NetworkController as AgencyNetworkController;
 use App\Http\Controllers\Agency\NetworkEarningsController;
@@ -678,6 +680,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('availability', [RoutingController::class, 'availability'])->name('availability');
         AgencyHelpJobsController::routes('agency', 'help/jobs');
         Route::middleware('agency.role:principal,admin')->group(function () {
+            AgencyMoveController::routes(); // move from MRI or another CRM (Sprint 34.1)
             Route::get('reviews', [ManageReviewsController::class, 'agency'])->name('reviews.index'); // verified reviews (Sprint 17.2)
             AgencyNetworkController::routes(); // agent networks (Sprint 18.1)
             AgencyWebsiteBuilderController::routes(); // storefront pages and menus (Sprint 19.5)
@@ -960,6 +963,7 @@ Route::middleware(['site:platform', 'auth', 'verified', 'platform'])->prefix('ad
     Route::get('portal-health', [PortalHealthController::class, 'admin'])->name('portal-health'); // Sprint 31.5
     SreStatementController::routes(); // Sprint 32.1
     PortalLinksController::routes(); // Sprint 32.2
+    AdminMovesController::routes(); // Sprint 34.1
     Route::get('listings/{listing}/edit', [AdminStudioController::class, 'edit'])->name('listings.edit');
     Route::post('listings/{listing}/media', [AdminStudioController::class, 'mediaStore'])->middleware('throttle:studio')->name('listings.media.store');
     Route::post('listings/{listing}/media/links', [AdminStudioController::class, 'mediaLink'])->middleware('throttle:studio')->name('listings.media.link');

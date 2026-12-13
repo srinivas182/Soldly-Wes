@@ -9,6 +9,7 @@ use App\Domain\Contact\Models\ContactConsent;
 use App\Domain\Contact\Phone;
 use App\Domain\Shared\Audit\AuditLogger;
 use App\Models\User;
+use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -35,6 +36,12 @@ class ContactImports
         'kind' => ['type', 'contact type', 'category', 'classification', 'role'],
         'marketing' => ['marketing', 'marketing consent', 'subscribed', 'opt in', 'opted in', 'newsletter', 'email marketing', 'receive marketing'],
         'notes' => ['notes', 'note', 'comments'],
+        // Sprint 34.1: what a CRM's full export also holds.
+        'phone' => ['home phone', 'work phone', 'phone home', 'phone work', 'business phone', 'landline', 'other phone', 'phone 2'],
+        'address' => ['address', 'postal address', 'street address', 'home address', 'residential address', 'mailing address'],
+        'tags' => ['tags', 'categories', 'category list', 'groups', 'contact categories', 'labels', 'lists'],
+        'agent' => ['agent', 'contact agent', 'assigned agent', 'assigned to', 'owner', 'contact owner', 'salesperson', 'staff', 'responsible agent', 'agent email'],
+        'created' => ['created', 'date created', 'created date', 'created at', 'date added', 'added', 'first contact'],
     ];
 
     public function __construct(private readonly AuditLogger $audit) {}
@@ -79,10 +86,12 @@ class ContactImports
         [$headers, $rows] = $this->read((string) Storage::disk('local')->get($import->file_path));
         $owner = ['agency_id' => $import->agency_id, 'owner_user_id' => null];
         $summary = ['created' => 0, 'updated' => 0, 'skipped' => 0, 'consents' => 0];
+        $team = $this->team($import->agency_id);
 
-        DB::transaction(function () use ($import, $headers, $rows, $owner, &$summary): void {
+        DB::transaction(function () use ($import, $headers, $rows, $owner, $team, &$summary): void {
             foreach ($rows as $row) {
                 $data = $this->row($headers, $row, $import->columns ?? []);
+                $extra = $this->extra($data, $team);
                 if ($data['email'] === null && $data['mobile'] === null) {
                     $summary['skipped']++;
 
@@ -96,11 +105,15 @@ class ContactImports
                     $existing = Contacts::owned($owner)->where('mobile', $data['mobile'])->first();
                 }
                 $already = $existing !== null ? ContactImportItem::query()->where('contact_import_id', $import->id)->where('contact_id', $existing->id)->first() : null;
-                $previous = $existing !== null && $already === null ? $existing->only(['name', 'email', 'mobile', 'kind', 'notes']) : null;
+                $previous = $existing !== null && $already === null ? $this->snapshot($existing) : null;
 
-                $contact = $existing ?? Contact::query()->create([...$owner, 'source' => 'import', 'kind' => $data['kind'], 'name' => $data['name'], 'email' => $data['email'], 'mobile' => $data['mobile'], 'notes' => $data['notes']]);
+                $contact = $existing ?? Contact::query()->create([...$owner, 'source' => 'import', 'kind' => $data['kind'], 'name' => $data['name'], 'email' => $data['email'], 'mobile' => $data['mobile'], 'notes' => $data['notes'], ...$extra]);
                 if ($existing !== null) {
                     $existing->forceFill([
+                        // Fill blanks only; tags are added to.
+                        'agent_id' => $existing->agent_id ?? $extra['agent_id'], 'phone' => $existing->phone ?? $extra['phone'], 'address' => $existing->address ?? $extra['address'],
+                        'first_contact_at' => $existing->first_contact_at ?? $extra['first_contact_at'],
+                        'tags' => $extra['tags'] !== null ? array_values(array_unique([...($existing->tags ?? []), ...$extra['tags']])) : $existing->tags,
                         'name' => $existing->name ?? $data['name'], 'email' => $existing->email ?? $data['email'], 'mobile' => $existing->mobile ?? $data['mobile'],
                         'notes' => $data['notes'] !== null && ! str_contains((string) $existing->notes, $data['notes']) ? trim(($existing->notes ?? '')."\n".$data['notes']) : $existing->notes,
                     ])->save();
@@ -139,7 +152,11 @@ class ContactImports
                 if ($item->action === 'created' && ! DB::table('conversations')->where('contact_id', $contact->id)->exists()) {
                     $contact->forceDelete();
                 } elseif ($item->action === 'updated' && is_array($item->previous['fields'] ?? null)) {
-                    $contact->forceFill($item->previous['fields'])->save();
+                    $fields = $item->previous['fields'];
+                    if (array_key_exists('first_contact_at', $fields) && $fields['first_contact_at'] !== null) {
+                        $fields['first_contact_at'] = Carbon::parse((string) $fields['first_contact_at']);
+                    }
+                    $contact->forceFill($fields)->save();
                 }
                 $count++;
             }
@@ -246,7 +263,7 @@ class ContactImports
      * @param  list<string>  $headers
      * @param  list<string>  $row
      * @param  array<string, string|null>  $columns
-     * @return array{name: string|null, email: string|null, mobile: string|null, kind: string, marketing: bool, notes: string|null}
+     * @return array{name: string|null, email: string|null, mobile: string|null, kind: string, marketing: bool, notes: string|null, phone: string|null, address: string|null, tags: string|null, agent: string|null, created: string|null}
      */
     private function row(array $headers, array $row, array $columns): array
     {
@@ -268,6 +285,61 @@ class ContactImports
         };
         $marketing = in_array(strtolower((string) $get('marketing')), ['yes', 'y', 'true', '1', 'subscribed', 'opted in', 'opt in'], true);
 
-        return ['name' => $name !== null ? mb_substr($name, 0, 160) : null, 'email' => $email, 'mobile' => Phone::normalise($get('mobile')), 'kind' => $kind, 'marketing' => $marketing, 'notes' => $get('notes')];
+        return ['name' => $name !== null ? mb_substr($name, 0, 160) : null, 'email' => $email, 'mobile' => Phone::normalise($get('mobile')), 'kind' => $kind, 'marketing' => $marketing, 'notes' => $get('notes'),
+            'phone' => $get('phone'), 'address' => $get('address'), 'tags' => $get('tags'), 'agent' => $get('agent'), 'created' => $get('created')];
+    }
+
+    /**
+     * The team, by lower-case email and name, to find the agent who looks after a contact.
+     *
+     * @return array<string, int>
+     */
+    private function team(int $agencyId): array
+    {
+        $team = [];
+        foreach (User::query()->whereIn('id', DB::table('agency_user')->where('agency_id', $agencyId)->where('status', 'active')->select('user_id'))->get(['id', 'name', 'email']) as $user) {
+            $team[mb_strtolower((string) $user->email)] = $user->id;
+            $team[mb_strtolower(trim((string) $user->name))] = $user->id;
+        }
+
+        return $team;
+    }
+
+    /**
+     * Sprint 34.1: the other phone, address, tags, agent and first-contact date, ready to save.
+     *
+     * @param  array{phone: string|null, address: string|null, tags: string|null, agent: string|null, created: string|null}  $data
+     * @param  array<string, int>  $team
+     * @return array{agent_id: int|null, phone: string|null, address: string|null, tags: list<string>|null, first_contact_at: Carbon|null}
+     */
+    private function extra(array $data, array $team): array
+    {
+        $tags = $data['tags'] !== null ? array_values(array_unique(array_filter(array_map(fn ($t) => mb_substr(trim($t), 0, 40), preg_split('/[;,|]/', $data['tags']) ?: [])))) : [];
+        $created = null;
+        if ($data['created'] !== null) {
+            try {
+                // Australian exports write day first (13/12/2026).
+                $created = preg_match('#^\d{1,2}/\d{1,2}/\d{2,4}#', $data['created']) === 1
+                    ? Carbon::createFromFormat(strlen(explode(' ', $data['created'])[0]) > 8 ? 'd/m/Y' : 'd/m/y', explode(' ', $data['created'])[0], 'Australia/Sydney')?->startOfDay()
+                    : Carbon::parse($data['created'], 'Australia/Sydney');
+            } catch (\Throwable) {
+                $created = null;
+            }
+            $created = $created !== null && $created->isPast() && $created->year > 1970 ? $created->utc() : null;
+        }
+
+        return [
+            'agent_id' => $data['agent'] !== null ? ($team[mb_strtolower(trim($data['agent']))] ?? null) : null,
+            'phone' => Phone::normalise($data['phone']) ?? ($data['phone'] !== null ? mb_substr($data['phone'], 0, 20) : null),
+            'address' => $data['address'] !== null ? mb_substr($data['address'], 0, 255) : null,
+            'tags' => $tags !== [] ? array_slice($tags, 0, 30) : null,
+            'first_contact_at' => $created,
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    private function snapshot(Contact $contact): array
+    {
+        return [...$contact->only(['name', 'email', 'mobile', 'kind', 'notes', 'agent_id', 'phone', 'address', 'tags']), 'first_contact_at' => $contact->first_contact_at?->toIso8601String()];
     }
 }

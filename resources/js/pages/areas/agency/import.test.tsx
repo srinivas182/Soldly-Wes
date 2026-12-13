@@ -77,12 +77,28 @@ describe('Switch to SoldSolo', () => {
         );
         expect(screen.getByText('Not for sale or rent now (sold)')).toBeInTheDocument();
         fireEvent.change(screen.getByLabelText(/Pat Former/), { target: { value: '8' } });
-        fireEvent.click(screen.getByRole('button', { name: 'Import 1 listings as drafts' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Import 1 listings' }));
         expect(routerPost).toHaveBeenCalledWith(
             '/agency/import/4/run',
             { agents: { 'sam@harbour.com.au': 7, 'pat@oldagency.com.au': 8 } },
             { preserveScroll: true },
         );
+    });
+
+    it('can invite an agent who is not on the team yet (Sprint 34.1)', () => {
+        render(<Import preview={preview} team={[{ id: 7, name: 'Sam Agent' }]} history={[]} />);
+        fireEvent.change(screen.getByLabelText(/Pat Former/), { target: { value: 'invite' } });
+        fireEvent.click(screen.getByRole('button', { name: 'Import 1 listings' }));
+        expect(routerPost).toHaveBeenLastCalledWith(
+            '/agency/import/4/run',
+            { agents: { 'sam@harbour.com.au': 7, 'pat@oldagency.com.au': 'invite' } },
+            { preserveScroll: true },
+        );
+    });
+
+    it('offers sold history on the upload, switched on', () => {
+        render(<Import preview={null} team={[]} history={[]} />);
+        expect(screen.getByRole('checkbox', { name: /Bring sold and leased listings as history/ })).toBeChecked();
     });
 
     it('lists earlier imports with photo progress and undo', () => {

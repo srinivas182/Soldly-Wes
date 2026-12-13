@@ -13,7 +13,8 @@ use SimpleXMLElement;
 /**
  * Reads a REAXML file from another CRM (the format every Australian CRM exports to portals) into
  * plain listing data for the Switch to SoldSolo import. Only listings that are for sale or rent now
- * are imported; sold, leased, withdrawn and off-market ones are counted and skipped.
+ * are imported; sold and leased ones come in as history (Sprint 34.1); withdrawn and off-market ones
+ * are counted and skipped.
  */
 class ReaxmlParser
 {
@@ -112,6 +113,15 @@ class ReaxmlParser
             'features' => $this->features($e),
             'available_from' => $this->text($e->dateAvailable) !== null ? $this->date((string) $e->dateAvailable)?->toDateString() : null,
         ];
+        // Sprint 34.1: a sold listing's price and date, kept as history.
+        if ($status === 'sold') {
+            $sold = $e->soldDetails;
+            $soldPrice = $this->int($sold->price ?? null) ?? $this->int($sold->soldPrice ?? null);
+            $soldDate = $this->text($sold->date ?? null) ?? $this->text($sold->soldDate ?? null);
+            $attributes['sold_price'] = $soldPrice;
+            $attributes['sold_price_disclosed'] = $soldPrice !== null && strtolower((string) ($sold->price['display'] ?? $sold->soldPrice['display'] ?? 'no')) === 'yes';
+            $attributes['sold_at'] = $soldDate !== null ? $this->date($soldDate) : null;
+        }
 
         $photos = [];
         $plans = [];

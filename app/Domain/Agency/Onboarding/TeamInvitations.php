@@ -8,6 +8,7 @@ use App\Domain\Agency\Models\Agency;
 use App\Domain\Agency\Models\AgencyInvitation;
 use App\Domain\Agency\Notifications\TeamInvitation;
 use App\Domain\Agency\Subscriptions\PlanLimits;
+use App\Domain\Listing\Import\ListingImports;
 use App\Domain\Shared\Audit\AuditLogger;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -93,6 +94,8 @@ class TeamInvitations
         }
 
         $this->audit->log('team.joined', $invitation->agency, [], ['user_id' => $user->id, 'role' => $invitation->role->value], $user);
+        // Sprint 34.1: an agent invited during a move gets the listings that were theirs in the old system.
+        app(ListingImports::class)->assignToNewMember($invitation->agency_id, $user);
     }
 
     public function revoke(AgencyInvitation $invitation, User $by): void

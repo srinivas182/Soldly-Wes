@@ -16,9 +16,14 @@ use Illuminate\Support\Carbon;
  * @property int $id
  * @property int|null $agency_id
  * @property int|null $owner_user_id
+ * @property int|null $agent_id
  * @property string|null $name
  * @property string|null $email
  * @property string|null $mobile
+ * @property string|null $phone
+ * @property string|null $address
+ * @property list<string>|null $tags
+ * @property Carbon|null $first_contact_at
  * @property string $kind
  * @property string $source
  * @property string|null $notes
@@ -35,11 +40,11 @@ class Contact extends Model
 
     public const KINDS = ['buyer' => 'Buyer', 'vendor' => 'Vendor', 'other' => 'Other'];
 
-    protected $fillable = ['agency_id', 'owner_user_id', 'name', 'email', 'mobile', 'kind', 'source', 'notes', 'opted_out_at', 'merged_into_id', 'sms_opted_out_at', 'whatsapp_last_inbound_at', 'external_updated_at'];
+    protected $fillable = ['agency_id', 'owner_user_id', 'agent_id', 'name', 'email', 'mobile', 'phone', 'address', 'kind', 'tags', 'first_contact_at', 'source', 'notes', 'opted_out_at', 'merged_into_id', 'sms_opted_out_at', 'whatsapp_last_inbound_at', 'external_updated_at'];
 
     protected function casts(): array
     {
-        return ['opted_out_at' => 'datetime', 'sms_opted_out_at' => 'datetime', 'whatsapp_last_inbound_at' => 'datetime', 'external_updated_at' => 'datetime'];
+        return ['tags' => 'array', 'first_contact_at' => 'datetime', 'opted_out_at' => 'datetime', 'sms_opted_out_at' => 'datetime', 'whatsapp_last_inbound_at' => 'datetime', 'external_updated_at' => 'datetime'];
     }
 
     /**

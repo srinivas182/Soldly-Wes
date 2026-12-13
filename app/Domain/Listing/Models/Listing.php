@@ -372,6 +372,15 @@ class Listing extends Model
         $this->save();
     }
 
+    /**
+     * A sold or leased listing brought from an agency's old system as history (Sprint 34.1): it
+     * was never live on Soldly, so it is never sent to the portals or back to an old CRM.
+     */
+    public function isImportedHistory(): bool
+    {
+        return $this->source === 'import' && $this->listed_at === null && in_array($this->status, [ListingStatus::Sold, ListingStatus::Leased], true);
+    }
+
     /** First time live: the listing date, and the price guide results compare the sale with (Sprint 17.2). */
     private function firstLive(): void
     {

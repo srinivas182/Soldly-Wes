@@ -1,0 +1,245 @@
+# Sprint 33: The agent workspace, with agency and HQ controls
+
+Status: approved by the owner on 13 December 2026, with all six recommendations below.
+
+Goal: every agent on Soldly gets the tools the market leaders sell as separate add-ons: a
+website, call booking, their own contacts, follow-up plans, newsletters, conversations, goals,
+AI lead briefs and paid ads. All of it is **switched on by default for every agent**, under one
+login, and costs nothing extra per seat. Only usage that costs us money (text messages and ad
+spend) is charged. The agency decides what its agents can change, and Soldly HQ (super admin)
+sets the defaults, prices and limits.
+
+## What we have today
+
+| Area | Today |
+|---|---|
+| Agent home | "My day" (14.4): today's inspections, tasks, offers, follow-ups |
+| Pipeline | Deals by stage, activities, appraisals, proposals, authorities (agent/pipeline) |
+| Tasks and calendar | Agent tasks and a calendar; agency lead routing with agent availability |
+| Inbox | One inbox for chat, email, SMS and WhatsApp; notes, saved replies, take-over |
+| Campaigns | Listing moments (just listed, new price, open home, under offer, sold) by email, SMS, social and letterbox; consent and unsubscribe |
+| Copilot | Morning brief, reply drafts, follow-ups after inspections, saved searches |
+| Scorecard | The agent's own results |
+| Agent profile | Public profile on the main site (`/agent/{slug}`) for every agent |
+| Agent website | A full website, builder and own domain, but **only for network members** (18.2) |
+| Contacts | Agency contacts with an owner (`owner_user_id`), STOP handling, merge |
+| Brand | Agent brand kit; agency templates library |
+| Message costs | Monthly text allowance per agency, then billed |
+
+Missing: a website for ordinary agents, public call booking, an agent's own contact list and
+"who to call today", follow-up plans (automations), newsletters with engagement scores,
+two-way email with the agent's own mailbox, goals and coaching, paid ads, and one place where the
+agency and HQ control all of this.
+
+## Market leaders
+
+| Feature | Mantis | Rex | MRI Vault (VaultRE) | Reapit Sales (Agentbox) | realestate.com.au | Domain | Others |
+|---|---|---|---|---|---|---|---|
+| Agent website | Agency site | Rex Sites, sold separately | Through web partners | Website included in plans | Agent profile; bigger "Agent Elevate" profile per agent per month | Agent profile; ranking depends on profile completeness | Buymyplace: none (sellers only) |
+| Book a call or appraisal | Enquiry forms | Forms into CRM | Forms | Forms | Appraisal requests to the agency | Appraisal leads in Agent Portal | - |
+| Contacts and "who to call" | Contacts, segments, matching | Contacts, pipeline, natural-language search | Prospecting tools, portal leads | Lead scoring, segmentation, map prospecting | Enriched seller leads with propensity scores (Pro) | Appraisal leads | NurtureCloud: AI call list |
+| Follow-up automation | Automated workflows (enquiry thanked, assigned, alerts) | "Tracks": tasks, reminders, delays on a listing, contact or deal stage | Set-and-forget email and SMS, follow-ups | Automated follow-ups | - | - | - |
+| Newsletters and engagement | Drag-and-drop email designer, SMS | Mail merge, scheduled campaigns | Newsletters, brochures | Email marketing | - | - | ActivePipe: automated newsletters and intent scores, sold separately |
+| Paid ads | - | Rex Reach: Facebook, Instagram, Google ads from CRM data, sold separately | Through partners | Through partners | Audience Maximiser: off-portal ads per listing, click-based | Listing promotions | - |
+| Goals and KPIs | Dashboard | Live performance data | Reports | Targets dashboard in the app | Ignite reporting | Listing performance reports | - |
+| AI | Matching for alerts | Rex AI: drafts, plain-language search | AI automation | - | Seller propensity | - | - |
+
+**Where they fall short**
+
+1. **Paid in pieces.** Websites, ads, newsletters and bigger portal profiles are separate
+   products or per-agent add-ons, so most agents in an agency don't get them.
+2. **Booking is a form.** A visitor fills in a form and waits for a call back. Fast replies win
+   listings, but in most tools nobody can book a time straight into the agent's calendar.
+3. **Automations take setup.** Workflows exist, but agencies must build them. Small agencies
+   rarely do, so leads go cold.
+4. **Data in many places.** Portal leads, ad results, newsletter clicks and website visits live
+   in different systems, so "who should I call today" is guesswork.
+5. **Little control for the agency over agent marketing.** Agencies either lock agents out or
+   lose control of brand, spend and compliance.
+
+## Our plan
+
+Rules for every part:
+- On by default for every agent. The agency can switch any tool off for everyone or for one agent.
+- Mobile-first: every screen works on a phone. Agents spend most of the day out of the office.
+- Australian rules: Spam Act consent and identification, an unsubscribe that takes effect within
+  five working days (ours is immediate), quiet hours for texts, and privacy (Australian Privacy Principles). Records are
+  kept in Sydney.
+- AI uses the Claude API, drafts only. A person approves anything sent in their name, unless they
+  have turned on an approved plan.
+
+### 33.1 Contacts: the agent's own list and "who to call today"
+
+- **My contacts.** The agent's contacts within the agency. The agency sets the sharing rule: shared
+  with the whole team (default), or private to the agent with the principal able to see them.
+  Every contact has a timeline of every touch: enquiries, inspections, emails, texts, calls, notes,
+  website visits, newsletter opens, bookings.
+- **Add and import.** Quick add on the phone, scan a business card (AI reads it), import from a
+  CSV or the phone's contacts. Duplicates are found and merged.
+- **Consent record.** For each channel: when and how the person agreed, and what they agreed to.
+  Marketing only goes to people with consent; replies to someone who wrote first are always fine.
+- **Who to call today.** A short, ranked list with the reason for each person: looked at a listing
+  twice, opened the market update, sale anniversary, a similar home sold nearby, an appraisal with
+  no listing after 90 days, a booking with no follow-up. One tap to call, text or email; the
+  outcome is logged.
+- **Tags and lists** (buyer, vendor, investor, past client, suburb), used by plans and newsletters.
+
+### 33.2 A website for every agent
+
+- Every agent gets a website, not only network members. It uses the drag-and-drop builder from
+  Sprint 30 with AI draft and review, and has the agent's listings, sold results, verified
+  reviews, profile, video and a booking button (33.3).
+- Address: `agency-site/agents/<name>` by default, or the agent's own domain.
+- **Agency brand lock.** The agency chooses what agents can change: text and photos only (default),
+  also layout, or everything. Optionally, changes wait for the principal's approval before going live.
+- Profile completeness meter, like Domain's: what is missing and why it matters.
+- Search friendly: page titles, structured data for the agent and their listings, fast pages.
+
+### 33.3 Book a call, video call or appraisal
+
+- On the agent's website, profile, listings and emails: "Book a time". The visitor picks a
+  15-minute phone call, a video call, or an appraisal visit at their address, sees the agent's free
+  times, and books.
+- Free times come from the agent's working hours, existing inspections and appointments, and the
+  busy times in their Google or Microsoft 365 calendar. Only busy blocks are read, never event
+  details. Travel buffers are added for visits.
+- Confirmation and reminders by email and text, with links to move or cancel. The booking adds
+  the person to the agent's contacts and the deal pipeline with an AI lead brief (33.7).
+- No-shows and cancellations are recorded. The agency can send bookings to the next free agent
+  when the chosen agent is away (uses the existing lead routing).
+
+### 33.4 Follow-up plans (automations)
+
+- A plan is a trigger followed by steps: send an email, send a text, create a task, wait, or check
+  a condition. It stops when the person replies, books, makes an offer or unsubscribes.
+- **Ready-made plans, switched on for every agent**, with wording the agency can edit:
+  new buyer enquiry; after an open home (attended or no-show); appraisal done but not listed
+  (12-month nurture); vendor during the campaign (weekly report); after settlement (thank you,
+  review request, anniversaries); renter thinking of buying.
+- **Build your own.** A simple step list, not a flowchart, plus a preview of the next 10 people
+  it would reach.
+- Marketing texts follow the telemarketing calling hours in the person's own time zone (weekdays
+  9am to 8pm, Saturday 9am to 5pm, none on Sundays or public holidays). Today's quiet hours are
+  8pm to 8am Sydney time for every text, so this extends them. Plus sending limits, and a clear
+  log of what was sent and why.
+
+### 33.5 Newsletters and market updates
+
+- A monthly market update, sent automatically from each agent: their new and sold listings,
+  suburb sales and prices from Soldly's data, and one short article. AI drafts it; the agency
+  approves the template once.
+- One-off newsletters with the drag-and-drop email designer and the existing template library.
+- **Engagement score.** Opens, clicks, listing views and site visits build a score. Hot contacts
+  rise to the top of "who to call today" and send an alert to the agent.
+- Reports for each send: delivered, opened, clicked, unsubscribed, complaints.
+
+### 33.6 Conversations: the agent's mailbox and number
+
+- **Email sync.** Connect Gmail or Microsoft 365. Emails with known contacts are logged on their
+  timeline, and the agent can send from their own address. Only emails with contacts are stored,
+  and the agent can mark any thread private.
+- **Own text number.** Each agent can have their own Australian mobile number for two-way texts,
+  landing in the inbox. Usage counts against the agency's text allowance.
+- **Click to call** from the phone, with an outcome prompt after the call ("left message",
+  "booked appraisal") that updates the contact and plans.
+- AI reply drafts in the agent's tone (the existing copilot), always edited or approved.
+
+### 33.7 Goals, KPIs and AI lead briefs
+
+- **Goals.** The agent and principal set monthly goals: calls, appraisals, listings, sales,
+  commission. Activity is counted automatically from calls, bookings, appraisals and listings,
+  with no manual entry.
+- **Scorecard** shows progress against goals, conversion at each step (lead to appraisal to
+  listing to sale), speed to reply, and the source of each win (portal, website, booking, ad,
+  referral).
+- **AI lead brief** on every new lead and booking: who they are, what they looked at, what they
+  asked, whether they also need to sell, the suggested next step and a draft reply.
+- **Weekly coach.** A short Monday summary: what went well, what slipped, three people to call.
+
+### 33.8 Paid ads for listings and agents
+
+- From a listing or the agent's page: "Promote". Pick a goal (more buyers for this listing, or
+  more appraisal requests for me), a budget and dates. AI writes the ad in several sizes from the
+  listing photos and the agent's brand. The agent or principal approves before it runs.
+- Runs on Facebook and Instagram (Meta) and Google, through Soldly's ad accounts by default.
+  Agencies with their own ad accounts can connect them instead.
+- Audiences: the suburb and nearby area, people who visited the listing or the agent's site, and
+  contacts who consented to marketing. Contacts are uploaded only as hashed values, under the ad
+  platforms' rules for property ads.
+- Spend is paid by card or added to the agency invoice, with Soldly's margin set by HQ. Results:
+  reach, clicks, enquiries and bookings, and cost per enquiry, shown on the listing and in the
+  vendor report.
+
+### 33.9 Agency and HQ controls
+
+**Agency (principal):**
+- One "Agent tools" page: each tool on or off for everyone or per agent (all on by default).
+- Brand lock and approvals: websites, newsletter templates, plans, ads.
+- Limits: monthly ad budget per agent, texts per agent, who can spend without approval.
+- Oversight: every agent's pipeline, plans running, bookings, goals and ad spend, plus a team
+  leaderboard. Contacts follow the sharing rule.
+- When an agent leaves: their contacts, plans and website pages stay with the agency. Plans move
+  to a chosen agent. Export of personal contacts only with the principal's approval. Their own
+  domain can be pointed elsewhere.
+
+**HQ (super admin):**
+- Defaults per agency plan: which tools are on, ready-made plans and templates for new agencies.
+- Prices: text messages, own numbers, ad margin, and any premium limits.
+- Health and safety: unsubscribe and complaint rates per agency (sending is paused over a
+  threshold), ad approvals rejected by the platforms, unusual spend, and a switch-off per agency
+  or agent with a reason.
+- Usage and revenue: texts, numbers, ad spend and margin, per agency and per month.
+
+## Rules this follows
+
+- Spec first, market leaders compared, owner approval before building (this document).
+- One branch and one PR per part (`sprint-33.<n>-<slug>`), green CI and merged before the next.
+- Agency-owned data is scoped by `agency_id`. Every change to a contact, plan or ad is audited.
+- Sending and ad changes go through the outbox and queued jobs, never inside a web request.
+- WCAG 2.2 AA, plain copy, mobile-first.
+
+## Outside dependencies
+
+- Google and Microsoft app approval for calendar and mail access (33.3, 33.6). Verification can
+  take a few weeks; until then it works for test accounts.
+- Meta business verification and a Google Ads developer token, plus a card or credit line on
+  Soldly's ad accounts (33.8). Until then, ads run in a test mode that shows the preview and plan
+  but doesn't spend.
+- Twilio Australian mobile numbers for agents (33.6): Australian numbers need regulatory details
+  for each business.
+
+## Decisions to confirm
+
+1. **Contacts belong to the agency**, shared with the team by default. An agent can mark a contact
+   private (the principal still sees it). When an agent leaves, contacts stay. Recommended.
+2. **Ads run through Soldly's accounts by default**, with the agency's own accounts as an option.
+   Soldly bills spend plus a margin set in admin (suggested 15%). Recommended.
+3. **Ready-made follow-up plans are on for every new agency**, with sending held until the
+   principal approves the wording once. Recommended.
+4. **Email sync stores only emails with known contacts**, never the whole mailbox. Recommended.
+5. **Order.** Contacts, website, booking, plans, newsletters, conversations, goals, ads, controls
+   (each part also ships its own on/off switch). Ads go late because of the outside approvals.
+6. **Sprint 34 before 33?** Wes wants Real Estate Geelong off MRI by 19 December. That needs the
+   import from MRI (Sprint 34's migration desk) more than these tools. Recommended: build the MRI
+   import part of 34 first (about two days), then Sprint 33.
+
+## Order and size
+
+| Part | Needs | Size |
+|---|---|---|
+| 33.1 Contacts and who to call | - | M |
+| 33.2 A website for every agent | 33.1 | M |
+| 33.3 Booking | 33.1, 33.2 | M |
+| 33.4 Follow-up plans | 33.1 | L |
+| 33.5 Newsletters and engagement | 33.1, 33.4 | M |
+| 33.6 Mailbox, number, calls | 33.1 | L |
+| 33.7 Goals, KPIs, lead briefs | 33.1, 33.3 | M |
+| 33.8 Paid ads | 33.2; Meta and Google approvals | L |
+| 33.9 Agency and HQ controls | all | M |
+
+## Owner decisions (13 December 2026)
+
+All six recommendations approved: contacts belong to the agency (shared, can be marked private,
+stay when an agent leaves); ads through Soldly's accounts by default with a margin set in admin
+(15% suggested); ready-made plans on, held until the principal approves the wording once; email
+sync keeps only emails with known contacts; the order above; and the MRI move (Sprint 34.1) first.

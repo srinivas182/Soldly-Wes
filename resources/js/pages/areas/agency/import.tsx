@@ -11,7 +11,7 @@ export interface ImportRow {
     unique_id: string;
     address: string;
     type: string;
-    action: 'new' | 'update' | 'skip';
+    action: 'new' | 'update' | 'history' | 'skip';
     reason: string | null;
     photos: number;
     agent: string | null;
@@ -29,14 +29,14 @@ export interface ImportPreview {
     source: string;
     rows: ImportRow[];
     agents: ImportAgent[];
-    counts: { new: number; update: number; skip: number };
+    counts: { new: number; update: number; history?: number; skip: number };
 }
 
 export interface ImportHistory {
     id: number;
     source: string;
     status: 'importing' | 'done' | 'failed' | 'undone';
-    summary: { created: number; updated: number; skipped: number; photos: number } | null;
+    summary: { created: number; updated: number; history?: number; skipped: number; photos: number } | null;
     photos: { expected: number; done: number; failed: number };
     at: string;
     can_undo: boolean;
@@ -54,7 +54,7 @@ const field =
 const button = 'bg-brand-ink inline-flex min-h-10 items-center rounded-full px-4 text-sm font-semibold text-white disabled:opacity-60';
 const ghost = 'border-brand-line inline-flex min-h-10 items-center rounded-full border bg-white px-4 text-sm font-medium';
 
-const actionLabel: Record<ImportRow['action'], string> = { new: 'New draft', update: 'Update draft', skip: 'Skipped' };
+const actionLabel: Record<ImportRow['action'], string> = { new: 'New draft', update: 'Update draft', history: 'Sold history', skip: 'Skipped' };
 const statusLabel: Record<ImportHistory['status'], string> = { importing: 'Importing…', done: 'Done', failed: 'Failed', undone: 'Undone' };
 
 function when(iso: string): string {
@@ -64,7 +64,7 @@ function when(iso: string): string {
 /** Switch to SoldSolo: bring listings, photos and agents from another CRM's REAXML export. */
 export default function Import({ preview, team, history }: ImportProps) {
     const { flash } = usePage<SharedData>().props;
-    const upload = useForm<{ file: File | null; url: string }>({ file: null, url: '' });
+    const upload = useForm<{ file: File | null; url: string; with_history: boolean }>({ file: null, url: '', with_history: true });
     const [agents, setAgents] = useState<Record<string, string>>(() =>
         Object.fromEntries((preview?.agents ?? []).map((a) => [a.key, a.match === null ? '' : String(a.match)])),
     );
@@ -75,7 +75,7 @@ export default function Import({ preview, team, history }: ImportProps) {
     };
     const run = () => {
         if (!preview) return;
-        const map = Object.fromEntries(Object.entries(agents).map(([k, v]) => [k, v === '' ? null : Number(v)]));
+        const map = Object.fromEntries(Object.entries(agents).map(([k, v]) => [k, v === '' ? null : v === 'invite' ? 'invite' : Number(v)]));
         router.post(`/agency/import/${preview.id}/run`, { agents: map }, { preserveScroll: true });
     };
 
@@ -120,6 +120,20 @@ export default function Import({ preview, team, history }: ImportProps) {
                                 />
                                 <InputError message={upload.errors.url} />
                             </label>
+                            <label className="flex items-start gap-2 text-sm">
+                                <input
+                                    type="checkbox"
+                                    className="mt-1"
+                                    checked={upload.data.with_history}
+                                    onChange={(e) => upload.setData('with_history', e.target.checked)}
+                                />
+                                <span>
+                                    Bring sold and leased listings as history
+                                    <span className="text-brand-muted block">
+                                        They show as your agents’ results. They are never sent to the portals and nobody is emailed.
+                                    </span>
+                                </span>
+                            </label>
                             <div>
                                 <button
                                     type="submit"
@@ -138,7 +152,8 @@ export default function Import({ preview, team, history }: ImportProps) {
                         <SectionCard title="2. What will happen">
                             <p className="text-sm">
                                 From <span className="font-medium break-all">{preview.source}</span>: {preview.counts.new} new drafts,{' '}
-                                {preview.counts.update} drafts updated, {preview.counts.skip} skipped. Nothing has changed yet.
+                                {preview.counts.update} drafts updated, {preview.counts.history ?? 0} sold history, {preview.counts.skip} skipped.
+                                Nothing has changed yet.
                             </p>
                             <div className="mt-3 overflow-x-auto">
                                 <table className="w-full text-left text-sm">
@@ -175,7 +190,8 @@ export default function Import({ preview, team, history }: ImportProps) {
                         {preview.agents.length > 0 && (
                             <SectionCard title="3. Match your agents">
                                 <p className="mb-3 text-sm">
-                                    We matched agents by email. Choose a team member for any we couldn’t match, or leave them unassigned.
+                                    We matched agents by email. Choose a team member for any we couldn’t match, invite them to your team, or leave
+                                    them unassigned. Invited agents get their listings when they join.
                                 </p>
                                 <div className="grid gap-3 sm:grid-cols-2">
                                     {preview.agents.map((a) => (
@@ -188,6 +204,7 @@ export default function Import({ preview, team, history }: ImportProps) {
                                                 onChange={(e) => setAgents((m) => ({ ...m, [a.key]: e.target.value }))}
                                             >
                                                 <option value="">Not assigned</option>
+                                                {a.email && a.match === null && <option value="invite">Invite {a.email} to the team</option>}
                                                 {team.map((t) => (
                                                     <option key={t.id} value={t.id}>
                                                         {t.name}
@@ -201,8 +218,13 @@ export default function Import({ preview, team, history }: ImportProps) {
                         )}
 
                         <div className="flex flex-wrap gap-2">
-                            <button type="button" className={button} onClick={run} disabled={preview.counts.new + preview.counts.update === 0}>
-                                Import {preview.counts.new + preview.counts.update} listings as drafts
+                            <button
+                                type="button"
+                                className={button}
+                                onClick={run}
+                                disabled={preview.counts.new + preview.counts.update + (preview.counts.history ?? 0) === 0}
+                            >
+                                Import {preview.counts.new + preview.counts.update + (preview.counts.history ?? 0)} listings
                             </button>
                             <button
                                 type="button"
@@ -224,7 +246,8 @@ export default function Import({ preview, team, history }: ImportProps) {
                                         <span className="block font-medium break-all">{h.source}</span>
                                         <span className="text-brand-muted">
                                             {when(h.at)} · {statusLabel[h.status]}
-                                            {h.summary && ` · ${h.summary.created} new, ${h.summary.updated} updated, ${h.summary.skipped} skipped`}
+                                            {h.summary &&
+                                                ` · ${h.summary.created} new, ${h.summary.updated} updated, ${h.summary.history ?? 0} sold history, ${h.summary.skipped} skipped`}
                                             {h.photos.expected > 0 && ` · photos ${h.photos.done} of ${h.photos.expected}`}
                                             {h.photos.failed > 0 && `, ${h.photos.failed} could not be copied`}
                                         </span>
@@ -236,7 +259,7 @@ export default function Import({ preview, team, history }: ImportProps) {
                                             onClick={() => {
                                                 if (
                                                     window.confirm(
-                                                        'Undo this import? Its draft listings are removed or restored; approved listings stay.',
+                                                        'Undo this import? Its draft listings and sold history are removed or restored; approved listings stay.',
                                                     )
                                                 ) {
                                                     router.post(`/agency/import/${h.id}/undo`, {}, { preserveScroll: true });

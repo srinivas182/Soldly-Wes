@@ -55,17 +55,19 @@ class ListingImportController extends Controller
         $data = $request->validate([
             'file' => ['nullable', 'required_without:url', 'file', 'max:20480'],
             'url' => ['nullable', 'required_without:file', 'string', 'max:500'],
+            'with_history' => ['sometimes', 'boolean'],
         ]);
+        $history = $request->boolean('with_history', true);
         // A new dry run replaces one that was never run.
         ListingImport::query()->where('agency_id', $agency->id)->where('status', 'preview')->delete();
 
         if ($request->hasFile('file')) {
             $file = $request->file('file');
             abort_if(is_array($file) || $file === null, 422);
-            $this->imports->preview($agency, (string) $file->get(), $file->getClientOriginalName(), $this->authUser($request));
+            $this->imports->preview($agency, (string) $file->get(), $file->getClientOriginalName(), $this->authUser($request), $history);
         } else {
             $url = (string) $data['url'];
-            $this->imports->preview($agency, $this->imports->fetch($url), $url, $this->authUser($request));
+            $this->imports->preview($agency, $this->imports->fetch($url), $url, $this->authUser($request), $history);
         }
 
         return back();
@@ -73,12 +75,13 @@ class ListingImportController extends Controller
 
     public function run(Request $request, int $import): RedirectResponse
     {
-        $data = $request->validate(['agents' => ['array'], 'agents.*' => ['nullable', 'integer']]);
-        /** @var array<string, int|null> $agents */
+        $data = $request->validate(['agents' => ['array'], 'agents.*' => ['nullable', 'regex:/^(\d+|invite)$/']]);
+        /** @var array<string, int|string|null> $agents */
         $agents = $data['agents'] ?? [];
-        $this->imports->start($this->find($import), $agents, $this->authUser($request));
+        $problems = $this->imports->start($this->find($import), $agents, $this->authUser($request));
+        $message = 'Importing now. Current listings arrive as drafts and sold ones as history; photos follow in the next few minutes.';
 
-        return back()->with('status', 'Importing now. Listings arrive as drafts; photos follow in the next few minutes.');
+        return back()->with('status', $problems === [] ? $message : $message.' Not invited: '.implode('; ', $problems));
     }
 
     public function cancel(int $import): RedirectResponse
