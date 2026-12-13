@@ -24,6 +24,6 @@ class MainSiteNav
      */
     public static function available(): array
     {
-        return array_values(array_keys(array_filter(self::PAGES, fn (string $route) => Route::has($route))));
+        return array_keys(array_filter(self::PAGES, fn (string $route) => Route::has($route)));
     }
 }
