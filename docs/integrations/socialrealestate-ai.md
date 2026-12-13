@@ -112,6 +112,18 @@ Server to server, with the client-credentials token from section 2.
   or `422 {"message": "..."}` when the order can't be taken. SRE invoices the agent directly;
   Soldly never collects SRE's money from agents.
 
+### 7. Agent accounts created by Soldly (Sprint 31.3)
+
+Only after the agent agrees on Soldly to sharing the listed details.
+
+- `POST /api/partner/v1/accounts` with `{"name", "email", "phone", "licence", "photo_url", "agency",
+  "label": "Soldly agent", "partner": "soldly"}` (fields may be null) returns `201` with the account
+  as section 2 returns it (`account_id`, `name`, `plan`). `409` when an account with that email
+  already exists; the agent then connects it with section 1.
+- `PATCH /api/partner/v1/accounts/{account_id}` with the same fields when the agent's Soldly profile
+  changes. `404` means the account is gone; Soldly keeps going.
+- Listings an agent with an account leads become readable through the partner API, as their own.
+
 ## Privacy and consent
 
 - Linking shows who gets what: listing details as buyers see them go to SRE; seller contact

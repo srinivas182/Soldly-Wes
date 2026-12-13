@@ -5,6 +5,8 @@ namespace App\Domain\Agency\Models;
 use App\Domain\Shared\Audit\Auditable;
 use App\Domain\Shared\Outbox\Outbox;
 use App\Domain\Shared\Tenancy\BelongsToAgency;
+use App\Domain\Sre\Jobs\SyncSreProfile;
+use App\Domain\Sre\SreMembership;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -50,6 +52,11 @@ class AgentProfile extends Model
         static::saved(function (AgentProfile $profile): void {
             if ($profile->wasRecentlyCreated || $profile->wasChanged(['title', 'bio', 'phone', 'photo_path', 'office_id', 'slug', 'show_on_storefront', 'licence_number'])) {
                 app(Outbox::class)->record('agent', $profile->id, 'agent.updated', [], $profile->agency_id);
+            }
+            // The agent's own socialrealestate.ai profile stays in step (Sprint 31.3).
+            if (! $profile->wasRecentlyCreated && $profile->wasChanged(['phone', 'photo_path', 'licence_number', 'licence_state'])
+                && SreMembership::query()->where('user_id', $profile->user_id)->where('created_by_soldly', true)->exists()) {
+                SyncSreProfile::dispatch($profile->user_id)->afterCommit();
             }
         });
     }

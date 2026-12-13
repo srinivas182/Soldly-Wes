@@ -6,6 +6,8 @@ use App\Domain\Api\Models\ApiClient;
 use App\Domain\Listing\Enums\ListingStatus;
 use App\Domain\Listing\Models\Listing;
 use App\Domain\Listing\Public\PublicListings;
+use App\Domain\Marketing\Models\SellerPackage;
+use App\Domain\Sre\SreMemberships;
 use App\Domain\Storefront\Models\Storefront;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
@@ -34,7 +36,15 @@ class ApiListings
         $agencies = DB::table('api_client_grants')->where('api_client_id', $client->id)->whereNotNull('agency_id')->pluck('agency_id');
         $sellers = DB::table('api_client_grants')->where('api_client_id', $client->id)->whereNotNull('user_id')->pluck('user_id');
 
-        return $query->where(fn (Builder $q) => $q->whereIn('agency_id', $agencies)->orWhereIn('seller_id', $sellers));
+        // An agent's own SRE account (Sprint 31.3) covers the agency listings they lead; Soldly-paid
+        // SRE packages (Sprint 31.2) go to socialrealestate.ai without anyone's account.
+        $soldlyPaid = SreMemberships::apiClient()?->id === $client->id
+            ? SellerPackage::query()->whereNull('storefront_id')->where('includes_sre', true)->pluck('id')
+            : collect();
+
+        return $query->where(fn (Builder $q) => $q->whereIn('agency_id', $agencies)->orWhereIn('seller_id', $sellers)
+            ->orWhere(fn (Builder $led) => $led->whereNotNull('agency_id')->whereIn('lead_agent_id', $sellers))
+            ->orWhereIn('seller_package_id', $soldlyPaid));
     }
 
     /**

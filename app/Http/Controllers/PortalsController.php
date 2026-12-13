@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Domain\Agency\Models\Agency;
 use App\Domain\Shared\Tenancy\CurrentAgency;
+use App\Domain\Sre\SreAgentAccounts;
 use App\Domain\Sre\SreMemberships;
 use App\Domain\Sre\SrePackages;
 use App\Domain\Syndication\Launches\PortalLaunches;
@@ -112,6 +113,7 @@ class PortalsController extends Controller
             'groups' => Portal::GROUPS,
             'sre' => $area === 'agency' ? app(SreMemberships::class)->panel(app(SreMemberships::class)->forAgency($agency->id)) : null,
             'launches' => $area === 'agency' ? app(PortalLaunches::class)->summary($agency) : null, // Sprint 31.1
+            'sreInvite' => $area === 'agency' && app(SreAgentAccounts::class)->available(), // Sprint 31.3
             'srePackages' => $area === 'agency' && app(SrePackages::class)->enabled() ? ['packages' => app(SrePackages::class)->catalog(), 'default' => $agency->sre_default_package] : null, // Sprint 31.2
         ]);
     }

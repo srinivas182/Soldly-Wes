@@ -164,3 +164,18 @@ on the live site until SRE's real API is switched on.
   packages on listings" on the Pricing page.
 - Default SRE package per agency (Portals page), ordered for the lead agent when a listing is first
   sent to SRE.
+
+## Built (31.3)
+
+- `SreAgentAccounts`: an agent's own SRE account, created only after they tick "I agree" on a screen
+  listing exactly what is shared (name, email, mobile, licence, photo, agency). Labelled "Soldly
+  agent"; `POST /api/partner/v1/accounts` (409 means an account already exists: connect it instead).
+  Consent, the details shared and the time are kept on the membership.
+- The listing studio asks the lead agent when a listing is going to SRE and nobody (agency or agent)
+  has an account; anyone else sees who is being waited on. Agents also have
+  `/agent/socialrealestate` (linked from the invite email) to create or disconnect.
+- Profile changes (phone, photo, licence) go to SRE (`PATCH /api/partner/v1/accounts/{id}`) for
+  accounts Soldly created. Disconnecting ends Soldly's link; the SRE account stays the agent's.
+- Principals invite all agents without an account from Portals; each agent agrees for themselves.
+- SRE can read the listings an agent with an account leads, and Soldly-paid SRE listings, through
+  the partner API.

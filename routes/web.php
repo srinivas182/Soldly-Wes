@@ -146,6 +146,7 @@ use App\Http\Controllers\Site\SitePageController;
 use App\Http\Controllers\Site\WebsiteBuilderController;
 use App\Http\Controllers\SiteFilesController;
 use App\Http\Controllers\SiteHomeController;
+use App\Http\Controllers\SreAgentAccountController;
 use App\Http\Controllers\SreConnectController;
 use App\Http\Controllers\Storefront\AddressController;
 use App\Http\Controllers\Storefront\AgentSiteController;
@@ -557,6 +558,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         AgentProjectsController::routes(); // project stock (Sprint 18.4)
         AgencyHelpJobsController::routes('agent', 'jobs');
         AgentAppraisalRequestsController::routes(); // match me with agents (Sprint 29.5)
+        SreAgentAccountController::agentRoutes(); // my socialrealestate.ai account (Sprint 31.3)
         DealsController::routes('agent');
         ProposalsController::routes('agent');
         AuthoritiesController::routes('agent');
@@ -735,6 +737,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::put('portals/{portal}', [PortalsController::class, 'agencyUpdate'])->name('portals.update');
             Route::put('portals/{portal}/route', [PortalsController::class, 'agencyRoute'])->name('portals.route'); // Sprint 31.1
             Route::put('sre/default-package', [PortalsController::class, 'agencySreDefault'])->name('sre.default-package'); // Sprint 31.2
+            SreAgentAccountController::agencyRoutes(); // Sprint 31.3
             Route::post('portals/{portal}/feed', [PortalsController::class, 'agencyFeed'])->name('portals.feed');
             Route::post('portals/{portal}/resend', [PortalsController::class, 'agencyResend'])->middleware('throttle:10,1')->name('portals.resend');
             Route::post('portal-requests', [PortalsController::class, 'agencyRequest'])->middleware('throttle:5,1')->name('portals.request');

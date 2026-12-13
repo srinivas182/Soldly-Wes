@@ -51,6 +51,8 @@ interface PortalsProps {
     sre?: SrePanelData | null;
     launches?: LaunchSummary | null;
     srePackages?: { packages: SrePackageOption[]; default: string | null } | null;
+    /** Sprint 31.3: principals invite agents to set up their own SRE accounts. */
+    sreInvite?: boolean;
 }
 
 /** The agency's default SRE package for new listings (Sprint 31.2). */
@@ -327,7 +329,7 @@ function PortalCard({ portal, base, area, feeCents = 0 }: { portal: PortalConnec
 }
 
 /** Portals: connect each portal, choose the defaults, and see how sending is going. */
-export default function Portals({ area, agency, portals, groups, sre = null, launches = null, srePackages = null }: PortalsProps) {
+export default function Portals({ area, agency, portals, groups, sre = null, launches = null, srePackages = null, sreInvite = false }: PortalsProps) {
     const { flash } = usePage<SharedData>().props;
     const base = area === 'agency' ? '/agency/portals' : '/admin/storefront/portals';
     const request = useForm({ name: '', website: '' });
@@ -368,6 +370,21 @@ export default function Portals({ area, agency, portals, groups, sre = null, lau
             )}
             <div className="space-y-6">
                 {sre && <SrePanel sre={sre} area="agency" />}
+                {sreInvite && (
+                    <SectionCard title="Your agents on socialrealestate.ai">
+                        <p className="text-sm">
+                            Agents can have their own socialrealestate.ai account, labelled "Soldly agent", so listings go there under their name.
+                            Each agent sees what would be shared and agrees for themselves.
+                        </p>
+                        <button
+                            type="button"
+                            onClick={() => router.post('/agency/socialrealestate/invite', {}, { preserveScroll: true })}
+                            className={`${ghost} mt-3`}
+                        >
+                            Invite my agents
+                        </button>
+                    </SectionCard>
+                )}
                 {srePackages && srePackages.packages.length > 0 && (
                     <SectionCard title="socialrealestate.ai packages">
                         <SreDefault sre={srePackages} />

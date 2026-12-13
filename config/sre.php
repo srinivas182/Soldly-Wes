@@ -26,6 +26,9 @@ return [
     */
     'packages_driver' => env('SRE_PACKAGES_DRIVER', 'api'),
 
+    /* Agent accounts created with consent (Sprint 31.3): 'api' or 'stub' (tests and demo). */
+    'accounts_driver' => env('SRE_ACCOUNTS_DRIVER', 'api'),
+
     /* Members keep the discount this many days after their SRE plan lapses. */
     'grace_days' => 7,
 ];
