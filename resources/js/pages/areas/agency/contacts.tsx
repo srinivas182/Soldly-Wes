@@ -61,6 +61,11 @@ const fieldLabel: Record<string, string> = {
     kind: 'Type (buyer, vendor)',
     marketing: 'Agreed to marketing',
     notes: 'Notes',
+    phone: 'Other phone',
+    address: 'Address',
+    tags: 'Categories or tags',
+    agent: 'Their agent (name or email)',
+    created: 'Date added',
 };
 const actionLabel: Record<string, string> = { new: 'New contact', merge: 'Merged with a contact you have', skip: 'Skipped' };
 

@@ -35,11 +35,11 @@ class Contact extends Model
 
     public const KINDS = ['buyer' => 'Buyer', 'vendor' => 'Vendor', 'other' => 'Other'];
 
-    protected $fillable = ['agency_id', 'owner_user_id', 'name', 'email', 'mobile', 'kind', 'source', 'notes', 'opted_out_at', 'merged_into_id', 'sms_opted_out_at', 'whatsapp_last_inbound_at', 'external_updated_at'];
+    protected $fillable = ['agency_id', 'owner_user_id', 'agent_id', 'name', 'email', 'mobile', 'phone', 'address', 'kind', 'tags', 'first_contact_at', 'source', 'notes', 'opted_out_at', 'merged_into_id', 'sms_opted_out_at', 'whatsapp_last_inbound_at', 'external_updated_at'];
 
     protected function casts(): array
     {
-        return ['opted_out_at' => 'datetime', 'sms_opted_out_at' => 'datetime', 'whatsapp_last_inbound_at' => 'datetime', 'external_updated_at' => 'datetime'];
+        return ['tags' => 'array', 'first_contact_at' => 'datetime', 'opted_out_at' => 'datetime', 'sms_opted_out_at' => 'datetime', 'whatsapp_last_inbound_at' => 'datetime', 'external_updated_at' => 'datetime'];
     }
 
     /**

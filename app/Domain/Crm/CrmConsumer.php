@@ -65,7 +65,8 @@ class CrmConsumer implements OutboxConsumer
             'deal.changed' => $this->sync->push($c, 'deal', $id),
             'task.changed' => $this->sync->push($c, 'task', $id),
             'note.added' => ($note = PipelineActivity::query()->find($id)) !== null ? $this->sync->pushNote($c, $note) : null,
-            'listing.created', 'listing.updated', 'listing.status_changed' => $this->sync->push($c, 'listing', $id),
+            // Sold history brought from an old system is never written back to a CRM (Sprint 34.1).
+            'listing.created', 'listing.updated', 'listing.status_changed' => Listing::acrossAgencies()->find($id)?->isImportedHistory() === true ? null : $this->sync->push($c, 'listing', $id),
             'enquiry.received' => $this->enquiry($c, $id),
             'inspection.checked_in' => $this->attended($c, (int) ($payload['attendance_id'] ?? 0)),
             'offer.submitted', 'offer.accepted' => $this->offer($c, $id, $event->event_type === 'offer.accepted'),

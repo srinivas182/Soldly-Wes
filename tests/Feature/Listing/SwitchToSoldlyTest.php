@@ -120,9 +120,10 @@ XML;
         ]);
     }
 
+    /** Sold history (Sprint 34.1) is tested in MoveToSoldlyTest; these tests cover current listings only. */
     private function upload(string $xml): void
     {
-        $this->actingAs($this->principal)->post('/agency/import', ['file' => UploadedFile::fake()->createWithContent('listings.xml', $xml)])->assertSessionHasNoErrors();
+        $this->actingAs($this->principal)->post('/agency/import', ['file' => UploadedFile::fake()->createWithContent('listings.xml', $xml), 'with_history' => '0'])->assertSessionHasNoErrors();
     }
 
     public function test_the_parser_reads_reaxml_and_refuses_anything_else(): void
@@ -168,7 +169,7 @@ XML;
             ->component('areas/agency/import')
             ->where('preview.counts.new', 3)
             ->where('preview.counts.skip', 3)
-            ->where('preview.rows.3.reason', 'Not for sale or rent now (sold)')
+            ->where('preview.rows.3.reason', 'Sold or leased (history not included)')
             ->where('preview.rows.4.reason', 'Appears twice in the file')
             ->where('preview.rows.5.reason', 'Address is incomplete')
             ->where('preview.agents.0.match', $this->agent->id)
@@ -194,13 +195,13 @@ XML;
         $this->assertSame([4, 2, 2], [$item->photos_expected, $item->photos_done, $item->photos_failed]); // a missing photo and a private address
         Http::assertNotSent(fn ($r) => str_contains($r->url(), 'intranet'));
         $this->assertSame(0, DB::table('listing_portal_states')->count()); // nothing goes to portals before approval
-        $this->assertSame(['created' => 3, 'updated' => 0, 'skipped' => 3, 'photos' => 4], $import->fresh()?->summary);
+        $this->assertSame(['created' => 3, 'updated' => 0, 'history' => 0, 'skipped' => 3, 'photos' => 4], $import->fresh()?->summary);
 
         // The same file again: drafts are updated, not duplicated; listings approved since are left alone.
         $listings[2]->moveTo(ListingStatus::PendingApproval);
         $this->upload($this->xml('Sunny family home near the beach'));
         $second = ListingImport::query()->where('status', 'preview')->sole();
-        $this->assertSame(['new' => 0, 'update' => 2, 'skip' => 4], $second->preview['counts']);
+        $this->assertSame(['new' => 0, 'update' => 2, 'history' => 0, 'skip' => 4], $second->preview['counts']);
         $this->actingAs($this->principal)->post("/agency/import/{$second->id}/run");
         $this->assertSame(3, Listing::acrossAgencies()->count());
         $this->assertSame('Sunny family home near the beach', $listings[0]->fresh()?->headline);

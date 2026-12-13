@@ -2,8 +2,11 @@
 
 namespace App\Domain\Listing\Import;
 
+use App\Domain\Agency\Enums\AgencyRole;
 use App\Domain\Agency\Models\Agency;
+use App\Domain\Agency\Onboarding\TeamInvitations;
 use App\Domain\Listing\Enums\ListingStatus;
+use App\Domain\Listing\Enums\ListingType;
 use App\Domain\Listing\Enums\MediaType;
 use App\Domain\Listing\Models\Listing;
 use App\Domain\Shared\Audit\AuditLogger;
@@ -59,7 +62,7 @@ class ListingImports
     }
 
     /** The dry run: nothing changes yet. */
-    public function preview(Agency $agency, string $xml, string $sourceName, User $by): ListingImport
+    public function preview(Agency $agency, string $xml, string $sourceName, User $by, bool $withHistory = true): ListingImport
     {
         try {
             $items = $this->parser->parse($xml);
@@ -72,7 +75,7 @@ class ListingImports
 
         $members = $this->members($agency);
         $existing = Listing::acrossAgencies()->withTrashed()->where('agency_id', $agency->id)->whereNotNull('reaxml_unique_id')
-            ->get(['id', 'reaxml_unique_id', 'status', 'deleted_at'])->keyBy('reaxml_unique_id');
+            ->get(['id', 'reaxml_unique_id', 'status', 'deleted_at', 'source', 'listed_at'])->keyBy('reaxml_unique_id');
         $rows = [];
         $agents = [];
         $seen = [];
@@ -81,8 +84,12 @@ class ListingImports
             [$action, $reason] = match (true) {
                 $item['unique_id'] === '' => ['skip', 'No unique ID in the file'],
                 isset($seen[$item['unique_id']]) => ['skip', 'Appears twice in the file'],
-                ! in_array($item['status'], ['current', 'under_offer'], true) => ['skip', 'Not for sale or rent now ('.$item['status'].')'],
                 $item['attributes']['suburb_name'] === '' || $item['attributes']['state'] === '' => ['skip', 'Address is incomplete'],
+                // Sprint 34.1: sold and leased listings come in as history (results, never sent anywhere).
+                in_array($item['status'], ['sold', 'leased'], true) && ! $withHistory => ['skip', 'Sold or leased (history not included)'],
+                in_array($item['status'], ['sold', 'leased'], true) && $current !== null && $current->deleted_at === null && ! $current->isImportedHistory() => ['skip', 'Already on '.Brand::name()],
+                in_array($item['status'], ['sold', 'leased'], true) => ['history', null],
+                ! in_array($item['status'], ['current', 'under_offer'], true) => ['skip', 'Not for sale or rent now ('.$item['status'].')'],
                 $current !== null && $current->deleted_at === null && $current->status !== ListingStatus::Draft => ['skip', 'Already on '.Brand::name().' and past draft; change it there'],
                 $current !== null && $current->deleted_at === null => ['update', null],
                 default => ['new', null],
@@ -94,6 +101,7 @@ class ListingImports
             }
             $rows[] = [
                 'unique_id' => $item['unique_id'],
+                'status' => $item['status'], // current, under_offer, sold, leased… (Sprint 34.1: go live keeps "under offer")
                 'address' => $item['address'],
                 'type' => $item['attributes']['listing_type']->value,
                 'action' => $action,
@@ -113,8 +121,9 @@ class ListingImports
             'preview' => [
                 'rows' => $rows,
                 'agents' => array_values($agents),
-                'counts' => array_merge(['new' => 0, 'update' => 0, 'skip' => 0], array_count_values(array_column($rows, 'action'))),
+                'counts' => array_merge(['new' => 0, 'update' => 0, 'history' => 0, 'skip' => 0], array_count_values(array_column($rows, 'action'))),
             ],
+            'with_history' => $withHistory,
         ]);
         $this->audit->log('listing_import.previewed', $import, [], ['file' => $import->source_name, 'listings' => count($rows)], $by);
 
@@ -124,22 +133,52 @@ class ListingImports
     /**
      * Start the import with the agent matching the agency chose (old CRM agent → team member, or none).
      *
-     * @param  array<string, int|null>  $agentMap
+     * "invite" (Sprint 34.1) sends a team invitation to an agent with an email who isn't on the team
+     * yet; their listings become theirs when they join.
+     *
+     * @param  array<string, int|string|null>  $agentMap
+     * @return list<string> emails that could not be invited, with the reason
      */
-    public function start(ListingImport $import, array $agentMap, User $by): void
+    public function start(ListingImport $import, array $agentMap, User $by): array
     {
         if ($import->status !== 'preview') {
             throw ValidationException::withMessages(['import' => 'This import has already run.']);
         }
-        $members = array_flip($this->members(Agency::query()->findOrFail($import->agency_id)));
+        $agency = Agency::query()->findOrFail($import->agency_id);
+        $members = array_flip($this->members($agency));
         $map = [];
+        $problems = [];
         foreach ((array) ($import->preview['agents'] ?? []) as $agent) {
             $chosen = $agentMap[$agent['key']] ?? $agent['match'] ?? null;
-            $map[$agent['key']] = $chosen !== null && isset($members[(int) $chosen]) ? (int) $chosen : null;
+            if ($chosen === 'invite' && ($agent['email'] ?? null) !== null) {
+                try {
+                    app(TeamInvitations::class)->invite($agency, (string) $agent['email'], AgencyRole::Agent, $by);
+                } catch (ValidationException $e) {
+                    $problems[] = $agent['email'].': '.collect($e->errors())->flatten()->first();
+                }
+                $map[$agent['key']] = null;
+
+                continue;
+            }
+            $map[$agent['key']] = $chosen !== null && is_numeric($chosen) && isset($members[(int) $chosen]) ? (int) $chosen : null;
         }
         $import->forceFill(['status' => 'importing', 'agent_map' => $map, 'started_at' => now()])->save();
         $this->audit->log('listing_import.started', $import, [], ['agents' => $map], $by);
         RunListingImport::dispatch($import->id);
+
+        return $problems;
+    }
+
+    /**
+     * An agent invited from an import has joined: the imported listings that were theirs, still
+     * without an agent, become theirs (Sprint 34.1). Returns how many.
+     */
+    public function assignToNewMember(int $agencyId, User $user): int
+    {
+        $ids = ListingImportItem::query()->where('agent_key', mb_strtolower((string) $user->email))
+            ->whereIn('listing_import_id', ListingImport::query()->where('agency_id', $agencyId)->select('id'))->pluck('listing_id');
+
+        return Listing::acrossAgencies()->where('agency_id', $agencyId)->whereIn('id', $ids)->whereNull('lead_agent_id')->update(['lead_agent_id' => $user->id]);
     }
 
     /** Called by RunListingImport. Safe to repeat: listings are matched on the CRM's unique ID. */
@@ -151,7 +190,7 @@ class ListingImports
             $actions[$row['unique_id']] ??= (string) $row['action']; // the first row with an ID is the one imported
         }
         $map = $import->agent_map ?? [];
-        $summary = ['created' => 0, 'updated' => 0, 'skipped' => 0, 'photos' => 0];
+        $summary = ['created' => 0, 'updated' => 0, 'history' => 0, 'skipped' => 0, 'photos' => 0];
         $user = User::query()->whereKey($import->created_by)->first();
 
         foreach ($items as $item) {
@@ -164,13 +203,32 @@ class ListingImports
             }
             $agentKey = isset($item['agents'][0]) ? ($item['agents'][0]['email'] ?? Str::lower($item['agents'][0]['name'])) : null;
             $attributes = $item['attributes'] + ['lead_agent_id' => $agentKey !== null ? ($map[$agentKey] ?? null) : null];
+            $sold = array_intersect_key($attributes, array_flip(['sold_price', 'sold_price_disclosed', 'sold_at']));
+            $attributes = array_diff_key($attributes, $sold);
+
+            if ($action === 'history') {
+                $record = $this->history($import, $item, $attributes, $sold, $agentKey);
+                $summary['history']++;
+                if ($user !== null && $record->action === 'created') {
+                    $this->copyMedia($record, $item, $user);
+                    $summary['photos'] += $record->photos_expected;
+                }
+
+                continue;
+            }
 
             $record = DB::transaction(function () use ($import, $item, $attributes, $agentKey): ?ListingImportItem {
-                $listing = Listing::acrossAgencies()->where('agency_id', $import->agency_id)->where('reaxml_unique_id', $item['unique_id'])->lockForUpdate()->first();
+                $listing = Listing::acrossAgencies()->withTrashed()->where('agency_id', $import->agency_id)->where('reaxml_unique_id', $item['unique_id'])->lockForUpdate()->first();
+                $restored = $listing?->trashed() === true;
+                if ($restored) {
+                    // Deleted (often by an undo) and imported again; the unique ID stays the agency's. Counts as new.
+                    $listing->restore();
+                    $listing->forceFill(['status' => ListingStatus::Draft])->save();
+                }
                 if ($listing !== null && $listing->status !== ListingStatus::Draft) {
                     return null; // published since the dry run: left alone
                 }
-                $previous = $listing?->only(array_keys($attributes));
+                $previous = $restored ? null : $listing?->only(array_keys($attributes));
                 if ($listing === null) {
                     $listing = new Listing(['agency_id' => $import->agency_id, 'reaxml_unique_id' => $item['unique_id'], 'source' => 'import']);
                 }
@@ -195,17 +253,58 @@ class ListingImports
             }
             $summary[$record->action]++;
             if ($user !== null && $record->action === 'created') {
-                foreach ($item['photos'] as $url) {
-                    ImportListingMedia::dispatch($record->id, $url, MediaType::Photo->value, $user->id);
-                }
-                foreach ($item['floor_plans'] as $url) {
-                    ImportListingMedia::dispatch($record->id, $url, MediaType::FloorPlan->value, $user->id);
-                }
+                $this->copyMedia($record, $item, $user);
                 $summary['photos'] += $record->photos_expected;
             }
         }
 
         $import->forceFill(['status' => 'done', 'summary' => $summary, 'finished_at' => now(), 'undo_until' => now()->addDays(self::UNDO_DAYS)])->save();
+    }
+
+    /**
+     * A sold or leased listing as history (Sprint 34.1): shown with the agency's and agent's
+     * results, never live, never sent to the portals or an old CRM, and no alerts or emails.
+     *
+     * @param  array<string, mixed>  $item
+     * @param  array<string, mixed>  $attributes
+     * @param  array<string, mixed>  $sold
+     */
+    private function history(ListingImport $import, array $item, array $attributes, array $sold, ?string $agentKey): ListingImportItem
+    {
+        return DB::transaction(function () use ($import, $item, $attributes, $sold, $agentKey): ListingImportItem {
+            $listing = Listing::acrossAgencies()->withTrashed()->where('agency_id', $import->agency_id)->where('reaxml_unique_id', $item['unique_id'])->lockForUpdate()->first();
+            $restored = $listing?->trashed() === true;
+            if ($restored) {
+                $listing->restore(); // removed by an undo, imported again: counts as new
+            }
+            $previous = $listing !== null && ! $restored ? $listing->only([...array_keys($attributes), 'sold_price', 'sold_price_disclosed']) : null;
+            $listing ??= new Listing(['agency_id' => $import->agency_id, 'reaxml_unique_id' => $item['unique_id'], 'source' => 'import']);
+            $listing->fill($attributes);
+            $listing->forceFill([
+                'status' => $item['status'] === 'leased' || $attributes['listing_type'] === ListingType::Rental ? ListingStatus::Leased : ListingStatus::Sold,
+                'sold_price' => $sold['sold_price'] ?? null,
+                'sold_price_disclosed' => (bool) ($sold['sold_price_disclosed'] ?? false),
+                'sold_at' => $sold['sold_at'] ?? $listing->sold_at ?? $import->created_at,
+            ]);
+            $listing->save();
+
+            return ListingImportItem::query()->create([
+                'listing_import_id' => $import->id, 'listing_id' => $listing->id, 'unique_id' => $item['unique_id'],
+                'action' => $previous === null ? 'created' : 'updated', 'previous' => $previous !== null ? $this->serialisable($previous) : null,
+                'photos_expected' => count($item['photos']) + count($item['floor_plans']), 'agent_key' => $agentKey, 'history' => true,
+            ]);
+        });
+    }
+
+    /** @param  array<string, mixed>  $item */
+    private function copyMedia(ListingImportItem $record, array $item, User $user): void
+    {
+        foreach ($item['photos'] as $url) {
+            ImportListingMedia::dispatch($record->id, $url, MediaType::Photo->value, $user->id);
+        }
+        foreach ($item['floor_plans'] as $url) {
+            ImportListingMedia::dispatch($record->id, $url, MediaType::FloorPlan->value, $user->id);
+        }
     }
 
     /** Take the import back: new listings still in draft are removed, updated drafts restored. */
@@ -217,7 +316,8 @@ class ListingImports
         $undone = 0;
         foreach ($import->items()->get() as $item) {
             $listing = $item->listing_id !== null ? Listing::acrossAgencies()->whereKey($item->listing_id)->first() : null;
-            if ($listing === null || $listing->status !== ListingStatus::Draft) {
+            $removable = $item->history ? $listing?->isImportedHistory() === true : $listing?->status === ListingStatus::Draft;
+            if ($listing === null || ! $removable) {
                 continue; // approved since: the agency keeps it
             }
             if ($item->action === 'created') {

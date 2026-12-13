@@ -30,6 +30,7 @@ import {
     Tags,
     Ticket,
     TrendingUp,
+    Truck,
     Users,
     Wallet,
     Wrench,
@@ -153,6 +154,7 @@ export const navigation: Record<AreaKey, ShellNavGroup[]> = {
             title: 'Business',
             items: [
                 { title: 'Team', href: '/agency/team', icon: Users },
+                { title: 'Move to SoldSolo', href: '/agency/move', icon: Truck },
                 { title: 'Get Help and reports', href: '/agency/help', icon: Briefcase },
                 { title: 'Payments', href: '/agency/payments', icon: Wallet },
                 { title: 'Billing', href: '/agency/billing', icon: CreditCard },
@@ -191,6 +193,7 @@ export const navigation: Record<AreaKey, ShellNavGroup[]> = {
                 { title: 'Billing', href: '/admin/billing', icon: CreditCard },
                 { title: 'Get Help marketplace', href: '/admin/marketplace', icon: Briefcase },
                 { title: 'Website requests', href: '/admin/website-requests', icon: Wrench },
+                { title: 'Agency moves', href: '/admin/moves', icon: Truck },
             ],
         },
         {

@@ -26,11 +26,11 @@ use Illuminate\Support\Carbon;
  */
 class ListingImport extends Model
 {
-    protected $fillable = ['agency_id', 'created_by', 'source_name', 'file_path', 'status', 'preview', 'agent_map', 'summary', 'started_at', 'finished_at', 'undo_until'];
+    protected $fillable = ['agency_id', 'created_by', 'source_name', 'file_path', 'status', 'preview', 'agent_map', 'summary', 'started_at', 'finished_at', 'undo_until', 'with_history'];
 
     protected function casts(): array
     {
-        return ['preview' => 'array', 'agent_map' => 'array', 'summary' => 'array', 'started_at' => 'datetime', 'finished_at' => 'datetime', 'undo_until' => 'datetime'];
+        return ['preview' => 'array', 'agent_map' => 'array', 'summary' => 'array', 'started_at' => 'datetime', 'finished_at' => 'datetime', 'undo_until' => 'datetime', 'with_history' => 'boolean'];
     }
 
     /**
