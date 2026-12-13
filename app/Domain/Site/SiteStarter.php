@@ -12,9 +12,46 @@ use App\Models\User;
  */
 class SiteStarter
 {
-    public function __construct(private readonly SiteBuilder $builder) {}
+    /**
+     * What a new builder home page for the main site starts with (Sprint 29.2): the main-site
+     * message, not the agency one, which lives at /for-agents.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public static function mainHome(): array
+    {
+        return [
+            ['id' => 'hero-main', 'type' => 'hero', 'data' => [
+                'eyebrow' => 'Homes, agents and every way to sell',
+                'heading' => 'Find a home. Sell your way.',
+                'text' => 'Homes from local agencies and private sellers in one search, and every way to sell, side by side.',
+                'primary_label' => 'Search homes for sale', 'primary_href' => '/buy',
+                'secondary_label' => 'Find an agent', 'secondary_href' => '/agents',
+                'style' => 'dark',
+            ]],
+            ['id' => 'ways-to-sell', 'type' => 'features', 'data' => [
+                'heading' => 'How do you want to sell?',
+                'text' => 'Three ways, side by side. Pick the one that suits you.',
+                'items' => [
+                    ['icon' => 'home', 'title' => 'Sell it yourself', 'text' => 'You run the sale with our tools: portals, open homes, offers and paperwork, step by step.'],
+                    ['icon' => 'users', 'title' => "With an agent's help", 'text' => 'Sell privately and book a local agent only for the parts you want.'],
+                    ['icon' => 'check', 'title' => 'With an agent', 'text' => 'A local agent runs the whole sale. Compare agents and ask for free appraisals.'],
+                ],
+            ]],
+            ['id' => 'get-started', 'type' => 'cta', 'data' => [
+                'heading' => 'What is your home worth?',
+                'text' => 'Ask up to three local agents for a free appraisal.',
+                'button_label' => 'Find an agent', 'button_href' => '/agents',
+            ]],
+        ];
+    }
 
-    /** @return list<array<string, mixed>> */
+    /**
+     * The agency landing page as first published in the builder (Sprint 19.6). Kept so the
+     * untouched copy can be recognised and retired (Sprint 29.2).
+     *
+     * @return list<array<string, mixed>>
+     */
     public static function platformHome(): array
     {
         /** @var list<array{question: string, answer: string}> $faqs */
@@ -84,19 +121,34 @@ class SiteStarter
     }
 
     /**
-     * Creates SoldSolo's home page from this content and publishes it, unless a home page has
-     * already been published (the owner's own work is never replaced).
+     * The main site has its own home page since Sprint 29.2, and the agency message moved to
+     * /for-agents. A builder home page that is still the untouched agency starter would hide the
+     * main home, so it is taken off the site. It stays as a draft in the website builder, so
+     * nothing is lost. A home page the owner changed is never touched.
+     *
+     * @return bool whether the starter page was taken off the site
      */
-    public function publishPlatformHome(?User $user = null): ?SitePage
+    public function retireAgencyHome(?User $user = null): bool
     {
-        $existing = SitePage::query()->where('site', SiteBuilder::platform())->where('slug', '')->first();
-        if ($existing?->published !== null) {
-            return null;
+        $page = SitePage::query()->where('site', SiteBuilder::platform())->where('slug', '')->first();
+        if ($page === null || $page->published === null || ! self::isUntouchedStarter($page->published['sections'])) {
+            return false;
         }
-        $page = $existing ?? $this->builder->home(SiteBuilder::platform(), $user);
-        $content = ['sections' => Sections::clean(self::platformHome(), SiteBuilder::platform()), 'seo' => self::platformSeo()];
-        $page->forceFill(['draft' => $content])->save();
+        $page->forceFill(['draft' => $page->published, 'published' => null, 'published_at' => null, 'updated_by' => $user?->id])->save();
 
-        return $this->builder->publishAs($page, $user);
+        return true;
+    }
+
+    /**
+     * Whether these sections are the agency starter as first published (same sections, same wording).
+     *
+     * @param  list<array<string, mixed>>  $sections
+     */
+    public static function isUntouchedStarter(array $sections): bool
+    {
+        $starter = Sections::clean(self::platformHome(), SiteBuilder::platform());
+        $strip = fn (array $list) => array_map(fn (array $s) => [$s['id'] ?? null, $s['type'] ?? null, $s['data'] ?? null], $list);
+
+        return $strip($sections) === $strip($starter);
     }
 }
