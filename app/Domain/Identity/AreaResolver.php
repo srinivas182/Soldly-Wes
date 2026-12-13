@@ -5,6 +5,7 @@ namespace App\Domain\Identity;
 use App\Domain\Listing\Models\Listing;
 use App\Domain\Marketing\Models\TemplateDesigner;
 use App\Domain\Marketplace\Models\FullServiceMove;
+use App\Domain\Seller\Credits\PackageCredit;
 use App\Domain\Shared\Tenancy\CurrentAgency;
 use App\Models\User;
 
@@ -66,6 +67,8 @@ class AreaResolver
     {
         // A seller who moved their listing to an agency (Sprint 10.5) still sees where it went.
         return Listing::acrossAgencies()->where('seller_id', $user->id)->exists()
-            || FullServiceMove::query()->where('seller_id', $user->id)->where('status', 'moved')->exists();
+            || FullServiceMove::query()->where('seller_id', $user->id)->where('status', 'moved')->exists()
+            // A seller who bought a package for their property before listing it (Sprint 30.3).
+            || PackageCredit::query()->where('buyer_id', $user->id)->whereNull('agency_id')->where('status', '!=', PackageCredit::PENDING)->exists();
     }
 }

@@ -7,6 +7,7 @@ use App\Domain\Agent\Models\Task;
 use App\Domain\Ai\AiClient;
 use App\Domain\Ai\AiClients;
 use App\Domain\Billing\Events\OrderPaid;
+use App\Domain\Billing\Events\OrderRefunded;
 use App\Domain\Billing\Stripe\Handlers\ChargeRefunded;
 use App\Domain\Billing\Stripe\Handlers\CheckoutCompleted;
 use App\Domain\Billing\Stripe\Handlers\ConnectAccountChanged;
@@ -40,6 +41,7 @@ use App\Domain\Marketplace\HelpWork;
 use App\Domain\Messaging\Mail\BrevoTransport;
 use App\Domain\Network\Stripe\NetworkStripeEvents;
 use App\Domain\Seller\Checkout\ApplyPaidPackage;
+use App\Domain\Seller\Credits\PackageCredits;
 use App\Domain\Shared\Audit\AuditLogger;
 use App\Domain\Shared\Features\FeatureManager;
 use App\Domain\Shared\Notifications\InAppNotifications;
@@ -235,6 +237,8 @@ class AppServiceProvider extends ServiceProvider
         Event::listen(OrderPaid::class, ApplyPaidPackage::class);
         Event::listen(OrderPaid::class, fn (OrderPaid $event) => app(HelpWork::class)->orderPaid($event->order));
         Event::listen(OrderPaid::class, fn (OrderPaid $event) => app(ContractBundles::class)->orderPaid($event->order)); // Sprint 17.1
+        Event::listen(OrderPaid::class, fn (OrderPaid $event) => app(PackageCredits::class)->paid($event->order)); // Sprint 30.3
+        Event::listen(OrderRefunded::class, fn (OrderRefunded $event) => app(PackageCredits::class)->refunded($event->refund)); // Sprint 30.3
 
         Event::listen(function (Login $event): void {
             if ($event->user instanceof User) {

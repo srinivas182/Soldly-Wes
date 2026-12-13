@@ -26,13 +26,14 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property bool $highlighted
  * @property int $sort_order
  * @property bool $active
+ * @property bool $includes_sre SRE FlexSale is included (Soldly's packages, Sprint 30.3)
  * @property list<string>|null $channels where it is published: website, rea, domain, sre (Sprint 30.2)
  */
 class SellerPackage extends Model
 {
     use Auditable;
 
-    protected $fillable = ['storefront_id', 'slug', 'name', 'summary', 'price_cents', 'is_addon', 'billing_note', 'features', 'highlighted', 'sort_order', 'active', 'includes_phone_line', 'channels'];
+    protected $fillable = ['storefront_id', 'slug', 'name', 'summary', 'price_cents', 'is_addon', 'billing_note', 'features', 'highlighted', 'sort_order', 'active', 'includes_phone_line', 'channels', 'includes_sre'];
 
     protected function casts(): array
     {
@@ -45,6 +46,7 @@ class SellerPackage extends Model
             'sort_order' => 'integer',
             'active' => 'boolean',
             'channels' => 'array',
+            'includes_sre' => 'boolean',
         ];
     }
 
@@ -93,7 +95,7 @@ class SellerPackage extends Model
     /**
      * Shape sent to public pages.
      *
-     * @return array{slug: string, name: string, summary: string, price_cents: int, is_addon: bool, billing_note: string, features: list<string>, highlighted: bool, channels: list<string>}
+     * @return array{slug: string, name: string, summary: string, price_cents: int, is_addon: bool, billing_note: string, features: list<string>, highlighted: bool, channels: list<string>, includes_sre: bool}
      */
     public function toPublicArray(): array
     {
@@ -107,6 +109,7 @@ class SellerPackage extends Model
             'features' => $this->features,
             'highlighted' => $this->highlighted,
             'channels' => $this->channels ?? [],
+            'includes_sre' => $this->includes_sre,
         ];
     }
 }

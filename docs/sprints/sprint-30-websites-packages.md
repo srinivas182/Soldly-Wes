@@ -174,6 +174,21 @@ There is no switch.
 - `includes_sre` is recorded.
 - A credit can't be used twice or for another address.
 
+**Built (30.3)**
+- `package_credits` (`PackageCredit`) and `seller_packages.includes_sre`. A data step moves Soldly's Essentials
+  and Plus to $850 and $1,450 where they were still at the old defaults, adds Premium ($1,995) if missing, and
+  marks the three as including SRE FlexSale and publishing to SRE.
+- `PackageCredits`: buy for an address (Soldly's paid packages, promo codes, paid to Soldly; an agent can buy
+  for their agency), `paid` and `refunded` (order events), `use` (a draft listing with the package already
+  paid: the seller's own, or under the agent's agency led by them), `give`, `takeBack`, `accept`, `decline`,
+  and `tick` every 15 minutes (offers unanswered after 7 days go back; credits lapse after 12 months).
+  Every step is locked and audited; emails `PackageGiven` and `PackageGiveAnswered`.
+- Pages: `/packages/buy` (address first, then package, "Buying as" for agents) and `/packages` (bought by you,
+  given to you; list it myself, give it to an agent with a directory search, take back, accept, decline).
+  The Prices page sends paid packages to `/packages/buy`. Buying a package makes the buyer a seller.
+- Admin: "Includes SRE FlexSale" tick on Soldly's packages.
+- The SRE order itself is placed in 31.2; 32.1 reads `includes_sre` for the statement.
+
 ---
 
 ## 30.4 Paid change requests that become add-ons

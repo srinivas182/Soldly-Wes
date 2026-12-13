@@ -1,5 +1,6 @@
 <?php
 
+use App\Domain\Seller\Credits\PackageCredits;
 use App\Domain\Sre\SreHealth;
 use App\Http\Controllers\HealthController;
 use Illuminate\Support\Facades\Cache;
@@ -19,6 +20,7 @@ Schedule::command('soldly:tracks:send')->dailyAt('08:15')->timezone('Australia/S
 Schedule::command('soldly:sellers:remind')->hourly()->withoutOverlapping()->onOneServer();
 Schedule::call(fn () => app(SreHealth::class)->alertIfFailing())->hourly()->name('sre-health')->onOneServer(); // Sprint 29.8
 Schedule::command('soldly:appraisal-matches:tick')->everyFifteenMinutes()->withoutOverlapping()->onOneServer(); // Sprint 29.5
+Schedule::call(fn () => app(PackageCredits::class)->tick())->everyFifteenMinutes()->name('package-credits')->onOneServer(); // Sprint 30.3
 
 // Agency subscriptions: trial reminders each morning, and pausing ended trials and overdue accounts.
 Schedule::command('soldly:trials:remind')->dailyAt('09:10')->timezone('Australia/Sydney')->withoutOverlapping()->onOneServer();

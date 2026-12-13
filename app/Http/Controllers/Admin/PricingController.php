@@ -151,8 +151,12 @@ class PricingController extends Controller
             'active' => ['boolean'],
             'channels' => ['sometimes', 'array', 'max:4'],
             'channels.*' => ['string', Rule::in(array_keys(PackageRules::CHANNELS))],
+            'includes_sre' => ['sometimes', 'boolean'],
         ]);
 
+        if ($request->has('includes_sre') && ! $package->is_addon) { // SRE FlexSale included (Sprint 30.3)
+            $package->includes_sre = $request->boolean('includes_sre');
+        }
         if (array_key_exists('channels', $data) && ! $package->is_addon) {
             $package->channels = app(PackageRules::class)->clean((array) $data['channels']);
         }
