@@ -3,6 +3,9 @@
 use App\Domain\Agency\Move\AgencyMoves;
 use App\Domain\Agency\Subscriptions\AgencyBilling;
 use App\Domain\Booking\Bookings;
+use App\Domain\Newsletter\Engagement;
+use App\Domain\Newsletter\MarketUpdates;
+use App\Domain\Newsletter\Newsletters;
 use App\Domain\Plans\FollowUpPlans;
 use App\Domain\Seller\Credits\PackageCredits;
 use App\Domain\Sre\SreHealth;
@@ -34,6 +37,9 @@ Schedule::call(fn () => app(PortalLaunches::class)->billDue())->dailyAt('03:10')
 Schedule::call(fn () => app(Bookings::class)->remind())->everyFiveMinutes()->name('booking-reminders')->withoutOverlapping()->onOneServer(); // Sprint 33.3
 Schedule::call(fn () => app(FollowUpPlans::class)->run())->everyFiveMinutes()->name('follow-up-plans')->withoutOverlapping()->onOneServer(); // Sprint 33.4
 Schedule::call(fn () => app(FollowUpPlans::class)->scan())->hourly()->name('follow-up-plans-scan')->onOneServer(); // Sprint 33.4
+Schedule::call(fn () => app(Newsletters::class)->tick())->everyFiveMinutes()->name('newsletters')->withoutOverlapping()->onOneServer(); // Sprint 33.5
+Schedule::call(fn () => app(MarketUpdates::class)->monthly())->dailyAt('08:12')->timezone('Australia/Sydney')->name('market-updates')->onOneServer(); // Sprint 33.5
+Schedule::call(fn () => app(Engagement::class)->decay())->dailyAt('02:22')->name('engagement-decay')->onOneServer(); // Sprint 33.5
 Schedule::call(fn () => app(AgencyMoves::class)->remind())->dailyAt('09:05')->timezone('Australia/Sydney')->name('agency-moves-remind')->onOneServer(); // Sprint 34.1
 Schedule::command('soldly:trials:remind')->dailyAt('09:10')->timezone('Australia/Sydney')->withoutOverlapping()->onOneServer();
 Schedule::command('soldly:subscriptions:enforce')->hourly()->withoutOverlapping()->onOneServer();

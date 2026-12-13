@@ -34,6 +34,7 @@ export interface AgentContactProps {
     consents: { purpose: string; channel: string | null; source: string; given_at: string; withdrawn_at: string | null }[];
     timeline: TimelineItem[];
     plans?: ContactPlans;
+    engagement?: { score: number; reasons: string[] };
 }
 
 const field =
@@ -45,7 +46,7 @@ function day(iso: string): string {
 }
 
 /** One contact for an agent: call, text or email in a tap, what happened, and every touch so far (Sprint 33.1). */
-export default function AgentContact({ contact, kinds, outcomes, consents, timeline, plans }: AgentContactProps) {
+export default function AgentContact({ contact, kinds, outcomes, consents, timeline, plans, engagement }: AgentContactProps) {
     const { flash } = usePage<SharedData>().props;
     const form = useForm({
         name: contact.name,
@@ -191,6 +192,14 @@ export default function AgentContact({ contact, kinds, outcomes, consents, timel
                                     </li>
                                 ))}
                             </ul>
+                        </SectionCard>
+                    )}
+                    {engagement && engagement.score > 0 && (
+                        <SectionCard title="Interest">
+                            <p className="text-sm">
+                                Engagement score {engagement.score}
+                                {engagement.reasons.length > 0 ? `: in the last 30 days they ${engagement.reasons.join(', ')}.` : '.'}
+                            </p>
                         </SectionCard>
                     )}
                     {plans && <ContactPlansCard area="agent" contactId={contact.id} plans={plans} />}

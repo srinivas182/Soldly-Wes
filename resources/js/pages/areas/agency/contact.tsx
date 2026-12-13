@@ -33,6 +33,7 @@ interface ContactProps {
     team?: { id: number; name: string }[];
     timeline?: TimelineItem[];
     plans?: ContactPlans;
+    engagement?: { score: number; reasons: string[] };
     outcomes?: Record<string, string>;
     consents: { purpose: string; channel: string | null; source: string; given_at: string; withdrawn_at: string | null }[];
     conversations: { id: number; subject: string | null; status: string; last_at: string | null; messages: number }[];
@@ -61,6 +62,7 @@ export default function ContactPage({
     timeline = [],
     outcomes = {},
     plans,
+    engagement,
 }: ContactProps) {
     const { flash, errors } = usePage<SharedData & { errors: Record<string, string> }>().props;
     const form = useForm({
@@ -283,6 +285,12 @@ export default function ContactPage({
             {plans && (
                 <div className="mt-5">
                     <ContactPlansCard area="agency" contactId={contact.id} plans={plans} />
+                    {engagement && engagement.score > 0 && (
+                        <p className="text-brand-muted mt-2 text-sm">
+                            Engagement score {engagement.score}
+                            {engagement.reasons.length > 0 ? `: in the last 30 days they ${engagement.reasons.join(', ')}.` : '.'}
+                        </p>
+                    )}
                 </div>
             )}
             <div className="mt-5">

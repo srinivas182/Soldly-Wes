@@ -18,11 +18,11 @@ class CampaignEmail extends Mailable
 {
     use Queueable, SerializesModels;
 
-    public function __construct(public readonly string $title, public readonly string $body, public readonly string $fromAddress, public readonly string $fromName, public readonly string $unsubscribeUrl) {}
+    public function __construct(public readonly string $title, public readonly string $body, public readonly string $fromAddress, public readonly string $fromName, public readonly string $unsubscribeUrl, public readonly ?string $replyToAddress = null) {}
 
     public function envelope(): Envelope
     {
-        return new Envelope(from: new Address($this->fromAddress, $this->fromName), subject: $this->title);
+        return new Envelope(from: new Address($this->fromAddress, $this->fromName), replyTo: $this->replyToAddress !== null ? [new Address($this->replyToAddress)] : [], subject: $this->title);
     }
 
     public function headers(): Headers
