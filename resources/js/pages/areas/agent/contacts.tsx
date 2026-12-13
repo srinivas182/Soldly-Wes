@@ -23,6 +23,7 @@ export interface AgentContactRow {
 export interface AgentContactsProps {
     filters: { q: string; tag: string; scope: 'mine' | 'team' };
     sharing: 'team' | 'own';
+    export?: 'waiting' | 'approved' | null;
     kinds: Record<string, string>;
     tags: string[];
     contacts: { data: AgentContactRow[]; total: number; next: string | null; prev: string | null };
@@ -55,7 +56,17 @@ type AddForm = {
 };
 
 /** The agent's contacts: quick add (or scan a card), phone contacts import, and who to call today (Sprint 33.1). */
-export default function AgentContacts({ filters, sharing, kinds, tags, contacts, card_reader, import: pending, call_list }: AgentContactsProps) {
+export default function AgentContacts({
+    filters,
+    sharing,
+    kinds,
+    tags,
+    contacts,
+    card_reader,
+    import: pending,
+    call_list,
+    export: exportStatus = null,
+}: AgentContactsProps) {
     const { flash } = usePage<SharedData>().props;
     const [q, setQ] = useState(filters.q);
     const [adding, setAdding] = useState(false);
@@ -127,12 +138,31 @@ export default function AgentContacts({ filters, sharing, kinds, tags, contacts,
                         : 'The people you look after. Your principal sees them too.'
                 }
                 actions={
-                    <Link
-                        href="/agent/plans"
-                        className="border-brand-line inline-flex min-h-10 items-center rounded-full border bg-white px-4 text-sm font-medium"
-                    >
-                        Follow-up plans
-                    </Link>
+                    <span className="flex flex-wrap gap-2">
+                        <Link
+                            href="/agent/plans"
+                            className="border-brand-line inline-flex min-h-10 items-center rounded-full border bg-white px-4 text-sm font-medium"
+                        >
+                            Follow-up plans
+                        </Link>
+                        {exportStatus === 'approved' ? (
+                            <a
+                                href="/agent/contacts-export"
+                                className="border-brand-line inline-flex min-h-10 items-center rounded-full border bg-white px-4 text-sm font-medium"
+                            >
+                                Download my private contacts
+                            </a>
+                        ) : (
+                            <button
+                                type="button"
+                                disabled={exportStatus === 'waiting'}
+                                onClick={() => router.post('/agent/contacts-export', {}, { preserveScroll: true })}
+                                className="border-brand-line inline-flex min-h-10 items-center rounded-full border bg-white px-4 text-sm font-medium disabled:opacity-60"
+                            >
+                                {exportStatus === 'waiting' ? 'Export asked for' : 'Ask for a copy of my private contacts'}
+                            </button>
+                        )}
+                    </span>
                 }
             />
             {typeof flash.status === 'string' && (

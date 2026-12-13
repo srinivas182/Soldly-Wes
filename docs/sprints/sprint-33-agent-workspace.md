@@ -463,3 +463,40 @@ sync keeps only emails with known contacts; the order above; and the MRI move (S
 - **Billing:** on the 1st of each month, spend since the last charge plus Soldly's margin goes on the
   agency's Stripe invoice. HQ sets the margin (Admin → Billing → Ads and margin; 15% to start) and
   sees every ad's spend and margin. Ads on an agency's own account aren't charged by Soldly.
+
+## Built (33.9)
+
+**Agency (Team → Agent tools):**
+- **Which tools are on:** website, booking, contacts, follow-up plans, newsletters, own mailbox,
+  own number, goals, AI lead briefs and ads. Each can be switched for everyone or for one agent
+  (the agent's own setting wins, then the agency's, then HQ's default for the plan; all are on to
+  start). A tool that's off disappears from the agent's menu, its pages refuse, and its background
+  work stops: plans stop at the next step, no market update, no mailbox sync, no briefs, the public
+  booking page goes, texts go from Soldly's number.
+- **Limits and approvals:** a monthly ad budget per agent, a monthly text limit per agent, the
+  agents who may run ads within their limit without asking, and an optional approval for agents'
+  newsletters (the principal approves and it goes). The page also sums up the approvals already in
+  place (website pages, plan wording, ads, contact sharing) and links to everything waiting.
+- **Team this month:** a leaderboard (sales, listings, appraisals, calls) with each agent's open
+  deals, people on plans, bookings in the next week and ad spend; Goals has the targets.
+- **When someone leaves:** choose who takes over. Their contacts (no longer private), open deals,
+  conversations, listings, own plans and the people on them, future bookings and open tasks move
+  across. Their website stays with the agency, unpublished, and its own domain is released so they
+  can point it elsewhere. Their mailbox is disconnected, their number given back, their ads paused
+  and their access removed.
+- **Personal contacts:** an agent can ask for a copy of the contacts they marked private. The
+  principal approves or refuses, and an approved export downloads once as a CSV, with spreadsheet
+  formulas neutralised.
+
+**HQ (Admin → Billing → Agent tools and health):**
+- **Defaults** for each plan (which tools are on), which ready-made follow-up plans new agencies
+  get, and which newsletter templates are offered.
+- **Prices:** own text numbers per month (billed on the 1st; $0 until HQ sets a price). The text
+  price stays on Plans and pricing and the ad margin on Ads.
+- **Health:** each agency's last 30 days (emails sent, unsubscribe and complaint rates, ads that
+  failed or went over budget). Email marketing pauses by itself over the limits (2% unsubscribes or
+  0.3% complaints, from 200 emails; HQ can change both). Newsletters and listing-campaign emails
+  then stop, and the agency sees why. HQ can pause and resume sending, and switch an agency or one
+  agent's tools off with a reason, and back on.
+- **Usage and revenue** by month: text parts, own numbers, ad spend and Soldly's margin, per agency
+  and in total.

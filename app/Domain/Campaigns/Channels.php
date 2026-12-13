@@ -3,6 +3,7 @@
 namespace App\Domain\Campaigns;
 
 use App\Domain\Agency\Models\Agency;
+use App\Domain\AgentTools\AgentTools;
 use App\Domain\Brand\BrandKits;
 use App\Domain\Campaigns\Mail\CampaignEmail;
 use App\Domain\Campaigns\Models\Campaign;
@@ -118,6 +119,11 @@ class Channels
 
     private function email(Campaign $campaign, CampaignItem $item, Listing $listing): void
     {
+        if (($paused = app(AgentTools::class)->sendingPaused($campaign->agency_id)) !== null) {
+            $item->forceFill(['status' => 'skipped', 'error' => 'Email marketing is paused: '.$paused])->save();
+
+            return;
+        }
         $agency = Agency::query()->findOrFail($campaign->agency_id);
         $contacts = $this->audience($campaign, $listing)->get();
         $layout = $this->templates->resolve($listing, 'email', $campaign->moment === 'open_home' ? 'just_listed' : $campaign->moment)->options();

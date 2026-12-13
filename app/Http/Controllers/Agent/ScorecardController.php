@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Agent;
 
 use App\Domain\Agency\Models\AgentProfile;
+use App\Domain\AgentTools\AgentTools;
 use App\Domain\Marketplace\MarketplaceReports;
 use App\Domain\Marketplace\Models\AgencyReview;
 use App\Domain\Marketplace\Models\AgencyService;
@@ -53,7 +54,7 @@ class ScorecardController extends Controller
         $period = is_string($request->query('month')) && preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $request->query('month')) === 1 ? $request->query('month') : null;
 
         return Inertia::render('areas/agent/scorecard', [
-            'kpis' => app(Kpis::class)->scorecard($agencyId, $user, $period), // Sprint 33.7: goals, conversion, speed, sources
+            'kpis' => app(AgentTools::class)->enabled($agencyId, $user->id, 'goals') ? app(Kpis::class)->scorecard($agencyId, $user, $period) : null, // Sprint 33.7: goals, conversion, speed, sources
             'figures' => [...$figures, 'earned' => AgencyService::money($figures['earned_cents'])],
             'rating' => $rating,
             'reviews' => $count,

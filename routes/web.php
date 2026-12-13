@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\AdsController as AdminAdsController;
 use App\Http\Controllers\Admin\AgencyController as AdminAgencyController;
+use App\Http\Controllers\Admin\AgentToolsController as AdminAgentToolsController;
 use App\Http\Controllers\Admin\AiAssistantsController as AdminAiAssistantsController;
 use App\Http\Controllers\Admin\ApprovalController as AdminApprovalController;
 use App\Http\Controllers\Admin\BillingController as AdminBillingController;
@@ -29,6 +30,7 @@ use App\Http\Controllers\Admin\WebsiteRequestsController as AdminWebsiteRequests
 use App\Http\Controllers\AdPublicController;
 use App\Http\Controllers\AdsController;
 use App\Http\Controllers\Agency\AgentNumbersController;
+use App\Http\Controllers\Agency\AgentToolsController;
 use App\Http\Controllers\Agency\AgentWebsitesController as AgencyAgentWebsitesController;
 use App\Http\Controllers\Agency\ApiPartnersController;
 use App\Http\Controllers\Agency\ApprovalController as AgencyApprovalController;
@@ -55,6 +57,7 @@ use App\Http\Controllers\Agent\AgentWebsiteController;
 use App\Http\Controllers\Agent\AppraisalRequestsController as AgentAppraisalRequestsController;
 use App\Http\Controllers\Agent\BookingsController as AgentBookingsController;
 use App\Http\Controllers\Agent\CalendarController;
+use App\Http\Controllers\Agent\ContactExportController;
 use App\Http\Controllers\Agent\ContactsController as AgentContactsController;
 use App\Http\Controllers\Agent\EarningsController;
 use App\Http\Controllers\Agent\MailboxController;
@@ -415,7 +418,7 @@ Route::get('media/{path}', MediaController::class)->where('path', '.*')->middlew
 Route::get('email/unsubscribe/{user}', UnsubscribeController::class)->middleware('signed')->name('email.unsubscribe');
 
 Route::middleware(['auth'])->group(function () {
-    MailboxController::routes(); // the agent's own Gmail or Microsoft 365 (Sprint 33.6)
+    Route::middleware('tool:mailbox')->group(fn () => MailboxController::routes()); // the agent's own Gmail or Microsoft 365 (Sprint 33.6); switchable (Sprint 33.9)
     // Agents' own calendars (Sprint 14.4)
     Route::get('calendar/{provider}/connect', [CalendarController::class, 'connect'])->where('provider', 'google|microsoft')->middleware('throttle:10,1')->name('calendar.connect');
     Route::get('calendar/{provider}/callback', [CalendarController::class, 'callback'])->where('provider', 'google|microsoft')->name('calendar.callback');
@@ -577,13 +580,14 @@ Route::middleware(['auth', 'verified'])->group(function () {
     });
     Route::get('agent', AgentHomeController::class)->middleware('area:agent')->name('agent.home');
     Route::middleware('area:agent')->prefix('agent')->name('agent.')->group(function () {
-        AgentContactsController::routes(); // contacts, timelines and who to call (Sprint 33.1)
-        AgentWebsiteBuilderController::routes(); // every agent's own website in the builder (Sprint 33.2)
-        AgentBookingsController::routes(); // booking times and bookings (Sprint 33.3)
-        PlansController::routes('agent'); // follow-up plans (Sprint 33.4)
-        NewslettersController::routes('agent'); // newsletters and the monthly market update (Sprint 33.5)
-        GoalsController::agentRoutes(); // the agent's own monthly goals (Sprint 33.7)
-        AdsController::routes('agent'); // paid ads (Sprint 33.8)
+        Route::middleware('tool:contacts')->group(fn () => AgentContactsController::routes()); // contacts, timelines and who to call (Sprint 33.1); switchable (Sprint 33.9)
+        ContactExportController::routes(); // a copy of their private contacts, with the principal's approval (Sprint 33.9)
+        Route::middleware('tool:website')->group(fn () => AgentWebsiteBuilderController::routes()); // every agent's own website in the builder (Sprint 33.2); switchable (Sprint 33.9)
+        Route::middleware('tool:booking')->group(fn () => AgentBookingsController::routes()); // booking times and bookings (Sprint 33.3); switchable (Sprint 33.9)
+        Route::middleware('tool:plans')->group(fn () => PlansController::routes('agent')); // follow-up plans (Sprint 33.4); switchable (Sprint 33.9)
+        Route::middleware('tool:newsletters')->group(fn () => NewslettersController::routes('agent')); // newsletters and the monthly market update (Sprint 33.5); switchable (Sprint 33.9)
+        Route::middleware('tool:goals')->group(fn () => GoalsController::agentRoutes()); // the agent's own monthly goals (Sprint 33.7); switchable (Sprint 33.9)
+        Route::middleware('tool:ads')->group(fn () => AdsController::routes('agent')); // paid ads (Sprint 33.8); switchable (Sprint 33.9)
         TasksController::routes('agent'); // Sprint 14.4
         CopilotController::routes('agent'); // Sprint 14.5
         CoachController::routes('agent'); // Sprint 16.1
@@ -653,6 +657,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         AgentNumbersController::routes(); // agents' own text numbers (Sprint 33.6)
         GoalsController::agencyRoutes(); // the team's goals and results (Sprint 33.7)
         AdsController::routes('agency'); // paid ads: approve, own accounts (Sprint 33.8)
+        AgentToolsController::routes(); // switches, limits, approvals, oversight, leavers (Sprint 33.9)
         TasksController::routes('agency'); // Sprint 14.4
         CopilotController::routes('agency'); // Sprint 14.5
         CoachController::routes('agency'); // Sprint 16.1
@@ -1005,6 +1010,7 @@ Route::middleware(['site:platform', 'auth', 'verified', 'platform'])->prefix('ad
     PortalLinksController::routes(); // Sprint 32.2
     AdminMovesController::routes(); // Sprint 34.1
     AdminAdsController::routes(); // ads, spend and margin (Sprint 33.8)
+    AdminAgentToolsController::routes(); // tool defaults, prices, health, switch-offs, usage (Sprint 33.9)
     Route::get('listings/{listing}/edit', [AdminStudioController::class, 'edit'])->name('listings.edit');
     Route::post('listings/{listing}/media', [AdminStudioController::class, 'mediaStore'])->middleware('throttle:studio')->name('listings.media.store');
     Route::post('listings/{listing}/media/links', [AdminStudioController::class, 'mediaLink'])->middleware('throttle:studio')->name('listings.media.link');

@@ -399,7 +399,16 @@ export function NewsletterEditor({
                                 <button type="button" className={button} onClick={send}>
                                     {at ? 'Schedule' : 'Send now'}
                                 </button>
-                                {newsletter.status === 'scheduled' && (
+                                {newsletter.status === 'waiting' && can_manage && (
+                                    <button
+                                        type="button"
+                                        className={button}
+                                        onClick={() => router.post(`${base}/approve`, {}, { preserveScroll: true })}
+                                    >
+                                        Approve and send
+                                    </button>
+                                )}
+                                {(newsletter.status === 'scheduled' || newsletter.status === 'waiting') && (
                                     <button
                                         type="button"
                                         className={ghost}

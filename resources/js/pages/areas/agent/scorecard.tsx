@@ -17,7 +17,7 @@ interface ScorecardProps {
     rating: number | null;
     reviews: number;
     tips: string[];
-    kpis?: Kpis;
+    kpis?: Kpis | null;
 }
 
 /** An agent's Get Help scorecard. */

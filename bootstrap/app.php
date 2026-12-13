@@ -9,6 +9,7 @@ use App\Http\Middleware\EnsureAgencyRole;
 use App\Http\Middleware\EnsureArea;
 use App\Http\Middleware\EnsureDeveloper;
 use App\Http\Middleware\EnsurePlatformStaff;
+use App\Http\Middleware\EnsureToolEnabled;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\IdentifyStorefront;
 use App\Http\Middleware\RedirectLegacyHosts;
@@ -57,6 +58,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'area' => EnsureArea::class,
             'platform' => EnsurePlatformStaff::class,
             'site' => RequireSite::class,
+            'tool' => EnsureToolEnabled::class, // Sprint 33.9
             'developer' => EnsureDeveloper::class,
             'widget' => WidgetAccess::class,
             'api.etag' => ApiEtag::class,

@@ -73,6 +73,7 @@ class ContactsController extends Controller
         return Inertia::render('areas/agent/contacts', [
             'filters' => ['q' => $search, 'tag' => $tag, 'scope' => $scope],
             'sharing' => $agency->contact_sharing,
+            'export' => DB::table('contact_export_requests')->where('agency_id', $agency->id)->where('user_id', $user->id)->whereIn('status', ['waiting', 'approved'])->value('status'), // Sprint 33.9
             'kinds' => Contact::KINDS,
             'tags' => $this->tagCloud($user, $agency),
             'contacts' => [

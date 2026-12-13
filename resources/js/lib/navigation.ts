@@ -49,6 +49,8 @@ export interface ShellNavItem {
     soon?: boolean;
     /** Only SoldSolo super admins see it (Sprint 20.3). */
     superAdminOnly?: boolean;
+    /** Hidden when this agent tool is switched off (Sprint 33.9). */
+    tool?: string;
 }
 
 export interface ShellNavGroup {
@@ -112,9 +114,9 @@ export const navigation: Record<AreaKey, ShellNavGroup[]> = {
             items: [
                 { title: 'My day', href: '/agent', icon: LayoutGrid },
                 { title: 'Inbox', href: '/agent/inbox', icon: Inbox },
-                { title: 'Who to call', href: '/agent/call-list', icon: PhoneCall },
-                { title: 'Contacts', href: '/agent/contacts', icon: Users },
-                { title: 'Bookings', href: '/agent/bookings', icon: CalendarClock },
+                { title: 'Who to call', href: '/agent/call-list', icon: PhoneCall, tool: 'contacts' },
+                { title: 'Contacts', href: '/agent/contacts', icon: Users, tool: 'contacts' },
+                { title: 'Bookings', href: '/agent/bookings', icon: CalendarClock, tool: 'booking' },
                 { title: 'My pipeline', href: '/agent/pipeline', icon: KanbanSquare },
                 { title: 'My listings', href: '/agent/listings', icon: Home },
                 { title: 'Campaigns', href: '/agent/campaigns', icon: Send },
@@ -128,7 +130,7 @@ export const navigation: Record<AreaKey, ShellNavGroup[]> = {
             title: 'Me',
             items: [
                 { title: 'Scorecard', href: '/agent/scorecard', icon: BarChart3 },
-                { title: 'My website', href: '/agent/website', icon: Globe },
+                { title: 'My website', href: '/agent/website', icon: Globe, tool: 'website' },
                 { title: 'My brand', href: '/agent/brand', icon: Palette },
                 { title: 'Settings', href: '/settings/profile', icon: Settings },
             ],
