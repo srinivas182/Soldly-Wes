@@ -19,6 +19,7 @@ const dot: Record<string, string> = {
     sale: 'bg-amber-600',
     deal: 'bg-sky-700',
     campaign: 'bg-sky-700',
+    plan: 'bg-sky-700',
 };
 
 function when(iso: string): string {

@@ -2,6 +2,7 @@ import { useForm, usePage } from '@inertiajs/react';
 import { type FormEventHandler } from 'react';
 
 import InputError from '@/components/input-error';
+import { type ContactPlans, ContactPlansCard } from '@/components/soldly/contact-plans';
 import { ContactTimeline, type TimelineItem } from '@/components/soldly/contact-timeline';
 import { LogTouch } from '@/components/soldly/log-touch';
 import { PageHeader } from '@/components/soldly/page-header';
@@ -32,6 +33,7 @@ export interface AgentContactProps {
     outcomes: Record<string, string>;
     consents: { purpose: string; channel: string | null; source: string; given_at: string; withdrawn_at: string | null }[];
     timeline: TimelineItem[];
+    plans?: ContactPlans;
 }
 
 const field =
@@ -43,7 +45,7 @@ function day(iso: string): string {
 }
 
 /** One contact for an agent: call, text or email in a tap, what happened, and every touch so far (Sprint 33.1). */
-export default function AgentContact({ contact, kinds, outcomes, consents, timeline }: AgentContactProps) {
+export default function AgentContact({ contact, kinds, outcomes, consents, timeline, plans }: AgentContactProps) {
     const { flash } = usePage<SharedData>().props;
     const form = useForm({
         name: contact.name,
@@ -191,6 +193,7 @@ export default function AgentContact({ contact, kinds, outcomes, consents, timel
                             </ul>
                         </SectionCard>
                     )}
+                    {plans && <ContactPlansCard area="agent" contactId={contact.id} plans={plans} />}
                 </div>
 
                 <SectionCard title="Timeline">

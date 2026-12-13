@@ -9,6 +9,7 @@ use App\Domain\Crm\CrmConsumer;
 use App\Domain\Marketing\Consumers\MarketingConsumer;
 use App\Domain\Marketplace\MarketplaceConsumer;
 use App\Domain\Offer\OfferConsumer;
+use App\Domain\Plans\PlansConsumer;
 use App\Domain\Sale\SaleConsumer;
 use App\Domain\Syndication\Consumers\SyndicationConsumer;
 use App\Domain\Vault\DisclosureConsumer;
@@ -32,6 +33,7 @@ return [
         MarketplaceConsumer::class,
         CampaignsConsumer::class,
         CrmConsumer::class, // Sprint 14: the agency's own CRM
+        PlansConsumer::class, // Sprint 33.4: follow-up plans
     ],
 
     /* Attempts before a delivery is marked failed. */

@@ -122,6 +122,8 @@ use App\Http\Controllers\NotificationsController;
 use App\Http\Controllers\OfferPublicController;
 use App\Http\Controllers\OfferRoomController;
 use App\Http\Controllers\OffersController;
+use App\Http\Controllers\PlansController;
+use App\Http\Controllers\PlanUnsubscribeController;
 use App\Http\Controllers\Platform\AppraisalRequestController as MainAppraisalController;
 use App\Http\Controllers\Platform\EnquiryController as PlatformEnquiryController;
 use App\Http\Controllers\Platform\FindAgentController;
@@ -346,6 +348,7 @@ Route::get('feeds/reaxml/{token}.xml', ReaxmlFeedController::class)->where('toke
 Route::post('webhooks/stripe', StripeWebhookController::class)->middleware('site:platform')->name('webhooks.stripe');
 Route::post('crm/webhooks/{crm}/{uuid?}', CrmWebhookController::class)->where(['crm' => 'vaultre|rex|agentbox|eagle', 'uuid' => '[0-9a-f-]{36}'])->middleware(['site:platform', 'throttle:600,1'])->name('crm.webhooks');
 BookingManageController::routes(); // a visitor's own booking: calendar, move, cancel (Sprint 33.3)
+PlanUnsubscribeController::routes(); // one-click unsubscribe from follow-up plan emails (Sprint 33.4)
 Route::controller(InspectionPublicController::class)->middleware('throttle:public-forms')->group(function () {
     Route::get('check-in/{token}', 'checkIn')->where('token', '[a-z0-9]{24}')->name('inspections.check-in');
     Route::post('check-in/{token}', 'checkInStore')->where('token', '[a-z0-9]{24}')->name('inspections.check-in.store');
@@ -563,6 +566,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         AgentContactsController::routes(); // contacts, timelines and who to call (Sprint 33.1)
         AgentWebsiteBuilderController::routes(); // every agent's own website in the builder (Sprint 33.2)
         AgentBookingsController::routes(); // booking times and bookings (Sprint 33.3)
+        PlansController::routes('agent'); // follow-up plans (Sprint 33.4)
         TasksController::routes('agent'); // Sprint 14.4
         CopilotController::routes('agent'); // Sprint 14.5
         CoachController::routes('agent'); // Sprint 16.1
@@ -627,6 +631,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('agency', AgencyHomeController::class)->middleware('area:agency')->name('agency.home');
 
     Route::middleware('area:agency')->prefix('agency')->name('agency.')->group(function () {
+        PlansController::routes('agency'); // follow-up plans: approve wording, switch on or off (Sprint 33.4)
         TasksController::routes('agency'); // Sprint 14.4
         CopilotController::routes('agency'); // Sprint 14.5
         CoachController::routes('agency'); // Sprint 16.1

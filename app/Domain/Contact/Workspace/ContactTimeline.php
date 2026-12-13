@@ -6,6 +6,7 @@ use App\Domain\Booking\Booking;
 use App\Domain\Contact\Models\Contact;
 use App\Domain\Contact\Models\ContactActivity;
 use App\Domain\Leads\Models\PipelineDeal;
+use App\Domain\Plans\PlanEnrolment;
 use App\Support\Brand;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -43,10 +44,11 @@ class ContactTimeline
         $messages = DB::table('messages')->join('conversations', 'conversations.id', '=', 'messages.conversation_id')
             ->where('conversations.contact_id', $contact->id)->where('messages.direction', '!=', 'note')
             ->orderByDesc('messages.created_at')->limit(self::LIMIT)
-            ->get(['messages.created_at', 'messages.direction', 'messages.channel', 'messages.body', 'conversations.id as conversation_id']);
+            ->get(['messages.created_at', 'messages.direction', 'messages.channel', 'messages.body', 'messages.meta', 'conversations.id as conversation_id']);
         foreach ($messages as $m) {
             $channel = ['sms' => 'Text', 'whatsapp' => 'WhatsApp', 'email' => 'Email', 'portal' => 'Portal enquiry', 'web' => 'Website enquiry'][$m->channel] ?? 'Message';
-            $add(Carbon::parse($m->created_at), 'message', $m->direction === 'in' ? "{$channel} from them" : "{$channel} sent", $m->body, "/{$area}/inbox/{$m->conversation_id}");
+            $plan = is_string($m->meta) && str_contains($m->meta, '"plan_enrolment"') ? ' by a follow-up plan' : ''; // Sprint 33.4
+            $add(Carbon::parse($m->created_at), 'message', $m->direction === 'in' ? "{$channel} from them" : "{$channel} sent{$plan}", $m->body, "/{$area}/inbox/{$m->conversation_id}");
         }
 
         $bookings = DB::table('inspection_bookings')->join('inspections', 'inspections.id', '=', 'inspection_bookings.inspection_id')
@@ -83,6 +85,9 @@ class ContactTimeline
             $add(Carbon::parse($e->sent_at), 'campaign', $what, $e->clicked_at !== null ? 'Opened and clicked' : ($e->opened_at !== null ? 'Opened' : null));
         }
 
+        foreach (PlanEnrolment::query()->with('plan:id,name')->where('contact_id', $contact->id)->latest('started_at')->limit(20)->get() as $e) { // Sprint 33.4
+            $add($e->started_at, 'plan', 'Started follow-up plan: '.$e->plan->name, $e->status === 'stopped' ? 'Stopped: '.$e->stop_reason : ($e->status === 'done' ? 'Finished' : null));
+        }
         foreach (Booking::query()->where('contact_id', $contact->id)->latest('starts_at')->limit(30)->get() as $b) { // Sprint 33.3
             $add($b->created_at, 'booking', 'Booked a '.strtolower($b->label()).' for '.$b->when(), $b->status === 'booked' ? $b->notes : 'Now '.str_replace('_', ' ', $b->status));
         }

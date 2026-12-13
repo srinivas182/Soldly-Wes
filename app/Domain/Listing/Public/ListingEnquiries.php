@@ -51,11 +51,11 @@ class ListingEnquiries
         if ($sourceDetail !== null) {
             $enquiry->forceFill(['source_detail' => mb_substr($sourceDetail, 0, 120)])->saveQuietly();
         }
-        // Partners' webhooks hear about it (Sprint 13.2).
-        app(Outbox::class)->record('enquiry', $enquiry->id, 'enquiry.received', ['listing_id' => $listing->id], $listing->agency_id);
-
         // Every enquiry starts or joins a conversation in the inbox (Sprint 6.1).
         $conversation = app(Inbox::class)->fromEnquiry($enquiry, $listing);
+        // Partners' webhooks hear about it (Sprint 13.2); recorded once the contact exists, so
+        // follow-up plans can find the person (Sprint 33.4).
+        app(Outbox::class)->record('enquiry', $enquiry->id, 'enquiry.received', ['listing_id' => $listing->id], $listing->agency_id);
         // Documents the seller shares with every buyer go straight to a buyer who asks for them.
         if (($data['documents'] ?? false) && $conversation->contact !== null) {
             app(Disclosure::class)->autoShare($listing, $conversation->contact);

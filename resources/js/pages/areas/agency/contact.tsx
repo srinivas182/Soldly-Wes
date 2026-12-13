@@ -2,6 +2,7 @@ import { Link, router, useForm, usePage } from '@inertiajs/react';
 import { type FormEventHandler, useState } from 'react';
 
 import InputError from '@/components/input-error';
+import { type ContactPlans, ContactPlansCard } from '@/components/soldly/contact-plans';
 import { ContactTimeline, type TimelineItem } from '@/components/soldly/contact-timeline';
 import { LogTouch } from '@/components/soldly/log-touch';
 import { RecordTasks } from '@/components/soldly/my-day';
@@ -31,6 +32,7 @@ interface ContactProps {
     kinds: Record<string, string>;
     team?: { id: number; name: string }[];
     timeline?: TimelineItem[];
+    plans?: ContactPlans;
     outcomes?: Record<string, string>;
     consents: { purpose: string; channel: string | null; source: string; given_at: string; withdrawn_at: string | null }[];
     conversations: { id: number; subject: string | null; status: string; last_at: string | null; messages: number }[];
@@ -58,6 +60,7 @@ export default function ContactPage({
     team = [],
     timeline = [],
     outcomes = {},
+    plans,
 }: ContactProps) {
     const { flash, errors } = usePage<SharedData & { errors: Record<string, string> }>().props;
     const form = useForm({
@@ -277,6 +280,11 @@ export default function ContactPage({
                     <ContactTimeline items={timeline} />
                 </SectionCard>
             </div>
+            {plans && (
+                <div className="mt-5">
+                    <ContactPlansCard area="agency" contactId={contact.id} plans={plans} />
+                </div>
+            )}
             <div className="mt-5">
                 <RecordTasks
                     area="agency"

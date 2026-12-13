@@ -135,8 +135,16 @@ class Inbox
         return $conversation;
     }
 
-    /** A reply to the buyer, sent from SoldSolo on the chosen channel. */
-    public function reply(Conversation $conversation, User $by, string $body, ?string $channel = null, string $senderKind = 'user'): Message
+    /**
+     * A reply to the buyer, sent from SoldSolo on the chosen channel.
+     *
+     * Sprint 33.4: an automated message from a follow-up plan ($automated) is sent and logged the
+     * same way, but doesn't count as the agent answering: the conversation keeps its place in
+     * "needs a reply" and the enquiry still counts as unanswered.
+     *
+     * @param  array<string, mixed>  $meta
+     */
+    public function reply(Conversation $conversation, User $by, string $body, ?string $channel = null, string $senderKind = 'user', array $meta = [], bool $automated = false): Message
     {
         $contact = $conversation->contact;
         $channel ??= $conversation->last_channel;
@@ -151,11 +159,17 @@ class Inbox
             app(MessageUsage::class)->ensureAllowed($conversation, Segments::count($body));
         }
 
-        $message = DB::transaction(function () use ($conversation, $by, $body, $channel, $senderKind): Message {
+        $message = DB::transaction(function () use ($conversation, $by, $body, $channel, $senderKind, $meta, $automated): Message {
+            $meta = BankDetails::found($body) ? [...$meta, 'bank_details' => true] : $meta;
             $message = $conversation->messages()->create([
                 'direction' => 'out', 'channel' => $channel, 'body' => mb_substr(trim($body), 0, 20000), 'sender_kind' => $senderKind,
-                'sender_user_id' => $senderKind === 'user' ? $by->id : null, 'status' => 'queued', 'meta' => BankDetails::found($body) ? ['bank_details' => true] : null,
+                'sender_user_id' => $senderKind === 'user' ? $by->id : null, 'status' => 'queued', 'meta' => $meta !== [] ? $meta : null,
             ]);
+            if ($automated) {
+                $conversation->forceFill(['last_message_at' => now()])->save();
+
+                return $message;
+            }
             $first = $conversation->first_replied_at === null;
             $conversation->forceFill([
                 'status' => 'waiting', 'waiting_since' => null, 'nudged_at' => null, 'last_message_at' => now(), 'last_channel' => $channel,
@@ -169,7 +183,7 @@ class Inbox
             return $message;
         });
         SendConversationMessage::dispatch($message->id);
-        if ($senderKind === 'user') {
+        if ($senderKind === 'user' && ! $automated) {
             app(LeadRouter::class)->replied('conversation', $conversation->id);
         }
 
