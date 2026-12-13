@@ -25,6 +25,7 @@ use App\Http\Controllers\Admin\SuburbsController as AdminSuburbsController;
 use App\Http\Controllers\Admin\TemplateReviewController;
 use App\Http\Controllers\Admin\TrustController as AdminTrustController;
 use App\Http\Controllers\Admin\WebsiteRequestsController as AdminWebsiteRequestsController;
+use App\Http\Controllers\Agency\AgentNumbersController;
 use App\Http\Controllers\Agency\AgentWebsitesController as AgencyAgentWebsitesController;
 use App\Http\Controllers\Agency\ApiPartnersController;
 use App\Http\Controllers\Agency\ApprovalController as AgencyApprovalController;
@@ -53,6 +54,7 @@ use App\Http\Controllers\Agent\BookingsController as AgentBookingsController;
 use App\Http\Controllers\Agent\CalendarController;
 use App\Http\Controllers\Agent\ContactsController as AgentContactsController;
 use App\Http\Controllers\Agent\EarningsController;
+use App\Http\Controllers\Agent\MailboxController;
 use App\Http\Controllers\Agent\NetworkMembershipController;
 use App\Http\Controllers\Agent\ReferralsController as AgentReferralsController;
 use App\Http\Controllers\Agent\ScorecardController as AgentScorecardController;
@@ -191,6 +193,7 @@ use App\Http\Controllers\VerificationController;
 use App\Http\Controllers\Voice\PhoneLineController;
 use App\Http\Controllers\Webhooks\DomainEnquiryController;
 use App\Http\Controllers\Webhooks\InboundEmailController;
+use App\Http\Controllers\Webhooks\SesEventsController;
 use App\Http\Controllers\Webhooks\TwilioController;
 use App\Http\Controllers\Webhooks\VoiceController;
 use App\Http\Controllers\Widget\WebsiteController;
@@ -400,11 +403,13 @@ VoiceController::routes(); // the AI phone line (Sprint 16.2)
 Route::post('webhooks/twilio/messages', [TwilioController::class, 'message'])->middleware(['site:platform', 'throttle:600,1'])->name('webhooks.twilio.messages');
 Route::post('webhooks/twilio/status', [TwilioController::class, 'status'])->middleware(['site:platform', 'throttle:1200,1'])->name('webhooks.twilio.status');
 Route::post('webhooks/inbound/email', InboundEmailController::class)->middleware(['site:platform', 'throttle:600,1'])->name('webhooks.inbound.email');
+Route::post('webhooks/inbound/ses-events', SesEventsController::class)->middleware(['site:platform', 'throttle:600,1'])->name('webhooks.ses.events'); // Sprint 33.6
 Route::post('webhooks/portals/domain/{token}', DomainEnquiryController::class)->middleware(['site:platform', 'throttle:120,1'])->name('webhooks.domain');
 Route::get('media/{path}', MediaController::class)->where('path', '.*')->middleware('signed')->name('media.show');
 Route::get('email/unsubscribe/{user}', UnsubscribeController::class)->middleware('signed')->name('email.unsubscribe');
 
 Route::middleware(['auth'])->group(function () {
+    MailboxController::routes(); // the agent's own Gmail or Microsoft 365 (Sprint 33.6)
     // Agents' own calendars (Sprint 14.4)
     Route::get('calendar/{provider}/connect', [CalendarController::class, 'connect'])->where('provider', 'google|microsoft')->middleware('throttle:10,1')->name('calendar.connect');
     Route::get('calendar/{provider}/callback', [CalendarController::class, 'callback'])->where('provider', 'google|microsoft')->name('calendar.callback');
@@ -637,6 +642,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::middleware('area:agency')->prefix('agency')->name('agency.')->group(function () {
         PlansController::routes('agency'); // follow-up plans: approve wording, switch on or off (Sprint 33.4)
         NewslettersController::routes('agency'); // newsletters; approve the market update template (Sprint 33.5)
+        AgentNumbersController::routes(); // agents' own text numbers (Sprint 33.6)
         TasksController::routes('agency'); // Sprint 14.4
         CopilotController::routes('agency'); // Sprint 14.5
         CoachController::routes('agency'); // Sprint 16.1

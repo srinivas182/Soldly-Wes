@@ -37,6 +37,12 @@ export default function Team({ members, invitations, roles, limit, used, canMana
                 description={limit === null ? `${used} people` : `${used} of ${limit} places on your plan used`}
                 actions={
                     <span className="flex flex-wrap gap-2">
+                        <Link
+                            className="border-brand-line inline-flex min-h-11 items-center rounded-full border px-4 text-sm font-medium"
+                            href="/agency/agent-numbers"
+                        >
+                            Text numbers
+                        </Link>
                         <a
                             className="border-brand-line inline-flex min-h-11 items-center rounded-full border px-4 text-sm font-medium"
                             href="/agency/network"

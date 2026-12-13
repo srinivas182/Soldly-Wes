@@ -128,8 +128,9 @@ class Newsletters
             DB::table('newsletter_recipients')->insert(['newsletter_id' => $newsletter->id, 'contact_id' => $contact->id, 'token' => $token, 'created_at' => now(), 'updated_at' => now()]);
             $unsubscribe = url("/n/{$token}/unsubscribe");
             $html = $this->render($newsletter, $contact, $token, $unsubscribe);
-            Mail::to((string) $contact->email)->send(new CampaignEmail($this->merge($newsletter->subject, $contact, $sender, $agency), $html, $from, $fromName, $unsubscribe, $sender?->email));
-            DB::table('newsletter_recipients')->where('token', $token)->update(['sent_at' => now(), 'updated_at' => now()]);
+            $sentMail = Mail::to((string) $contact->email)->send(new CampaignEmail($this->merge($newsletter->subject, $contact, $sender, $agency), $html, $from, $fromName, $unsubscribe, $sender?->email, $token));
+            $sesId = $sentMail?->getOriginalMessage()->getHeaders()->get('X-SES-Message-ID')?->getBodyAsString();
+            DB::table('newsletter_recipients')->where('token', $token)->update(['sent_at' => now(), 'ses_message_id' => is_string($sesId) && $sesId !== '' ? mb_substr($sesId, 0, 120) : null, 'updated_at' => now()]);
             $sent++;
         }
         $newsletter->forceFill(['status' => 'sent', 'sent_at' => now(), 'metrics' => ['sent' => (int) DB::table('newsletter_recipients')->where('newsletter_id', $newsletter->id)->whereNotNull('sent_at')->count()]])->save();
@@ -149,7 +150,7 @@ class Newsletters
         $groups = $a['groups'] ?? array_keys(Newsletter::GROUPS);
         $tag = $a['tag'] ?? null;
 
-        return Contact::query()->where('agency_id', $newsletter->agency_id)->whereNull('merged_into_id')->whereNotNull('email')->whereNull('opted_out_at')
+        return Contact::query()->where('agency_id', $newsletter->agency_id)->whereNull('merged_into_id')->whereNotNull('email')->whereNull('opted_out_at')->whereNull('email_bounced_at')
             ->whereHas('consents', fn (Builder $q) => $q->where('purpose', 'marketing')->whereNull('withdrawn_at')->where(fn (Builder $q) => $q->whereNull('channel')->orWhere('channel', 'email')))
             ->when(! ($a['everyone'] ?? false) && $newsletter->user_id !== null, fn (Builder $q) => $q->where('agent_id', $newsletter->user_id))
             ->whereIn('kind', $groups === [] ? ['none'] : $groups)

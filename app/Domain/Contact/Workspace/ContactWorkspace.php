@@ -7,6 +7,10 @@ use App\Domain\Contact\Contacts;
 use App\Domain\Contact\Models\Contact;
 use App\Domain\Contact\Models\ContactActivity;
 use App\Domain\Contact\Phone;
+use App\Domain\Leads\Models\PipelineDeal;
+use App\Domain\Leads\Pipeline;
+use App\Domain\Plans\FollowUpPlans;
+use App\Domain\Plans\PlanEnrolment;
 use App\Domain\Shared\Audit\AuditLogger;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -16,7 +20,10 @@ use Illuminate\Validation\ValidationException;
 class ContactWorkspace
 {
     /** Outcomes that count as following someone up after an open home. */
-    private const REACHED = ['answered', 'left_message', 'booked', 'not_interested'];
+    private const REACHED = ['answered', 'left_message', 'booked', 'booked_appraisal', 'not_interested'];
+
+    /** Outcomes that stop the person's follow-up plans (Sprint 33.6). */
+    private const STOPS_PLANS = ['booked', 'booked_appraisal', 'not_interested', 'wrong_number'];
 
     public function __construct(private readonly Contacts $contacts, private readonly AuditLogger $audit) {}
 
@@ -103,6 +110,15 @@ class ContactWorkspace
         if ($outcome === 'wrong_number') {
             $this->audit->log('contact.wrong_number', $contact, [], ['mobile' => $contact->mobile], $by);
         }
+        // What happened on the call updates the person's plans and the pipeline (Sprint 33.6).
+        if ($kind !== 'note' && in_array($outcome, self::STOPS_PLANS, true)) {
+            foreach (PlanEnrolment::query()->where('contact_id', $contact->id)->where('status', 'active')->get() as $enrolment) {
+                app(FollowUpPlans::class)->stop($enrolment, ContactActivity::OUTCOMES[$outcome].' ('.$by->name.')');
+            }
+        }
+        if ($outcome === 'booked_appraisal') {
+            $this->appraisalBooked($contact, $by);
+        }
 
         return $activity;
     }
@@ -139,5 +155,21 @@ class ContactWorkspace
         }
 
         return trim(($notes ?? '')."\n".$add);
+    }
+
+    /** Their open deal moves to "appraisal booked", or a new deal starts there. */
+    private function appraisalBooked(Contact $contact, User $by): void
+    {
+        $deal = PipelineDeal::query()->where('agency_id', $contact->agency_id)->where('contact_id', $contact->id)->whereIn('stage', ['new'])->latest('id')->first();
+        if ($deal !== null) {
+            app(Pipeline::class)->move($deal, 'appraisal_booked', $by);
+
+            return;
+        }
+        if (PipelineDeal::query()->where('agency_id', $contact->agency_id)->where('contact_id', $contact->id)->where('stage', 'appraisal_booked')->exists()) {
+            return;
+        }
+        (new PipelineDeal(['agency_id' => (int) $contact->agency_id, 'agent_id' => $contact->agent_id ?? $by->id, 'contact_id' => $contact->id, 'name' => $contact->displayName(),
+            'email' => $contact->email, 'phone' => $contact->mobile, 'address' => $contact->address ?? 'Address to confirm', 'source' => 'manual', 'stage' => 'appraisal_booked']))->forceFill(['stage_changed_at' => now()])->save();
     }
 }

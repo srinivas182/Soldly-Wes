@@ -11,6 +11,8 @@ return [
 
     /* The SNS topic SES publishes received emails to; anything else is refused. */
     'sns_topic_arn' => env('SOLDLY_INBOUND_SNS_TOPIC'),
+    // Amazon SES delivery reports (bounces and complaints) through SNS (Sprint 33.6).
+    'ses_events_topic_arn' => env('SES_EVENTS_TOPIC_ARN', ''),
 
     /* Where SES stores emails too large to include in the notification. */
     's3' => [

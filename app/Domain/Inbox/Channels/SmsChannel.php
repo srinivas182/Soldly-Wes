@@ -3,6 +3,7 @@
 namespace App\Domain\Inbox\Channels;
 
 use App\Domain\Inbox\Models\Message;
+use App\Domain\Messaging\AgentNumbers;
 use App\Domain\Messaging\MessageUsage;
 use App\Domain\Messaging\Segments;
 use App\Domain\Messaging\SmsRules;
@@ -30,7 +31,7 @@ class SmsChannel implements MessageChannel
         $segments = Segments::count($body);
         $this->usage->ensureAllowed($conversation, $segments);
 
-        $sent = $this->twilio->send(['To' => (string) $contact->mobile, 'From' => (string) config('messaging.twilio.sms_from'), 'Body' => $body]);
+        $sent = $this->twilio->send(['To' => (string) $contact->mobile, 'From' => app(AgentNumbers::class)->from($message), 'Body' => $body]);
         $this->usage->record($conversation, 'sms', $segments);
         $message->forceFill(['meta' => [...($message->meta ?? []), 'segments' => $segments]])->save();
 

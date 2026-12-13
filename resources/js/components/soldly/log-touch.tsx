@@ -1,5 +1,5 @@
 import { router } from '@inertiajs/react';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 interface LogTouchProps {
     /** e.g. /agent/contacts/12 */
@@ -23,6 +23,16 @@ const button = 'bg-brand-ink inline-flex min-h-10 items-center rounded-full px-4
 export function LogTouch({ base, name, mobile, email, outcomes, canText = true, compact = false }: LogTouchProps) {
     const [kind, setKind] = useState<'call' | 'sms' | 'email' | 'note' | null>(null);
     const [body, setBody] = useState('');
+    const prompt = useRef<HTMLDivElement>(null);
+    // Back from the phone call: show "What happened?" straight away (Sprint 33.6).
+    useEffect(() => {
+        if (kind !== 'call' && kind !== 'sms') return;
+        const back = () => {
+            if (document.visibilityState === 'visible') prompt.current?.scrollIntoView?.({ block: 'center' });
+        };
+        document.addEventListener('visibilitychange', back);
+        return () => document.removeEventListener('visibilitychange', back);
+    }, [kind]);
     const save = (outcome: string | null) => {
         router.post(
             `${base}/activities`,
@@ -62,7 +72,12 @@ export function LogTouch({ base, name, mobile, email, outcomes, canText = true, 
                 )}
             </div>
             {kind && (
-                <div className="border-brand-line grid gap-2 rounded-xl border p-3" role="group" aria-label={`What happened with ${name}`}>
+                <div
+                    ref={prompt}
+                    className="border-brand-line grid gap-2 rounded-xl border p-3"
+                    role="group"
+                    aria-label={`What happened with ${name}`}
+                >
                     <label className="text-sm font-medium">
                         {kind === 'note' ? 'Note' : 'Note (optional)'}
                         <textarea

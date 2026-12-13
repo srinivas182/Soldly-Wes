@@ -14,6 +14,7 @@ use App\Domain\Contact\Workspace\ContactAccess;
 use App\Domain\Contact\Workspace\ContactTimeline;
 use App\Domain\Contact\Workspace\ContactWorkspace;
 use App\Domain\Contact\Workspace\VcardReader;
+use App\Domain\Mailbox\Mailboxes;
 use App\Domain\Newsletter\Engagement;
 use App\Domain\Plans\FollowUpPlans;
 use App\Domain\Shared\Tenancy\CurrentAgency;
@@ -137,7 +138,8 @@ class ContactsController extends Controller
             'consents' => $model->consents()->orderByDesc('given_at')->get()->map(fn ($c) => [
                 'purpose' => $c->purpose, 'channel' => $c->channel, 'source' => $c->source, 'given_at' => $c->given_at->toIso8601String(), 'withdrawn_at' => $c->withdrawn_at?->toIso8601String(),
             ])->values(),
-            'timeline' => $timeline->for($model, 'agent'),
+            'timeline' => $timeline->for($model, 'agent', $user->id),
+            'emails' => app(Mailboxes::class)->threads($model->id, $user->id), // Sprint 33.6: own threads, to mark private
             'engagement' => ['score' => (int) $model->engagement_score, 'reasons' => app(Engagement::class)->reasons($model)], // Sprint 33.5
             'plans' => app(FollowUpPlans::class)->forContact($model, $agency, $user), // Sprint 33.4
         ]);

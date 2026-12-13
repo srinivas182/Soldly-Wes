@@ -24,7 +24,7 @@ class ContactTimeline
     /**
      * @return list<array{at: string, kind: string, title: string, detail: string|null, href: string|null}>
      */
-    public function for(Contact $contact, string $area = 'agent'): array
+    public function for(Contact $contact, string $area = 'agent', ?int $viewerId = null): array
     {
         $items = [];
         $add = function (?Carbon $at, string $kind, string $title, ?string $detail = null, ?string $href = null) use (&$items): void {
@@ -85,6 +85,12 @@ class ContactTimeline
             $add(Carbon::parse($e->sent_at), 'campaign', $what, $e->clicked_at !== null ? 'Opened and clicked' : ($e->opened_at !== null ? 'Opened' : null));
         }
 
+        // Emails from agents' own mailboxes (Sprint 33.6); private threads only for their owner.
+        foreach (DB::table('contact_emails')->join('users', 'users.id', '=', 'contact_emails.user_id')->where('contact_emails.contact_id', $contact->id)
+            ->where(fn ($q) => $q->where('contact_emails.private', false)->when($viewerId !== null, fn ($q) => $q->orWhere('contact_emails.user_id', $viewerId)))
+            ->orderByDesc('contact_emails.sent_at')->limit(self::LIMIT)->get(['contact_emails.direction', 'contact_emails.subject', 'contact_emails.snippet', 'contact_emails.sent_at', 'contact_emails.private', 'users.name']) as $e) {
+            $add(Carbon::parse($e->sent_at), 'email', ($e->direction === 'in' ? "Email from them to {$e->name}" : "Email from {$e->name}").($e->private ? ' (private)' : '').($e->subject !== null && $e->subject !== '' ? ': '.$e->subject : ''), $e->snippet);
+        }
         foreach (PlanEnrolment::query()->with('plan:id,name')->where('contact_id', $contact->id)->latest('started_at')->limit(20)->get() as $e) { // Sprint 33.4
             $add($e->started_at, 'plan', 'Started follow-up plan: '.$e->plan->name, $e->status === 'stopped' ? 'Stopped: '.$e->stop_reason : ($e->status === 'done' ? 'Finished' : null));
         }

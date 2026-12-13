@@ -1,4 +1,4 @@
-import { useForm, usePage } from '@inertiajs/react';
+import { router, useForm, usePage } from '@inertiajs/react';
 import { type FormEventHandler } from 'react';
 
 import InputError from '@/components/input-error';
@@ -35,6 +35,7 @@ export interface AgentContactProps {
     timeline: TimelineItem[];
     plans?: ContactPlans;
     engagement?: { score: number; reasons: string[] };
+    emails?: { id: number; subject: string; sent_at: string; private: boolean }[];
 }
 
 const field =
@@ -46,7 +47,7 @@ function day(iso: string): string {
 }
 
 /** One contact for an agent: call, text or email in a tap, what happened, and every touch so far (Sprint 33.1). */
-export default function AgentContact({ contact, kinds, outcomes, consents, timeline, plans, engagement }: AgentContactProps) {
+export default function AgentContact({ contact, kinds, outcomes, consents, timeline, plans, engagement, emails = [] }: AgentContactProps) {
     const { flash } = usePage<SharedData>().props;
     const form = useForm({
         name: contact.name,
@@ -203,6 +204,37 @@ export default function AgentContact({ contact, kinds, outcomes, consents, timel
                         </SectionCard>
                     )}
                     {plans && <ContactPlansCard area="agent" contactId={contact.id} plans={plans} />}
+                    {emails.length > 0 && (
+                        <SectionCard title="Your emails with them">
+                            <ul className="grid gap-2 text-sm">
+                                {emails.map((e) => (
+                                    <li key={e.id} className="flex flex-wrap items-center justify-between gap-2">
+                                        <span>
+                                            {e.subject}{' '}
+                                            <span className="text-brand-muted">
+                                                {new Date(e.sent_at).toLocaleDateString('en-AU', { dateStyle: 'medium' })}
+                                            </span>
+                                        </span>
+                                        <label className="flex items-center gap-2">
+                                            <input
+                                                type="checkbox"
+                                                checked={e.private}
+                                                onChange={(ev) =>
+                                                    router.post(
+                                                        `/contact-emails/${e.id}/private`,
+                                                        { private: ev.target.checked },
+                                                        { preserveScroll: true },
+                                                    )
+                                                }
+                                            />
+                                            Private
+                                        </label>
+                                    </li>
+                                ))}
+                            </ul>
+                            <p className="text-brand-muted mt-2 text-xs">A private thread shows only to you.</p>
+                        </SectionCard>
+                    )}
                 </div>
 
                 <SectionCard title="Timeline">

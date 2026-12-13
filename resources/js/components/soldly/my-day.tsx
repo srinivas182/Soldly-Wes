@@ -70,6 +70,11 @@ export type MyDayData = {
         error: string | null;
     }[];
     repeats: Record<string, string>;
+    mailbox?: {
+        providers: { key: string; label: string; configured: boolean }[];
+        connected: { provider: string; email: string | null; status: string; send_from: boolean; error: string | null } | null;
+    };
+    number?: string | null;
 };
 
 const field = 'border-brand-line mt-1 block w-full rounded-xl border bg-white px-3 py-2 text-sm';
@@ -485,6 +490,72 @@ export function RecordTasks({
                 </ul>
             )}
             <AddTask area={area} about={about} repeats={repeats} />
+        </SectionCard>
+    );
+}
+
+/** The agent's own Gmail or Microsoft 365, and their own text number (Sprint 33.6). */
+export function MailboxAndNumber({ mailbox, number }: { mailbox: NonNullable<MyDayData['mailbox']>; number: string | null }) {
+    const c = mailbox.connected;
+
+    return (
+        <SectionCard title="Your mailbox and number">
+            {c ? (
+                <div className="grid gap-2 text-sm">
+                    <p>
+                        {mailbox.providers.find((p) => p.key === c.provider)?.label}
+                        {c.email && <span className="text-brand-muted"> · {c.email}</span>}
+                    </p>
+                    {c.status === 'reconnect' && (
+                        <p className="text-red-700">
+                            {c.error ?? 'Connect it again.'}{' '}
+                            <a className="underline" href={`/mailbox/${c.provider}/connect`}>
+                                Connect again
+                            </a>
+                        </p>
+                    )}
+                    <label className="flex items-center gap-2">
+                        <input
+                            type="checkbox"
+                            checked={c.send_from}
+                            onChange={(e) => router.put('/mailbox/send-from', { send_from: e.target.checked }, { preserveScroll: true })}
+                        />
+                        Send my inbox replies from this address
+                    </label>
+                    <div>
+                        <button type="button" className={ghost} onClick={() => router.delete('/mailbox', { preserveScroll: true })}>
+                            Disconnect
+                        </button>
+                    </div>
+                </div>
+            ) : (
+                <div className="flex flex-wrap gap-2">
+                    {mailbox.providers.map((p) =>
+                        p.configured ? (
+                            <a key={p.key} className={ghost} href={`/mailbox/${p.key}/connect`}>
+                                Connect {p.label}
+                            </a>
+                        ) : (
+                            <span key={p.key} className="text-brand-muted text-sm">
+                                {p.label}: available soon
+                            </span>
+                        ),
+                    )}
+                </div>
+            )}
+            <p className="text-brand-muted mt-2 text-xs">
+                Only emails with people already in your contacts are kept: the subject and a short preview, on their timeline. Mark any thread private
+                and only you see it.
+            </p>
+            <p className="mt-3 text-sm">
+                {number ? (
+                    <>
+                        Your text number: <strong>{number}</strong>. Texts you send go from it, and replies land in your inbox.
+                    </>
+                ) : (
+                    'Want your own mobile number for texts? Ask your principal.'
+                )}
+            </p>
         </SectionCard>
     );
 }
