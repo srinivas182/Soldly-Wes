@@ -165,14 +165,14 @@ class FollowUpPlans
         // Appraised a week ago and not listed.
         foreach (DB::table('pipeline_deals')->where('stage', 'appraised')->whereNull('listing_id')->whereNotNull('contact_id')
             ->whereBetween('stage_changed_at', [now()->subDays(14), now()->subDays(7)])->get(['agency_id', 'agent_id', 'contact_id', 'id']) as $d) {
-            $contact = Contact::query()->find($d->contact_id);
+            $contact = Contact::query()->find((int) $d->contact_id);
             $count += $contact !== null ? $this->trigger((int) $d->agency_id, 'appraised', $contact, $d->agent_id !== null ? (int) $d->agent_id : null, null, (int) $d->id) : 0;
         }
         // Booked an open home and didn't come.
         foreach (DB::table('inspection_bookings')->join('inspections', 'inspections.id', '=', 'inspection_bookings.inspection_id')->join('listings', 'listings.id', '=', 'inspections.listing_id')
             ->where('inspection_bookings.status', 'no_show')->where('inspections.ends_at', '>=', now()->subDays(2))->whereNotNull('listings.agency_id')
             ->get(['inspection_bookings.contact_id', 'listings.agency_id', 'listings.lead_agent_id', 'listings.id as listing_id']) as $b) {
-            $contact = Contact::query()->find($b->contact_id);
+            $contact = Contact::query()->find((int) $b->contact_id);
             $count += $contact !== null ? $this->trigger((int) $b->agency_id, 'no_show', $contact, $b->lead_agent_id !== null ? (int) $b->lead_agent_id : null, (int) $b->listing_id) : 0;
         }
 
@@ -195,7 +195,7 @@ class FollowUpPlans
         };
         $names = Contact::query()->whereIn('id', $rows->pluck(0)->unique())->get()->keyBy('id');
         $out = [];
-        foreach ($rows->unique(0) as [$id, $why]) {
+        foreach ($rows->unique(fn (array $r) => $r[0]) as [$id, $why]) {
             if (($c = $names->get((int) $id)) !== null) {
                 $out[] = ['id' => $c->id, 'name' => $c->displayName(), 'why' => $why];
             }
@@ -212,10 +212,11 @@ class FollowUpPlans
     public function forContact(Contact $contact, Agency $agency, User $user): array
     {
         $active = PlanEnrolment::query()->with('plan')->where('contact_id', $contact->id)->where('status', 'active')->orderBy('started_at')->get()
-            ->map(fn (PlanEnrolment $e) => ['id' => $e->id, 'plan' => $e->plan->name, 'step' => $e->step, 'steps' => count($e->plan->steps), 'next_at' => $e->next_at?->toIso8601String()])->values()->all();
+            ->map(fn (PlanEnrolment $e) => ['id' => $e->id, 'plan' => $e->plan->name, 'step' => $e->step, 'steps' => count($e->plan->steps), 'next_at' => $e->next_at?->toIso8601String()])->all();
 
-        return ['active' => $active, 'available' => $this->visible($agency, $user)->filter(fn (FollowUpPlan $p) => $p->sends())
-            ->map(fn (FollowUpPlan $p) => ['id' => $p->id, 'name' => $p->name])->values()->all()];
+        $available = $this->visible($agency, $user)->filter(fn (FollowUpPlan $p) => $p->sends())->map(fn (FollowUpPlan $p) => ['id' => $p->id, 'name' => $p->name])->all();
+
+        return ['active' => array_values($active), 'available' => array_values($available)];
     }
 
     /** Runs steps until one waits. Returns how many ran. */
@@ -358,13 +359,13 @@ class FollowUpPlans
     private function agent(PlanEnrolment $enrolment): ?User
     {
         foreach ([$enrolment->agent_id, $enrolment->contact->agent_id] as $id) {
-            if ($id !== null && ($user = User::query()->find($id)) !== null && $user->roleIn($enrolment->agency_id) !== null) {
+            if ($id !== null && ($user = User::query()->find((int) $id)) !== null && $user->roleIn($enrolment->agency_id) !== null) {
                 return $user;
             }
         }
         $principal = DB::table('agency_user')->where('agency_id', $enrolment->agency_id)->where('status', 'active')->where('role', AgencyRole::Principal->value)->value('user_id');
 
-        return $principal !== null ? User::query()->find($principal) : null;
+        return $principal !== null ? User::query()->find((int) $principal) : null;
     }
 
     /** @return callable(string): string */
@@ -394,7 +395,7 @@ class FollowUpPlans
             throw ValidationException::withMessages(['steps' => 'A plan has 1 to '.self::MAX_STEPS.' steps.']);
         }
         $out = [];
-        foreach (array_values($steps) as $i => $s) {
+        foreach ($steps as $i => $s) {
             $type = (string) ($s['type'] ?? '');
             $text = fn (string $key, int $max) => mb_substr(trim((string) ($s[$key] ?? '')), 0, $max);
             $clean = match ($type) {
