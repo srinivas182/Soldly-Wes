@@ -21,6 +21,7 @@ use App\Domain\Listing\Translations\ListingTranslations;
 use App\Domain\Marketing\Analytics\Funnel;
 use App\Domain\Marketing\Seo\Seo;
 use App\Domain\Marketing\Templates\MarketingAssets;
+use App\Domain\Newsletter\Engagement;
 use App\Domain\Storefront\CurrentStorefront;
 use App\Domain\Storefront\Models\Storefront;
 use App\Http\Controllers\Controller;
@@ -92,6 +93,9 @@ class PropertyController extends Controller
                 ->toResponse($request)->setStatusCode(410);
         }
         abort_unless(in_array($listing->status, PublicListings::VISIBLE, true), 404);
+        if ($listing->agency_id !== null) {
+            app(Engagement::class)->viewed($request, $listing->agency_id, $listing->id); // a known contact looked at this home (Sprint 33.5)
+        }
 
         $path = $this->listings->path($listing);
         if ('/property/'.$slug !== $path) {

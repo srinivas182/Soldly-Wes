@@ -346,3 +346,37 @@ sync keeps only emails with known contacts; the order above; and the MRI move (S
   edits are approved as they save.
 - The enquiry outbox event is now recorded once the inbox has filed the enquiry (same event, a
   moment later), so plans can find the person.
+
+## Built (33.5)
+
+- **Monthly market update** (Brand and marketing → Newsletters for principals; Campaigns →
+  Newsletters for agents). On the agency's chosen day it is built and sent from every agent to the
+  people they look after who agreed to marketing email. It includes their new listings and what
+  they sold last month, median prices in the suburbs where they work (Soldly's published sales
+  data, with its date), one short article and a "What's my home worth?" button. **A principal
+  approves the template once** (opening words and which parts to include). Changing the wording
+  without approving sends it back for approval. The article is drafted by Claude from the figures
+  only (no invented prices, forecasts or advice), with plain wording when AI is off. It goes once a
+  month; an agent with nobody to send to is skipped.
+- **One-off newsletters** from a template library (just sold round-up, open homes this weekend,
+  new on the market, seasonal check-in, blank). The editor has headings, text, homes (up to 6 of the
+  agency's listings), buttons and articles. Drag blocks into order, or use Up and Down. It shows a
+  live preview in the brand kit, who it reaches, and send now or later. Agents send to their own
+  people; principals can send to the whole agency's contacts. Merge fields: {first_name},
+  {agent_name}, {agency}.
+- **Sending:** only to people who agreed to marketing email and haven't unsubscribed; from "Agent
+  at Agency" with replies going to the agent; in a queued job that never sends anyone the same
+  newsletter twice; one-click unsubscribe (link and List-Unsubscribe headers) that stops all
+  marketing from the agency at once.
+- **Engagement score:** opens 1, clicks 3, homes viewed 2, site visits 1, over the last 30 days.
+  It covers newsletters and the existing listing-campaign emails. A newsletter link to the agency's
+  site carries a key, and the site remembers the person with a cookie, so the homes they then look
+  at are counted. The email says so, and nobody is tracked after unsubscribing. At 12 points the
+  agent gets an alert (at most every 14 days), and the contact rises to the top of "who to call
+  today" with what they did. Scores fall as activity leaves the window. The score shows on the
+  contact page.
+- **Reports for each send:** sent, delivered, opened, clicked, unsubscribed, bounced and
+  complaints. Bounces and complaints are stored per person, but they fill in only once Amazon SES's
+  delivery reports are connected (with the mailbox work in 33.6).
+- Fixed along the way: the one-click unsubscribe for follow-up plan emails (33.4) now accepts mail
+  apps' POST without a CSRF token.

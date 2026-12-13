@@ -15,6 +15,7 @@ use App\Domain\Contact\Workspace\ContactAccess;
 use App\Domain\Contact\Workspace\ContactTimeline;
 use App\Domain\Contact\Workspace\ContactWorkspace;
 use App\Domain\Inbox\Models\Conversation;
+use App\Domain\Newsletter\Engagement;
 use App\Domain\Plans\FollowUpPlans;
 use App\Domain\Shared\Audit\AuditLogger;
 use App\Domain\Shared\Tenancy\CurrentAgency;
@@ -89,6 +90,7 @@ class ContactsController extends Controller
             'kinds' => Contact::KINDS,
             'team' => $this->team(),
             'timeline' => $timeline->for($model, 'agency'),
+            'engagement' => ['score' => (int) $model->engagement_score, 'reasons' => app(Engagement::class)->reasons($model)], // Sprint 33.5
             'plans' => app(FollowUpPlans::class)->forContact($model, $this->agency(), $this->authUser(request())), // Sprint 33.4
             'activity_kinds' => ContactActivity::KINDS,
             'outcomes' => ContactActivity::OUTCOMES,

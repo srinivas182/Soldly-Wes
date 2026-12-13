@@ -11,6 +11,7 @@ use App\Domain\Contact\Contacts;
 use App\Domain\Contact\Models\Contact;
 use App\Domain\Listing\Media\MediaStore;
 use App\Domain\Listing\Models\Listing;
+use App\Domain\Newsletter\Engagement;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -30,7 +31,9 @@ class CampaignPublicController extends Controller
     {
         $r = DB::table('campaign_recipients')->where('token', $token)->first();
         abort_if($r === null, 404);
-        DB::table('campaign_recipients')->where('id', $r->id)->whereNull('clicked_at')->update(['clicked_at' => now(), 'opened_at' => DB::raw('coalesce(opened_at, now())')]);
+        if (DB::table('campaign_recipients')->where('id', $r->id)->whereNull('clicked_at')->update(['clicked_at' => now(), 'opened_at' => DB::raw('coalesce(opened_at, now())')]) > 0) {
+            self::engage((int) $r->contact_id, 'click'); // Sprint 33.5
+        }
         $item = CampaignItem::query()->whereKey((int) $r->campaign_item_id)->firstOrFail();
         $campaign = Campaign::query()->findOrFail($item->campaign_id);
 
@@ -39,7 +42,9 @@ class CampaignPublicController extends Controller
 
     public function open(string $token): HttpResponse
     {
-        DB::table('campaign_recipients')->where('token', $token)->whereNull('opened_at')->update(['opened_at' => now()]);
+        if (DB::table('campaign_recipients')->where('token', $token)->whereNull('opened_at')->update(['opened_at' => now()]) > 0) {
+            self::engage((int) DB::table('campaign_recipients')->where('token', $token)->value('contact_id'), 'open'); // Sprint 33.5
+        }
 
         return response((string) base64_decode('R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'), 200, ['Content-Type' => 'image/gif', 'Cache-Control' => 'no-store']);
     }
@@ -87,5 +92,18 @@ class CampaignPublicController extends Controller
         $orders->progress($order, (string) $data['status'], array_values($request->file('photos', [])));
 
         return back()->with('status', $data['status'] === 'delivered' ? 'Thanks. The agency can see the drop is done.' : 'Marked as printing.');
+    }
+
+    /** Opens and clicks build the contact's engagement score (Sprint 33.5); never breaks the redirect or pixel. */
+    private static function engage(int $contactId, string $kind): void
+    {
+        try {
+            $contact = Contact::query()->find($contactId);
+            if ($contact !== null) {
+                app(Engagement::class)->record($contact, $kind);
+            }
+        } catch (\Throwable $e) {
+            report($e);
+        }
     }
 }

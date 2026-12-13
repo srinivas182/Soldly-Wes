@@ -6,6 +6,7 @@ use App\Domain\Agency\Models\Agency;
 use App\Domain\Contact\Models\Contact;
 use App\Domain\Contact\Phone;
 use App\Domain\Listing\Enums\ListingStatus;
+use App\Domain\Newsletter\Engagement;
 use App\Models\User;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -69,6 +70,13 @@ class CallList
             ->where('campaign_recipients.clicked_at', '>=', $now->copy()->subDays(3))->get(['campaign_recipients.contact_id', 'campaigns.moment']);
         foreach ($clicks as $c) {
             $hit((int) $c->contact_id, 75, 'Clicked your '.str_replace('_', ' ', (string) $c->moment).' email');
+        }
+
+        // 4b. Showing interest: a high engagement score from emails, links and homes viewed (Sprint 33.5).
+        foreach ($this->access->visible($user, $agency)->where('engagement_score', '>=', Engagement::HOT)->where('engaged_at', '>=', $now->copy()->subDays(3))
+            ->orderByDesc('engagement_score')->limit(20)->get() as $c) {
+            $reasons = app(Engagement::class)->reasons($c);
+            $hit($c->id, 80, 'Showing interest: '.($reasons !== [] ? implode(', ', $reasons) : 'active lately'));
         }
 
         // 5. Looking at several homes this month (bookings, open homes, enquiries across the agency).

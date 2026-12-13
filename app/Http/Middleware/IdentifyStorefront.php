@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Domain\Campaigns\Campaigns;
 use App\Domain\Network\AgentSites;
+use App\Domain\Newsletter\Engagement;
 use App\Domain\Storefront\CurrentStorefront;
 use App\Domain\Storefront\Models\Storefront;
 use App\Domain\Storefront\StorefrontResolver;
@@ -56,6 +57,14 @@ class IdentifyStorefront
                 if ($campaign !== null && $campaign->agency_id === $site->agency_id && $request->session()->get('campaign_ref') !== $campaign->id) {
                     $request->session()->put('campaign_ref', $campaign->id);
                     $campaign->increment('visits');
+                }
+            }
+            // A known contact from one of the agency's newsletters visited (Sprint 33.5).
+            if ($site->agency_id !== null) {
+                try {
+                    app(Engagement::class)->visited($request, $site->agency_id);
+                } catch (\Throwable $e) {
+                    report($e);
                 }
             }
         }

@@ -1,3 +1,5 @@
+import { Link } from '@inertiajs/react';
+
 import { FlashStatus } from '@/components/soldly/flash-status';
 import { PageHeader } from '@/components/soldly/page-header';
 import { SectionCard } from '@/components/soldly/section-card';
@@ -14,7 +16,18 @@ export default function CampaignList({ area, campaigns }: Props) {
 
     return (
         <BackOfficeShell area={area} title="Campaigns">
-            <PageHeader title="Campaigns" description="Posts, emails and letterbox drops for your listings. Check the words, then approve." />
+            <PageHeader
+                title="Campaigns"
+                description="Posts, emails and letterbox drops for your listings. Check the words, then approve."
+                actions={
+                    <Link
+                        href={`/${area}/newsletters`}
+                        className="border-brand-line inline-flex min-h-10 items-center rounded-full border bg-white px-4 text-sm font-medium"
+                    >
+                        Newsletters
+                    </Link>
+                }
+            />
             <FlashStatus />
             {waiting.length > 0 && (
                 <p className="bg-tone-amber-bg text-tone-amber-fg mb-4 rounded-xl p-3 text-sm">

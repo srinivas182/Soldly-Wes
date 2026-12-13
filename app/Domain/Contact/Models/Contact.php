@@ -30,6 +30,9 @@ use Illuminate\Support\Carbon;
  * @property string|null $notes
  * @property Carbon|null $opted_out_at
  * @property Carbon|null $sms_opted_out_at
+ * @property int $engagement_score
+ * @property Carbon|null $engaged_at
+ * @property Carbon|null $hot_alerted_at
  * @property Carbon|null $whatsapp_last_inbound_at
  * @property int|null $merged_into_id
  * @property Carbon|null $external_updated_at
@@ -45,7 +48,7 @@ class Contact extends Model
 
     protected function casts(): array
     {
-        return ['private' => 'boolean', 'tags' => 'array', 'first_contact_at' => 'datetime', 'opted_out_at' => 'datetime', 'sms_opted_out_at' => 'datetime', 'whatsapp_last_inbound_at' => 'datetime', 'external_updated_at' => 'datetime'];
+        return ['private' => 'boolean', 'tags' => 'array', 'first_contact_at' => 'datetime', 'opted_out_at' => 'datetime', 'sms_opted_out_at' => 'datetime', 'engaged_at' => 'datetime', 'hot_alerted_at' => 'datetime', 'whatsapp_last_inbound_at' => 'datetime', 'external_updated_at' => 'datetime'];
     }
 
     /**
