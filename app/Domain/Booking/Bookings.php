@@ -46,24 +46,25 @@ class Bookings
      */
     public function book(User $agent, int $agencyId, string $kind, Carbon $start, array $person, string $source = 'agent_site'): Booking
     {
-        if ($kind === 'appraisal' && blank($person['address'] ?? null)) {
+        $address = isset($person['address']) && trim($person['address']) !== '' ? trim($person['address']) : null;
+        if ($kind === 'appraisal' && $address === null) {
             throw ValidationException::withMessages(['address' => 'Add the address of the home to appraise.']);
         }
-        $booking = DB::transaction(function () use ($agent, $agencyId, $kind, $start, $person, $source): Booking {
+        $booking = DB::transaction(function () use ($agent, $agencyId, $kind, $start, $person, $source, $address): Booking {
             $setting = BookingSetting::query()->where('agency_id', $agencyId)->where('user_id', $agent->id)->lockForUpdate()->first() ?? $this->slots->settings($agencyId, $agent->id);
             if (! $this->slots->isFree($setting, $kind, $start)) {
                 throw ValidationException::withMessages(['starts_at' => 'That time has just gone. Choose another.']);
             }
             $end = $start->copy()->utc()->addMinutes(Booking::MINUTES[$kind]);
             $contact = $this->contacts->match(['agency_id' => $agencyId, 'owner_user_id' => null], $person['name'], $person['email'], $person['mobile'] ?? null, 'booking', $kind === 'appraisal' ? 'vendor' : 'buyer');
-            $contact->forceFill(['agent_id' => $contact->agent_id ?? $agent->id, 'address' => $contact->address ?? ($person['address'] ?? null)])->save();
+            $contact->forceFill(['agent_id' => $contact->agent_id ?? $agent->id, 'address' => $contact->address ?? $address])->save();
 
             $when = $start->copy()->setTimezone($setting->timezone)->format('l j F, g:ia');
             $label = Booking::KINDS[$kind];
             $enquiry = Enquiry::acrossAgencies()->create([
                 'agency_id' => $agencyId, 'assigned_to' => $agent->id, 'source' => EnquirySource::Storefront, 'status' => EnquiryStatus::New,
                 'name' => $person['name'], 'email' => $person['email'], 'phone' => $person['mobile'] ?? null,
-                'message' => trim("Booked: {$label}, {$when}.".($kind === 'appraisal' ? "\nHome: {$person['address']}" : '').(filled($person['notes'] ?? null) ? "\n".$person['notes'] : '')),
+                'message' => trim("Booked: {$label}, {$when}.".($address !== null ? "\nHome: {$address}" : '').(filled($person['notes'] ?? null) ? "\n".$person['notes'] : '')),
                 'meta' => ['page' => 'booking'], 'received_at' => now(),
             ]);
             $conversation = $this->inbox->fromEnquiry($enquiry, null);
@@ -73,18 +74,18 @@ class Bookings
             if ($kind === 'appraisal') {
                 $deal = PipelineDeal::query()->create([
                     'agency_id' => $agencyId, 'agent_id' => $agent->id, 'contact_id' => $contact->id, 'name' => $person['name'], 'email' => $person['email'],
-                    'phone' => $person['mobile'] ?? null, 'address' => (string) $person['address'], 'source' => 'booking', 'stage' => 'appraisal_booked',
+                    'phone' => $person['mobile'] ?? null, 'address' => (string) $address, 'source' => 'booking', 'stage' => 'appraisal_booked',
                     'message' => $person['notes'] ?? null,
                 ]);
                 $deal->forceFill(['stage_changed_at' => now()])->save();
-                $appraisal = $deal->appraisals()->create(['agent_id' => $agent->id, 'starts_at' => $start->copy()->utc(), 'minutes' => Booking::MINUTES['appraisal'], 'location' => (string) $person['address']]);
+                $appraisal = $deal->appraisals()->create(['agent_id' => $agent->id, 'starts_at' => $start->copy()->utc(), 'minutes' => Booking::MINUTES['appraisal'], 'location' => (string) $address]);
                 $this->pipeline->activity($deal, null, 'appraisal', "Booked online for {$when}");
             }
 
             return Booking::query()->create([
                 'agency_id' => $agencyId, 'user_id' => $agent->id, 'contact_id' => $contact->id, 'conversation_id' => $conversation->id,
                 'pipeline_deal_id' => $deal?->id, 'appraisal_id' => $appraisal?->id, 'kind' => $kind, 'starts_at' => $start->copy()->utc(), 'ends_at' => $end,
-                'address' => $kind === 'appraisal' ? $person['address'] : null, 'notes' => $person['notes'] ?? null, 'token' => Str::random(40), 'source' => $source,
+                'address' => $kind === 'appraisal' ? $address : null, 'notes' => $person['notes'] ?? null, 'token' => Str::random(40), 'source' => $source,
             ]);
         });
 
@@ -212,11 +213,5 @@ class Bookings
     private function conversation(Booking $booking): ?Conversation
     {
         return $booking->conversation_id !== null ? Conversation::query()->find($booking->conversation_id) : null;
-    }
-
-    /** Bookings a contact has made, for their timeline. @return list<Booking> */
-    public static function forContact(Contact $contact): array
-    {
-        return Booking::query()->where('contact_id', $contact->id)->latest('starts_at')->limit(30)->get()->all();
     }
 }

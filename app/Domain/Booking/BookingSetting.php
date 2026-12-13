@@ -13,7 +13,7 @@ use Illuminate\Support\Carbon;
  * @property int $user_id
  * @property bool $enabled
  * @property list<string> $kinds
- * @property array<string, list<array{0: string, 1: string}>> $hours
+ * @property array<int|string, list<array{0: string, 1: string}>> $hours ISO weekday (1 = Monday) => ranges
  * @property int $buffer_minutes
  * @property int $travel_minutes
  * @property int $notice_hours

@@ -65,7 +65,9 @@ class AgentBookingController extends Controller
             'notes' => ['nullable', 'string', 'max:1000'],
             'website' => ['nullable', 'max:0'],
         ], ['mobile.regex' => 'Enter a mobile number, or leave it empty.', 'address.required_if' => 'Add the address of the home to appraise.']);
-        $booking = $bookings->book($agent, $site->agency_id, (string) $data['kind'], Carbon::parse((string) $data['starts_at']), $data);
+        $booking = $bookings->book($agent, $site->agency_id, (string) $data['kind'], Carbon::parse((string) $data['starts_at']), [
+            'name' => (string) $data['name'], 'email' => (string) $data['email'], 'mobile' => $data['mobile'] ?? null, 'address' => $data['address'] ?? null, 'notes' => $data['notes'] ?? null,
+        ]);
 
         return redirect('/bookings/'.$booking->token)->with('status', 'You’re booked. We’ve emailed you the details.');
     }

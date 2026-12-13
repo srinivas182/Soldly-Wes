@@ -56,7 +56,9 @@ class BookingSlots
         $days = [];
         for ($day = $first->copy(); $day->lte($last); $day->addDay()) {
             $slots = [];
-            foreach ($setting->hours[(string) $day->dayOfWeekIso] ?? [] as [$from, $to]) {
+            /** @var list<array{0: string, 1: string}> $ranges */
+            $ranges = (array) ($setting->hours[$day->dayOfWeekIso] ?? []);
+            foreach ($ranges as [$from, $to]) {
                 $start = Carbon::parse($day->toDateString().' '.$from, $tz);
                 $end = Carbon::parse($day->toDateString().' '.$to, $tz);
                 for ($t = $start->copy(); $t->copy()->addMinutes($minutes)->lte($end); $t->addMinutes(self::STEP)) {
