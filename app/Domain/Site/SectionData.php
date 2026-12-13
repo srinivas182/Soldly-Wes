@@ -34,7 +34,7 @@ class SectionData
         if (in_array('pricing', $types, true)) {
             $data['pricing'] = $storefront === null
                 ? ['kind' => 'plans', 'items' => AgencyPlan::query()->active()->ordered()->get()->map->toPublicArray()->values()->all()]
-                : ['kind' => 'packages', 'items' => $storefront->sellerPackages()->packages()->active()->ordered()->get()->map(fn (SellerPackage $p) => $p->toPublicArray())->values()->all()];
+                : ['kind' => 'packages', 'items' => ! $storefront->offersPrivateSelling() ? [] : $storefront->sellerPackages()->packages()->active()->ordered()->get()->map(fn (SellerPackage $p) => $p->toPublicArray())->values()->all()];
         }
         if (in_array('results', $types, true)) {
             $data['results'] = $this->results->for($storefront === null || $storefront->is_house ? null : $storefront->agency_id);

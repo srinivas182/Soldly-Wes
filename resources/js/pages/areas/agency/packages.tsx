@@ -24,7 +24,22 @@ export interface PackageRow {
     highlighted: boolean;
     active: boolean;
     sort_order: number;
+    channels?: string[];
+    below_minimum?: boolean;
 }
+
+/** Sprint 30.2: where packages publish, and the minimum price for the portals and SRE. */
+interface ChannelRules {
+    channels: Record<string, string>;
+    paidChannels: string[];
+    minimumCents: number;
+}
+
+const DEFAULT_RULES: ChannelRules = {
+    channels: { website: 'Our website', rea: 'realestate.com.au', domain: 'Domain', sre: 'socialrealestate.ai' },
+    paidChannels: ['rea', 'domain', 'sre'],
+    minimumCents: 69500,
+};
 
 interface PackagesProps {
     packages: PackageRow[];
@@ -33,6 +48,10 @@ interface PackagesProps {
     storefrontUrl: string;
     refundPolicy?: string;
     refundPolicies?: Record<string, string>;
+    privateSelling?: boolean;
+    channels?: Record<string, string>;
+    paidChannels?: string[];
+    minimumCents?: number;
 }
 
 const field =
@@ -40,7 +59,7 @@ const field =
 const primary = 'bg-brand-ink inline-flex min-h-11 items-center gap-2 rounded-full px-5 text-sm font-semibold text-white disabled:opacity-60';
 const secondary = 'border-brand-line inline-flex min-h-11 items-center gap-2 rounded-full border bg-white px-5 text-sm font-semibold';
 
-function PackageForm({ initial, onDone }: { initial: PackageRow | null; onDone: () => void }) {
+function PackageForm({ initial, onDone, rules }: { initial: PackageRow | null; onDone: () => void; rules: ChannelRules }) {
     const form = useForm({
         name: initial?.name ?? '',
         summary: initial?.summary ?? '',
@@ -51,7 +70,11 @@ function PackageForm({ initial, onDone }: { initial: PackageRow | null; onDone: 
         highlighted: initial?.highlighted ?? false,
         active: initial?.active ?? true,
         sort_order: initial?.sort_order ?? 50,
+        channels: initial?.channels ?? ['website', 'rea', 'domain'],
     });
+    const needsMinimum = !form.data.is_addon && form.data.channels.some((c) => rules.paidChannels.includes(c));
+    const toggleChannel = (c: string, on: boolean) =>
+        form.setData('channels', on ? [...form.data.channels.filter((x) => x !== c), c] : form.data.channels.filter((x) => x !== c));
     form.transform((d) => ({ ...d, features: d.features.split('\n').filter((f) => f.trim() !== '') }));
 
     const submit: FormEventHandler = (e) => {
@@ -90,6 +113,29 @@ function PackageForm({ initial, onDone }: { initial: PackageRow | null; onDone: 
                     <InputError message={form.errors.price} className="mt-1" />
                 </div>
             </div>
+            {!form.data.is_addon && (
+                <fieldset>
+                    <legend className="font-medium">Where it's published</legend>
+                    <div className="mt-1 flex flex-wrap gap-x-6 gap-y-2">
+                        {Object.entries(rules.channels).map(([key, label]) => (
+                            <label key={key} className="flex min-h-10 items-center gap-2">
+                                <input
+                                    type="checkbox"
+                                    className="size-4"
+                                    checked={form.data.channels.includes(key)}
+                                    onChange={(e) => toggleChannel(key, e.target.checked)}
+                                />
+                                {label}
+                            </label>
+                        ))}
+                    </div>
+                    <p className="text-brand-muted mt-1 text-sm">
+                        {needsMinimum
+                            ? `Packages that publish to realestate.com.au, Domain or socialrealestate.ai start at ${formatCentsExact(rules.minimumCents)}.`
+                            : 'A website-only package can be any price, including free.'}
+                    </p>
+                </fieldset>
+            )}
             <div>
                 <label htmlFor={`${id}-summary`} className="font-medium">
                     Short description
@@ -177,7 +223,23 @@ function PackageForm({ initial, onDone }: { initial: PackageRow | null; onDone: 
 }
 
 /** The agency's own seller packages and add-ons, and the link and QR code that bring sellers in. */
-export default function Packages({ packages, missingTemplates, signupUrl, storefrontUrl, refundPolicy, refundPolicies }: PackagesProps) {
+export default function Packages({
+    packages,
+    missingTemplates,
+    signupUrl,
+    storefrontUrl,
+    refundPolicy,
+    refundPolicies,
+    privateSelling = true,
+    channels,
+    paidChannels,
+    minimumCents,
+}: PackagesProps) {
+    const rules: ChannelRules = {
+        channels: channels ?? DEFAULT_RULES.channels,
+        paidChannels: paidChannels ?? DEFAULT_RULES.paidChannels,
+        minimumCents: minimumCents ?? DEFAULT_RULES.minimumCents,
+    };
     const { flash } = usePage<SharedData>().props;
     const [editing, setEditing] = useState<number | 'new' | null>(null);
     const [copied, setCopied] = useState(false);
@@ -219,11 +281,35 @@ export default function Packages({ packages, missingTemplates, signupUrl, storef
                 </p>
             )}
 
+            <SectionCard title="Private selling" className="mb-5">
+                {(flash.status === 'private-selling-on' || flash.status === 'private-selling-off') && (
+                    <p role="status" className="bg-tone-green-bg text-tone-green-fg mb-3 rounded-xl px-4 py-3 text-sm font-medium">
+                        {flash.status === 'private-selling-on' ? 'Sellers can now buy your packages.' : 'Your packages are hidden from sellers.'}
+                    </p>
+                )}
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                    <p className="max-w-2xl text-sm">
+                        {privateSelling
+                            ? 'On: sellers can buy your private-selling (agent-assisted) packages on your website. Sellers already on a package keep it either way.'
+                            : 'Off: your website shows no packages, and sellers cannot buy one. Turn it on to offer private selling with your help.'}
+                    </p>
+                    <button
+                        type="button"
+                        className={privateSelling ? secondary : primary}
+                        onClick={() =>
+                            router.put('/agency/packages/private-selling', { private_selling_enabled: !privateSelling }, { preserveScroll: true })
+                        }
+                    >
+                        {privateSelling ? 'Turn private selling off' : 'Turn private selling on'}
+                    </button>
+                </div>
+            </SectionCard>
+
             <div className="grid gap-5 xl:grid-cols-[1.6fr_1fr]">
                 <div className="space-y-5">
                     {editing === 'new' && (
                         <SectionCard title="New package or add-on">
-                            <PackageForm initial={null} onDone={() => setEditing(null)} />
+                            <PackageForm initial={null} onDone={() => setEditing(null)} rules={rules} />
                         </SectionCard>
                     )}
                     {packages.length === 0 && (
@@ -252,7 +338,7 @@ export default function Packages({ packages, missingTemplates, signupUrl, storef
                                     {rows.map((p) => (
                                         <li key={p.id} className="py-4">
                                             {editing === p.id ? (
-                                                <PackageForm initial={p} onDone={() => setEditing(null)} />
+                                                <PackageForm initial={p} onDone={() => setEditing(null)} rules={rules} />
                                             ) : (
                                                 <div className="flex flex-wrap items-start justify-between gap-3">
                                                     <div>
@@ -261,9 +347,19 @@ export default function Packages({ packages, missingTemplates, signupUrl, storef
                                                             <span className="text-brand-muted text-sm font-normal"> {p.billing_note}</span>
                                                         </p>
                                                         <p className="text-brand-muted text-sm">{p.summary}</p>
-                                                        <div className="mt-1 flex gap-2">
+                                                        {!p.is_addon && (p.channels?.length ?? 0) > 0 && (
+                                                            <p className="text-brand-muted text-sm">
+                                                                Published on: {(p.channels ?? []).map((c) => rules.channels[c] ?? c).join(', ')}
+                                                            </p>
+                                                        )}
+                                                        <div className="mt-1 flex flex-wrap gap-2">
                                                             {p.highlighted && <StatusBadge tone="purple">Most popular</StatusBadge>}
                                                             {!p.active && <StatusBadge tone="gray">Hidden</StatusBadge>}
+                                                            {p.below_minimum && (
+                                                                <StatusBadge tone="orange">
+                                                                    Below the {formatCentsExact(rules.minimumCents)} minimum
+                                                                </StatusBadge>
+                                                            )}
                                                         </div>
                                                     </div>
                                                     <div className="flex gap-3">

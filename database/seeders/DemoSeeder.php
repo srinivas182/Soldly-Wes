@@ -54,7 +54,7 @@ class DemoSeeder extends Seeder
             'phone' => '07 5555 0100',
             'status' => AgencyStatus::Active,
         ]);
-        $agency->forceFill(['licence_verified_at' => $agency->licence_verified_at ?? now()])->save();
+        $agency->forceFill(['licence_verified_at' => $agency->licence_verified_at ?? now(), 'private_selling_enabled' => true])->save(); // the demo agency sells packages (Sprint 30.2)
 
         // Consistent with what the demo shows (Sprint 23.3, AO-08): a Pro free trial, and the portals
         // the listings are live on are connected. The full demo world adds a card later.

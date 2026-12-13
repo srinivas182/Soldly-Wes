@@ -40,7 +40,16 @@ interface PackageRow {
     features: string[];
     highlighted: boolean;
     active: boolean;
+    is_addon?: boolean;
+    channels?: string[];
 }
+
+interface AgencyPackageRules {
+    minimum_cents: number;
+    below: { name: string; price_cents: number; agency: string }[];
+}
+
+const CHANNEL_LABELS: Record<string, string> = { website: 'Our website', rea: 'realestate.com.au', domain: 'Domain', sre: 'socialrealestate.ai' };
 
 interface SreReport {
     agency_discount_percent: number;
@@ -55,6 +64,8 @@ interface PricingProps {
     plans: PlanRow[];
     packages: PackageRow[];
     savings: { commission_rate: number; compare_package: string };
+    agencyPackages?: AgencyPackageRules;
+    channels?: Record<string, string>;
     sre: SreReport;
     messaging: { allowance: Record<string, number>; overage_cents: Record<string, number>; seller_cap: number };
     id_checks?: { allowance: Record<string, number>; overage_cents: number };
@@ -75,6 +86,7 @@ const statusText: Record<string, string> = {
     'plan-saved': 'Agency plan saved.',
     'package-saved': 'Seller package saved.',
     'savings-saved': 'Savings calculator saved.',
+    'agency-packages-saved': "Minimum price for agencies' packages saved.",
     'messaging-saved': 'SMS and WhatsApp allowances and prices saved.',
     'id-checks-saved': 'Buyer ID check allowances and price saved.',
     'contracts-saved': 'Contract bundle partner and prices saved.',
@@ -361,6 +373,7 @@ function PackageEditor({ pkg }: { pkg: PackageRow }) {
         features: pkg.features.join('\n'),
         highlighted: pkg.highlighted,
         active: pkg.active,
+        channels: pkg.channels ?? [],
     });
 
     transform((d) => ({ ...d, features: lines(d.features) }));
@@ -398,6 +411,26 @@ function PackageEditor({ pkg }: { pkg: PackageRow }) {
             <Field id={`${id}-f`} label="Features (one per line)" error={errors.features}>
                 <textarea id={`${id}-f`} rows={5} className={input} value={data.features} onChange={(e) => setData('features', e.target.value)} />
             </Field>
+            {!pkg.is_addon && (
+                <fieldset>
+                    <legend className="text-sm font-medium">Listed on (shown to sellers)</legend>
+                    <div className="mt-1 flex flex-wrap gap-x-5 gap-y-1">
+                        {Object.entries(CHANNEL_LABELS).map(([key, label]) => (
+                            <label key={key} className="flex min-h-10 items-center gap-2 text-sm">
+                                <input
+                                    type="checkbox"
+                                    className="size-4"
+                                    checked={data.channels.includes(key)}
+                                    onChange={(e) =>
+                                        setData('channels', e.target.checked ? [...data.channels, key] : data.channels.filter((c) => c !== key))
+                                    }
+                                />
+                                {label}
+                            </label>
+                        ))}
+                    </div>
+                </fieldset>
+            )}
             <Toggles id={id} highlighted={data.highlighted} active={data.active} set={(k, v) => setData(k, v)} />
             <button
                 type="submit"
@@ -406,6 +439,52 @@ function PackageEditor({ pkg }: { pkg: PackageRow }) {
             >
                 Save {pkg.name}
             </button>
+        </form>
+    );
+}
+
+/** The minimum price of agencies' packages that publish to the portals or SRE (Sprint 30.2). */
+function AgencyPackagesEditor({ rules }: { rules: AgencyPackageRules }) {
+    const { data, setData, put, processing, errors } = useForm({ minimum: String(rules.minimum_cents / 100) });
+    const submit: FormEventHandler = (e) => {
+        e.preventDefault();
+        put('/admin/pricing/agency-packages', { preserveScroll: true });
+    };
+    return (
+        <form onSubmit={submit} className="space-y-3">
+            <p className="text-sm">
+                Agencies can price their own packages as they like, but packages that publish to realestate.com.au, Domain or socialrealestate.ai
+                can't be cheaper than this. Website-only packages can be any price. Raising it never changes an agency's packages; the agencies
+                affected are emailed.
+            </p>
+            <Field id="agency-min" label="Minimum price ($, incl. GST)" error={errors.minimum}>
+                <input
+                    id="agency-min"
+                    inputMode="decimal"
+                    className={`${input} max-w-40`}
+                    value={data.minimum}
+                    onChange={(e) => setData('minimum', e.target.value)}
+                />
+            </Field>
+            <button
+                type="submit"
+                disabled={processing}
+                className="bg-brand-ink min-h-10 rounded-full px-5 text-sm font-semibold text-white disabled:opacity-60"
+            >
+                Save minimum
+            </button>
+            {rules.below.length > 0 && (
+                <div>
+                    <h3 className="mt-3 text-sm font-semibold">Packages below the minimum ({rules.below.length})</h3>
+                    <ul className="text-brand-muted mt-1 text-sm">
+                        {rules.below.map((b, i) => (
+                            <li key={i}>
+                                {b.agency}: {b.name}, {formatCents(b.price_cents)}
+                            </li>
+                        ))}
+                    </ul>
+                </div>
+            )}
         </form>
     );
 }
@@ -826,7 +905,7 @@ function MessagingEditor({ messaging, plans }: { messaging: PricingProps['messag
 }
 
 /** Super admin: agency plans, seller packages and the savings calculator. */
-export default function Pricing({ plans, packages, savings, sre, messaging, id_checks, esign, proceeds, contracts }: PricingProps) {
+export default function Pricing({ plans, packages, savings, agencyPackages, sre, messaging, id_checks, esign, proceeds, contracts }: PricingProps) {
     const { flash } = usePage<SharedData>().props;
 
     return (
@@ -852,6 +931,11 @@ export default function Pricing({ plans, packages, savings, sre, messaging, id_c
                         ))}
                     </div>
                 </SectionCard>
+                {agencyPackages && (
+                    <SectionCard title="Agencies' packages">
+                        <AgencyPackagesEditor rules={agencyPackages} />
+                    </SectionCard>
+                )}
                 <SectionCard title="Savings calculator">
                     <SavingsEditor savings={savings} packages={packages} />
                 </SectionCard>

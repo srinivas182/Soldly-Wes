@@ -81,6 +81,9 @@ class SellerCheckout
 
         $lines = []; // [description, unit cents, package, is add-on]
         if ($packageSlug !== null && $packageSlug !== $current?->slug) {
+            if (! $storefront->offersPrivateSelling()) { // the agency switched private selling off (Sprint 30.2)
+                throw ValidationException::withMessages(['package' => "{$storefront->name} isn't offering private-selling packages right now. Please contact them."]);
+            }
             $package = $catalog->get($packageSlug);
             if ($package === null || $package->is_addon) {
                 throw ValidationException::withMessages(['package' => 'Please choose one of the packages shown.']);

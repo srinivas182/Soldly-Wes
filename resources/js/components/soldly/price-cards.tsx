@@ -1,5 +1,6 @@
 import { Check } from 'lucide-react';
 
+import { PackageChannels } from '@/components/soldly/package-channels';
 import { formatCents } from '@/lib/money';
 import { type TierPricing, priceUnit } from '@/lib/plan-pricing';
 
@@ -12,6 +13,7 @@ export interface SellerPackageData {
     billing_note: string;
     features: string[];
     highlighted: boolean;
+    channels?: string[];
 }
 
 export interface AgencyPlanData extends TierPricing {
@@ -51,6 +53,7 @@ export function PackageCards({ packages, startUrl }: { packages: SellerPackageDa
                     <p className="text-brand-muted mt-1 text-sm">{p.summary}</p>
                     <p className="mt-4 text-3xl font-extrabold tracking-tight">{p.price_cents === 0 ? 'Free' : formatCents(p.price_cents)}</p>
                     {p.billing_note && <p className="text-brand-muted text-xs">{p.billing_note}</p>}
+                    <PackageChannels channels={p.channels} className="mt-3" />
                     <Features items={p.features} />
                     <a
                         href={startUrl}

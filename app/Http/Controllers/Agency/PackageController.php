@@ -6,6 +6,7 @@ use App\Domain\Billing\Models\OrderItem;
 use App\Domain\Billing\RefundPolicy;
 use App\Domain\Compliance\Contracts\ContractBundles;
 use App\Domain\Marketing\Models\SellerPackage;
+use App\Domain\Marketing\PackageRules;
 use App\Domain\Shared\Audit\AuditLogger;
 use App\Domain\Storefront\PackageTemplates;
 use App\Http\Controllers\Agency\Concerns\AgencyStorefront;
@@ -31,8 +32,15 @@ class PackageController extends Controller
         $packages = $storefront->ownPackages()->ordered()->get();
         $templates = SellerPackage::query()->whereNull('storefront_id')->active()->where('slug', '!=', ContractBundles::SLUG)->pluck('slug'); // SoldSolo's own (Sprint 17.1)
 
+        $rules = app(PackageRules::class);
+
         return Inertia::render('areas/agency/packages', [
-            'packages' => $packages->map(fn (SellerPackage $p) => ['id' => $p->id, 'active' => $p->active, 'sort_order' => $p->sort_order, ...$p->toPublicArray()])->values(),
+            'packages' => $packages->map(fn (SellerPackage $p) => ['id' => $p->id, 'active' => $p->active, 'sort_order' => $p->sort_order, ...$p->toPublicArray(), 'below_minimum' => $rules->belowMinimum($p)])->values(),
+            // Sprint 30.2: the private-selling switch, where packages publish, and the minimum price.
+            'privateSelling' => (bool) $storefront->agency?->private_selling_enabled,
+            'channels' => PackageRules::CHANNELS,
+            'paidChannels' => PackageRules::PAID_CHANNELS,
+            'minimumCents' => $rules->minimumCents(),
             'missingTemplates' => $templates->diff($packages->pluck('slug'))->count(),
             'signupUrl' => $storefront->url('/register'),
             'refundPolicy' => $storefront->refund_policy,
@@ -44,7 +52,7 @@ class PackageController extends Controller
     public function store(Request $request, AuditLogger $audit): RedirectResponse
     {
         $storefront = $this->storefront();
-        $data = $this->validated($request);
+        $data = $this->validated($request, ['website']);
 
         $base = Str::limit(Str::slug($data['name']), 36, '') ?: 'package';
         $slug = $base;
@@ -61,7 +69,7 @@ class PackageController extends Controller
     public function update(Request $request, int $package, AuditLogger $audit): RedirectResponse
     {
         $model = $this->storefront()->ownPackages()->findOrFail($package);
-        $data = $this->validated($request);
+        $data = $this->validated($request, $model->channels ?? []);
         $old = $model->only(['name', 'price_cents', 'active']);
         $model->update($data);
         $audit->log('package.updated', $model, $old, $model->only(['name', 'price_cents', 'active']), $this->actor($request));
@@ -82,6 +90,21 @@ class PackageController extends Controller
         $audit->log('package.removed', $model, ['name' => $model->name], [], $this->actor($request));
 
         return back()->with('status', 'package-removed');
+    }
+
+    /** Offer private-selling packages on the agency's website, or stop (Sprint 30.2). */
+    public function privateSelling(Request $request, AuditLogger $audit): RedirectResponse
+    {
+        $data = $request->validate(['private_selling_enabled' => ['required', 'boolean']]);
+        $agency = $this->storefront()->agency;
+        abort_if($agency === null, 404);
+        $on = (bool) $data['private_selling_enabled'];
+        if ($agency->private_selling_enabled !== $on) {
+            $agency->forceFill(['private_selling_enabled' => $on])->save();
+            $audit->log($on ? 'agency.private_selling_on' : 'agency.private_selling_off', $agency, [], [], $this->actor($request));
+        }
+
+        return back()->with('status', $on ? 'private-selling-on' : 'private-selling-off');
     }
 
     public function refundPolicy(Request $request, AuditLogger $audit): RedirectResponse
@@ -105,9 +128,10 @@ class PackageController extends Controller
     }
 
     /**
-     * @return array{name: string, summary: string, price_cents: int, is_addon: bool, billing_note: string, features: list<string>, highlighted: bool, active: bool, sort_order: int}
+     * @param  list<string>  $channels  where the package publishes when the form doesn't say
+     * @return array{name: string, summary: string, price_cents: int, is_addon: bool, billing_note: string, features: list<string>, highlighted: bool, active: bool, sort_order: int, channels: list<string>|null}
      */
-    private function validated(Request $request): array
+    private function validated(Request $request, array $channels): array
     {
         // Blank lines in "what's included" are ignored.
         $request->merge(['features' => array_values(array_filter((array) $request->input('features', []), fn ($f) => is_string($f) && trim($f) !== ''))]);
@@ -123,7 +147,15 @@ class PackageController extends Controller
             'highlighted' => ['boolean'],
             'active' => ['boolean'],
             'sort_order' => ['nullable', 'integer', 'min:0', 'max:999'],
+            'channels' => ['sometimes', 'array', 'max:4'],
+            'channels.*' => ['string', Rule::in(array_keys(PackageRules::CHANNELS))],
         ]);
+
+        $rules = app(PackageRules::class);
+        $isAddon = (bool) ($data['is_addon'] ?? false);
+        $channels = $isAddon ? null : $rules->clean(array_key_exists('channels', $data) ? (array) $data['channels'] : $channels);
+        $price = (int) round((float) $data['price'] * 100);
+        $rules->assertPrice($channels ?? [], $price, $isAddon);
 
         return [
             'name' => $data['name'],
@@ -135,6 +167,7 @@ class PackageController extends Controller
             'highlighted' => (bool) ($data['highlighted'] ?? false) && ! ($data['is_addon'] ?? false),
             'active' => (bool) ($data['active'] ?? true),
             'sort_order' => (int) ($data['sort_order'] ?? 50),
+            'channels' => $channels,
         ];
     }
 }

@@ -804,6 +804,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::post('packages', [PackageController::class, 'store'])->name('packages.store');
             Route::post('packages/templates', [PackageController::class, 'copyTemplates'])->name('packages.templates');
             Route::put('packages/refund-policy', [PackageController::class, 'refundPolicy'])->name('packages.refund-policy');
+            Route::put('packages/private-selling', [PackageController::class, 'privateSelling'])->name('packages.private-selling'); // Sprint 30.2
             Route::put('packages/{package}', [PackageController::class, 'update'])->name('packages.update');
             Route::delete('packages/{package}', [PackageController::class, 'destroy'])->name('packages.destroy');
 
@@ -915,6 +916,7 @@ Route::middleware(['site:platform', 'auth', 'verified', 'platform'])->prefix('ad
     Route::put('pricing/plans/{plan}', [PricingController::class, 'updatePlan'])->name('pricing.plans.update');
     Route::put('pricing/packages/{package}', [PricingController::class, 'updatePackage'])->name('pricing.packages.update');
     Route::put('pricing/savings', [PricingController::class, 'updateSavings'])->name('pricing.savings.update');
+    Route::put('pricing/agency-packages', [PricingController::class, 'updateAgencyPackages'])->name('pricing.agency-packages.update'); // Sprint 30.2
     Route::put('pricing/socialrealestate', [PricingController::class, 'updateSre'])->name('pricing.sre.update');
     Route::put('pricing/messaging', [PricingController::class, 'updateMessaging'])->name('pricing.messaging.update');
     Route::put('pricing/id-checks', [PricingController::class, 'updateIdChecks'])->name('pricing.id-checks.update');

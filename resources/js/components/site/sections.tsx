@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { useState, type FormEventHandler, type ReactNode } from 'react';
 
+import { PackageChannels } from '@/components/soldly/package-channels';
 import { PropertyCard, type PropertyCardData } from '@/components/soldly/property-card';
 import { TeamGrid, type TeamMember } from '@/components/soldly/team-grid';
 import { formatCents } from '@/lib/money';
@@ -36,6 +37,7 @@ interface PlanItem {
     monthly_price_cents?: number;
     price_cents?: number;
     billing_note?: string | null;
+    channels?: string[];
     features: string[] | null;
     highlighted: boolean;
 }
@@ -415,6 +417,7 @@ function Pricing({ d, live }: { d: Record<string, unknown>; live?: SiteLive['pri
                                     ) : null}
                                 </p>
                                 {item.billing_note && <p className="text-brand-muted mt-1 text-xs">{item.billing_note}</p>}
+                                {live?.kind === 'packages' && <PackageChannels channels={item.channels} className="mt-3" />}
                                 <ul className="mt-6 flex-1 space-y-2.5 text-sm">
                                     {(item.features ?? []).map((f) => (
                                         <li key={f} className="flex gap-2.5">
