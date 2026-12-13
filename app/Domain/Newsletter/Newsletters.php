@@ -174,9 +174,9 @@ class Newsletters
     public function opened(string $token): void
     {
         $row = $this->recipient($token);
-        if ($row !== null && $row->opened_at === null) {
-            DB::table('newsletter_recipients')->where('id', $row->id)->update(['opened_at' => now(), 'updated_at' => now()]);
-            $this->engage((int) $row->contact_id, 'open');
+        if ($row !== null && $row['opened_at'] === null) {
+            DB::table('newsletter_recipients')->where('id', $row['id'])->update(['opened_at' => now(), 'updated_at' => now()]);
+            $this->engage((int) $row['contact_id'], 'open');
         }
     }
 
@@ -187,9 +187,9 @@ class Newsletters
         if ($row === null) {
             return $target;
         }
-        DB::table('newsletter_recipients')->where('id', $row->id)->update(['clicked_at' => DB::raw('coalesce(clicked_at, now())'), 'opened_at' => DB::raw('coalesce(opened_at, now())'), 'updated_at' => now()]);
-        $this->engage((int) $row->contact_id, 'click');
-        $storefront = Storefront::query()->where('agency_id', (int) $row->agency_id)->first();
+        DB::table('newsletter_recipients')->where('id', $row['id'])->update(['clicked_at' => DB::raw('coalesce(clicked_at, now())'), 'opened_at' => DB::raw('coalesce(opened_at, now())'), 'updated_at' => now()]);
+        $this->engage((int) $row['contact_id'], 'click');
+        $storefront = Storefront::query()->where('agency_id', (int) $row['agency_id'])->first();
         if ($storefront !== null && str_starts_with($target, rtrim($storefront->url('/'), '/'))) {
             return $target.(str_contains($target, '?') ? '&' : '?').'k='.$token;
         }
@@ -204,12 +204,12 @@ class Newsletters
         if ($row === null) {
             return null;
         }
-        DB::table('newsletter_recipients')->where('id', $row->id)->update(['unsubscribed_at' => DB::raw('coalesce(unsubscribed_at, now())'), 'updated_at' => now()]);
-        $contact = Contact::query()->find((int) $row->contact_id);
+        DB::table('newsletter_recipients')->where('id', $row['id'])->update(['unsubscribed_at' => DB::raw('coalesce(unsubscribed_at, now())'), 'updated_at' => now()]);
+        $contact = Contact::query()->find((int) $row['contact_id']);
         if ($contact !== null) {
             app(Contacts::class)->optOut($contact);
         }
-        $name = Agency::query()->whereKey((int) $row->agency_id)->value('name');
+        $name = Agency::query()->whereKey((int) $row['agency_id'])->value('name');
 
         return is_string($name) ? $name : null;
     }
@@ -234,11 +234,13 @@ class Newsletters
             };
         }
         $profile = $sender !== null ? DB::table('agent_profiles')->where('agency_id', $agency->id)->where('user_id', $sender->id)->first(['phone', 'title']) : null;
+        $title = $profile !== null && is_string($profile->title) ? $profile->title : null;
+        $phone = $profile !== null && is_string($profile->phone) ? $profile->phone : null;
         $html = view('mail.newsletter', [
             'subject' => $merge($newsletter->subject),
             'blocks' => array_values(array_filter($blocks, fn (array $b) => $b['type'] !== 'listings' || $b['items'] !== [])),
             'brand' => ['name' => $brand->name, 'colour' => $brand->colour(), 'text_on' => $brand->textOn(), 'logo_url' => $brand->logoUrl() !== null ? url($brand->logoUrl()) : null, 'legal' => $brand->legalLines()],
-            'agent' => $sender !== null ? ['name' => $sender->name, 'title' => is_string($profile->title ?? null) ? $profile->title : null, 'phone' => is_string($profile->phone ?? null) ? $profile->phone : null, 'email' => $sender->email] : null,
+            'agent' => $sender !== null ? ['name' => $sender->name, 'title' => $title, 'phone' => $phone, 'email' => $sender->email] : null,
             'unsubscribeUrl' => $unsubscribe,
         ])->render();
         if ($token !== null) {
@@ -267,11 +269,13 @@ class Newsletters
         }
     }
 
-    /** @return object{id: int, contact_id: int, opened_at: string|null, agency_id: int}|null */
-    private function recipient(string $token): ?object
+    /** @return array{id: int, contact_id: int, opened_at: string|null, agency_id: int}|null */
+    private function recipient(string $token): ?array
     {
-        return DB::table('newsletter_recipients')->join('newsletters', 'newsletters.id', '=', 'newsletter_recipients.newsletter_id')
+        $row = DB::table('newsletter_recipients')->join('newsletters', 'newsletters.id', '=', 'newsletter_recipients.newsletter_id')
             ->where('newsletter_recipients.token', $token)->first(['newsletter_recipients.id', 'newsletter_recipients.contact_id', 'newsletter_recipients.opened_at', 'newsletters.agency_id']);
+
+        return $row === null ? null : ['id' => (int) $row->id, 'contact_id' => (int) $row->contact_id, 'opened_at' => is_string($row->opened_at) ? $row->opened_at : null, 'agency_id' => (int) $row->agency_id];
     }
 
     /**
