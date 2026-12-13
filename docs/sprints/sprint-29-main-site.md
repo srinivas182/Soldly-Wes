@@ -1,6 +1,6 @@
 # Sprint 29: the main site (week 1 of the 30-day plan)
 
-Status: approved by the owner (13 December 2026); building. Built so far: 29.1, 29.2 (and its fix), 29.3, 29.4, 29.5, 29.6, 29.9.
+Status: approved by the owner (13 December 2026); building. Built so far: 29.1, 29.2 (and its fix), 29.3, 29.4, 29.5, 29.6, 29.7, 29.9.
 
 ## Why
 
@@ -219,32 +219,17 @@ Columns: `agencies.appraisal_sharing`, `agencies.appraisal_agent_id`, `pipeline_
 
 ### 29.7 Ways to sell, websites for agents, pricing and joining
 
-**Market leaders**
-
-| Who | What they do | Where they fall short |
-| --- | --- | --- |
-| Buymyplace | Clear fixed-price private packages and a savings message. | Only one way to sell. |
-| Mantis | Flat monthly plans for agencies, no setup fees. | Agency-facing only; no consumer choice. |
-| MRI and other agency web providers | Agency websites with listings and forms. | Expensive and slow to change; built per agency. |
-
-**Gap:** nobody compares the three ways to sell side by side, honestly, and also offers agents
-their own website on the same platform.
-
-**What we build**
-
-- `/sell`: the three ways compared in one table (what you do, what the agent does, typical cost,
-  who it suits), then one button each. Costs come from admin prices.
-- `/sell/privately` (links into the existing private-seller flow: estimate, Listing Studio,
-  packages), `/sell/agent-assisted` (Get Help and agency packages), `/sell/with-an-agent` (find
-  an agent and request appraisals).
-- `/websites`: the agent and agency website options (tiers and prices from admin, built in
-  Sprint 30; until then the page shows "Coming soon, register interest").
-- `/pricing`: seller packages, agency plans and website tiers in one place, with the partner
-  line and "prices include GST".
-- `/join`: one page that asks "I want to…" (sell my home, buy or rent, join as an agent, join as
-  an agency) and sends each to the right sign-up.
-
-**Easiest for everyone:** plain comparisons, real prices, one obvious next step.
+Built:
+- `/sell`: the three ways side by side (what you do, what you get, what it costs, who it suits);
+  the private price is the cheapest active package in admin.
+- `/sell/privately`, `/sell/agent-assisted` (with the Get Help tasks from
+  `config/marketplace.php`; agents set their own price per task), `/sell/with-an-agent` (Find an
+  agent, or match me).
+- `/websites`: the four website options described, today's agency plans, and "Register my
+  interest" (a partner enquiry to the team) until Sprint 30 builds the tiers and prices.
+- `/pricing`: Soldly's private-seller packages and agency plans from admin, GST included, with the
+  partner line. `/join`: "I want to…" sends sellers, buyers, agents and agencies to the right place.
+- Menu, footer and home page link to these by themselves (`MainSiteNav`).
 
 ### 29.8 socialrealestate.ai in Integrations
 
