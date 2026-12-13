@@ -13,7 +13,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $key
  * @property string $name
  * @property string $description
- * @property list<array{title: string, slug: string, in_menu: bool, sections: list<array<string, mixed>>}> $pages
+ * @property list<array{title: string, slug: string, in_menu: bool, sections: list<array<string, mixed>>, look?: string}> $pages
  * @property bool $builtin
  * @property bool $active
  * @property int $sort_order

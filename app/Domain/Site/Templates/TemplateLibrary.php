@@ -12,7 +12,7 @@ final class TemplateLibrary
     private const P = '/images/site-templates/library/';
 
     /**
-     * @return list<array{key: string, name: string, description: string, pages: list<array{title: string, slug: string, in_menu: bool, sections: list<array<string, mixed>>}>}>
+     * @return list<array{key: string, name: string, description: string, pages: list<array{title: string, slug: string, in_menu: bool, sections: list<array<string, mixed>>, look?: string}>}>
      */
     public static function all(): array
     {
@@ -70,7 +70,7 @@ final class TemplateLibrary
 
     /**
      * @param  array<string, mixed>  $d
-     * @return array{key: string, name: string, description: string, pages: list<array{title: string, slug: string, in_menu: bool, sections: list<array<string, mixed>>}>}
+     * @return array{key: string, name: string, description: string, pages: list<array{title: string, slug: string, in_menu: bool, sections: list<array<string, mixed>>, look?: string}>}
      */
     private static function site(string $key, string $name, string $description, array $d): array
     {

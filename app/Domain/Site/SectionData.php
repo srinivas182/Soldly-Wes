@@ -63,7 +63,7 @@ class SectionData
             $data['numbers'] = [
                 'for_sale' => $this->listings->owned($storefront)->published()->count(),
                 'sold' => $this->listings->owned($storefront)->where('status', ListingStatus::Sold->value)->where('sold_at', '>=', now()->subYear())->count(),
-                'median_days' => ($results['ready'] ?? false) ? ($results['median_days'] ?? null) : null,
+                'median_days' => $results['ready'] ? ($results['median_days'] ?? null) : null,
                 'rating' => $count > 0 ? round((float) (clone $reviews)->avg('rating'), 1) : null,
                 'reviews' => $count,
             ];

@@ -197,7 +197,7 @@ class SiteTemplates
      * professional photos and complete wording an agency only needs to edit. Every figure comes from
      * live sections; the words are general and use the agency's own details.
      *
-     * @return list<array{key: string, name: string, description: string, pages: list<array{title: string, slug: string, in_menu: bool, sections: list<array<string, mixed>>}>}>
+     * @return list<array{key: string, name: string, description: string, pages: list<array{title: string, slug: string, in_menu: bool, sections: list<array<string, mixed>>, look?: string}>}>
      */
     public static function builtins(): array
     {

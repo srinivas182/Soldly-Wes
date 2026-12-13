@@ -14,8 +14,8 @@ use Illuminate\Support\Carbon;
  * @property string $site
  * @property string $slug
  * @property string $title
- * @property array{sections: list<array<string, mixed>>, seo: array<string, string>} $draft
- * @property array{sections: list<array<string, mixed>>, seo: array<string, string>}|null $published
+ * @property array{sections: list<array<string, mixed>>, seo: array<string, string>, look?: string} $draft
+ * @property array{sections: list<array<string, mixed>>, seo: array<string, string>, look?: string}|null $published
  * @property Carbon|null $published_at
  * @property bool $in_menu
  * @property int|null $updated_by

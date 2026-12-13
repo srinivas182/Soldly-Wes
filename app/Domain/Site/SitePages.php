@@ -42,7 +42,7 @@ class SitePages
     }
 
     /**
-     * @param  array{sections: list<array<string, mixed>>, seo: array<string, string>}  $content
+     * @param  array{sections: list<array<string, mixed>>, seo: array<string, string>, look?: string}  $content
      */
     public function render(SitePage $page, array $content, bool $preview = false, ?Storefront $storefront = null): Response
     {
