@@ -89,7 +89,7 @@ class ContactsController extends Controller
             ],
             'kinds' => Contact::KINDS,
             'team' => $this->team(),
-            'timeline' => $timeline->for($model, 'agency'),
+            'timeline' => $timeline->for($model, 'agency', $this->authUser(request())->id),
             'engagement' => ['score' => (int) $model->engagement_score, 'reasons' => app(Engagement::class)->reasons($model)], // Sprint 33.5
             'plans' => app(FollowUpPlans::class)->forContact($model, $this->agency(), $this->authUser(request())), // Sprint 33.4
             'activity_kinds' => ContactActivity::KINDS,

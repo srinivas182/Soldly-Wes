@@ -380,3 +380,34 @@ sync keeps only emails with known contacts; the order above; and the MRI move (S
   delivery reports are connected (with the mailbox work in 33.6).
 - Fixed along the way: the one-click unsubscribe for follow-up plan emails (33.4) now accepts mail
   apps' POST without a CSRF token.
+
+## Built (33.6)
+
+- **The agent's own mailbox** (My day → Your mailbox and number): connect Gmail or Microsoft 365,
+  using the same Google and Microsoft apps as calendar sync, with mail permission added. Every few
+  minutes, emails with people already in the agency's contacts are logged on their timeline, with
+  the subject and a short preview only. Anything else is never kept (owner decision 4). The first
+  sync looks back 30 days. The agent can mark a thread private on the contact page; then only they
+  see it, and new emails in that thread stay private. Disconnecting stops reading; what was logged
+  stays.
+- **Send from my own address:** when connected (and the switch is on), inbox email replies go from
+  the agent's Gmail or Microsoft 365, and the person's answer comes back into the same inbox
+  conversation without the quoted history. Private sellers and automated follow-up plans still send
+  from Soldly's address. If the mailbox refuses, the reply goes from Soldly's address and the agent
+  is asked to connect again.
+- **Own text number:** a principal gives an agent an Australian mobile number (Team → Text
+  numbers) and can give it back. The agent's texts go from it. A text to it lands in the agent's
+  inbox; if the sender is new, a contact is created for that agent. Texts count against the
+  agency's allowance, shown on the same page. Numbers need Soldly's Australian number registration
+  (Twilio regulatory bundle); until it is approved the button explains this.
+- **Calls:** Call on a contact (from 33.1) opens the phone. Coming back to the app brings up "What
+  happened?" A new outcome, **Booked an appraisal**, moves their open deal to "appraisal booked" or
+  starts one there. "Booked a time", "booked an appraisal", "not interested" and "wrong number" stop
+  the person's follow-up plans, with the reason on the timeline.
+- **AI reply drafts** in the agent's tone were already in the inbox (copilot "Draft a reply"), always
+  edited or approved before sending; nothing new was needed.
+- **Email delivery reports:** Amazon SES bounces and complaints come in through SNS (signed, at
+  `/webhooks/inbound/ses-events`, topic set by `SES_EVENTS_TOPIC_ARN`). A hard bounce marks the
+  address, and newsletters and campaign emails skip it from then on. A complaint opts the person out
+  of the agency's marketing at once. Both fill in the newsletter reports from 33.5. Each newsletter
+  email carries a reference header so a report is matched to the right send.

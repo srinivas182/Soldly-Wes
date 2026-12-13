@@ -18,7 +18,7 @@ class CampaignEmail extends Mailable
 {
     use Queueable, SerializesModels;
 
-    public function __construct(public readonly string $title, public readonly string $body, public readonly string $fromAddress, public readonly string $fromName, public readonly string $unsubscribeUrl, public readonly ?string $replyToAddress = null) {}
+    public function __construct(public readonly string $title, public readonly string $body, public readonly string $fromAddress, public readonly string $fromName, public readonly string $unsubscribeUrl, public readonly ?string $replyToAddress = null, public readonly ?string $reference = null) {}
 
     public function envelope(): Envelope
     {
@@ -27,7 +27,7 @@ class CampaignEmail extends Mailable
 
     public function headers(): Headers
     {
-        return new Headers(text: ['List-Unsubscribe' => '<'.$this->unsubscribeUrl.'>', 'List-Unsubscribe-Post' => 'List-Unsubscribe=One-Click']);
+        return new Headers(text: array_filter(['List-Unsubscribe' => '<'.$this->unsubscribeUrl.'>', 'List-Unsubscribe-Post' => 'List-Unsubscribe=One-Click', 'X-Soldly-Ref' => $this->reference])); // the reference matches SES delivery reports to the send (Sprint 33.6)
     }
 
     public function content(): Content

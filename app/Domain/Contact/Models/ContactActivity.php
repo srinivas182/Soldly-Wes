@@ -31,6 +31,7 @@ class ContactActivity extends Model
         'left_message' => 'Left a message',
         'no_answer' => 'No answer',
         'booked' => 'Booked a time',
+        'booked_appraisal' => 'Booked an appraisal',
         'not_interested' => 'Not interested now',
         'wrong_number' => 'Wrong number',
     ];

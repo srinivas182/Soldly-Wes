@@ -18,6 +18,8 @@ use App\Domain\Leads\Pipeline;
 use App\Domain\Listing\Enums\ListingStatus;
 use App\Domain\Listing\Models\Inspection;
 use App\Domain\Listing\Models\Listing;
+use App\Domain\Mailbox\Mailboxes;
+use App\Domain\Messaging\AgentNumbers;
 use App\Domain\Sale\Models\Sale;
 use App\Models\User;
 use Illuminate\Support\Carbon;
@@ -50,8 +52,23 @@ class MyDay
                     'status' => $c?->status, 'email' => $c?->account_email, 'last_synced_at' => $c?->last_synced_at?->toIso8601String(), 'error' => $c?->last_error];
             })->values()->all(),
             'repeats' => Task::REPEATS,
+            // Sprint 33.6: the agent's own mailbox and text number.
+            'mailbox' => $this->mailbox($user, $agencyId),
+            'number' => app(AgentNumbers::class)->for($agencyId, $user->id)?->number,
             // Sprint 33.1: the top of "who to call today".
             'call_list' => $area === 'agent' && ($agency = Agency::query()->find($agencyId)) !== null ? app(CallList::class)->for($user, $agency, 5) : [],
+        ];
+    }
+
+    /** @return array{providers: list<array{key: string, label: string, configured: bool}>, connected: array{provider: string, email: string|null, status: string, send_from: bool, error: string|null}|null} */
+    private function mailbox(User $user, int $agencyId): array
+    {
+        $mailboxes = app(Mailboxes::class);
+        $c = $mailboxes->forUser($agencyId, $user->id);
+
+        return [
+            'providers' => array_map(fn (string $k) => ['key' => $k, 'label' => $mailboxes->provider($k)->label(), 'configured' => $mailboxes->provider($k)->configured()], Mailboxes::KEYS),
+            'connected' => $c !== null ? ['provider' => $c->provider, 'email' => $c->account_email, 'status' => $c->status, 'send_from' => $c->send_from, 'error' => $c->last_error] : null,
         ];
     }
 

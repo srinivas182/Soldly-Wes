@@ -181,7 +181,7 @@ class Channels
         $alerted = DB::table('alert_deliveries')->join('users', 'users.id', '=', 'alert_deliveries.user_id')->where('alert_deliveries.listing_id', $listing->id)->pluck('users.email')->map(fn ($e) => mb_strtolower((string) $e))->all();
 
         return Contact::query()->withoutGlobalScopes()->where('agency_id', $agency->id)->whereNull('merged_into_id')->whereNull('deleted_at')
-            ->whereNotNull('email')->whereNull('opted_out_at')
+            ->whereNotNull('email')->whereNull('opted_out_at')->whereNull('email_bounced_at') // hard bounces stop here (Sprint 33.6)
             ->whereHas('consents', fn (Builder $q) => $q->where('purpose', 'marketing')->whereNull('withdrawn_at')->where(fn (Builder $q) => $q->whereNull('channel')->orWhere('channel', 'email')))
             ->when($alerted !== [], fn (Builder $q) => $q->whereRaw('lower(email) not in ('.implode(',', array_fill(0, count($alerted), '?')).')', $alerted))
             ->where(function (Builder $q) use ($groups, $agency, $suburbs): void {

@@ -8,6 +8,7 @@ use App\Domain\Inbox\Channels\WhatsAppChannel;
 use App\Domain\Inbox\Inbox;
 use App\Domain\Inbox\Models\Conversation;
 use App\Domain\Inbox\Models\Message;
+use App\Domain\Messaging\AgentNumbers;
 use App\Domain\Messaging\SmsRules;
 use App\Domain\Messaging\TwilioClient;
 use App\Http\Controllers\Controller;
@@ -45,6 +46,15 @@ class TwilioController extends Controller
         }
         if ($channel === 'whatsapp') {
             (clone $contacts)->update(['whatsapp_last_inbound_at' => now(), 'updated_at' => now()]);
+        }
+
+        // A text to an agent's own number (Sprint 33.6): their agency's thread with this person, or a new one.
+        $owner = $channel === 'sms' ? app(AgentNumbers::class)->owner((string) Phone::normalise((string) $request->post('To', ''))) : null;
+        if ($owner !== null) {
+            $conversation = $this->agentThread((int) $owner->agency_id, (int) $owner->user_id, $mobile, $inbox);
+            $inbox->receive($conversation, $body, 'sms', 'contact', ['provider_id' => (string) $request->post('MessageSid', ''), 'to_agent_number' => true]);
+
+            return $this->twiml();
         }
 
         $conversation = $this->conversationFor(array_values(array_map('intval', $contacts->pluck('id')->all())));
@@ -85,6 +95,23 @@ class TwilioController extends Controller
         }
 
         return response('', 204);
+    }
+
+    /** The agency's latest thread with this mobile, or a new contact and thread for the agent. */
+    private function agentThread(int $agencyId, int $agentId, string $mobile, Inbox $inbox): Conversation
+    {
+        $contact = Contact::query()->where('agency_id', $agencyId)->where('mobile', $mobile)->whereNull('merged_into_id')->first()
+            ?? Contact::query()->create(['agency_id' => $agencyId, 'mobile' => $mobile, 'kind' => 'other', 'source' => 'sms', 'agent_id' => $agentId, 'first_contact_at' => now()]);
+        $recent = Conversation::query()->where('agency_id', $agencyId)->whereNull('owner_user_id')->where('contact_id', $contact->id)->where('status', '!=', 'spam')
+            ->where('last_message_at', '>=', now()->subDays(30))->latest('last_message_at')->first();
+        if ($recent !== null) {
+            return $recent;
+        }
+        $conversation = $inbox->conversationFor(['agency_id' => $agencyId, 'owner_user_id' => null], $contact, null, 'sms', true);
+        // It came to the agent's own number, so it is theirs whatever the lead rules say.
+        $conversation->forceFill(['assigned_to' => $agentId])->save();
+
+        return $conversation;
     }
 
     /**

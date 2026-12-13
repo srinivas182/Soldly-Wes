@@ -15,7 +15,17 @@ import { ActionItem } from '@/components/soldly/action-item';
 import { CallListItem } from '@/components/soldly/call-list';
 import { MorningBriefCard, NotesCapture } from '@/components/soldly/copilot';
 import { EmptyState } from '@/components/soldly/empty-state';
-import { Calendars, Earnings, type MyDayData, MyDayTasks, NextUp, PipelineAndListings, Timeline, useOfflineMyDay } from '@/components/soldly/my-day';
+import {
+    Calendars,
+    Earnings,
+    MailboxAndNumber,
+    type MyDayData,
+    MyDayTasks,
+    NextUp,
+    PipelineAndListings,
+    Timeline,
+    useOfflineMyDay,
+} from '@/components/soldly/my-day';
 import { PageHeader } from '@/components/soldly/page-header';
 import { SectionCard } from '@/components/soldly/section-card';
 import BackOfficeShell from '@/layouts/back-office-shell';
@@ -140,6 +150,7 @@ export default function AgentHome({
                     <div className="grid gap-5 xl:grid-cols-2">
                         <Earnings earnings={myDay.earnings} />
                         <Calendars calendars={myDay.calendars} />
+                        {myDay.mailbox && <MailboxAndNumber mailbox={myDay.mailbox} number={myDay.number ?? null} />}
                     </div>
                 </div>
             )}
