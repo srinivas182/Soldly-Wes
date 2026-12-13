@@ -29,7 +29,11 @@ class LeadBriefs
 
     public function __construct(private readonly BrandKits $brands) {}
 
-    /** Builds and stores the brief (again, if asked). Returns null when there's nobody to brief on. */
+    /**
+     * Builds and stores the brief (again, if asked). Returns null when there's nobody to brief on.
+     *
+     * @return array{who: string, looked_at: string, asked: string, also_selling: string, next_step: string, draft: string}|null
+     */
     public function generate(string $type, int $id): ?array
     {
         $facts = $this->facts($type, $id);
@@ -115,13 +119,13 @@ class LeadBriefs
                 .'"draft": a short first reply from the agent, signed with their first name, no more than 90 words}. '.$this->brands->resolve($agency)->voice()),
                 [['type' => 'text', 'text' => 'Agent: '.$f['agent'].'. Lead type: '.$f['kind'].'. Name: '.$f['name'].".\nFacts: ".json_encode($f['facts'], JSON_UNESCAPED_UNICODE)]], 700);
             $json = $result->json();
-            $brief = [];
-            foreach (array_keys($plain) as $k) {
-                $v = trim((string) ($json[$k] ?? ''));
-                $brief[$k] = $v !== '' ? mb_substr($v, 0, $k === 'draft' ? 1200 : 400) : $plain[$k];
-            }
+            $pick = function (string $k) use ($json, $plain): string {
+                $v = trim(is_string($json[$k] ?? null) ? $json[$k] : '');
 
-            return [$brief, $result->model];
+                return $v !== '' ? mb_substr($v, 0, $k === 'draft' ? 1200 : 400) : $plain[$k];
+            };
+
+            return [['who' => $pick('who'), 'looked_at' => $pick('looked_at'), 'asked' => $pick('asked'), 'also_selling' => $pick('also_selling'), 'next_step' => $pick('next_step'), 'draft' => $pick('draft')], $result->model];
         } catch (Throwable $e) {
             report($e);
 
@@ -170,8 +174,8 @@ class LeadBriefs
             ->merge(DB::table('contact_engagements')->where('contact_id', $contact->id)->where('kind', 'listing_view')->where('created_at', '>=', now()->subDays(90))->pluck('listing_id'))
             ->filter()->unique()->take(6);
 
-        return DB::table('listings')->whereIn('id', $ids)->get(['street_number', 'street_name', 'suburb_name'])
-            ->map(fn ($l) => trim(trim(($l->street_number ?? '').' '.($l->street_name ?? '')).', '.($l->suburb_name ?? ''), ', '))->values()->all();
+        return array_values(DB::table('listings')->whereIn('id', $ids)->get(['street_number', 'street_name', 'suburb_name'])
+            ->map(fn ($l): string => trim(trim(($l->street_number ?? '').' '.($l->street_name ?? '')).', '.($l->suburb_name ?? ''), ', '))->all());
     }
 
     /** @return array{0: int|null, 1: int|null, 2: Contact|null, 3: array<string, mixed>} */
@@ -211,12 +215,12 @@ class LeadBriefs
     }
 
     /** @return array{who: string, looked_at: string, asked: string, also_selling: string, next_step: string, draft: string, at: string} */
-    private function shape(object $row): array
+    private function shape(\stdClass $row): array
     {
-        $b = (array) json_decode((string) $row->brief, true);
+        $b = (array) json_decode(is_string($row->brief ?? null) ? $row->brief : '', true);
         $s = fn (string $k): string => is_string($b[$k] ?? null) ? $b[$k] : '';
 
         return ['who' => $s('who'), 'looked_at' => $s('looked_at'), 'asked' => $s('asked'), 'also_selling' => $s('also_selling'), 'next_step' => $s('next_step'), 'draft' => $s('draft'),
-            'at' => Carbon::parse((string) $row->updated_at)->toIso8601String()];
+            'at' => Carbon::parse(is_string($row->updated_at ?? null) ? $row->updated_at : 'now')->toIso8601String()];
     }
 }

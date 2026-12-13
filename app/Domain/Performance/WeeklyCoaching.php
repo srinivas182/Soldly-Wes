@@ -22,8 +22,8 @@ class WeeklyCoaching
         $period = now(Kpis::TZ)->format('Y-m');
         $members = DB::table('agency_user')->where('status', 'active')->whereIn('role', [AgencyRole::Agent->value, AgencyRole::Principal->value])->get(['agency_id', 'user_id']);
         foreach ($members as $m) {
-            $agency = Agency::query()->find($m->agency_id);
-            $user = User::query()->find($m->user_id);
+            $agency = Agency::query()->find((int) $m->agency_id);
+            $user = User::query()->find((int) $m->user_id);
             if ($agency === null || $user === null) {
                 continue;
             }
