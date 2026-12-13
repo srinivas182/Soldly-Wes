@@ -24,15 +24,19 @@ use Illuminate\Support\Carbon;
  * @property string|null $discount_coupon
  * @property Carbon|null $checked_at
  * @property int|null $linked_by
+ * @property Carbon|null $consented_at the agent agreed to Soldly creating their SRE account (Sprint 31.3)
+ * @property list<string>|null $shared details shared with SRE
+ * @property bool $created_by_soldly
+ * @property Carbon|null $profile_synced_at
  * @property Carbon|null $created_at
  */
 class SreMembership extends Model
 {
-    protected $fillable = ['agency_id', 'user_id', 'account_id', 'account_name', 'plan_code', 'plan_name', 'paid', 'plan_status', 'renews_at', 'listing_quota', 'lapsed_at', 'discount_coupon', 'checked_at', 'linked_by'];
+    protected $fillable = ['agency_id', 'user_id', 'account_id', 'account_name', 'plan_code', 'plan_name', 'paid', 'plan_status', 'renews_at', 'listing_quota', 'lapsed_at', 'discount_coupon', 'checked_at', 'linked_by', 'consented_at', 'shared', 'created_by_soldly', 'profile_synced_at'];
 
     protected function casts(): array
     {
-        return ['paid' => 'boolean', 'renews_at' => 'date', 'listing_quota' => 'array', 'lapsed_at' => 'datetime', 'checked_at' => 'datetime'];
+        return ['paid' => 'boolean', 'renews_at' => 'date', 'listing_quota' => 'array', 'lapsed_at' => 'datetime', 'checked_at' => 'datetime', 'consented_at' => 'datetime', 'shared' => 'array', 'created_by_soldly' => 'boolean', 'profile_synced_at' => 'datetime'];
     }
 
     /** A paid plan that is active, or lapsed within the grace period. */

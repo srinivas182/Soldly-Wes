@@ -129,6 +129,43 @@ class SreClient
         return ['id' => (string) $response->json('id'), 'status' => (string) $response->json('status', 'ordered')];
     }
 
+    /**
+     * Creates an agent's SRE account, labelled "Soldly agent" (Sprint 31.3). Only called after the
+     * agent has agreed.
+     *
+     * @param  array<string, mixed>  $profile
+     * @return array<string, mixed> the account, as section 2's lookup returns it
+     *
+     * @throws PortalUnavailable
+     */
+    public function createAccount(array $profile): array
+    {
+        $response = Http::timeout(20)->withToken($this->token())->acceptJson()->post(config('sre.base_url').'/api/partner/v1/accounts', $profile);
+        if ($response->status() === 409) {
+            throw new PortalUnavailable('There is already a socialrealestate.ai account with this email. Connect it instead.');
+        }
+        if (! $response->successful() || ! is_string($response->json('account_id'))) {
+            throw new PortalUnavailable('socialrealestate.ai is not answering ('.$response->status().').');
+        }
+
+        return (array) $response->json();
+    }
+
+    /**
+     * Keeps an agent's SRE profile in step with Soldly (Sprint 31.3).
+     *
+     * @param  array<string, mixed>  $profile
+     *
+     * @throws PortalUnavailable
+     */
+    public function updateAccount(string $accountId, array $profile): void
+    {
+        $response = Http::timeout(20)->withToken($this->token())->acceptJson()->patch(config('sre.base_url').'/api/partner/v1/accounts/'.rawurlencode($accountId), $profile);
+        if (! $response->successful() && $response->status() !== 404) {
+            throw new PortalUnavailable('socialrealestate.ai is not answering ('.$response->status().').');
+        }
+    }
+
     private function token(): string
     {
         return $this->credentials->token(config('sre.base_url').'/oauth/token', (string) config('sre.client_id'), (string) config('sre.client_secret'));

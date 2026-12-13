@@ -39,7 +39,13 @@ class SreMemberships
     /** Whether a listing belongs to a member: the listing's agency, or its private seller. */
     public function memberFor(Listing $listing): ?SreMembership
     {
-        foreach ([$listing->agency_id !== null ? $this->forAgency($listing->agency_id) : null, $listing->seller_id !== null ? $this->forUser($listing->seller_id) : null] as $membership) {
+        $owners = [
+            $listing->agency_id !== null ? $this->forAgency($listing->agency_id) : null,
+            $listing->seller_id !== null ? $this->forUser($listing->seller_id) : null,
+            // The lead agent's own SRE account (Sprint 31.3).
+            $listing->agency_id !== null && $listing->lead_agent_id !== null ? $this->forUser($listing->lead_agent_id) : null,
+        ];
+        foreach ($owners as $membership) {
             if ($membership !== null && $membership->isMember()) {
                 return $membership;
             }

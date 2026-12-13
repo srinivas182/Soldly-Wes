@@ -28,6 +28,7 @@ use App\Domain\Marketing\Templates\Layout;
 use App\Domain\Marketing\Templates\MarketingAssets;
 use App\Domain\Marketing\Templates\MarketingData;
 use App\Domain\Marketing\Templates\Templates;
+use App\Domain\Sre\SreAgentAccounts;
 use App\Domain\Sre\SrePackages;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
@@ -71,7 +72,27 @@ trait EditsListings
             'docKinds' => MediaLibrary::DOC_KINDS,
             'legal' => app(ComplianceChecklist::class)->summary($model),
             'demand' => $model->listing_type === ListingType::Sale ? app(DemandCounter::class)->listingDisplay($model) : null,
+            'sreAccount' => $this->sreAccount($model, $user),
         ]);
+    }
+
+    /**
+     * Sprint 31.3: the listing is going to socialrealestate.ai but nobody has an SRE account yet.
+     * The lead agent is asked once, with exactly what would be shared; anyone else is told who is.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function sreAccount(Listing $listing, User $user): ?array
+    {
+        $accounts = app(SreAgentAccounts::class);
+        if (! in_array($this->area(), ['agency', 'agent'], true) || ! $accounts->available() || ! $accounts->needsAccount($listing)) {
+            return null;
+        }
+        if ($listing->lead_agent_id !== $user->id) {
+            return ['mine' => false, 'agent' => (string) $listing->leadAgent?->name];
+        }
+
+        return ['mine' => true, ...$accounts->panel($user, Agency::query()->find($listing->agency_id))];
     }
 
     /** Autosave: only the fields that changed. */

@@ -10,6 +10,7 @@ import { MarketingPieces } from '@/components/soldly/marketing-pieces';
 import { type MediaItem, MediaManager, type PhotoCoachSummary } from '@/components/soldly/media-manager';
 import { PageHeader } from '@/components/soldly/page-header';
 import { type PortalRow, PortalStatusPanel } from '@/components/soldly/portal-status';
+import { SreAccountConsent, type SreAccountPanel } from '@/components/soldly/sre-account-consent';
 import { type SreListingPackages, SrePackagePicker } from '@/components/soldly/sre-package-picker';
 import { listingStatusTone, StatusBadge } from '@/components/soldly/status-badge';
 import BackOfficeShell from '@/layouts/back-office-shell';
@@ -72,6 +73,8 @@ interface StudioProps {
     docKinds: Record<string, string>;
     legal?: { done: number; total: number; blocking_live: number; blocking_signing: number };
     demand?: Demand | null;
+    /** Sprint 31.3: the lead agent's socialrealestate.ai account, asked for with consent. */
+    sreAccount?: ({ mine: true } & SreAccountPanel) | { mine: false; agent: string } | null;
 }
 
 const field =
@@ -269,6 +272,7 @@ export default function Studio({
     docKinds,
     legal,
     demand,
+    sreAccount = null,
 }: StudioProps) {
     const [media, setMedia] = useState(initialMedia);
     const [listing, setListing] = useState(initial);
@@ -570,6 +574,12 @@ export default function Studio({
                                         if (i >= 0) go(i);
                                     }}
                                 />
+                            )}
+                            {sreAccount?.mine === true && <SreAccountConsent sre={sreAccount} action={`/${area}/socialrealestate/account`} />}
+                            {sreAccount?.mine === false && (
+                                <p className="bg-tone-blue-bg text-tone-blue-fg rounded-xl p-3 text-sm">
+                                    socialrealestate.ai is waiting for {sreAccount.agent || 'the lead agent'} to agree to their account being created.
+                                </p>
                             )}
                             {listing.sre_packages && (area === 'agency' || area === 'agent') && (
                                 <SrePackagePicker sre={listing.sre_packages} base={base} />
