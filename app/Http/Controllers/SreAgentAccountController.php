@@ -73,7 +73,7 @@ class SreAgentAccountController extends Controller
     {
         $agencyId = AgentProfile::query()->withoutGlobalScopes()->where('user_id', $user->id)->value('agency_id');
 
-        return $agencyId !== null ? Agency::query()->find($agencyId) : null;
+        return is_numeric($agencyId) ? Agency::query()->whereKey((int) $agencyId)->first() : null;
     }
 
     private function user(Request $request): User
