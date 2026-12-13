@@ -62,11 +62,14 @@ class PortalsController extends Controller
     {
         $data = $request->validate(['via' => ['required', 'in:own,soldly']]);
         $model = $this->portal($portal);
-        $route->set($this->agency(), $model, $data['via'] === 'soldly', $this->authUser($request));
+        $account = $route->set($this->agency(), $model, $data['via'] === 'soldly', $this->authUser($request));
+        $waiting = $data['via'] === 'soldly' && ($account->settings['soldly'] ?? null) === SoldlyRoute::REQUESTED;
 
-        return back()->with('status', $data['via'] === 'soldly'
-            ? "Your listings now go to {$model->name} through Soldly's account."
-            : "Your listings now go to {$model->name} through your own account.");
+        return back()->with('status', match (true) {
+            $waiting => "Thanks. We'll check your agency and let you know by email. Until then your listings keep going to {$model->name} through your own account.",
+            $data['via'] === 'soldly' => "Your listings now go to {$model->name} through Soldly's account.",
+            default => "Your listings now go to {$model->name} through your own account.",
+        });
     }
 
     /** The agency's default SRE package for new listings (Sprint 31.2). */

@@ -11,8 +11,11 @@ use App\Domain\Syndication\Jobs\SendToPortal;
 use App\Domain\Syndication\Models\AgencyPortalAccount;
 use App\Domain\Syndication\Models\ListingPortalState;
 use App\Domain\Syndication\Models\Portal;
+use App\Domain\Syndication\Notifications\SoldlyLinkDecided;
+use App\Domain\Syndication\Notifications\SoldlyLinkRequested;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -48,7 +51,7 @@ class SoldlyRoute
         $settings = AgencyPortalAccount::query()->withoutGlobalScopes()->where('agency_id', $agencyId)->where('portal_id', $portal->id)->value('settings');
         $settings = is_string($settings) ? (array) json_decode($settings, true) : (array) $settings;
 
-        return ($settings['via'] ?? 'own') === 'soldly';
+        return ($settings['via'] ?? 'own') === 'soldly' && ($settings['soldly'] ?? self::APPROVED) === self::APPROVED;
     }
 
     /**
@@ -63,18 +66,151 @@ class SoldlyRoute
         }
 
         $house = self::houseAgencyId();
-        $ids = AgencyPortalAccount::query()->withoutGlobalScopes()->where('portal_id', $portal->id)->where('settings->via', 'soldly')->pluck('agency_id')->all();
+        // settings is a text column, so the choice is read here rather than in SQL.
+        $ids = AgencyPortalAccount::query()->withoutGlobalScopes()->where('portal_id', $portal->id)->get()
+            ->filter(fn (AgencyPortalAccount $a) => ($a->settings['via'] ?? 'own') === 'soldly')->pluck('agency_id')->all();
 
-        return array_values(array_filter(array_map('intval', $ids), fn (int $id) => $id !== $house));
+        return array_values(array_filter(array_map('intval', $ids), fn (int $id) => $id !== $house && self::uses($id, $portal)));
     }
 
+    /** Approval states for listing through Soldly's account (Sprint 32.2). */
+    public const REQUESTED = 'requested';
+
+    public const APPROVED = 'approved';
+
+    public const DECLINED = 'declined';
+
+    public const SUSPENDED = 'suspended';
+
     /**
-     * Switch between the agency's own account and Soldly's. Live listings move over: they are
-     * sent under the new account, and the old ad comes down once the new one is live.
+     * The agency's choice. Through Soldly needs the Soldly team's approval (Sprint 32.2): until it is
+     * approved the choice is a request, and listings keep going through the agency's own account.
+     * Once approved, the agency can switch back and forth without asking again.
      *
      * @throws ValidationException
      */
     public function set(Agency $agency, Portal $portal, bool $soldly, User $by): AgencyPortalAccount
+    {
+        $this->assertAvailable($agency, $portal, $soldly);
+        if (! $soldly) {
+            return $this->move($agency, $portal, false, $by);
+        }
+        $account = AgencyPortalAccount::query()->withoutGlobalScopes()->firstOrNew(['agency_id' => $agency->id, 'portal_id' => $portal->id]);
+        $settings = (array) ($account->settings ?? []);
+        $state = $settings['soldly'] ?? null;
+        if ($state === self::APPROVED) {
+            return $this->move($agency, $portal, true, $by);
+        }
+        if ($state === self::SUSPENDED) {
+            throw ValidationException::withMessages(['via' => "Listing on {$portal->name} through Soldly is paused for your agency. Please contact us."]);
+        }
+        if ($state === self::REQUESTED) {
+            return $account;
+        }
+        $settings['soldly'] = self::REQUESTED;
+        $settings['soldly_note'] = null;
+        $settings['soldly_requested_at'] = now()->toIso8601String();
+        $account->forceFill(['settings' => $settings, 'status' => $account->exists ? $account->status : 'disconnected'])->save();
+        $this->audit->log('portal.soldly_requested', $account, [], ['portal' => $portal->key], $by);
+        $support = (string) config('soldly.support_email', '');
+        if ($support !== '') {
+            Notification::route('mail', $support)->notify(new SoldlyLinkRequested($agency->name, $portal->name));
+        }
+
+        return $account;
+    }
+
+    /**
+     * The Soldly team approves an agency's request, and its listings move to Soldly's account.
+     *
+     * @param  array<int|string, string|null>  $agentIds  user id => the portal's agent ID under Soldly's account
+     *
+     * @throws ValidationException
+     */
+    public function approve(Agency $agency, Portal $portal, User $by, array $agentIds = []): AgencyPortalAccount
+    {
+        $this->assertAvailable($agency, $portal, true);
+        if (! $agency->isLicenceVerified()) {
+            throw ValidationException::withMessages(['agency' => "Check {$agency->name}'s licence before approving."]);
+        }
+        $account = AgencyPortalAccount::query()->withoutGlobalScopes()->firstOrNew(['agency_id' => $agency->id, 'portal_id' => $portal->id]);
+        $settings = (array) ($account->settings ?? []);
+        $settings['soldly'] = self::APPROVED;
+        $settings['soldly_note'] = null;
+        $settings['agent_ids'] = $this->cleanIds($agentIds + (array) ($settings['agent_ids'] ?? []));
+        $account->forceFill(['settings' => $settings, 'status' => $account->exists ? $account->status : 'disconnected'])->save();
+        $this->audit->log('portal.soldly_approved', $account, [], ['portal' => $portal->key], $by);
+        Notification::send($agency->principals(), new SoldlyLinkDecided($portal->name, self::APPROVED, null));
+
+        return $this->move($agency, $portal, true, $by);
+    }
+
+    public function decline(Agency $agency, Portal $portal, User $by, string $reason): void
+    {
+        $this->decide($agency, $portal, $by, self::DECLINED, $reason);
+    }
+
+    /** Paused by the Soldly team: listings move back to the agency's own account, or wait. */
+    public function suspend(Agency $agency, Portal $portal, User $by, string $reason): void
+    {
+        $this->decide($agency, $portal, $by, self::SUSPENDED, $reason); // the email goes first
+        $this->move($agency, $portal, false, $by);
+    }
+
+    /**
+     * The portal's agent ID for each agent under Soldly's account, so ads show the agent.
+     *
+     * @param  array<int|string, string|null>  $agentIds
+     */
+    public function setAgentIds(Agency $agency, Portal $portal, array $agentIds, User $by): void
+    {
+        $account = AgencyPortalAccount::query()->withoutGlobalScopes()->where('agency_id', $agency->id)->where('portal_id', $portal->id)->firstOrFail();
+        $settings = (array) ($account->settings ?? []);
+        $settings['agent_ids'] = $this->cleanIds($agentIds);
+        $account->forceFill(['settings' => $settings])->save();
+        $this->audit->log('portal.soldly_agent_ids', $account, [], ['portal' => $portal->key, 'count' => count($settings['agent_ids'])], $by);
+    }
+
+    /** The agent's ID under Soldly's account on this portal, if the team has added it. */
+    public static function agentId(int $agencyId, Portal $portal, int $userId): ?string
+    {
+        $settings = AgencyPortalAccount::query()->withoutGlobalScopes()->where('agency_id', $agencyId)->where('portal_id', $portal->id)->value('settings');
+        $settings = is_string($settings) ? (array) json_decode($settings, true) : (array) $settings;
+        $id = ((array) ($settings['agent_ids'] ?? []))[(string) $userId] ?? null;
+
+        return is_string($id) && $id !== '' ? $id : null;
+    }
+
+    /**
+     * @param  array<int|string, string|null>  $ids
+     * @return array<string, string>
+     */
+    private function cleanIds(array $ids): array
+    {
+        $clean = [];
+        foreach ($ids as $user => $id) {
+            $id = trim((string) $id);
+            if ($id !== '' && preg_match('/^[A-Za-z0-9_.-]{1,60}$/', $id) === 1) {
+                $clean[(string) $user] = $id;
+            }
+        }
+
+        return $clean;
+    }
+
+    private function decide(Agency $agency, Portal $portal, User $by, string $state, string $reason): void
+    {
+        $account = AgencyPortalAccount::query()->withoutGlobalScopes()->where('agency_id', $agency->id)->where('portal_id', $portal->id)->firstOrFail();
+        $settings = (array) ($account->settings ?? []);
+        $settings['soldly'] = $state;
+        $settings['soldly_note'] = $reason;
+        $account->forceFill(['settings' => $settings])->save();
+        $this->audit->log('portal.soldly_'.$state, $account, [], ['portal' => $portal->key, 'reason' => $reason], $by);
+        Notification::send($agency->principals(), new SoldlyLinkDecided($portal->name, $state, $reason));
+    }
+
+    /** @throws ValidationException */
+    private function assertAvailable(Agency $agency, Portal $portal, bool $soldly): void
     {
         if (! self::eligible($portal)) {
             throw ValidationException::withMessages(['via' => "{$portal->name} is only available with your own account."]);
@@ -86,6 +222,15 @@ class SoldlyRoute
         if ($soldly && ($house === null || AgencyPortalAccount::query()->withoutGlobalScopes()->where('agency_id', $house)->where('portal_id', $portal->id)->where('status', 'connected')->doesntExist())) {
             throw ValidationException::withMessages(['via' => "Listing on {$portal->name} through Soldly isn't available yet. Please use your own account for now."]);
         }
+    }
+
+    /**
+     * Switch between the agency's own account and Soldly's. Live listings move over: they are
+     * sent under the new account, and the old ad comes down once the new one is live.
+     */
+    private function move(Agency $agency, Portal $portal, bool $soldly, User $by): AgencyPortalAccount
+    {
+        $house = self::houseAgencyId();
 
         return DB::transaction(function () use ($agency, $portal, $soldly, $by, $house): AgencyPortalAccount {
             $account = AgencyPortalAccount::query()->withoutGlobalScopes()->lockForUpdate()->firstOrNew(['agency_id' => $agency->id, 'portal_id' => $portal->id]);

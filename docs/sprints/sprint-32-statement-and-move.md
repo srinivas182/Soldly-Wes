@@ -124,3 +124,14 @@ soldly.com.au after the 32.4 staging test, on a date the owner picks.
   reference: matched, only in Soldly, only in SRE, amounts differ. Every difference needs a note.
 - Closing (after the month ends, with no unexplained lines) locks a snapshot, and emails the PDF and
   CSV to `SRE_STATEMENTS_EMAIL`. Page: `/admin/sre-statement` (super admins), linked from Pricing.
+
+## Built (32.2)
+
+- Choosing "Through Soldly" is now a request: the agency sees "Waiting for Soldly to approve" and
+  keeps its own account meanwhile; the Soldly team gets an email. Approved agencies switch back and
+  forth freely; agencies already through Soldly before 32.2 count as approved.
+- `/admin/portal-links` (super admins): approve (only once the licence is checked), decline or
+  pause with a reason the agency sees by email, and each agent's ID under Soldly's account. Pausing
+  moves listings back to the agency's own account, or they wait.
+- The agent's ID under Soldly's account goes in the REAXML `listingAgent` as `agentID`, so the ad
+  shows the agent.

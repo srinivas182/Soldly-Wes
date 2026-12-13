@@ -25,6 +25,7 @@ use App\Domain\Syndication\Models\Portal;
 use App\Domain\Syndication\PortalAccounts;
 use App\Domain\Syndication\PortalStatus;
 use App\Domain\Syndication\Reaxml\PortalChecks;
+use App\Domain\Syndication\SoldlyRoute;
 use App\Models\User;
 use Database\Seeders\AgencyPlanSeeder;
 use Database\Seeders\PortalSeeder;
@@ -60,7 +61,7 @@ class SoldlyPortalRouteTest extends TestCase
         Http::preventStrayRequests();
         Notification::fake();
         AgencyPortalAccount::query()->withoutGlobalScopes()->create(['agency_id' => $this->house->id, 'portal_id' => $this->portal('rea')->id, 'portal_agency_id' => 'SOLD01', 'status' => 'connected']);
-        $this->agency = Agency::factory()->create(['name' => 'Harbour Realty', 'licence_number' => '10012345', 'licence_state' => 'NSW', 'stripe_customer_id' => 'cus_harbour']);
+        $this->agency = Agency::factory()->create(['name' => 'Harbour Realty', 'licence_number' => '10012345', 'licence_state' => 'NSW', 'stripe_customer_id' => 'cus_harbour', 'licence_verified_at' => now()]);
         Storefront::query()->create(['agency_id' => $this->agency->id, 'name' => 'Harbour', 'slug' => 'harbour']);
         $this->principal = User::factory()->memberOf($this->agency, AgencyRole::Principal)->create(['name' => 'Pat Principal']);
     }
@@ -100,9 +101,11 @@ class SoldlyPortalRouteTest extends TestCase
         ]);
     }
 
+    /** The agency asks, and the Soldly team approves (Sprint 32.2). */
     private function useSoldly(string $key = 'rea'): void
     {
         $this->actingAs($this->principal)->put("/agency/portals/{$key}/route", ['via' => 'soldly'])->assertSessionHasNoErrors()->assertRedirect();
+        app(SoldlyRoute::class)->approve($this->agency, $this->portal($key), User::factory()->superAdmin()->create());
     }
 
     public function test_an_agency_lists_through_soldlys_account_with_its_own_details(): void

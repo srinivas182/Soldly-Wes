@@ -57,6 +57,9 @@ class PortalConnections
                 'last_error' => $account?->last_error,
                 // Sprint 31.1: list through the agency's own account, or through Soldly's.
                 'via' => ($account?->settings['via'] ?? 'own') === 'soldly' ? 'soldly' : 'own',
+                // Sprint 32.2: requested, approved, declined or suspended by the Soldly team.
+                'soldly_state' => $account?->settings['soldly'] ?? (($account?->settings['via'] ?? 'own') === 'soldly' ? 'approved' : null),
+                'soldly_note' => $account?->settings['soldly_note'] ?? null,
                 'soldly_route' => ! $house && SoldlyRoute::eligible($portal),
                 'live' => (int) ($byStatus['live'] ?? 0),
                 'needs_fix' => (int) ($byStatus['rejected'] ?? 0),

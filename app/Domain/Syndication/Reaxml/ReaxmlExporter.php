@@ -14,6 +14,7 @@ use App\Domain\Listing\Models\Listing;
 use App\Domain\Listing\Models\ListingMedia;
 use App\Domain\Listing\Public\PublicListings;
 use App\Domain\Storefront\Models\Storefront;
+use App\Domain\Syndication\Models\Portal;
 use App\Domain\Syndication\SoldlyRoute;
 use App\Domain\Voice\Models\ListingPhoneLine;
 use Carbon\CarbonInterface;
@@ -128,7 +129,7 @@ class ReaxmlExporter
             $this->text($doc, $el, 'commercialListingType', null, ['value' => $rental ? 'lease' : 'sale']);
         }
 
-        $this->agents($doc, $el, $listing);
+        $this->agents($doc, $el, $listing, $throughSoldly);
         $this->price($doc, $el, $listing, $rental);
         $this->address($doc, $el, $listing);
         $this->category($doc, $el, $listing);
@@ -168,8 +169,11 @@ class ReaxmlExporter
         return $el;
     }
 
-    private function agents(DOMDocument $doc, DOMElement $el, Listing $listing): void
+    private function agents(DOMDocument $doc, DOMElement $el, Listing $listing, bool $throughSoldly = false): void
     {
+        // Under Soldly's account the agent's own ID there (Sprint 32.2) puts their photo and details on the ad.
+        $soldlyAgentId = $throughSoldly && $listing->agency_id !== null && $listing->lead_agent_id !== null && ($rea = Portal::query()->where('key', 'rea')->first()) !== null
+            ? SoldlyRoute::agentId($listing->agency_id, $rea, $listing->lead_agent_id) : null;
         $agencyId = $listing->agency_id ?? (config('syndication.house_agency_id') !== null ? (int) config('syndication.house_agency_id') : null);
         $agency = $agencyId !== null ? Agency::query()->find($agencyId) : null;
         $relay = config('syndication.enquiry_relay_domain');
@@ -192,6 +196,9 @@ class ReaxmlExporter
         foreach ($contacts as $i => $contact) {
             $agentEl = $doc->createElement('listingAgent');
             $agentEl->setAttribute('id', (string) ($i + 1));
+            if ($soldlyAgentId !== null) { // one contact at most: the lead agent
+                $this->text($doc, $agentEl, 'agentID', $soldlyAgentId);
+            }
             $this->text($doc, $agentEl, 'name', $contact['name']);
             if ($contact['phone'] !== null) {
                 $this->text($doc, $agentEl, 'telephone', $contact['phone'], ['type' => 'BH']);
