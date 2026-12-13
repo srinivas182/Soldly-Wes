@@ -183,8 +183,14 @@ class SreClient
             throw new PortalUnavailable('socialrealestate.ai is not answering ('.$response->status().'). Upload their figures as a CSV instead.');
         }
 
-        return array_values(array_map(fn (array $l) => ['reference' => (string) ($l['reference'] ?? ''), 'amount_cents' => (int) ($l['amount_cents'] ?? 0)],
-            array_filter((array) $response->json('lines', []), fn ($l) => is_array($l) && ($l['reference'] ?? '') !== '')));
+        $lines = [];
+        foreach ((array) $response->json('lines', []) as $line) {
+            if (is_array($line) && is_string($line['reference'] ?? null) && $line['reference'] !== '') {
+                $lines[] = ['reference' => $line['reference'], 'amount_cents' => (int) ($line['amount_cents'] ?? 0)];
+            }
+        }
+
+        return $lines;
     }
 
     private function token(): string
