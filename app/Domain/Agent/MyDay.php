@@ -7,6 +7,7 @@ use App\Domain\Agent\Calendar\CalendarProviders;
 use App\Domain\Agent\Models\CalendarConnection;
 use App\Domain\Agent\Models\CalendarEvent;
 use App\Domain\Agent\Models\Task;
+use App\Domain\Contact\Workspace\CallList;
 use App\Domain\Enquiry\Models\Enquiry;
 use App\Domain\Inspection\InspectionTimes;
 use App\Domain\Inspection\Notifications\InspectionUpdate;
@@ -48,6 +49,8 @@ class MyDay
                     'status' => $c?->status, 'email' => $c?->account_email, 'last_synced_at' => $c?->last_synced_at?->toIso8601String(), 'error' => $c?->last_error];
             })->values()->all(),
             'repeats' => Task::REPEATS,
+            // Sprint 33.1: the top of "who to call today".
+            'call_list' => $area === 'agent' && ($agency = Agency::query()->find($agencyId)) !== null ? app(CallList::class)->for($user, $agency, 5) : [],
         ];
     }
 

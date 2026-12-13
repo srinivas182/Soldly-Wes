@@ -2,9 +2,12 @@ import { Link, router, useForm, usePage } from '@inertiajs/react';
 import { type FormEventHandler, useState } from 'react';
 
 import InputError from '@/components/input-error';
+import { ContactTimeline, type TimelineItem } from '@/components/soldly/contact-timeline';
+import { LogTouch } from '@/components/soldly/log-touch';
 import { RecordTasks } from '@/components/soldly/my-day';
 import { PageHeader } from '@/components/soldly/page-header';
 import { SectionCard } from '@/components/soldly/section-card';
+import { TagsInput } from '@/components/soldly/tags-input';
 import BackOfficeShell from '@/layouts/back-office-shell';
 import { type SharedData } from '@/types';
 
@@ -19,8 +22,16 @@ interface ContactProps {
         source: string;
         created_at: string | null;
         opted_out_at: string | null;
+        phone?: string | null;
+        address?: string | null;
+        tags?: string[];
+        agent_id?: number | null;
+        private?: boolean;
     };
     kinds: Record<string, string>;
+    team?: { id: number; name: string }[];
+    timeline?: TimelineItem[];
+    outcomes?: Record<string, string>;
     consents: { purpose: string; channel: string | null; source: string; given_at: string; withdrawn_at: string | null }[];
     conversations: { id: number; subject: string | null; status: string; last_at: string | null; messages: number }[];
     tasks?: { id: number; title: string; due_at: string | null; who: string | null }[];
@@ -37,7 +48,17 @@ function day(iso: string): string {
 }
 
 /** One contact: details, marketing consent with its record, and every conversation. */
-export default function ContactPage({ contact, kinds, consents, conversations, tasks = [], repeats = {} }: ContactProps) {
+export default function ContactPage({
+    contact,
+    kinds,
+    consents,
+    conversations,
+    tasks = [],
+    repeats = {},
+    team = [],
+    timeline = [],
+    outcomes = {},
+}: ContactProps) {
     const { flash, errors } = usePage<SharedData & { errors: Record<string, string> }>().props;
     const form = useForm({
         name: contact.name ?? '',
@@ -45,6 +66,11 @@ export default function ContactPage({ contact, kinds, consents, conversations, t
         mobile: contact.mobile ?? '',
         kind: contact.kind,
         notes: contact.notes ?? '',
+        phone: contact.phone ?? '',
+        address: contact.address ?? '',
+        tags: contact.tags ?? [],
+        agent_id: contact.agent_id ?? (null as number | null),
+        private: contact.private ?? false,
     });
     const [confirm, setConfirm] = useState(false);
     const [duplicate, setDuplicate] = useState('');
@@ -91,6 +117,42 @@ export default function ContactPage({ contact, kinds, consents, conversations, t
                         <label className="text-sm font-medium">
                             Mobile
                             <input type="tel" className={field} value={form.data.mobile} onChange={(e) => form.setData('mobile', e.target.value)} />
+                        </label>
+                        <label className="text-sm font-medium">
+                            Other phone
+                            <input type="tel" className={field} value={form.data.phone} onChange={(e) => form.setData('phone', e.target.value)} />
+                        </label>
+                        <label className="text-sm font-medium">
+                            Address
+                            <input className={field} value={form.data.address} onChange={(e) => form.setData('address', e.target.value)} />
+                        </label>
+                        <label className="text-sm font-medium">
+                            Their agent
+                            <select
+                                className={field}
+                                value={form.data.agent_id ?? ''}
+                                onChange={(e) => form.setData('agent_id', e.target.value === '' ? null : Number(e.target.value))}
+                            >
+                                <option value="">Nobody yet</option>
+                                {team.map((t) => (
+                                    <option key={t.id} value={t.id}>
+                                        {t.name}
+                                    </option>
+                                ))}
+                            </select>
+                        </label>
+                        <div className="text-sm font-medium">
+                            <label htmlFor="contact-tags">Tags</label>
+                            <TagsInput id="contact-tags" className={field} value={form.data.tags} onChange={(t) => form.setData('tags', t)} />
+                        </div>
+                        <label className="flex items-start gap-2 text-sm sm:col-span-2">
+                            <input
+                                type="checkbox"
+                                className="mt-1"
+                                checked={form.data.private}
+                                onChange={(e) => form.setData('private', e.target.checked)}
+                            />
+                            Private to their agent (the rest of the team doesn’t see them)
                         </label>
                         <label className="text-sm font-medium sm:col-span-2">
                             Notes
@@ -200,6 +262,20 @@ export default function ContactPage({ contact, kinds, consents, conversations, t
                         </div>
                     </SectionCard>
                 </div>
+            </div>
+            <div className="mt-5 grid gap-5 xl:grid-cols-[1fr_1.2fr]">
+                <SectionCard title="Get in touch">
+                    <LogTouch
+                        base={`/agency/contacts/${contact.id}`}
+                        name={contact.name ?? contact.email ?? 'this contact'}
+                        mobile={contact.mobile?.replace(/\s/g, '') ?? null}
+                        email={contact.email}
+                        outcomes={outcomes}
+                    />
+                </SectionCard>
+                <SectionCard title="Timeline">
+                    <ContactTimeline items={timeline} />
+                </SectionCard>
             </div>
             <div className="mt-5">
                 <RecordTasks

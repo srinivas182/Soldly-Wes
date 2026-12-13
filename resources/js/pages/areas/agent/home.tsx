@@ -12,6 +12,7 @@ import {
     WeekTiles,
 } from '@/components/soldly/action-dashboard';
 import { ActionItem } from '@/components/soldly/action-item';
+import { CallListItem } from '@/components/soldly/call-list';
 import { MorningBriefCard, NotesCapture } from '@/components/soldly/copilot';
 import { EmptyState } from '@/components/soldly/empty-state';
 import { Calendars, Earnings, type MyDayData, MyDayTasks, NextUp, PipelineAndListings, Timeline, useOfflineMyDay } from '@/components/soldly/my-day';
@@ -107,6 +108,20 @@ export default function AgentHome({
                 <MorningBriefCard area="agent" />
                 <NotesCapture area="agent" voice={copilotVoice} />
             </div>
+            {myDay?.call_list && myDay.call_list.length > 0 && (
+                <div className="mb-5">
+                    <SectionCard title="Who to call today">
+                        <ul className="divide-brand-line divide-y">
+                            {myDay.call_list.map((p) => (
+                                <CallListItem key={p.contact.id} person={p} />
+                            ))}
+                        </ul>
+                        <a href="/agent/call-list" className="text-brand-green mt-2 inline-block text-sm font-semibold underline">
+                            See everyone to call
+                        </a>
+                    </SectionCard>
+                </div>
+            )}
             <TodayActions actions={actions} />
             {myDay && (
                 <div className="mb-5 grid gap-5 xl:grid-cols-2">

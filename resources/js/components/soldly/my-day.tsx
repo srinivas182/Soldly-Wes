@@ -1,3 +1,4 @@
+import { type CallListPerson } from '@/components/soldly/call-list';
 import { router, useForm } from '@inertiajs/react';
 import { Mic } from 'lucide-react';
 import { useEffect, useState } from 'react';
@@ -17,6 +18,8 @@ export type MyDayTask = {
 };
 
 export type MyDayData = {
+    /** Sprint 33.1: the top of "who to call today". */
+    call_list?: CallListPerson[];
     timeline: {
         kind: string;
         title: string;

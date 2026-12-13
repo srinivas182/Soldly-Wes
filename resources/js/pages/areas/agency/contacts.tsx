@@ -40,8 +40,10 @@ export interface ContactImportPreview {
 }
 
 interface ContactsProps {
-    filters: { q: string; kind: string };
+    filters: { q: string; kind: string; agent?: string };
     kinds: Record<string, string>;
+    team?: { id: number; name: string }[];
+    sharing?: { value: string; options: Record<string, string>; can_change: boolean };
     contacts: { data: ContactRow[]; total: number; next: string | null; prev: string | null };
     preview: ContactImportPreview | null;
     history: { id: number; source: string; status: string; summary: Record<string, number> | null; at: string; can_undo: boolean }[];
@@ -70,7 +72,7 @@ const fieldLabel: Record<string, string> = {
 const actionLabel: Record<string, string> = { new: 'New contact', merge: 'Merged with a contact you have', skip: 'Skipped' };
 
 /** The agency's contacts, with import from another CRM and export. */
-export default function Contacts({ filters, kinds, contacts, preview, history }: ContactsProps) {
+export default function Contacts({ filters, kinds, contacts, preview, history, team = [], sharing }: ContactsProps) {
     const { flash } = usePage<SharedData>().props;
     const [q, setQ] = useState(filters.q);
     const upload = useForm<{ file: File | null }>({ file: null });
@@ -96,6 +98,31 @@ export default function Contacts({ filters, kinds, contacts, preview, history }:
                     {flash.status}
                 </p>
             )}
+            {sharing && (
+                <div className="mb-5">
+                    <SectionCard title="Who sees which contacts">
+                        <p className="mb-2 text-sm">
+                            Contacts belong to the agency, and principals see them all. Agents can mark their own contacts private.
+                        </p>
+                        <div className="grid gap-2" role="radiogroup" aria-label="Who sees which contacts">
+                            {Object.entries(sharing.options).map(([key, label]) => (
+                                <label key={key} className="flex items-start gap-2 text-sm">
+                                    <input
+                                        type="radio"
+                                        name="sharing"
+                                        className="mt-1"
+                                        checked={sharing.value === key}
+                                        disabled={!sharing.can_change}
+                                        onChange={() => router.put('/agency/contacts-sharing', { sharing: key }, { preserveScroll: true })}
+                                    />
+                                    {label}
+                                </label>
+                            ))}
+                        </div>
+                        {!sharing.can_change && <p className="text-brand-muted mt-2 text-xs">Only a principal can change this.</p>}
+                    </SectionCard>
+                </div>
+            )}
             <div className="grid gap-5 xl:grid-cols-[1.5fr_1fr]">
                 <SectionCard title="Everyone">
                     <form onSubmit={search} className="flex flex-wrap items-end gap-2">
@@ -118,6 +145,24 @@ export default function Contacts({ filters, kinds, contacts, preview, history }:
                                 ))}
                             </select>
                         </label>
+                        {team.length > 0 && (
+                            <label className="text-sm font-medium">
+                                Agent
+                                <select
+                                    className={field}
+                                    value={filters.agent ?? ''}
+                                    onChange={(e) => router.get('/agency/contacts', { ...filters, agent: e.target.value }, { preserveState: true })}
+                                >
+                                    <option value="">Everyone</option>
+                                    <option value="none">Nobody yet</option>
+                                    {team.map((t) => (
+                                        <option key={t.id} value={t.id}>
+                                            {t.name}
+                                        </option>
+                                    ))}
+                                </select>
+                            </label>
+                        )}
                         <a href="/agency/contacts/export" className={ghost}>
                             <Download className="mr-1.5 size-4" aria-hidden /> Export
                         </a>

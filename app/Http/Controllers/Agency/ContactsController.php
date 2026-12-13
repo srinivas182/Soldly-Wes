@@ -2,12 +2,18 @@
 
 namespace App\Http\Controllers\Agency;
 
+use App\Domain\Agency\Enums\AgencyRole;
+use App\Domain\Agency\Models\Agency;
 use App\Domain\Agent\Models\Task;
 use App\Domain\Contact\Contacts;
 use App\Domain\Contact\Import\ContactImport;
 use App\Domain\Contact\Import\ContactImports;
 use App\Domain\Contact\Models\Contact;
+use App\Domain\Contact\Models\ContactActivity;
 use App\Domain\Contact\Phone;
+use App\Domain\Contact\Workspace\ContactAccess;
+use App\Domain\Contact\Workspace\ContactTimeline;
+use App\Domain\Contact\Workspace\ContactWorkspace;
 use App\Domain\Inbox\Models\Conversation;
 use App\Domain\Shared\Audit\AuditLogger;
 use App\Domain\Shared\Tenancy\CurrentAgency;
@@ -16,6 +22,7 @@ use App\Http\Controllers\Leads\DealsController;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -35,8 +42,11 @@ class ContactsController extends Controller
     {
         $search = trim((string) $request->query('q', ''));
         $kind = (string) $request->query('kind', '');
+        $agent = (string) $request->query('agent', '');
         $contacts = $this->owned()
             ->when($kind !== '' && isset(Contact::KINDS[$kind]), fn (Builder $q) => $q->where('kind', $kind))
+            ->when($agent === 'none', fn (Builder $q) => $q->whereNull('agent_id'))
+            ->when(ctype_digit($agent), fn (Builder $q) => $q->where('agent_id', (int) $agent))
             ->when($search !== '', fn (Builder $q) => $q->where(fn (Builder $q) => $q->where('name', 'like', "%{$search}%")->orWhere('email', 'like', '%'.mb_strtolower($search).'%')->orWhere('mobile', 'like', '%'.(Phone::normalise($search) ?? $search).'%')))
             ->withCount(['consents as marketing_count' => fn ($q) => $q->where('purpose', 'marketing')->whereNull('withdrawn_at')])
             ->orderBy('name')->paginate(50)->withQueryString();
@@ -44,11 +54,13 @@ class ContactsController extends Controller
         $preview = $imports->firstWhere('status', 'preview');
 
         return Inertia::render('areas/agency/contacts', [
-            'filters' => ['q' => $search, 'kind' => $kind],
+            'filters' => ['q' => $search, 'kind' => $kind, 'agent' => $agent],
             'kinds' => Contact::KINDS,
+            'team' => $this->team(), // Sprint 33.1
+            'sharing' => ['value' => $this->agency()->contact_sharing, 'options' => ContactAccess::SHARING, 'can_change' => $this->authUser($request)->roleIn($this->agencyId()) === AgencyRole::Principal],
             'contacts' => [
                 'data' => collect($contacts->items())->map(fn (Contact $c) => [
-                    'id' => $c->id, 'name' => $c->displayName(), 'email' => $c->email, 'mobile' => Phone::display($c->mobile), 'kind' => $c->kind,
+                    'id' => $c->id, 'name' => $c->displayName(), 'email' => $c->email, 'mobile' => Phone::display($c->mobile), 'kind' => $c->kind, 'agent_id' => $c->agent_id, 'private' => $c->private,
                     'marketing' => (int) $c->getAttribute('marketing_count') > 0 && $c->opted_out_at === null, 'opted_out' => $c->opted_out_at !== null,
                 ])->values(),
                 'total' => $contacts->total(),
@@ -62,7 +74,7 @@ class ContactsController extends Controller
         ]);
     }
 
-    public function show(int $contact): Response
+    public function show(int $contact, ContactTimeline $timeline): Response
     {
         $model = $this->find($contact);
         $conversations = Conversation::query()->where('contact_id', $model->id)->with('listing')->latest('last_message_at')->get();
@@ -71,8 +83,13 @@ class ContactsController extends Controller
             'contact' => [
                 'id' => $model->id, 'name' => $model->name, 'email' => $model->email, 'mobile' => Phone::display($model->mobile), 'kind' => $model->kind,
                 'notes' => $model->notes, 'source' => $model->source, 'created_at' => $model->created_at?->toIso8601String(), 'opted_out_at' => $model->opted_out_at?->toIso8601String(),
+                'phone' => Phone::display($model->phone), 'address' => $model->address, 'tags' => $model->tags ?? [], 'agent_id' => $model->agent_id, 'private' => $model->private, // Sprint 33.1
             ],
             'kinds' => Contact::KINDS,
+            'team' => $this->team(),
+            'timeline' => $timeline->for($model, 'agency'),
+            'activity_kinds' => ContactActivity::KINDS,
+            'outcomes' => ContactActivity::OUTCOMES,
             'tasks' => DealsController::openTasks('contact', $model->id), 'repeats' => Task::REPEATS, // Sprint 14.4
             'consents' => $model->consents()->orderByDesc('given_at')->get()->map(fn ($c) => [
                 'purpose' => $c->purpose, 'channel' => $c->channel, 'source' => $c->source, 'given_at' => $c->given_at->toIso8601String(), 'withdrawn_at' => $c->withdrawn_at?->toIso8601String(),
@@ -83,19 +100,61 @@ class ContactsController extends Controller
         ]);
     }
 
-    public function update(Request $request, int $contact): RedirectResponse
+    public function update(Request $request, int $contact, ContactWorkspace $workspace): RedirectResponse
     {
         $model = $this->find($contact);
         $data = $request->validate([
             'name' => ['nullable', 'string', 'max:160'],
             'email' => ['nullable', 'email', 'max:190'],
             'mobile' => ['nullable', 'string', 'max:30'],
+            'phone' => ['nullable', 'string', 'max:30'],
+            'address' => ['nullable', 'string', 'max:255'],
             'kind' => ['required', Rule::in(array_keys(Contact::KINDS))],
+            'tags' => ['nullable', 'array', 'max:30'], 'tags.*' => ['string', 'max:40'],
             'notes' => ['nullable', 'string', 'max:5000'],
+            'private' => ['boolean'],
+            'agent_id' => ['nullable', 'integer', Rule::in(array_column($this->team(), 'id'))],
         ]);
-        $model->forceFill([...$data, 'email' => isset($data['email']) ? mb_strtolower($data['email']) : null, 'mobile' => Phone::normalise($data['mobile'] ?? null)])->save();
+        $workspace->update($model, $this->authUser($request), $data, canAssign: true);
 
         return back()->with('status', 'Contact saved.');
+    }
+
+    /** Log a call, text, email, meeting or note (Sprint 33.1). */
+    public function log(Request $request, int $contact, ContactWorkspace $workspace): RedirectResponse
+    {
+        $data = $request->validate([
+            'kind' => ['required', Rule::in(array_keys(ContactActivity::KINDS))],
+            'outcome' => ['nullable', Rule::in(array_keys(ContactActivity::OUTCOMES))],
+            'body' => ['nullable', 'string', 'max:5000'],
+        ]);
+        $workspace->log($this->find($contact), $this->authUser($request), (string) $data['kind'], $data['outcome'] ?? null, $data['body'] ?? null);
+
+        return back()->with('status', 'Saved to their timeline.');
+    }
+
+    /** Who on the team sees which contacts (principals, Sprint 33.1). */
+    public function sharing(Request $request): RedirectResponse
+    {
+        $data = $request->validate(['sharing' => ['required', Rule::in(array_keys(ContactAccess::SHARING))]]);
+        $agency = $this->agency();
+        $old = $agency->contact_sharing;
+        $agency->forceFill(['contact_sharing' => $data['sharing']])->save();
+        $this->audit->log('contacts.sharing', $agency, ['sharing' => $old], ['sharing' => $data['sharing']], $this->authUser($request));
+
+        return back()->with('status', 'Saved: '.ContactAccess::SHARING[$data['sharing']].'.');
+    }
+
+    /** @return list<array{id: int, name: string}> */
+    private function team(): array
+    {
+        return $this->agency()->members()->wherePivot('status', 'active')->orderBy('name')->get(['users.id', 'users.name'])
+            ->map(fn ($u) => ['id' => (int) $u->id, 'name' => (string) $u->name])->values()->all();
+    }
+
+    private function agency(): Agency
+    {
+        return $this->current->get() ?? abort(404);
     }
 
     public function consent(Request $request, int $contact): RedirectResponse
@@ -133,12 +192,14 @@ class ContactsController extends Controller
             if ($out === false) {
                 return;
             }
-            fputcsv($out, ['Name', 'Email', 'Mobile', 'Type', 'Marketing consent', 'Opted out', 'Notes'], ',', '"', '');
-            Contacts::owned(['agency_id' => $agencyId, 'owner_user_id' => null])->with('consents')->orderBy('id')->chunk(500, function ($chunk) use ($out): void {
+            fputcsv($out, ['Name', 'Email', 'Mobile', 'Type', 'Marketing consent', 'Opted out', 'Notes', 'Other phone', 'Address', 'Tags', 'Agent', 'Date added'], ',', '"', '');
+            $agents = DB::table('users')->whereIn('id', DB::table('agency_user')->where('agency_id', $agencyId)->select('user_id'))->pluck('name', 'id');
+            Contacts::owned(['agency_id' => $agencyId, 'owner_user_id' => null])->with('consents')->orderBy('id')->chunk(500, function ($chunk) use ($out, $agents): void {
                 foreach ($chunk as $c) {
                     /** @var Contact $c */
                     fputcsv($out, [$c->name, $c->email, Phone::display($c->mobile), Contact::KINDS[$c->kind] ?? $c->kind,
-                        $c->consents->where('purpose', 'marketing')->whereNull('withdrawn_at')->isNotEmpty() ? 'Yes' : 'No', $c->opted_out_at?->toDateString(), $c->notes], ',', '"', '');
+                        $c->consents->where('purpose', 'marketing')->whereNull('withdrawn_at')->isNotEmpty() ? 'Yes' : 'No', $c->opted_out_at?->toDateString(), $c->notes,
+                        Phone::display($c->phone), $c->address, implode('; ', $c->tags ?? []), $c->agent_id !== null ? ($agents[$c->agent_id] ?? null) : null, ($c->first_contact_at ?? $c->created_at)?->toDateString()], ',', '"', '');
                 }
             });
             fclose($out);

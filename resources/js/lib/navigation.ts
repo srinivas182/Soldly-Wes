@@ -19,6 +19,7 @@ import {
     MapPin,
     Megaphone,
     Palette,
+    PhoneCall,
     Plug,
     Receipt,
     Search,
@@ -110,6 +111,8 @@ export const navigation: Record<AreaKey, ShellNavGroup[]> = {
             items: [
                 { title: 'My day', href: '/agent', icon: LayoutGrid },
                 { title: 'Inbox', href: '/agent/inbox', icon: Inbox },
+                { title: 'Who to call', href: '/agent/call-list', icon: PhoneCall },
+                { title: 'Contacts', href: '/agent/contacts', icon: Users },
                 { title: 'My pipeline', href: '/agent/pipeline', icon: KanbanSquare },
                 { title: 'My listings', href: '/agent/listings', icon: Home },
                 { title: 'Campaigns', href: '/agent/campaigns', icon: Send },
