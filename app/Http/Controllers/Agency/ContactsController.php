@@ -148,8 +148,8 @@ class ContactsController extends Controller
     /** @return list<array{id: int, name: string}> */
     private function team(): array
     {
-        return $this->agency()->members()->wherePivot('status', 'active')->orderBy('name')->get(['users.id', 'users.name'])
-            ->map(fn ($u) => ['id' => (int) $u->id, 'name' => (string) $u->name])->values()->all();
+        return array_values($this->agency()->members()->wherePivot('status', 'active')->orderBy('name')->get(['users.id', 'users.name'])
+            ->map(fn ($u) => ['id' => (int) $u->id, 'name' => (string) $u->name])->all());
     }
 
     private function agency(): Agency

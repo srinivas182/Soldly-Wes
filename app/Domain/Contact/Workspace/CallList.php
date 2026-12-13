@@ -96,8 +96,9 @@ class CallList
             $vendors = $this->access->visible($user, $agency)->where('kind', 'vendor')->whereNotNull('address')->limit(2000)->get(['id', 'address']);
             foreach ($vendors as $v) {
                 foreach ($sold as $suburb => $homes) {
-                    if ($suburb !== '' && str_contains(mb_strtolower((string) $v->address), $suburb)) {
-                        $hit($v->id, 50, 'A home in '.ucwords($suburb).' sold '.Carbon::parse($homes->first()->sold_at)->diffForHumans());
+                    $first = $homes->first();
+                    if ($suburb !== '' && $first !== null && str_contains(mb_strtolower((string) $v->address), $suburb)) {
+                        $hit($v->id, 50, 'A home in '.ucwords($suburb).' sold '.Carbon::parse($first->sold_at)->diffForHumans());
                         break;
                     }
                 }
