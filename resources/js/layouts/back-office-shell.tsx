@@ -26,6 +26,7 @@ const isTourArea = (area: AreaKey): area is TourKey => area === 'agency' || area
 function SidebarContent({ area, path, onNavigate }: { area: AreaKey; path: string; onNavigate?: () => void }) {
     const { auth, currentAgency, areas } = usePage<SharedData>().props;
     const superAdmin = auth.isSuperAdmin === true;
+    const toolsOff: string[] = Array.isArray(auth.toolsOff) ? auth.toolsOff : [];
     const badge = areaBadge[area];
     const otherAreas = areas.filter((a) => a.key !== area);
 
@@ -44,7 +45,7 @@ function SidebarContent({ area, path, onNavigate }: { area: AreaKey; path: strin
                         )}
                         <ul className="flex flex-col gap-0.5">
                             {group.items
-                                .filter((item) => !item.superAdminOnly || superAdmin)
+                                .filter((item) => (!item.superAdminOnly || superAdmin) && (!item.tool || !toolsOff.includes(item.tool)))
                                 .map((item) => {
                                     const current = isCurrent(item.href, path);
                                     const Icon = item.icon;

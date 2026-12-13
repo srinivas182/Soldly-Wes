@@ -4,6 +4,7 @@ export interface Auth {
     user: User;
     isPlatformStaff: boolean;
     isSuperAdmin?: boolean;
+    toolsOff?: string[];
     twoFactorEnabled: boolean;
 }
 

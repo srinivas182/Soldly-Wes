@@ -4,6 +4,7 @@ namespace App\Domain\Newsletter;
 
 use App\Domain\Agency\Enums\AgencyRole;
 use App\Domain\Agency\Models\Agency;
+use App\Domain\AgentTools\AgentTools;
 use App\Domain\Ai\AiClient;
 use App\Domain\Brand\BrandKits;
 use App\Domain\Geo\Models\Suburb;
@@ -65,7 +66,7 @@ class MarketUpdates
             }
             $period = $today->copy()->subMonthNoOverflow()->format('Y-m');
             $agents = DB::table('agency_user')->where('agency_id', $agency->id)->where('status', 'active')->whereIn('role', [AgencyRole::Agent->value, AgencyRole::Principal->value])->pluck('user_id');
-            foreach (User::query()->whereIn('id', $agents)->get() as $agent) {
+            foreach (User::query()->whereIn('id', $agents)->get()->filter(fn (User $u) => app(AgentTools::class)->enabled($agency->id, $u->id, 'newsletters')) as $agent) {
                 if (Newsletter::query()->where('agency_id', $agency->id)->where('user_id', $agent->id)->where('kind', 'market_update')->where('period', $period)->exists()) {
                     continue;
                 }

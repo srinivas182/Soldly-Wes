@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Storefront;
 
+use App\Domain\AgentTools\AgentTools;
 use App\Domain\Booking\Booking;
 use App\Domain\Booking\Bookings;
 use App\Domain\Booking\BookingSetting;
@@ -78,6 +79,7 @@ class AgentBookingController extends Controller
         abort_if($storefront === null, 404);
         $site = $this->sites->find($storefront, $slug);
         abort_if($site === null, 404);
+        abort_unless(app(AgentTools::class)->enabled($site->agency_id, $site->user_id, 'booking'), 404); // switched off (Sprint 33.9)
 
         return $site;
     }

@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Domain\Agency\Models\Agency;
+use App\Domain\AgentTools\AgentTools;
 use App\Domain\Identity\Area;
 use App\Domain\Identity\AreaResolver;
 use App\Domain\Shared\Features\FeatureManager;
@@ -73,6 +74,8 @@ class HandleInertiaRequests extends Middleware
                 'isPlatformStaff' => $user instanceof User && $user->isPlatformStaff(),
                 'isSuperAdmin' => $user instanceof User && $user->isSuperAdmin(),
                 'twoFactorEnabled' => $user instanceof User && $user->hasTwoFactorEnabled(),
+                // Which agent tools are switched off for this agent (Sprint 33.9).
+                'toolsOff' => fn () => $user instanceof User && $currentAgency->has() ? array_keys(array_filter(app(AgentTools::class)->forUser((int) $currentAgency->id(), $user->id), fn (bool $on) => ! $on)) : [],
             ],
             'currentAgency' => fn () => $currentAgency->has() ? [
                 'id' => $currentAgency->id(),

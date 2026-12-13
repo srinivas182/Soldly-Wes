@@ -4,6 +4,7 @@ namespace App\Domain\Newsletter;
 
 use App\Domain\Agency\Enums\AgencyRole;
 use App\Domain\Agency\Models\Agency;
+use App\Domain\AgentTools\AgentTools;
 use App\Domain\Brand\BrandKits;
 use App\Domain\Campaigns\Mail\CampaignEmail;
 use App\Domain\Contact\Contacts;
@@ -83,6 +84,16 @@ class Newsletters
         if ($this->audience($newsletter)->count() === 0) {
             throw ValidationException::withMessages(['send' => 'Nobody in this audience has agreed to marketing email yet.']);
         }
+        // Sprint 33.9: HQ may have paused sending, and the agency may want to approve agents' newsletters.
+        $tools = app(AgentTools::class);
+        if (($paused = $tools->sendingPaused($newsletter->agency_id)) !== null) {
+            throw ValidationException::withMessages(['send' => 'Email marketing is paused for your agency: '.$paused]);
+        }
+        if ($newsletter->kind === 'one_off' && ! $this->canManage($by, $newsletter->agency_id) && $tools->controls($newsletter->agency_id)->newsletter_approval && $newsletter->approved_by === null) {
+            $newsletter->forceFill(['status' => 'waiting', 'scheduled_at' => $at ?? now()])->save();
+
+            return;
+        }
         $newsletter->forceFill(['status' => 'scheduled', 'scheduled_at' => $at ?? now()])->save();
         $this->audit->log('newsletter.scheduled', Agency::query()->find($newsletter->agency_id), [], ['newsletter' => $newsletter->id, 'at' => $newsletter->scheduled_at?->toIso8601String()], $by);
         if ($at === null || $at <= now()) {
@@ -90,9 +101,17 @@ class Newsletters
         }
     }
 
+    /** A principal approves an agent's newsletter (Sprint 33.9). */
+    public function approve(Newsletter $newsletter, User $by): void
+    {
+        abort_unless($this->canManage($by, $newsletter->agency_id) && $newsletter->status === 'waiting', 403);
+        $newsletter->forceFill(['approved_by' => $by->id, 'status' => 'draft'])->save();
+        $this->send($newsletter, $by, $newsletter->scheduled_at !== null && $newsletter->scheduled_at->isFuture() ? $newsletter->scheduled_at : null);
+    }
+
     public function cancel(Newsletter $newsletter): void
     {
-        if ($newsletter->status === 'scheduled') {
+        if (in_array($newsletter->status, ['scheduled', 'waiting'], true)) {
             $newsletter->forceFill(['status' => 'cancelled'])->save();
         }
     }
@@ -113,6 +132,9 @@ class Newsletters
     {
         if (! in_array($newsletter->status, ['scheduled', 'sending'], true)) {
             return 0;
+        }
+        if (app(AgentTools::class)->sendingPaused($newsletter->agency_id) !== null) {
+            return 0; // HQ paused this agency's email marketing (Sprint 33.9); it stays scheduled
         }
         $newsletter->forceFill(['status' => 'sending'])->save();
         $agency = Agency::query()->findOrFail($newsletter->agency_id);

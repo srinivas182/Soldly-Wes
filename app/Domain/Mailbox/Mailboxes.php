@@ -2,6 +2,7 @@
 
 namespace App\Domain\Mailbox;
 
+use App\Domain\AgentTools\AgentTools;
 use App\Domain\Contact\Models\Contact;
 use App\Domain\Inbox\Inbox;
 use App\Domain\Inbox\Models\Conversation;
@@ -63,7 +64,8 @@ class Mailboxes
     public function syncAll(): int
     {
         $count = 0;
-        foreach (MailConnection::query()->where('status', 'active')->where(fn ($q) => $q->whereNull('last_synced_at')->orWhere('last_synced_at', '<', now()->subMinutes(4)))->get() as $c) {
+        foreach (MailConnection::query()->where('status', 'active')->where(fn ($q) => $q->whereNull('last_synced_at')->orWhere('last_synced_at', '<', now()->subMinutes(4)))->get()
+            ->filter(fn (MailConnection $c) => app(AgentTools::class)->enabled($c->agency_id, $c->user_id, 'mailbox')) as $c) {
             $count += $this->sync($c);
         }
 
@@ -105,7 +107,7 @@ class Mailboxes
             return null; // private sellers and automated follow-ups go the usual way
         }
         $c = $this->forUser((int) $conversation->agency_id, (int) $message->sender_user_id);
-        if ($c === null || $c->status !== 'active' || ! $c->send_from || $c->account_email === null) {
+        if ($c === null || $c->status !== 'active' || ! $c->send_from || $c->account_email === null || ! app(AgentTools::class)->enabled($c->agency_id, $c->user_id, 'mailbox')) {
             return null;
         }
         try {

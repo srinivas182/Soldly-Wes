@@ -5,12 +5,14 @@ namespace App\Domain\Plans;
 use App\Domain\Agency\Enums\AgencyRole;
 use App\Domain\Agency\Models\Agency;
 use App\Domain\Agent\Tasks;
+use App\Domain\AgentTools\AgentTools;
 use App\Domain\Contact\Contacts;
 use App\Domain\Contact\Models\Contact;
 use App\Domain\Inbox\Inbox;
 use App\Domain\Inspection\InspectionTimes;
 use App\Domain\Listing\Models\Listing;
 use App\Domain\Shared\Audit\AuditLogger;
+use App\Domain\Shared\Settings\Settings;
 use App\Models\User;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -36,7 +38,8 @@ class FollowUpPlans
     /** The ready-made plans, made the first time an agency looks (held until approved). */
     public function ensureLibrary(Agency $agency): void
     {
-        foreach (PlanLibrary::plans() as $key => $plan) {
+        $off = (array) app(Settings::class)->get('plans.library_off', []); // HQ leaves some out for new agencies (Sprint 33.9)
+        foreach (array_diff_key(PlanLibrary::plans(), array_flip($off)) as $key => $plan) {
             FollowUpPlan::query()->firstOrCreate(['agency_id' => $agency->id, 'key' => $key], ['name' => $plan['name'], 'trigger' => $plan['trigger'], 'steps' => $plan['steps'], 'active' => true]);
         }
     }
@@ -96,6 +99,9 @@ class FollowUpPlans
     {
         if (! $plan->sends() || $contact->agency_id !== $plan->agency_id || $contact->merged_into_id !== null) {
             return null;
+        }
+        if (! app(AgentTools::class)->enabled($plan->agency_id, $agentId ?? $contact->agent_id, 'plans')) {
+            return null; // switched off for this agent (Sprint 33.9)
         }
         if (PlanEnrolment::query()->where('follow_up_plan_id', $plan->id)->where('contact_id', $contact->id)->where(fn ($q) => $q->where('status', 'active')->orWhere('started_at', '>=', now()->subDays(30)))->exists()) {
             return null; // on it already, or went through it in the last month
@@ -226,6 +232,11 @@ class FollowUpPlans
         $contact = $enrolment->contact;
         if (! $plan->active) {
             $this->stop($enrolment, 'The plan was switched off');
+
+            return 0;
+        }
+        if (! app(AgentTools::class)->enabled($enrolment->agency_id, $enrolment->agent_id, 'plans')) {
+            $this->stop($enrolment, 'Follow-up plans were switched off');
 
             return 0;
         }

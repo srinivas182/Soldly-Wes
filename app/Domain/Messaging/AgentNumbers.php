@@ -4,6 +4,7 @@ namespace App\Domain\Messaging;
 
 use App\Domain\Agency\Enums\AgencyRole;
 use App\Domain\Agency\Models\Agency;
+use App\Domain\AgentTools\AgentTools;
 use App\Domain\Inbox\Models\Message;
 use App\Domain\Shared\Audit\AuditLogger;
 use App\Models\User;
@@ -44,6 +45,9 @@ class AgentNumbers
         if (($existing = $this->for($agency->id, $agent->id)) !== null) {
             return $existing->number;
         }
+        if (! app(AgentTools::class)->enabled($agency->id, $agent->id, 'number')) {
+            throw ValidationException::withMessages(['number' => 'Own text numbers are switched off for '.$agent->name.'.']);
+        }
         if (! $this->available()) {
             throw ValidationException::withMessages(['number' => 'Own numbers need Soldly’s Australian number registration first. We’ll switch this on when it’s approved.']);
         }
@@ -78,7 +82,8 @@ class AgentNumbers
     public function from(Message $message): string
     {
         $agencyId = $message->conversation?->agency_id;
-        if ($agencyId !== null && $message->sender_kind === 'user' && $message->sender_user_id !== null && ($row = $this->for((int) $agencyId, (int) $message->sender_user_id)) !== null) {
+        if ($agencyId !== null && $message->sender_kind === 'user' && $message->sender_user_id !== null && ($row = $this->for((int) $agencyId, (int) $message->sender_user_id)) !== null
+            && app(AgentTools::class)->enabled((int) $agencyId, (int) $message->sender_user_id, 'number')) {
             return $row->number;
         }
 

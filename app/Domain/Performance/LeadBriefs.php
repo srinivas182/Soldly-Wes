@@ -3,6 +3,7 @@
 namespace App\Domain\Performance;
 
 use App\Domain\Agency\Models\Agency;
+use App\Domain\AgentTools\AgentTools;
 use App\Domain\Ai\AiClient;
 use App\Domain\Booking\Booking;
 use App\Domain\Brand\BrandKits;
@@ -37,7 +38,7 @@ class LeadBriefs
     public function generate(string $type, int $id): ?array
     {
         $facts = $this->facts($type, $id);
-        if ($facts === null) {
+        if ($facts === null || ! app(AgentTools::class)->enabled($facts['agency_id'], $facts['agent_id'], 'briefs')) {
             return null;
         }
         [$brief, $model] = $this->write($facts);

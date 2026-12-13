@@ -3,6 +3,7 @@
 namespace App\Domain\Inbox;
 
 use App\Domain\Agency\Models\Agency;
+use App\Domain\AgentTools\AgentTools;
 use App\Domain\Contact\Contacts;
 use App\Domain\Contact\Models\Contact;
 use App\Domain\Enquiry\Enums\EnquirySource;
@@ -156,6 +157,9 @@ class Inbox
         }
         if (in_array($channel, ['sms', 'whatsapp'], true)) {
             SmsRules::ensureCanText($contact);
+            if ($senderKind === 'user' && $conversation->agency_id !== null && ! $automated) {
+                app(AgentTools::class)->ensureTextAllowed((int) $conversation->agency_id, $by->id); // the agency's monthly limit per agent (Sprint 33.9)
+            }
             app(MessageUsage::class)->ensureAllowed($conversation, Segments::count($body));
         }
 

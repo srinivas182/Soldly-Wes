@@ -3,6 +3,7 @@
 use App\Domain\Ads\Ads;
 use App\Domain\Agency\Move\AgencyMoves;
 use App\Domain\Agency\Subscriptions\AgencyBilling;
+use App\Domain\AgentTools\HqControls;
 use App\Domain\Booking\Bookings;
 use App\Domain\Mailbox\Mailboxes;
 use App\Domain\Newsletter\Engagement;
@@ -47,6 +48,8 @@ Schedule::call(fn () => app(Mailboxes::class)->syncAll())->everyFiveMinutes()->n
 Schedule::call(fn () => app(WeeklyCoaching::class)->send())->weeklyOn(1, '07:41')->timezone('Australia/Sydney')->name('weekly-coach')->onOneServer(); // Sprint 33.7
 Schedule::call(fn () => app(Ads::class)->sync())->hourly()->name('ads-sync')->onOneServer(); // Sprint 33.8
 Schedule::call(fn () => app(Ads::class)->bill(now('Australia/Sydney')->subMonthNoOverflow()->format('Y-m')))->monthlyOn(1, '04:17')->timezone('Australia/Sydney')->name('ads-bill')->onOneServer(); // Sprint 33.8
+Schedule::call(fn () => app(HqControls::class)->enforce())->dailyAt('06:23')->timezone('Australia/Sydney')->name('sending-health')->onOneServer(); // Sprint 33.9
+Schedule::call(fn () => app(HqControls::class)->billNumbers(now('Australia/Sydney')->subMonthNoOverflow()->format('Y-m')))->monthlyOn(1, '04:27')->timezone('Australia/Sydney')->name('numbers-bill')->onOneServer(); // Sprint 33.9
 Schedule::call(fn () => app(AgencyMoves::class)->remind())->dailyAt('09:05')->timezone('Australia/Sydney')->name('agency-moves-remind')->onOneServer(); // Sprint 34.1
 Schedule::command('soldly:trials:remind')->dailyAt('09:10')->timezone('Australia/Sydney')->withoutOverlapping()->onOneServer();
 Schedule::command('soldly:subscriptions:enforce')->hourly()->withoutOverlapping()->onOneServer();

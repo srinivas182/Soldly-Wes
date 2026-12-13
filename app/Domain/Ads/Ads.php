@@ -9,6 +9,7 @@ use App\Domain\Ads\Platforms\GoogleAds;
 use App\Domain\Ads\Platforms\MetaAds;
 use App\Domain\Agency\Enums\AgencyRole;
 use App\Domain\Agency\Models\Agency;
+use App\Domain\AgentTools\AgentTools;
 use App\Domain\Ai\AiClient;
 use App\Domain\Billing\Stripe\StripeClient;
 use App\Domain\Brand\BrandKits;
@@ -83,6 +84,7 @@ class Ads
     /** "Promote": a draft for a listing (more buyers) or for the agent (more appraisal requests). */
     public function start(Agency $agency, User $agent, ?Listing $listing): AdCampaign
     {
+        app(AgentTools::class)->ensure($agency->id, $listing !== null && $listing->lead_agent_id !== null ? $listing->lead_agent_id : $agent->id, 'ads');
         if ($listing !== null) {
             abort_unless($listing->agency_id === $agency->id, 404);
             if (! in_array($listing->status, [ListingStatus::Active, ListingStatus::UnderOffer], true)) {
@@ -153,8 +155,26 @@ class Ads
         if (! in_array($ad->status, ['draft', 'rejected'], true)) {
             return;
         }
+        $tools = app(AgentTools::class);
+        $tools->ensure($ad->agency_id, $ad->user_id, 'ads');
+        // The agency's monthly budget per agent (Sprint 33.9).
+        $limit = $tools->controls($ad->agency_id)->ad_budget_per_agent_cents;
+        if ($limit !== null && ! $this->canApprove($by, $ad->agency_id)) {
+            $month = $ad->starts_on->copy()->startOfMonth();
+            $planned = (int) AdCampaign::query()->where('agency_id', $ad->agency_id)->where('user_id', $ad->user_id)->whereKeyNot($ad->id)
+                ->whereIn('status', ['waiting', 'live', 'paused', 'ended'])->whereBetween('starts_on', [$month->toDateString(), $month->copy()->endOfMonth()->toDateString()])->sum('budget_cents');
+            if ($planned + $ad->budget_cents > $limit) {
+                throw ValidationException::withMessages(['budget' => 'That’s over your $'.number_format($limit / 100).' a month for ads ($'.number_format($planned / 100).' already planned). Lower the budget or ask your principal.']);
+            }
+        }
         if ($this->canApprove($by, $ad->agency_id)) {
             $this->approve($ad, $by);
+
+            return;
+        }
+        if (in_array($by->id, $tools->controls($ad->agency_id)->spend_without_approval, true)) {
+            $ad->forceFill(['status' => 'live', 'approved_by' => $by->id, 'approved_at' => now(), 'error' => null])->save(); // trusted to spend within their limit
+            LaunchAd::dispatch($ad->id);
 
             return;
         }

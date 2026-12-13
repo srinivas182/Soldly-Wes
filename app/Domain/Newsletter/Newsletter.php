@@ -21,6 +21,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $scheduled_at
  * @property Carbon|null $sent_at
  * @property array<string, int>|null $metrics
+ * @property int|null $approved_by
  * @property Carbon $created_at
  * @property Carbon $updated_at
  */
@@ -41,6 +42,6 @@ class Newsletter extends Model
 
     public function editable(): bool
     {
-        return in_array($this->status, ['draft', 'scheduled'], true);
+        return in_array($this->status, ['draft', 'scheduled', 'waiting'], true);
     }
 }

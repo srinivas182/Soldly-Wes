@@ -2,6 +2,8 @@
 
 namespace App\Domain\Newsletter;
 
+use App\Domain\Shared\Settings\Settings;
+
 /**
  * The newsletter template library (Sprint 33.5): starting points an agent can change block by
  * block. Merge fields: {first_name}, {agent_name}, {agency}.
@@ -10,6 +12,14 @@ class NewsletterTemplates
 {
     /** @return array<string, array{name: string, subject: string, blocks: list<array<string, mixed>>}> */
     public static function all(): array
+    {
+        $off = (array) app(Settings::class)->get('newsletters.templates_off', []); // HQ's choice (Sprint 33.9)
+
+        return array_diff_key(self::library(), array_flip($off));
+    }
+
+    /** @return array<string, array{name: string, subject: string, blocks: list<array<string, mixed>>}> every template */
+    public static function library(): array
     {
         return [
             'just_sold' => ['name' => 'Just sold round-up', 'subject' => 'Recently sold near you', 'blocks' => [

@@ -35,6 +35,7 @@ class NewslettersController extends Controller
         Route::get('newsletters/{newsletter}', [self::class, 'edit'])->defaults('area', $area)->whereNumber('newsletter')->name('newsletters.edit');
         Route::put('newsletters/{newsletter}', [self::class, 'update'])->whereNumber('newsletter')->middleware('throttle:60,1')->name('newsletters.update');
         Route::post('newsletters/{newsletter}/send', [self::class, 'send'])->whereNumber('newsletter')->middleware('throttle:20,1')->name('newsletters.send');
+        Route::post('newsletters/{newsletter}/approve', [self::class, 'approve'])->whereNumber('newsletter')->name('newsletters.approve'); // Sprint 33.9
         Route::post('newsletters/{newsletter}/cancel', [self::class, 'cancel'])->whereNumber('newsletter')->name('newsletters.cancel');
         Route::delete('newsletters/{newsletter}', [self::class, 'destroy'])->whereNumber('newsletter')->name('newsletters.destroy');
         Route::put('market-update', [self::class, 'settings'])->name('newsletters.settings');
@@ -131,7 +132,18 @@ class NewslettersController extends Controller
         $at = isset($data['at']) ? Carbon::parse((string) $data['at'], 'Australia/Sydney')->utc() : null;
         $this->newsletters->send($model, $user, $at);
 
+        if ($model->refresh()->status === 'waiting') {
+            return back()->with('status', 'Sent to your principal to approve.');
+        }
+
         return back()->with('status', $at === null ? 'Sending now. The report fills in as people open it.' : 'Scheduled.');
+    }
+
+    public function approve(Request $request, int $newsletter): RedirectResponse
+    {
+        $this->newsletters->approve($this->find($this->authUser($request), $newsletter), $this->authUser($request));
+
+        return back()->with('status', 'Approved and on its way.');
     }
 
     public function cancel(Request $request, int $newsletter): RedirectResponse
