@@ -2,6 +2,7 @@ import { router, usePage } from '@inertiajs/react';
 import { type FormEventHandler, useState } from 'react';
 
 import { AgentCard, type AgentCardData } from '@/components/soldly/agent-card';
+import { SuburbInput } from '@/components/soldly/suburb-input';
 import PlatformLayout from '@/layouts/platform-layout';
 import { type SharedData } from '@/types';
 
@@ -54,10 +55,14 @@ export default function Agents({ filters, agents, maxPicks }: AgentsProps) {
                 </p>
 
                 <form onSubmit={search} role="search" className="border-brand-line mt-6 grid gap-3 rounded-2xl border bg-white p-4 sm:grid-cols-5">
-                    <label className="text-sm font-medium sm:col-span-2">
-                        Suburb or postcode
-                        <input className={field} value={form.place} maxLength={60} onChange={(e) => setForm({ ...form, place: e.target.value })} />
-                    </label>
+                    <SuburbInput
+                        label="Suburb or postcode"
+                        labelClassName="text-sm font-medium sm:col-span-2"
+                        className={field}
+                        value={form.place}
+                        suggestUrl="/suggest/suburbs"
+                        onChange={(place) => setForm({ ...form, place })}
+                    />
                     <label className="text-sm font-medium sm:col-span-2">
                         Agent's name (optional)
                         <input className={field} value={form.name} maxLength={80} onChange={(e) => setForm({ ...form, name: e.target.value })} />

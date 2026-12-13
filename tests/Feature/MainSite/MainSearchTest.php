@@ -92,6 +92,10 @@ class MainSearchTest extends TestCase
         $this->get(self::MAIN.'/sold')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page->where('mode', 'sold')->where('results.total', 1));
         $this->get(self::MAIN.'/buy?suburb=bondi&beds=2')->assertInertia(fn (AssertableInertia $page) => $page->where('results.total', 1));
         $this->get(self::MAIN.'/buy?beds=3')->assertInertia(fn (AssertableInertia $page) => $page->where('results.total', 0));
+        // A picked suggestion matches its own suburb and postcode only (Sprint 29.4).
+        $this->get(self::MAIN.'/buy?suburb='.urlencode('Bondi NSW 2026'))->assertInertia(fn (AssertableInertia $page) => $page->where('results.total', 1));
+        $this->get(self::MAIN.'/buy?suburb='.urlencode('Bondi NSW 2999'))->assertInertia(fn (AssertableInertia $page) => $page->where('results.total', 0));
+        $this->get(self::MAIN.'/buy?suburb=2026')->assertInertia(fn (AssertableInertia $page) => $page->where('results.total', 1));
     }
 
     public function test_a_filtered_search_is_not_indexed(): void

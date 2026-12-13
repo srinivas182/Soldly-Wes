@@ -98,6 +98,7 @@ class FindAgentTest extends TestCase
         $setting = AgentSetting::query()->create(['agency_id' => $far->agency_id, 'user_id' => $far->user_id, 'working' => true]);
         $setting->suburbs()->attach($this->manly->id);
         $this->get(self::MAIN.'/agents?place=2095')->assertInertia(fn (AssertableInertia $page) => $page->has('agents', 2));
+        $this->get(self::MAIN.'/agents?place='.urlencode('Manly NSW 2095'))->assertInertia(fn (AssertableInertia $page) => $page->has('agents', 2));
         $this->get(self::MAIN.'/agents?name=far')->assertInertia(fn (AssertableInertia $page) => $page->has('agents', 1)->where('agents.0.name', 'Far Agent'));
     }
 

@@ -271,6 +271,11 @@ Route::middleware('site:platform')->group(function () {
     Route::get('rent', [MainSearchController::class, 'rent'])->name('main.rent');
     Route::get('sold', [MainSearchController::class, 'sold'])->name('main.sold');
 
+    // Suggestions as people type (Sprint 29.4). Not /suburb-suggestions or /address-suggestions:
+    // storefronts use those addresses, and one address can only have one route.
+    Route::get('suggest/suburbs', [BuyerAlertController::class, 'suburbs'])->middleware('throttle:address-lookup')->name('main.suggest.suburbs');
+    Route::get('suggest/addresses', AddressController::class)->middleware('throttle:address-lookup')->name('main.suggest.addresses');
+
     // Find an agent and ask for appraisals (Sprint 29.3).
     Route::get('agents', [FindAgentController::class, 'index'])->name('main.agents');
     Route::get('agent/{slug}', [FindAgentController::class, 'show'])->where('slug', '[0-9]+(-[a-z0-9-]*)?')->name('main.agents.show');

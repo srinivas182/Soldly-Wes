@@ -51,6 +51,7 @@ export default function Search({ mode, title, filters, results, propertyTypes, a
                 propertyTypes={propertyTypes}
                 tabs={tabs}
                 accent="bg-brand-ink text-white"
+                suggestUrl="/suggest/suburbs"
                 sellerFilter={mode !== 'rent'}
                 alertsUrl={alerts}
                 onSearch={(query) => router.get(`/${mode}`, query, { preserveScroll: true })}

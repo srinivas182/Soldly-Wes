@@ -6,6 +6,7 @@ use App\Domain\Agency\Directory\AgentDirectory;
 use App\Domain\Agency\Models\Agency;
 use App\Domain\Agency\Models\AgentProfile;
 use App\Domain\Geo\Models\Suburb;
+use App\Domain\Geo\PlaceQuery;
 use App\Domain\Leads\SellerLeads;
 use App\Domain\Listing\Studio\ListingSchema;
 use App\Domain\Marketing\Seo\Seo;
@@ -132,10 +133,7 @@ class AppraisalRequestController extends Controller
     /** The suburb from "Manly 2095" or "Manly, NSW 2095", when it is one we know. */
     private function suburb(string $text): ?Suburb
     {
-        preg_match('/\b(\d{4})\b/', $text, $m);
-        $postcode = $m[1] ?? null;
-        $name = trim((string) preg_replace('/\b(\d{4}|NSW|VIC|QLD|SA|WA|TAS|ACT|NT)\b|,/i', ' ', $text));
-        $name = (string) preg_replace('/\s+/', ' ', $name);
+        ['name' => $name, 'postcode' => $postcode] = PlaceQuery::parse($text);
         if ($name === '') {
             return null;
         }
