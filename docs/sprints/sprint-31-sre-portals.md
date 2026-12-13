@@ -179,3 +179,15 @@ on the live site until SRE's real API is switched on.
 - Principals invite all agents without an account from Portals; each agent agrees for themselves.
 - SRE can read the listings an agent with an account leads, and Soldly-paid SRE listings, through
   the partner API.
+
+## Built (31.4)
+
+- `SreCosts`: when a Soldly package includes SRE and the admin has set what Soldly pays SRE per
+  package (Pricing, socialrealestate.ai card), the package's invoice shows that amount as its own
+  line ("socialrealestate.ai FlexSale (included, paid to SRE by Soldly)", order item kind `sre`).
+  The seller's total is unchanged. Applies to package credits and listing checkout.
+- Agency listings: SRE orders show on the listing for information (31.2).
+- SRE feed off: the feed and its price keep running to the next billing date, the principals get an
+  email, and the billing page shows "Ending" with "Keep the feed on". With no paid period to finish
+  it stops at once. An agency's SRE account lapsing does the same. A daily job (02:35) ends feeds
+  whose date has passed and moves the subscription to the standard price.

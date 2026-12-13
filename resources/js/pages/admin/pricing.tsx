@@ -60,6 +60,7 @@ const CHANNEL_LABELS: Record<string, string> = { website: 'Our website', rea: 'r
 interface SreReport {
     agency_discount_percent: number;
     seller_discount_percent: number;
+    package_cost_cents?: number;
     members: number;
     linked: number;
     seller_discount_cents: number;
@@ -687,6 +688,7 @@ function SreEditor({ sre }: { sre: SreReport }) {
     const { data, setData, put, processing, errors } = useForm({
         agency_discount_percent: String(sre.agency_discount_percent),
         seller_discount_percent: String(sre.seller_discount_percent),
+        package_cost: String((sre.package_cost_cents ?? 0) / 100),
     });
 
     const submit: FormEventHandler = (e) => {
@@ -696,7 +698,7 @@ function SreEditor({ sre }: { sre: SreReport }) {
 
     return (
         <div className="grid gap-4">
-            <form onSubmit={submit} className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+            <form onSubmit={submit} className="grid gap-3 sm:grid-cols-[1fr_1fr_1fr_auto] sm:items-end">
                 <Field id="sre-agency" label="Off agency subscriptions (%)" error={errors.agency_discount_percent}>
                     <input
                         id="sre-agency"
@@ -713,6 +715,15 @@ function SreEditor({ sre }: { sre: SreReport }) {
                         className={input}
                         value={data.seller_discount_percent}
                         onChange={(e) => setData('seller_discount_percent', e.target.value)}
+                    />
+                </Field>
+                <Field id="sre-cost" label="Paid to SRE per Soldly package ($)" error={(errors as Record<string, string | undefined>).package_cost}>
+                    <input
+                        id="sre-cost"
+                        inputMode="decimal"
+                        className={input}
+                        value={data.package_cost}
+                        onChange={(e) => setData('package_cost', e.target.value)}
                     />
                 </Field>
                 <button

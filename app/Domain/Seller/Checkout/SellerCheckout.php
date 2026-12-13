@@ -14,6 +14,7 @@ use App\Domain\Compliance\Contracts\ContractBundles;
 use App\Domain\Listing\Enums\ListingType;
 use App\Domain\Listing\Models\Listing;
 use App\Domain\Marketing\Models\SellerPackage;
+use App\Domain\Sre\SreCosts;
 use App\Domain\Sre\SreDiscounts;
 use App\Domain\Storefront\Models\Storefront;
 use App\Models\User;
@@ -185,14 +186,18 @@ class SellerCheckout
             ]);
 
             foreach ($lines as [$description, $cents, $package, $isAddon]) {
-                $order->items()->create([
-                    'seller_package_id' => $package->id,
-                    'description' => $description,
-                    'quantity' => 1,
-                    'unit_price_cents' => $cents,
-                    'total_cents' => $cents,
-                    'is_addon' => $isAddon,
-                ]);
+                // The SRE part of a Soldly package is its own line (Sprint 31.4).
+                foreach ($isAddon ? [['description' => $description, 'cents' => $cents, 'kind' => null]] : app(SreCosts::class)->lines($package, $description, $cents) as $line) {
+                    $order->items()->create([
+                        'seller_package_id' => $package->id,
+                        'description' => $line['description'],
+                        'quantity' => 1,
+                        'unit_price_cents' => $line['cents'],
+                        'total_cents' => $line['cents'],
+                        'is_addon' => $isAddon,
+                        'kind' => $line['kind'],
+                    ]);
+                }
             }
 
             return $order;

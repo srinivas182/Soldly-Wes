@@ -67,6 +67,7 @@ class BillingController extends Controller
             ],
             'agents' => $agents,
             'sre_feed' => $agency->sre_feed,
+            'sre_feed_off_at' => $agency->sre_feed_off_at?->toIso8601String(), // Sprint 31.4
             'plans' => AgencyPlan::query()->active()->ordered()->get()->map->toPublicArray()->values(),
             'usage' => [
                 'members' => $limits->members($agency),

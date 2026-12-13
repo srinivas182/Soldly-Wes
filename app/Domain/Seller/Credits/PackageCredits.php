@@ -23,6 +23,7 @@ use App\Domain\Seller\Credits\Notifications\PackageGiveAnswered;
 use App\Domain\Seller\Credits\Notifications\PackageGiven;
 use App\Domain\Seller\SellerStart;
 use App\Domain\Shared\Audit\AuditLogger;
+use App\Domain\Sre\SreCosts;
 use App\Domain\Storefront\Models\Storefront;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Collection;
@@ -127,14 +128,18 @@ class PackageCredits
                 'gst_cents' => Gst::includedIn($total, $issuer->gstRegistered),
                 'stripe_account' => null,
             ]);
-            $order->items()->create([
-                'seller_package_id' => $package->id,
-                'description' => "{$package->name} package for ".Str::limit("{$street}, {$suburb->name}", 120),
-                'quantity' => 1,
-                'unit_price_cents' => $price,
-                'total_cents' => $price,
-                'is_addon' => false,
-            ]);
+            // The SRE part of a Soldly package is its own line (Sprint 31.4).
+            foreach (app(SreCosts::class)->lines($package, "{$package->name} package for ".Str::limit("{$street}, {$suburb->name}", 120), $price) as $line) {
+                $order->items()->create([
+                    'seller_package_id' => $package->id,
+                    'description' => $line['description'],
+                    'quantity' => 1,
+                    'unit_price_cents' => $line['cents'],
+                    'total_cents' => $line['cents'],
+                    'is_addon' => false,
+                    'kind' => $line['kind'],
+                ]);
+            }
 
             $credit = PackageCredit::query()->create([
                 'seller_package_id' => $package->id,

@@ -7,6 +7,7 @@ use App\Domain\Agency\Enums\SubscriptionStatus;
 use App\Domain\Agency\Models\Agency;
 use App\Domain\Agency\Models\AgencySubscription;
 use App\Domain\Agency\Notifications\PaymentFailed;
+use App\Domain\Agency\Notifications\SreFeedEnding;
 use App\Domain\Agency\Notifications\SubscriptionPaused;
 use App\Domain\Billing\Enums\OrderKind;
 use App\Domain\Billing\Gst;
@@ -144,14 +145,31 @@ class AgencyBilling
     }
 
     /**
-     * Turn the socialrealestate.ai feed on or off; the price changes from now, pro-rated.
+     * Turn the socialrealestate.ai feed on or off. On starts now, pro-rated. Off (Sprint 31.4) keeps
+     * the feed, and its price, until the next billing date, with an email first; without a paid
+     * period to finish it stops now.
      */
-    public function setSreFeed(Agency $agency, bool $on, ?User $by = null): void
+    public function setSreFeed(Agency $agency, bool $on, ?User $by = null, bool $lapsed = false): void
     {
+        if ($on && $agency->sre_feed_off_at !== null) {
+            $agency->forceFill(['sre_feed_off_at' => null])->save(); // turned back on before it ended
+            $this->audit->log('subscription.sre_feed_kept', $agency, [], [], $by);
+        }
         if ($agency->sre_feed === $on) {
             return;
         }
-        $agency->forceFill(['sre_feed' => $on])->save();
+        $ends = AgencySubscription::query()->where('agency_id', $agency->id)->value('current_period_ends_at');
+        $ends = $ends !== null ? Carbon::parse($ends) : null;
+        if (! $on && $ends !== null && $ends->isFuture()) {
+            if ($agency->sre_feed_off_at === null) {
+                $agency->forceFill(['sre_feed_off_at' => $ends])->save();
+                $this->audit->log('subscription.sre_feed_ending', $agency, [], ['on' => $ends->toIso8601String(), 'lapsed' => $lapsed], $by);
+                Notification::send($agency->principals(), new SreFeedEnding($ends, $lapsed));
+            }
+
+            return;
+        }
+        $agency->forceFill(['sre_feed' => $on, 'sre_feed_off_at' => null])->save();
         $this->audit->log($on ? 'subscription.sre_feed_on' : 'subscription.sre_feed_off', $agency, [], [], $by);
         $this->syncAgents($agency, $by);
     }
@@ -521,5 +539,19 @@ class AgencyBilling
         $id = is_array($metadata) ? ($metadata['agency_id'] ?? null) : null;
 
         return is_numeric($id) ? Agency::query()->find((int) $id) : null;
+    }
+
+    /** Daily: feeds scheduled to stop at the billing date stop now (Sprint 31.4). */
+    public function endSreFeeds(): int
+    {
+        $ended = 0;
+        Agency::query()->where('sre_feed', true)->whereNotNull('sre_feed_off_at')->where('sre_feed_off_at', '<=', now())->each(function (Agency $agency) use (&$ended): void {
+            $agency->forceFill(['sre_feed' => false, 'sre_feed_off_at' => null])->save();
+            $this->audit->log('subscription.sre_feed_off', $agency, [], ['scheduled' => true]);
+            $this->syncAgents($agency);
+            $ended++;
+        });
+
+        return $ended;
     }
 }

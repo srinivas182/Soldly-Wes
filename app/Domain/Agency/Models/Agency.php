@@ -42,6 +42,7 @@ use Illuminate\Support\Carbon;
  * @property bool $assistant_enabled
  * @property bool $private_selling_enabled whether the agency offers private-selling packages (Sprint 30.2)
  * @property string|null $sre_default_package SRE package ordered for new listings (Sprint 31.2)
+ * @property Carbon|null $sre_feed_off_at the SRE feed stops at the next billing date (Sprint 31.4)
  * @property bool $sre_feed whether the agency pays for its listings to go to socialrealestate.ai (Sprint 30.1)
  * @property string|null $offer_require_id accept or offer: verified buyer ID by default on new listings
  * @property string $appraisal_sharing rules, claim or named: appraisal requests sent to the agency (Sprint 29.6)
@@ -78,6 +79,7 @@ class Agency extends Model
             'gst_registered' => 'boolean',
             'assistant_enabled' => 'boolean',
             'sre_feed' => 'boolean',
+            'sre_feed_off_at' => 'datetime',
             'private_selling_enabled' => 'boolean',
             'abn_verified_at' => 'datetime',
             'licence_verified_at' => 'datetime',

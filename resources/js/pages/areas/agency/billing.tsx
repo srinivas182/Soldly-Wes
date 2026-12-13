@@ -44,6 +44,8 @@ interface BillingProps {
     usage: { members: number; offices: number };
     agents?: number;
     sre_feed?: boolean;
+    /** Sprint 31.4: the feed and its price stop at the next billing date. */
+    sre_feed_off_at?: string | null;
     invoices: { id: string; number: string; title: string; total_cents: number; issued_at: string }[];
     id_checks?: { period: string; allowance: number; used: number; over: number; price_cents: number };
     messages?: { period: string; allowance: number; used: number; sms: number; whatsapp: number; over: number; prices: Record<string, number> };
@@ -62,6 +64,7 @@ export default function Billing({
     usage,
     agents = 1,
     sre_feed = false,
+    sre_feed_off_at = null,
     invoices,
     messages,
     id_checks,
@@ -248,7 +251,7 @@ export default function Billing({
                 </SectionCard>
             </div>
 
-            <SreFeedCard on={sre_feed} plan={plans.find((p) => p.slug === s.plan)} interval={s.interval} agents={agents} />
+            <SreFeedCard on={sre_feed} offAt={sre_feed_off_at} plan={plans.find((p) => p.slug === s.plan)} interval={s.interval} agents={agents} />
 
             {id_checks && id_checks.allowance + id_checks.used > 0 && (
                 <SectionCard title="Buyer ID checks this month" className="mt-5">
@@ -318,7 +321,20 @@ export default function Billing({
 }
 
 /** Sending the agency's listings to socialrealestate.ai, and what it adds to the price (Sprint 30.1). */
-function SreFeedCard({ on, plan, interval, agents }: { on: boolean; plan?: Plan; interval: 'month' | 'year'; agents: number }) {
+function SreFeedCard({
+    on,
+    offAt = null,
+    plan,
+    interval,
+    agents,
+}: {
+    on: boolean;
+    offAt?: string | null;
+    plan?: Plan;
+    interval: 'month' | 'year';
+    agents: number;
+}) {
+    const ending = on && offAt !== null;
     const [busy, setBusy] = useState(false);
     const { flash } = usePage<SharedData>().props;
     if (!plan) {
@@ -328,7 +344,7 @@ function SreFeedCard({ on, plan, interval, agents }: { on: boolean; plan?: Plan;
     const toggle = () =>
         router.put(
             '/agency/billing/sre-feed',
-            { sre_feed: !on },
+            { sre_feed: ending ? true : !on },
             { preserveScroll: true, onStart: () => setBusy(true), onFinish: () => setBusy(false) },
         );
 
@@ -338,16 +354,20 @@ function SreFeedCard({ on, plan, interval, agents }: { on: boolean; plan?: Plan;
                 <p role="status" className="bg-tone-green-bg text-tone-green-fg mb-3 rounded-xl px-4 py-3 text-sm font-medium">
                     {flash.status === 'sre-feed-on'
                         ? 'Your listings will go to socialrealestate.ai.'
-                        : 'Your listings will stop going to socialrealestate.ai.'}{' '}
+                        : 'Your listings keep going to socialrealestate.ai until your next billing date, then stop.'}{' '}
                     The change shows on your next invoice.
                 </p>
             )}
             <p className="text-sm">
-                {on ? 'On: your listings are sent to socialrealestate.ai.' : 'Off: your listings are not sent to socialrealestate.ai.'}
+                {ending
+                    ? `Ending: your listings go to socialrealestate.ai until ${new Date(offAt as string).toLocaleDateString('en-AU', { day: 'numeric', month: 'long', year: 'numeric' })}. From then your website is at the standard price.`
+                    : on
+                      ? 'On: your listings are sent to socialrealestate.ai.'
+                      : 'Off: your listings are not sent to socialrealestate.ai.'}
                 {extra > 0 && ` It adds ${formatCents(extra)} a ${interval === 'year' ? 'year' : 'month'} for your plan.`}
             </p>
             <button type="button" className={`${on ? secondary : primary} mt-4`} disabled={busy} onClick={toggle}>
-                {on ? 'Turn the feed off' : 'Turn the feed on'}
+                {ending ? 'Keep the feed on' : on ? 'Turn the feed off' : 'Turn the feed on'}
             </button>
         </SectionCard>
     );

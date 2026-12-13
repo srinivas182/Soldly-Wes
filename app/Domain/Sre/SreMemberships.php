@@ -3,6 +3,7 @@
 namespace App\Domain\Sre;
 
 use App\Domain\Agency\Models\Agency;
+use App\Domain\Agency\Subscriptions\AgencyBilling;
 use App\Domain\Api\Models\ApiClient;
 use App\Domain\Listing\Models\Listing;
 use App\Domain\Shared\Audit\AuditLogger;
@@ -95,6 +96,7 @@ class SreMemberships
         /** @var array<string, mixed> $plan */
         $plan = is_array($account['plan'] ?? null) ? $account['plan'] : [];
         $status = in_array($plan['status'] ?? null, ['active', 'past_due', 'cancelled'], true) ? (string) $plan['status'] : ($account === [] ? 'cancelled' : 'active');
+        $wasMember = $membership->exists && $membership->isMember();
         $membership->forceFill([
             'account_name' => is_string($account['name'] ?? null) ? $account['name'] : $membership->account_name,
             'plan_code' => is_string($plan['code'] ?? null) ? $plan['code'] : null,
@@ -107,6 +109,14 @@ class SreMemberships
             'checked_at' => now(),
         ])->save();
         $this->sync($membership);
+
+        // The agency's SRE account lapsed: its SRE feed, and that price, end at the next billing date (Sprint 31.4).
+        if ($wasMember && ! $membership->isMember() && $membership->agency_id !== null) {
+            $agency = Agency::query()->find($membership->agency_id);
+            if ($agency !== null && $agency->sre_feed) {
+                app(AgencyBilling::class)->setSreFeed($agency, false, null, lapsed: true);
+            }
+        }
     }
 
     /** Daily: check every linked account with SRE. Returns how many changed membership. */

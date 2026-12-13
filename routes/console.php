@@ -1,5 +1,6 @@
 <?php
 
+use App\Domain\Agency\Subscriptions\AgencyBilling;
 use App\Domain\Seller\Credits\PackageCredits;
 use App\Domain\Sre\SreHealth;
 use App\Domain\Syndication\Launches\PortalLaunches;
@@ -22,6 +23,7 @@ Schedule::command('soldly:sellers:remind')->hourly()->withoutOverlapping()->onOn
 Schedule::call(fn () => app(SreHealth::class)->alertIfFailing())->hourly()->name('sre-health')->onOneServer(); // Sprint 29.8
 Schedule::command('soldly:appraisal-matches:tick')->everyFifteenMinutes()->withoutOverlapping()->onOneServer(); // Sprint 29.5
 Schedule::call(fn () => app(PackageCredits::class)->tick())->everyFifteenMinutes()->name('package-credits')->onOneServer(); // Sprint 30.3
+Schedule::call(fn () => app(AgencyBilling::class)->endSreFeeds())->dailyAt('02:35')->name('sre-feeds-ending')->onOneServer(); // Sprint 31.4
 Schedule::call(fn () => app(PortalLaunches::class)->billDue())->dailyAt('03:10')->name('portal-launches')->onOneServer(); // Sprint 31.1
 
 // Agency subscriptions: trial reminders each morning, and pausing ended trials and overdue accounts.
