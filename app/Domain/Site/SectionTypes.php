@@ -16,7 +16,24 @@ final class SectionTypes
 
     public const SITES_STOREFRONT = 'storefront';
 
-    /** @var array<string, array{label: string, description: string, sites: string, live?: bool, fields: array<string, array<string, mixed>>, defaults: array<string, mixed>}> */
+    /** Library groups in the editor (Sprint 30.5). */
+    public const GROUPS = [
+        'top' => 'Top of page',
+        'selling' => 'Selling',
+        'trust' => 'Trust',
+        'listings' => 'Listings and people',
+        'content' => 'Text and media',
+        'contact' => 'Contact',
+    ];
+
+    /** Groups for the types made before Sprint 30.5. */
+    private const GROUP_OF = [
+        'hero' => 'top', 'features' => 'selling', 'steps' => 'selling', 'image_text' => 'content', 'stats' => 'trust',
+        'comparison' => 'selling', 'pricing' => 'selling', 'faq' => 'content', 'cta' => 'contact', 'rich_text' => 'content',
+        'results' => 'trust', 'listings' => 'listings', 'team' => 'listings', 'estimate' => 'top',
+    ];
+
+    /** @var array<string, array{label: string, description: string, sites: string, live?: bool, group?: string, fields: array<string, array<string, mixed>>, defaults: array<string, mixed>}> */
     public const TYPES = [
         'hero' => [
             'label' => 'Hero',
@@ -202,6 +219,98 @@ final class SectionTypes
             ],
             'defaults' => ['heading' => 'What is your home worth?', 'text' => 'Free and instant. No email needed.'],
         ],
+        // Sprint 30.5: more building blocks.
+        'testimonials' => [
+            'label' => 'Reviews',
+            'description' => 'Verified reviews from sellers and buyers after real sales.',
+            'sites' => self::SITES_ANY,
+            'live' => true,
+            'group' => 'trust',
+            'fields' => [
+                'heading' => ['type' => 'text', 'label' => 'Heading', 'max' => 120],
+                'count' => ['type' => 'select', 'label' => 'How many', 'options' => ['3' => '3', '6' => '6']],
+            ],
+            'defaults' => ['heading' => 'What our clients say', 'count' => '3'],
+        ],
+        'video' => [
+            'label' => 'Video',
+            'description' => 'A YouTube or Vimeo video, with a heading and a caption.',
+            'sites' => self::SITES_ANY,
+            'group' => 'content',
+            'fields' => [
+                'heading' => ['type' => 'text', 'label' => 'Heading', 'max' => 120],
+                'url' => ['type' => 'url', 'label' => 'YouTube or Vimeo link'],
+                'caption' => ['type' => 'textarea', 'label' => 'Caption', 'max' => 300],
+            ],
+            'defaults' => ['heading' => 'See how it works', 'url' => '', 'caption' => ''],
+        ],
+        'suburb_profile' => [
+            'label' => 'Suburb profile',
+            'description' => 'A suburb you know well, with your homes for sale and sold there, counted live.',
+            'sites' => self::SITES_STOREFRONT,
+            'live' => true,
+            'group' => 'listings',
+            'fields' => [
+                'heading' => ['type' => 'text', 'label' => 'Heading', 'max' => 120],
+                'suburb' => ['type' => 'text', 'label' => 'Suburb (for example, Manly NSW 2095)', 'max' => 80],
+                'text' => ['type' => 'textarea', 'label' => 'What it is like to live there', 'max' => 1200, 'rows' => 6],
+                'image' => ['type' => 'image', 'label' => 'Photo'],
+            ],
+            'defaults' => ['heading' => 'Living in our suburb', 'suburb' => '', 'text' => 'Parks, cafes and good schools close by.'],
+        ],
+        'map' => [
+            'label' => 'Map',
+            'description' => 'A map of your office or any address, with a short note.',
+            'sites' => self::SITES_ANY,
+            'group' => 'contact',
+            'fields' => [
+                'heading' => ['type' => 'text', 'label' => 'Heading', 'max' => 120],
+                'address' => ['type' => 'text', 'label' => 'Address', 'max' => 200],
+                'text' => ['type' => 'textarea', 'label' => 'Note', 'max' => 300],
+            ],
+            'defaults' => ['heading' => 'Find us', 'address' => '', 'text' => 'Open Monday to Saturday.'],
+        ],
+        'contact_form' => [
+            'label' => 'Contact form',
+            'description' => 'Name, email, phone and message; enquiries go to your inbox.',
+            'sites' => self::SITES_STOREFRONT,
+            'group' => 'contact',
+            'fields' => [
+                'heading' => ['type' => 'text', 'label' => 'Heading', 'max' => 120],
+                'text' => ['type' => 'textarea', 'label' => 'Text', 'max' => 300],
+                'button_label' => ['type' => 'text', 'label' => 'Button', 'max' => 40],
+            ],
+            'defaults' => ['heading' => 'Get in touch', 'text' => 'We reply within one business day.', 'button_label' => 'Send'],
+        ],
+        'logo_strip' => [
+            'label' => 'Logos',
+            'description' => 'A row of logos: awards, memberships or partners.',
+            'sites' => self::SITES_ANY,
+            'group' => 'trust',
+            'fields' => [
+                'heading' => ['type' => 'text', 'label' => 'Heading', 'max' => 120],
+                'items' => ['type' => 'items', 'label' => 'Logos', 'max_items' => 12, 'fields' => [
+                    'image' => ['type' => 'image', 'label' => 'Logo'],
+                    'name' => ['type' => 'text', 'label' => 'Name (read aloud by screen readers)', 'max' => 80],
+                    'href' => ['type' => 'url', 'label' => 'Link'],
+                ]],
+            ],
+            'defaults' => ['heading' => 'Proud members of', 'items' => []],
+        ],
+        'two_columns' => [
+            'label' => 'Two columns',
+            'description' => 'Two blocks of text side by side.',
+            'sites' => self::SITES_ANY,
+            'group' => 'content',
+            'fields' => [
+                'heading' => ['type' => 'text', 'label' => 'Heading', 'max' => 120],
+                'left_heading' => ['type' => 'text', 'label' => 'Left heading', 'max' => 120],
+                'left_text' => ['type' => 'textarea', 'label' => 'Left text', 'max' => 2000, 'rows' => 6],
+                'right_heading' => ['type' => 'text', 'label' => 'Right heading', 'max' => 120],
+                'right_text' => ['type' => 'textarea', 'label' => 'Right text', 'max' => 2000, 'rows' => 6],
+            ],
+            'defaults' => ['heading' => '', 'left_heading' => 'For sellers', 'left_text' => 'How we help you sell.', 'right_heading' => 'For buyers', 'right_text' => 'How we help you buy.'],
+        ],
     ];
 
     /**
@@ -213,6 +322,11 @@ final class SectionTypes
     {
         $storefront = str_starts_with($site, 'storefront:');
 
-        return array_filter(self::TYPES, fn (array $type) => $type['sites'] === self::SITES_ANY || $storefront);
+        $types = array_filter(self::TYPES, fn (array $type) => $type['sites'] === self::SITES_ANY || $storefront);
+        foreach ($types as $key => $type) {
+            $types[$key]['group'] = $type['group'] ?? self::GROUP_OF[$key] ?? 'content';
+        }
+
+        return $types;
     }
 }

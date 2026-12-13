@@ -34,7 +34,7 @@ export default function SitePage({ page, live, preview }: SitePageProps) {
                     Preview of your draft. Visitors still see the published page.
                 </p>
             )}
-            <SiteSections sections={page.sections} live={live} />
+            <SiteSections sections={page.sections} live={live} editable={preview} />
         </div>
     );
 

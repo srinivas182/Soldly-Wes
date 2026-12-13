@@ -2,13 +2,17 @@
 
 namespace App\Domain\Site;
 
+use App\Domain\Geo\PlaceQuery;
+use App\Domain\Listing\Enums\ListingStatus;
 use App\Domain\Listing\Models\Listing;
 use App\Domain\Listing\Public\PublicListings;
 use App\Domain\Marketing\Models\AgencyPlan;
 use App\Domain\Marketing\Models\SellerPackage;
 use App\Domain\Sale\Results\SaleResults;
+use App\Domain\Sale\Results\SaleReview;
 use App\Domain\Storefront\Branding\StorefrontEditor;
 use App\Domain\Storefront\Models\Storefront;
+use Illuminate\Support\Str;
 
 /**
  * Live figures for builder sections (Sprint 19.4): real plans and packages, verified results,
@@ -45,6 +49,38 @@ class SectionData
         }
         if ($storefront !== null && in_array('team', $types, true)) {
             $data['team'] = $this->editor->team($storefront, true);
+        }
+        // Sprint 30.5: verified reviews, and live numbers for each suburb profile.
+        if (in_array('testimonials', $types, true)) {
+            $data['testimonials'] = SaleReview::query()
+                ->where('status', 'live')->whereNotNull('text')->where('text', '!=', '')
+                ->when($storefront !== null && ! $storefront->is_house, fn ($q) => $q->where('agency_id', $storefront?->agency_id))
+                ->latest('id')->limit(6)->get()
+                ->map(fn (SaleReview $r) => [
+                    'name' => Str::before(trim($r->name), ' ') ?: 'A client',
+                    'role' => $r->role === 'buyer' ? 'Buyer' : 'Seller',
+                    'rating' => $r->rating,
+                    'text' => Str::limit((string) $r->text, 600),
+                ])->values()->all();
+        }
+        if ($storefront !== null && in_array('suburb_profile', $types, true)) {
+            $data['suburbs'] = [];
+            foreach ($sections as $section) {
+                if (($section['type'] ?? null) !== 'suburb_profile' || ($section['hidden'] ?? false)) {
+                    continue;
+                }
+                $name = PlaceQuery::parse((string) ($section['data']['suburb'] ?? ''))['name'];
+                if ($name === '') {
+                    continue;
+                }
+                $inSuburb = fn () => $this->listings->owned($storefront)->whereRaw('lower(suburb_name) = ?', [Str::lower($name)]);
+                $data['suburbs'][(string) $section['id']] = [
+                    'name' => $name,
+                    'for_sale' => $inSuburb()->published()->count(),
+                    'sold' => $inSuburb()->where('status', ListingStatus::Sold->value)->where('sold_at', '>=', now()->subYear())->count(),
+                    'search_url' => '/properties?suburb='.rawurlencode($name),
+                ];
+            }
         }
 
         return $data;

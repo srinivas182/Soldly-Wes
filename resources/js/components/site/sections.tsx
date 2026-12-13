@@ -27,7 +27,23 @@ export interface SiteSection {
     id: string;
     type: string;
     hidden?: boolean;
+    /** Not shown on phones (Sprint 30.5). */
+    hide_mobile?: boolean;
     data: Record<string, unknown>;
+}
+
+interface Testimonial {
+    name: string;
+    role: string;
+    rating: number | null;
+    text: string;
+}
+
+interface SuburbFigures {
+    name: string;
+    for_sale: number;
+    sold: number;
+    search_url: string;
 }
 
 interface PlanItem {
@@ -58,6 +74,8 @@ export interface SiteLive {
     results?: ResultsData;
     listings?: PropertyCardData[];
     team?: TeamMember[];
+    testimonials?: Testimonial[];
+    suburbs?: Record<string, SuburbFigures>;
 }
 
 const icons: Record<string, LucideIcon> = {
@@ -131,8 +149,19 @@ function Heading({ text, sub, center = false }: { text: string; sub?: string; ce
     if (!text && !sub) return null;
     return (
         <div className={cn('mb-10 max-w-2xl', center && 'mx-auto text-center')}>
-            {text && <h2 className="text-brand-ink font-[family-name:var(--site-heading)] text-3xl font-bold tracking-tight sm:text-4xl">{text}</h2>}
-            {sub && <p className="text-brand-muted mt-4 text-lg leading-relaxed">{sub}</p>}
+            {text && (
+                <h2
+                    data-field="heading"
+                    className="text-brand-ink font-[family-name:var(--site-heading)] text-3xl font-bold tracking-tight sm:text-4xl"
+                >
+                    {text}
+                </h2>
+            )}
+            {sub && (
+                <p data-field="text" className="text-brand-muted mt-4 text-lg leading-relaxed">
+                    {sub}
+                </p>
+            )}
         </div>
     );
 }
@@ -226,6 +255,7 @@ function Hero({ d }: { d: Record<string, unknown> }) {
                         </p>
                     )}
                     <h1
+                        data-field="heading"
                         className={cn(
                             'font-[family-name:var(--site-heading)] text-4xl leading-[1.08] font-bold tracking-tight sm:text-5xl lg:text-6xl',
                             !dark && 'text-brand-ink',
@@ -234,7 +264,9 @@ function Hero({ d }: { d: Record<string, unknown> }) {
                         {str(d.heading)}
                     </h1>
                     {str(d.text) && (
-                        <p className={cn('mt-6 text-lg leading-relaxed sm:text-xl', dark ? 'opacity-90' : 'text-brand-muted')}>{str(d.text)}</p>
+                        <p data-field="text" className={cn('mt-6 text-lg leading-relaxed sm:text-xl', dark ? 'opacity-90' : 'text-brand-muted')}>
+                            {str(d.text)}
+                        </p>
                     )}
                     <div className={cn('mt-9 flex flex-wrap gap-3', centered && 'justify-center')}>
                         <Button href={str(d.primary_href)} label={str(d.primary_label)} onDark={dark} />
@@ -597,6 +629,263 @@ function Estimate({ d }: { d: Record<string, unknown> }) {
     );
 }
 
+/** A YouTube or Vimeo link as a privacy-friendly embed address, or null for anything else. */
+export function videoEmbed(url: string): string | null {
+    const yt = url.match(/^https:\/\/(?:www\.)?(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{6,20})/);
+    if (yt) return `https://www.youtube-nocookie.com/embed/${yt[1]}`;
+    const vimeo = url.match(/^https:\/\/(?:www\.)?vimeo\.com\/(\d{4,12})/);
+    if (vimeo) return `https://player.vimeo.com/video/${vimeo[1]}?dnt=1`;
+    return null;
+}
+
+function Testimonials({ d, live }: { d: Record<string, unknown>; live?: Testimonial[] }) {
+    const items = (live ?? []).slice(0, Number(str(d.count) || '3'));
+    if (items.length === 0) return null;
+    return (
+        <Container tone="soft">
+            <Heading text={str(d.heading)} center />
+            <ul className="grid gap-6 md:grid-cols-3">
+                {items.map((t, i) => (
+                    <li key={i} className="border-brand-line flex flex-col rounded-3xl border bg-white p-6">
+                        {t.rating !== null && (
+                            <p className="text-[var(--site-primary)]" aria-label={`${t.rating} out of 5 stars`}>
+                                {'★'.repeat(t.rating)}
+                                <span className="text-brand-line">{'★'.repeat(Math.max(0, 5 - t.rating))}</span>
+                            </p>
+                        )}
+                        <blockquote className="mt-3 flex-1 leading-relaxed">{t.text}</blockquote>
+                        <p className="text-brand-muted mt-4 text-sm">
+                            {t.name}, {t.role.toLowerCase()} · verified sale
+                        </p>
+                    </li>
+                ))}
+            </ul>
+        </Container>
+    );
+}
+
+function Video({ d }: { d: Record<string, unknown> }) {
+    const embed = videoEmbed(str(d.url));
+    if (!embed) return null;
+    return (
+        <Container>
+            <Heading text={str(d.heading)} center />
+            <div className="mx-auto aspect-video max-w-4xl overflow-hidden rounded-3xl bg-black shadow-lg">
+                <iframe
+                    src={embed}
+                    title={str(d.heading) || 'Video'}
+                    className="size-full"
+                    loading="lazy"
+                    allow="accelerometer; encrypted-media; gyroscope; picture-in-picture"
+                    allowFullScreen
+                />
+            </div>
+            {str(d.caption) && <p className="text-brand-muted mx-auto mt-4 max-w-3xl text-center">{str(d.caption)}</p>}
+        </Container>
+    );
+}
+
+function SuburbProfile({ d, live }: { d: Record<string, unknown>; live?: SuburbFigures }) {
+    const image = str(d.image);
+    return (
+        <Container>
+            <div className={cn('grid items-center gap-12', image && 'lg:grid-cols-2')}>
+                <div>
+                    <h2
+                        data-field="heading"
+                        className="text-brand-ink font-[family-name:var(--site-heading)] text-3xl font-bold tracking-tight sm:text-4xl"
+                    >
+                        {str(d.heading)}
+                    </h2>
+                    <div className="mt-5" data-field="text">
+                        <RichText text={str(d.text)} />
+                    </div>
+                    {live && (
+                        <dl className="mt-8 grid max-w-sm grid-cols-2 gap-4">
+                            <div className="bg-brand-cream rounded-2xl p-4">
+                                <dt className="text-brand-muted text-sm">For sale now</dt>
+                                <dd className="text-3xl font-bold">{live.for_sale}</dd>
+                            </div>
+                            <div className="bg-brand-cream rounded-2xl p-4">
+                                <dt className="text-brand-muted text-sm">Sold this year</dt>
+                                <dd className="text-3xl font-bold">{live.sold}</dd>
+                            </div>
+                        </dl>
+                    )}
+                    {live && live.for_sale > 0 && (
+                        <div className="mt-8">
+                            <Button href={live.search_url} label={`Homes for sale in ${live.name}`} />
+                        </div>
+                    )}
+                </div>
+                {image && <img src={image} alt="" className="aspect-[4/3] w-full rounded-3xl object-cover shadow-lg" loading="lazy" />}
+            </div>
+        </Container>
+    );
+}
+
+function MapSection({ d }: { d: Record<string, unknown> }) {
+    const address = str(d.address);
+    if (!address) return null;
+    return (
+        <Container tone="soft">
+            <div className="grid gap-8 lg:grid-cols-[1fr_1.6fr] lg:items-center">
+                <div>
+                    <h2 data-field="heading" className="text-brand-ink font-[family-name:var(--site-heading)] text-3xl font-bold tracking-tight">
+                        {str(d.heading)}
+                    </h2>
+                    <p className="mt-4 text-lg">{address}</p>
+                    {str(d.text) && <p className="text-brand-muted mt-2">{str(d.text)}</p>}
+                    <a
+                        href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`}
+                        className="mt-5 inline-flex min-h-11 items-center font-semibold text-[var(--site-primary)] underline"
+                        rel="noopener"
+                    >
+                        Get directions
+                    </a>
+                </div>
+                <iframe
+                    title={`Map of ${address}`}
+                    src={`https://maps.google.com/maps?q=${encodeURIComponent(address)}&output=embed`}
+                    className="aspect-[4/3] w-full rounded-3xl border-0 shadow-lg"
+                    loading="lazy"
+                    referrerPolicy="no-referrer-when-downgrade"
+                />
+            </div>
+        </Container>
+    );
+}
+
+function ContactForm({ d }: { d: Record<string, unknown> }) {
+    const [data, setData] = useState({ name: '', email: '', phone: '', message: '', website: '' });
+    const [state, setState] = useState<'idle' | 'sending' | 'sent'>('idle');
+    const [errors, setErrors] = useState<Record<string, string>>({});
+    const field = 'border-brand-line mt-1 block min-h-11 w-full rounded-xl border bg-white px-4 py-2.5';
+    const submit: FormEventHandler = (e) => {
+        e.preventDefault();
+        router.post('/contact-us', data, {
+            preserveScroll: true,
+            onStart: () => setState('sending'),
+            onSuccess: () => setState('sent'),
+            onError: (errs) => {
+                setErrors(errs);
+                setState('idle');
+            },
+        });
+    };
+    return (
+        <Container>
+            <div className="mx-auto max-w-2xl">
+                <Heading text={str(d.heading)} sub={str(d.text)} center />
+                {state === 'sent' ? (
+                    <p role="status" className="bg-brand-cream rounded-2xl p-6 text-center font-medium">
+                        Thanks, we've got your message and will be in touch soon.
+                    </p>
+                ) : (
+                    <form onSubmit={submit} className="space-y-4" noValidate>
+                        <div className="grid gap-4 sm:grid-cols-2">
+                            <label className="block text-sm font-medium">
+                                Name
+                                <input
+                                    className={field}
+                                    value={data.name}
+                                    autoComplete="name"
+                                    onChange={(e) => setData({ ...data, name: e.target.value })}
+                                />
+                                {errors.name && <span className="text-sm text-red-700">{errors.name}</span>}
+                            </label>
+                            <label className="block text-sm font-medium">
+                                Email
+                                <input
+                                    type="email"
+                                    className={field}
+                                    value={data.email}
+                                    autoComplete="email"
+                                    onChange={(e) => setData({ ...data, email: e.target.value })}
+                                />
+                                {errors.email && <span className="text-sm text-red-700">{errors.email}</span>}
+                            </label>
+                        </div>
+                        <label className="block text-sm font-medium">
+                            Phone (optional)
+                            <input
+                                className={field}
+                                value={data.phone}
+                                autoComplete="tel"
+                                onChange={(e) => setData({ ...data, phone: e.target.value })}
+                            />
+                            {errors.phone && <span className="text-sm text-red-700">{errors.phone}</span>}
+                        </label>
+                        <label className="block text-sm font-medium">
+                            Message
+                            <textarea
+                                className={field}
+                                rows={5}
+                                value={data.message}
+                                onChange={(e) => setData({ ...data, message: e.target.value })}
+                            />
+                            {errors.message && <span className="text-sm text-red-700">{errors.message}</span>}
+                        </label>
+                        <input
+                            type="text"
+                            name="website"
+                            tabIndex={-1}
+                            autoComplete="off"
+                            aria-hidden="true"
+                            className="hidden"
+                            value={data.website}
+                            onChange={(e) => setData({ ...data, website: e.target.value })}
+                        />
+                        <button
+                            type="submit"
+                            disabled={state === 'sending'}
+                            className="inline-flex min-h-12 items-center rounded-full bg-[var(--site-primary)] px-6 font-semibold text-[var(--site-primary-text)] disabled:opacity-60"
+                        >
+                            {str(d.button_label) || 'Send'}
+                        </button>
+                    </form>
+                )}
+            </div>
+        </Container>
+    );
+}
+
+function LogoStrip({ d }: { d: Record<string, unknown> }) {
+    const items = list(d.items).filter((i) => str(i.image));
+    if (items.length === 0) return null;
+    return (
+        <Container>
+            <Heading text={str(d.heading)} center />
+            <ul className="flex flex-wrap items-center justify-center gap-x-10 gap-y-6">
+                {items.map((item, i) => {
+                    const img = <img src={str(item.image)} alt={str(item.name)} className="h-12 w-auto object-contain" loading="lazy" />;
+                    return <li key={i}>{str(item.href) ? <SmartLink href={str(item.href)}>{img}</SmartLink> : img}</li>;
+                })}
+            </ul>
+        </Container>
+    );
+}
+
+function TwoColumns({ d }: { d: Record<string, unknown> }) {
+    return (
+        <Container>
+            <Heading text={str(d.heading)} />
+            <div className="grid gap-10 md:grid-cols-2">
+                {(['left', 'right'] as const).map((side) => (
+                    <div key={side}>
+                        {str(d[`${side}_heading`]) && (
+                            <h3 className="text-brand-ink font-[family-name:var(--site-heading)] text-2xl font-bold">{str(d[`${side}_heading`])}</h3>
+                        )}
+                        <div className="mt-3">
+                            <RichText text={str(d[`${side}_text`])} />
+                        </div>
+                    </div>
+                ))}
+            </div>
+        </Container>
+    );
+}
+
 /** One section, by type. Unknown types show nothing rather than breaking the page. */
 export function SectionView({ section, live }: { section: SiteSection; live: SiteLive }) {
     const d = section.data ?? {};
@@ -629,18 +918,54 @@ export function SectionView({ section, live }: { section: SiteSection; live: Sit
             return <Team d={d} live={live.team} />;
         case 'estimate':
             return <Estimate d={d} />;
+        case 'testimonials':
+            return <Testimonials d={d} live={live.testimonials} />;
+        case 'video':
+            return <Video d={d} />;
+        case 'suburb_profile':
+            return <SuburbProfile d={d} live={live.suburbs?.[section.id]} />;
+        case 'map':
+            return <MapSection d={d} />;
+        case 'contact_form':
+            return <ContactForm d={d} />;
+        case 'logo_strip':
+            return <LogoStrip d={d} />;
+        case 'two_columns':
+            return <TwoColumns d={d} />;
         default:
             return null;
     }
 }
 
-export function SiteSections({ sections, live }: { sections: SiteSection[]; live: SiteLive }) {
+/**
+ * In the builder's preview (Sprint 30.5), a click on a section tells the editor which section and
+ * which text was clicked, so it opens that field. Only the same site's editor hears it.
+ */
+function pickInEditor(e: React.MouseEvent<HTMLDivElement>, id: string) {
+    if (typeof window === 'undefined' || window.parent === window) return;
+    const target = e.target as HTMLElement;
+    if (target.closest('a, button, input, textarea, select, iframe')) e.preventDefault();
+    const field = target.closest<HTMLElement>('[data-field]')?.dataset.field ?? null;
+    window.parent.postMessage({ source: 'soldly-builder', section: id, field }, window.location.origin);
+}
+
+export function SiteSections({ sections, live, editable = false }: { sections: SiteSection[]; live: SiteLive; editable?: boolean }) {
     return (
         <>
             {sections
                 .filter((s) => !s.hidden)
                 .map((section) => (
-                    <div key={section.id} id={section.id} className="scroll-mt-6">
+                    <div
+                        key={section.id}
+                        id={section.id}
+                        className={cn(
+                            'scroll-mt-6',
+                            section.hide_mobile && 'max-md:hidden',
+                            editable &&
+                                'cursor-pointer outline-offset-[-3px] hover:outline-3 hover:outline-[var(--site-primary)] hover:outline-dashed',
+                        )}
+                        onClickCapture={editable ? (e) => pickInEditor(e, section.id) : undefined}
+                    >
                         <SectionView section={section} live={live} />
                     </div>
                 ))}

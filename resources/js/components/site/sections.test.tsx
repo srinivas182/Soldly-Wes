@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('@inertiajs/react', () => ({
@@ -7,10 +7,10 @@ vi.mock('@inertiajs/react', () => ({
             {children}
         </a>
     ),
-    router: { get: vi.fn() },
+    router: { get: vi.fn(), post: vi.fn() },
 }));
 
-import { RichText, SiteSections } from './sections';
+import { RichText, SiteSections, videoEmbed } from './sections';
 
 describe('Website builder sections', () => {
     it('renders sections in order and leaves hidden ones out', () => {
@@ -104,5 +104,61 @@ describe('Website builder sections', () => {
         const button = screen.getByRole('link', { name: 'Start free trial' });
         expect(button.className).toContain('bg-white');
         expect(button.className).not.toContain('bg-[var(--site-primary)]');
+    });
+
+    it('renders the Sprint 30.5 sections from real data, and leaves empty ones out', () => {
+        const { container } = render(
+            <SiteSections
+                live={{
+                    testimonials: [{ name: 'Jo', role: 'Seller', rating: 5, text: 'Sold in two weeks.' }],
+                    suburbs: { s1: { name: 'Manly', for_sale: 4, sold: 9, search_url: '/properties?suburb=Manly' } },
+                }}
+                sections={[
+                    { id: 't1', type: 'testimonials', data: { heading: 'What clients say', count: '3' } },
+                    { id: 's1', type: 'suburb_profile', data: { heading: 'Living in Manly', suburb: 'Manly', text: 'Beaches.' } },
+                    { id: 'v1', type: 'video', data: { heading: 'Watch', url: 'https://youtu.be/abcdefghijk' } },
+                    { id: 'v2', type: 'video', data: { heading: 'Not a video', url: 'https://example.com/x' } },
+                    { id: 'm1', type: 'map', data: { heading: 'Find us', address: '1 Bay St, Manly NSW 2095' } },
+                    { id: 'c1', type: 'two_columns', data: { left_heading: 'Sellers', left_text: 'A', right_heading: 'Buyers', right_text: 'B' } },
+                    {
+                        id: 'l1',
+                        type: 'logo_strip',
+                        data: { heading: 'Members of', items: [{ image: 'https://x.test/reiq.png', name: 'REIQ', href: '' }] },
+                    },
+                    { id: 'p1', type: 'cta', hide_mobile: true, data: { heading: 'Only on bigger screens' } },
+                ]}
+            />,
+        );
+
+        expect(screen.getByText('Sold in two weeks.')).toBeInTheDocument();
+        expect(screen.getByLabelText('5 out of 5 stars')).toBeInTheDocument();
+        expect(screen.getByText('Sold this year').nextSibling).toHaveTextContent('9');
+        expect(screen.getByRole('link', { name: 'Homes for sale in Manly' })).toHaveAttribute('href', '/properties?suburb=Manly');
+        expect(screen.getByTitle('Watch')).toHaveAttribute('src', 'https://www.youtube-nocookie.com/embed/abcdefghijk');
+        expect(screen.queryByText('Not a video')).not.toBeInTheDocument();
+        expect(screen.getByTitle('Map of 1 Bay St, Manly NSW 2095')).toBeInTheDocument();
+        expect(screen.getByRole('heading', { name: 'Buyers' })).toBeInTheDocument();
+        expect(screen.getByRole('img', { name: 'REIQ' })).toBeInTheDocument();
+        expect(container.querySelector('#p1')?.className).toContain('max-md:hidden');
+    });
+
+    it('turns YouTube and Vimeo links into embeds and nothing else', () => {
+        expect(videoEmbed('https://www.youtube.com/watch?v=aqz-KE-bpKQ')).toBe('https://www.youtube-nocookie.com/embed/aqz-KE-bpKQ');
+        expect(videoEmbed('https://vimeo.com/76979871')).toBe('https://player.vimeo.com/video/76979871?dnt=1');
+        expect(videoEmbed('javascript:alert(1)')).toBeNull();
+        expect(videoEmbed('https://evil.test/youtube.com/watch?v=abcdefghijk')).toBeNull();
+    });
+
+    it('in the builder preview, tells the editor which section and text was clicked', () => {
+        const parent = { postMessage: vi.fn() };
+        const original = Object.getOwnPropertyDescriptor(window, 'parent');
+        Object.defineProperty(window, 'parent', { value: parent, configurable: true });
+        try {
+            render(<SiteSections editable live={{}} sections={[{ id: 'h1', type: 'hero', data: { heading: 'Click me', text: 'Sub' } }]} />);
+            fireEvent.click(screen.getByRole('heading', { name: 'Click me' }));
+            expect(parent.postMessage).toHaveBeenCalledWith({ source: 'soldly-builder', section: 'h1', field: 'heading' }, window.location.origin);
+        } finally {
+            if (original) Object.defineProperty(window, 'parent', original);
+        }
     });
 });

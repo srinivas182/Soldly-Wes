@@ -287,6 +287,19 @@ upfront. When it's done, HQ can offer the finished change to other agencies as a
 - The new sections render on agency and agent sites.
 - Old pages are unchanged.
 
+**Built (30.5)**
+- Section library: grouped (Top of page, Selling, Trust, Listings and people, Text and media, Contact) with a
+  small sketch of each section; click to add, or drag it into the list; "Add a section after …" on every
+  section, and a drop zone at the end. Keyboard users have a button for every drag.
+- Click to edit: in the preview, clicking a section opens it in the editor and puts the cursor in the headline
+  or text that was clicked (the preview tells the editor through a same-site message only).
+- Undo and redo for the last 50 changes (buttons, Ctrl+Z, Ctrl+Shift+Z or Ctrl+Y outside text boxes).
+- Autosave: the draft saves three seconds after the last change and the preview refreshes; publishing stays a
+  deliberate click. "Draft saved 2:41 pm" shows the state.
+- New sections: Reviews (verified, first names only, this agency's), Video (YouTube or Vimeo, privacy-friendly
+  embed), Suburb profile (homes for sale and sold this year there, counted live), Map, Contact form (to the
+  agency's inbox), Logos, Two columns. "Hide on phones" for any section; Duplicate already existed.
+
 ---
 
 ## 30.6 AI draft and AI review of pages
