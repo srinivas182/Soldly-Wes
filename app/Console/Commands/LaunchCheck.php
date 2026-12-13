@@ -3,9 +3,16 @@
 namespace App\Console\Commands;
 
 use App\Domain\Agency\Models\Agency;
+use App\Domain\Sre\SreCosts;
+use App\Domain\Syndication\Models\AgencyPortalAccount;
+use App\Domain\Syndication\Models\Portal;
+use App\Domain\Syndication\SoldlyRoute;
+use App\Http\Controllers\HealthController;
 use App\Models\User;
 use App\Support\Brand;
+use App\Support\LegacyHosts;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\Cache;
 
 /**
  * Before the beta and before going live (Sprint 22.4): checks every setting a real launch needs and
@@ -28,6 +35,9 @@ class LaunchCheck extends Command
     public function handle(): int
     {
         $live = (bool) $this->option('live');
+        // The command object is reused when called more than once in one process.
+        $this->rows = [];
+        $this->blocking = false;
 
         $this->row('Production mode, no debug pages', config('app.env') === 'production' && ! config('app.debug'), 'Set APP_ENV=production and APP_DEBUG=false.');
         $this->row('Address uses https', str_starts_with((string) config('app.url'), 'https://'), 'Set APP_URL to the https address.');
@@ -58,9 +68,34 @@ class LaunchCheck extends Command
         // Sprint 27.1: buyers need a texted code to make an offer or ask for a private inspection.
         $this->row('Text messages (offer and inspection codes)', filled(config('messaging.twilio.account_sid')) && filled(config('messaging.twilio.auth_token')) && filled(config('messaging.twilio.sms_from')),
             'Set TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN and TWILIO_SMS_FROM.');
-        $this->row('AI (writer, buyer assistant, copilot)', config('ai.driver') === 'bedrock', 'Optional: set AI_DRIVER=bedrock and the BEDROCK_* lines. Without it the AI writer, buyer assistant and copilot are switched off.', false);
+        // Owner decision 13 December 2026: the Claude API directly; Bedrock only with Australian routing.
+        $ai = match (config('ai.driver')) {
+            'anthropic' => filled(config('ai.anthropic.key')),
+            'bedrock' => str_starts_with((string) config('ai.bedrock.region', ''), 'ap-southeast-'),
+            default => false,
+        };
+        $this->row('AI (writer, page drafts, buyer assistant, copilot)', $ai, 'Set AI_DRIVER=anthropic and ANTHROPIC_API_KEY. Without it the AI features are switched off.', false);
         $this->row('Error emails', (bool) config('soldly.alerts.enabled'), 'Set SOLDLY_ALERTS_EMAIL (and SOLDLY_ALERTS_ENABLED if not in production).', false);
         $this->row('Backups copied off the droplet', filled(config('soldly.backups.offsite_bucket')), 'Add the BACKUP_S3_* lines (DigitalOcean Spaces, SYD1).', $live);
+
+        // Sprints 30 to 32: portals through Soldly, socialrealestate.ai, the statement and the move.
+        if ($agency !== null) {
+            foreach (SoldlyRoute::PORTALS as $key) {
+                $portal = Portal::query()->where('key', $key)->first();
+                $connected = $portal !== null && AgencyPortalAccount::query()->withoutGlobalScopes()->where('agency_id', $agency->id)->where('portal_id', $portal->id)->where('status', 'connected')->exists();
+                $this->row('Soldly\'s '.($portal->name ?? $key).' account connected', $connected, "Admin > Portal directory > Portals for {$agency->name}: enter Soldly's ".($portal->name ?? $key).' agency ID.', $live);
+            }
+        }
+        $this->row('socialrealestate.ai connected', filled(config('sre.client_secret')) && filled(config('sre.events_secret')), 'Set SRE_CLIENT_SECRET and SRE_EVENTS_SECRET, then run php artisan soldly:sre:install.', false);
+        $this->row('SRE statement email', filled(config('sre.statements_email')), 'Set SRE_STATEMENTS_EMAIL to socialrealestate.ai\'s accounts address.', false);
+        $this->row('What Soldly pays SRE per package', app(SreCosts::class)->perPackageCents() > 0, 'Set it on Admin > Pricing (socialrealestate.ai card).', false);
+        $brandDomain = Brand::domain();
+        $this->row('Public address matches the brand domain', str_contains((string) config('app.url'), $brandDomain), "APP_URL should be on {$brandDomain}; see docs/deploy/move-to-soldly.md.", false);
+        if ($brandDomain !== 'soldsolo.com.au') {
+            $this->row('Old soldsolo.com.au addresses redirect', app(LegacyHosts::class)->isLegacy('soldsolo.com.au'), 'Set SOLDLY_LEGACY_HOSTS as in docs/deploy/move-to-soldly.md.');
+        }
+        $beat = Cache::get(HealthController::HEARTBEAT);
+        $this->row('Scheduler running (last minute)', is_numeric($beat) && now()->getTimestamp() - (int) $beat < 180, 'Start the scheduler container (docs/deploy/docker.md).', $live);
 
         $admins = User::query()->where('platform_role', 'super_admin')->get();
         $this->row('A super admin with two-step login', $admins->contains(fn (User $u) => $u->two_factor_confirmed_at !== null), 'Sign in as the super admin and turn on two-step login in Settings.');
