@@ -10,6 +10,7 @@ import { MarketingPieces } from '@/components/soldly/marketing-pieces';
 import { type MediaItem, MediaManager, type PhotoCoachSummary } from '@/components/soldly/media-manager';
 import { PageHeader } from '@/components/soldly/page-header';
 import { type PortalRow, PortalStatusPanel } from '@/components/soldly/portal-status';
+import { type SreListingPackages, SrePackagePicker } from '@/components/soldly/sre-package-picker';
 import { listingStatusTone, StatusBadge } from '@/components/soldly/status-badge';
 import BackOfficeShell from '@/layouts/back-office-shell';
 import { type AreaKey } from '@/lib/navigation';
@@ -55,6 +56,8 @@ export interface StudioListing {
     publicUrl?: string | null;
     statusOptions?: Record<string, string>;
     portals?: PortalRow[];
+    /** SRE packages for agency listings (Sprint 31.2). */
+    sre_packages?: SreListingPackages | null;
 }
 
 interface StudioProps {
@@ -567,6 +570,9 @@ export default function Studio({
                                         if (i >= 0) go(i);
                                     }}
                                 />
+                            )}
+                            {listing.sre_packages && (area === 'agency' || area === 'agent') && (
+                                <SrePackagePicker sre={listing.sre_packages} base={base} />
                             )}
                             {listing.missing ? (
                                 <p className="bg-tone-orange-bg text-tone-orange-fg flex gap-2 rounded-xl p-4">

@@ -5,6 +5,7 @@ import { type FormEventHandler, useState } from 'react';
 import InputError from '@/components/input-error';
 import { PageHeader } from '@/components/soldly/page-header';
 import { SectionCard } from '@/components/soldly/section-card';
+import { type SrePackageOption } from '@/components/soldly/sre-package-picker';
 import { SrePanel, type SrePanelData } from '@/components/soldly/sre-panel';
 import BackOfficeShell from '@/layouts/back-office-shell';
 import { type SharedData } from '@/types';
@@ -49,6 +50,31 @@ interface PortalsProps {
     groups: Record<string, string>;
     sre?: SrePanelData | null;
     launches?: LaunchSummary | null;
+    srePackages?: { packages: SrePackageOption[]; default: string | null } | null;
+}
+
+/** The agency's default SRE package for new listings (Sprint 31.2). */
+function SreDefault({ sre }: { sre: { packages: SrePackageOption[]; default: string | null } }) {
+    return (
+        <label className="block max-w-md text-sm font-medium">
+            Default socialrealestate.ai package for new listings
+            <select
+                className={field}
+                value={sre.default ?? ''}
+                onChange={(e) => router.put('/agency/sre/default-package', { package: e.target.value || null }, { preserveScroll: true })}
+            >
+                <option value="">None: choose on each listing</option>
+                {sre.packages.map((p) => (
+                    <option key={p.id} value={p.id}>
+                        {p.name} (${(p.price_cents / 100).toLocaleString('en-AU')})
+                    </option>
+                ))}
+            </select>
+            <span className="text-brand-muted mt-1 block font-normal">
+                Ordered when a listing first goes to socialrealestate.ai. They invoice you directly.
+            </span>
+        </label>
+    );
 }
 
 const field =
@@ -301,7 +327,7 @@ function PortalCard({ portal, base, area, feeCents = 0 }: { portal: PortalConnec
 }
 
 /** Portals: connect each portal, choose the defaults, and see how sending is going. */
-export default function Portals({ area, agency, portals, groups, sre = null, launches = null }: PortalsProps) {
+export default function Portals({ area, agency, portals, groups, sre = null, launches = null, srePackages = null }: PortalsProps) {
     const { flash } = usePage<SharedData>().props;
     const base = area === 'agency' ? '/agency/portals' : '/admin/storefront/portals';
     const request = useForm({ name: '', website: '' });
@@ -342,6 +368,11 @@ export default function Portals({ area, agency, portals, groups, sre = null, lau
             )}
             <div className="space-y-6">
                 {sre && <SrePanel sre={sre} area="agency" />}
+                {srePackages && srePackages.packages.length > 0 && (
+                    <SectionCard title="socialrealestate.ai packages">
+                        <SreDefault sre={srePackages} />
+                    </SectionCard>
+                )}
                 {grouped.map((group, i) =>
                     i === 0 ? (
                         <SectionCard key={group.key} title={group.label}>

@@ -9,6 +9,7 @@ use App\Domain\Listing\Models\Listing;
 use App\Domain\Listing\Review\ListingApprovals;
 use App\Domain\Listing\Review\ListingChecks;
 use App\Domain\Shared\Audit\AuditLogger;
+use App\Domain\Sre\SreFeed;
 
 /**
  * When a seller's order is paid, the listing moves onto the package bought and, the first time, into
@@ -35,6 +36,7 @@ class ApplyPaidPackage
         $old = $listing->seller_package_id;
         $listing->forceFill(['seller_package_id' => $package->seller_package_id, 'package_paid_at' => now()])->saveQuietly();
         $this->audit->log('listing.package_changed', $listing, ['seller_package_id' => $old], ['seller_package_id' => $package->seller_package_id, 'order' => $order->public_id]);
+        SreFeed::sync($listing); // SRE follows the package bought (Sprint 31.2)
 
         // A newly paid, finished listing goes straight into the approval queue.
         if ($old === null && $listing->status === ListingStatus::Draft && $this->checks->details($listing)['passed']) {

@@ -149,3 +149,18 @@ on the live site until SRE's real API is switched on.
   are set on the admin Pricing page, with recent launches listed.
 - Listings show the fee as a note before they first go live; the Portals page lists launches and
   free launches left this month.
+
+## Built (31.2)
+
+- `SreFeed`: a listing goes to socialrealestate.ai when its package includes SRE (Soldly's
+  `includes_sre` or an agency package's "sre" channel). A package without SRE keeps it off and takes
+  it down if it was there. No package: the agency's SRE feed switch or its SRE membership decides.
+  Soldly-paid listings (a private seller's Soldly package with SRE) go without an SRE membership.
+- Buying or changing a package re-checks SRE (`SreFeed::sync` from `ApplyPaidPackage`).
+- SRE packages: `SrePackages` with an API driver (`GET /api/partner/v1/packages`,
+  `POST /api/partner/v1/orders`) and a stand-in (`SRE_PACKAGES_DRIVER=stub`) for tests and demo.
+  Agents and principals order from the listing studio's review step; orders are kept in `sre_orders`
+  (SRE invoices the agent). On the live site the picker shows only once the admin ticks "Show SRE
+  packages on listings" on the Pricing page.
+- Default SRE package per agency (Portals page), ordered for the lead agent when a listing is first
+  sent to SRE.

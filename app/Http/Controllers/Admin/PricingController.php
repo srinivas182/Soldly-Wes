@@ -82,6 +82,7 @@ class PricingController extends Controller
                     ->map(fn (SellerPackage $p) => ['name' => $p->name, 'price_cents' => $p->price_cents, 'agency' => $p->storefront->name ?? ''])->values(),
             ],
             // Sprint 31.1: the launch fee for listings sent through Soldly's portal accounts.
+            'srePackagesEnabled' => (bool) $settings->get('sre.packages_enabled', false), // Sprint 31.2
             'portalLaunches' => [
                 'fee_cents' => app(PortalLaunches::class)->feeCents(),
                 'recent' => PortalLaunch::query()->with('listing')->latest('id')->limit(30)->get()->map(fn (PortalLaunch $l) => [
@@ -207,6 +208,14 @@ class PricingController extends Controller
         ]);
 
         return back()->with('status', 'package-saved');
+    }
+
+    /** Switches the SRE package picker on once SRE's packages API is live (Sprint 31.2). */
+    public function updateSrePackages(Request $request, Settings $settings): RedirectResponse
+    {
+        $settings->set('sre.packages_enabled', $request->boolean('enabled'));
+
+        return back()->with('status', 'sre-packages-saved');
     }
 
     /** The launch fee for listings sent through Soldly's portal accounts (Sprint 31.1). */

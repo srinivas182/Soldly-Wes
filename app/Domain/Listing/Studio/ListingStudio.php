@@ -13,6 +13,7 @@ use App\Domain\Listing\Public\PublicListings;
 use App\Domain\Listing\Review\ListingChecks;
 use App\Domain\Listing\Score\ListingScore;
 use App\Domain\Shared\Audit\AuditLogger;
+use App\Domain\Sre\SrePackages;
 use App\Domain\Syndication\PortalStatus;
 use App\Models\User;
 use Illuminate\Support\Arr;
@@ -145,6 +146,7 @@ class ListingStudio
             'publicUrl' => in_array($listing->status, PublicListings::VISIBLE, true) ? $this->public->path($listing) : null,
             'statusOptions' => $this->statuses->options($listing),
             'portals' => $this->portals->for($listing),
+            'sre_packages' => app(SrePackages::class)->forListing($listing), // Sprint 31.2
             'has_package' => $listing->seller_package_id !== null,
             'score' => $this->score->store($listing, $this->score->for($listing)),
             'wording' => $this->wording->check($listing->headline."\n".$listing->description, $listing),

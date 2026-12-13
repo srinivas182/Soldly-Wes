@@ -101,6 +101,17 @@ Signed `POST` to `https://soldly.com.au/api/v1/partners/sre/events`:
 | `enquiry.created` | `listing_id` (Soldly id), `name`, `email`, `phone`, `message`, `created_at` |
 | `listing.stats` (daily) | `listing_id`, `date`, `views`, `saves`, `shares`, `video_plays` |
 
+### 6. Packages and orders (Sprint 31.2)
+
+Server to server, with the client-credentials token from section 2.
+
+- `GET /api/partner/v1/packages` returns `{"data": [{"id": "flex", "name": "FlexSale",
+  "price_cents": 19900, "summary": "Listed until sold"}]}`. Prices in cents, GST inclusive.
+- `POST /api/partner/v1/orders` with `{"listing_id": "<Soldly public id>", "package_id": "flex",
+  "agent_email": "...", "agency": "..."}` returns `201 {"id": "ord_1", "status": "ordered"|"active"}`,
+  or `422 {"message": "..."}` when the order can't be taken. SRE invoices the agent directly;
+  Soldly never collects SRE's money from agents.
+
 ## Privacy and consent
 
 - Linking shows who gets what: listing details as buyers see them go to SRE; seller contact

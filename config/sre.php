@@ -19,6 +19,13 @@ return [
     /* Where SoldSolo sends SRE its listing webhooks (set up by soldly:sre:install). */
     'webhook_url' => env('SRE_WEBHOOK_URL', 'https://socialrealestate.ai/api/partner/v1/soldly/events'),
 
+    /*
+    | SRE packages ordered from a listing (Sprint 31.2): 'api' uses SRE's packages and orders API,
+    | 'stub' a stand-in with the agreed shape (tests and demo). On the live site the picker only
+    | shows once the admin switches it on (setting sre.packages_enabled).
+    */
+    'packages_driver' => env('SRE_PACKAGES_DRIVER', 'api'),
+
     /* Members keep the discount this many days after their SRE plan lapses. */
     'grace_days' => 7,
 ];
