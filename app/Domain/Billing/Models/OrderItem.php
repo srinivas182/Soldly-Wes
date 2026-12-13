@@ -15,6 +15,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int $unit_price_cents
  * @property int $total_cents
  * @property bool $is_addon
+ * @property string|null $kind "sre": the SRE part of a Soldly package (Sprint 31.4)
  * @property-read SellerPackage|null $package
  * @property-read Order $order
  */
