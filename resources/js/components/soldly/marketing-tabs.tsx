@@ -6,6 +6,7 @@ export const marketingTabs = [
     { label: 'Library', href: '/agency/marketing/library' },
     { label: 'Campaigns', href: '/agency/marketing/campaigns' },
     { label: 'Newsletters', href: '/agency/newsletters' }, // Sprint 33.5
+    { label: 'Ads', href: '/agency/ads' }, // Sprint 33.8
     { label: 'Social accounts', href: '/agency/marketing/social' },
 ];
 

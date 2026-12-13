@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\AdsController as AdminAdsController;
 use App\Http\Controllers\Admin\AgencyController as AdminAgencyController;
 use App\Http\Controllers\Admin\AiAssistantsController as AdminAiAssistantsController;
 use App\Http\Controllers\Admin\ApprovalController as AdminApprovalController;
@@ -25,6 +26,8 @@ use App\Http\Controllers\Admin\SuburbsController as AdminSuburbsController;
 use App\Http\Controllers\Admin\TemplateReviewController;
 use App\Http\Controllers\Admin\TrustController as AdminTrustController;
 use App\Http\Controllers\Admin\WebsiteRequestsController as AdminWebsiteRequestsController;
+use App\Http\Controllers\AdPublicController;
+use App\Http\Controllers\AdsController;
 use App\Http\Controllers\Agency\AgentNumbersController;
 use App\Http\Controllers\Agency\AgentWebsitesController as AgencyAgentWebsitesController;
 use App\Http\Controllers\Agency\ApiPartnersController;
@@ -214,6 +217,7 @@ Route::controller(PageController::class)->group(function () {
 
 // Storefronts only: free price estimate and "track my property".
 Route::middleware('site:storefront')->group(function () {
+    AdPublicController::storefrontRoutes(); // an ad's landing link (Sprint 33.8)
     Route::get('address-suggestions', AddressController::class)->middleware('throttle:address-lookup')->name('address.suggest');
     Route::get('estimate', [EstimateController::class, 'create'])->name('estimate.create');
     Route::post('estimate', [EstimateController::class, 'store'])->middleware('throttle:estimates')->name('estimate.store');
@@ -356,6 +360,7 @@ Route::post('crm/webhooks/{crm}/{uuid?}', CrmWebhookController::class)->where(['
 BookingManageController::routes(); // a visitor's own booking: calendar, move, cancel (Sprint 33.3)
 PlanUnsubscribeController::routes(); // one-click unsubscribe from follow-up plan emails (Sprint 33.4)
 NewsletterPublicController::routes(); // newsletter opens, links and unsubscribe (Sprint 33.5)
+AdPublicController::routes(); // ad pictures (Sprint 33.8)
 Route::controller(InspectionPublicController::class)->middleware('throttle:public-forms')->group(function () {
     Route::get('check-in/{token}', 'checkIn')->where('token', '[a-z0-9]{24}')->name('inspections.check-in');
     Route::post('check-in/{token}', 'checkInStore')->where('token', '[a-z0-9]{24}')->name('inspections.check-in.store');
@@ -578,6 +583,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         PlansController::routes('agent'); // follow-up plans (Sprint 33.4)
         NewslettersController::routes('agent'); // newsletters and the monthly market update (Sprint 33.5)
         GoalsController::agentRoutes(); // the agent's own monthly goals (Sprint 33.7)
+        AdsController::routes('agent'); // paid ads (Sprint 33.8)
         TasksController::routes('agent'); // Sprint 14.4
         CopilotController::routes('agent'); // Sprint 14.5
         CoachController::routes('agent'); // Sprint 16.1
@@ -646,6 +652,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         NewslettersController::routes('agency'); // newsletters; approve the market update template (Sprint 33.5)
         AgentNumbersController::routes(); // agents' own text numbers (Sprint 33.6)
         GoalsController::agencyRoutes(); // the team's goals and results (Sprint 33.7)
+        AdsController::routes('agency'); // paid ads: approve, own accounts (Sprint 33.8)
         TasksController::routes('agency'); // Sprint 14.4
         CopilotController::routes('agency'); // Sprint 14.5
         CoachController::routes('agency'); // Sprint 16.1
@@ -997,6 +1004,7 @@ Route::middleware(['site:platform', 'auth', 'verified', 'platform'])->prefix('ad
     SreStatementController::routes(); // Sprint 32.1
     PortalLinksController::routes(); // Sprint 32.2
     AdminMovesController::routes(); // Sprint 34.1
+    AdminAdsController::routes(); // ads, spend and margin (Sprint 33.8)
     Route::get('listings/{listing}/edit', [AdminStudioController::class, 'edit'])->name('listings.edit');
     Route::post('listings/{listing}/media', [AdminStudioController::class, 'mediaStore'])->middleware('throttle:studio')->name('listings.media.store');
     Route::post('listings/{listing}/media/links', [AdminStudioController::class, 'mediaLink'])->middleware('throttle:studio')->name('listings.media.link');

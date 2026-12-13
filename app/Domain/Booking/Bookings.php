@@ -2,6 +2,7 @@
 
 namespace App\Domain\Booking;
 
+use App\Domain\Ads\Ads;
 use App\Domain\Booking\Notifications\BookingNotice;
 use App\Domain\Contact\Contacts;
 use App\Domain\Contact\Models\Contact;
@@ -97,6 +98,7 @@ class Bookings
         ], 'See it in your inbox', url('/agent/inbox/'.$booking->conversation_id)));
         $this->audit->log('booking.made', $booking, [], ['kind' => $kind, 'agent' => $agent->id], null);
 
+        Ads::credit($agencyId, 'booking'); // from one of the agency's ads, in this visit (Sprint 33.8)
         GenerateLeadBrief::dispatch('booking', $booking->id)->afterCommit(); // Sprint 33.7: the agent's brief for this booking
 
         return $booking;

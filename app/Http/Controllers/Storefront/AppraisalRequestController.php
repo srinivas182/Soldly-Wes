@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Storefront;
 
+use App\Domain\Ads\Ads;
 use App\Domain\Campaigns\Models\Campaign;
 use App\Domain\Leads\SellerLeads;
 use App\Domain\Shared\Consent\ConsentRecorder;
@@ -34,6 +35,7 @@ class AppraisalRequestController extends Controller
         abort_if($agency === null, 404);
         $deal = $leads->appraisalRequest($agency, $estimate, ['name' => (string) $data['name'], 'email' => (string) $data['email'], 'phone' => $data['phone'] ?? null, 'message' => $data['message'] ?? null], $user);
         // From a campaign (Sprint 12.5): the lead is counted in its results.
+        Ads::credit((int) $deal->agency_id, 'enquiry'); // Sprint 33.8
         $campaignId = $request->session()->get('campaign_ref');
         if (is_int($campaignId) && Campaign::query()->whereKey($campaignId)->where('agency_id', $agency->id)->exists()) {
             $deal->forceFill(['campaign_id' => $campaignId])->save();

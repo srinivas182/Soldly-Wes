@@ -2,6 +2,7 @@
 
 namespace App\Domain\Marketplace;
 
+use App\Domain\Ads\Ads;
 use App\Domain\Buyer\Matching\DemandCounter;
 use App\Domain\Listing\Enums\ListingStatus;
 use App\Domain\Listing\Models\Listing;
@@ -58,6 +59,10 @@ class SellerReports
             'campaign_emails' => DB::table('campaign_recipients')->join('campaign_items', 'campaign_items.id', '=', 'campaign_recipients.campaign_item_id')
                 ->join('campaigns', 'campaigns.id', '=', 'campaign_items.campaign_id')->where('campaigns.listing_id', $listing->id)->whereBetween('campaign_recipients.sent_at', [$from, $to])->count(),
         ];
+        // Paid ads for the home so far (Sprint 33.8).
+        if (($ads = app(Ads::class)->forListing($listing->id)) !== null) {
+            $figures += ['ad_reach' => $ads['reach'], 'ad_clicks' => $ads['clicks'], 'ad_enquiries' => $ads['enquiries']];
+        }
         $views = $soldlyViews + array_sum(array_column($portals, 'views'));
         $enquiryTotal = $figures['soldly_enquiries'] + $figures['portal_enquiries'];
         $suggestion = match (true) {

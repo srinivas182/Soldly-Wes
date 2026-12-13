@@ -2,6 +2,7 @@
 
 namespace App\Domain\Listing\Public;
 
+use App\Domain\Ads\Ads;
 use App\Domain\Agency\Models\Agency;
 use App\Domain\Enquiry\Enums\EnquirySource;
 use App\Domain\Enquiry\Enums\EnquiryStatus;
@@ -50,6 +51,9 @@ class ListingEnquiries
         ]);
         if ($sourceDetail !== null) {
             $enquiry->forceFill(['source_detail' => mb_substr($sourceDetail, 0, 120)])->saveQuietly();
+        }
+        if ($listing->agency_id !== null) {
+            Ads::credit($listing->agency_id, 'enquiry'); // from one of the agency's ads, in this visit (Sprint 33.8)
         }
         // Every enquiry starts or joins a conversation in the inbox (Sprint 6.1).
         $conversation = app(Inbox::class)->fromEnquiry($enquiry, $listing);
