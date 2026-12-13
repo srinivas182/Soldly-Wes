@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 const page = {
@@ -130,7 +130,10 @@ describe('Listings search', () => {
 
         expect(screen.getByText('1 property')).toBeInTheDocument();
         expect(screen.getByRole('link', { name: /12 Harbour St/ })).toHaveAttribute('href', '/property/manly-nsw-2095-l1');
-        expect(screen.getByRole('link', { name: 'Buy' })).toHaveAttribute('aria-current', 'page');
+        expect(within(screen.getByRole('navigation', { name: 'Listing type' })).getByRole('link', { name: 'Buy' })).toHaveAttribute(
+            'aria-current',
+            'page',
+        );
 
         fireEvent.change(screen.getByLabelText('Suburb or postcode'), { target: { value: 'Manly' } });
         fireEvent.change(screen.getByLabelText('Bedrooms'), { target: { value: '3' } });
