@@ -9,11 +9,13 @@ use App\Domain\Listing\Enums\PropertyCategory;
 use App\Domain\Listing\Enums\SaleMethod;
 use App\Domain\Listing\Models\Listing;
 use App\Domain\Marketing\Models\SellerPackage;
+use App\Domain\Site\MainSiteNav;
 use App\Domain\Storefront\Models\Storefront;
 use App\Http\Controllers\Demo\DemoController;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Route;
 use Inertia\Testing\AssertableInertia;
 use Tests\TestCase;
 
@@ -71,7 +73,10 @@ class MainHomeTest extends TestCase
     {
         $pages = HandleInertiaRequests::brand()['mainPages'];
         $this->assertIsArray($pages);
-        $this->assertNotContains('websites', $pages); // built in Sprint 30
+        // Each page is listed exactly when its route exists.
+        foreach (MainSiteNav::PAGES as $key => $route) {
+            $this->assertSame(Route::has($route), in_array($key, $pages, true));
+        }
     }
 
     public function test_buy_offers_home_alerts_on_soldsolos_own_storefront(): void

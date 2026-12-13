@@ -119,6 +119,7 @@ use App\Http\Controllers\Platform\HomeController as PlatformHomeController;
 use App\Http\Controllers\Platform\JoinController;
 use App\Http\Controllers\Platform\MainSearchController;
 use App\Http\Controllers\Platform\PageController;
+use App\Http\Controllers\Platform\SellPagesController;
 use App\Http\Controllers\PortalsController;
 use App\Http\Controllers\Projects\AgentProjectsController;
 use App\Http\Controllers\Projects\NetworkProjectsController;
@@ -277,6 +278,15 @@ Route::middleware('site:platform')->group(function () {
     // storefronts use those addresses, and one address can only have one route.
     Route::get('suggest/suburbs', [BuyerAlertController::class, 'suburbs'])->middleware('throttle:address-lookup')->name('main.suggest.suburbs');
     Route::get('suggest/addresses', AddressController::class)->middleware('throttle:address-lookup')->name('main.suggest.addresses');
+
+    // Ways to sell, websites, pricing and joining (Sprint 29.7).
+    Route::get('sell', [SellPagesController::class, 'sell'])->name('main.sell');
+    Route::get('sell/privately', [SellPagesController::class, 'privately'])->name('main.sell.privately');
+    Route::get('sell/agent-assisted', [SellPagesController::class, 'assisted'])->name('main.sell.assisted');
+    Route::get('sell/with-an-agent', [SellPagesController::class, 'withAgent'])->name('main.sell.agent');
+    Route::get('websites', [SellPagesController::class, 'websites'])->name('main.websites');
+    Route::get('pricing', [SellPagesController::class, 'pricing'])->name('main.pricing');
+    Route::get('join', [SellPagesController::class, 'join'])->name('main.join');
 
     // Find an agent and ask for appraisals (Sprint 29.3).
     Route::get('agents', [FindAgentController::class, 'index'])->name('main.agents');

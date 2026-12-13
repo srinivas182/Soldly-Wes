@@ -52,6 +52,7 @@ export function SiteFooter({ notes }: { notes?: ReactNode }) {
         {
             title: 'Sellers',
             links: [
+                ...(brand?.mainPages?.includes('sell') ? [{ label: 'Three ways to sell', href: `${main}/sell`, external: true }] : []),
                 { label: 'Sell privately', href: `${house}/`, external: !onHouse },
                 { label: 'Free price estimate', href: `${house}/estimate`, external: !onHouse },
                 { label: 'Selling guides', href: `${house}/guides`, external: !onHouse },
@@ -61,6 +62,7 @@ export function SiteFooter({ notes }: { notes?: ReactNode }) {
         {
             title: 'Agencies',
             links: [
+                ...(brand?.mainPages?.includes('websites') ? [{ label: 'Websites for agents', href: `${main}/websites`, external: true }] : []),
                 { label: 'Features', href: `${platform}/for-agents#features`, external: true },
                 { label: 'Plans and pricing', href: `${platform}/for-agents#pricing`, external: true },
                 { label: 'Book a demo', href: `${platform}/demo`, external: onHouse },
@@ -71,6 +73,7 @@ export function SiteFooter({ notes }: { notes?: ReactNode }) {
             title: 'Company',
             links: [
                 { label: 'About', href: `${platform}/about`, external: onHouse },
+                ...(brand?.mainPages?.includes('pricing') ? [{ label: 'Prices', href: `${main}/pricing`, external: true }] : []),
                 { label: 'Help centre', href: `${platform}/help`, external: onHouse },
                 onHouse ? { label: 'Contact us', href: '/contact-us' } : { label: 'Contact', href: '/contact' },
             ],
