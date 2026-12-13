@@ -186,7 +186,7 @@ class PricingController extends Controller
                 ->each(function ($packages) use ($rules): void {
                     $agency = $packages->first()?->storefront?->agency;
                     if ($agency !== null) {
-                        Notification::send($agency->principals(), new PackagesBelowMinimum($packages->pluck('name')->values()->all(), $rules->minimumCents()));
+                        Notification::send($agency->principals(), new PackagesBelowMinimum(array_values($packages->map(fn (SellerPackage $p): string => $p->name)->all()), $rules->minimumCents()));
                     }
                 });
         }
