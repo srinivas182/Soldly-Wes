@@ -155,4 +155,27 @@ describe('Portals page', () => {
         fireEvent.click(screen.getByRole('radio', { name: /With our own realestate.com.au account/ }));
         expect(routerPut).toHaveBeenCalledWith('/agency/portals/rea/route', { via: 'own' }, { preserveScroll: true });
     });
+
+    it('shows a request waiting for Soldly and a reason when paused (Sprint 32.2)', () => {
+        render(
+            <Portals
+                area="agency"
+                agency="Harbour Realty"
+                groups={{ main: 'Main portals' }}
+                portals={[
+                    portal({ soldly_route: true, via: 'own', soldly_state: 'requested' }),
+                    portal({
+                        key: 'domain',
+                        name: 'Domain',
+                        soldly_route: true,
+                        via: 'own',
+                        soldly_state: 'suspended',
+                        soldly_note: 'Complaint under review',
+                    }),
+                ]}
+            />,
+        );
+        expect(screen.getByText(/Waiting for Soldly to approve/)).toBeInTheDocument();
+        expect(screen.getByText('Paused by Soldly: Complaint under review')).toBeInTheDocument();
+    });
 });

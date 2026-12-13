@@ -33,6 +33,9 @@ export interface PortalConnection {
     /** Sprint 31.1: through the agency's own account, or Soldly's. */
     via?: 'own' | 'soldly';
     soldly_route?: boolean;
+    /** Sprint 32.2: the Soldly team's approval. */
+    soldly_state?: 'requested' | 'approved' | 'declined' | 'suspended' | null;
+    soldly_note?: string | null;
 }
 
 export interface LaunchSummary {
@@ -176,7 +179,8 @@ function PortalCard({ portal, base, area, feeCents = 0 }: { portal: PortalConnec
                             type="radio"
                             name={`via-${portal.key}`}
                             className="mt-1"
-                            checked={viaSoldly}
+                            checked={viaSoldly || portal.soldly_state === 'requested'}
+                            disabled={portal.soldly_state === 'suspended'}
                             onChange={() => router.put(`${base}/${portal.key}/route`, { via: 'soldly' }, { preserveScroll: true })}
                         />
                         <span>
@@ -189,7 +193,22 @@ function PortalCard({ portal, base, area, feeCents = 0 }: { portal: PortalConnec
                             </span>
                         </span>
                     </label>
-                    <p className="text-brand-muted mt-1 text-xs">Switching moves your live listings over without taking them down.</p>
+                    {portal.soldly_state === 'requested' && (
+                        <p role="status" className="bg-tone-blue-bg text-tone-blue-fg mt-2 rounded-lg p-2 text-xs">
+                            Waiting for Soldly to approve. Your listings keep going through your own account until then.
+                        </p>
+                    )}
+                    {(portal.soldly_state === 'declined' || portal.soldly_state === 'suspended') && (
+                        <p role="alert" className="bg-tone-orange-bg text-tone-orange-fg mt-2 rounded-lg p-2 text-xs">
+                            {portal.soldly_state === 'declined' ? 'Not approved yet' : 'Paused by Soldly'}
+                            {portal.soldly_note ? `: ${portal.soldly_note}` : '.'}
+                        </p>
+                    )}
+                    <p className="text-brand-muted mt-1 text-xs">
+                        {portal.soldly_state === 'approved'
+                            ? 'Switching moves your live listings over without taking them down.'
+                            : 'Soldly checks your agency first; switching then moves your live listings over without taking them down.'}
+                    </p>
                 </fieldset>
             )}
             {(portal.connected || viaSoldly) && (

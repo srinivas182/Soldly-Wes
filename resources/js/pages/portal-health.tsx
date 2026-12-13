@@ -48,6 +48,11 @@ export default function PortalHealth({ area, portals, refused, soldly = null }: 
             <div className="space-y-6">
                 {soldly && soldly.length > 0 && (
                     <SectionCard title="Soldly's own portal accounts">
+                        <p className="mb-2 text-sm">
+                            <a href="/admin/portal-links" className="text-brand-green font-semibold underline">
+                                Agencies listing through these accounts
+                            </a>
+                        </p>
                         <ul className="space-y-2 text-sm">
                             {soldly.map((a) => (
                                 <li key={a.portal} className="flex flex-wrap items-center gap-2">
