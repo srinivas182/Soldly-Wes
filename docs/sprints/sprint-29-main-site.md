@@ -1,6 +1,6 @@
 # Sprint 29: the main site (week 1 of the 30-day plan)
 
-Status: approved by the owner (13 December 2026); building. Built so far: 29.1, 29.2.
+Status: approved by the owner (13 December 2026); building. Built so far: 29.1, 29.2, 29.3.
 
 ## Why
 
@@ -143,25 +143,39 @@ and none that lets them request several appraisals in one go with clear consent.
   sold listings on Soldly, review score from Get Help jobs (existing).
 - Agent profile `/agents/{slug}` and agency profile `/agencies/{slug}`: bio, listings, sold,
   reviews, services, and **Request an appraisal**.
-- Appraisal requests, three ways (owner decision, 13 December 2026):
-  1. **The owner picks up to three agents.** Only those agents receive the owner's details.
-  2. **"Match me with agents":** the request goes to every Soldly agent who covers the suburb.
-     Agents see the suburb, property type and timing only; the **first three to accept** get the
-     owner's details, and the others see "Already taken".
-  3. **Inside an agency, round robin:** when a request reaches an agency rather than a named
-     agent, the agency chooses in Team settings how it is shared: to a named agent, first to
-     claim, or round robin (next agent in turn, skipping anyone away or at their limit).
-  The owner agrees on the form to share their details with up to three agents. Each accepted
-  request lands in that agency's Pipeline as an appraisal lead (existing); the agent is emailed
-  and texted. If nobody accepts within 4 business hours, the owner is told and offered other
-  agents nearby.
+- Appraisal requests (owner decision, 13 December 2026, three ways):
+  1. **The owner picks up to three agents** (built in 29.3): tick them in the directory or start
+     from a profile, then one form. Only those agents receive the owner's details; the consent
+     wording says so and is recorded. Each becomes an appraisal lead in that agency's Pipeline,
+     routed to the named agent ("Asked for by name"; if the agent is away, their cover agent).
+  2. **"Match me with agents", first three to accept** (29.4).
+  3. **Inside an agency** (29.4): an agency profile's "Ask for an appraisal" is routed by the
+     agency's own lead rules, which already include round robin among agents working now (built
+     in 29.3); 29.4 adds the agency's choice of first to claim or a named agent.
+- Addresses: the directory is `/agents`, an agent's profile `/agent/{id}-{name}` (the agency
+  storefronts already use `/agents/{name}` for agents' own pages), an agency `/agencies/{name}`.
 - "Soldly agent" badge on profiles (the same label SRE shows, Sprint 31).
-- Suburb pages `/agents/in/{suburb}` for search engines.
+- Search engines: `/agents?place=<suburb>` pages are indexable with their own canonical address,
+  and profiles carry RealEstateAgent structured data with ratings.
 
 **Easiest for everyone:** owners compare and ask in one step; agents get the lead in the
 pipeline they already use.
 
-### 29.4 Ways to sell, websites for agents, pricing and joining
+### 29.4 Match me with agents, and how an agency shares requests
+
+Split from 29.3 so each pull request stays small.
+
+- **"Match me with agents":** the owner gives their suburb instead of picking agents. Every
+  directory agent who covers the suburb sees the suburb, property type and timing (never the
+  owner's details) and can accept; the **first three to accept** get the owner's details, the
+  rest see "Already taken". If nobody accepts within 4 business hours, the owner is told and
+  shown nearby agents to pick from.
+- **Agency setting (Team settings): how requests sent to the agency are shared:** by the agency's
+  lead rules (today: listing agent, rules, territory, then in turn among agents working now, and
+  on to the next agent if nobody replies in time), **first to claim** (every agent is told and the
+  first to claim it gets it), or a **named agent**.
+
+### 29.5 Ways to sell, websites for agents, pricing and joining
 
 **Market leaders**
 
@@ -190,7 +204,7 @@ their own website on the same platform.
 
 **Easiest for everyone:** plain comparisons, real prices, one obvious next step.
 
-### 29.5 socialrealestate.ai in Integrations
+### 29.6 socialrealestate.ai in Integrations
 
 **Today:** SRE is set up with a server command (`soldly:sre:install`) and `.env` values.
 
@@ -204,7 +218,7 @@ their own website on the same platform.
   is emailed when deliveries keep failing.
 - The install command keeps working and fills the same settings.
 
-### 29.6 Checks before the sprint is complete
+### 29.7 Checks before the sprint is complete
 
 - Feature tests for every new page and form, including the opt-out, consent on appraisal
   requests, and enquiry routing.

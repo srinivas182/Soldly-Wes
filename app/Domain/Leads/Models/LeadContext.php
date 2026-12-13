@@ -37,6 +37,8 @@ final class LeadContext
         public readonly ?int $listingAgentId = null,
         public readonly ?int $officeId = null,
         public readonly string $state = 'NSW',
+        /** The agent the owner asked for by name on the main site (Sprint 29.3). */
+        public readonly ?int $requestedAgentId = null,
     ) {}
 
     public function sourceLabel(): string

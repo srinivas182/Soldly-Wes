@@ -40,6 +40,9 @@ class LeadRouter
         $agents = $this->agents($agency);
         $usable = fn (int $userId) => ! in_array($userId, $exclude, true) ? $this->resolve($agents, $userId) : null;
 
+        if ($lead->requestedAgentId !== null && ($pick = $usable($lead->requestedAgentId)) !== null) {
+            return $this->answer($pick, 'Asked for by name', $pick['cover'] ? "The owner asked for {$pick['for']}, who is away, so {$pick['user']->name} is covering" : "The owner asked for {$pick['user']->name}");
+        }
         if ($lead->listingAgentId !== null && ($pick = $usable($lead->listingAgentId)) !== null) {
             return $this->answer($pick, 'Listing agent', $pick['cover'] ? "{$pick['for']} is the listing agent and is away, so {$pick['user']->name} is covering" : "{$pick['user']->name} is the listing agent");
         }

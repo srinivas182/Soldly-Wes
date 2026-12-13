@@ -3,6 +3,8 @@
 namespace App\Domain\Leads;
 
 use App\Domain\Agency\Models\Agency;
+use App\Domain\Geo\Models\Suburb;
+use App\Domain\Leads\Models\LeadContext;
 use App\Domain\Leads\Models\PipelineDeal;
 use App\Domain\Marketplace\Models\FullServiceMove;
 use App\Domain\Shared\Audit\AuditLogger;
@@ -31,6 +33,33 @@ class SellerLeads
         $deal->forceFill(['stage_changed_at' => now()])->save();
         $this->audit->log('deal.created', $deal, [], ['source' => 'appraisal_request'], $user);
         $this->router->deal($deal);
+
+        return $deal->refresh();
+    }
+
+    /**
+     * An appraisal request from the main site's Find an agent (Sprint 29.3): to a named agent, or to
+     * the agency to share out by its own rules.
+     *
+     * @param  array{name: string, email: string, phone?: string|null, address: string, suburb_id?: int|null, property_type?: string|null, timing?: string|null, message?: string|null}  $data
+     */
+    public function directAppraisal(Agency $agency, ?int $agentUserId, array $data, ?User $user): PipelineDeal
+    {
+        $message = trim(implode("\n", array_filter([
+            isset($data['timing']) && $data['timing'] !== '' ? 'Thinking of selling: '.$data['timing'] : null,
+            $data['message'] ?? null,
+        ])));
+        $deal = PipelineDeal::query()->create([
+            'agency_id' => $agency->id, 'name' => trim($data['name']), 'email' => mb_strtolower(trim($data['email'])), 'phone' => $data['phone'] ?? null,
+            'address' => trim($data['address']), 'suburb_id' => $data['suburb_id'] ?? null, 'property_type' => $data['property_type'] ?? null,
+            'source' => 'appraisal_request', 'stage' => 'new', 'message' => $message !== '' ? $message : null,
+        ]);
+        $deal->forceFill(['stage_changed_at' => now()])->save();
+        $this->audit->log('deal.created', $deal, [], ['source' => 'appraisal_request', 'from' => 'main_site'], $user);
+        $suburb = $deal->suburb_id !== null ? Suburb::query()->find($deal->suburb_id) : null;
+        $context = new LeadContext('appraisal_request', $deal->suburb_id, $deal->property_type, null, null, null,
+            strtoupper((string) ($suburb->state ?? 'NSW')), $agentUserId);
+        $this->router->assign($agency, 'deal', $deal->id, $context);
 
         return $deal->refresh();
     }

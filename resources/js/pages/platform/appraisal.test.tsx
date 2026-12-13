@@ -1,0 +1,83 @@
+import { fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+
+import Appraisal from './appraisal';
+
+const post = vi.fn();
+const state: { data: Record<string, unknown> } = { data: {} };
+vi.mock('@inertiajs/react', async (orig) => {
+    const react = await import('react');
+    return {
+        ...(await orig<typeof import('@inertiajs/react')>()),
+        useForm: (initial: Record<string, unknown>) => {
+            const [data, set] = react.useState(initial);
+            state.data = data;
+            return {
+                data,
+                errors: {},
+                processing: false,
+                setData: (key: string, value: unknown) => set((d) => ({ ...d, [key]: value })),
+                post: (url: string) => post(url, state.data),
+            };
+        },
+        usePage: () => ({
+            props: {
+                auth: { user: null },
+                siteTheme: null,
+                siteMenu: null,
+                brand: { name: 'SoldSolo', houseUrl: '', mainPages: [] },
+                turnstileSiteKey: null,
+            },
+        }),
+        Head: () => null,
+        Link: ({ href, children }: { href: string; children: React.ReactNode }) => <a href={href}>{children}</a>,
+    };
+});
+vi.mock('@/components/soldly/site-footer', () => ({ SiteFooter: () => null }));
+vi.mock('@/components/soldly/turnstile', () => ({ Turnstile: () => null }));
+
+const agent = (id: number, name: string) => ({
+    id,
+    url: '',
+    name,
+    title: null,
+    photo: null,
+    agency: 'Harbour Realty',
+    agency_url: null,
+    licence_checked: false,
+    areas: [],
+    for_sale: 0,
+    sold: 0,
+    rating: null,
+    reviews: 0,
+});
+const props = {
+    agents: [agent(1, 'Sam'), agent(2, 'Aisha')],
+    agency: null,
+    timings: { now: 'As soon as possible' },
+    propertyTypes: { house: 'House' },
+    maxPicks: 3,
+    consent: 'Share my details with the agents (or agency) I picked.',
+};
+
+describe('Appraisal request', () => {
+    it('sends to the agents still picked, with the owner’s consent', () => {
+        render(<Appraisal {...props} />);
+        fireEvent.click(screen.getByRole('button', { name: 'Remove Aisha' }));
+        expect(screen.getByRole('link', { name: 'Add another agent (up to 3)' })).toHaveAttribute('href', '/agents?picked=1');
+        fireEvent.change(screen.getByLabelText('Street address'), { target: { value: '7 Elm Court' } });
+        fireEvent.change(screen.getByLabelText('Suburb and postcode'), { target: { value: 'Manly 2095' } });
+        fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Kate' } });
+        fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'kate@example.com' } });
+        fireEvent.click(screen.getByLabelText(/Share my details/));
+        fireEvent.click(screen.getByRole('button', { name: 'Send my request' }));
+        expect(post).toHaveBeenCalledWith('/appraisal', expect.objectContaining({ agents: [1], address: '7 Elm Court', consent: true }));
+    });
+
+    it('cannot be sent to nobody', () => {
+        render(<Appraisal {...props} agents={[]} />);
+        expect(screen.getByText('Nobody yet.')).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Send my request' })).toBeDisabled();
+        expect(screen.getByRole('link', { name: 'Find agents to ask' })).toHaveAttribute('href', '/agents');
+    });
+});
