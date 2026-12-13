@@ -868,6 +868,9 @@ Route::middleware(['site:platform', 'auth', 'verified', 'platform'])->prefix('ad
         Route::post('pages/{page}/versions/{version}/restore', [WebsiteBuilderController::class, 'restore'])->whereNumber(['page', 'version'])->name('pages.restore');
         Route::delete('pages/{page}', [WebsiteBuilderController::class, 'destroy'])->whereNumber('page')->name('pages.destroy');
         Route::get('pages/{page}/preview', [WebsiteBuilderController::class, 'preview'])->whereNumber('page')->name('pages.preview');
+        Route::post('pages/{page}/ai/draft', [WebsiteBuilderController::class, 'aiDraft'])->whereNumber('page')->middleware('throttle:10,1')->name('pages.ai.draft'); // Sprint 30.6
+        Route::post('pages/{page}/ai/rewrite', [WebsiteBuilderController::class, 'aiRewrite'])->whereNumber('page')->middleware('throttle:30,1')->name('pages.ai.rewrite');
+        Route::post('pages/{page}/review', [WebsiteBuilderController::class, 'review'])->whereNumber('page')->middleware('throttle:30,1')->name('pages.review');
         Route::post('settings', [WebsiteBuilderController::class, 'settings'])->name('settings');
         Route::post('images', [WebsiteBuilderController::class, 'image'])->middleware('throttle:60,1')->name('images');
     });

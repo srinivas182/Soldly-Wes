@@ -13,12 +13,14 @@ import {
     Plus,
     Redo2,
     RotateCcw,
+    ShieldCheck,
     Smartphone,
+    Sparkles,
     Trash2,
     Undo2,
     X,
 } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 
 import InputError from '@/components/input-error';
 import { type SiteSection } from '@/components/site/sections';
@@ -66,7 +68,52 @@ interface EditProps {
     };
     types: Record<string, TypeDef>;
     versions: { id: number; at: string | null; by: string | null }[];
+    ai?: AiInfo;
 }
+
+/** AI for pages (Sprint 30.6). */
+interface AiInfo {
+    available: boolean;
+    used: number;
+    allowance: number;
+    pageTypes: Record<string, string>;
+    rewrites: Record<string, string>;
+}
+
+interface Finding {
+    id: string;
+    severity: 'block' | 'advice';
+    section: string | null;
+    field: string | null;
+    message: string;
+    found: string | null;
+    suggestion: string | null;
+}
+
+/** Sends JSON to the builder with the CSRF token, and returns the reply or the first error. */
+async function postJson<T>(url: string, body: unknown): Promise<T> {
+    const token =
+        document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content ??
+        decodeURIComponent(document.cookie.match(/XSRF-TOKEN=([^;]+)/)?.[1] ?? '');
+    const res = await fetch(url, {
+        method: 'POST',
+        body: JSON.stringify(body),
+        headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-XSRF-TOKEN': token },
+        credentials: 'same-origin',
+    });
+    const json = (await res.json().catch(() => ({}))) as T & { message?: string; errors?: Record<string, string[]> };
+    if (!res.ok) {
+        const first = json.errors ? Object.values(json.errors)[0]?.[0] : undefined;
+        throw new Error(first ?? json.message ?? 'Something went wrong. Please try again.');
+    }
+    return json;
+}
+
+/** Lets any text field ask the AI for a rewrite, without passing callbacks down every level. */
+const RewriteContext = createContext<{
+    rewrites: Record<string, string>;
+    rewrite: (text: string, how: string, max: number) => Promise<string>;
+} | null>(null);
 
 const input =
     'border-brand-line focus-visible:ring-brand-green mt-1 block w-full rounded-lg border bg-white px-3 py-2 outline-none focus-visible:ring-2';
@@ -209,7 +256,7 @@ function Thumb({ type }: { type: string }) {
 }
 
 /** Edits one builder page (Sprint 19.4): sections, page settings, preview, publishing and history. */
-export default function WebsiteEdit({ base, shell, site, page, types, versions }: EditProps) {
+export default function WebsiteEdit({ base, shell, site, page, types, versions, ai }: EditProps) {
     const { flash } = usePage<SharedData>().props;
     const form = useForm({
         title: page.title,
@@ -312,7 +359,7 @@ export default function WebsiteEdit({ base, shell, site, page, types, versions }
             setSelected(msg.section);
             window.setTimeout(() => {
                 const target = (msg.field && document.getElementById(`${msg.section}-${msg.field}`)) || document.getElementById('edit-section');
-                target?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                if (typeof target?.scrollIntoView === 'function') target.scrollIntoView({ behavior: 'smooth', block: 'center' });
                 if (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement) target.focus();
             }, 50);
         };
@@ -345,6 +392,84 @@ export default function WebsiteEdit({ base, shell, site, page, types, versions }
         ([, items]) => items.length > 0,
     );
     const previewUrl = `${base}/pages/${page.id}/preview`;
+
+    // AI and checks (Sprint 30.6).
+    const [aiUsed, setAiUsed] = useState(ai?.used ?? 0);
+    const [drafting, setDrafting] = useState(false);
+    const [draftType, setDraftType] = useState(page.home ? 'home' : 'about');
+    const [draftNotes, setDraftNotes] = useState('');
+    const [aiBusy, setAiBusy] = useState<'draft' | 'review' | null>(null);
+    const [aiError, setAiError] = useState<string | null>(null);
+    const [findings, setFindings] = useState<Finding[] | null>(null);
+    const [publishAfterReview, setPublishAfterReview] = useState(false);
+    const aiReady = Boolean(ai?.available) && aiUsed < (ai?.allowance ?? 0);
+    const rewriteContext = useMemo(
+        () =>
+            aiReady && ai
+                ? {
+                      rewrites: ai.rewrites,
+                      rewrite: async (text: string, how: string, max: number) => {
+                          const reply = await postJson<{ text: string; used: number }>(`${base}/pages/${page.id}/ai/rewrite`, { text, how, max });
+                          setAiUsed(reply.used);
+                          return reply.text;
+                      },
+                  }
+                : null,
+        [aiReady, ai, base, page.id],
+    );
+
+    const draftWithAi = async () => {
+        if (sections.length > 0 && !window.confirm('Replace the sections on this page with the AI draft? You can undo it.')) return;
+        setAiBusy('draft');
+        setAiError(null);
+        try {
+            const reply = await postJson<{ sections: SiteSection[]; used: number }>(`${base}/pages/${page.id}/ai/draft`, {
+                page_type: draftType,
+                notes: draftNotes,
+            });
+            setSections(reply.sections);
+            setSelected(reply.sections[0]?.id ?? null);
+            setAiUsed(reply.used);
+            setDrafting(false);
+        } catch (e) {
+            setAiError((e as Error).message);
+        } finally {
+            setAiBusy(null);
+        }
+    };
+
+    const runReview = async (withAi: boolean): Promise<Finding[] | null> => {
+        setAiBusy('review');
+        setAiError(null);
+        try {
+            const reply = await postJson<{ findings: Finding[]; used: number }>(`${base}/pages/${page.id}/review`, { sections, ai: withAi });
+            setFindings(reply.findings);
+            setAiUsed(reply.used);
+            return reply.findings;
+        } catch (e) {
+            setAiError((e as Error).message);
+            return null;
+        } finally {
+            setAiBusy(null);
+        }
+    };
+
+    // Publishing runs the checks first: legal items stop it; advice can be fixed or ignored.
+    const publish = async () => {
+        const found = await runReview(false);
+        if (found === null) return;
+        if (found.length === 0) {
+            save(true);
+            return;
+        }
+        setPublishAfterReview(!found.some((f) => f.severity === 'block'));
+    };
+
+    const applyFix = (f: Finding) => {
+        if (!f.section || !f.field || f.suggestion === null) return;
+        setSections(sections.map((s) => (s.id === f.section ? { ...s, data: { ...s.data, [f.field as string]: f.suggestion } } : s)));
+        setFindings((list) => (list ?? []).filter((x) => x.id !== f.id));
+    };
 
     return (
         <BackOfficeShell area={shell} title={`Edit ${page.title}`}>
@@ -403,10 +528,31 @@ export default function WebsiteEdit({ base, shell, site, page, types, versions }
                     >
                         {form.processing ? 'Saving…' : 'Save draft'}
                     </button>
+                    {ai?.available && (
+                        <button
+                            type="button"
+                            onClick={() => setDrafting((v) => !v)}
+                            aria-expanded={drafting}
+                            className="border-brand-line inline-flex min-h-10 items-center gap-1.5 rounded-full border bg-white px-4 text-sm font-medium"
+                        >
+                            <Sparkles className="size-4" aria-hidden="true" /> Draft with AI
+                        </button>
+                    )}
                     <button
                         type="button"
-                        disabled={form.processing}
-                        onClick={() => save(true)}
+                        disabled={aiBusy !== null}
+                        onClick={() => {
+                            setPublishAfterReview(false);
+                            void runReview(aiReady);
+                        }}
+                        className="border-brand-line inline-flex min-h-10 items-center gap-1.5 rounded-full border bg-white px-4 text-sm font-medium"
+                    >
+                        <ShieldCheck className="size-4" aria-hidden="true" /> {aiBusy === 'review' ? 'Checking…' : 'Check page'}
+                    </button>
+                    <button
+                        type="button"
+                        disabled={form.processing || aiBusy !== null}
+                        onClick={() => void publish()}
                         className="bg-brand-green min-h-10 rounded-full px-5 text-sm font-semibold text-white"
                     >
                         Publish
@@ -425,6 +571,129 @@ export default function WebsiteEdit({ base, shell, site, page, types, versions }
                         <p key={e}>{e}</p>
                     ))}
                 </div>
+            )}
+
+            {aiError && (
+                <p role="alert" className="mb-4 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-800">
+                    {aiError}
+                </p>
+            )}
+
+            {drafting && ai && (
+                <section aria-label="Draft with AI" className="border-brand-line mb-5 rounded-2xl border bg-white p-4">
+                    <h2 className="font-semibold">Draft this page with AI</h2>
+                    <p className="text-brand-muted mt-1 text-sm">
+                        Tell us a few facts and the AI writes a first draft using only those facts. It arrives as a draft for you to check; nothing is
+                        published. {Math.max(0, ai.allowance - aiUsed)} of {ai.allowance} AI uses left this month.
+                    </p>
+                    <div className="mt-3 grid gap-3 sm:grid-cols-[14rem_1fr]">
+                        <label className="text-sm font-medium">
+                            What page is it?
+                            <select className={input} value={draftType} onChange={(e) => setDraftType(e.target.value)}>
+                                {Object.entries(ai.pageTypes).map(([key, label]) => (
+                                    <option key={key} value={key}>
+                                        {label}
+                                    </option>
+                                ))}
+                            </select>
+                        </label>
+                        <label className="text-sm font-medium">
+                            Facts to use
+                            <textarea
+                                className={input}
+                                rows={3}
+                                maxLength={2000}
+                                value={draftNotes}
+                                placeholder="For example: family-run since 2009, we cover Manly and Dee Why, we offer free appraisals and private sales with our help."
+                                onChange={(e) => setDraftNotes(e.target.value)}
+                            />
+                        </label>
+                    </div>
+                    <button
+                        type="button"
+                        disabled={!aiReady || aiBusy !== null}
+                        onClick={() => void draftWithAi()}
+                        className="bg-brand-ink mt-3 inline-flex min-h-10 items-center gap-1.5 rounded-full px-5 text-sm font-semibold text-white disabled:opacity-60"
+                    >
+                        <Sparkles className="size-4" aria-hidden="true" /> {aiBusy === 'draft' ? 'Writing…' : 'Write the draft'}
+                    </button>
+                    {!aiReady && <p className="text-brand-muted mt-2 text-sm">This month's AI allowance is used up. It resets on the 1st.</p>}
+                </section>
+            )}
+
+            {findings !== null && (
+                <section aria-label="Page check" className="border-brand-line mb-5 rounded-2xl border bg-white p-4">
+                    <div className="flex items-center gap-2">
+                        <h2 className="flex-1 font-semibold">
+                            {findings.length === 0 ? 'Page check: all good' : `Page check: ${findings.length} to look at`}
+                        </h2>
+                        <IconButton label="Close the page check" onClick={() => setFindings(null)}>
+                            <X className="size-4" />
+                        </IconButton>
+                    </div>
+                    <ul className="divide-brand-line mt-2 divide-y">
+                        {findings.map((f) => (
+                            <li key={f.id} className="py-3 text-sm">
+                                <p>
+                                    <span
+                                        className={cn(
+                                            'mr-2 rounded-full px-2 py-0.5 text-xs font-semibold',
+                                            f.severity === 'block' ? 'bg-red-50 text-red-800' : 'bg-amber-50 text-amber-900',
+                                        )}
+                                    >
+                                        {f.severity === 'block' ? 'Must fix' : 'Suggestion'}
+                                    </span>
+                                    {f.message}
+                                </p>
+                                {f.found && <p className="text-brand-muted mt-1">Found: "{f.found}"</p>}
+                                {f.suggestion && <p className="mt-1">Suggested: "{f.suggestion}"</p>}
+                                <div className="mt-2 flex flex-wrap gap-2">
+                                    {f.section && (
+                                        <button
+                                            type="button"
+                                            className="text-brand-green min-h-9 font-medium underline"
+                                            onClick={() => setSelected(f.section)}
+                                        >
+                                            Go to section
+                                        </button>
+                                    )}
+                                    {f.suggestion !== null && f.section && (
+                                        <button
+                                            type="button"
+                                            className="border-brand-line min-h-9 rounded-full border px-3 font-medium"
+                                            onClick={() => applyFix(f)}
+                                        >
+                                            Fix it
+                                        </button>
+                                    )}
+                                    {f.severity === 'advice' && (
+                                        <button
+                                            type="button"
+                                            className="text-brand-muted min-h-9 underline"
+                                            onClick={() => setFindings((list) => (list ?? []).filter((x) => x.id !== f.id))}
+                                        >
+                                            Ignore
+                                        </button>
+                                    )}
+                                </div>
+                            </li>
+                        ))}
+                    </ul>
+                    {publishAfterReview && (
+                        <button
+                            type="button"
+                            disabled={form.processing}
+                            onClick={() => {
+                                setFindings(null);
+                                setPublishAfterReview(false);
+                                save(true);
+                            }}
+                            className="bg-brand-green mt-2 min-h-10 rounded-full px-5 text-sm font-semibold text-white"
+                        >
+                            Publish anyway
+                        </button>
+                    )}
+                </section>
             )}
 
             {showHistory && (
@@ -457,291 +726,297 @@ export default function WebsiteEdit({ base, shell, site, page, types, versions }
                 </section>
             )}
 
-            <div className="grid gap-5 xl:grid-cols-[300px_minmax(0,1fr)_minmax(0,1.25fr)]">
-                {/* Sections list */}
-                <section aria-label="Sections" className="border-brand-line h-fit rounded-2xl border bg-white p-4">
-                    <div className="mb-3 flex items-center justify-between">
-                        <h2 className="font-semibold">Sections</h2>
-                        <button
-                            type="button"
-                            onClick={() => setAdding((v) => (v === null ? sections.length : null))}
-                            className="bg-brand-ink inline-flex min-h-9 items-center gap-1 rounded-full px-3 text-sm font-medium text-white"
-                            aria-expanded={adding !== null}
-                        >
-                            <Plus className="size-4" aria-hidden="true" /> Add
-                        </button>
-                    </div>
-                    {adding !== null && (
-                        <div
-                            className="border-brand-line mb-3 max-h-[28rem] overflow-y-auto rounded-xl border p-2"
-                            aria-label="Section library"
-                            role="region"
-                        >
-                            <p className="text-brand-muted px-1 pb-2 text-xs">
-                                Click a section to add it {adding >= sections.length ? 'at the end' : `in place ${adding + 1}`}, or drag it into the
-                                list.
-                            </p>
-                            {grouped.map(([label, items]) => (
-                                <div key={label} className="mb-2">
-                                    <h3 className="text-brand-muted px-1 pb-1 text-[11px] font-semibold tracking-wide uppercase">{label}</h3>
-                                    <ul className="space-y-1">
-                                        {items.map(([key, type]) => (
-                                            <li key={key}>
-                                                <button
-                                                    type="button"
-                                                    draggable
-                                                    onDragStart={(e) => e.dataTransfer.setData(LIBRARY_MIME, key)}
-                                                    onClick={() => add(key)}
-                                                    className="hover:bg-brand-cream flex w-full items-center gap-2 rounded-lg p-1.5 text-left"
-                                                >
-                                                    <Thumb type={key} />
-                                                    <span className="min-w-0">
-                                                        <span className="block text-sm font-semibold">
-                                                            {type.label}
-                                                            {type.live && (
-                                                                <span className="ml-1.5 rounded bg-emerald-50 px-1.5 text-[11px] font-medium text-emerald-800">
-                                                                    live data
-                                                                </span>
-                                                            )}
-                                                        </span>
-                                                        <span className="text-brand-muted block text-xs">{type.description}</span>
-                                                    </span>
-                                                </button>
-                                            </li>
-                                        ))}
-                                    </ul>
-                                </div>
-                            ))}
-                        </div>
-                    )}
-                    <ol className="space-y-1.5">
-                        {sections.map((section, i) => (
-                            <li
-                                key={section.id}
-                                draggable
-                                onDragStart={() => setDragging(i)}
-                                onDragOver={(e) => e.preventDefault()}
-                                onDrop={(e) => {
-                                    const fromLibrary = e.dataTransfer.getData(LIBRARY_MIME);
-                                    if (fromLibrary && types[fromLibrary]) add(fromLibrary, i);
-                                    else if (dragging !== null) move(dragging, i);
-                                    setDragging(null);
-                                }}
-                                className={cn(
-                                    'flex items-center gap-1 rounded-xl border p-1.5',
-                                    selected === section.id ? 'border-brand-green bg-brand-green/5' : 'border-brand-line',
-                                    section.hidden && 'opacity-60',
-                                )}
+            <RewriteContext.Provider value={rewriteContext}>
+                <div className="grid gap-5 xl:grid-cols-[300px_minmax(0,1fr)_minmax(0,1.25fr)]">
+                    {/* Sections list */}
+                    <section aria-label="Sections" className="border-brand-line h-fit rounded-2xl border bg-white p-4">
+                        <div className="mb-3 flex items-center justify-between">
+                            <h2 className="font-semibold">Sections</h2>
+                            <button
+                                type="button"
+                                onClick={() => setAdding((v) => (v === null ? sections.length : null))}
+                                className="bg-brand-ink inline-flex min-h-9 items-center gap-1 rounded-full px-3 text-sm font-medium text-white"
+                                aria-expanded={adding !== null}
                             >
-                                <GripVertical className="text-brand-muted size-4 shrink-0 cursor-grab" aria-hidden="true" />
-                                <button
-                                    type="button"
-                                    onClick={() => setSelected(section.id)}
-                                    className="min-w-0 flex-1 truncate px-1 text-left text-sm font-medium"
-                                    aria-current={selected === section.id}
-                                >
-                                    {types[section.type]?.label ?? section.type}
-                                    <span className="text-brand-muted block truncate text-xs font-normal">{String(section.data.heading ?? '')}</span>
-                                </button>
-                                <IconButton label="Move up" onClick={() => move(i, i - 1)} disabled={i === 0}>
-                                    <ArrowUp className="size-3.5" />
-                                </IconButton>
-                                <IconButton label="Move down" onClick={() => move(i, i + 1)} disabled={i === sections.length - 1}>
-                                    <ArrowDown className="size-3.5" />
-                                </IconButton>
-                                <IconButton
-                                    label={`Add a section after ${types[section.type]?.label ?? section.type}`}
-                                    onClick={() => setAdding(i + 1)}
-                                >
-                                    <Plus className="size-3.5" />
-                                </IconButton>
-                            </li>
-                        ))}
-                    </ol>
-                    {sections.length === 0 && <p className="text-brand-muted text-sm">This page is empty. Add a section to start.</p>}
-                    <div
-                        className="border-brand-line text-brand-muted mt-2 rounded-xl border border-dashed p-2 text-center text-xs"
-                        onDragOver={(e) => e.preventDefault()}
-                        onDrop={(e) => {
-                            const fromLibrary = e.dataTransfer.getData(LIBRARY_MIME);
-                            if (fromLibrary && types[fromLibrary]) add(fromLibrary, sections.length);
-                            else if (dragging !== null) move(dragging, sections.length - 1);
-                            setDragging(null);
-                        }}
-                    >
-                        Drop a section here to add it at the end
-                    </div>
-                </section>
-
-                {/* Section editor and page settings */}
-                <div className="space-y-5">
-                    {current && types[current.type] ? (
-                        <section id="edit-section" aria-label="Edit section" className="border-brand-line rounded-2xl border bg-white p-5">
-                            <div className="mb-1 flex items-center gap-2">
-                                <h2 className="flex-1 font-semibold">{types[current.type].label}</h2>
-                                <IconButton
-                                    label={current.hidden ? 'Show this section' : 'Hide this section'}
-                                    onClick={() => setSections(sections.map((s) => (s.id === current.id ? { ...s, hidden: !s.hidden } : s)))}
-                                >
-                                    {current.hidden ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
-                                </IconButton>
-                                <IconButton
-                                    label={current.hide_mobile ? 'Show on phones' : 'Hide on phones'}
-                                    pressed={current.hide_mobile}
-                                    onClick={() =>
-                                        setSections(sections.map((s) => (s.id === current.id ? { ...s, hide_mobile: !s.hide_mobile } : s)))
-                                    }
-                                >
-                                    <Smartphone className="size-4" />
-                                </IconButton>
-                                <IconButton
-                                    label="Duplicate this section"
-                                    onClick={() => {
-                                        const copy = { ...structuredClone(current), id: newId() };
-                                        const at = sections.findIndex((s) => s.id === current.id) + 1;
-                                        const next = [...sections];
-                                        next.splice(at, 0, copy);
-                                        setSections(next);
-                                        setSelected(copy.id);
-                                    }}
-                                >
-                                    <Copy className="size-4" />
-                                </IconButton>
-                                <IconButton
-                                    label="Delete this section"
-                                    danger
-                                    onClick={() => {
-                                        if (!window.confirm('Delete this section?')) return;
-                                        const at = sections.findIndex((s) => s.id === current.id);
-                                        const next = sections.filter((s) => s.id !== current.id);
-                                        setSections(next);
-                                        setSelected(next[Math.max(0, at - 1)]?.id ?? null);
-                                    }}
-                                >
-                                    <Trash2 className="size-4" />
-                                </IconButton>
+                                <Plus className="size-4" aria-hidden="true" /> Add
+                            </button>
+                        </div>
+                        {adding !== null && (
+                            <div
+                                className="border-brand-line mb-3 max-h-[28rem] overflow-y-auto rounded-xl border p-2"
+                                aria-label="Section library"
+                                role="region"
+                            >
+                                <p className="text-brand-muted px-1 pb-2 text-xs">
+                                    Click a section to add it {adding >= sections.length ? 'at the end' : `in place ${adding + 1}`}, or drag it into
+                                    the list.
+                                </p>
+                                {grouped.map(([label, items]) => (
+                                    <div key={label} className="mb-2">
+                                        <h3 className="text-brand-muted px-1 pb-1 text-[11px] font-semibold tracking-wide uppercase">{label}</h3>
+                                        <ul className="space-y-1">
+                                            {items.map(([key, type]) => (
+                                                <li key={key}>
+                                                    <button
+                                                        type="button"
+                                                        draggable
+                                                        onDragStart={(e) => e.dataTransfer.setData(LIBRARY_MIME, key)}
+                                                        onClick={() => add(key)}
+                                                        className="hover:bg-brand-cream flex w-full items-center gap-2 rounded-lg p-1.5 text-left"
+                                                    >
+                                                        <Thumb type={key} />
+                                                        <span className="min-w-0">
+                                                            <span className="block text-sm font-semibold">
+                                                                {type.label}
+                                                                {type.live && (
+                                                                    <span className="ml-1.5 rounded bg-emerald-50 px-1.5 text-[11px] font-medium text-emerald-800">
+                                                                        live data
+                                                                    </span>
+                                                                )}
+                                                            </span>
+                                                            <span className="text-brand-muted block text-xs">{type.description}</span>
+                                                        </span>
+                                                    </button>
+                                                </li>
+                                            ))}
+                                        </ul>
+                                    </div>
+                                ))}
                             </div>
-                            <p className="text-brand-muted mb-4 text-sm">{types[current.type].description}</p>
-                            {current.hidden && (
-                                <p className="mb-4 rounded-lg bg-slate-100 px-3 py-2 text-sm">Hidden: visitors won't see this section.</p>
-                            )}
-                            {current.hide_mobile && !current.hidden && (
-                                <p className="mb-4 rounded-lg bg-slate-100 px-3 py-2 text-sm">Not shown on phones; shown on tablets and computers.</p>
-                            )}
-                            <Fields
-                                fields={types[current.type].fields}
-                                value={current.data}
-                                onChange={(data) => update(current.id, data)}
-                                idPrefix={current.id}
-                                base={base}
-                                site={site.key}
-                            />
-                        </section>
-                    ) : (
-                        <p className="border-brand-line text-brand-muted rounded-2xl border border-dashed bg-white p-6 text-sm">
-                            Choose a section on the left to edit it.
-                        </p>
-                    )}
-
-                    <section aria-label="Page settings" className="border-brand-line space-y-4 rounded-2xl border bg-white p-5">
-                        <h2 className="font-semibold">Page settings</h2>
-                        <div>
-                            <label htmlFor="page-title" className="text-sm font-medium">
-                                Page name
-                            </label>
-                            <input
-                                id="page-title"
-                                className={input}
-                                value={form.data.title}
-                                onChange={(e) => {
-                                    form.setData('title', e.target.value);
-                                    history.set({ sections, title: e.target.value });
-                                }}
-                            />
-                            <InputError message={form.errors.title} />
-                        </div>
-                        <p className="text-sm">
-                            Web address: <span className="font-mono">{page.path}</span>
-                        </p>
-                        {!page.home && (
-                            <label className="flex items-center gap-2 text-sm">
-                                <input type="checkbox" checked={form.data.in_menu} onChange={(e) => form.setData('in_menu', e.target.checked)} />
-                                Show in the header menu
-                            </label>
                         )}
-                        <div>
-                            <label htmlFor="seo-title" className="text-sm font-medium">
-                                Title in search results <span className="text-brand-muted font-normal">({form.data.seo.title.length}/70)</span>
-                            </label>
-                            <input
-                                id="seo-title"
-                                maxLength={70}
-                                className={input}
-                                value={form.data.seo.title}
-                                onChange={(e) => form.setData('seo', { ...form.data.seo, title: e.target.value })}
-                                placeholder={form.data.title}
-                            />
-                        </div>
-                        <div>
-                            <label htmlFor="seo-description" className="text-sm font-medium">
-                                Description in search results{' '}
-                                <span className="text-brand-muted font-normal">({form.data.seo.description.length}/170)</span>
-                            </label>
-                            <textarea
-                                id="seo-description"
-                                maxLength={170}
-                                rows={3}
-                                className={input}
-                                value={form.data.seo.description}
-                                onChange={(e) => form.setData('seo', { ...form.data.seo, description: e.target.value })}
-                            />
-                        </div>
-                        <div className="border-brand-line flex flex-wrap gap-2 border-t pt-4">
-                            {page.status !== 'draft' && (
-                                <button
-                                    type="button"
-                                    onClick={() => action('unpublish', 'Take this page off the site? It stays here as a draft.')}
-                                    className="border-brand-line min-h-10 rounded-full border px-4 text-sm font-medium"
-                                >
-                                    Take off the site
-                                </button>
-                            )}
-                            {!page.home && (
-                                <button
-                                    type="button"
-                                    onClick={() => {
-                                        if (window.confirm(`Delete "${page.title}" for good?`)) router.delete(`${base}/pages/${page.id}`);
+                        <ol className="space-y-1.5">
+                            {sections.map((section, i) => (
+                                <li
+                                    key={section.id}
+                                    draggable
+                                    onDragStart={() => setDragging(i)}
+                                    onDragOver={(e) => e.preventDefault()}
+                                    onDrop={(e) => {
+                                        const fromLibrary = e.dataTransfer.getData(LIBRARY_MIME);
+                                        if (fromLibrary && types[fromLibrary]) add(fromLibrary, i);
+                                        else if (dragging !== null) move(dragging, i);
+                                        setDragging(null);
                                     }}
-                                    className="min-h-10 rounded-full border border-red-200 px-4 text-sm font-medium text-red-700"
+                                    className={cn(
+                                        'flex items-center gap-1 rounded-xl border p-1.5',
+                                        selected === section.id ? 'border-brand-green bg-brand-green/5' : 'border-brand-line',
+                                        section.hidden && 'opacity-60',
+                                    )}
                                 >
-                                    Delete page
-                                </button>
-                            )}
+                                    <GripVertical className="text-brand-muted size-4 shrink-0 cursor-grab" aria-hidden="true" />
+                                    <button
+                                        type="button"
+                                        onClick={() => setSelected(section.id)}
+                                        className="min-w-0 flex-1 truncate px-1 text-left text-sm font-medium"
+                                        aria-current={selected === section.id}
+                                    >
+                                        {types[section.type]?.label ?? section.type}
+                                        <span className="text-brand-muted block truncate text-xs font-normal">
+                                            {String(section.data.heading ?? '')}
+                                        </span>
+                                    </button>
+                                    <IconButton label="Move up" onClick={() => move(i, i - 1)} disabled={i === 0}>
+                                        <ArrowUp className="size-3.5" />
+                                    </IconButton>
+                                    <IconButton label="Move down" onClick={() => move(i, i + 1)} disabled={i === sections.length - 1}>
+                                        <ArrowDown className="size-3.5" />
+                                    </IconButton>
+                                    <IconButton
+                                        label={`Add a section after ${types[section.type]?.label ?? section.type}`}
+                                        onClick={() => setAdding(i + 1)}
+                                    >
+                                        <Plus className="size-3.5" />
+                                    </IconButton>
+                                </li>
+                            ))}
+                        </ol>
+                        {sections.length === 0 && <p className="text-brand-muted text-sm">This page is empty. Add a section to start.</p>}
+                        <div
+                            className="border-brand-line text-brand-muted mt-2 rounded-xl border border-dashed p-2 text-center text-xs"
+                            onDragOver={(e) => e.preventDefault()}
+                            onDrop={(e) => {
+                                const fromLibrary = e.dataTransfer.getData(LIBRARY_MIME);
+                                if (fromLibrary && types[fromLibrary]) add(fromLibrary, sections.length);
+                                else if (dragging !== null) move(dragging, sections.length - 1);
+                                setDragging(null);
+                            }}
+                        >
+                            Drop a section here to add it at the end
                         </div>
                     </section>
-                </div>
 
-                {/* Preview */}
-                <section aria-label="Preview" className="border-brand-line h-fit rounded-2xl border bg-white p-3 xl:sticky xl:top-4">
-                    <div className="mb-2 flex items-center gap-2">
-                        <h2 className="flex-1 text-sm font-semibold">Preview: click any part to edit it</h2>
-                        <div role="group" aria-label="Preview size" className="bg-brand-cream flex rounded-full p-0.5">
-                            <IconButton label="Desktop" onClick={() => setDevice('desktop')} pressed={device === 'desktop'}>
-                                <Monitor className="size-4" />
-                            </IconButton>
-                            <IconButton label="Phone" onClick={() => setDevice('phone')} pressed={device === 'phone'}>
-                                <Smartphone className="size-4" />
-                            </IconButton>
-                        </div>
+                    {/* Section editor and page settings */}
+                    <div className="space-y-5">
+                        {current && types[current.type] ? (
+                            <section id="edit-section" aria-label="Edit section" className="border-brand-line rounded-2xl border bg-white p-5">
+                                <div className="mb-1 flex items-center gap-2">
+                                    <h2 className="flex-1 font-semibold">{types[current.type].label}</h2>
+                                    <IconButton
+                                        label={current.hidden ? 'Show this section' : 'Hide this section'}
+                                        onClick={() => setSections(sections.map((s) => (s.id === current.id ? { ...s, hidden: !s.hidden } : s)))}
+                                    >
+                                        {current.hidden ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+                                    </IconButton>
+                                    <IconButton
+                                        label={current.hide_mobile ? 'Show on phones' : 'Hide on phones'}
+                                        pressed={current.hide_mobile}
+                                        onClick={() =>
+                                            setSections(sections.map((s) => (s.id === current.id ? { ...s, hide_mobile: !s.hide_mobile } : s)))
+                                        }
+                                    >
+                                        <Smartphone className="size-4" />
+                                    </IconButton>
+                                    <IconButton
+                                        label="Duplicate this section"
+                                        onClick={() => {
+                                            const copy = { ...structuredClone(current), id: newId() };
+                                            const at = sections.findIndex((s) => s.id === current.id) + 1;
+                                            const next = [...sections];
+                                            next.splice(at, 0, copy);
+                                            setSections(next);
+                                            setSelected(copy.id);
+                                        }}
+                                    >
+                                        <Copy className="size-4" />
+                                    </IconButton>
+                                    <IconButton
+                                        label="Delete this section"
+                                        danger
+                                        onClick={() => {
+                                            if (!window.confirm('Delete this section?')) return;
+                                            const at = sections.findIndex((s) => s.id === current.id);
+                                            const next = sections.filter((s) => s.id !== current.id);
+                                            setSections(next);
+                                            setSelected(next[Math.max(0, at - 1)]?.id ?? null);
+                                        }}
+                                    >
+                                        <Trash2 className="size-4" />
+                                    </IconButton>
+                                </div>
+                                <p className="text-brand-muted mb-4 text-sm">{types[current.type].description}</p>
+                                {current.hidden && (
+                                    <p className="mb-4 rounded-lg bg-slate-100 px-3 py-2 text-sm">Hidden: visitors won't see this section.</p>
+                                )}
+                                {current.hide_mobile && !current.hidden && (
+                                    <p className="mb-4 rounded-lg bg-slate-100 px-3 py-2 text-sm">
+                                        Not shown on phones; shown on tablets and computers.
+                                    </p>
+                                )}
+                                <Fields
+                                    fields={types[current.type].fields}
+                                    value={current.data}
+                                    onChange={(data) => update(current.id, data)}
+                                    idPrefix={current.id}
+                                    base={base}
+                                    site={site.key}
+                                />
+                            </section>
+                        ) : (
+                            <p className="border-brand-line text-brand-muted rounded-2xl border border-dashed bg-white p-6 text-sm">
+                                Choose a section on the left to edit it.
+                            </p>
+                        )}
+
+                        <section aria-label="Page settings" className="border-brand-line space-y-4 rounded-2xl border bg-white p-5">
+                            <h2 className="font-semibold">Page settings</h2>
+                            <div>
+                                <label htmlFor="page-title" className="text-sm font-medium">
+                                    Page name
+                                </label>
+                                <input
+                                    id="page-title"
+                                    className={input}
+                                    value={form.data.title}
+                                    onChange={(e) => {
+                                        form.setData('title', e.target.value);
+                                        history.set({ sections, title: e.target.value });
+                                    }}
+                                />
+                                <InputError message={form.errors.title} />
+                            </div>
+                            <p className="text-sm">
+                                Web address: <span className="font-mono">{page.path}</span>
+                            </p>
+                            {!page.home && (
+                                <label className="flex items-center gap-2 text-sm">
+                                    <input type="checkbox" checked={form.data.in_menu} onChange={(e) => form.setData('in_menu', e.target.checked)} />
+                                    Show in the header menu
+                                </label>
+                            )}
+                            <div>
+                                <label htmlFor="seo-title" className="text-sm font-medium">
+                                    Title in search results <span className="text-brand-muted font-normal">({form.data.seo.title.length}/70)</span>
+                                </label>
+                                <input
+                                    id="seo-title"
+                                    maxLength={70}
+                                    className={input}
+                                    value={form.data.seo.title}
+                                    onChange={(e) => form.setData('seo', { ...form.data.seo, title: e.target.value })}
+                                    placeholder={form.data.title}
+                                />
+                            </div>
+                            <div>
+                                <label htmlFor="seo-description" className="text-sm font-medium">
+                                    Description in search results{' '}
+                                    <span className="text-brand-muted font-normal">({form.data.seo.description.length}/170)</span>
+                                </label>
+                                <textarea
+                                    id="seo-description"
+                                    maxLength={170}
+                                    rows={3}
+                                    className={input}
+                                    value={form.data.seo.description}
+                                    onChange={(e) => form.setData('seo', { ...form.data.seo, description: e.target.value })}
+                                />
+                            </div>
+                            <div className="border-brand-line flex flex-wrap gap-2 border-t pt-4">
+                                {page.status !== 'draft' && (
+                                    <button
+                                        type="button"
+                                        onClick={() => action('unpublish', 'Take this page off the site? It stays here as a draft.')}
+                                        className="border-brand-line min-h-10 rounded-full border px-4 text-sm font-medium"
+                                    >
+                                        Take off the site
+                                    </button>
+                                )}
+                                {!page.home && (
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            if (window.confirm(`Delete "${page.title}" for good?`)) router.delete(`${base}/pages/${page.id}`);
+                                        }}
+                                        className="min-h-10 rounded-full border border-red-200 px-4 text-sm font-medium text-red-700"
+                                    >
+                                        Delete page
+                                    </button>
+                                )}
+                            </div>
+                        </section>
                     </div>
-                    {dirty && (
-                        <p className="mb-2 rounded-lg bg-sky-50 px-3 py-1.5 text-xs text-sky-900">
-                            Your latest changes show here once the draft saves.
-                        </p>
-                    )}
-                    <PreviewFrame key={previewKey} src={previewUrl} device={device} />
-                </section>
-            </div>
+
+                    {/* Preview */}
+                    <section aria-label="Preview" className="border-brand-line h-fit rounded-2xl border bg-white p-3 xl:sticky xl:top-4">
+                        <div className="mb-2 flex items-center gap-2">
+                            <h2 className="flex-1 text-sm font-semibold">Preview: click any part to edit it</h2>
+                            <div role="group" aria-label="Preview size" className="bg-brand-cream flex rounded-full p-0.5">
+                                <IconButton label="Desktop" onClick={() => setDevice('desktop')} pressed={device === 'desktop'}>
+                                    <Monitor className="size-4" />
+                                </IconButton>
+                                <IconButton label="Phone" onClick={() => setDevice('phone')} pressed={device === 'phone'}>
+                                    <Smartphone className="size-4" />
+                                </IconButton>
+                            </div>
+                        </div>
+                        {dirty && (
+                            <p className="mb-2 rounded-lg bg-sky-50 px-3 py-1.5 text-xs text-sky-900">
+                                Your latest changes show here once the draft saves.
+                            </p>
+                        )}
+                        <PreviewFrame key={previewKey} src={previewUrl} device={device} />
+                    </section>
+                </div>
+            </RewriteContext.Provider>
         </BackOfficeShell>
     );
 }
@@ -803,6 +1078,45 @@ function IconButton({
         >
             {children}
         </button>
+    );
+}
+
+/** "Rewrite with AI" beside a text field (Sprint 30.6). */
+function RewriteMenu({ value, max, onChange, label }: { value: string; max: number; onChange: (v: string) => void; label: string }) {
+    const ctx = useContext(RewriteContext);
+    const [busy, setBusy] = useState(false);
+    const [error, setError] = useState<string | null>(null);
+    if (!ctx || value.trim().length < 10) return null;
+    return (
+        <div className="mt-1 flex flex-wrap items-center gap-1.5">
+            <span className="text-brand-muted inline-flex items-center gap-1 text-xs">
+                <Sparkles className="size-3" aria-hidden="true" /> Rewrite:
+            </span>
+            {Object.entries(ctx.rewrites).map(([how, name]) => (
+                <button
+                    key={how}
+                    type="button"
+                    disabled={busy}
+                    aria-label={`Rewrite ${label}: ${name.toLowerCase()}`}
+                    className="border-brand-line min-h-8 rounded-full border px-2.5 text-xs font-medium disabled:opacity-50"
+                    onClick={async () => {
+                        setBusy(true);
+                        setError(null);
+                        try {
+                            onChange(await ctx.rewrite(value, how, max));
+                        } catch (e) {
+                            setError((e as Error).message);
+                        } finally {
+                            setBusy(false);
+                        }
+                    }}
+                >
+                    {name}
+                </button>
+            ))}
+            {busy && <span className="text-brand-muted text-xs">Rewriting…</span>}
+            {error && <span className="text-xs text-red-700">{error}</span>}
+        </div>
     );
 }
 
@@ -887,6 +1201,9 @@ function Fields({
                             <p className="text-brand-muted mt-0.5 text-right text-xs">
                                 {String(v ?? '').length}/{field.max}
                             </p>
+                        )}
+                        {(field.type === 'textarea' || (field.type === 'text' && (field.max ?? 0) >= 100)) && (
+                            <RewriteMenu value={String(v ?? '')} max={field.max ?? 500} label={field.label} onChange={(text) => set(name, text)} />
                         )}
                     </div>
                 );

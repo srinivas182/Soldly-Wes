@@ -30,6 +30,9 @@ class AgencyWebsiteBuilderController extends WebsiteBuilderController
             Route::get('pages/{page}/preview', [self::class, 'preview'])->whereNumber('page')->name('pages.preview');
             Route::post('settings', [self::class, 'settings'])->name('settings');
             Route::post('images', [self::class, 'image'])->middleware('throttle:60,1')->name('images');
+            Route::post('pages/{page}/ai/draft', [self::class, 'aiDraft'])->whereNumber('page')->middleware('throttle:10,1')->name('pages.ai.draft'); // Sprint 30.6
+            Route::post('pages/{page}/ai/rewrite', [self::class, 'aiRewrite'])->whereNumber('page')->middleware('throttle:30,1')->name('pages.ai.rewrite');
+            Route::post('pages/{page}/review', [self::class, 'review'])->whereNumber('page')->middleware('throttle:30,1')->name('pages.review');
         });
     }
 
