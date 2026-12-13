@@ -434,3 +434,32 @@ sync keeps only emails with known contacts; the order above; and the MRI move (S
 - **Weekly coach:** Monday 7:41am, an email (also in the bell) with last week's calls, appraisals,
   listings and sales, the goals that are behind for the month, and the top three people to call.
   It is sent only to people with goals or activity.
+
+## Built (33.8)
+
+- **Promote** (Listings → Promote, or Campaigns → Ads): pick a live listing for "more buyers", or
+  "more appraisal requests for me". A draft is made at once. Claude writes the headline, words and
+  descriptions from the listing or agent facts only: no invented features or prices, and nothing
+  about who a home suits, because property ads fall under Meta's housing rules. The brand images
+  come in square, portrait, story and wide sizes, from the listing, or for an agent ad from their
+  latest sale. Start: $300 over 14 days on Facebook and Instagram, 15 km around the suburb. The
+  agent can change the words, budget (at least $5 a day on each platform), dates, platforms
+  (Facebook and Instagram, Google), radius (15 km or more), and whether to include site visitors and
+  consenting contacts. "Write it again" makes fresh words and pictures.
+- **Approval:** an agent's ad goes to the principals (email). Nothing is sent to any platform or
+  spent until one approves; they can send it back with a note. A principal's own ad is approved as
+  they send it.
+- **Running:** through Soldly's Meta and Google accounts by default (owner decision 2), or the
+  agency's own accounts when connected (Brand and marketing → Ads; credentials stored encrypted). On
+  Meta: a traffic campaign in the housing special ad category, a 15 km+ radius, and a custom audience
+  of consenting contacts uploaded only as SHA-256 hashed emails. On Google: a display campaign with a
+  daily budget, a radius around the suburb and a responsive display ad. Contacts are never sent to
+  Google. **Until Soldly's accounts are approved, ads run in test mode**: approve and see the plan
+  and preview, with nothing spent.
+- **Results:** hourly reach, impressions, clicks and spend from the platforms, plus Soldly's own
+  count of visits (the ad link `/go/<code>` on the agency's site), enquiries and bookings that
+  visit led to, and cost per enquiry. They show on each ad, on the vendor's weekly report ("Paid ads
+  for your home have reached…") and in HQ. Pause and start again at any time; ads end on their date.
+- **Billing:** on the 1st of each month, spend since the last charge plus Soldly's margin goes on the
+  agency's Stripe invoice. HQ sets the margin (Admin → Billing → Ads and margin; 15% to start) and
+  sees every ad's spend and margin. Ads on an agency's own account aren't charged by Soldly.

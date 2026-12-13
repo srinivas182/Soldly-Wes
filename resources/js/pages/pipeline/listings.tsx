@@ -1,4 +1,4 @@
-import { Link } from '@inertiajs/react';
+import { Link, router } from '@inertiajs/react';
 
 import { PageHeader } from '@/components/soldly/page-header';
 import { PipelineTabs } from '@/components/soldly/pipeline-tabs';
@@ -111,6 +111,15 @@ export default function Listings({ area, listings, sellers = [] }: { area: 'agen
                                             <Link href={`/${area}/listings/${l.id}/vendor-report`} className="underline">
                                                 Vendor report
                                             </Link>
+                                            {!l.rental && (
+                                                <button
+                                                    type="button"
+                                                    className="ml-3 underline"
+                                                    onClick={() => router.post(`/${area}/ads`, { listing: l.id })}
+                                                >
+                                                    Promote
+                                                </button>
+                                            )}
                                         </td>
                                     </tr>
                                 ))}
