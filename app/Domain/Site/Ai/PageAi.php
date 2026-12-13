@@ -25,8 +25,9 @@ use Illuminate\Validation\ValidationException;
  * published by the AI. Reviews combine plain checks (always) with an AI read (on request). Only the
  * legal items block publishing: an agency site needs its licence number and its name.
  *
- * Runs only on Amazon Bedrock in Australia when a real provider is set (the house rule for AI);
- * the demo and tests use their own sample clients.
+ * Runs on the AI provider set in Admin › Integrations: the Claude API directly (the owner's choice,
+ * 13 December 2026, as the site runs on DigitalOcean) or Bedrock; Bedrock only in an Australian
+ * region. The demo and tests use their own sample clients.
  */
 class PageAi
 {
@@ -77,14 +78,14 @@ TXT;
         return $this->ai->available() && $this->australian();
     }
 
-    /** A real provider is used only through Bedrock in an Australian region. */
+    /** The Claude API directly, or Bedrock in an Australian region. */
     public function australian(): bool
     {
-        if (! AiClients::real()) {
-            return true; // the demo's and tests' sample clients never leave the server
+        if (! AiClients::real() || config('ai.driver') === 'anthropic') {
+            return true;
         }
 
-        return config('ai.driver') === 'bedrock' && str_starts_with((string) config('ai.bedrock.region'), 'ap-southeast-');
+        return str_starts_with((string) config('ai.bedrock.region'), 'ap-southeast-');
     }
 
     public function used(string $site): int

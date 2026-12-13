@@ -125,17 +125,17 @@ class PageAiTest extends TestCase
         $this->actingAs($this->principal)->put($this->url(), ['title' => 'Our story', 'sections' => [], 'publish' => true])->assertSessionHas('status', 'page-published');
     }
 
-    public function test_real_ai_runs_only_through_bedrock_in_australia(): void
+    public function test_the_claude_api_or_bedrock_in_australia_runs_page_ai(): void
     {
         $ai = app(PageAi::class);
         config(['ai.driver' => 'anthropic']);
-        $this->assertFalse($ai->available());
+        $this->assertTrue($ai->available()); // the owner's choice: Claude API keys directly
         config(['ai.driver' => 'bedrock', 'ai.bedrock.region' => 'us-east-1']);
         $this->assertFalse($ai->available());
         config(['ai.bedrock.region' => 'ap-southeast-2']);
         $this->assertTrue($ai->available());
 
-        config(['ai.driver' => 'anthropic']);
+        config(['ai.bedrock.region' => 'us-east-1']);
         $this->actingAs($this->principal)->postJson($this->url('/ai/rewrite'), ['text' => 'Some text to rewrite.', 'how' => 'shorter', 'max' => 120])
             ->assertStatus(422)->assertJsonPath('errors.ai.0', 'AI writing is not switched on for this site.');
         $this->assertCount(0, $this->ai->calls);
