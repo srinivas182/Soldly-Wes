@@ -101,7 +101,7 @@ class AppraisalRequestController extends Controller
                     continue;
                 }
                 $leads->directAppraisal($agencyModel, $profile->user_id, $lead, $user);
-                $sentTo[] = $profile->user->name.' ('.$agencyModel->name.')';
+                $sentTo[] = $profile->user?->name.' ('.$agencyModel->name.')';
             }
         } elseif ($agency !== null && $agency->agency !== null) {
             $leads->directAppraisal($agency->agency, null, $lead, $user);

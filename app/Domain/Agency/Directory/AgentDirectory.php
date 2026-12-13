@@ -104,14 +104,14 @@ class AgentDirectory
         $ratings = $this->ratings($userIds);
         $areas = $this->areas($profiles);
 
-        return $profiles->map(function (AgentProfile $p) use ($storefronts, $active, $sold, $ratings, $areas) {
+        return array_values($profiles->map(function (AgentProfile $p) use ($storefronts, $active, $sold, $ratings, $areas) {
             $storefront = $storefronts->get($p->agency_id);
             $agency = $storefront?->agency;
 
             return [
                 'id' => $p->id,
                 'url' => $this->path($p),
-                'name' => (string) $p->user->name,
+                'name' => (string) $p->user?->name,
                 'title' => $p->title,
                 'photo' => $p->photo_path !== null ? Storage::disk('public')->url($p->photo_path) : null,
                 'agency' => $agency?->name,
@@ -123,19 +123,19 @@ class AgentDirectory
                 'rating' => $ratings[$p->user_id]['rating'] ?? null,
                 'reviews' => $ratings[$p->user_id]['count'] ?? 0,
             ];
-        })->values()->all();
+        })->all());
     }
 
     /** The public page address: id and name, so a renamed agent keeps their link. */
     public function path(AgentProfile $profile): string
     {
-        return '/agent/'.$profile->id.'-'.Str::slug((string) $profile->user->name);
+        return '/agent/'.$profile->id.'-'.Str::slug((string) $profile->user?->name);
     }
 
     /**
      * Agents shown on their agency's storefront, at agencies in the directory.
      *
-     * @param  list<int>  $agencyIds
+     * @param  array<int, int>  $agencyIds
      * @return Builder<AgentProfile>
      */
     private function profiles(array $agencyIds): Builder
@@ -178,7 +178,7 @@ class AgentDirectory
     /**
      * Homes per agent in the given statuses.
      *
-     * @param  list<int>  $userIds
+     * @param  array<int|string, mixed>  $userIds
      * @param  list<ListingStatus>  $statuses
      * @return array<int, int>
      */
@@ -198,7 +198,7 @@ class AgentDirectory
     /**
      * Sellers' published reviews of homes each agent sold.
      *
-     * @param  list<int>  $userIds
+     * @param  array<int|string, mixed>  $userIds
      * @return array<int, array{rating: float, count: int}>
      */
     private function ratings(array $userIds): array
@@ -241,7 +241,7 @@ class AgentDirectory
         foreach ($profiles as $p) {
             $territory = ($settings->get($p->agency_id.':'.$p->user_id) ?? collect())->flatMap(fn (AgentSetting $s) => $s->suburbs->pluck('name'));
             $names = $territory->isNotEmpty() ? $territory : ($listed->get($p->user_id) ?? collect())->pluck('suburb_name');
-            $out[$p->id] = $names->filter()->unique()->sort()->take(5)->values()->all();
+            $out[$p->id] = array_values(array_map('strval', $names->filter()->unique()->sort()->take(5)->all()));
         }
 
         return $out;
