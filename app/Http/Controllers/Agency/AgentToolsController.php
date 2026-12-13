@@ -44,7 +44,11 @@ class AgentToolsController extends Controller
 
         return Inertia::render('areas/agency/agent-tools', [
             'tools' => AgentTools::TOOLS,
-            'everyone' => collect(AgentTools::TOOLS)->map(fn ($l, $tool) => $overrides->first(fn ($o) => $o->user_id === null && $o->tool === $tool)?->enabled ?? null)->all(),
+            'everyone' => collect(AgentTools::TOOLS)->map(function ($l, $tool) use ($overrides) {
+                $row = $overrides->first(fn ($o) => $o->user_id === null && $o->tool === $tool);
+
+                return $row !== null ? (bool) $row->enabled : null;
+            })->all(),
             'defaults' => collect(AgentTools::TOOLS)->map(fn ($l, $tool) => $this->tools->planDefault($agency->id, $tool))->all(),
             'team' => $team->map(function (User $u) use ($agency, $overrides, $from, $kpis) {
                 $card = $kpis->actual($agency->id, $u->id, $from, now());

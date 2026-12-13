@@ -86,7 +86,11 @@ class AgentTools
     /** The plan's default (HQ): on unless HQ switched it off for this plan. */
     public function planDefault(int $agencyId, string $tool): bool
     {
-        $slug = Cache::remember("agency-plan-slug:{$agencyId}", 60, fn () => (string) (Agency::query()->find($agencyId)?->subscription()->with('plan')->first()?->plan?->slug ?? ''));
+        $slug = Cache::remember("agency-plan-slug:{$agencyId}", 60, function () use ($agencyId): string {
+            $plan = Agency::query()->find($agencyId)?->subscription()->with('plan')->first()?->plan;
+
+            return $plan !== null ? (string) $plan->slug : '';
+        });
         /** @var array<string, list<string>> $off */
         $off = (array) $this->settings->get('agent_tools.off_by_plan', []);
 
