@@ -169,6 +169,7 @@ final class TemplateLibrary
             ]],
         ];
 
+        /** @var list<array<string, mixed>> $home */
         $home = array_map(fn (string $b) => $blocks[$b], $d['order']);
 
         return ['key' => $key, 'name' => $name, 'description' => $description, 'pages' => [
