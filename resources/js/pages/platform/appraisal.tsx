@@ -16,6 +16,9 @@ interface AppraisalProps {
     propertyTypes: Record<string, string>;
     maxPicks: number;
     consent: string;
+    /** Consent wording for "match me with agents" (Sprint 29.5). */
+    consentMatch: string;
+    places: number;
 }
 
 /** Address suggestions on the main site (Addressfinder when connected, else suburbs and street parsing). */
@@ -32,7 +35,7 @@ const field =
     'border-brand-line focus-visible:ring-brand-green mt-1 block w-full rounded-xl border bg-white px-3 py-2.5 outline-none focus-visible:ring-2';
 
 /** Ask for appraisals from the agents (or agency) picked in Find an agent (Sprint 29.3). */
-export default function Appraisal({ agents, agency, timings, propertyTypes, maxPicks, consent }: AppraisalProps) {
+export default function Appraisal({ agents, agency, timings, propertyTypes, maxPicks, consent, consentMatch, places }: AppraisalProps) {
     const { auth } = usePage<SharedData>().props;
     const form = useForm({
         agents: agents.map((a) => a.id),
@@ -52,7 +55,8 @@ export default function Appraisal({ agents, agency, timings, propertyTypes, maxP
     const { setData } = form;
     const onToken = useCallback((token: string) => setData('cf-turnstile-response', token), [setData]);
     const chosen = agents.filter((a) => form.data.agents.includes(a.id));
-    const nobody = chosen.length === 0 && !agency;
+    // Nobody picked: "match me with agents" who cover the suburb (Sprint 29.5).
+    const matchMe = chosen.length === 0 && !agency;
 
     const remove = (id: number) =>
         form.setData(
@@ -92,10 +96,18 @@ export default function Appraisal({ agents, agency, timings, propertyTypes, maxP
                             ))}
                         </ul>
                     )}
-                    {nobody && <p className="mt-2">Nobody yet.</p>}
+                    {matchMe && (
+                        <div className="mt-2 space-y-1">
+                            <p className="font-medium">Match me with agents who cover my suburb</p>
+                            <p className="text-brand-muted text-sm">
+                                We tell every agent who covers your suburb. The first {places} to accept get your details and contact you. Until then,
+                                they see only your suburb, the type of home and when you might sell.
+                            </p>
+                        </div>
+                    )}
                     {chosen.length < maxPicks && (
                         <a href={addMore} className="text-brand-green mt-3 inline-flex min-h-11 items-center text-sm font-semibold underline">
-                            {nobody ? 'Find agents to ask' : `Add another agent (up to ${maxPicks})`}
+                            {matchMe ? 'Or pick agents yourself' : `Add another agent (up to ${maxPicks})`}
                         </a>
                     )}
                     <InputError message={errors.agents} />
@@ -228,7 +240,7 @@ export default function Appraisal({ agents, agency, timings, propertyTypes, maxP
                             checked={form.data.consent}
                             onChange={(e) => form.setData('consent', e.target.checked)}
                         />
-                        <span>{consent}</span>
+                        <span>{matchMe ? consentMatch : consent}</span>
                     </label>
                     <InputError message={errors.consent} />
                     <Turnstile onToken={onToken} />
@@ -236,7 +248,7 @@ export default function Appraisal({ agents, agency, timings, propertyTypes, maxP
 
                     <button
                         type="submit"
-                        disabled={form.processing || nobody}
+                        disabled={form.processing}
                         className="bg-brand-ink inline-flex min-h-11 items-center rounded-full px-6 font-semibold text-white disabled:opacity-60"
                     >
                         Send my request

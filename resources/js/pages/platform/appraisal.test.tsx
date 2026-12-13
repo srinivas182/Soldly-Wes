@@ -58,6 +58,8 @@ const props = {
     propertyTypes: { house: 'House' },
     maxPicks: 3,
     consent: 'Share my details with the agents (or agency) I picked.',
+    consentMatch: 'Share my details with up to three agents who cover my suburb and accept my request first.',
+    places: 3,
 };
 
 describe('Appraisal request', () => {
@@ -74,10 +76,12 @@ describe('Appraisal request', () => {
         expect(post).toHaveBeenCalledWith('/appraisal', expect.objectContaining({ agents: [1], address: '7 Elm Court', consent: true }));
     });
 
-    it('cannot be sent to nobody', () => {
+    it('with nobody picked, matches the owner with agents who cover the suburb', () => {
         render(<Appraisal {...props} agents={[]} />);
-        expect(screen.getByText('Nobody yet.')).toBeInTheDocument();
-        expect(screen.getByRole('button', { name: 'Send my request' })).toBeDisabled();
-        expect(screen.getByRole('link', { name: 'Find agents to ask' })).toHaveAttribute('href', '/agents');
+        expect(screen.getByText('Match me with agents who cover my suburb')).toBeInTheDocument();
+        expect(screen.getByText(/The first 3 to accept get your details/)).toBeInTheDocument();
+        expect(screen.getByLabelText(/accept my request first/)).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Send my request' })).not.toBeDisabled();
+        expect(screen.getByRole('link', { name: 'Or pick agents yourself' })).toHaveAttribute('href', '/agents');
     });
 });

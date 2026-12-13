@@ -41,6 +41,7 @@ use App\Http\Controllers\Agency\StudioController as AgencyStudioController;
 use App\Http\Controllers\Agency\SwitchAgencyController;
 use App\Http\Controllers\Agency\TeamController;
 use App\Http\Controllers\Agent\AgentWebsiteController;
+use App\Http\Controllers\Agent\AppraisalRequestsController as AgentAppraisalRequestsController;
 use App\Http\Controllers\Agent\CalendarController;
 use App\Http\Controllers\Agent\EarningsController;
 use App\Http\Controllers\Agent\NetworkMembershipController;
@@ -540,6 +541,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         AgentReferralsController::routes(); // referrals and earnings (Sprint 18.3)
         AgentProjectsController::routes(); // project stock (Sprint 18.4)
         AgencyHelpJobsController::routes('agent', 'jobs');
+        AgentAppraisalRequestsController::routes(); // match me with agents (Sprint 29.5)
         DealsController::routes('agent');
         ProposalsController::routes('agent');
         AuthoritiesController::routes('agent');

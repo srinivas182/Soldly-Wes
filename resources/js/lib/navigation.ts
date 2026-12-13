@@ -112,6 +112,7 @@ export const navigation: Record<AreaKey, ShellNavGroup[]> = {
                 { title: 'My listings', href: '/agent/listings', icon: Home },
                 { title: 'Campaigns', href: '/agent/campaigns', icon: Send },
                 { title: 'Job requests', href: '/agent/jobs', icon: Briefcase },
+                { title: 'Appraisal requests', href: '/agent/appraisal-requests', icon: HandCoins },
                 { title: 'Inspections', href: '/agent/inspections', icon: Calendar },
                 { title: 'Offers', href: '/agent/offers', icon: Tag },
             ],

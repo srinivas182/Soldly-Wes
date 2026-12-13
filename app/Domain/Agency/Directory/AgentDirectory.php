@@ -67,6 +67,19 @@ class AgentDirectory
         return $this->cards($profiles, $storefronts);
     }
 
+    /**
+     * Directory agents who cover a suburb: its territory, their homes there, or their office
+     * (Sprint 29.5, "match me with agents").
+     *
+     * @return Collection<int, AgentProfile>
+     */
+    public function forSuburb(Suburb $suburb): Collection
+    {
+        $userIds = $this->coveringUsers($suburb->label());
+
+        return $userIds === [] ? collect() : $this->profiles($this->storefronts()->keys()->all())->whereIn('user_id', $userIds)->with('user:id,name')->get();
+    }
+
     /** One agent's public profile, or null when they are not in the directory. */
     public function find(int $id): ?AgentProfile
     {

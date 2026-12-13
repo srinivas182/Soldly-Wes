@@ -7,6 +7,8 @@ use App\Domain\Agency\Models\Agency;
 use App\Domain\Agency\Models\AgentProfile;
 use App\Domain\Geo\Models\Suburb;
 use App\Domain\Geo\PlaceQuery;
+use App\Domain\Leads\AppraisalMatches;
+use App\Domain\Leads\Models\AppraisalMatch;
 use App\Domain\Leads\SellerLeads;
 use App\Domain\Listing\Studio\ListingSchema;
 use App\Domain\Marketing\Seo\Seo;
@@ -49,10 +51,12 @@ class AppraisalRequestController extends Controller
             'propertyTypes' => ListingSchema::TYPES['residential'],
             'maxPicks' => AgentDirectory::MAX_PICKS,
             'consent' => config('consent.main_appraisal_request.text'),
+            'consentMatch' => config('consent.main_appraisal_match.text'),
+            'places' => AppraisalMatch::PLACES,
         ]);
     }
 
-    public function store(Request $request, SellerLeads $leads, ConsentRecorder $consents): RedirectResponse
+    public function store(Request $request, SellerLeads $leads, ConsentRecorder $consents, AppraisalMatches $matches): RedirectResponse
     {
         $data = $request->validate([
             'agents' => ['array', 'max:'.AgentDirectory::MAX_PICKS],
@@ -78,13 +82,17 @@ class AppraisalRequestController extends Controller
         $ids = array_values(array_map('intval', (array) ($data['agents'] ?? [])));
         $profiles = $this->directory->findMany($ids);
         $agency = isset($data['agency']) && $data['agency'] !== '' ? $this->directory->agency((string) $data['agency']) : null;
-        if ($profiles->isEmpty() && ($agency === null || $agency->agency === null)) {
+        $matchMe = $ids === [] && ($agency === null || $agency->agency === null);
+        if (! $matchMe && $profiles->isEmpty() && ($agency === null || $agency->agency === null)) {
             return back()->withErrors(['agents' => 'Pick at least one agent.'])->withInput();
         }
 
         $user = $request->user() instanceof User ? $request->user() : null;
-        $consents->record('main_appraisal_request', 'main_site', $request, $user?->id, mb_strtolower((string) $data['email']));
         $suburb = $this->suburb((string) $data['suburb']);
+        if ($matchMe && $suburb === null) {
+            return back()->withErrors(['suburb' => 'Pick your suburb from the list as you type, so we can find the agents who cover it.'])->withInput();
+        }
+        $consents->record($matchMe ? 'main_appraisal_match' : 'main_appraisal_request', 'main_site', $request, $user?->id, mb_strtolower((string) $data['email']));
         $lead = [
             'name' => (string) $data['name'], 'email' => (string) $data['email'], 'phone' => isset($data['phone']) ? (string) $data['phone'] : null,
             'address' => trim((string) $data['address']).', '.trim((string) $data['suburb']), 'suburb_id' => $suburb?->id,
@@ -92,6 +100,16 @@ class AppraisalRequestController extends Controller
             'timing' => isset($data['timing']) ? self::TIMINGS[(string) $data['timing']] : null,
             'message' => isset($data['message']) ? (string) $data['message'] : null,
         ];
+
+        // "Match me with agents" (Sprint 29.5): every agent who covers the suburb; the first three to accept.
+        if ($matchMe) {
+            $match = $matches->open($suburb, $lead, $user);
+            if ($match === null) {
+                return back()->withErrors(['suburb' => "No agents on {$this->siteName()} cover {$suburb->label()} yet. Try a nearby suburb, or pick agents yourself."])->withInput();
+            }
+
+            return redirect()->route('main.appraisal.sent')->with('appraisal_matched', ['suburb' => $suburb->label(), 'agents' => $match->agents()->count()]);
+        }
 
         $sentTo = [];
         if ($profiles->isNotEmpty()) {
@@ -116,8 +134,18 @@ class AppraisalRequestController extends Controller
     {
         $seo->set(['title' => 'Appraisal request sent', 'indexable' => false]);
         $sentTo = $request->session()->get('appraisal_sent_to');
+        $matched = $request->session()->get('appraisal_matched');
 
-        return Inertia::render('platform/appraisal-sent', ['sentTo' => is_array($sentTo) ? array_values(array_filter($sentTo, 'is_string')) : []]);
+        return Inertia::render('platform/appraisal-sent', [
+            'sentTo' => is_array($sentTo) ? array_values(array_filter($sentTo, 'is_string')) : [],
+            'matched' => is_array($matched) ? ['suburb' => (string) ($matched['suburb'] ?? ''), 'agents' => (int) ($matched['agents'] ?? 0)] : null,
+            'places' => AppraisalMatch::PLACES,
+        ]);
+    }
+
+    private function siteName(): string
+    {
+        return (string) config('soldly.brand.name', 'SoldSolo');
     }
 
     /**
