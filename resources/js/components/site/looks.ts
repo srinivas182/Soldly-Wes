@@ -1,0 +1,106 @@
+import { type CSSProperties } from 'react';
+
+/**
+ * Each ready-made template's design (Sprint 30.7b): fonts, colours, shapes and spacing. The
+ * agency's brand colour still drives the main buttons; the look sets everything around it.
+ */
+export interface Look {
+    heading: { key: string; css: string };
+    body?: { key: string; css: string };
+    accent: string;
+    surface: string;
+    dark: string;
+    darkText: string;
+    radius: string;
+    eyebrowCase: 'none' | 'uppercase';
+    headingWeight: number;
+    headingTracking: string;
+}
+
+const serif = (key: string, name: string) => ({ key, css: `"Brand ${name}", ui-serif, Georgia, serif` });
+const sans = (key: string, name: string) => ({ key, css: `"Brand ${name}", ui-sans-serif, system-ui, sans-serif` });
+
+export const LOOKS: Record<string, Look> = {
+    classic: {
+        heading: serif('crimson-text', 'Crimson Text'),
+        accent: '#b08d57',
+        surface: '#f5f1ea',
+        dark: '#14213d',
+        darkText: '#ffffff',
+        radius: '0.875rem',
+        eyebrowCase: 'uppercase',
+        headingWeight: 700,
+        headingTracking: '-0.01em',
+    },
+    modern: {
+        heading: sans('poppins', 'Poppins'),
+        accent: '#ff5a36',
+        surface: '#f4f4f5',
+        dark: '#0b0b0f',
+        darkText: '#ffffff',
+        radius: '0.5rem',
+        eyebrowCase: 'uppercase',
+        headingWeight: 700,
+        headingTracking: '-0.035em',
+    },
+    coastal: {
+        heading: sans('poppins', 'Poppins'),
+        accent: '#2a9d8f',
+        surface: '#f3eee3',
+        dark: '#0f3b57',
+        darkText: '#ffffff',
+        radius: '1.75rem',
+        eyebrowCase: 'none',
+        headingWeight: 600,
+        headingTracking: '-0.02em',
+    },
+    prestige: {
+        heading: serif('cardo', 'Cardo'),
+        accent: '#c8a96a',
+        surface: '#f7f4ee',
+        dark: '#0d0d0d',
+        darkText: '#f7f4ee',
+        radius: '0rem',
+        eyebrowCase: 'uppercase',
+        headingWeight: 400,
+        headingTracking: '0',
+    },
+    rural: {
+        heading: sans('fira-sans', 'Fira Sans'),
+        accent: '#b5813a',
+        surface: '#f1eee4',
+        dark: '#233a2a',
+        darkText: '#f6f2e7',
+        radius: '0.75rem',
+        eyebrowCase: 'uppercase',
+        headingWeight: 700,
+        headingTracking: '-0.015em',
+    },
+    rentals: {
+        heading: sans('poppins', 'Poppins'),
+        accent: '#0fa3a3',
+        surface: '#eef6f6',
+        dark: '#123c46',
+        darkText: '#ffffff',
+        radius: '1.25rem',
+        eyebrowCase: 'none',
+        headingWeight: 600,
+        headingTracking: '-0.02em',
+    },
+};
+
+/** CSS variables for a page; the plain builder look when there is none. */
+export function lookStyle(look: string | undefined | null): CSSProperties {
+    const l = look ? LOOKS[look] : undefined;
+    return {
+        '--look-accent': l?.accent ?? 'var(--site-primary)',
+        '--look-surface': l?.surface ?? '#f6f4ef',
+        '--look-dark': l?.dark ?? 'var(--site-primary)',
+        '--look-dark-text': l?.darkText ?? 'var(--site-primary-text)',
+        '--look-radius': l?.radius ?? '1.5rem',
+        '--look-eyebrow-case': l?.eyebrowCase ?? 'none',
+        '--look-heading-weight': String(l?.headingWeight ?? 700),
+        '--look-heading-tracking': l?.headingTracking ?? '-0.02em',
+        ...(l ? { '--site-heading': l.heading.css } : {}),
+    } as CSSProperties;
+}

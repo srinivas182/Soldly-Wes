@@ -49,6 +49,7 @@ final class SectionTypes
                 'secondary_href' => ['type' => 'url', 'label' => 'Second button goes to'],
                 'image' => ['type' => 'image', 'label' => 'Image'],
                 'style' => ['type' => 'select', 'label' => 'Style', 'options' => ['split' => 'Text beside the image', 'centered' => 'Centred text', 'dark' => 'Dark background', 'banner' => 'Photo behind the text']],
+                'show_search' => ['type' => 'bool', 'label' => 'Show a property search box (storefronts)'],
             ],
             'defaults' => ['eyebrow' => 'Private sale, made professional', 'heading' => 'Sell your home your way', 'text' => 'Everything you need to sell privately, in one place.', 'primary_label' => 'Get started', 'primary_href' => '/register', 'style' => 'split'],
         ],
@@ -205,8 +206,9 @@ final class SectionTypes
             'live' => true,
             'fields' => [
                 'heading' => ['type' => 'text', 'label' => 'Heading', 'max' => 120],
+                'style' => ['type' => 'select', 'label' => 'Style', 'options' => ['grid' => 'Cards', 'portraits' => 'Large portraits']],
             ],
-            'defaults' => ['heading' => 'Meet the team'],
+            'defaults' => ['heading' => 'Meet the team', 'style' => 'grid'],
         ],
         'estimate' => [
             'label' => 'Price estimate',
@@ -229,8 +231,10 @@ final class SectionTypes
             'fields' => [
                 'heading' => ['type' => 'text', 'label' => 'Heading', 'max' => 120],
                 'count' => ['type' => 'select', 'label' => 'How many', 'options' => ['3' => '3', '6' => '6']],
+                'style' => ['type' => 'select', 'label' => 'Style', 'options' => ['cards' => 'Cards', 'spotlight' => 'One big quote over a photo']],
+                'image' => ['type' => 'image', 'label' => 'Photo behind a big quote'],
             ],
-            'defaults' => ['heading' => 'What our clients say', 'count' => '3'],
+            'defaults' => ['heading' => 'What our clients say', 'count' => '3', 'style' => 'cards'],
         ],
         'video' => [
             'label' => 'Video',
@@ -294,8 +298,96 @@ final class SectionTypes
                     'name' => ['type' => 'text', 'label' => 'Name (read aloud by screen readers)', 'max' => 80],
                     'href' => ['type' => 'url', 'label' => 'Link'],
                 ]],
+                'moving' => ['type' => 'bool', 'label' => 'Slowly scroll the logos'],
             ],
             'defaults' => ['heading' => 'Proud members of', 'items' => []],
+        ],
+        // Sprint 30.7b: sections for the redesigned templates.
+        'numbers' => [
+            'label' => 'Numbers band',
+            'description' => 'Your live numbers in a bold band: homes for sale, sold this year, days on market and reviews.',
+            'sites' => self::SITES_STOREFRONT,
+            'live' => true,
+            'group' => 'trust',
+            'fields' => [
+                'heading' => ['type' => 'text', 'label' => 'Heading (optional)', 'max' => 120],
+                'style' => ['type' => 'select', 'label' => 'Style', 'options' => ['overlap' => 'Overlapping the section above', 'band' => 'Coloured band']],
+            ],
+            'defaults' => ['heading' => '', 'style' => 'overlap'],
+        ],
+        'featured_listing' => [
+            'label' => 'Featured home',
+            'description' => 'Your newest home for sale, shown large with its photo and details.',
+            'sites' => self::SITES_STOREFRONT,
+            'live' => true,
+            'group' => 'listings',
+            'fields' => [
+                'heading' => ['type' => 'text', 'label' => 'Small heading', 'max' => 60],
+                'button_label' => ['type' => 'text', 'label' => 'Button', 'max' => 40],
+            ],
+            'defaults' => ['heading' => 'Featured home', 'button_label' => 'View this home'],
+        ],
+        'gallery' => [
+            'label' => 'Photo gallery',
+            'description' => 'A mosaic of photos with short captions.',
+            'sites' => self::SITES_ANY,
+            'group' => 'content',
+            'fields' => [
+                'heading' => ['type' => 'text', 'label' => 'Heading', 'max' => 120],
+                'text' => ['type' => 'textarea', 'label' => 'Intro', 'max' => 300],
+                'items' => ['type' => 'items', 'label' => 'Photos', 'max_items' => 8, 'fields' => [
+                    'image' => ['type' => 'image', 'label' => 'Photo'],
+                    'caption' => ['type' => 'text', 'label' => 'Caption', 'max' => 80],
+                ]],
+            ],
+            'defaults' => ['heading' => 'Homes we love', 'text' => '', 'items' => []],
+        ],
+        'image_cards' => [
+            'label' => 'Photo cards',
+            'description' => 'Cards with a photo, a title and a link: your services, or the suburbs you cover.',
+            'sites' => self::SITES_ANY,
+            'group' => 'selling',
+            'fields' => [
+                'heading' => ['type' => 'text', 'label' => 'Heading', 'max' => 120],
+                'text' => ['type' => 'textarea', 'label' => 'Intro', 'max' => 300],
+                'style' => ['type' => 'select', 'label' => 'Style', 'options' => ['services' => 'Text under the photo', 'places' => 'Text over the photo']],
+                'items' => ['type' => 'items', 'label' => 'Cards', 'max_items' => 6, 'fields' => [
+                    'image' => ['type' => 'image', 'label' => 'Photo'],
+                    'title' => ['type' => 'text', 'label' => 'Title', 'max' => 60],
+                    'text' => ['type' => 'textarea', 'label' => 'Text', 'max' => 200],
+                    'href' => ['type' => 'url', 'label' => 'Link'],
+                ]],
+            ],
+            'defaults' => ['heading' => 'How we can help', 'text' => '', 'style' => 'services', 'items' => []],
+        ],
+        'image_band' => [
+            'label' => 'Photo band',
+            'description' => 'A full-width photo with a short message and a button.',
+            'sites' => self::SITES_ANY,
+            'group' => 'contact',
+            'fields' => [
+                'image' => ['type' => 'image', 'label' => 'Photo'],
+                'heading' => ['type' => 'text', 'label' => 'Heading', 'max' => 120, 'required' => true],
+                'text' => ['type' => 'textarea', 'label' => 'Text', 'max' => 300],
+                'button_label' => ['type' => 'text', 'label' => 'Button', 'max' => 40],
+                'button_href' => ['type' => 'url', 'label' => 'Button goes to'],
+            ],
+            'defaults' => ['heading' => 'Ready when you are', 'text' => '', 'button_label' => 'Get in touch', 'button_href' => '/get-in-touch'],
+        ],
+        'appraisal_split' => [
+            'label' => 'Appraisal with photo',
+            'description' => 'A photo beside an address box that starts a free appraisal, with reasons to book.',
+            'sites' => self::SITES_STOREFRONT,
+            'group' => 'top',
+            'fields' => [
+                'heading' => ['type' => 'text', 'label' => 'Heading', 'max' => 120],
+                'text' => ['type' => 'textarea', 'label' => 'Text', 'max' => 300],
+                'image' => ['type' => 'image', 'label' => 'Photo'],
+                'items' => ['type' => 'items', 'label' => 'Reasons', 'max_items' => 4, 'fields' => [
+                    'text' => ['type' => 'text', 'label' => 'Reason', 'max' => 100],
+                ]],
+            ],
+            'defaults' => ['heading' => 'What is your home worth?', 'text' => 'Get a free estimate now, then a price guide from a local agent.', 'items' => [['text' => 'Free and no obligation'], ['text' => 'Based on recent sales nearby']]],
         ],
         'two_columns' => [
             'label' => 'Two columns',

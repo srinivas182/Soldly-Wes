@@ -63,10 +63,13 @@ interface EditProps {
         in_menu: boolean;
         sections: SiteSection[];
         seo: { title: string; description: string };
+        look?: string;
         status: 'draft' | 'changes' | 'live';
         published_at: string | null;
     };
     types: Record<string, TypeDef>;
+    /** Designs a page can use (Sprint 30.7b). */
+    looks?: Record<string, string>;
     versions: { id: number; at: string | null; by: string | null }[];
     ai?: AiInfo;
 }
@@ -208,6 +211,51 @@ function Thumb({ type }: { type: string }) {
             </g>
         )),
         logo_strip: [0, 1, 2, 3].map((i) => <g key={i}>{box(6 + i * 18, 16, 14, 8, 0.4)}</g>),
+        numbers: (
+            <>
+                {box(4, 8, 72, 26, 0.5)}
+                {[0, 1, 2, 3].map((i) => (
+                    <g key={i}>{bar(10 + i * 17, 17, 11, 6, 0.9)}</g>
+                ))}
+            </>
+        ),
+        featured_listing: (
+            <>
+                {box(6, 8, 40, 28, 0.35)}
+                {bar(52, 12, 22, 5, 0.6)}
+                {bar(52, 21, 18)}
+                {box(52, 28, 14, 5, 0.5)}
+            </>
+        ),
+        gallery: (
+            <>
+                {box(6, 6, 32, 32, 0.35)}
+                {box(41, 6, 15, 15, 0.25)}
+                {box(59, 6, 15, 15, 0.25)}
+                {box(41, 23, 33, 15, 0.25)}
+            </>
+        ),
+        image_cards: [0, 1, 2].map((i) => (
+            <g key={i}>
+                {box(6 + i * 23, 8, 20, 18, 0.35)}
+                {bar(6 + i * 23, 30, 14)}
+            </g>
+        )),
+        image_band: (
+            <>
+                {box(2, 4, 76, 36, 0.4)}
+                {bar(22, 14, 36, 5, 0.9)}
+                {box(32, 25, 16, 6, 0.9)}
+            </>
+        ),
+        appraisal_split: (
+            <>
+                {box(2, 4, 40, 36, 0.5)}
+                {bar(8, 12, 26, 5, 0.9)}
+                {box(8, 24, 28, 7, 0.9)}
+                {box(44, 4, 34, 36, 0.25)}
+            </>
+        ),
         video: (
             <>
                 {box(14, 6, 52, 30, 0.3)}
@@ -256,26 +304,33 @@ function Thumb({ type }: { type: string }) {
 }
 
 /** Edits one builder page (Sprint 19.4): sections, page settings, preview, publishing and history. */
-export default function WebsiteEdit({ base, shell, site, page, types, versions, ai }: EditProps) {
+export default function WebsiteEdit({ base, shell, site, page, types, looks = {}, versions, ai }: EditProps) {
     const { flash } = usePage<SharedData>().props;
     const form = useForm({
         title: page.title,
         seo: { title: page.seo?.title ?? '', description: page.seo?.description ?? '' },
         in_menu: page.in_menu,
+        look: page.look ?? '',
         publish: false,
     });
     // Sections live in their own state, with undo and redo (Sprint 30.5), and go with the form on save.
     // Only what the editor changes counts towards "not saved yet", so a reload after saving is not a change.
-    const snapshot = (title: string, secs: SiteSection[], seo: unknown, inMenu: boolean) =>
-        JSON.stringify({ title, sections: secs, seo, in_menu: inMenu });
+    const snapshot = (title: string, secs: SiteSection[], seo: unknown, inMenu: boolean, look = '') =>
+        JSON.stringify({ title, sections: secs, seo, in_menu: inMenu, look });
     const [saved, setSaved] = useState(() =>
-        snapshot(page.title, page.sections, { title: page.seo?.title ?? '', description: page.seo?.description ?? '' }, page.in_menu),
+        snapshot(
+            page.title,
+            page.sections,
+            { title: page.seo?.title ?? '', description: page.seo?.description ?? '' },
+            page.in_menu,
+            page.look ?? '',
+        ),
     );
     const history = useHistory({ sections: page.sections, title: page.title });
     const sections = history.present.sections;
     const setSections = (next: SiteSection[]) => history.set({ sections: next, title: form.data.title });
     const dirty = useMemo(
-        () => snapshot(form.data.title, sections, form.data.seo, form.data.in_menu) !== saved,
+        () => snapshot(form.data.title, sections, form.data.seo, form.data.in_menu, form.data.look) !== saved,
         // eslint-disable-next-line react-hooks/exhaustive-deps
         [form.data, sections, saved],
     );
@@ -313,7 +368,7 @@ export default function WebsiteEdit({ base, shell, site, page, types, versions, 
             preserveScroll: true,
             preserveState: true,
             onSuccess: () => {
-                setSaved(snapshot(form.data.title, sections, form.data.seo, form.data.in_menu));
+                setSaved(snapshot(form.data.title, sections, form.data.seo, form.data.in_menu, form.data.look));
                 setPreviewKey((k) => k + 1);
                 setSavedAt(new Date());
                 setAutoState('saved');
@@ -942,6 +997,29 @@ export default function WebsiteEdit({ base, shell, site, page, types, versions, 
                                     <input type="checkbox" checked={form.data.in_menu} onChange={(e) => form.setData('in_menu', e.target.checked)} />
                                     Show in the header menu
                                 </label>
+                            )}
+                            {Object.keys(looks).length > 0 && (
+                                <div>
+                                    <label htmlFor="page-look" className="text-sm font-medium">
+                                        Design
+                                    </label>
+                                    <select
+                                        id="page-look"
+                                        value={form.data.look}
+                                        onChange={(e) => form.setData('look', e.target.value)}
+                                        className="border-input mt-1 block min-h-10 w-full rounded-md border bg-white px-3 text-sm"
+                                    >
+                                        <option value="">Plain</option>
+                                        {Object.entries(looks).map(([key, label]) => (
+                                            <option key={key} value={key}>
+                                                {label}
+                                            </option>
+                                        ))}
+                                    </select>
+                                    <p className="text-brand-muted mt-1 text-xs">
+                                        Fonts, colours and shapes for this page. Buttons keep your brand colour.
+                                    </p>
+                                </div>
                             )}
                             <div>
                                 <label htmlFor="seo-title" className="text-sm font-medium">

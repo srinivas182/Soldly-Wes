@@ -80,13 +80,16 @@ class SiteTemplatesTest extends TestCase
         $this->assertSame($before, $home->published); // visitors see nothing new
         $sections = $home->draft['sections'];
         $this->assertSame('banner', $sections[0]['data']['style']);
-        $this->assertSame('/images/site-templates/modern-hero.jpg', $sections[0]['data']['image']);
-        $this->assertSame('Harbour Realty', $sections[0]['data']['eyebrow']);
+        $this->assertSame('/images/site-templates/library/house-contemporary.jpg', $sections[0]['data']['image']);
+        $this->assertTrue($sections[0]['data']['show_search']);
+        $this->assertSame('modern', $home->draft['look']);
+        $this->assertGreaterThanOrEqual(10, count($sections));
+        $this->assertSame('/our-story', collect($sections)->firstWhere('type', 'image_text')['data']['button_href']);
         $contact = SitePage::query()->where('site', $this->site())->where('slug', 'get-in-touch')->sole();
-        $this->assertSame('Call 02 9999 0000 or email hello@harbour.test, or send us a message.', $contact->draft['sections'][0]['data']['text']);
+        $this->assertSame('Call 02 9999 0000 or email hello@harbour.test. Or send a message and we will reply within one business day.', $contact->draft['sections'][0]['data']['text']);
         $this->assertNull($contact->published);
         $story = SitePage::query()->where('site', $this->site())->where('slug', 'our-story')->sole();
-        $this->assertSame('Family-run since 2009.', $story->draft['sections'][0]['data']['text']);
+        $this->assertStringStartsWith('Family-run since 2009.', $story->draft['sections'][1]['data']['text']);
 
         // Applying again replaces the drafts instead of adding pages.
         $this->actingAs($this->principal)->post('/agency/website-builder/templates/classic/apply')->assertSessionHas('status', 'template-applied');
@@ -98,8 +101,10 @@ class SiteTemplatesTest extends TestCase
         $this->actingAs($this->principal)->get('/agency/website-builder/templates/prestige/preview')->assertOk()->assertInertia(fn (AssertableInertia $p) => $p
             ->component('site/page')
             ->where('preview', true)
-            ->where('page.sections.0.data.eyebrow', 'Harbour Realty')
-            ->where('page.sections.0.data.image', '/images/site-templates/prestige-hero.jpg'));
+            ->where('page.sections.0.data.eyebrow', 'Harbour Realty · Prestige')
+            ->where('page.look', 'prestige')
+            ->where('live.examples', true) // example homes only in the preview
+            ->where('live.listings.0.example', true));
         $this->assertSame(0, SitePage::query()->where('site', $this->site())->count()); // nothing saved
     }
 

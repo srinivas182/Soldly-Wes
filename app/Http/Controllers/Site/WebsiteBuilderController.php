@@ -9,6 +9,7 @@ use App\Domain\Site\Models\SitePageVersion;
 use App\Domain\Site\Sections;
 use App\Domain\Site\SectionTypes;
 use App\Domain\Site\SiteBuilder;
+use App\Domain\Site\SiteLooks;
 use App\Domain\Site\SitePages;
 use App\Domain\Site\Templates\SiteTemplate;
 use App\Domain\Site\Templates\SiteTemplates;
@@ -150,7 +151,7 @@ class WebsiteBuilderController extends Controller
         ['title' => $title, 'sections' => $sections] = app(SiteTemplates::class)->previewHome($site['site'], $site['storefront'], $template);
         $page = new SitePage(['site' => $site['site'], 'slug' => '', 'title' => $title]);
 
-        return $pages->render($page, ['sections' => $sections, 'seo' => ['title' => $title, 'description' => '']], preview: true, storefront: $site['storefront']);
+        return $pages->render($page, ['sections' => $sections, 'seo' => ['title' => $title, 'description' => ''], 'look' => $template], preview: true, storefront: $site['storefront']);
     }
 
     /** HQ: keep this site's pages as a template for agencies (Sprint 30.7). */
@@ -198,11 +199,12 @@ class WebsiteBuilderController extends Controller
             'site' => ['key' => $site['key'], 'label' => $site['label'], 'url' => $site['url']],
             'page' => [
                 'id' => $page->id, 'title' => $page->title, 'slug' => $page->slug, 'path' => $page->path(), 'home' => $page->isHome(), 'in_menu' => $page->in_menu,
-                'sections' => $page->draft['sections'], 'seo' => $page->draft['seo'],
+                'sections' => $page->draft['sections'], 'seo' => $page->draft['seo'], 'look' => SiteLooks::valid($page->draft['look'] ?? null),
                 'status' => $page->published === null ? 'draft' : ($page->hasUnpublishedChanges() ? 'changes' : 'live'),
                 'published_at' => $page->published_at?->toIso8601String(),
             ],
             'types' => SectionTypes::forSite($page->site),
+            'looks' => SiteLooks::LOOKS,
             // AI draft, rewrite and review (Sprint 30.6).
             'ai' => [
                 'available' => app(PageAi::class)->available(),
@@ -226,10 +228,11 @@ class WebsiteBuilderController extends Controller
             'seo' => ['nullable', 'array'],
             'in_menu' => ['boolean'],
             'publish' => ['boolean'],
+            'look' => ['nullable', 'string', 'max:20'],
         ]);
         /** @var User $user */
         $user = $request->user();
-        $this->builder->saveDraft($page, $data['title'], $data['sections'], $data['seo'] ?? [], (bool) ($data['in_menu'] ?? false), $user);
+        $this->builder->saveDraft($page, $data['title'], $data['sections'], $data['seo'] ?? [], (bool) ($data['in_menu'] ?? false), $user, $request->has('look') ? (string) ($data['look'] ?? '') : null);
         if ($request->boolean('publish')) {
             $this->assertPublishable($request, $page);
             $this->builder->publish($page, $user);

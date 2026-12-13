@@ -112,6 +112,6 @@ final class Sections
             return '';
         }
 
-        return preg_match('#^(/storage/site/[A-Za-z0-9/_.-]+|/images/site-templates/[a-z0-9-]+\.jpg|https://[^\s<>"\'`]+)$#', $value) === 1 ? Str::limit($value, 500, '') : '';
+        return preg_match('#^(/storage/site/[A-Za-z0-9/_.-]+|/images/site-templates/(?:library/)?[a-z0-9-]+\.jpg|https://[^\s<>"\'`]+)$#', $value) === 1 ? Str::limit($value, 500, '') : '';
     }
 }

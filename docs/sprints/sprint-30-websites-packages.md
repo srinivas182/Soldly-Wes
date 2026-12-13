@@ -476,3 +476,15 @@ shows them beside agencies' rentals.
 3. Six templates to start; tiers decide which ones are available.
 4. A package credit that isn't used expires after **12 months** and is refundable until the
    listing goes live.
+
+### Built (30.7b): template redesign
+
+- Six full sites, each with its own design (fonts, colours, corner shapes), a photo banner with a
+  Buy/Rent/Sold search, and 10 to 12 home sections in its own order, plus Our story, Selling,
+  Renting and Get in touch pages. 41 licence-free Pexels photos in `images/site-templates/library`.
+- New sections: live numbers (overlap or band), featured home, photo mosaic, photo cards (services or
+  places), full-width photo band, appraisal split with an address box. Spotlight reviews over a photo,
+  portrait team, moving logo strip.
+- Page "Design" setting in the editor; sections fade in on scroll (off for reduced motion); photos zoom gently on hover.
+- Previews show example homes, figures and reviews only when the agency has none yet, each marked
+  "example" and never shown on a live site.
