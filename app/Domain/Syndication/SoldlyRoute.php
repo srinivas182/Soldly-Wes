@@ -62,8 +62,10 @@ class SoldlyRoute
             return [];
         }
 
-        return AgencyPortalAccount::query()->withoutGlobalScopes()->where('portal_id', $portal->id)->where('settings->via', 'soldly')
-            ->pluck('agency_id')->map(fn ($id) => (int) $id)->reject(fn (int $id) => $id === self::houseAgencyId())->values()->all();
+        $house = self::houseAgencyId();
+        $ids = AgencyPortalAccount::query()->withoutGlobalScopes()->where('portal_id', $portal->id)->where('settings->via', 'soldly')->pluck('agency_id')->all();
+
+        return array_values(array_filter(array_map('intval', $ids), fn (int $id) => $id !== $house));
     }
 
     /**
