@@ -40,6 +40,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $stripe_customer_id
  * @property int $response_target_minutes
  * @property bool $assistant_enabled
+ * @property bool $sre_feed whether the agency pays for its listings to go to socialrealestate.ai (Sprint 30.1)
  * @property string|null $offer_require_id accept or offer: verified buyer ID by default on new listings
  * @property string $appraisal_sharing rules, claim or named: appraisal requests sent to the agency (Sprint 29.6)
  * @property int|null $appraisal_agent_id the named agent when appraisal_sharing is named
@@ -74,6 +75,7 @@ class Agency extends Model
             'status' => AgencyStatus::class,
             'gst_registered' => 'boolean',
             'assistant_enabled' => 'boolean',
+            'sre_feed' => 'boolean',
             'abn_verified_at' => 'datetime',
             'licence_verified_at' => 'datetime',
         ];

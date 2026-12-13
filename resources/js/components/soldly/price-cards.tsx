@@ -1,6 +1,7 @@
 import { Check } from 'lucide-react';
 
 import { formatCents } from '@/lib/money';
+import { type TierPricing, priceUnit } from '@/lib/plan-pricing';
 
 export interface SellerPackageData {
     slug: string;
@@ -13,7 +14,7 @@ export interface SellerPackageData {
     highlighted: boolean;
 }
 
-export interface AgencyPlanData {
+export interface AgencyPlanData extends TierPricing {
     slug: string;
     name: string;
     summary: string;
@@ -76,9 +77,17 @@ export function PlanCards({ plans }: { plans: AgencyPlanData[] }) {
                     <p className="text-brand-muted mt-1 text-sm">{p.summary}</p>
                     <p className="mt-4">
                         <span className="text-3xl font-extrabold tracking-tight">{formatCents(p.monthly_price_cents)}</span>
-                        <span className="text-brand-muted text-sm"> a month</span>
+                        <span className="text-brand-muted text-sm"> {priceUnit(p, 'month', formatCents)}</span>
                     </p>
-                    <p className="text-brand-muted text-xs">or {formatCents(p.yearly_price_cents)} a year</p>
+                    <p className="text-brand-muted text-xs">
+                        or {formatCents(p.yearly_price_cents)} {p.pricing_model === 'per_agent' ? 'per agent a year' : 'a year'}
+                    </p>
+                    {(p.sre_feed_monthly_cents ?? 0) > 0 && (
+                        <p className="text-brand-muted text-xs">
+                            socialrealestate.ai feed: +{formatCents(p.sre_feed_monthly_cents ?? 0)}{' '}
+                            {p.pricing_model === 'per_agent' ? 'per agent a month' : 'a month'}
+                        </p>
+                    )}
                     <Features items={p.features} />
                     <a
                         href="/agencies/join"

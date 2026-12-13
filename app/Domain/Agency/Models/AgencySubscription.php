@@ -4,6 +4,7 @@ namespace App\Domain\Agency\Models;
 
 use App\Domain\Agency\Enums\BillingInterval;
 use App\Domain\Agency\Enums\SubscriptionStatus;
+use App\Domain\Agency\Subscriptions\PlanPricing;
 use App\Domain\Marketing\Models\AgencyPlan;
 use App\Domain\Shared\Audit\Auditable;
 use Illuminate\Database\Eloquent\Model;
@@ -28,6 +29,8 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $paused_at
  * @property list<int>|null $trial_reminders_sent
  * @property Carbon|null $ended_at
+ * @property int|null $billed_agents agents billed on a per-agent or per-agency plan (Sprint 30.1)
+ * @property array<string, array{id: string, quantity: int}>|null $stripe_items
  * @property Carbon|null $converted_at first paid after the trial
  * @property-read Agency $agency
  * @property-read AgencyPlan $plan
@@ -39,13 +42,15 @@ class AgencySubscription extends Model
     protected $fillable = [
         'agency_id', 'agency_plan_id', 'interval', 'status', 'trial_ends_at', 'current_period_ends_at',
         'cancel_at_period_end', 'stripe_subscription_id', 'stripe_item_id', 'grace_ends_at', 'paused_at',
-        'trial_reminders_sent', 'ended_at', 'converted_at',
+        'trial_reminders_sent', 'ended_at', 'converted_at', 'billed_agents', 'stripe_items',
     ];
 
     protected function casts(): array
     {
         return [
             'interval' => BillingInterval::class,
+            'billed_agents' => 'integer',
+            'stripe_items' => 'array',
             'status' => SubscriptionStatus::class,
             'trial_ends_at' => 'datetime',
             'current_period_ends_at' => 'datetime',
@@ -97,11 +102,14 @@ class AgencySubscription extends Model
     /** Monthly recurring revenue from this subscription, in cents (yearly plans spread over 12 months). */
     public function monthlyCents(): int
     {
-        return $this->interval === BillingInterval::Year ? (int) round($this->plan->yearly_price_cents / 12) : $this->plan->monthly_price_cents;
+        $cents = $this->priceCents();
+
+        return $this->interval === BillingInterval::Year ? (int) round($cents / 12) : $cents;
     }
 
+    /** What the agency pays each period: the plan, extra agents and the SRE feed (Sprint 30.1). */
     public function priceCents(): int
     {
-        return $this->interval === BillingInterval::Year ? $this->plan->yearly_price_cents : $this->plan->monthly_price_cents;
+        return app(PlanPricing::class)->quote($this->plan, $this->interval, $this->billed_agents ?? 1, $this->agency->sre_feed)['total_cents'];
     }
 }

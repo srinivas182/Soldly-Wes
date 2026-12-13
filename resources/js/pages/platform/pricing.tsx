@@ -1,5 +1,6 @@
 import { usePage } from '@inertiajs/react';
 
+import { PriceCalculator } from '@/components/soldly/price-calculator';
 import { type AgencyPlanData, PackageCards, PlanCards, type SellerPackageData } from '@/components/soldly/price-cards';
 import PlatformLayout from '@/layouts/platform-layout';
 import { type SharedData } from '@/types';
@@ -32,6 +33,11 @@ export default function Pricing({ packages, plans, houseUrl }: PricingProps) {
                 <div className="mt-4">
                     <PlanCards plans={plans} />
                 </div>
+                {plans.length > 0 && (
+                    <div className="mt-6 max-w-2xl">
+                        <PriceCalculator plans={plans} />
+                    </div>
+                )}
 
                 <p className="text-brand-muted mt-10 text-sm">{name} is a marketing and listing partner of socialrealestate.ai.</p>
             </section>

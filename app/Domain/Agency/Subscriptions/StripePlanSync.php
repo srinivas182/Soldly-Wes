@@ -30,6 +30,63 @@ class StripePlanSync
         }
     }
 
+    /**
+     * The Stripe price for the extra-agent or SRE-feed part of a plan (Sprint 30.1), made if needed.
+     * Like plan prices, a changed amount gets a new Stripe price and the old one is archived.
+     */
+    public function componentPrice(AgencyPlan $plan, string $component, BillingInterval $interval): string
+    {
+        $cents = match ($component) {
+            PlanPricing::EXTRA_AGENT => $interval === BillingInterval::Year ? $plan->extra_agent_yearly_cents : $plan->extra_agent_monthly_cents,
+            PlanPricing::SRE_FEED => $interval === BillingInterval::Year ? $plan->sre_feed_yearly_cents : $plan->sre_feed_monthly_cents,
+            default => throw new \InvalidArgumentException("Unknown plan component {$component}."),
+        };
+        $key = $component.'_'.$interval->value;
+        $prices = $plan->stripe_component_prices ?? [];
+        $current = $prices[$key] ?? null;
+
+        if ($current !== null && $current['cents'] === $cents) {
+            return $current['id'];
+        }
+
+        if ($plan->stripe_product_id === null) {
+            $this->sync($plan);
+        }
+
+        $price = $this->stripe->post('/v1/prices', [
+            'product' => $plan->stripe_product_id,
+            'currency' => 'aud',
+            'unit_amount' => $cents,
+            'tax_behavior' => 'inclusive',
+            'recurring' => ['interval' => $interval->value],
+            'nickname' => $component === PlanPricing::EXTRA_AGENT ? 'Extra agent' : 'socialrealestate.ai feed',
+            'metadata' => ['plan' => $plan->slug, 'component' => $component],
+        ], idempotencyKey: "soldly-plan-component-{$plan->id}-{$key}-{$cents}");
+
+        if ($current !== null) {
+            $this->stripe->post('/v1/prices/'.$current['id'], ['active' => 'false']);
+        }
+
+        $prices[$key] = ['id' => (string) $price['id'], 'cents' => $cents];
+        $plan->forceFill(['stripe_component_prices' => $prices])->save();
+
+        return (string) $price['id'];
+    }
+
+    /** Which extra part of a plan a Stripe price is for, if any. */
+    public function componentFromPrice(string $priceId): ?string
+    {
+        foreach (AgencyPlan::query()->whereNotNull('stripe_component_prices')->get() as $plan) {
+            foreach ($plan->stripe_component_prices ?? [] as $key => $price) {
+                if ($price['id'] === $priceId) {
+                    return str_starts_with($key, PlanPricing::EXTRA_AGENT) ? PlanPricing::EXTRA_AGENT : PlanPricing::SRE_FEED;
+                }
+            }
+        }
+
+        return null;
+    }
+
     /** The Stripe price id for a plan and interval, making one if needed. */
     public function price(AgencyPlan $plan, BillingInterval $interval): string
     {

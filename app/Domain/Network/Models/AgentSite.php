@@ -2,6 +2,7 @@
 
 namespace App\Domain\Network\Models;
 
+use App\Domain\Agency\Jobs\SyncBilledAgents;
 use App\Domain\Agency\Models\Agency;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
@@ -62,5 +63,16 @@ class AgentSite extends Model
     public function heroUrl(): ?string
     {
         return $this->hero_path !== null ? Storage::disk('public')->url($this->hero_path) : null;
+    }
+
+    /** Switching an agent's website on or off changes what the agency is billed (Sprint 30.1). */
+    protected static function booted(): void
+    {
+        static::saved(function (self $site): void {
+            if (($site->wasRecentlyCreated && $site->published) || $site->wasChanged('published')) {
+                SyncBilledAgents::dispatch((int) $site->agency_id)->afterCommit();
+            }
+        });
+        static::deleted(fn (self $site) => SyncBilledAgents::dispatch((int) $site->agency_id)->afterCommit());
     }
 }

@@ -41,6 +41,7 @@ class AgencyBilling
         private readonly PlanLimits $limits,
         private readonly Payments $payments,
         private readonly AuditLogger $audit,
+        private readonly PlanPricing $pricing,
     ) {}
 
     public function startTrial(Agency $agency, AgencyPlan $plan, BillingInterval $interval): AgencySubscription
@@ -51,6 +52,7 @@ class AgencyBilling
             'interval' => $interval,
             'status' => SubscriptionStatus::Trialing,
             'trial_ends_at' => now()->addDays(max(0, $plan->trial_days)),
+            'billed_agents' => $this->pricing->billableAgents($agency),
         ]);
     }
 
@@ -64,11 +66,20 @@ class AgencyBilling
             throw ValidationException::withMessages(['plan' => 'You already have a card on file. Use "Manage card" to change it.']);
         }
 
+        $plan = $subscription->plan;
+        $quantities = $this->pricing->quantities($plan, $this->pricing->billableAgents($agency), $agency->sre_feed);
+        $lineItems = [['price' => $this->plans->price($plan, $subscription->interval), 'quantity' => $quantities[PlanPricing::BASE]]];
+        foreach ([PlanPricing::EXTRA_AGENT, PlanPricing::SRE_FEED] as $component) {
+            if ($quantities[$component] > 0) {
+                $lineItems[] = ['price' => $this->plans->componentPrice($plan, $component, $subscription->interval), 'quantity' => $quantities[$component]];
+            }
+        }
+
         $params = [
             'mode' => 'subscription',
             'customer' => $this->customer($agency),
             'client_reference_id' => 'agency:'.$agency->id,
-            'line_items' => [['price' => $this->plans->price($subscription->plan, $subscription->interval), 'quantity' => 1]],
+            'line_items' => $lineItems,
             'subscription_data' => ['metadata' => ['agency_id' => (string) $agency->id]],
             'payment_method_types' => ['card'],
             'billing_address_collection' => 'auto',
@@ -112,9 +123,11 @@ class AgencyBilling
             ]);
         }
 
-        if ($subscription->hasCard() && $subscription->stripe_item_id !== null && $subscription->status !== SubscriptionStatus::Cancelled) {
+        $live = $this->live($subscription);
+        if ($live) {
+            $base = $this->pricing->quantities($plan, $this->pricing->billableAgents($agency), $agency->sre_feed)[PlanPricing::BASE];
             $this->stripe->post('/v1/subscriptions/'.$subscription->stripe_subscription_id, [
-                'items' => [['id' => $subscription->stripe_item_id, 'price' => $this->plans->price($plan, $interval)]],
+                'items' => [['id' => $subscription->stripe_item_id, 'price' => $this->plans->price($plan, $interval), 'quantity' => $base]],
                 'proration_behavior' => 'create_prorations',
                 'cancel_at_period_end' => 'false',
             ]);
@@ -124,7 +137,105 @@ class AgencyBilling
         $subscription->forceFill(['agency_plan_id' => $plan->id, 'interval' => $interval, 'cancel_at_period_end' => false])->save();
         $this->audit->log('subscription.plan_changed', $subscription, $old, ['plan' => $plan->slug, 'interval' => $interval->value], $by);
 
+        // The extra-agent and SRE-feed items move to the new plan's prices too.
+        $this->syncAgents($agency, $by, repriced: true);
+
         return $subscription->refresh();
+    }
+
+    /**
+     * Turn the socialrealestate.ai feed on or off; the price changes from now, pro-rated.
+     */
+    public function setSreFeed(Agency $agency, bool $on, ?User $by = null): void
+    {
+        if ($agency->sre_feed === $on) {
+            return;
+        }
+        $agency->forceFill(['sre_feed' => $on])->save();
+        $this->audit->log($on ? 'subscription.sre_feed_on' : 'subscription.sre_feed_off', $agency, [], [], $by);
+        $this->syncAgents($agency, $by);
+    }
+
+    /**
+     * Bring the billed agents and the Stripe items in line with the agency today (Sprint 30.1):
+     * called when a member joins, leaves or changes role, when an agent's website is switched on
+     * or off, when the SRE feed changes, and daily. Changes are pro-rated by Stripe.
+     */
+    public function syncAgents(Agency $agency, ?User $by = null, bool $repriced = false): ?AgencySubscription
+    {
+        $subscription = $agency->subscription()->with('plan')->first();
+        if ($subscription === null) {
+            return null;
+        }
+
+        $agents = $this->pricing->billableAgents($agency);
+        $quantities = $this->pricing->quantities($subscription->plan, $agents, $agency->sre_feed);
+        $items = $subscription->stripe_items ?? [];
+
+        if ($this->live($subscription)) {
+            $items = $this->syncItems($subscription, $quantities, $items, $repriced);
+        }
+
+        $before = $subscription->billed_agents;
+        $subscription->forceFill(['billed_agents' => $agents, 'stripe_items' => $items === [] ? null : $items])->save();
+        if ($before !== null && $before !== $agents) {
+            $this->audit->log('subscription.agents_changed', $subscription, ['agents' => $before], ['agents' => $agents], $by);
+        }
+
+        return $subscription;
+    }
+
+    /**
+     * @param  array<string, int>  $quantities
+     * @param  array<string, array{id: string, quantity: int}>  $items
+     * @return array<string, array{id: string, quantity: int}>
+     */
+    private function syncItems(AgencySubscription $subscription, array $quantities, array $items, bool $repriced): array
+    {
+        $plan = $subscription->plan;
+        $interval = $subscription->interval;
+
+        $baseQuantity = $items[PlanPricing::BASE]['quantity'] ?? 1;
+        if ($baseQuantity !== $quantities[PlanPricing::BASE] && ! $repriced) {
+            $this->stripe->post('/v1/subscription_items/'.$subscription->stripe_item_id, [
+                'quantity' => $quantities[PlanPricing::BASE],
+                'proration_behavior' => 'create_prorations',
+            ]);
+        }
+        $items[PlanPricing::BASE] = ['id' => (string) $subscription->stripe_item_id, 'quantity' => $quantities[PlanPricing::BASE]];
+
+        foreach ([PlanPricing::EXTRA_AGENT, PlanPricing::SRE_FEED] as $component) {
+            $want = $quantities[$component];
+            $have = $items[$component] ?? null;
+
+            if ($want > 0 && $have === null) {
+                $item = $this->stripe->post('/v1/subscription_items', [
+                    'subscription' => $subscription->stripe_subscription_id,
+                    'price' => $this->plans->componentPrice($plan, $component, $interval),
+                    'quantity' => $want,
+                    'proration_behavior' => 'create_prorations',
+                ]);
+                $items[$component] = ['id' => (string) $item['id'], 'quantity' => $want];
+            } elseif ($want > 0 && ($repriced || $have['quantity'] !== $want)) {
+                $this->stripe->post('/v1/subscription_items/'.$have['id'], [
+                    'price' => $this->plans->componentPrice($plan, $component, $interval),
+                    'quantity' => $want,
+                    'proration_behavior' => 'create_prorations',
+                ]);
+                $items[$component] = ['id' => $have['id'], 'quantity' => $want];
+            } elseif ($want === 0 && $have !== null) {
+                $this->stripe->delete('/v1/subscription_items/'.$have['id'], ['proration_behavior' => 'create_prorations']);
+                unset($items[$component]);
+            }
+        }
+
+        return $items;
+    }
+
+    /** Whether Stripe bills this subscription now (a card is on file and it hasn't ended). */
+    private function live(AgencySubscription $subscription): bool
+    {
+        return $subscription->hasCard() && $subscription->stripe_item_id !== null && $subscription->status !== SubscriptionStatus::Cancelled;
     }
 
     public function cancel(Agency $agency, ?User $by = null): void
@@ -170,10 +281,29 @@ class AgencyBilling
             return;
         }
 
-        $item = $object['items']['data'][0] ?? null;
-        $item = is_array($item) ? $item : [];
-        $priceId = $item['price']['id'] ?? null;
-        $found = is_string($priceId) ? $this->plans->fromPrice($priceId) : null;
+        // The plan item, and the extra-agent and SRE-feed items beside it (Sprint 30.1).
+        $all = $object['items']['data'] ?? [];
+        $all = is_array($all) ? array_values(array_filter($all, 'is_array')) : [];
+        $item = $all[0] ?? [];
+        $found = null;
+        $components = [];
+        foreach ($all as $candidate) {
+            $priceId = $candidate['price']['id'] ?? null;
+            if (! is_string($priceId) || ! isset($candidate['id'])) {
+                continue;
+            }
+            $plan = $this->plans->fromPrice($priceId);
+            if ($plan !== null && $found === null) {
+                $found = $plan;
+                $item = $candidate;
+
+                continue;
+            }
+            $component = $this->plans->componentFromPrice($priceId);
+            if ($component !== null) {
+                $components[$component] = ['id' => (string) $candidate['id'], 'quantity' => (int) ($candidate['quantity'] ?? 1)];
+            }
+        }
         $status = SubscriptionStatus::fromStripe((string) ($object['status'] ?? 'canceled'));
         $periodEnd = $object['current_period_end'] ?? ($item['current_period_end'] ?? null);
         $trialEnd = $object['trial_end'] ?? null;
@@ -186,6 +316,10 @@ class AgencyBilling
             'current_period_ends_at' => is_numeric($periodEnd) ? Carbon::createFromTimestamp((int) $periodEnd) : $subscription->current_period_ends_at,
             'trial_ends_at' => is_numeric($trialEnd) ? Carbon::createFromTimestamp((int) $trialEnd) : $subscription->trial_ends_at,
         ];
+
+        if (isset($item['id'])) {
+            $attributes['stripe_items'] = [PlanPricing::BASE => ['id' => (string) $item['id'], 'quantity' => (int) ($item['quantity'] ?? 1)], ...$components];
+        }
 
         if ($found !== null) {
             $attributes['agency_plan_id'] = $found[0]->id;

@@ -4,6 +4,7 @@ namespace App\Domain\Agency\Models;
 
 use App\Domain\Agency\Enums\AgencyRole;
 use App\Domain\Agency\Enums\MembershipStatus;
+use App\Domain\Agency\Jobs\SyncBilledAgents;
 use App\Domain\Shared\Audit\Auditable;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -59,5 +60,16 @@ class AgencyMembership extends Pivot
     public function isActive(): bool
     {
         return $this->status === MembershipStatus::Active;
+    }
+
+    /** A member joining, leaving or changing role can change what the agency is billed (Sprint 30.1). */
+    protected static function booted(): void
+    {
+        static::saved(function (self $membership): void {
+            if ($membership->wasRecentlyCreated || $membership->wasChanged(['status', 'role'])) {
+                SyncBilledAgents::dispatch((int) $membership->agency_id)->afterCommit();
+            }
+        });
+        static::deleted(fn (self $membership) => SyncBilledAgents::dispatch((int) $membership->agency_id)->afterCommit());
     }
 }

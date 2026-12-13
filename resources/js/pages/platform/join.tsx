@@ -7,8 +7,9 @@ import { Turnstile } from '@/components/soldly/turnstile';
 import { PasswordInput } from '@/components/ui/password-input';
 import PlatformLayout from '@/layouts/platform-layout';
 import { formatCents } from '@/lib/money';
+import { type TierPricing, priceUnit } from '@/lib/plan-pricing';
 
-interface Plan {
+interface Plan extends TierPricing {
     slug: string;
     name: string;
     summary: string;
@@ -143,7 +144,7 @@ export default function Join({ plans, selectedPlan, interval, states, abnLookup,
                                                 </span>
                                                 <span className="text-brand-muted text-sm">
                                                     {' '}
-                                                    / {data.interval === 'year' ? 'year' : 'month'} inc GST
+                                                    {priceUnit(p, data.interval === 'year' ? 'year' : 'month', formatCents)} inc GST
                                                 </span>
                                             </span>
                                         </span>

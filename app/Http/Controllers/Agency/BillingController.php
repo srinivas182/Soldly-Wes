@@ -6,6 +6,7 @@ use App\Domain\Agency\Enums\BillingInterval;
 use App\Domain\Agency\Models\Agency;
 use App\Domain\Agency\Subscriptions\AgencyBilling;
 use App\Domain\Agency\Subscriptions\PlanLimits;
+use App\Domain\Agency\Subscriptions\PlanPricing;
 use App\Domain\Billing\Enums\OrderKind;
 use App\Domain\Billing\Models\Invoice;
 use App\Domain\Marketing\Models\AgencyPlan;
@@ -28,10 +29,11 @@ class BillingController extends Controller
 {
     public function __construct(private readonly CurrentAgency $current, private readonly AgencyBilling $billing) {}
 
-    public function show(Request $request, PlanLimits $limits): Response
+    public function show(Request $request, PlanLimits $limits, PlanPricing $pricing): Response
     {
         $agency = $this->agency()->load('subscription.plan');
         $subscription = $agency->subscription;
+        $agents = $pricing->billableAgents($agency);
 
         $invoices = Invoice::query()
             ->whereHas('order', fn ($q) => $q->where('agency_id', $agency->id)->where('kind', OrderKind::Subscription))
@@ -60,7 +62,11 @@ class BillingController extends Controller
                 'cancel_at_period_end' => $subscription->cancel_at_period_end,
                 'grace_ends_at' => $subscription->grace_ends_at?->toIso8601String(),
                 'has_card' => $subscription->hasCard(),
+                // What this period costs, part by part, for the agents billed today (Sprint 30.1).
+                'quote' => $pricing->quote($subscription->plan, $subscription->interval, $agents, $agency->sre_feed),
             ],
+            'agents' => $agents,
+            'sre_feed' => $agency->sre_feed,
             'plans' => AgencyPlan::query()->active()->ordered()->get()->map->toPublicArray()->values(),
             'usage' => [
                 'members' => $limits->members($agency),
@@ -105,6 +111,15 @@ class BillingController extends Controller
         );
 
         return back()->with('status', 'plan-changed');
+    }
+
+    /** Send the agency's listings to socialrealestate.ai, or stop; the price follows (Sprint 30.1). */
+    public function sreFeed(Request $request): RedirectResponse
+    {
+        $data = $request->validate(['sre_feed' => ['required', 'boolean']]);
+        $this->billing->setSreFeed($this->agency(), (bool) $data['sre_feed'], $this->user($request));
+
+        return back()->with('status', $data['sre_feed'] ? 'sre-feed-on' : 'sre-feed-off');
     }
 
     public function cancel(Request $request): RedirectResponse

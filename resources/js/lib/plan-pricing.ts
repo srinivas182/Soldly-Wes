@@ -1,0 +1,87 @@
+/**
+ * What a website tier costs (Sprint 30.1). The same sums as App\Domain\Agency\Subscriptions\PlanPricing,
+ * for the price calculators on the pricing and billing pages.
+ */
+export type PricingModel = 'flat' | 'per_agent' | 'per_agency';
+
+export interface TierPricing {
+    name: string;
+    monthly_price_cents: number;
+    yearly_price_cents: number;
+    pricing_model?: PricingModel;
+    included_agents?: number | null;
+    extra_agent_monthly_cents?: number;
+    extra_agent_yearly_cents?: number;
+    sre_feed_monthly_cents?: number;
+    sre_feed_yearly_cents?: number;
+}
+
+export interface QuoteLine {
+    component: 'base' | 'extra_agent' | 'sre_feed';
+    label: string;
+    quantity: number;
+    unit_cents: number;
+    total_cents: number;
+}
+
+export interface Quote {
+    lines: QuoteLine[];
+    total_cents: number;
+    agents: number;
+}
+
+const agentsLabel = (n: number) => (n === 1 ? '1 agent' : `${n} agents`);
+
+export function quote(plan: TierPricing, interval: 'month' | 'year', agents: number, sreFeed: boolean): Quote {
+    const n = Math.max(0, Math.floor(agents));
+    const year = interval === 'year';
+    const model = plan.pricing_model ?? 'flat';
+    const base = year ? plan.yearly_price_cents : plan.monthly_price_cents;
+    const line = (component: QuoteLine['component'], label: string, quantity: number, unit: number): QuoteLine => ({
+        component,
+        label,
+        quantity,
+        unit_cents: unit,
+        total_cents: quantity * unit,
+    });
+    const lines: QuoteLine[] = [];
+
+    if (model === 'per_agent') {
+        lines.push(line('base', `${plan.name} website, per agent`, Math.max(1, n), base));
+    } else if (model === 'per_agency' && plan.included_agents != null) {
+        lines.push(line('base', `${plan.name} website, ${agentsLabel(plan.included_agents)} included`, 1, base));
+    } else {
+        lines.push(line('base', `${plan.name} website`, 1, base));
+    }
+
+    const extra = model === 'per_agency' && plan.included_agents != null ? Math.max(0, n - plan.included_agents) : 0;
+    const extraCents = (year ? plan.extra_agent_yearly_cents : plan.extra_agent_monthly_cents) ?? 0;
+    if (extra > 0 && extraCents > 0) {
+        lines.push(line('extra_agent', 'Extra agents', extra, extraCents));
+    }
+
+    const sre = (year ? plan.sre_feed_yearly_cents : plan.sre_feed_monthly_cents) ?? 0;
+    if (sreFeed && sre > 0) {
+        lines.push(
+            model === 'per_agent'
+                ? line('sre_feed', 'socialrealestate.ai feed, per agent', Math.max(1, n), sre)
+                : line('sre_feed', 'socialrealestate.ai feed', 1, sre),
+        );
+    }
+
+    return { lines, total_cents: lines.reduce((sum, l) => sum + l.total_cents, 0), agents: n };
+}
+
+/** A short line under a price: how the tier is charged. */
+export function priceUnit(plan: TierPricing, interval: 'month' | 'year', format: (cents: number) => string): string {
+    const period = interval === 'year' ? 'a year' : 'a month';
+    const model = plan.pricing_model ?? 'flat';
+    if (model === 'per_agent') {
+        return `per agent ${period}`;
+    }
+    if (model === 'per_agency' && plan.included_agents != null) {
+        const extra = (interval === 'year' ? plan.extra_agent_yearly_cents : plan.extra_agent_monthly_cents) ?? 0;
+        return `${period}, ${agentsLabel(plan.included_agents)} included${extra > 0 ? `, then ${format(extra)} per extra agent` : ''}`;
+    }
+    return period;
+}

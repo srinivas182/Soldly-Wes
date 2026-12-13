@@ -1,0 +1,396 @@
+# Sprint 30: websites, packages and pricing
+
+Status: approved by the owner on 13 December 2026 with all four recommendations (below). Built one
+sub-sprint at a time; each section ends with what was built.
+Plan and owner decisions: `sprint-30-32-plan.md`. Branch per sub-sprint: `sprint-30.<m>-<slug>`.
+
+Every sub-sprint below has five parts: **what we build**, **what we have today**, **what the
+market leaders do**, **where they fall short**, and **our plan** (the easiest version for
+sellers, agents, agencies and HQ), followed by **done when** (what the tests prove).
+
+Market leaders checked (December 2026): Mantis (first), Rex, MRI Agency Studio, Agentbox,
+Reapit, Placester (US, for per-agent website pricing), Buymyplace, realestate.com.au and Domain.
+
+---
+
+## 30.1 Website tiers and how they are priced
+
+**What we build.** Website tiers that HQ sets in admin. Each tier has a standard price and an
+SRE-feed price. It is charged either **per agent** (the default) or **per agency** with N agents
+included plus a price for each extra agent.
+
+**What we have today.** `AgencyPlan` has one monthly price, one yearly price, and limits on
+members and offices. There is no per-agent charge, no SRE-feed price and no extra-agent price.
+
+**Market leaders**
+- **Mantis:** a flat monthly CRM plan from about $75, websites quoted separately, and add-ons
+  such as property management that need a higher plan.
+- **Rex and MRI Agency Studio:** quote by demo. Prices are not public, and multi-office groups
+  are custom.
+- **Placester:** per-agent "active agent" pricing. It charges only for agents whose website is
+  launched (about US$25 a month each) and includes some agent slots in team plans.
+
+**Where they fall short**
+- Hidden prices (Rex, MRI) slow agencies down.
+- Flat plans (Mantis) make a one-agent agency pay the same as a ten-agent agency.
+- Nobody shows the agency the exact monthly total before it changes plan.
+
+**Our plan**
+- Tier fields:
+  - `pricing_model`: per agent or per agency
+  - `price_per_agent`
+  - `included_agents`
+  - `price_per_extra_agent`
+  - `sre_feed_price` (per agent or per agency, following the model)
+  - `page_limit` (used in 30.7)
+- **Only active agents are counted.** An agent is billable when their login is active and their
+  agent website is switched on (Placester's fairer model). Admins, assistants and suspended
+  agents are free.
+- A **live price calculator** on the agency's billing page and on the public pricing page shows
+  "3 agents × $X + SRE feed = $Y a month" before anything changes.
+- Changes take effect at the next bill and use Stripe quantity-based prices, so adding an agent
+  mid-month is pro-rated automatically. The current monthly price stays as a fallback, so
+  existing agencies are not affected.
+- HQ admin: a tier editor with a preview of the price for 1, 3, 5 and 10 agents.
+
+**Done when**
+- Per-agent and per-agency totals are right for 1 to N agents, including extra agents.
+- The SRE-feed price is added only when the feed is on.
+- Existing plans bill exactly as before.
+- The calculator matches the invoice.
+
+**Built (30.1)**
+- `agency_plans`: `pricing_model` (flat, the default, so existing plans are unchanged; per_agent; per_agency),
+  `included_agents`, extra-agent and SRE-feed monthly and yearly prices, and the Stripe prices for those parts.
+  `agencies.sre_feed`; `agency_subscriptions.billed_agents` and `stripe_items`.
+- `PlanPricing`: who is billed (active principals and agents whose agent website is published), the quote part
+  by part, and the Stripe quantities. The same sums run in the browser (`lib/plan-pricing.ts`).
+- `AgencyBilling`: checkout sends each part; `syncAgents` adds, changes or removes the extra-agent and SRE-feed
+  Stripe items (pro-rated) when a member or an agent website changes (queued `SyncBilledAgents`), when the feed
+  is switched, on a plan change, and daily (`soldly:subscriptions:sync-agents`). Webhooks keep the extra items.
+- Admin, Pricing: how each plan is charged, agents included, extra-agent and SRE-feed prices, and a table of
+  the monthly price for 1, 3, 5 and 10 agents.
+- Agency billing: the price part by part, agents counted, "with your agents" price on each plan, and the
+  socialrealestate.ai feed switch. Prices page and join page: per-agent wording and "Work out your price".
+- The feed switch is billing only for now; which listings go to SRE follows it from 31.2.
+
+---
+
+## 30.2 Agency private-selling switch and the minimum package price
+
+**What we build.** An agency switch: "Offer private selling (agent-assisted) packages". Agency
+packages cannot be priced below the admin minimum ($695) if they publish to realestate.com.au,
+Domain or SRE. A free "our website only" listing is allowed.
+
+**What we have today.** Agencies' `SellerPackage` rows have any price and no channel flags.
+There is no switch.
+
+**Market leaders**
+- **Mantis:** sells a private-sales module to agencies (the owner signs up, lists, then pays).
+  The agency sets its own prices with no floor.
+- **Buymyplace:** fixed packages from about $745 to $1,995, all with realestate.com.au and Domain
+  "until sold".
+
+**Where they fall short**
+- With no floor, agencies can undercut and the portal costs are not covered.
+- Sellers can't tell which packages actually reach the portals.
+
+**Our plan**
+- Agency setting `private_selling_enabled` (off by default). When it is off, the agency's
+  packages and the "Sell with us privately" links are hidden.
+- Each package gets **channel ticks**: our website, realestate.com.au, Domain, SRE.
+  - Ticking any portal or SRE enforces the minimum, with a plain message: "Packages that publish
+    to realestate.com.au, Domain or SRE start at $695."
+  - Website-only packages may be $0.
+- HQ admin setting: `agency_package_minimum` ($695). If HQ raises it, existing packages below the
+  new minimum are flagged for the agency. They are never changed silently.
+- Sellers see the channel icons on every package card.
+
+**Done when**
+- A package below the minimum with a portal tick is refused.
+- A $0 website-only package is allowed.
+- The switch hides and shows the packages.
+- Raising the minimum flags old packages.
+
+---
+
+## 30.3 Soldly's three packages, bought for a property, given to an agent
+
+**What we build**
+- Soldly's own packages, set in admin: Essentials about $850, Plus about $1,450 and Premium about
+  $1,995, each with **SRE FlexSale included**.
+- A package is bought **for a named property**.
+- The seller can use it themselves or **give it to any agent**.
+- Agents can buy a package upfront to launch a listing.
+
+**What we have today**
+- The house storefront has packages, and `ApplyPaidPackage` links a paid package to a listing.
+- There is no "for which property" step before the listing exists, no transfer to an agent and
+  no SRE inclusion flag.
+
+**Market leaders**
+- **Buymyplace:** the package is tied to the listing at checkout, can't be passed to an agent,
+  and includes portals until sold.
+- **Mantis:** the owner pays after entering the listing, and the agency controls everything.
+- **realestate.com.au and Domain:** sell only to agents, not to owners.
+
+**Where they fall short**
+- A seller who starts privately and then wants an agent loses what they paid.
+- Nobody lets the owner carry a paid campaign to the agent of their choice.
+
+**Our plan**
+- **Buy for a property.** Checkout asks for the address first (our address suggestions), then
+  the package. It creates a **package credit** linked to that address.
+- The credit can be:
+  - **used** by the seller (it starts their listing)
+  - **given** to any agent on Soldly. The seller picks the agent from Find an agent; the agent
+    accepts; the listing launches under the agent with the package already paid. Declines and
+    expiry return the credit to the seller.
+- **Agents buy upfront**: the same checkout from the agent area, for a named property.
+- **SRE FlexSale included**: a package field `includes_sre` (ticked on Soldly's three). This
+  records the SRE amount owed for Sprint 32's statement. The real SRE order is placed in 31.2.
+- One credit is used once and is tied to one address. Refunds follow the existing refund policy
+  until the listing goes live.
+- Prices, names and inclusions are set in admin. Discount codes (existing Promo) work as they do
+  now.
+
+**Done when**
+- A credit is created for the address.
+- Give, accept, decline and expiry all work.
+- The listing launches as paid under the agent.
+- An agent's upfront purchase works.
+- `includes_sre` is recorded.
+- A credit can't be used twice or for another address.
+
+---
+
+## 30.4 Paid change requests that become add-ons
+
+**What we build.** An agency asks HQ for a website change. HQ quotes it, and the agency pays
+upfront. When it's done, HQ can offer the finished change to other agencies as an add-on.
+
+**What we have today.** Nothing. Change requests come in by email.
+
+**Market leaders**
+- **Rex, MRI and Mantis:** custom work through support tickets, quoted by email and invoiced
+  later.
+- **Real Coder** (agency web shop): hourly work from about $140 an hour.
+
+**Where they fall short**
+- No status for the agency to watch.
+- Invoices arrive after the work.
+- A useful change built for one agency is never offered to others.
+
+**Our plan**
+- Agency page **"Request a change"**: what you want, the page, a screenshot, and how urgent it is.
+- HQ inbox. HQ writes a quote (price and days); the agency approves and pays by card.
+  - Statuses: requested → quoted → paid → in progress → done.
+  - Emails go out at each step.
+- When it is done, HQ ticks **"Offer to other agencies"**. This creates a priced add-on
+  (`SellerPackage` add-on style, but for websites) that other agencies switch on themselves.
+- All payments use the existing Stripe and invoice code with GST.
+
+**Done when**
+- The full status flow works.
+- Payment is needed before work starts.
+- An add-on made from a request can be bought by another agency.
+- Each agency sees only its own requests.
+
+---
+
+## 30.5 Website builder: section library, editing on the page, undo
+
+**What we build.** The easiest builder of its kind:
+- drag sections in from a library
+- click text on the page to edit it
+- undo and redo
+
+**What we have today**
+- A builder with 14 section types.
+- Drag to reorder in a side list, and a form per section.
+- A preview of the saved draft, plus version history and restore.
+- No undo, and no editing on the page.
+
+**Market leaders**
+- **MRI Agency Studio:** a drag-and-drop CMS, ten templates, and "basic customisations" only
+  (colours, fonts, sections).
+- **Reapit:** drag-and-drop editing with styling options.
+- **Rex:** a managed CMS. Bigger changes go through Rex.
+- **Mantis:** websites built by Mantis, plus WordPress and Wix plugins.
+- **Placester:** a codeless builder and an AI website builder.
+
+**Where they fall short**
+- Builders made for professionals confuse agents.
+- Simple builders can't do enough without support.
+- Few have proper undo, and none checks a page before it goes live (we add that in 30.6).
+
+**Our plan**
+- **Section library panel** with thumbnails, grouped as Top of page, Selling, Trust, Listings and
+  Contact. Drag a section into the preview, or click "Add here" between sections.
+- **Click to edit** headings, text and buttons in the preview. Images open the media picker.
+  The side form stays for full detail, and for keyboard and screen-reader users (WCAG 2.2 AA:
+  every drag has a button alternative).
+- **Undo and redo** (Ctrl+Z / Ctrl+Shift+Z and buttons) for the last 50 changes in the session.
+  Autosave of the draft every few seconds, with "Saved" shown.
+- **New sections:**
+  - testimonials (from `SaleReview`)
+  - video
+  - suburb profile
+  - map
+  - contact form
+  - logo strip
+  - two columns
+- **Duplicate section** and **hide on phone**.
+- Publishing, history and restore stay as they are.
+
+**Done when**
+- Adding, moving, editing on the page, undo/redo and autosave all work.
+- Keyboard-only use works.
+- The new sections render on agency and agent sites.
+- Old pages are unchanged.
+
+---
+
+## 30.6 AI draft and AI review of pages
+
+**What we build**
+- **AI draft:** describe the page and get the sections filled in.
+- **AI review:** a check before publishing for spelling, plain English, missing details,
+  accessibility (alt text, link text) and property-advertising rules.
+- Both run on Amazon Bedrock in Sydney.
+
+**What we have today**
+- `AiClients` (Bedrock and Anthropic), `ListingWriter` and `WordingChecks` exist for listings.
+- Nothing for website pages.
+
+**Market leaders**
+- **Placester:** an AI website builder and an AI content assistant.
+- **Hostinger:** generates a whole site from a prompt.
+- **Rex, MRI and Mantis:** no AI page writing advertised.
+
+**Where they fall short**
+- Generic AI text, and nothing checks it against Australian advertising rules (state rules on
+  licensee details, misleading price claims).
+- AI output usually overwrites the user's work.
+
+**Our plan**
+- **"Draft with AI"** on a new or empty page. Pick the page type (About us, Selling with us,
+  Suburb, Careers and others) and add a few facts; the agency profile, team and suburbs fill the
+  rest. The AI returns **our own section JSON**, which is checked against `SectionTypes`, so it
+  can't break the page. It arrives as a draft; nothing is published.
+- **"Rewrite"** on any text field: shorter, friendlier, more professional.
+- **"Check before publishing"** (also run automatically when Publish is pressed):
+  - a list of findings, each with "Fix it" (AI suggestion) or "Ignore"
+  - blocking findings only for legal items: licence number, and agency name on agency pages
+- Costs: counted per agency in the existing usage meter, with a monthly allowance per tier
+  (30.7).
+- Bedrock in the Sydney region only, per our residency rule. Demo mode uses the fake client.
+
+**Done when**
+- A draft passes section validation.
+- The review finds planted problems (missing alt text, missing licence number, all-caps price
+  claim).
+- Usage is counted.
+- No AI call happens in demo mode or without Sydney routing.
+
+---
+
+## 30.7 Page limits by tier and ready-made templates
+
+**What we build**
+- Each website tier has a page limit and an AI allowance.
+- Ready-made site templates per tier.
+
+**What we have today**
+- Unlimited pages.
+- One starter (the `SiteStarter` home).
+
+**Market leaders**
+- **Placester:** about 25 pages on its entry plan, 75 on the middle plan and more on the top
+  plan.
+- **MRI Agency Studio:** ten templates.
+- **Mantis:** custom design.
+
+**Where they fall short**
+- Templates are visual only, without real-estate content, so agencies still face a blank page.
+- Limits are found only when you hit them.
+
+**Our plan**
+- Tier fields: `page_limit` and `ai_allowance`. The builder shows "7 of 25 pages used" all the
+  time and offers the upgrade before the limit, not after.
+- Unpublished drafts count, deleted pages don't. Going down a tier never deletes pages; it only
+  stops new ones.
+- **Template gallery:**
+  - six full-site templates (Classic, Modern, Coastal, Prestige, Rural, Rentals-first)
+  - each with home, about, sell, rent, team and contact pages already written and filled from the
+    agency's data
+  - each tier allows a set of templates
+- One click applies a template as **drafts**. Live pages change only when you publish.
+- HQ can add and retire templates in admin.
+
+**Done when**
+- The limit is enforced, with a friendly message.
+- Downgrading keeps the pages.
+- A template creates draft pages filled with the agency's data.
+- Template access follows the tier.
+
+---
+
+## 30.8 Rentals from private landlords ("Rent out privately")
+
+**What we build.** Private landlords list rentals on Soldly, and the main site's Rent search
+shows them beside agencies' rentals.
+
+**What we have today**
+- Private landlords can already start a rental (Sprint 17.3).
+- Applications and tenant selection exist.
+- The main-site Rent search includes listings with no agency.
+- There is no "Rent out privately" page or package, and no clear label on the cards.
+
+**Market leaders**
+- **Buymyplace:** landlord packages listed on realestate.com.au and Domain "until leased".
+- **realestate.com.au and Domain:** agents only, unless through a provider.
+- **Mantis:** property management for agencies only.
+
+**Where they fall short**
+- Private landlords get the portals but no tools: no applications, no screening and no lease
+  steps.
+- Renters can't tell a private landlord from an agency.
+
+**Our plan**
+- Main-site page **"Rent out privately"** with landlord packages, set in admin like the sale
+  packages (the same "bought for a property" credit from 30.3; the SRE inclusion is optional).
+- A **"Private landlord"** label on rental cards and pages. The Rent search gets a filter: all,
+  agencies, private landlords.
+- The landlord's dashboard uses the existing applications and tenant-selection flow.
+- Rentals from a landlord's package appear on the main site automatically.
+- Footer and nav: "Rent out privately" under Homes.
+
+**Done when**
+- A landlord buys a package, lists, and appears in Rent with the label.
+- The filter works.
+- Applications reach the landlord.
+- Agency rentals are unchanged.
+
+---
+
+## Order and size
+
+| Sub-sprint | Depends on | Size |
+|---|---|---|
+| 30.1 Website tiers | none | M |
+| 30.2 Private-selling switch and $695 minimum | none | S |
+| 30.3 Soldly packages, credits, give to agent | 30.2 | L |
+| 30.4 Paid change requests and add-ons | none | M |
+| 30.5 Builder: library, edit on page, undo | none | L |
+| 30.6 AI draft and review | 30.5 | M |
+| 30.7 Page limits and templates | 30.1, 30.5 | M |
+| 30.8 Private landlord rentals | 30.3 | S |
+
+**Decisions to confirm with the owner**
+1. Count only **active agents with their website on** for per-agent billing (recommended).
+2. AI review **blocks publishing** only for legal items (licence number, agency name); everything
+   else is advice.
+3. Six templates to start; tiers decide which ones are available.
+4. A package credit that isn't used expires after **12 months** and is refundable until the
+   listing goes live.

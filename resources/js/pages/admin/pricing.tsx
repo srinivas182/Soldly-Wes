@@ -6,6 +6,7 @@ import { PageHeader } from '@/components/soldly/page-header';
 import { SectionCard } from '@/components/soldly/section-card';
 import BackOfficeShell from '@/layouts/back-office-shell';
 import { formatCents } from '@/lib/money';
+import { type PricingModel, type TierPricing, quote } from '@/lib/plan-pricing';
 import { type SharedData } from '@/types';
 
 interface PlanRow {
@@ -21,6 +22,12 @@ interface PlanRow {
     features: string[];
     highlighted: boolean;
     active: boolean;
+    pricing_model?: PricingModel;
+    included_agents?: number | null;
+    extra_agent_monthly_cents?: number;
+    extra_agent_yearly_cents?: number;
+    sre_feed_monthly_cents?: number;
+    sre_feed_yearly_cents?: number;
 }
 
 interface PackageRow {
@@ -138,9 +145,35 @@ function PlanEditor({ plan }: { plan: PlanRow }) {
         features: plan.features.join('\n'),
         highlighted: plan.highlighted,
         active: plan.active,
+        pricing_model: plan.pricing_model ?? 'flat',
+        included_agents: plan.included_agents == null ? '' : String(plan.included_agents),
+        extra_agent_monthly_price: String((plan.extra_agent_monthly_cents ?? 0) / 100),
+        extra_agent_yearly_price: String((plan.extra_agent_yearly_cents ?? 0) / 100),
+        sre_feed_monthly_price: String((plan.sre_feed_monthly_cents ?? 0) / 100),
+        sre_feed_yearly_price: String((plan.sre_feed_yearly_cents ?? 0) / 100),
     });
 
-    transform((d) => ({ ...d, features: lines(d.features), max_offices: d.max_offices || null, max_members: d.max_members || null }));
+    transform((d) => ({
+        ...d,
+        features: lines(d.features),
+        max_offices: d.max_offices || null,
+        max_members: d.max_members || null,
+        included_agents: d.included_agents || null,
+    }));
+
+    const cents = (v: string) => Math.round((parseFloat(v) || 0) * 100);
+    const preview: TierPricing = {
+        name: data.name,
+        monthly_price_cents: cents(data.monthly_price),
+        yearly_price_cents: cents(data.yearly_price),
+        pricing_model: data.pricing_model as PricingModel,
+        included_agents: data.included_agents ? Number(data.included_agents) : null,
+        extra_agent_monthly_cents: cents(data.extra_agent_monthly_price),
+        extra_agent_yearly_cents: cents(data.extra_agent_yearly_price),
+        sre_feed_monthly_cents: cents(data.sre_feed_monthly_price),
+        sre_feed_yearly_cents: cents(data.sre_feed_yearly_price),
+    };
+    const unit = data.pricing_model === 'per_agent' ? ' per agent' : '';
 
     const submit: FormEventHandler = (e) => {
         e.preventDefault();
@@ -151,7 +184,7 @@ function PlanEditor({ plan }: { plan: PlanRow }) {
         <form onSubmit={submit} className="border-brand-line space-y-3 rounded-xl border p-4" aria-label={`${plan.name} plan`}>
             <div className="flex items-center justify-between">
                 <h3 className="font-semibold">
-                    {plan.name} · {formatCents(plan.monthly_price_cents)}/month
+                    {plan.name} · {formatCents(plan.monthly_price_cents)}/month{plan.pricing_model === 'per_agent' ? ' per agent' : ''}
                 </h3>
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
@@ -161,7 +194,32 @@ function PlanEditor({ plan }: { plan: PlanRow }) {
                 <Field id={`${id}-summary`} label="Short description" error={errors.summary}>
                     <input id={`${id}-summary`} className={input} value={data.summary} onChange={(e) => setData('summary', e.target.value)} />
                 </Field>
-                <Field id={`${id}-m`} label="Monthly price ($, incl. GST)" error={errors.monthly_price}>
+                <Field id={`${id}-model`} label="How it's charged" error={errors.pricing_model}>
+                    <select
+                        id={`${id}-model`}
+                        className={input}
+                        value={data.pricing_model}
+                        onChange={(e) => setData('pricing_model', e.target.value as PricingModel)}
+                    >
+                        <option value="flat">One price for the agency</option>
+                        <option value="per_agent">Per agent</option>
+                        <option value="per_agency">Per agency, some agents included</option>
+                    </select>
+                </Field>
+                {data.pricing_model === 'per_agency' ? (
+                    <Field id={`${id}-inc`} label="Agents included" error={errors.included_agents}>
+                        <input
+                            id={`${id}-inc`}
+                            inputMode="numeric"
+                            className={input}
+                            value={data.included_agents}
+                            onChange={(e) => setData('included_agents', e.target.value)}
+                        />
+                    </Field>
+                ) : (
+                    <div />
+                )}
+                <Field id={`${id}-m`} label={`Monthly price${unit} ($, incl. GST)`} error={errors.monthly_price}>
                     <input
                         id={`${id}-m`}
                         inputMode="decimal"
@@ -170,13 +228,53 @@ function PlanEditor({ plan }: { plan: PlanRow }) {
                         onChange={(e) => setData('monthly_price', e.target.value)}
                     />
                 </Field>
-                <Field id={`${id}-y`} label="Yearly price ($, incl. GST)" error={errors.yearly_price}>
+                <Field id={`${id}-y`} label={`Yearly price${unit} ($, incl. GST)`} error={errors.yearly_price}>
                     <input
                         id={`${id}-y`}
                         inputMode="decimal"
                         className={input}
                         value={data.yearly_price}
                         onChange={(e) => setData('yearly_price', e.target.value)}
+                    />
+                </Field>
+                {data.pricing_model === 'per_agency' && (
+                    <>
+                        <Field id={`${id}-xm`} label="Each extra agent, monthly ($)" error={errors.extra_agent_monthly_price}>
+                            <input
+                                id={`${id}-xm`}
+                                inputMode="decimal"
+                                className={input}
+                                value={data.extra_agent_monthly_price}
+                                onChange={(e) => setData('extra_agent_monthly_price', e.target.value)}
+                            />
+                        </Field>
+                        <Field id={`${id}-xy`} label="Each extra agent, yearly ($)" error={errors.extra_agent_yearly_price}>
+                            <input
+                                id={`${id}-xy`}
+                                inputMode="decimal"
+                                className={input}
+                                value={data.extra_agent_yearly_price}
+                                onChange={(e) => setData('extra_agent_yearly_price', e.target.value)}
+                            />
+                        </Field>
+                    </>
+                )}
+                <Field id={`${id}-sm`} label={`socialrealestate.ai feed, monthly${unit} ($, 0 = none)`} error={errors.sre_feed_monthly_price}>
+                    <input
+                        id={`${id}-sm`}
+                        inputMode="decimal"
+                        className={input}
+                        value={data.sre_feed_monthly_price}
+                        onChange={(e) => setData('sre_feed_monthly_price', e.target.value)}
+                    />
+                </Field>
+                <Field id={`${id}-sy`} label={`socialrealestate.ai feed, yearly${unit} ($)`} error={errors.sre_feed_yearly_price}>
+                    <input
+                        id={`${id}-sy`}
+                        inputMode="decimal"
+                        className={input}
+                        value={data.sre_feed_yearly_price}
+                        onChange={(e) => setData('sre_feed_yearly_price', e.target.value)}
                     />
                 </Field>
                 <Field id={`${id}-t`} label="Free trial (days)" error={errors.trial_days}>
@@ -212,6 +310,35 @@ function PlanEditor({ plan }: { plan: PlanRow }) {
             <Field id={`${id}-f`} label="Features (one per line)" error={errors.features}>
                 <textarea id={`${id}-f`} rows={6} className={input} value={data.features} onChange={(e) => setData('features', e.target.value)} />
             </Field>
+            {data.pricing_model !== 'flat' && (
+                <table className="w-full max-w-md text-sm">
+                    <caption className="text-left font-medium">Monthly price by number of agents</caption>
+                    <thead>
+                        <tr className="text-brand-muted">
+                            <th scope="col" className="text-left font-normal">
+                                Agents
+                            </th>
+                            <th scope="col" className="text-right font-normal">
+                                Website
+                            </th>
+                            <th scope="col" className="text-right font-normal">
+                                With SRE feed
+                            </th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {[1, 3, 5, 10].map((n) => (
+                            <tr key={n}>
+                                <th scope="row" className="text-left font-normal">
+                                    {n}
+                                </th>
+                                <td className="text-right">{formatCents(quote(preview, 'month', n, false).total_cents)}</td>
+                                <td className="text-right">{formatCents(quote(preview, 'month', n, true).total_cents)}</td>
+                            </tr>
+                        ))}
+                    </tbody>
+                </table>
+            )}
             <Toggles id={id} highlighted={data.highlighted} active={data.active} set={(k, v) => setData(k, v)} />
             <button
                 type="submit"
