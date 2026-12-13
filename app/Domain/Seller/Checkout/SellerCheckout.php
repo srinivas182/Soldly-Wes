@@ -11,6 +11,7 @@ use App\Domain\Billing\Models\OrderItem;
 use App\Domain\Billing\Promo\PromoCode;
 use App\Domain\Billing\Promo\PromoCodes;
 use App\Domain\Compliance\Contracts\ContractBundles;
+use App\Domain\Listing\Enums\ListingType;
 use App\Domain\Listing\Models\Listing;
 use App\Domain\Marketing\Models\SellerPackage;
 use App\Domain\Sre\SreDiscounts;
@@ -32,6 +33,12 @@ class SellerCheckout
     private const AFTERPAY_MAX = 200000;
 
     public function __construct(private readonly PromoCodes $promoCodes, private readonly SreDiscounts $sre) {}
+
+    /** Sale packages for a sale, landlord packages for a rental (Sprint 30.8). */
+    public function audienceFor(Listing $listing): string
+    {
+        return $listing->listing_type === ListingType::Rental ? 'rental' : 'sale';
+    }
 
     /** The storefront whose packages apply to this listing: its agency's, or SoldSolo's own. */
     public function storefrontFor(Listing $listing): Storefront
@@ -85,7 +92,7 @@ class SellerCheckout
                 throw ValidationException::withMessages(['package' => "{$storefront->name} isn't offering private-selling packages right now. Please contact them."]);
             }
             $package = $catalog->get($packageSlug);
-            if ($package === null || $package->is_addon) {
+            if ($package === null || $package->is_addon || $package->audience !== $this->audienceFor($listing)) {
                 throw ValidationException::withMessages(['package' => 'Please choose one of the packages shown.']);
             }
             if ($current !== null && $package->price_cents <= $current->price_cents) {

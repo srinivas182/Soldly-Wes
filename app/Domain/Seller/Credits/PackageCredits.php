@@ -57,7 +57,7 @@ class PackageCredits
      */
     public function catalog(): Collection
     {
-        return SellerPackage::query()->whereNull('storefront_id')->packages()->active()->where('price_cents', '>', 0)->ordered()->get();
+        return SellerPackage::query()->whereNull('storefront_id')->where('is_addon', false)->active()->where('price_cents', '>', 0)->ordered()->get();
     }
 
     public function house(): Storefront
@@ -93,6 +93,9 @@ class PackageCredits
         }
         if ($forAgency !== null && ! $this->isAgentOf($buyer, $forAgency->id)) {
             throw ValidationException::withMessages(['package' => 'Only agents of the agency can buy for it.']);
+        }
+        if ($forAgency !== null && $package->forRental()) { // Sprint 30.8: landlord packages are for landlords
+            throw ValidationException::withMessages(['package' => 'Landlord packages are for private landlords. Agencies list rentals from Listing Studio.']);
         }
 
         $house = $this->house();
@@ -230,6 +233,9 @@ class PackageCredits
             if ($credit->boughtByAgent()) {
                 throw ValidationException::withMessages(['credit' => 'Packages bought by an agent stay with their agency.']);
             }
+            if ($credit->package->forRental()) {
+                throw ValidationException::withMessages(['credit' => 'A landlord package is for listing your own rental, so it cannot be given to an agent.']);
+            }
             if ($credit->status !== PackageCredit::AVAILABLE) {
                 throw ValidationException::withMessages(['credit' => $this->unavailable($credit)]);
             }
@@ -347,7 +353,8 @@ class PackageCredits
         $listing = new Listing([
             'agency_id' => $agencyId,
             'seller_id' => $sellerId,
-            'listing_type' => ListingType::Sale,
+            // A landlord package starts a rental (Sprint 30.8); every other package a sale.
+            'listing_type' => $credit->package->forRental() ? ListingType::Rental : ListingType::Sale,
             'category' => PropertyCategory::Residential,
             'property_type' => 'house',
             'unit_number' => $unit,

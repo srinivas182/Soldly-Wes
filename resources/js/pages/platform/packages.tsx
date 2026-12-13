@@ -18,6 +18,7 @@ interface CreditRow {
     includes_sre: boolean;
     status: 'available' | 'offered' | 'used' | 'refunded' | 'expired';
     agent_bought: boolean;
+    rental?: boolean;
     offered_to: string | null;
     offered_agency: string | null;
     answer_by: string | null;
@@ -211,6 +212,7 @@ export default function Packages({ mine, offered, bought, canBuy }: PackagesProp
                                             <p className="text-brand-muted text-sm">
                                                 {c.package} · {formatCents(c.price_cents)}
                                                 {c.includes_sre ? ' · includes SRE FlexSale' : ''}
+                                                {c.rental ? ' · to rent out' : ''}
                                                 {c.agent_bought ? ' · bought for your agency' : ''}
                                             </p>
                                             {c.status === 'available' && c.expires_at && (
@@ -231,7 +233,7 @@ export default function Packages({ mine, offered, bought, canBuy }: PackagesProp
                                                 <button type="button" className={primary} onClick={() => post(`/packages/${c.id}/use`)}>
                                                     {c.agent_bought ? 'Start the listing' : 'List it myself'}
                                                 </button>
-                                                {!c.agent_bought && giving !== c.id && (
+                                                {!c.agent_bought && !c.rental && giving !== c.id && (
                                                     <button type="button" className={secondary} onClick={() => setGiving(c.id)}>
                                                         Give it to an agent
                                                     </button>

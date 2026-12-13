@@ -57,6 +57,6 @@ class SellPagesTest extends TestCase
 
     public function test_every_main_site_page_is_now_in_the_menu(): void
     {
-        $this->assertSame(['agents', 'sell', 'websites', 'pricing', 'join'], HandleInertiaRequests::brand()['mainPages']);
+        $this->assertSame(['agents', 'sell', 'websites', 'pricing', 'join', 'rent-privately'], HandleInertiaRequests::brand()['mainPages']);
     }
 }

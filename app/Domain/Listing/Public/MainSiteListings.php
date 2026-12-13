@@ -3,6 +3,7 @@
 namespace App\Domain\Listing\Public;
 
 use App\Domain\Listing\Enums\ListingStatus;
+use App\Domain\Listing\Enums\ListingType;
 use App\Domain\Listing\Models\Listing;
 use App\Domain\Listing\Models\ListingMedia;
 use App\Domain\Storefront\Models\Storefront;
@@ -85,7 +86,9 @@ class MainSiteListings
         $cover = $listing->photos->sortBy('position')->first();
         $card['url'] = $storefront->url($this->listings->path($listing)).'?from='.self::FROM;
         $card['photo'] = $cover !== null && isset($cover->variant_paths['medium']) ? $storefront->url($this->listings->photoUrl($listing, $cover, 'medium')) : null;
-        $card['listed_by'] = $storefront->is_house ? 'Private seller' : ($storefront->agency->name ?? $storefront->name);
+        $card['listed_by'] = $storefront->is_house
+            ? ($listing->listing_type === ListingType::Rental ? 'Private landlord' : 'Private seller') // Sprint 30.8
+            : ($storefront->agency->name ?? $storefront->name);
 
         return $card;
     }

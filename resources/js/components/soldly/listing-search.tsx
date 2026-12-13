@@ -165,10 +165,10 @@ export function ListingSearch({
                 </label>
                 {sellerFilter && (
                     <label className="text-sm font-medium">
-                        Sold by
+                        {rent ? 'Listed by' : 'Sold by'}
                         <select className={field} value={form.seller} onChange={(e) => setForm({ ...form, seller: e.target.value })}>
                             <option value="">Anyone</option>
-                            <option value="private">Private sellers</option>
+                            <option value="private">{rent ? 'Private landlords' : 'Private sellers'}</option>
                             <option value="agency">Agencies</option>
                         </select>
                     </label>

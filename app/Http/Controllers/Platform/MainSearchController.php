@@ -19,7 +19,7 @@ class MainSearchController extends Controller
 {
     private const TITLES = [
         'buy' => ['Homes for sale', 'Homes for sale across Australia, from local agencies and private sellers, in one search.'],
-        'rent' => ['Homes for rent', 'Homes for rent from local agencies, in one search.'],
+        'rent' => ['Homes for rent', 'Homes for rent from local agencies and private landlords, in one search.'],
         'sold' => ['Recently sold', 'Homes recently sold by local agencies and private sellers.'],
     ];
 

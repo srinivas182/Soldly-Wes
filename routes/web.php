@@ -288,6 +288,7 @@ Route::middleware('site:platform')->group(function () {
     Route::get('sell/privately', [SellPagesController::class, 'privately'])->name('main.sell.privately');
     Route::get('sell/agent-assisted', [SellPagesController::class, 'assisted'])->name('main.sell.assisted');
     Route::get('sell/with-an-agent', [SellPagesController::class, 'withAgent'])->name('main.sell.agent');
+    Route::get('rent-out-privately', [SellPagesController::class, 'rentPrivately'])->name('main.rent.privately');
     Route::get('websites', [SellPagesController::class, 'websites'])->name('main.websites');
     Route::get('pricing', [SellPagesController::class, 'pricing'])->name('main.pricing');
     Route::get('join', [SellPagesController::class, 'join'])->name('main.join');

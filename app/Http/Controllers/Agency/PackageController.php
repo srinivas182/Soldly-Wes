@@ -30,7 +30,7 @@ class PackageController extends Controller
     {
         $storefront = $this->storefront();
         $packages = $storefront->ownPackages()->ordered()->get();
-        $templates = SellerPackage::query()->whereNull('storefront_id')->active()->where('slug', '!=', ContractBundles::SLUG)->pluck('slug'); // SoldSolo's own (Sprint 17.1)
+        $templates = SellerPackage::query()->whereNull('storefront_id')->active()->where('audience', 'sale')->where('slug', '!=', ContractBundles::SLUG)->pluck('slug'); // SoldSolo's own (Sprint 17.1)
 
         $rules = app(PackageRules::class);
 

@@ -17,6 +17,7 @@ class MainSiteNav
         'websites' => 'main.websites',
         'pricing' => 'main.pricing',
         'join' => 'main.join',
+        'rent-privately' => 'main.rent.privately',
     ];
 
     /**
