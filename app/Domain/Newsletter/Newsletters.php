@@ -147,12 +147,13 @@ class Newsletters
     {
         $a = $newsletter->audience ?? [];
         $groups = $a['groups'] ?? array_keys(Newsletter::GROUPS);
+        $tag = $a['tag'] ?? null;
 
         return Contact::query()->where('agency_id', $newsletter->agency_id)->whereNull('merged_into_id')->whereNotNull('email')->whereNull('opted_out_at')
             ->whereHas('consents', fn (Builder $q) => $q->where('purpose', 'marketing')->whereNull('withdrawn_at')->where(fn (Builder $q) => $q->whereNull('channel')->orWhere('channel', 'email')))
             ->when(! ($a['everyone'] ?? false) && $newsletter->user_id !== null, fn (Builder $q) => $q->where('agent_id', $newsletter->user_id))
             ->whereIn('kind', $groups === [] ? ['none'] : $groups)
-            ->when(($a['tag'] ?? null) !== null, fn (Builder $q) => $q->whereJsonContains('tags', $a['tag']));
+            ->when($tag !== null, fn (Builder $q) => $q->whereJsonContains('tags', $tag));
     }
 
     /**
@@ -225,7 +226,7 @@ class Newsletters
         foreach ($newsletter->blocks as $b) {
             $type = (string) ($b['type'] ?? '');
             $blocks[] = match ($type) {
-                'listings' => ['type' => 'listings', 'title' => $merge((string) ($b['title'] ?? '')), 'items' => $this->listingCards($agency, array_map('intval', (array) ($b['ids'] ?? [])), $link)],
+                'listings' => ['type' => 'listings', 'title' => $merge((string) ($b['title'] ?? '')), 'items' => $this->listingCards($agency, array_values(array_map('intval', (array) ($b['ids'] ?? []))), $link)],
                 'button' => ['type' => 'button', 'label' => $merge((string) ($b['label'] ?? '')), 'url' => $link((string) ($b['url'] ?? ''))],
                 'market' => ['type' => 'market', 'title' => (string) ($b['title'] ?? ''), 'rows' => (array) ($b['rows'] ?? [])],
                 'article' => ['type' => 'article', 'title' => $merge((string) ($b['title'] ?? '')), 'text' => $merge((string) ($b['text'] ?? ''))],
@@ -237,7 +238,7 @@ class Newsletters
             'subject' => $merge($newsletter->subject),
             'blocks' => array_values(array_filter($blocks, fn (array $b) => $b['type'] !== 'listings' || $b['items'] !== [])),
             'brand' => ['name' => $brand->name, 'colour' => $brand->colour(), 'text_on' => $brand->textOn(), 'logo_url' => $brand->logoUrl() !== null ? url($brand->logoUrl()) : null, 'legal' => $brand->legalLines()],
-            'agent' => $sender !== null ? ['name' => $sender->name, 'title' => is_string($profile?->title ?? null) ? $profile->title : null, 'phone' => is_string($profile?->phone ?? null) ? $profile->phone : null, 'email' => $sender->email] : null,
+            'agent' => $sender !== null ? ['name' => $sender->name, 'title' => is_string($profile->title ?? null) ? $profile->title : null, 'phone' => is_string($profile->phone ?? null) ? $profile->phone : null, 'email' => $sender->email] : null,
             'unsubscribeUrl' => $unsubscribe,
         ])->render();
         if ($token !== null) {
@@ -266,6 +267,7 @@ class Newsletters
         }
     }
 
+    /** @return object{id: int, contact_id: int, opened_at: string|null, agency_id: int}|null */
     private function recipient(string $token): ?object
     {
         return DB::table('newsletter_recipients')->join('newsletters', 'newsletters.id', '=', 'newsletter_recipients.newsletter_id')

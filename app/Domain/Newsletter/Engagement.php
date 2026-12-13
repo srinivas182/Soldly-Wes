@@ -34,7 +34,7 @@ class Engagement
         $contact->forceFill(['engagement_score' => min($score, 999), 'engaged_at' => now()])->save();
         if ($score >= self::HOT && ($contact->hot_alerted_at === null || $contact->hot_alerted_at->lt(now()->subDays(14))) && $contact->agent_id !== null) {
             $agent = User::query()->find($contact->agent_id);
-            if ($agent !== null && $agent->roleIn($contact->agency_id) !== null) {
+            if ($agent !== null && $agent->roleIn((int) $contact->agency_id) !== null) {
                 $contact->forceFill(['hot_alerted_at' => now()])->save();
                 $agent->notify(new HotContactNotice($contact, $this->reasons($contact)));
             }
