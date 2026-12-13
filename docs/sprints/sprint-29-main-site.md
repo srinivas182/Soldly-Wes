@@ -1,6 +1,6 @@
 # Sprint 29: the main site (week 1 of the 30-day plan)
 
-Status: approved by the owner (13 December 2026); building. Built so far: 29.1, 29.2 (and its fix), 29.3, 29.4, 29.5, 29.6, 29.7, 29.9.
+Status: approved by the owner (13 December 2026); building. Built so far: 29.1 to 29.9 (and the 29.2 fix).
 
 ## Why
 
@@ -233,17 +233,19 @@ Built:
 
 ### 29.8 socialrealestate.ai in Integrations
 
-**Today:** SRE is set up with a server command (`soldly:sre:install`) and `.env` values.
+Built: a "socialrealestate.ai" card in a new **Partners** group of Platform, Integrations, with
+steps, tips and four fields (SRE address, SoldSolo's client ID and secret on SRE, and the signing
+secret for SRE's events; secrets encrypted and masked, like every card).
 
-**What we build**
-
-- A "socialrealestate.ai" card in Platform, Integrations (the Sprint 28 pattern): steps, client
-  ID, client secret and signing secret (encrypted, masked), SRE base address.
-- Test connection checks: Soldly can get an SRE token; SRE's partner API answers; webhook
-  deliveries to SRE in the past 24 hours (sent, failed); the last event received from SRE.
-- Status: Connected, Warning (failures in the past 24 hours) or Not working; the super admin
-  is emailed when deliveries keep failing.
-- The install command keeps working and fills the same settings.
+- **Test connection** (`SreTest`): signs in to SRE's partner API with client credentials; checks
+  SRE has access to SoldSolo's listings (its API client from `soldly:sre:install`, which stays the
+  way to create it because the secrets are shown once); reports listing updates delivered and
+  failed in the past 24 hours, a paused webhook, and the last event SRE sent. Demo mode does not
+  contact SRE and says so.
+- **Alert** (`SreHealth::alertIfFailing`, hourly): super admins are emailed at most once a day
+  while updates to SRE have been failing for an hour or the webhook is paused.
+- The webhook address itself stays with the webhook (set at install), not on the card, so a
+  change can't leave the two out of step.
 
 ### 29.9 Every Australian suburb, loaded by default
 

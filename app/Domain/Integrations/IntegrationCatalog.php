@@ -10,6 +10,7 @@ use App\Domain\Integrations\Tests\EmailTest;
 use App\Domain\Integrations\Tests\MetaTest;
 use App\Domain\Integrations\Tests\SmsTest;
 use App\Domain\Integrations\Tests\SpacesTest;
+use App\Domain\Integrations\Tests\SreTest;
 use App\Domain\Integrations\Tests\StripeTest;
 use App\Domain\Integrations\Tests\TurnstileTest;
 
@@ -35,6 +36,7 @@ final class IntegrationCatalog
         'storage' => 'Storage and backups',
         'marketing' => 'Marketing',
         'calendars' => 'Calendars and CRMs',
+        'partners' => 'Partners',
     ];
 
     /**
@@ -159,6 +161,34 @@ final class IntegrationCatalog
                 'required' => ['addressfinder' => ['addressfinder_key', 'addressfinder_secret'], 'suburbs' => []],
                 'switch' => 'driver',
                 'test' => AddressTest::class,
+                'test_input' => null,
+            ],
+            [
+                'key' => 'sre',
+                'name' => 'socialrealestate.ai',
+                'group' => 'partners',
+                'summary' => 'Listings to socialrealestate.ai, SoldSolo\'s marketing and listing partner; members\' plans and enquiries back from SRE.',
+                'link' => 'https://socialrealestate.ai',
+                'steps' => [
+                    'On socialrealestate.ai, open the partner settings for SoldSolo and copy SoldSolo\'s client ID and client secret.',
+                    'Copy the signing secret SRE uses for the events it sends to SoldSolo.',
+                    'Paste them below, save, and press Test connection.',
+                    'If the test says SRE has no access to SoldSolo\'s listings yet, run php artisan soldly:sre:install once on the server and give SRE the secrets it prints (shown once).',
+                ],
+                'tips' => [
+                    'Soldly and socialrealestate.ai are separate businesses; this only connects the two systems.',
+                    'Super admins are emailed (at most once a day) if listing updates to SRE keep failing.',
+                    'In demo mode SoldSolo does not contact socialrealestate.ai.',
+                ],
+                'fields' => [
+                    ['name' => 'base_url', 'label' => 'SRE address', 'config' => 'sre.base_url', 'help' => 'Usually https://socialrealestate.ai'],
+                    ['name' => 'client_id', 'label' => 'SoldSolo\'s client ID on SRE', 'config' => 'sre.client_id'],
+                    ['name' => 'client_secret', 'label' => 'SoldSolo\'s client secret on SRE', 'config' => 'sre.client_secret', 'secret' => true],
+                    ['name' => 'events_secret', 'label' => 'Signing secret for SRE\'s events', 'config' => 'sre.events_secret', 'secret' => true],
+                ],
+                'required' => ['*' => ['base_url', 'client_id', 'client_secret', 'events_secret']],
+                'switch' => null,
+                'test' => SreTest::class,
                 'test_input' => null,
             ],
             [
