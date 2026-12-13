@@ -112,6 +112,15 @@ return [
         'tagline' => env('SOLDLY_BRAND_TAGLINE', 'Private sale, made professional.'),
     ],
 
+    /*
+    | Every Australian suburb (Sprint 29.9). The default list is Matthew Proctor's Australian
+    | Postcodes, which its author describes as public domain (no promise of accuracy). Loaded on
+    | deploy when the table is short; HQ can refresh it in Admin, Platform, Suburbs.
+    */
+    'suburbs' => [
+        'source_url' => env('SOLDLY_SUBURBS_SOURCE_URL', 'https://www.matthewproctor.com/Content/postcodes/australian_postcodes.csv'),
+    ],
+
     'domains' => [
         'platform' => env('SOLDLY_PLATFORM_DOMAIN', parse_url((string) env('APP_URL', 'http://localhost'), PHP_URL_HOST) ?: 'localhost'),
         'platform_aliases' => array_values(array_filter(explode(',', (string) env('SOLDLY_PLATFORM_ALIASES', '127.0.0.1')))),

@@ -1,6 +1,6 @@
 # Sprint 29: the main site (week 1 of the 30-day plan)
 
-Status: approved by the owner (13 December 2026); building. Built so far: 29.1, 29.2, 29.3, 29.4.
+Status: approved by the owner (13 December 2026); building. Built so far: 29.1, 29.2 (and its fix), 29.3, 29.4, 29.9.
 
 ## Why
 
@@ -74,6 +74,10 @@ independent site.
 anything; enquiries land where they already work.
 
 ### 29.2 The front door: home page, navigation and footer
+
+Fix after release: each deploy used to publish the agency landing page as the website builder home
+page (Sprint 19.6), which hid the new home on the live site. The deploy step now takes that
+untouched starter page off the site (kept as a draft); a page the owner changed is never touched.
 
 Also: saved searches and alerts across every home on the main site.
 
@@ -241,16 +245,26 @@ their own website on the same platform.
 
 Owner request (13 December 2026): load all Australian suburbs by default (about 15,000 to
 20,000) so everyone's search works; HQ can see the list; one Refresh button pulls it again.
+Built next, ahead of 29.5, because suggestions and "match me" need real suburbs.
 
-- The full list of suburbs and localities with postcodes, states and map points ships with
-  SoldSolo and loads on deploy when the table is short (demo suburbs only), without touching
-  suburbs already in use.
-- Admin, Platform: a "Suburbs" page for HQ: search the list, counts by state, when it was last
-  refreshed and from where, and a **Refresh** button that pulls the latest list again (in the
-  background, with a result message). Refreshing updates and adds; it never deletes a suburb
-  that listings, territories or alerts use.
-- The source is an openly licensed national list (checked when building; attribution shown on
-  the page if the licence asks for it).
+Built:
+- Source: Matthew Proctor's Australian Postcodes CSV
+  (`SOLDLY_SUBURBS_SOURCE_URL` to change it), which its author describes as public domain with no
+  promise of accuracy; the admin page says so. Post office boxes and large mail receivers (LVR)
+  are skipped: they have postcodes but are not suburbs. Checked against a copy of the list: 18,072
+  suburbs, all with a map point, loaded in about 1.3 seconds.
+- `SuburbList` downloads the CSV and loads it in batches of 500 (upsert on name, postcode and
+  state; PostGIS points set in the same transaction). It adds and updates only: a suburb that
+  homes, territories or alerts use is never removed. Two spellings with one web address
+  ("St Kilda", "St. Kilda") keep the one already there.
+- Deploy: `soldly:suburbs:refresh --if-short` loads the list when fewer than 5,000 suburbs are
+  there; a failed download never stops a deploy. `soldly:suburbs:import <file>` still loads a
+  local CSV.
+- Admin, Platform, **Suburbs**: total and counts by state, the last refresh (when, worked or
+  failed and why, new and updated), the source, a search by suburb or postcode and state, and
+  **Refresh the list** for super admins (a background job, one at a time; support staff see the
+  page only).
+- The demo site may fetch the list (GET only).
 
 ### 29.10 Checks before the sprint is complete
 
