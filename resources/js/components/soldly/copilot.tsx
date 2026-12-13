@@ -70,7 +70,13 @@ function Checked({ count }: { count: number }) {
 function DraftBox({ area, result, onUse }: { area: CopilotArea; result: CopilotResult; onUse?: (text: string) => void }) {
     const original = result.answer ?? '';
     const [text, setText] = useState(original);
-    useEffect(() => setText(original), [original]);
+    // A new draft replaces the text while rendering, not in an effect that runs a moment later and
+    // could overwrite what the agent has just typed (Sprint 29.2).
+    const [shown, setShown] = useState(original);
+    if (shown !== original) {
+        setShown(original);
+        setText(original);
+    }
     const use = () => {
         reportOutcome(area, result.id, text === original ? 'used' : 'edited');
         if (onUse) onUse(text);

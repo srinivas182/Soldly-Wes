@@ -78,6 +78,8 @@ class MainSearchController extends Controller
                 'next' => $page->nextPageUrl(),
             ],
             'propertyTypes' => ListingSchema::TYPES['residential'],
+            // Alerts on SoldSolo's own storefront cover every home (Sprint 29.2).
+            'alertsUrl' => $mode === 'buy' && ($house = $storefronts->get(0)) !== null ? $house->url('/buyer-alerts') : null,
         ]);
     }
 }

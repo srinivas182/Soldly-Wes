@@ -12,15 +12,30 @@ interface PlatformLayoutProps {
     title: string;
     /** Page description for search engines is set by the server (Seo); kept for callers. */
     description?: string;
+    /** "agents" for the pages that sell SoldSolo to agencies (/for-agents, demo, join). */
+    audience?: 'main' | 'agents';
     children: ReactNode;
 }
 
+/** The menu on the agency pages. */
 export const platformNav = [
-    { label: 'Features', href: '/#features' },
-    { label: 'Pricing', href: '/#pricing' },
-    { label: 'Questions', href: '/#questions' },
+    { label: 'Features', href: '/for-agents#features' },
+    { label: 'Pricing', href: '/for-agents#pricing' },
+    { label: 'Questions', href: '/for-agents#questions' },
     { label: 'Help', href: '/help' },
 ];
+
+/** The main site's menu (Sprint 29.2): pages appear as they are built. */
+export function mainNav(pages: string[], houseUrl: string): { label: string; href: string }[] {
+    return [
+        { label: 'Buy', href: '/buy' },
+        { label: 'Rent', href: '/rent' },
+        { label: 'Sold', href: '/sold' },
+        { label: 'Sell', href: pages.includes('sell') ? '/sell' : `${houseUrl}/` },
+        ...(pages.includes('agents') ? [{ label: 'Find an agent', href: '/agents' }] : []),
+        { label: 'For agents', href: '/for-agents' },
+    ];
+}
 
 export const footerLinks = [
     { label: 'About', href: '/about' },
@@ -31,18 +46,31 @@ export const footerLinks = [
     { label: 'Collection notice', href: '/collection-notice' },
 ];
 
-/** Header and footer for SoldSolo for agencies (the platform domain). */
-export default function PlatformLayout({ title, children }: PlatformLayoutProps) {
-    const { auth, siteTheme, siteMenu } = usePage<SharedData>().props;
+/** Header and footer for the main site and the agency pages (the platform domain). */
+export default function PlatformLayout({ title, audience = 'main', children }: PlatformLayoutProps) {
+    const { auth, siteTheme, siteMenu, brand } = usePage<SharedData>().props;
     const [open, setOpen] = useState(false);
+    const agents = audience === 'agents';
+    const houseUrl = brand?.houseUrl ?? '';
+    const sellHref = brand?.mainPages?.includes('sell') ? '/sell' : `${houseUrl}/`;
+    const defaults = agents ? platformNav : mainNav(brand?.mainPages ?? [], houseUrl);
     // The website builder's menu and theme, once published (Sprint 19.4); otherwise the defaults.
-    const nav = [...(siteTheme?.header?.length ? siteTheme.header : platformNav), ...(siteMenu ?? [])];
+    const nav = [...(siteTheme?.header?.length ? siteTheme.header : defaults), ...(siteMenu ?? [])];
     const themed = siteTheme ? ({ '--color-brand-green': siteTheme.primary, fontFamily: siteTheme.body_css } as CSSProperties) : undefined;
 
     const actions = auth.user ? (
         <Link href="/dashboard" className="bg-brand-ink inline-flex min-h-11 items-center rounded-full px-5 text-white">
             My account
         </Link>
+    ) : !agents ? (
+        <>
+            <Link href="/login" className="inline-flex min-h-11 items-center px-2 whitespace-nowrap">
+                Sign in
+            </Link>
+            <a href={sellHref} className="bg-brand-ink inline-flex min-h-11 items-center rounded-full px-4 whitespace-nowrap text-white sm:px-5">
+                Sell your home
+            </a>
+        </>
     ) : (
         <>
             <Link href="/login" className="inline-flex min-h-11 items-center px-2 whitespace-nowrap">
@@ -98,15 +126,21 @@ export default function PlatformLayout({ title, children }: PlatformLayoutProps)
                                         {item.label}
                                     </a>
                                 ))}
-                                <Link href="/demo" className="rounded-lg px-3 py-3">
-                                    Book a demo
-                                </Link>
+                                {agents && (
+                                    <Link href="/demo" className="rounded-lg px-3 py-3">
+                                        Book a demo
+                                    </Link>
+                                )}
                             </nav>
                         </SheetContent>
                     </Sheet>
-                    <Link href="/" aria-label="SoldSolo for agencies, home" className="flex items-center gap-2">
+                    <Link
+                        href={agents ? '/for-agents' : '/'}
+                        aria-label={agents ? 'SoldSolo for agencies, home' : 'SoldSolo, home'}
+                        className="flex items-center gap-2"
+                    >
                         {siteTheme?.logo_url ? <img src={siteTheme.logo_url} alt="SoldSolo" className="h-9 w-auto" /> : <Logo />}
-                        <span className="text-brand-muted hidden text-sm font-medium lg:inline">for agencies</span>
+                        {agents && <span className="text-brand-muted hidden text-sm font-medium lg:inline">for agencies</span>}
                     </Link>
                     <nav aria-label="Main" className="hidden flex-1 gap-6 text-sm font-medium md:flex">
                         {nav.map((item) => (

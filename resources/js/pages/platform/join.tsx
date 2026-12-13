@@ -95,6 +95,7 @@ export default function Join({ plans, selectedPlan, interval, states, abnLookup,
 
     return (
         <PlatformLayout
+            audience="agents"
             title="Start your free trial"
             description="Start a 14-day free trial of SoldSolo for your agency. No card needed, no setup fee."
         >

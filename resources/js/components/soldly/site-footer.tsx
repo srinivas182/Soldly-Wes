@@ -37,7 +37,18 @@ export function SiteFooter({ notes }: { notes?: ReactNode }) {
     const house = onHouse ? '' : (brand?.houseUrl ?? '');
     const platform = onHouse ? (brand?.platformUrl ?? '') : '';
 
+    // Main-site links: on the platform they stay on the site; elsewhere they go to the platform.
+    const main = onHouse ? (brand?.platformUrl ?? '') : '';
     const defaults: { title: string; links: FooterLink[] }[] = [
+        {
+            title: 'Homes',
+            links: [
+                { label: 'Buy', href: `${main}/buy`, external: true },
+                { label: 'Rent', href: `${main}/rent`, external: true },
+                { label: 'Sold', href: `${main}/sold`, external: true },
+                ...(brand?.mainPages?.includes('agents') ? [{ label: 'Find an agent', href: `${main}/agents`, external: true }] : []),
+            ],
+        },
         {
             title: 'Sellers',
             links: [
@@ -50,8 +61,8 @@ export function SiteFooter({ notes }: { notes?: ReactNode }) {
         {
             title: 'Agencies',
             links: [
-                { label: 'Features', href: `${platform}/#features`, external: onHouse },
-                { label: 'Plans and pricing', href: `${platform}/#pricing`, external: onHouse },
+                { label: 'Features', href: `${platform}/for-agents#features`, external: true },
+                { label: 'Plans and pricing', href: `${platform}/for-agents#pricing`, external: true },
                 { label: 'Book a demo', href: `${platform}/demo`, external: onHouse },
                 { label: 'Developers', href: brand?.developersUrl ?? '/developers', external: true },
             ],
@@ -80,13 +91,13 @@ export function SiteFooter({ notes }: { notes?: ReactNode }) {
         title: column.title,
         links: column.links.map((l) => ({ label: l.label, href: l.href, external: !l.href.startsWith('/') })),
     }));
-    const columns = custom.length > 0 ? [...custom.slice(0, 3), legal] : defaults;
+    const columns = custom.length > 0 ? [...custom.slice(0, 4), legal] : defaults;
 
     const social = (brand?.social ?? []).map((url) => ({ url, icon: socialIcon(url) })).filter((s) => s.icon !== null);
 
     return (
         <footer className="border-brand-line bg-brand-ink/[0.02] border-t" aria-label="Site footer">
-            <div className="mx-auto grid max-w-6xl gap-10 px-4 py-12 sm:px-6 md:grid-cols-[1.4fr_repeat(4,1fr)]">
+            <div className="mx-auto grid max-w-6xl gap-10 px-4 py-12 sm:px-6 md:grid-cols-3 lg:grid-cols-[1.4fr_repeat(5,1fr)]">
                 <div className="space-y-3">
                     <Logo />
                     <p className="text-brand-muted max-w-xs text-sm leading-relaxed">
@@ -129,6 +140,7 @@ export function SiteFooter({ notes }: { notes?: ReactNode }) {
                     <span>
                         © {new Date().getFullYear()} {name}
                         {brand?.abn ? ` · ABN ${brand.abn}` : ''} · Your data stays in Australia
+                        <span className="mt-1 block">{name} is a marketing and listing partner of socialrealestate.ai.</span>
                     </span>
                     {social.length > 0 && (
                         <ul className="flex items-center gap-3" aria-label="Social media">

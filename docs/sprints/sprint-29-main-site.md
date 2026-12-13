@@ -1,6 +1,6 @@
 # Sprint 29: the main site (week 1 of the 30-day plan)
 
-Status: approved by the owner (13 December 2026); building. Built so far: 29.1.
+Status: approved by the owner (13 December 2026); building. Built so far: 29.1, 29.2.
 
 ## Why
 
@@ -109,6 +109,16 @@ agent-assisted selling and selling with an agent as equal choices.
 - Content of every section editable in the website builder (existing section types plus new
   ones in 29.2 to 29.4), so Wes changes wording without a developer.
 - Fix: the demo bar no longer says "Everything resets at …" when the nightly reset is off.
+
+Built (29.2), with these details settled while building:
+- Menu and footer links to pages from later sub-sprints (Find an agent, the Sell pages, Websites,
+  Pricing, Join) appear by themselves once those pages exist (`MainSiteNav`), so no link leads
+  nowhere while the sprint is under way. Until then the Sell cards open SoldSolo Homes.
+- Saved searches: "Save this search" on Buy opens the home alerts on SoldSolo Homes, which already
+  cover every home (agency and private).
+- A home page published with the website builder still replaces the built-in one.
+- Agency pages (`/for-agents`, demo, join) keep the agency menu and buttons; every other platform
+  page uses the main-site menu with "Sell your home".
 
 **Easiest for everyone:** one search box; three plain choices to sell; nothing hidden behind
 sign-in; every page works on a phone first.

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import Search from './search';
@@ -42,6 +42,7 @@ const props = {
     filters: {},
     results: { data: [card], total: 1, current: 1, last: 1, prev: null, next: null },
     propertyTypes: { house: 'House', unit: 'Unit' },
+    alertsUrl: 'https://homes.soldsolo.com.au/buyer-alerts',
 };
 
 describe('Main site search', () => {
@@ -49,7 +50,10 @@ describe('Main site search', () => {
         render(<Search {...props} />);
         expect(screen.getByText('Listed by Harbour Realty')).toBeInTheDocument();
         expect(screen.getByRole('link', { name: /12 Harbour St/ })).toHaveAttribute('href', card.url);
-        expect(screen.getByRole('link', { name: 'Buy' })).toHaveAttribute('aria-current', 'page');
+        expect(within(screen.getByRole('navigation', { name: 'Listing type' })).getByRole('link', { name: 'Buy' })).toHaveAttribute(
+            'aria-current',
+            'page',
+        );
     });
 
     it('searches with the seller filter and leaves empty values out', () => {
@@ -60,8 +64,16 @@ describe('Main site search', () => {
         expect(get).toHaveBeenCalledWith('/buy', { suburb: 'Manly', seller: 'private' }, { preserveScroll: true });
     });
 
+    it('saves the search as a home alert with the filters filled in', () => {
+        render(<Search {...props} filters={{ suburb: 'Manly', beds: 3 }} />);
+        expect(screen.getByRole('link', { name: 'Save this search and get alerts' })).toHaveAttribute(
+            'href',
+            'https://homes.soldsolo.com.au/buyer-alerts?suburb_name=Manly&beds=3',
+        );
+    });
+
     it('has no seller filter on Rent', () => {
-        render(<Search {...props} mode="rent" title="Homes for rent" />);
+        render(<Search {...props} mode="rent" title="Homes for rent" alertsUrl={null} />);
         expect(screen.queryByLabelText('Sold by')).not.toBeInTheDocument();
         expect(screen.getByLabelText('Min rent')).toBeInTheDocument();
     });

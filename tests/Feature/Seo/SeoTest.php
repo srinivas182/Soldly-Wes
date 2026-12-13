@@ -54,10 +54,10 @@ class SeoTest extends TestCase
 
     public function test_agency_landing_has_full_metadata_and_structured_data(): void
     {
-        $response = $this->get('http://localhost/');
+        $response = $this->get('http://localhost/for-agents'); // moved from "/" in Sprint 29.2
 
         $response->assertSee('<meta name="robots" content="index, follow, max-image-preview:large">', false)
-            ->assertSee('<link rel="canonical" href="http://localhost/">', false)
+            ->assertSee('<link rel="canonical" href="http://localhost/for-agents">', false)
             ->assertSee('<meta property="og:title" content="Private-sale software for Australian agencies · SoldSolo">', false)
             ->assertSee('<meta name="description" content="Run your own branded private-sale service.', false)
             ->assertSee('<html lang="en-AU">', false)
@@ -74,7 +74,7 @@ class SeoTest extends TestCase
 
     public function test_faq_answers_on_the_page_match_the_structured_data(): void
     {
-        $response = $this->get('http://localhost/');
+        $response = $this->get('http://localhost/for-agents');
         $ld = $this->jsonLd($response);
 
         $response->assertInertia(fn (AssertableInertia $page) => $page->where('faqs', config('content.faqs.agency')));

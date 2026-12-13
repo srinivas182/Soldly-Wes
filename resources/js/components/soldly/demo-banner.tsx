@@ -5,13 +5,16 @@ import { useState } from 'react';
 export interface DemoInfo {
     roles: Record<string, { label: string; name: string }>;
     ai_samples: boolean;
-    resets_at: string;
+    /** Null when the nightly reset is paused (Sprint 29.2). */
+    resets_at: string | null;
 }
 
 /** A thin bar on every page of the demo site, so nobody mistakes it for the real thing. */
 export function DemoBanner({ demo }: { demo: DemoInfo | null | undefined }) {
     if (!demo) return null;
-    const time = new Date(demo.resets_at).toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit', timeZone: 'Australia/Sydney' });
+    const time = demo.resets_at
+        ? new Date(demo.resets_at).toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit', timeZone: 'Australia/Sydney' })
+        : null;
     return (
         <div role="region" aria-label="Demo site" className="bg-amber-100 px-4 py-2 text-center text-sm text-amber-950">
             <strong>Demo site.</strong> <span className="sm:hidden">Nothing is really sent: </span>
@@ -21,7 +24,8 @@ export function DemoBanner({ demo }: { demo: DemoInfo | null | undefined }) {
             </a>
             .
             <span className="hidden sm:inline">
-                {demo.ai_samples ? ' AI answers are samples written from the demo data.' : ''} Everything resets at {time} Sydney time.
+                {demo.ai_samples ? ' AI answers are samples written from the demo data.' : ''}
+                {time ? ` Everything resets at ${time} Sydney time.` : ''}
             </span>
         </div>
     );

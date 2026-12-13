@@ -94,6 +94,7 @@ function Cell({ value }: { value: string | boolean }) {
 export default function PlatformHome({ plans, faqs, srePercent = 0 }: PlatformHomeProps) {
     return (
         <PlatformLayout
+            audience="agents"
             title="Private-sale software for Australian agencies"
             description="Run your own branded private-sale service. Free price estimates, buyer matching and one-click publishing to realestate.com.au and Domain. Unlimited sellers from $149 a month."
         >
