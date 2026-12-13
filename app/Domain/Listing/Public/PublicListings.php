@@ -245,6 +245,20 @@ class PublicListings
         } else {
             $query->published()->latest('listed_at');
         }
+        $this->applyFilters($query, $filters);
+
+        return $query->paginate(12)->withQueryString();
+    }
+
+    /**
+     * The buyer's filters: sale or rent, suburb or postcode, bedrooms, type and price or rent.
+     * Shared by storefront search and the main site (Sprint 29.1).
+     *
+     * @param  Builder<Listing>  $query
+     * @param  array<string, mixed>  $filters
+     */
+    public function applyFilters(Builder $query, array $filters): void
+    {
         $type = ($filters['type'] ?? null) === 'rent' ? ListingType::Rental : ListingType::Sale;
         $query->where('listing_type', $type->value);
 
@@ -270,8 +284,6 @@ class PublicListings
         } else {
             $query->priceBetween($min, $max);
         }
-
-        return $query->paginate(12)->withQueryString();
     }
 
     /**

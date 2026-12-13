@@ -55,6 +55,7 @@ class StorefrontEditor
             'contact.email' => ['nullable', 'email', 'max:190'],
             'contact.hours' => ['nullable', 'string', 'max:120'],
             'brochure_layout' => ['required', Rule::in(array_keys(BrochureRenderer::LAYOUTS))],
+            'show_on_main_site' => ['sometimes', 'boolean'], // agency storefronts only (Sprint 29.1)
             ...$social,
         ];
     }
@@ -88,6 +89,9 @@ class StorefrontEditor
             'social_links' => $links === [] ? null : $links,
             'brochure_layout' => (string) $data['brochure_layout'],
         ];
+        if (array_key_exists('show_on_main_site', $data) && ! $storefront->is_house) {
+            $attributes['show_on_main_site'] = (bool) $data['show_on_main_site'];
+        }
 
         $replaced = [];
         if ($logo !== null) {

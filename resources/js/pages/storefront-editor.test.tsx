@@ -52,14 +52,29 @@ const props = {
         brochure_layout: 'classic',
         url: 'https://harbour.soldsolo.com.au/',
         is_house: false,
+        show_on_main_site: true,
     },
     accent: '#1F5C4A',
     layouts: { classic: 'Classic', photo_led: 'Photo-led', compact: 'Compact' },
     social: ['facebook', 'instagram'],
     team: [{ user_id: 2, name: 'Alex Agent', title: null, phone: null, show: false, role: 'agent' }],
+    mainSiteUrl: 'https://soldsolo.com.au/buy',
 };
 
 describe('Storefront editor', () => {
+    it('lets an agency keep its listings off the main site search', () => {
+        render(<StorefrontEditor {...props} />);
+        const box = screen.getByLabelText(/Show our listings in the main site's search/);
+        expect(box).toBeChecked();
+        fireEvent.click(box);
+        expect(box).not.toBeChecked();
+    });
+
+    it('does not offer the main site switch on SoldSolo’s own storefront', () => {
+        render(<StorefrontEditor {...props} area="admin" storefront={{ ...props.storefront, is_house: true }} />);
+        expect(screen.queryByLabelText(/Show our listings in the main site's search/)).not.toBeInTheDocument();
+    });
+
     it('previews changes live and explains light colours', () => {
         render(<StorefrontEditor {...props} />);
 

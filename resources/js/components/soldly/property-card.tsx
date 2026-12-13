@@ -16,6 +16,8 @@ export interface PropertyCardData {
     land: string | null;
     photo: string | null;
     photo_altered: boolean;
+    /** Agency name or "Private seller" (main site search, Sprint 29.1). */
+    listed_by?: string | null;
 }
 
 /** Beds, baths and cars with icons and words screen readers can read. */
@@ -64,6 +66,7 @@ export function PropertyCard({ property }: { property: PropertyCardData }) {
                     <p className="text-lg font-bold">{property.price}</p>
                     <h3 className="font-semibold">{property.address}</h3>
                     <p className="text-brand-muted text-sm">{property.type}</p>
+                    {property.listed_by && <p className="text-brand-muted text-sm">Listed by {property.listed_by}</p>}
                     <KeyFacts beds={property.beds} baths={property.baths} cars={property.cars} land={property.land} />
                 </div>
             </a>
