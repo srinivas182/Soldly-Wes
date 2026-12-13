@@ -4,6 +4,7 @@ use App\Domain\Agency\Subscriptions\AgencyBilling;
 use App\Domain\Seller\Credits\PackageCredits;
 use App\Domain\Sre\SreHealth;
 use App\Domain\Syndication\Launches\PortalLaunches;
+use App\Domain\Syndication\PortalHealth;
 use App\Http\Controllers\HealthController;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Schedule;
@@ -33,6 +34,7 @@ Schedule::command('soldly:subscriptions:sync-agents')->dailyAt('02:40')->without
 Schedule::command('soldly:reviews:remind')->hourly()->withoutOverlapping()->onOneServer();
 
 // Portal processing reports and enquiries (Sprint 5.2).
+Schedule::call(fn () => app(PortalHealth::class)->resendStuck())->dailyAt('05:10')->name('portals-stuck')->onOneServer(); // Sprint 31.5
 Schedule::command('soldly:portals:reports')->everyFiveMinutes()->withoutOverlapping()->onOneServer();
 Schedule::command('soldly:portals:leads')->everyFiveMinutes()->withoutOverlapping()->onOneServer();
 

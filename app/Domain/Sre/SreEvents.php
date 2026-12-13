@@ -3,9 +3,12 @@
 namespace App\Domain\Sre;
 
 use App\Domain\Enquiry\Enums\EnquirySource;
+use App\Domain\Listing\Enums\ListingStatus;
 use App\Domain\Listing\Models\Listing;
 use App\Domain\Listing\Public\ListingEnquiries;
+use App\Domain\Shared\Audit\AuditLogger;
 use App\Domain\Syndication\Models\Portal;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
@@ -16,7 +19,10 @@ use Illuminate\Validation\ValidationException;
  */
 class SreEvents
 {
-    public const TYPES = ['account.plan_changed', 'enquiry.created', 'listing.stats'];
+    public const TYPES = ['account.plan_changed', 'enquiry.created', 'listing.stats', 'listing.updated'];
+
+    /** Statuses SRE may set on a listing (Sprint 31.5). */
+    public const STATUSES = ['active', 'under_offer', 'sold', 'withdrawn'];
 
     public function __construct(private readonly SreMemberships $memberships, private readonly ListingEnquiries $enquiries) {}
 
@@ -54,6 +60,7 @@ class SreEvents
         $result = match ($type) {
             'account.plan_changed' => $this->planChanged($data),
             'enquiry.created' => $this->enquiry($data, $eventId),
+            'listing.updated' => $this->listingUpdated($data),
             default => $this->stats($data),
         };
         DB::table('partner_inbound_events')->insertOrIgnore(['partner' => 'sre', 'event_id' => $eventId, 'type' => $type, 'created_at' => now()]);
@@ -124,11 +131,61 @@ class SreEvents
         return 'stats_saved';
     }
 
+    /**
+     * A change made on socialrealestate.ai comes back to the listing (Sprint 31.5): the price shown,
+     * the status and a sold price. The newest change wins; an older one is ignored.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    private function listingUpdated(array $data): string
+    {
+        $valid = Validator::make($data, [
+            'listing_id' => ['required', 'string'],
+            'changed_at' => ['required', 'date'],
+            'price_display' => ['nullable', 'string', 'max:80'],
+            'status' => ['nullable', 'in:'.implode(',', self::STATUSES)],
+            'sold_price' => ['nullable', 'integer', 'min:1', 'max:1000000000'],
+        ])->validate();
+        $listing = $this->listing((string) $valid['listing_id']);
+        if ($listing === null) {
+            return 'unknown_listing';
+        }
+        $changedAt = Carbon::parse((string) $valid['changed_at']);
+        if ($listing->updated_at !== null && $changedAt->lte($listing->updated_at)) {
+            return 'older_than_soldly'; // Soldly's newer change stands, and goes back to SRE
+        }
+
+        $before = $listing->only(['price_display', 'status', 'sold_price']);
+        if (array_key_exists('price_display', $valid) && $valid['price_display'] !== null) {
+            $listing->price_display = (string) $valid['price_display'];
+        }
+        $status = isset($valid['status']) ? ListingStatus::from((string) $valid['status']) : null;
+        if ($status !== null && $status !== $listing->status && ! $listing->status->canMoveTo($status)) {
+            return 'status_not_allowed';
+        }
+        if ($status === ListingStatus::Sold) {
+            $listing->sold_at ??= $changedAt;
+            if (isset($valid['sold_price'])) {
+                $listing->sold_price = (int) $valid['sold_price'];
+            }
+        }
+        if ($status !== null && $status !== $listing->status) {
+            $listing->moveTo($status); // saves the other changes too
+        } elseif ($listing->isDirty()) {
+            $listing->save();
+        } else {
+            return 'unchanged';
+        }
+        app(AuditLogger::class)->log('listing.changed_on_sre', $listing, $before, $listing->only(['price_display', 'status', 'sold_price']));
+
+        return 'updated';
+    }
+
     /** Only listings SRE may see (a member's) are accepted. */
     private function listing(string $publicId): ?Listing
     {
         $listing = Listing::acrossAgencies()->where('public_id', strtolower($publicId))->first();
 
-        return $listing !== null && $this->memberships->memberFor($listing) !== null ? $listing : null;
+        return $listing !== null && ($this->memberships->memberFor($listing) !== null || SreFeed::paidBySoldly($listing)) ? $listing : null;
     }
 }

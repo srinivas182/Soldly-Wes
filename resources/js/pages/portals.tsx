@@ -363,6 +363,12 @@ export default function Portals({ area, agency, portals, groups, sre = null, lau
                     </a>
                 </p>
             )}
+            <p className="mb-4 text-sm">
+                <a href={area === 'agency' ? '/agency/portal-health' : '/admin/portal-health'} className="text-brand-green font-semibold underline">
+                    Portal health
+                </a>
+                : what is live, waiting or refused on each portal, and how to fix it.
+            </p>
             {typeof flash.status === 'string' && (
                 <p role="status" className="bg-tone-green-bg text-tone-green-fg mb-4 rounded-xl p-3 text-sm">
                     {flash.status}

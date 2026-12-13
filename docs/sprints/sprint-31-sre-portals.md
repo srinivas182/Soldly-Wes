@@ -191,3 +191,22 @@ on the live site until SRE's real API is switched on.
   email, and the billing page shows "Ending" with "Keep the feed on". With no paid period to finish
   it stops at once. An agency's SRE account lapsing does the same. A daily job (02:35) ends feeds
   whose date has passed and moves the subscription to the standard price.
+
+## Built (31.5)
+
+- `PortalHealth`: one page for every portal (agency: Portals > Portal health; Soldly team:
+  `/admin/portal-health`): live, waiting (with anything waiting over 6 hours), refused with the
+  portal's reason and a "Fix it" link to the listing, and the last good send. The team page also
+  shows Soldly's own realestate.com.au and Domain accounts and their last error.
+- Alerts: a refused listing emails the agency's principals and the lead agent (the seller for a
+  private sale), at most once a day per listing and portal; refusals through Soldly's accounts also
+  email the Soldly team. A portal that stops answering already emails the agency (Sprint 5).
+- Daily at 05:10 anything queued over 6 hours, or sent with no answer for a day, is sent again.
+- SRE `listing.updated` events bring price, status and sold price back to the listing; the newest
+  change wins and each one is audited. Soldly-paid SRE listings are accepted too.
+
+## Sprint 31 complete
+
+31.1 to 31.5 merged. Waiting on outside parties: Soldly's own REA and Domain accounts connected on
+the partner agency; SRE's packages, orders, accounts and `listing.updated` endpoints (built against
+stand-ins; switch on in admin when live); the legal check of the ad wording through Soldly.

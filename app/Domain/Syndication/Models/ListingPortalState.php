@@ -6,6 +6,7 @@ use App\Domain\Listing\Models\Listing;
 use App\Domain\Syndication\Enums\PortalListingStatus;
 use App\Domain\Syndication\Jobs\ChargePortalLaunch;
 use App\Domain\Syndication\Jobs\TakeDownOldAd;
+use App\Domain\Syndication\PortalHealth;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
@@ -46,6 +47,12 @@ class ListingPortalState extends Model
     protected static function booted(): void
     {
         static::saved(function (self $state): void {
+            if ($state->wasChanged('status') && $state->status === PortalListingStatus::Rejected) {
+                $id = $state->id;
+                dispatch(fn () => ($s = self::query()->with('portal')->find($id)) !== null ? app(PortalHealth::class)->refused($s) : null)->afterCommit(); // Sprint 31.5
+
+                return;
+            }
             if (! $state->wasChanged('status') || $state->status !== PortalListingStatus::Live) {
                 return;
             }

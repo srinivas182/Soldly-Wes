@@ -124,6 +124,14 @@ Only after the agent agrees on Soldly to sharing the listed details.
   changes. `404` means the account is gone; Soldly keeps going.
 - Listings an agent with an account leads become readable through the partner API, as their own.
 
+### 8. Listing changes made on SRE (Sprint 31.5)
+
+Send a signed event of type `listing.updated` to the events address, with
+`{"listing_id", "changed_at" (ISO 8601), "price_display"?, "status"? (active, under_offer, sold,
+withdrawn), "sold_price"?}`. Soldly applies it when `changed_at` is newer than Soldly's last change
+to the listing (newest wins), records it in the audit log, and sends the result back to SRE as a
+normal listing update. Older changes are answered with `older_than_soldly` and ignored.
+
 ## Privacy and consent
 
 - Linking shows who gets what: listing details as buyers see them go to SRE; seller contact
