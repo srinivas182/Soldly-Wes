@@ -59,6 +59,59 @@ const trial = {
 };
 
 describe('Agency billing', () => {
+    it('shows a tiered price part by part, the price with your agents, and the SRE feed switch (Sprint 30.1)', () => {
+        const tiered = [
+            plans[0],
+            {
+                ...plans[1],
+                pricing_model: 'per_agency' as const,
+                included_agents: 2,
+                monthly_price_cents: 19900,
+                extra_agent_monthly_cents: 2900,
+                sre_feed_monthly_cents: 5000,
+            },
+            {
+                slug: 'agent',
+                name: 'Solo',
+                summary: '',
+                monthly_price_cents: 4900,
+                yearly_price_cents: 49000,
+                max_offices: 1,
+                max_members: 5,
+                pricing_model: 'per_agent' as const,
+            },
+        ];
+        render(
+            <Billing
+                subscription={{
+                    ...trial,
+                    price_cents: 22800,
+                    quote: {
+                        agents: 3,
+                        total_cents: 22800,
+                        lines: [
+                            { component: 'base', label: 'Pro website, 2 agents included', quantity: 1, unit_cents: 19900, total_cents: 19900 },
+                            { component: 'extra_agent', label: 'Extra agents', quantity: 1, unit_cents: 2900, total_cents: 2900 },
+                        ],
+                    },
+                }}
+                plans={tiered}
+                agents={3}
+                sre_feed={false}
+                usage={{ members: 4, offices: 1 }}
+                invoices={[]}
+                returned={null}
+            />,
+        );
+
+        expect(screen.getByRole('list', { name: 'What your price is made of' })).toHaveTextContent('Extra agents');
+        expect(screen.getByText(/3 agents with a website switched on/)).toBeInTheDocument();
+        expect(screen.getByText('$147')).toBeInTheDocument(); // Solo: 3 agents × $49
+        expect(screen.getByText(/It adds \$50 a month/)).toBeInTheDocument();
+        screen.getByRole('button', { name: 'Turn the feed on' }).click();
+        expect(router.put).toHaveBeenCalledWith('/agency/billing/sre-feed', { sre_feed: true }, expect.anything());
+    });
+
     it('asks for a card during a card-free trial and offers the other plans', () => {
         render(<Billing subscription={trial} plans={plans} usage={{ members: 2, offices: 1 }} invoices={[]} returned={null} />);
 

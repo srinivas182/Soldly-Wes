@@ -86,9 +86,32 @@ class PricingController extends Controller
             'features.*' => ['required', 'string', 'max:120'],
             'highlighted' => ['boolean'],
             'active' => ['boolean'],
+            // Website tiers (Sprint 30.1).
+            'pricing_model' => ['nullable', Rule::in(AgencyPlan::MODELS)],
+            'included_agents' => ['nullable', 'required_if:pricing_model,per_agency', 'integer', 'min:1', 'max:9999'],
+            'extra_agent_monthly_price' => ['nullable', 'numeric', 'min:0', 'max:100000'],
+            'extra_agent_yearly_price' => ['nullable', 'numeric', 'min:0', 'max:1000000'],
+            'sre_feed_monthly_price' => ['nullable', 'numeric', 'min:0', 'max:100000'],
+            'sre_feed_yearly_price' => ['nullable', 'numeric', 'min:0', 'max:1000000'],
+        ], [
+            'included_agents.required_if' => 'Say how many agents the agency price includes.',
         ]);
 
+        // Website tier fields are only changed when the form sends them.
+        $tier = [];
+        if (isset($data['pricing_model'])) {
+            $perAgency = $data['pricing_model'] === AgencyPlan::PER_AGENCY;
+            $tier = [
+                'pricing_model' => $data['pricing_model'],
+                'included_agents' => $perAgency ? (int) $data['included_agents'] : null,
+                'extra_agent_monthly_cents' => $perAgency ? $this->cents($data['extra_agent_monthly_price'] ?? 0) : 0,
+                'extra_agent_yearly_cents' => $perAgency ? $this->cents($data['extra_agent_yearly_price'] ?? 0) : 0,
+                'sre_feed_monthly_cents' => $this->cents($data['sre_feed_monthly_price'] ?? 0),
+                'sre_feed_yearly_cents' => $this->cents($data['sre_feed_yearly_price'] ?? 0),
+            ];
+        }
         $plan->update([
+            ...$tier,
             'name' => $data['name'],
             'summary' => $data['summary'],
             'monthly_price_cents' => $this->cents($data['monthly_price']),

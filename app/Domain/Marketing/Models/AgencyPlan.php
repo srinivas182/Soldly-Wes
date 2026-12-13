@@ -23,6 +23,13 @@ use Illuminate\Database\Eloquent\Model;
  * @property bool $highlighted
  * @property int $sort_order
  * @property bool $active
+ * @property string $pricing_model flat, per_agent or per_agency (Sprint 30.1)
+ * @property int|null $included_agents agents included in a per-agency price
+ * @property int $extra_agent_monthly_cents
+ * @property int $extra_agent_yearly_cents
+ * @property int $sre_feed_monthly_cents per agent on a per-agent plan, otherwise per agency
+ * @property int $sre_feed_yearly_cents
+ * @property array<string, array{id: string, cents: int}>|null $stripe_component_prices
  */
 class AgencyPlan extends Model
 {
@@ -31,7 +38,20 @@ class AgencyPlan extends Model
     protected $fillable = [
         'slug', 'name', 'summary', 'monthly_price_cents', 'yearly_price_cents', 'trial_days',
         'max_offices', 'max_members', 'features', 'highlighted', 'sort_order', 'active',
+        'pricing_model', 'included_agents', 'extra_agent_monthly_cents', 'extra_agent_yearly_cents',
+        'sre_feed_monthly_cents', 'sre_feed_yearly_cents',
     ];
+
+    public const FLAT = 'flat';
+
+    public const PER_AGENT = 'per_agent';
+
+    public const PER_AGENCY = 'per_agency';
+
+    public const MODELS = [self::FLAT, self::PER_AGENT, self::PER_AGENCY];
+
+    /** @var array<string, mixed> */
+    protected $attributes = ['pricing_model' => self::FLAT, 'extra_agent_monthly_cents' => 0, 'extra_agent_yearly_cents' => 0, 'sre_feed_monthly_cents' => 0, 'sre_feed_yearly_cents' => 0];
 
     protected function casts(): array
     {
@@ -45,6 +65,12 @@ class AgencyPlan extends Model
             'highlighted' => 'boolean',
             'sort_order' => 'integer',
             'active' => 'boolean',
+            'included_agents' => 'integer',
+            'extra_agent_monthly_cents' => 'integer',
+            'extra_agent_yearly_cents' => 'integer',
+            'sre_feed_monthly_cents' => 'integer',
+            'sre_feed_yearly_cents' => 'integer',
+            'stripe_component_prices' => 'array',
         ];
     }
 
@@ -65,7 +91,7 @@ class AgencyPlan extends Model
     }
 
     /**
-     * @return array{slug: string, name: string, summary: string, monthly_price_cents: int, yearly_price_cents: int, trial_days: int, max_offices: int|null, max_members: int|null, features: list<string>, highlighted: bool}
+     * @return array{slug: string, name: string, summary: string, monthly_price_cents: int, yearly_price_cents: int, trial_days: int, max_offices: int|null, max_members: int|null, features: list<string>, highlighted: bool, pricing_model: string, included_agents: int|null, extra_agent_monthly_cents: int, extra_agent_yearly_cents: int, sre_feed_monthly_cents: int, sre_feed_yearly_cents: int}
      */
     public function toPublicArray(): array
     {
@@ -80,6 +106,12 @@ class AgencyPlan extends Model
             'max_members' => $this->max_members,
             'features' => $this->features,
             'highlighted' => $this->highlighted,
+            'pricing_model' => $this->pricing_model,
+            'included_agents' => $this->included_agents,
+            'extra_agent_monthly_cents' => $this->extra_agent_monthly_cents,
+            'extra_agent_yearly_cents' => $this->extra_agent_yearly_cents,
+            'sre_feed_monthly_cents' => $this->sre_feed_monthly_cents,
+            'sre_feed_yearly_cents' => $this->sre_feed_yearly_cents,
         ];
     }
 }

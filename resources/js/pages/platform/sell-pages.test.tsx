@@ -65,7 +65,8 @@ describe('Ways to sell and pricing', () => {
         render(<Pricing packages={[pkg]} plans={[plan]} houseUrl="https://homes.soldsolo.com.au" />);
         expect(screen.getByText('Most popular')).toBeInTheDocument();
         expect(screen.getByText('Essentials')).toBeInTheDocument();
-        expect(screen.getByText('Pro')).toBeInTheDocument();
+        expect(screen.getByRole('heading', { name: 'Pro' })).toBeInTheDocument();
+        expect(screen.getByRole('heading', { name: 'Work out your price' })).toBeInTheDocument();
         expect(screen.getByText('SoldSolo is a marketing and listing partner of socialrealestate.ai.')).toBeInTheDocument();
     });
 

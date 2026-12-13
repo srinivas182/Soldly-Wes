@@ -828,6 +828,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::post('checkout', [BillingController::class, 'checkout'])->name('checkout');
             Route::post('portal', [BillingController::class, 'portal'])->name('portal');
             Route::put('plan', [BillingController::class, 'changePlan'])->name('plan');
+            Route::put('sre-feed', [BillingController::class, 'sreFeed'])->name('sre-feed'); // Sprint 30.1
             Route::post('cancel', [BillingController::class, 'cancel'])->name('cancel');
             Route::post('resume', [BillingController::class, 'resume'])->name('resume');
         });

@@ -5,6 +5,7 @@ import { type ReactNode } from 'react';
 import { type FaqItem, FaqList } from '@/components/soldly/faq';
 import PlatformLayout from '@/layouts/platform-layout';
 import { formatCents } from '@/lib/money';
+import { priceUnit } from '@/lib/plan-pricing';
 
 export interface AgencyPlan {
     slug: string;
@@ -252,7 +253,7 @@ export default function PlatformHome({ plans, faqs, srePercent = 0 }: PlatformHo
                                 <p className="text-brand-muted mt-1">{plan.summary}</p>
                                 <p className="mt-5">
                                     <span className="text-4xl font-extrabold tracking-tight">{formatCents(plan.monthly_price_cents)}</span>
-                                    <span className="text-brand-muted"> /month</span>
+                                    <span className="text-brand-muted"> {priceUnit(plan, 'month', formatCents)}</span>
                                 </p>
                                 <p className="text-brand-muted text-sm">or {formatCents(plan.yearly_price_cents)} a year</p>
                                 {srePercent > 0 && plan.monthly_price_cents > 0 && (

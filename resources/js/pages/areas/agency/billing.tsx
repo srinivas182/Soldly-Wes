@@ -9,9 +9,10 @@ import { SectionCard } from '@/components/soldly/section-card';
 import { type Tone, StatusBadge } from '@/components/soldly/status-badge';
 import BackOfficeShell from '@/layouts/back-office-shell';
 import { formatCents, formatCentsExact } from '@/lib/money';
+import { type Quote, type TierPricing, priceUnit, quote } from '@/lib/plan-pricing';
 import { type SharedData } from '@/types';
 
-interface Plan {
+interface Plan extends TierPricing {
     slug: string;
     name: string;
     summary: string;
@@ -34,12 +35,15 @@ interface Subscription {
     cancel_at_period_end: boolean;
     grace_ends_at: string | null;
     has_card: boolean;
+    quote?: Quote;
 }
 
 interface BillingProps {
     subscription: Subscription | null;
     plans: Plan[];
     usage: { members: number; offices: number };
+    agents?: number;
+    sre_feed?: boolean;
     invoices: { id: string; number: string; title: string; total_cents: number; issued_at: string }[];
     id_checks?: { period: string; allowance: number; used: number; over: number; price_cents: number };
     messages?: { period: string; allowance: number; used: number; sms: number; whatsapp: number; over: number; prices: Record<string, number> };
@@ -52,7 +56,17 @@ const primary = 'bg-brand-ink inline-flex min-h-11 items-center rounded-full px-
 const secondary = 'border-brand-line inline-flex min-h-11 items-center rounded-full border bg-white px-5 text-sm font-semibold';
 
 /** The agency's SoldSolo subscription. Card details stay with Stripe; we never see them. */
-export default function Billing({ subscription: s, plans, usage, invoices, messages, id_checks, returned }: BillingProps) {
+export default function Billing({
+    subscription: s,
+    plans,
+    usage,
+    agents = 1,
+    sre_feed = false,
+    invoices,
+    messages,
+    id_checks,
+    returned,
+}: BillingProps) {
     const { errors, flash } = usePage<SharedData & { errors: Record<string, string> }>().props;
     const [interval, setInterval] = useState<'month' | 'year'>(s?.interval ?? 'month');
     const [busy, setBusy] = useState(false);
@@ -92,6 +106,19 @@ export default function Billing({ subscription: s, plans, usage, invoices, messa
                     <p className="mt-1">
                         {formatCents(s.price_cents)} a {s.interval === 'year' ? 'year' : 'month'}
                     </p>
+                    {s.quote && s.quote.lines.length > 1 && (
+                        <ul aria-label="What your price is made of" className="text-brand-muted mt-2 space-y-1 text-sm">
+                            {s.quote.lines.map((l) => (
+                                <li key={l.component} className="flex justify-between gap-3">
+                                    <span>
+                                        {l.label}
+                                        {l.quantity > 1 ? ` × ${l.quantity}` : ''}
+                                    </span>
+                                    <span>{formatCents(l.total_cents)}</span>
+                                </li>
+                            ))}
+                        </ul>
+                    )}
                     <div className="text-brand-muted mt-3 space-y-1 text-sm">
                         {s.status === 'trialing' && (
                             <p>
@@ -114,6 +141,10 @@ export default function Billing({ subscription: s, plans, usage, invoices, messa
                         <p>
                             Using {usage.members} team member{usage.members === 1 ? '' : 's'} and {usage.offices} office
                             {usage.offices === 1 ? '' : 's'}.
+                        </p>
+                        <p>
+                            {agents} agent{agents === 1 ? '' : 's'} with a website switched on. Only these agents count towards a per-agent price;
+                            admins and assistants are free.
                         </p>
                     </div>
                     <InputError message={errors.plan} className="mt-3" />
@@ -176,8 +207,15 @@ export default function Billing({ subscription: s, plans, usage, invoices, messa
                                     <span>
                                         <span className="block font-semibold">
                                             {p.name} · {formatCents(interval === 'year' ? p.yearly_price_cents : p.monthly_price_cents)}
-                                            <span className="text-brand-muted text-sm font-normal"> / {interval === 'year' ? 'year' : 'month'}</span>
+                                            <span className="text-brand-muted text-sm font-normal"> {priceUnit(p, interval, formatCents)}</span>
                                         </span>
+                                        {(p.pricing_model ?? 'flat') !== 'flat' && (
+                                            <span className="block text-sm">
+                                                With your {agents} agent{agents === 1 ? '' : 's'}:{' '}
+                                                <strong>{formatCents(quote(p, interval, agents, sre_feed).total_cents)}</strong> a{' '}
+                                                {interval === 'year' ? 'year' : 'month'}
+                                            </span>
+                                        )}
                                         <span className="text-brand-muted text-sm">
                                             {p.max_offices === null
                                                 ? 'Unlimited offices'
@@ -209,6 +247,8 @@ export default function Billing({ subscription: s, plans, usage, invoices, messa
                     </ul>
                 </SectionCard>
             </div>
+
+            <SreFeedCard on={sre_feed} plan={plans.find((p) => p.slug === s.plan)} interval={s.interval} agents={agents} />
 
             {id_checks && id_checks.allowance + id_checks.used > 0 && (
                 <SectionCard title="Buyer ID checks this month" className="mt-5">
@@ -274,5 +314,41 @@ export default function Billing({ subscription: s, plans, usage, invoices, messa
                 )}
             </SectionCard>
         </BackOfficeShell>
+    );
+}
+
+/** Sending the agency's listings to socialrealestate.ai, and what it adds to the price (Sprint 30.1). */
+function SreFeedCard({ on, plan, interval, agents }: { on: boolean; plan?: Plan; interval: 'month' | 'year'; agents: number }) {
+    const [busy, setBusy] = useState(false);
+    const { flash } = usePage<SharedData>().props;
+    if (!plan) {
+        return null;
+    }
+    const extra = quote(plan, interval, agents, true).total_cents - quote(plan, interval, agents, false).total_cents;
+    const toggle = () =>
+        router.put(
+            '/agency/billing/sre-feed',
+            { sre_feed: !on },
+            { preserveScroll: true, onStart: () => setBusy(true), onFinish: () => setBusy(false) },
+        );
+
+    return (
+        <SectionCard title="socialrealestate.ai feed" className="mt-5">
+            {(flash.status === 'sre-feed-on' || flash.status === 'sre-feed-off') && (
+                <p role="status" className="bg-tone-green-bg text-tone-green-fg mb-3 rounded-xl px-4 py-3 text-sm font-medium">
+                    {flash.status === 'sre-feed-on'
+                        ? 'Your listings will go to socialrealestate.ai.'
+                        : 'Your listings will stop going to socialrealestate.ai.'}{' '}
+                    The change shows on your next invoice.
+                </p>
+            )}
+            <p className="text-sm">
+                {on ? 'On: your listings are sent to socialrealestate.ai.' : 'Off: your listings are not sent to socialrealestate.ai.'}
+                {extra > 0 && ` It adds ${formatCents(extra)} a ${interval === 'year' ? 'year' : 'month'} for your plan.`}
+            </p>
+            <button type="button" className={`${on ? secondary : primary} mt-4`} disabled={busy} onClick={toggle}>
+                {on ? 'Turn the feed off' : 'Turn the feed on'}
+            </button>
+        </SectionCard>
     );
 }
