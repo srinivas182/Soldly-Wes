@@ -61,6 +61,7 @@ interface SreReport {
     agency_discount_percent: number;
     seller_discount_percent: number;
     package_cost_cents?: number;
+    referral_percent?: number;
     members: number;
     linked: number;
     seller_discount_cents: number;
@@ -689,6 +690,7 @@ function SreEditor({ sre }: { sre: SreReport }) {
         agency_discount_percent: String(sre.agency_discount_percent),
         seller_discount_percent: String(sre.seller_discount_percent),
         package_cost: String((sre.package_cost_cents ?? 0) / 100),
+        referral_percent: String(sre.referral_percent ?? 0),
     });
 
     const submit: FormEventHandler = (e) => {
@@ -698,7 +700,7 @@ function SreEditor({ sre }: { sre: SreReport }) {
 
     return (
         <div className="grid gap-4">
-            <form onSubmit={submit} className="grid gap-3 sm:grid-cols-[1fr_1fr_1fr_auto] sm:items-end">
+            <form onSubmit={submit} className="grid gap-3 sm:grid-cols-[1fr_1fr_1fr_1fr_auto] sm:items-end">
                 <Field id="sre-agency" label="Off agency subscriptions (%)" error={errors.agency_discount_percent}>
                     <input
                         id="sre-agency"
@@ -726,6 +728,19 @@ function SreEditor({ sre }: { sre: SreReport }) {
                         onChange={(e) => setData('package_cost', e.target.value)}
                     />
                 </Field>
+                <Field
+                    id="sre-referral"
+                    label="Referral fee from SRE (%, 0 = off)"
+                    error={(errors as Record<string, string | undefined>).referral_percent}
+                >
+                    <input
+                        id="sre-referral"
+                        inputMode="decimal"
+                        className={input}
+                        value={data.referral_percent}
+                        onChange={(e) => setData('referral_percent', e.target.value)}
+                    />
+                </Field>
                 <button
                     type="submit"
                     disabled={processing}
@@ -734,6 +749,12 @@ function SreEditor({ sre }: { sre: SreReport }) {
                     Save member prices
                 </button>
             </form>
+            <p className="text-sm">
+                <a href="/admin/sre-statement" className="text-brand-green font-semibold underline">
+                    Monthly SRE statement
+                </a>
+                : what Soldly owes socialrealestate.ai, checked against their figures.
+            </p>
             <p className="text-brand-muted text-sm">
                 {sre.members} members of {sre.linked} linked accounts · seller packages discounted by {formatCents(sre.seller_discount_cents)} so far
             </p>

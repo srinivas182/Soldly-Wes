@@ -17,6 +17,7 @@ use App\Http\Controllers\Admin\PortalDirectoryController;
 use App\Http\Controllers\Admin\PricingController;
 use App\Http\Controllers\Admin\PrivacyRequestController as AdminPrivacyRequestController;
 use App\Http\Controllers\Admin\PromoCodeController as AdminPromoCodeController;
+use App\Http\Controllers\Admin\SreStatementController;
 use App\Http\Controllers\Admin\StudioController as AdminStudioController;
 use App\Http\Controllers\Admin\SuburbsController as AdminSuburbsController;
 use App\Http\Controllers\Admin\TemplateReviewController;
@@ -956,6 +957,7 @@ Route::middleware(['site:platform', 'auth', 'verified', 'platform'])->prefix('ad
     Route::delete('agencies/{agency}/licence', [AdminAgencyController::class, 'unverifyLicence'])->name('agencies.licence.unverify');
     Route::get('listings', [AdminListingsController::class, 'index'])->name('listings.index'); // Sprint 21.1
     Route::get('portal-health', [PortalHealthController::class, 'admin'])->name('portal-health'); // Sprint 31.5
+    SreStatementController::routes(); // Sprint 32.1
     Route::get('listings/{listing}/edit', [AdminStudioController::class, 'edit'])->name('listings.edit');
     Route::post('listings/{listing}/media', [AdminStudioController::class, 'mediaStore'])->middleware('throttle:studio')->name('listings.media.store');
     Route::post('listings/{listing}/media/links', [AdminStudioController::class, 'mediaLink'])->middleware('throttle:studio')->name('listings.media.link');

@@ -364,7 +364,11 @@ class PricingController extends Controller
             'agency_discount_percent' => ['required', 'integer', 'min:0', 'max:90'],
             'seller_discount_percent' => ['required', 'integer', 'min:0', 'max:90'],
             'package_cost' => ['nullable', 'numeric', 'min:0', 'max:100000'], // Sprint 31.4
+            'referral_percent' => ['nullable', 'numeric', 'min:0', 'max:100'], // Sprint 32.1, off by default
         ]);
+        if ($request->has('referral_percent')) {
+            $settings->set('sre.referral_percent', (float) ($data['referral_percent'] ?? 0));
+        }
         if ($request->has('package_cost')) {
             $settings->set('sre.package_cost_cents', $this->cents($data['package_cost'] ?? 0));
         }
@@ -398,6 +402,7 @@ class PricingController extends Controller
             'agency_discount_percent' => (int) $settings->get('sre.agency_discount_percent', 20),
             'seller_discount_percent' => (int) $settings->get('sre.seller_discount_percent', 15),
             'package_cost_cents' => app(SreCosts::class)->perPackageCents(), // Sprint 31.4
+            'referral_percent' => (float) $settings->get('sre.referral_percent', 0), // Sprint 32.1
             'members' => $memberships->filter(fn (SreMembership $m) => $m->isMember())->count(),
             'linked' => $memberships->count(),
             'seller_discount_cents' => (int) Order::query()->sum('member_discount_cents'),
