@@ -18,15 +18,26 @@ interface AppraisalRequest {
     deal_url: string | null;
 }
 
+interface ToClaim {
+    id: number;
+    suburb: string;
+    property_type: string | null;
+    agency: string;
+    received: string;
+}
+
 interface Props {
     requests: AppraisalRequest[];
     places: number;
+    /** Sent to the agency, first to claim (Sprint 29.6). */
+    toClaim: ToClaim[];
 }
 
 const messages: Record<string, string> = {
     'appraisal-accepted': 'Accepted. The owner’s details are below and the lead is in your Pipeline. The owner has been told you’ll be in touch.',
     'appraisal-taken': 'Sorry, three other agents accepted first, or the request has closed.',
     'appraisal-declined': 'Declined. You won’t hear about this request again.',
+    'appraisal-claimed': 'It’s yours. The owner’s details are in your Pipeline.',
 };
 
 function received(iso: string | null): string {
@@ -34,7 +45,7 @@ function received(iso: string | null): string {
 }
 
 /** "Match me with agents" requests near this agent (Sprint 29.5). */
-export default function AppraisalRequests({ requests, places }: Props) {
+export default function AppraisalRequests({ requests, places, toClaim }: Props) {
     const { flash } = usePage<SharedData>().props;
     const open = requests.filter((r) => r.status === 'open');
     const accepted = requests.filter((r) => r.status === 'accepted');
@@ -55,6 +66,31 @@ export default function AppraisalRequests({ requests, places }: Props) {
             )}
 
             <div className="space-y-6">
+                {toClaim.length > 0 && (
+                    <SectionCard title={`Sent to your agency: first to claim (${toClaim.length})`}>
+                        <ul className="divide-brand-line divide-y">
+                            {toClaim.map((d) => (
+                                <li key={d.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+                                    <div>
+                                        <p className="font-semibold">{d.suburb}</p>
+                                        <p className="text-brand-muted text-xs">
+                                            {received(d.received)}
+                                            {d.property_type ? ` · ${d.property_type.charAt(0).toUpperCase()}${d.property_type.slice(1)}` : ''} ·{' '}
+                                            {d.agency}
+                                        </p>
+                                    </div>
+                                    <button
+                                        type="button"
+                                        onClick={() => router.post(`/agent/appraisal-requests/claim/${d.id}`, {}, { preserveScroll: true })}
+                                        className="bg-brand-ink inline-flex min-h-11 items-center rounded-full px-5 text-sm font-semibold text-white"
+                                    >
+                                        Claim {d.suburb}
+                                    </button>
+                                </li>
+                            ))}
+                        </ul>
+                    </SectionCard>
+                )}
                 <SectionCard title={`Waiting for an agent (${open.length})`}>
                     {open.length === 0 ? (
                         <p className="text-brand-muted text-sm">Nothing waiting right now. We email you when an owner near you asks.</p>

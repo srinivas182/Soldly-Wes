@@ -60,6 +60,8 @@ interface RoutingProps {
     }[];
     by_source: Stat[];
     by_agent: Stat[];
+    /** Appraisal requests sent to the agency on the main site (Sprint 29.6). */
+    appraisal_sharing: { mode: string; agent_id: number | null; options: Record<string, string> };
     can_edit: boolean;
 }
 
@@ -457,6 +459,75 @@ function StatTable({ rows, caption }: { rows: Stat[]; caption: string }) {
     );
 }
 
+/** How appraisal requests sent to the agency (not a named agent) are shared (Sprint 29.6). */
+function AppraisalSharing({ initial, agents, canEdit }: { initial: RoutingProps['appraisal_sharing']; agents: AgentRow[]; canEdit: boolean }) {
+    const form = useForm({ mode: initial.mode, agent_id: initial.agent_id ? String(initial.agent_id) : '' });
+    const errors = form.errors as Record<string, string | undefined>;
+
+    return (
+        <form
+            onSubmit={(e) => {
+                e.preventDefault();
+                form.put('/agency/team/routing/appraisals', { preserveScroll: true });
+            }}
+            className="space-y-3"
+        >
+            <p className="text-brand-muted text-sm">
+                When an owner on the main site asks your agency for an appraisal without picking an agent. Requests to a named agent always go to that
+                agent.
+            </p>
+            <fieldset className="space-y-2" disabled={!canEdit}>
+                <legend className="sr-only">How requests are shared</legend>
+                {Object.entries(initial.options).map(([key, label]) => (
+                    <label key={key} className="flex items-start gap-2 text-sm">
+                        <input
+                            type="radio"
+                            name="mode"
+                            className="mt-0.5 size-4"
+                            checked={form.data.mode === key}
+                            onChange={() => form.setData('mode', key)}
+                        />
+                        <span>{label}</span>
+                    </label>
+                ))}
+            </fieldset>
+            {form.data.mode === 'named' && (
+                <label className="block text-sm font-medium">
+                    Agent who gets them
+                    <select
+                        className="border-brand-line mt-1 block w-full max-w-xs rounded-xl border bg-white px-3 py-2"
+                        value={form.data.agent_id}
+                        disabled={!canEdit}
+                        onChange={(e) => form.setData('agent_id', e.target.value)}
+                    >
+                        <option value="">Choose…</option>
+                        {agents.map((a) => (
+                            <option key={a.user_id} value={a.user_id}>
+                                {a.name}
+                            </option>
+                        ))}
+                    </select>
+                    {errors.agent_id && <span className="mt-1 block text-red-700">{errors.agent_id}</span>}
+                </label>
+            )}
+            {form.data.mode === 'claim' && (
+                <p className="text-brand-muted text-sm">
+                    Every agent is emailed. If nobody claims it within your reply time, your lead rules choose an agent.
+                </p>
+            )}
+            {canEdit && (
+                <button
+                    type="submit"
+                    disabled={form.processing}
+                    className="bg-brand-ink inline-flex min-h-11 items-center rounded-full px-5 text-sm font-semibold text-white"
+                >
+                    Save
+                </button>
+            )}
+        </form>
+    );
+}
+
 /** Lead routing: agents, rules, a tester, recent leads and reports. */
 export default function Routing({
     agents,
@@ -469,6 +540,7 @@ export default function Routing({
     by_source,
     by_agent,
     can_edit,
+    appraisal_sharing,
 }: RoutingProps) {
     return (
         <BackOfficeShell area="agency" title="Lead routing">
@@ -488,6 +560,9 @@ export default function Routing({
                         <AgentForm key={a.user_id} agent={a} agents={agents} offices={offices} types={property_types} canEdit={can_edit} />
                     ))}
                 </div>
+            </SectionCard>
+            <SectionCard title="Appraisal requests sent to the agency">
+                <AppraisalSharing initial={appraisal_sharing} agents={agents} canEdit={can_edit} />
             </SectionCard>
             <SectionCard title="Rules">
                 <Rules initial={rules} agents={agents} sources={sources} types={property_types} canEdit={can_edit} />

@@ -41,6 +41,8 @@ use Illuminate\Support\Carbon;
  * @property int $response_target_minutes
  * @property bool $assistant_enabled
  * @property string|null $offer_require_id accept or offer: verified buyer ID by default on new listings
+ * @property string $appraisal_sharing rules, claim or named: appraisal requests sent to the agency (Sprint 29.6)
+ * @property int|null $appraisal_agent_id the named agent when appraisal_sharing is named
  * @property-read AgencySubscription|null $subscription
  * @property-read Storefront|null $storefront
  * @property Carbon|null $created_at

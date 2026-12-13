@@ -2,9 +2,12 @@
 
 namespace App\Http\Controllers\Agent;
 
+use App\Domain\Agency\Models\Agency;
+use App\Domain\Leads\AgencyAppraisals;
 use App\Domain\Leads\AppraisalMatches;
 use App\Domain\Leads\Models\AppraisalMatch;
 use App\Domain\Leads\Models\AppraisalMatchAgent;
+use App\Domain\Leads\Models\PipelineDeal;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -23,11 +26,14 @@ class AppraisalRequestsController extends Controller
         Route::get('appraisal-requests', [self::class, 'index'])->name('appraisal-requests.index');
         Route::post('appraisal-requests/{offer}/accept', [self::class, 'accept'])->whereNumber('offer')->middleware('throttle:30,1')->name('appraisal-requests.accept');
         Route::post('appraisal-requests/{offer}/decline', [self::class, 'decline'])->whereNumber('offer')->middleware('throttle:30,1')->name('appraisal-requests.decline');
+        Route::post('appraisal-requests/claim/{deal}', [self::class, 'claim'])->whereNumber('deal')->middleware('throttle:30,1')->name('appraisal-requests.claim');
     }
 
-    public function index(Request $request): Response
+    public function index(Request $request, AgencyAppraisals $agencies): Response
     {
         $user = $this->authUser($request);
+        $waiting = $agencies->waitingFor($user);
+        $agencyNames = Agency::query()->whereIn('id', $waiting->pluck('agency_id')->unique())->pluck('name', 'id');
         $offers = AppraisalMatchAgent::query()->with(['appraisalMatch.suburb', 'agency:id,name'])->where('user_id', $user->id)
             ->where('created_at', '>=', now()->subDays(60))->latest('id')->get();
 
@@ -53,6 +59,14 @@ class AppraisalRequestsController extends Controller
                 ];
             })->values(),
             'places' => AppraisalMatch::PLACES,
+            // Sent to the agency, first to claim (Sprint 29.6): suburb and timing only until claimed.
+            'toClaim' => $waiting->map(fn (PipelineDeal $d) => [
+                'id' => $d->id,
+                'suburb' => $d->suburb?->label() ?? 'Suburb not given',
+                'property_type' => $d->property_type,
+                'agency' => (string) ($agencyNames[$d->agency_id] ?? ''),
+                'received' => $d->created_at->toIso8601String(),
+            ])->values(),
         ]);
     }
 
@@ -62,6 +76,13 @@ class AppraisalRequestsController extends Controller
         $result = $matches->accept($model, $this->authUser($request));
 
         return back()->with('status', $result === 'accepted' ? 'appraisal-accepted' : 'appraisal-taken');
+    }
+
+    public function claim(Request $request, int $deal, AgencyAppraisals $agencies): RedirectResponse
+    {
+        $won = $agencies->claim(PipelineDeal::query()->findOrFail($deal), $this->authUser($request));
+
+        return back()->with('status', $won ? 'appraisal-claimed' : 'appraisal-taken');
     }
 
     public function decline(Request $request, int $offer, AppraisalMatches $matches): RedirectResponse

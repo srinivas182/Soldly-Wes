@@ -17,7 +17,7 @@ use App\Models\User;
  */
 class SellerLeads
 {
-    public function __construct(private readonly LeadRouter $router, private readonly AuditLogger $audit) {}
+    public function __construct(private readonly LeadRouter $router, private readonly AuditLogger $audit, private readonly AgencyAppraisals $sharing) {}
 
     /**
      * @param  array{name: string, email: string, phone?: string|null, message?: string|null}  $data
@@ -57,8 +57,15 @@ class SellerLeads
         $deal->forceFill(['stage_changed_at' => now()])->save();
         $this->audit->log('deal.created', $deal, [], ['source' => 'appraisal_request', 'from' => 'main_site'], $user);
         $suburb = $deal->suburb_id !== null ? Suburb::query()->find($deal->suburb_id) : null;
-        $context = new LeadContext('appraisal_request', $deal->suburb_id, $deal->property_type, null, null, null,
-            strtoupper((string) ($suburb->state ?? 'NSW')), $agentUserId);
+        $state = strtoupper((string) ($suburb->state ?? 'NSW'));
+        // Sent to the agency, not a named agent: the agency's own choice (Sprint 29.6).
+        if ($agentUserId === null) {
+            $agentUserId = $this->sharing->namedAgent($agency);
+            if ($agentUserId === null && $this->sharing->offerToClaim($agency, $deal, $state)) {
+                return $deal->refresh();
+            }
+        }
+        $context = new LeadContext('appraisal_request', $deal->suburb_id, $deal->property_type, null, null, null, $state, $agentUserId);
         $this->router->assign($agency, 'deal', $deal->id, $context);
 
         return $deal->refresh();
