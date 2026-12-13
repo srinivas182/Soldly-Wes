@@ -49,6 +49,7 @@ use App\Http\Controllers\Agency\WebsiteRequestsController;
 use App\Http\Controllers\Agent\AgentWebsiteController;
 use App\Http\Controllers\Agent\AppraisalRequestsController as AgentAppraisalRequestsController;
 use App\Http\Controllers\Agent\CalendarController;
+use App\Http\Controllers\Agent\ContactsController as AgentContactsController;
 use App\Http\Controllers\Agent\EarningsController;
 use App\Http\Controllers\Agent\NetworkMembershipController;
 use App\Http\Controllers\Agent\ReferralsController as AgentReferralsController;
@@ -552,6 +553,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     });
     Route::get('agent', AgentHomeController::class)->middleware('area:agent')->name('agent.home');
     Route::middleware('area:agent')->prefix('agent')->name('agent.')->group(function () {
+        AgentContactsController::routes(); // contacts, timelines and who to call (Sprint 33.1)
         TasksController::routes('agent'); // Sprint 14.4
         CopilotController::routes('agent'); // Sprint 14.5
         CoachController::routes('agent'); // Sprint 16.1
@@ -759,6 +761,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::patch('contacts/{contact}', [ContactsController::class, 'update'])->name('contacts.update');
             Route::post('contacts/{contact}/consent', [ContactsController::class, 'consent'])->name('contacts.consent');
             Route::post('contacts/{contact}/merge', [ContactsController::class, 'merge'])->name('contacts.merge');
+            Route::post('contacts/{contact}/activities', [ContactsController::class, 'log'])->whereNumber('contact')->name('contacts.log'); // Sprint 33.1
+            Route::put('contacts-sharing', [ContactsController::class, 'sharing'])->middleware('agency.role:principal')->name('contacts.sharing'); // Sprint 33.1
             Route::post('contact-imports', [ContactsController::class, 'importStore'])->middleware('throttle:10,1')->name('contact-imports.store');
             Route::put('contact-imports/{import}/columns', [ContactsController::class, 'importColumns'])->name('contact-imports.columns');
             Route::post('contact-imports/{import}/run', [ContactsController::class, 'importRun'])->middleware('throttle:5,1')->name('contact-imports.run');

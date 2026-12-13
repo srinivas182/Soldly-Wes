@@ -46,7 +46,8 @@ class ContactImports
 
     public function __construct(private readonly AuditLogger $audit) {}
 
-    public function preview(Agency $agency, string $csv, string $name, User $by): ContactImport
+    /** $agentId: an agent's own import (Sprint 33.1); the contacts become theirs. */
+    public function preview(Agency $agency, string $csv, string $name, User $by, ?int $agentId = null): ContactImport
     {
         [$headers, $rows] = $this->read($csv);
         $columns = $this->guess($headers);
@@ -57,7 +58,7 @@ class ContactImports
         Storage::disk('local')->put($path, $csv);
 
         $import = ContactImport::query()->create([
-            'agency_id' => $agency->id, 'created_by' => $by->id, 'source_name' => Str::limit($name, 190, ''), 'file_path' => $path,
+            'agency_id' => $agency->id, 'created_by' => $by->id, 'agent_id' => $agentId, 'source_name' => Str::limit($name, 190, ''), 'file_path' => $path,
             'columns' => $columns, 'preview' => $this->plan($agency, $headers, $rows, $columns),
         ]);
         $this->audit->log('contact_import.previewed', $import, [], ['rows' => count($rows)], $by);
@@ -92,6 +93,7 @@ class ContactImports
             foreach ($rows as $row) {
                 $data = $this->row($headers, $row, $import->columns ?? []);
                 $extra = $this->extra($data, $team);
+                $extra['agent_id'] = $import->agent_id ?? $extra['agent_id'];
                 if ($data['email'] === null && $data['mobile'] === null) {
                     $summary['skipped']++;
 

@@ -243,3 +243,25 @@ All six recommendations approved: contacts belong to the agency (shared, can be 
 stay when an agent leaves); ads through Soldly's accounts by default with a margin set in admin
 (15% suggested); ready-made plans on, held until the principal approves the wording once; email
 sync keeps only emails with known contacts; the order above; and the MRI move (Sprint 34.1) first.
+
+## Built (33.1)
+
+- **Who sees what.** Contacts belong to the agency. Principals and admins see all of them. The
+  principal chooses on the Contacts page: the whole team sees shared contacts (default), or each
+  agent sees the contacts they look after. Agents can mark their own contacts private.
+- **Agent contacts** (`/agent/contacts`): mine or the whole team, search (name, email, mobile,
+  address), tag filter, one-tap call, quick add matched on email or mobile (never a duplicate),
+  marketing consent only when confirmed, scan a business card (Claude API; nothing saved until the
+  agent checks it), and phone contacts (.vcf) or a CSV imported as the agent's own, with a dry run.
+- **Contact page** (agent and agency): call, text or email in a tap and say what happened; other
+  phone, address, tags, their agent (principals assign), private; consent record; and a timeline
+  built from the records themselves: calls and notes, messages, open home bookings and visits,
+  offers, purchases, campaign emails (opened, clicked), deals and consent.
+- **Who to call today** (`/agent/call-list`, top five on My day and on Contacts): unanswered
+  enquiries, calls the agent planned, open home visitors not followed up, email clicks, people
+  looking at three or more homes this month, appraisals not listed after 90 days, a home sold in a
+  vendor's suburb, and purchase anniversaries. Each shows its reasons. Logging a touch takes the
+  person off the list for three days; reaching an open home visitor marks them followed up. People
+  who opted out only appear if they wrote first.
+- Agency contacts: filter by agent; the export now includes other phone, address, tags, agent and
+  date added.

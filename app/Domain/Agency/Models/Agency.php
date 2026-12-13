@@ -49,6 +49,7 @@ use Illuminate\Support\Carbon;
  * @property int|null $appraisal_agent_id the named agent when appraisal_sharing is named
  * @property-read AgencySubscription|null $subscription
  * @property-read Storefront|null $storefront
+ * @property string $contact_sharing
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */

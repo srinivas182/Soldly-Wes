@@ -9,6 +9,7 @@ use Illuminate\Support\Carbon;
  * @property int $id
  * @property int $agency_id
  * @property int|null $created_by
+ * @property int|null $agent_id
  * @property string $source_name
  * @property string $file_path
  * @property string $status
@@ -20,7 +21,7 @@ use Illuminate\Support\Carbon;
  */
 class ContactImport extends Model
 {
-    protected $fillable = ['agency_id', 'created_by', 'source_name', 'file_path', 'status', 'preview', 'columns', 'summary', 'undo_until'];
+    protected $fillable = ['agency_id', 'created_by', 'source_name', 'file_path', 'status', 'preview', 'columns', 'summary', 'undo_until', 'agent_id'];
 
     protected function casts(): array
     {
