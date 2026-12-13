@@ -123,6 +123,7 @@ use App\Http\Controllers\Platform\MainSearchController;
 use App\Http\Controllers\Platform\PackageCreditController;
 use App\Http\Controllers\Platform\PageController;
 use App\Http\Controllers\Platform\SellPagesController;
+use App\Http\Controllers\PortalHealthController;
 use App\Http\Controllers\PortalsController;
 use App\Http\Controllers\Projects\AgentProjectsController;
 use App\Http\Controllers\Projects\NetworkProjectsController;
@@ -736,6 +737,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::get('portals', [PortalsController::class, 'agencyIndex'])->name('portals.index');
             Route::put('portals/{portal}', [PortalsController::class, 'agencyUpdate'])->name('portals.update');
             Route::put('portals/{portal}/route', [PortalsController::class, 'agencyRoute'])->name('portals.route'); // Sprint 31.1
+            Route::get('portal-health', [PortalHealthController::class, 'agency'])->name('portal-health'); // Sprint 31.5
             Route::put('sre/default-package', [PortalsController::class, 'agencySreDefault'])->name('sre.default-package'); // Sprint 31.2
             SreAgentAccountController::agencyRoutes(); // Sprint 31.3
             Route::post('portals/{portal}/feed', [PortalsController::class, 'agencyFeed'])->name('portals.feed');
@@ -953,6 +955,7 @@ Route::middleware(['site:platform', 'auth', 'verified', 'platform'])->prefix('ad
     Route::post('agencies/{agency}/licence', [AdminAgencyController::class, 'verifyLicence'])->name('agencies.licence.verify');
     Route::delete('agencies/{agency}/licence', [AdminAgencyController::class, 'unverifyLicence'])->name('agencies.licence.unverify');
     Route::get('listings', [AdminListingsController::class, 'index'])->name('listings.index'); // Sprint 21.1
+    Route::get('portal-health', [PortalHealthController::class, 'admin'])->name('portal-health'); // Sprint 31.5
     Route::get('listings/{listing}/edit', [AdminStudioController::class, 'edit'])->name('listings.edit');
     Route::post('listings/{listing}/media', [AdminStudioController::class, 'mediaStore'])->middleware('throttle:studio')->name('listings.media.store');
     Route::post('listings/{listing}/media/links', [AdminStudioController::class, 'mediaLink'])->middleware('throttle:studio')->name('listings.media.link');
