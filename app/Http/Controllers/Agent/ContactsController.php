@@ -14,6 +14,7 @@ use App\Domain\Contact\Workspace\ContactAccess;
 use App\Domain\Contact\Workspace\ContactTimeline;
 use App\Domain\Contact\Workspace\ContactWorkspace;
 use App\Domain\Contact\Workspace\VcardReader;
+use App\Domain\Plans\FollowUpPlans;
 use App\Domain\Shared\Tenancy\CurrentAgency;
 use App\Http\Controllers\Controller;
 use App\Models\User;
@@ -136,6 +137,7 @@ class ContactsController extends Controller
                 'purpose' => $c->purpose, 'channel' => $c->channel, 'source' => $c->source, 'given_at' => $c->given_at->toIso8601String(), 'withdrawn_at' => $c->withdrawn_at?->toIso8601String(),
             ])->values(),
             'timeline' => $timeline->for($model, 'agent'),
+            'plans' => app(FollowUpPlans::class)->forContact($model, $agency, $user), // Sprint 33.4
         ]);
     }
 

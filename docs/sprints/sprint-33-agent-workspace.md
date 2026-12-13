@@ -311,3 +311,38 @@ sync keeps only emails with known contacts; the order above; and the MRI move (S
 - **My bookings** (`/agent/bookings`): on or off, which kinds, hours per day, gap, travel time,
   notice, how far ahead, the video room link, the shareable booking link, and what's coming up.
 - The lead brief for each booking comes in 33.7.
+
+## Built (33.4)
+
+- **Ready-made plans for every agency** (made the first time anyone opens Follow-up plans):
+  new buyer enquiry; after an open home; booked an open home and didn't come; appraised but not
+  listed after a week (12-month nurture); after a purchase settles (welcome home, then the home
+  anniversary); renter thinking of buying. **Nothing sends until a principal reads and approves
+  the wording** (owner decision 3). The vendor's weekly report stays with the existing vendor
+  reports, so it is not repeated here.
+- **What starts a plan:** an enquiry, an open-home check-in and a settlement (through the
+  outbox); an appraisal not listed after 7 days, and an open-home no-show (checked hourly); or
+  adding someone by hand from their contact page.
+- **Steps:** email, text, a task for the agent, and wait. Up to 12 steps. Merge fields:
+  {first_name}, {agent_name}, {agent_mobile}, {property}, {agency}. A step marked marketing goes
+  only to people who agreed to marketing; the others are about what the person asked about.
+- **Sent from the agent** through the inbox, so replies land in the agent's conversation and on
+  the contact's timeline ("Email sent by a follow-up plan"). Automated messages don't count as the
+  agent replying, so response-time tracking and lead routing still work.
+- **Stops by itself** when the person replies, books a time, makes an offer, unsubscribes, or the
+  appraised home is listed; also when an agent presses Stop or the plan is switched off. The
+  reason shows on the timeline.
+- **Limits:** one automated message per person a day across all plans; texts only in calling
+  hours in the person's own time zone (weekdays 9am to 8pm, Saturday 9am to 5pm, none on Sundays or
+  public holidays from the sale-date holiday list); nobody goes through the same plan twice within
+  a month. Every step is logged as sent or skipped, with why.
+- **One-click unsubscribe** in every plan email (signed link and List-Unsubscribe headers): opts
+  the person out of marketing and stops all their plans.
+- **Agents** (`/agent/plans`, linked from Contacts): see the agency's plans, build their own as a
+  simple step list (held until their principal approves), read the wording, see recent examples
+  of who a plan would reach, and add people or stop them from the contact page.
+- **Principals** (`/agency/plans`): approve wording, edit, switch plans on or off, and see how
+  many people are on each plan and how many messages went in the last 30 days. A principal's own
+  edits are approved as they save.
+- The enquiry outbox event is now recorded once the inbox has filed the enquiry (same event, a
+  moment later), so plans can find the person.

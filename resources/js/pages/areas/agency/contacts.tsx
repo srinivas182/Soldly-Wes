@@ -92,6 +92,14 @@ export default function Contacts({ filters, kinds, contacts, preview, history, t
             <PageHeader
                 title="Contacts"
                 description={`${plural(contacts.total, 'person', 'people')}: buyers, vendors and others. Marketing goes only to those who agreed.`}
+                actions={
+                    <Link
+                        href="/agency/plans"
+                        className="border-brand-line inline-flex min-h-10 items-center rounded-full border bg-white px-4 text-sm font-medium"
+                    >
+                        Follow-up plans
+                    </Link>
+                }
             />
             {typeof flash.status === 'string' && (
                 <p role="status" className="bg-tone-green-bg text-tone-green-fg mb-4 rounded-xl p-3 text-sm">

@@ -37,7 +37,7 @@ class ConversationMessageMail extends Mailable
         return new Envelope(
             from: new Address(EmailDomains::fromAddress($agency), $this->senderName()),
             replyTo: $reply !== null ? [new Address($reply, $this->senderName())] : [],
-            subject: 'Re: '.($conversation->subject ?? 'Your enquiry'),
+            subject: is_string($this->message->meta['subject'] ?? null) ? (string) $this->message->meta['subject'] : 'Re: '.($conversation->subject ?? 'Your enquiry'), // Sprint 33.4: a plan's own subject
         );
     }
 
@@ -45,7 +45,13 @@ class ConversationMessageMail extends Mailable
     {
         $domain = (string) (config('inbox.inbound_domain') ?: parse_url((string) config('app.url'), PHP_URL_HOST));
 
-        return new Headers(messageId: "m-{$this->message->id}@{$domain}", text: ['X-Soldly-Conversation' => (string) $this->message->conversation_id]);
+        $text = ['X-Soldly-Conversation' => (string) $this->message->conversation_id];
+        if (is_string($this->message->meta['unsubscribe'] ?? null)) { // Sprint 33.4: one-click unsubscribe from a follow-up plan
+            $text['List-Unsubscribe'] = '<'.$this->message->meta['unsubscribe'].'>';
+            $text['List-Unsubscribe-Post'] = 'List-Unsubscribe=One-Click';
+        }
+
+        return new Headers(messageId: "m-{$this->message->id}@{$domain}", text: $text);
     }
 
     public function content(): Content
@@ -62,6 +68,7 @@ class ConversationMessageMail extends Mailable
             'sender' => $this->senderName(),
             'listingUrl' => $url,
             'address' => $listing?->displayAddress(),
+            'unsubscribe' => is_string($this->message->meta['unsubscribe'] ?? null) ? $this->message->meta['unsubscribe'] : null,
         ]);
     }
 

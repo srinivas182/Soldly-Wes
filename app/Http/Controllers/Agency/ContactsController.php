@@ -15,6 +15,7 @@ use App\Domain\Contact\Workspace\ContactAccess;
 use App\Domain\Contact\Workspace\ContactTimeline;
 use App\Domain\Contact\Workspace\ContactWorkspace;
 use App\Domain\Inbox\Models\Conversation;
+use App\Domain\Plans\FollowUpPlans;
 use App\Domain\Shared\Audit\AuditLogger;
 use App\Domain\Shared\Tenancy\CurrentAgency;
 use App\Http\Controllers\Controller;
@@ -88,6 +89,7 @@ class ContactsController extends Controller
             'kinds' => Contact::KINDS,
             'team' => $this->team(),
             'timeline' => $timeline->for($model, 'agency'),
+            'plans' => app(FollowUpPlans::class)->forContact($model, $this->agency(), $this->authUser(request())), // Sprint 33.4
             'activity_kinds' => ContactActivity::KINDS,
             'outcomes' => ContactActivity::OUTCOMES,
             'tasks' => DealsController::openTasks('contact', $model->id), 'repeats' => Task::REPEATS, // Sprint 14.4

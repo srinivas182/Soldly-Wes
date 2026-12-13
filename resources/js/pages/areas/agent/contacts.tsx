@@ -126,6 +126,14 @@ export default function AgentContacts({ filters, sharing, kinds, tags, contacts,
                         ? 'The people you look after, and the team’s shared contacts. Mark someone private and only you and your principal see them.'
                         : 'The people you look after. Your principal sees them too.'
                 }
+                actions={
+                    <Link
+                        href="/agent/plans"
+                        className="border-brand-line inline-flex min-h-10 items-center rounded-full border bg-white px-4 text-sm font-medium"
+                    >
+                        Follow-up plans
+                    </Link>
+                }
             />
             {typeof flash.status === 'string' && (
                 <p role="status" className="bg-tone-green-bg text-tone-green-fg mb-4 rounded-xl p-3 text-sm">
