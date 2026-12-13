@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Storefront;
 
 use App\Domain\Buyer\Models\SavedHome;
 use App\Domain\Dashboard\ListingViews;
+use App\Domain\Enquiry\Enums\EnquirySource;
 use App\Domain\Feeds\ExchangeRates;
 use App\Domain\Inspection\Inspections;
 use App\Domain\Inspection\MobileVerification;
@@ -13,6 +14,7 @@ use App\Domain\Listing\Enums\PropertyCategory;
 use App\Domain\Listing\Models\Inspection;
 use App\Domain\Listing\Models\Listing;
 use App\Domain\Listing\Public\ListingEnquiries;
+use App\Domain\Listing\Public\MainSiteListings;
 use App\Domain\Listing\Public\PublicListings;
 use App\Domain\Listing\Studio\ListingSchema;
 use App\Domain\Listing\Translations\ListingTranslations;
@@ -97,6 +99,10 @@ class PropertyController extends Controller
         }
 
         app(ListingViews::class)->record($request, $listing);
+        // Arrived from the Soldly main site's search (Sprint 29.1): an enquiry says so.
+        if ($request->query('from') === MainSiteListings::FROM && $request->hasSession()) {
+            $request->session()->put('main_site.'.$listing->public_id, true);
+        }
         $page = $this->listings->page($listing);
         // Link previews use the branded social image when it has been made, else the cover photo.
         $image = $assets->sharePath($listing) !== null
@@ -146,13 +152,14 @@ class PropertyController extends Controller
             'website' => ['nullable', 'max:0'], // honeypot: people never fill it in
         ], ['phone.regex' => 'Enter a phone number, or leave it empty.', 'website.max' => 'Something went wrong. Please try again.']);
 
+        $fromMainSite = $request->hasSession() && $request->session()->get('main_site.'.$listing->public_id) === true;
         $enquiries->receive($listing, [
             'name' => (string) $data['name'],
             'email' => (string) $data['email'],
             'phone' => isset($data['phone']) ? (string) $data['phone'] : null,
             'message' => isset($data['message']) ? (string) $data['message'] : null,
             'documents' => (bool) ($data['documents'] ?? false),
-        ]);
+        ], $fromMainSite ? EnquirySource::SoldSolo : EnquirySource::Storefront, null, $fromMainSite ? 'Main site search' : null);
 
         return back()->with('status', 'Thanks, your enquiry has been sent. You will hear back by email.');
     }

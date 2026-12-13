@@ -22,6 +22,7 @@ interface EditorStorefront {
     brochure_layout: string;
     url: string;
     is_house: boolean;
+    show_on_main_site: boolean;
 }
 
 interface Member {
@@ -40,6 +41,7 @@ interface EditorProps {
     layouts: Record<string, string>;
     social: string[];
     team: Member[];
+    mainSiteUrl: string;
 }
 
 const field =
@@ -115,7 +117,7 @@ function Preview({
 }
 
 /** Branding editor for an agency's storefront (or SoldSolo's own, for the SoldSolo team). */
-export default function StorefrontEditor({ area, storefront, layouts, social, team }: EditorProps) {
+export default function StorefrontEditor({ area, storefront, layouts, social, team, mainSiteUrl }: EditorProps) {
     const { flash } = usePage<SharedData>().props;
     const [device, setDevice] = useState<'phone' | 'desktop'>('phone');
     const form = useForm({
@@ -135,6 +137,7 @@ export default function StorefrontEditor({ area, storefront, layouts, social, te
         },
         social_links: Object.fromEntries(social.map((key) => [key, storefront.social_links[key] ?? ''])) as Record<string, string>,
         brochure_layout: storefront.brochure_layout,
+        show_on_main_site: storefront.show_on_main_site as boolean,
     });
     const members = useForm({ members: team.map((m) => ({ user_id: m.user_id, show: m.show, title: m.title ?? '', phone: m.phone ?? '' })) });
     const logo = useObjectUrl(form.data.logo, form.data.remove_logo ? null : storefront.logo_url);
@@ -325,6 +328,29 @@ export default function StorefrontEditor({ area, storefront, layouts, social, te
                             ))}
                         </div>
                     </SectionCard>
+
+                    {!storefront.is_house && (
+                        <SectionCard title="Main site search">
+                            <label className="flex items-start gap-3 text-sm">
+                                <input
+                                    type="checkbox"
+                                    className="mt-0.5 size-4"
+                                    checked={form.data.show_on_main_site}
+                                    onChange={(e) => form.setData('show_on_main_site', e.target.checked)}
+                                />
+                                <span>
+                                    <span className="font-medium">Show our listings in the main site's search</span>
+                                    <span className="text-brand-muted block">
+                                        Buyers searching on{' '}
+                                        <a href={mainSiteUrl} className="underline" target="_blank" rel="noreferrer">
+                                            the main site
+                                        </a>{' '}
+                                        see your homes. Each one opens on your storefront, and enquiries come to your inbox.
+                                    </span>
+                                </span>
+                            </label>
+                        </SectionCard>
+                    )}
 
                     <SectionCard title="Brochures">
                         <fieldset>

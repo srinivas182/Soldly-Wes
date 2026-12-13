@@ -1,0 +1,210 @@
+# Sprint 29: the main site (week 1 of the 30-day plan)
+
+Status: approved by the owner (13 December 2026); building. Built so far: 29.1.
+
+## Why
+
+Wes (owner, 13 December 2026): Soldly is its own business and brand, a marketing and listing
+partner of socialrealestate.ai (SRE). The main site must be a professional, multi-page property
+website that shows listings from every participating agent, agency and private seller, and
+appeals equally to traditional agents, independent agents and sellers who want more choice.
+
+Today the platform domain (soldsolo.com.au) is one long page that sells to agencies. Buyers and
+sellers are served by separate storefronts: `homes.` for private sellers and `<agency>.` for each
+agency. Nothing shows all listings, all agents or all ways to sell in one place.
+
+The site stays on soldsolo.com.au until every change in the 30-day plan is done, then moves to
+soldly.com.au (after the plan).
+
+## The 30-day plan (agreed 13 December 2026)
+
+| Week | Sprint | What |
+| --- | --- | --- |
+| 1 | 29 | Main site, partner wording, SRE card in Integrations, beta fixes |
+| 2 | 30 | Website tiers and per-agent prices, private-selling switch, paid change requests and add-ons, drag-and-drop builder with AI draft and review |
+| 3 | 31 | SRE automation: feed by package, SRE packages ordered from the listing, default package, automatic SRE accounts, profiles to SRE, seller recharge, automatic price switching, two-way sync |
+| 4 | 32 | SRE statement and reconciliation, REA and Domain central-account approval, RealEstateGeelong.com.au pilot |
+
+## Owner decisions that shape this sprint
+
+- Soldly and SRE are separate businesses. Soldly never presents SRE as its own product; it says
+  "Soldly is a marketing and listing partner of socialrealestate.ai" where the relationship
+  matters (footer, pricing, privacy policy, collection notice).
+- Each business bills its own customers (REA-style for SRE, settled in Sprint 31).
+- Discounts and prices are set by Wes in the admin area, never in code.
+- Agencies using the central REA and Domain accounts sign their own written agreement with the
+  portal first (Sprint 32).
+
+## Sub-sprints
+
+Each sub-sprint: what the market leaders do, where they fall short, and what we build so it is
+the easiest for everyone (buyers, sellers, agents, agencies, the super admin).
+
+### 29.1 Every home in one search: Buy, Rent, Sold and the property page
+
+**Market leaders**
+
+| Who | What they do | Where they fall short |
+| --- | --- | --- |
+| realestate.com.au, Domain | National search, map, filters, saved searches and alerts. | Private sellers can't list without an agency; alerts on some searches are daily. |
+| Agency websites (Rex, VaultRE, AgentBox partners) | Only the agency's own stock. | A buyer must visit many sites. |
+| Homely | Fast alerts. | No private-sale path. |
+
+**Gap:** a buyer can't see agency listings and private-seller listings together on one
+independent site.
+
+**What we build**
+
+- `/buy`, `/rent`, `/sold`: all public listings from active storefronts (agencies and private
+  sellers), with the filters buyers use most (suburb, price, beds, baths, parking, property type,
+  private or agency), list and map views, sort, and paging.
+- An agency can switch "Show our listings on the Soldly main site" off in Storefront settings
+  (on by default); private sellers' listings always show.
+- Each result says who listed it ("Listed by Harbour Realty" or "Private seller") and opens the
+  listing's own page on its storefront (agency site or SoldSolo Homes). Decision made while
+  building: one page per listing keeps every feature (inspections, offers, buyer assistant,
+  translations) working unchanged, keeps one address for search engines, and gives the agency the
+  visit. An enquiry made after arriving from the main site is recorded as source "SoldSolo",
+  detail "Main site search", so agencies can see what the main site brings them.
+- Filter "Sold by": anyone, private sellers or agencies (Buy and Sold).
+- Saved searches and alerts across all homes move to 29.2 with the home page (today's alerts
+  belong to one storefront).
+
+**Easiest for everyone:** buyers search once; sellers and agents get more buyers without doing
+anything; enquiries land where they already work.
+
+### 29.2 The front door: home page, navigation and footer
+
+Also: saved searches and alerts across every home on the main site.
+
+**Market leaders**
+
+| Who | What they do | Where they fall short |
+| --- | --- | --- |
+| realestate.com.au, Domain | Search box first (Buy, Rent, Sold), then "Sell" and "Find agents" in the menu. | Built for agents' leads: a seller who wants to sell privately is steered to agents. |
+| Buymyplace | Private-seller brand: fixed-price packages, "list on REA and Domain until sold", 7-day support. | One path only (private). No agents, no search across other sellers' homes on its own site. |
+| Mantis | Sells a private-sale portal to agencies; its own site is agency-facing (flat monthly plans). | No consumer front door: a seller starts from an agency's link. |
+| OpenAgent, LocalAgentFinder | Agent comparison and free appraisal requests as the main action. | No listings, no private selling. |
+
+**Gap:** nobody gives one front door that treats buying, renting, selling privately,
+agent-assisted selling and selling with an agent as equal choices.
+
+**What we build**
+
+- New main-site home on the platform domain:
+  - Search first: tabs **Buy, Rent, Sold**, one box for suburb, postcode or address.
+  - "How do you want to sell?" with three equal cards: **Sell it yourself**, **With an agent's
+    help** (agent-assisted), **With an agent** (full service). Each says who it suits, the price
+    range (from admin) and one button.
+  - Latest homes (aggregated, 29.2), agents near you (29.3), a price estimate box (existing),
+    trust strip (Australian hosting, verified agents, partner line).
+- Menu: Buy · Rent · Sold · Sell (three ways) · Find an agent · For agents (Websites, Pricing,
+  Join). Mobile: one menu button, the search box stays on screen.
+- Footer: sitemap links, "Soldly is a marketing and listing partner of socialrealestate.ai",
+  legal entity and ABN (existing settings), privacy and terms.
+- The current agency landing page moves to `/for-agents` (301 from any old link that pointed to
+  its sections).
+- Privacy policy and collection notice name socialrealestate.ai as a partner that receives
+  listing details and agent profiles, and say what for.
+- Content of every section editable in the website builder (existing section types plus new
+  ones in 29.2 to 29.4), so Wes changes wording without a developer.
+- Fix: the demo bar no longer says "Everything resets at …" when the nightly reset is off.
+
+**Easiest for everyone:** one search box; three plain choices to sell; nothing hidden behind
+sign-in; every page works on a phone first.
+
+### 29.3 Find an agent: directory, profiles and appraisal requests
+
+**Market leaders**
+
+| Who | What they do | Where they fall short |
+| --- | --- | --- |
+| realestate.com.au Agent Search | Compare local agents by sales, days on market and reviews; request appraisals. | Agents pay for prominence; private selling isn't an option shown beside them. |
+| OpenAgent, LocalAgentFinder | Compare agents; book free appraisals; details shared only when the owner chooses. | Referral fee charged to agents; no listings, no private-sale choice. |
+| Domain | Agent profiles and advice to ask two or three agents for appraisals. | Same agent-lead focus. |
+
+**Gap:** no directory that also tells the owner they can sell privately or with an agent's help,
+and none that lets them request several appraisals in one go with clear consent.
+
+**What we build**
+
+- `/agents` and `/agencies`: search by suburb or name; filters (services offered: full service,
+  agent-assisted, Get Help jobs; languages); each card shows photo, agency, suburbs, active and
+  sold listings on Soldly, review score from Get Help jobs (existing).
+- Agent profile `/agents/{slug}` and agency profile `/agencies/{slug}`: bio, listings, sold,
+  reviews, services, and **Request an appraisal**.
+- Appraisal requests, three ways (owner decision, 13 December 2026):
+  1. **The owner picks up to three agents.** Only those agents receive the owner's details.
+  2. **"Match me with agents":** the request goes to every Soldly agent who covers the suburb.
+     Agents see the suburb, property type and timing only; the **first three to accept** get the
+     owner's details, and the others see "Already taken".
+  3. **Inside an agency, round robin:** when a request reaches an agency rather than a named
+     agent, the agency chooses in Team settings how it is shared: to a named agent, first to
+     claim, or round robin (next agent in turn, skipping anyone away or at their limit).
+  The owner agrees on the form to share their details with up to three agents. Each accepted
+  request lands in that agency's Pipeline as an appraisal lead (existing); the agent is emailed
+  and texted. If nobody accepts within 4 business hours, the owner is told and offered other
+  agents nearby.
+- "Soldly agent" badge on profiles (the same label SRE shows, Sprint 31).
+- Suburb pages `/agents/in/{suburb}` for search engines.
+
+**Easiest for everyone:** owners compare and ask in one step; agents get the lead in the
+pipeline they already use.
+
+### 29.4 Ways to sell, websites for agents, pricing and joining
+
+**Market leaders**
+
+| Who | What they do | Where they fall short |
+| --- | --- | --- |
+| Buymyplace | Clear fixed-price private packages and a savings message. | Only one way to sell. |
+| Mantis | Flat monthly plans for agencies, no setup fees. | Agency-facing only; no consumer choice. |
+| MRI and other agency web providers | Agency websites with listings and forms. | Expensive and slow to change; built per agency. |
+
+**Gap:** nobody compares the three ways to sell side by side, honestly, and also offers agents
+their own website on the same platform.
+
+**What we build**
+
+- `/sell`: the three ways compared in one table (what you do, what the agent does, typical cost,
+  who it suits), then one button each. Costs come from admin prices.
+- `/sell/privately` (links into the existing private-seller flow: estimate, Listing Studio,
+  packages), `/sell/agent-assisted` (Get Help and agency packages), `/sell/with-an-agent` (find
+  an agent and request appraisals).
+- `/websites`: the agent and agency website options (tiers and prices from admin, built in
+  Sprint 30; until then the page shows "Coming soon, register interest").
+- `/pricing`: seller packages, agency plans and website tiers in one place, with the partner
+  line and "prices include GST".
+- `/join`: one page that asks "I want to…" (sell my home, buy or rent, join as an agent, join as
+  an agency) and sends each to the right sign-up.
+
+**Easiest for everyone:** plain comparisons, real prices, one obvious next step.
+
+### 29.5 socialrealestate.ai in Integrations
+
+**Today:** SRE is set up with a server command (`soldly:sre:install`) and `.env` values.
+
+**What we build**
+
+- A "socialrealestate.ai" card in Platform, Integrations (the Sprint 28 pattern): steps, client
+  ID, client secret and signing secret (encrypted, masked), SRE base address.
+- Test connection checks: Soldly can get an SRE token; SRE's partner API answers; webhook
+  deliveries to SRE in the past 24 hours (sent, failed); the last event received from SRE.
+- Status: Connected, Warning (failures in the past 24 hours) or Not working; the super admin
+  is emailed when deliveries keep failing.
+- The install command keeps working and fills the same settings.
+
+### 29.6 Checks before the sprint is complete
+
+- Feature tests for every new page and form, including the opt-out, consent on appraisal
+  requests, and enquiry routing.
+- Accessibility (WCAG 2.2 AA): keyboard, focus, contrast, labels, 200% zoom.
+- Search engines: titles and descriptions, sitemap entries, structured data for listings and
+  agents, one canonical address per listing.
+- Speed: search results and the home page within 1 second on a normal connection.
+- Updated manuals' screenshots only where the main site changes them.
+
+## Not in this sprint
+
+Website tiers and the builder (Sprint 30), SRE packages and ordering (Sprint 31), the SRE
+statement and central portal accounts (Sprint 32), the move to soldly.com.au (after the plan).

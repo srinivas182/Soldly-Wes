@@ -112,6 +112,7 @@ use App\Http\Controllers\OfferRoomController;
 use App\Http\Controllers\OffersController;
 use App\Http\Controllers\Platform\EnquiryController as PlatformEnquiryController;
 use App\Http\Controllers\Platform\JoinController;
+use App\Http\Controllers\Platform\MainSearchController;
 use App\Http\Controllers\Platform\PageController;
 use App\Http\Controllers\PortalsController;
 use App\Http\Controllers\Projects\AgentProjectsController;
@@ -258,6 +259,11 @@ Route::middleware('site:platform')->group(function () {
         Route::get('contact', 'contact')->name('contact');
     });
     Route::get('demo', [PlatformEnquiryController::class, 'demo'])->name('demo');
+
+    // Every home in one search on the main site (Sprint 29.1).
+    Route::get('buy', [MainSearchController::class, 'buy'])->name('main.buy');
+    Route::get('rent', [MainSearchController::class, 'rent'])->name('main.rent');
+    Route::get('sold', [MainSearchController::class, 'sold'])->name('main.sold');
     Route::post('enquiries', [PlatformEnquiryController::class, 'store'])->middleware('throttle:public-forms')->name('enquiries.store');
 
     // Agency sign-up: free trial, no card.
