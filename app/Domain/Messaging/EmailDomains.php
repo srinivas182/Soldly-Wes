@@ -6,6 +6,7 @@ use App\Domain\Agency\Models\Agency;
 use App\Domain\Shared\Audit\AuditLogger;
 use App\Domain\Storefront\Domains\OwnDomains;
 use App\Models\User;
+use App\Support\Brand;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Throwable;
@@ -45,7 +46,7 @@ class EmailDomains
             throw ValidationException::withMessages(['local_part' => 'Use letters, numbers, dots or dashes, like hello or sales.']);
         }
         if (DB::table('email_domains')->where('domain', $domain)->where('agency_id', '!=', $agency->id)->exists()) {
-            throw ValidationException::withMessages(['email_domain' => 'That domain is already used by another agency on SoldSolo.']);
+            throw ValidationException::withMessages(['email_domain' => 'That domain is already used by another agency on '.Brand::name().'.']);
         }
         try {
             $tokens = $this->ses->create($domain);

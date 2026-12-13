@@ -3,6 +3,7 @@
 namespace App\Domain\Mcp;
 
 use App\Domain\Mcp\Models\McpRequest;
+use App\Support\Brand;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
@@ -62,8 +63,8 @@ class McpServer
             'initialize' => $this->result($id, [
                 'protocolVersion' => in_array($params['protocolVersion'] ?? null, self::PROTOCOL_VERSIONS, true) ? $params['protocolVersion'] : self::PROTOCOL_VERSIONS[0],
                 'capabilities' => ['tools' => ['listChanged' => false]],
-                'serverInfo' => ['name' => 'soldly', 'title' => 'SoldSolo homes', 'version' => '1.0.0'],
-                'instructions' => 'Search live Australian homes for sale or rent on SoldSolo, including private sales by owners. Share the listing link with each home. '
+                'serverInfo' => ['name' => 'soldly', 'title' => Brand::name().' homes', 'version' => '1.0.0'],
+                'instructions' => 'Search live Australian homes for sale or rent on '.Brand::name().', including private sales by owners. Share the listing link with each home. '
                     .'Never send an enquiry until the buyer has seen the exact message and said yes.',
             ]),
             'ping' => $this->result($id, []),
@@ -110,7 +111,7 @@ class McpServer
             report($e);
             $this->count($name, $client, 0, false, false);
 
-            return $this->result($id, ['content' => [['type' => 'text', 'text' => 'SoldSolo couldn\'t answer just now. Please try again shortly.']], 'isError' => true]);
+            return $this->result($id, ['content' => [['type' => 'text', 'text' => Brand::name().' couldn\'t answer just now. Please try again shortly.']], 'isError' => true]);
         }
     }
 

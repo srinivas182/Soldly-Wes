@@ -27,6 +27,7 @@ use App\Domain\Shared\Http\SafeUrl;
 use App\Domain\Syndication\Models\Portal;
 use App\Domain\Syndication\Reaxml\PortalChecks;
 use App\Models\User;
+use App\Support\Brand;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -137,7 +138,7 @@ class ScheduledFeeds
             if (! $e instanceof FeedDeliveryFailed) {
                 report($e);
             }
-            $run->forceFill(['finished_at' => now(), 'result' => 'failed', 'message' => mb_substr($e instanceof FeedDeliveryFailed ? $e->getMessage() : 'Something went wrong making the feed. SoldSolo has been told.', 0, 500)])->save();
+            $run->forceFill(['finished_at' => now(), 'result' => 'failed', 'message' => mb_substr($e instanceof FeedDeliveryFailed ? $e->getMessage() : 'Something went wrong making the feed. '.Brand::name().' has been told.', 0, 500)])->save();
             $failures = $feed->failures + 1;
             $feed->forceFill(['failures' => $failures, 'status' => 'failing'])->save();
             if ($failures === (int) config('feeds.alert_after', 3) && ($agency = $feed->agency) !== null) {

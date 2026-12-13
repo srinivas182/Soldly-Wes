@@ -19,6 +19,7 @@ use App\Domain\Listing\Enums\ListingStatus;
 use App\Domain\Listing\Models\Listing;
 use App\Domain\Shared\Audit\AuditLogger;
 use App\Models\User;
+use App\Support\Brand;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -58,7 +59,7 @@ class CrmConnections
             throw ValidationException::withMessages(['credentials' => $e->getMessage()]);
         }
         if ($check['missing'] !== []) {
-            throw ValidationException::withMessages(['credentials' => 'Connected, but SoldSolo can’t see '.implode(' or ', $check['missing']).'. Tick them for SoldSolo in your CRM and try again.']);
+            throw ValidationException::withMessages(['credentials' => 'Connected, but '.Brand::name().' can’t see '.implode(' or ', $check['missing']).'. Tick them for '.Brand::name().' in your CRM and try again.']);
         }
         DB::transaction(function () use ($connection, $check, $users, $agency): void {
             $connection->forceFill(['account_name' => $check['account'], 'remote_account_id' => $check['id'], 'scopes' => $check['scopes'],
@@ -269,9 +270,9 @@ class CrmConnections
             $local = $type === 'contact'
                 ? Contact::query()->where('agency_id', $c->agency_id)->whereNull('merged_into_id')->count()
                 : Listing::acrossAgencies()->where('agency_id', $c->agency_id)->whereNotIn('status', [ListingStatus::Draft->value, ListingStatus::Archived->value])->count();
-            $lines[] = ucfirst($plural).": {$local} in SoldSolo, {$remote} in {$label}, {$linked} linked."
+            $lines[] = ucfirst($plural).": {$local} in ".Brand::name().", {$remote} in {$label}, {$linked} linked."
                 .($remote > $linked ? ' '.($remote - $linked)." in {$label} aren’t linked yet." : '')
-                .($local > $linked ? ' '.($local - $linked).' in SoldSolo aren’t linked yet.' : '');
+                .($local > $linked ? ' '.($local - $linked).' in '.Brand::name().' aren’t linked yet.' : '');
         }
         $c->forceFill(['progress' => array_merge($c->progress ?? [], ['recheck' => ['at' => now()->toIso8601String(), 'lines' => $lines]])])->save();
 
@@ -300,7 +301,7 @@ class CrmConnections
         $value = $conflict->kept === 'remote' ? $conflict->local_value : $conflict->remote_value;
         $model = $this->mapper->find($link->local_type, $link->local_id);
         if ($model === null) {
-            throw ValidationException::withMessages(['conflict' => 'That record no longer exists in SoldSolo.']);
+            throw ValidationException::withMessages(['conflict' => 'That record no longer exists in '.Brand::name().'.']);
         }
         $typed = is_numeric($value) && in_array($conflict->field, ['price_min', 'price_max', 'expected_price', 'bedrooms', 'bathrooms', 'car_spaces'], true) ? (int) $value : $value;
         $this->mapper->write($c, $link->local_type, $model, [$conflict->field => $typed]);

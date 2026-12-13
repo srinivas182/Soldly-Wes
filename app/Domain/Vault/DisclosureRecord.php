@@ -5,6 +5,7 @@ namespace App\Domain\Vault;
 use App\Domain\Pdf\TextReport;
 use App\Domain\Vault\Models\DisclosureLink;
 use App\Domain\Vault\Models\DocumentShare;
+use App\Support\Brand;
 
 /**
  * Proof of disclosure for one buyer: every document version they were given, its fingerprint, and
@@ -19,7 +20,7 @@ class DisclosureRecord
         $report->title('Disclosure record')
             ->line($link->listing->displayAddress(), 12, true)
             ->line('Buyer: '.$link->name.' (mobile ending '.substr($link->mobile, -3).($link->email !== null ? ', '.$link->email : '').')')
-            ->line('Made '.TextReport::when(now()).' (Sydney time) from the SoldSolo sharing log.', 9)
+            ->line('Made '.TextReport::when(now()).' (Sydney time) from the '.Brand::name().' sharing log.', 9)
             ->line('The buyer opens their link only after entering a code sent to the mobile above.', 9)
             ->field('Link first opened', TextReport::when($link->first_opened_at))
             ->field('Link revoked', TextReport::when($link->revoked_at));

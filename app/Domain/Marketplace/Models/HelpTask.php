@@ -7,6 +7,7 @@ use App\Domain\Agency\Models\AgentProfile;
 use App\Domain\Listing\Models\Listing;
 use App\Domain\Valuation\Models\PriceEstimate;
 use App\Models\User;
+use App\Support\Brand;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -173,7 +174,7 @@ class HelpTask extends Model
     /** In the seller's words, or (side "agency") the agency's. */
     public function statusLabel(string $side = 'seller'): string
     {
-        return ($side === 'agency' ? self::AGENCY_STATUSES : self::STATUSES)[$this->status] ?? $this->status;
+        return Brand::text(($side === 'agency' ? self::AGENCY_STATUSES : self::STATUSES)[$this->status] ?? $this->status);
     }
 
     /** When the job happens (or is due), in the property's time, for people to read. */

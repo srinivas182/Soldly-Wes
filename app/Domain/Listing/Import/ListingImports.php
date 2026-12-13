@@ -9,6 +9,7 @@ use App\Domain\Listing\Models\Listing;
 use App\Domain\Shared\Audit\AuditLogger;
 use App\Domain\Shared\Http\SafeUrl;
 use App\Models\User;
+use App\Support\Brand;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
@@ -82,7 +83,7 @@ class ListingImports
                 isset($seen[$item['unique_id']]) => ['skip', 'Appears twice in the file'],
                 ! in_array($item['status'], ['current', 'under_offer'], true) => ['skip', 'Not for sale or rent now ('.$item['status'].')'],
                 $item['attributes']['suburb_name'] === '' || $item['attributes']['state'] === '' => ['skip', 'Address is incomplete'],
-                $current !== null && $current->deleted_at === null && $current->status !== ListingStatus::Draft => ['skip', 'Already on SoldSolo and past draft; change it there'],
+                $current !== null && $current->deleted_at === null && $current->status !== ListingStatus::Draft => ['skip', 'Already on '.Brand::name().' and past draft; change it there'],
                 $current !== null && $current->deleted_at === null => ['update', null],
                 default => ['new', null],
             };

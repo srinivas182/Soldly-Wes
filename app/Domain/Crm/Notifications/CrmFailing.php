@@ -2,6 +2,7 @@
 
 namespace App\Domain\Crm\Notifications;
 
+use App\Support\Brand;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -23,9 +24,9 @@ class CrmFailing extends Notification implements ShouldQueue
     public function toMail(object $notifiable): MailMessage
     {
         return (new MailMessage)
-            ->subject("SoldSolo and {$this->crm} aren't syncing")
-            ->line("For the last hour, SoldSolo couldn't sync with {$this->crm}. The latest reason: {$this->reason}")
-            ->line('Nothing is lost: changes wait and go through once it works again. SoldSolo keeps trying by itself.')
+            ->subject(''.Brand::name()." and {$this->crm} aren't syncing")
+            ->line('For the last hour, '.Brand::name()." couldn't sync with {$this->crm}. The latest reason: {$this->reason}")
+            ->line('Nothing is lost: changes wait and go through once it works again. '.Brand::name().' keeps trying by itself.')
             ->action('See what to fix', url('/agency/crm'));
     }
 }

@@ -135,3 +135,19 @@ soldly.com.au after the 32.4 staging test, on a date the owner picks.
   moves listings back to the agency's own account, or they wait.
 - The agent's ID under Soldly's account goes in the REAXML `listingAgent` as `agentID`, so the ad
   shows the agent.
+
+## Built (32.3)
+
+- `App\Support\Brand` (name, domain, text): about 340 strings in emails, notifications, PDFs, SMS,
+  invoices, AI prompts and help text now read the brand setting (`SOLDLY_BRAND_NAME`,
+  `SOLDLY_BRAND_DOMAIN`) instead of saying "SoldSolo" / "soldsolo.com.au". Constants that can't call
+  code are passed through `Brand::text()` where they're shown. Admin command descriptions and seeded
+  default content keep the old wording (editable).
+- Pages: `vite.brand.js` renames "SoldSolo" and "soldsolo.com.au" in page code at build time from
+  `VITE_BRAND_NAME` / `VITE_BRAND_DOMAIN`, which the deploy workflow passes from GitHub repository
+  variables. Unset, the build is unchanged.
+- Old addresses: `SOLDLY_LEGACY_HOSTS` maps old hosts to new ones (exact, `www.`, and `.domain`
+  suffixes for storefronts). Pages answer 301 to the same path and query; webhooks, feeds, OAuth
+  callbacks, the API, health and non-GET requests are served in place. Old hosts keep certificates.
+- Runbook: `docs/deploy/move-to-soldly.md` (DNS, email authentication, settings, outside services,
+  Search Console change of address, rollback). The switch itself waits for 32.4 and the owner's date.

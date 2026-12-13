@@ -13,7 +13,7 @@ declare global {
     const route: typeof routeFn;
 }
 
-const appName = import.meta.env.VITE_APP_NAME || 'SoldSolo';
+const appName = 'SoldSolo'; // the brand plugin (vite.brand.js) gives each deployment its name
 
 createInertiaApp({
     title: (title) => pageTitle(title, appName),

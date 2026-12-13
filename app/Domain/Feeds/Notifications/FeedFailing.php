@@ -2,6 +2,7 @@
 
 namespace App\Domain\Feeds\Notifications;
 
+use App\Support\Brand;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -27,7 +28,7 @@ class FeedFailing extends Notification implements ShouldQueue
         return (new MailMessage)
             ->subject("Your {$this->feed} feed isn't getting through")
             ->line("The last three runs of your {$this->feed} feed failed. The latest reason: {$this->reason}")
-            ->line('SoldSolo keeps trying on its schedule. Check the server details, or ask the people who run the receiving system.')
+            ->line(Brand::name().' keeps trying on its schedule. Check the server details, or ask the people who run the receiving system.')
             ->action('See the feed', url('/agency/feeds'));
     }
 }

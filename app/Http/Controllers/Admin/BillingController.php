@@ -12,6 +12,7 @@ use App\Domain\Billing\Payments;
 use App\Domain\Billing\RefundPolicy;
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Support\Brand;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -69,7 +70,7 @@ class BillingController extends Controller
                     'status' => $o->status->value,
                     'buyer' => $o->buyer_name,
                     'buyer_email' => $o->buyer_email,
-                    'paid_to' => $o->stripe_account === null ? 'SoldSolo' : ($o->agency !== null ? $o->agency->name : 'Agency'),
+                    'paid_to' => $o->stripe_account === null ? Brand::name() : ($o->agency !== null ? $o->agency->name : 'Agency'),
                     'listing' => $o->listing?->displayAddress(),
                     'total_cents' => $o->total_cents,
                     'refunded_cents' => $o->refunded_cents,

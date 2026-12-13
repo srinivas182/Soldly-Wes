@@ -9,6 +9,7 @@ use App\Domain\Marketing\Notifications\DesignerNews;
 use App\Domain\Marketing\Templates\Layout;
 use App\Domain\Shared\Audit\AuditLogger;
 use App\Models\User;
+use App\Support\Brand;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -94,16 +95,16 @@ class TemplateDesigners
         $designer->forceFill(['status' => $status, 'reason' => $reason, 'decided_by' => $by->id, 'decided_at' => now()])->save();
         $this->audit->log('designer.'.$status, $designer, ['status' => $before], ['reason' => $reason], $by);
         $designer->user?->notify(new DesignerNews(match ($status) {
-            'approved' => 'You can now sell templates on SoldSolo',
-            'rejected' => 'Your SoldSolo designer application',
-            default => 'Your SoldSolo designer account is suspended',
+            'approved' => 'You can now sell templates on '.Brand::name(),
+            'rejected' => 'Your '.Brand::name().' designer application',
+            default => 'Your '.Brand::name().' designer account is suspended',
         }, self::lines(
             match ($status) {
                 'approved' => 'Your application is approved. Start a template, check it on the sample brands and send it for review.',
                 'rejected' => 'Your application wasn\'t approved this time.',
                 default => 'Your templates have left the library. Agencies that already have them can keep using them.',
             },
-            $reason !== null ? 'Note from SoldSolo: '.$reason : null,
+            $reason !== null ? 'Note from '.Brand::name().': '.$reason : null,
         )));
     }
 
@@ -111,14 +112,14 @@ class TemplateDesigners
     public function onboardingUrl(TemplateDesigner $designer, string $returnUrl, string $refreshUrl): string
     {
         if ($designer->status !== 'approved') {
-            throw ValidationException::withMessages(['stripe' => 'Set up payouts once SoldSolo has approved your application.']);
+            throw ValidationException::withMessages(['stripe' => 'Set up payouts once '.Brand::name().' has approved your application.']);
         }
         if ($designer->stripe_account_id === null) {
             $user = $designer->user;
             $account = $this->stripe->post('/v1/accounts', [
                 'type' => 'express',
                 'email' => $user->email ?? null,
-                'business_profile' => ['name' => $designer->business_name, 'url' => $designer->website, 'product_description' => 'Real estate marketing templates sold on SoldSolo'],
+                'business_profile' => ['name' => $designer->business_name, 'url' => $designer->website, 'product_description' => 'Real estate marketing templates sold on '.Brand::name()],
                 'capabilities' => ['transfers' => ['requested' => 'true']],
                 'metadata' => ['template_designer_id' => (string) $designer->id],
             ], idempotencyKey: 'soldly-designer-'.$designer->id);
@@ -238,7 +239,7 @@ class TemplateDesigners
         }
         $this->audit->log('template.'.$decision, $template, [], ['note' => $note], $by);
         $template->designer?->user?->notify(new DesignerNews(match ($decision) {
-            'publish' => "\"{$template->name}\" is in the SoldSolo library",
+            'publish' => "\"{$template->name}\" is in the ".Brand::name().' library',
             'decline' => "\"{$template->name}\" needs changes",
             default => "\"{$template->name}\" was taken down",
         }, self::lines(
@@ -247,7 +248,7 @@ class TemplateDesigners
                 'decline' => 'Make the changes below and send it for review again.',
                 default => 'It has left the library and agencies\' choices.',
             },
-            $note !== null ? 'Note from SoldSolo: '.$note : null,
+            $note !== null ? 'Note from '.Brand::name().': '.$note : null,
         )));
     }
 

@@ -4,6 +4,7 @@ namespace App\Domain\Site;
 
 use App\Domain\Site\Models\SitePage;
 use App\Models\User;
+use App\Support\Brand;
 
 /**
  * SoldSolo's own home page as a website builder page (Sprint 19.6), with the same message as the
@@ -85,7 +86,7 @@ class SiteStarter
                 ],
             ]],
             ['id' => 'compare', 'type' => 'comparison', 'data' => [
-                'heading' => 'Why agencies choose SoldSolo', 'ours_label' => 'SoldSolo', 'theirs_label' => 'Typical private-sale software',
+                'heading' => 'Why agencies choose '.Brand::name(), 'ours_label' => Brand::name(), 'theirs_label' => 'Typical private-sale software',
                 'items' => [
                     ['label' => 'Branded seller sign-up and your own prices', 'ours' => 'Yes', 'theirs' => 'Yes'],
                     ['label' => 'Publish to realestate.com.au and Domain', 'ours' => 'In real time, with live status', 'theirs' => 'On a schedule'],

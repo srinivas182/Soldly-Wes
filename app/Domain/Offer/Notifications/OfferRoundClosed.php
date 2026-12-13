@@ -2,6 +2,7 @@
 
 namespace App\Domain\Offer\Notifications;
 
+use App\Support\Brand;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -27,6 +28,6 @@ class OfferRoundClosed extends Notification implements ShouldQueue
         return (new MailMessage)
             ->subject("Best and final has closed for {$this->address}")
             ->line("Best and final offers for {$this->address} have closed with {$this->offers} open ".($this->offers === 1 ? 'offer' : 'offers').'.')
-            ->line('Open SoldSolo to compare them and answer each buyer.');
+            ->line('Open '.Brand::name().' to compare them and answer each buyer.');
     }
 }

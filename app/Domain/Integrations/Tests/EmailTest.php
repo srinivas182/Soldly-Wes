@@ -4,6 +4,7 @@ namespace App\Domain\Integrations\Tests;
 
 use App\Domain\Demo\Demo;
 use App\Models\User;
+use App\Support\Brand;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Throwable;
@@ -24,8 +25,8 @@ class EmailTest implements IntegrationTest
             }
         }
         try {
-            Mail::raw("This is a test email from SoldSolo's Integrations page. If you can read it, email sending works.", function ($message) use ($by): void {
-                $message->to($by->email)->subject('SoldSolo test email');
+            Mail::raw('This is a test email from '.Brand::name()."'s Integrations page. If you can read it, email sending works.", function ($message) use ($by): void {
+                $message->to($by->email)->subject(Brand::name().' test email');
             });
         } catch (Throwable $e) {
             return ['ok' => false, 'message' => 'The test email was not sent: '.mb_substr($e->getMessage(), 0, 200)];

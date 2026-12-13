@@ -5,6 +5,7 @@ namespace App\Domain\Marketplace;
 use App\Domain\Billing\Stripe\StripeClient;
 use App\Domain\Billing\Stripe\StripeException;
 use App\Domain\Marketplace\Models\HelpTask;
+use App\Support\Brand;
 use RuntimeException;
 
 /**
@@ -86,7 +87,7 @@ class HelpPayments
             'confirm' => 'true',
             'off_session' => 'true',
             'application_fee_amount' => $fee,
-            'description' => "SoldSolo Get Help: {$task->label()}, {$task->address}",
+            'description' => ''.Brand::name()." Get Help: {$task->label()}, {$task->address}",
             'receipt_email' => $task->seller->email,
             'metadata' => ['help_task_id' => $task->id, 'why' => $why],
         ], $account, "help-charge-{$task->id}-{$why}-{$task->stripe_payment_method}");

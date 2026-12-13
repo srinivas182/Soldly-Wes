@@ -2,6 +2,8 @@
 
 namespace App\Domain\Enquiry\Enums;
 
+use App\Support\Brand;
+
 enum EnquirySource: string
 {
     case SoldSolo = 'soldly';
@@ -24,7 +26,7 @@ enum EnquirySource: string
     public function label(): string
     {
         return match ($this) {
-            self::SoldSolo => 'SoldSolo',
+            self::SoldSolo => Brand::name(),
             self::Storefront => 'Storefront website', // the agency's or SoldSolo's own website (Sprint 26.2)
             self::RealEstateComAu => 'realestate.com.au',
             self::Domain => 'Domain',

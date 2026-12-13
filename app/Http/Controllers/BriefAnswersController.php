@@ -10,6 +10,7 @@ use App\Domain\Listing\Enums\ListingType;
 use App\Domain\Listing\Models\Listing;
 use App\Domain\Shared\Tenancy\CurrentAgency;
 use App\Models\User;
+use App\Support\Brand;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -77,7 +78,7 @@ class BriefAnswersController extends Controller
             'text' => isset($data['text']) ? (string) $data['text'] : null,
         ], $area === 'seller' ? null : $this->agency->id());
 
-        return back()->with('status', 'Sent through SoldSolo. If the buyer is interested, you will get their name and email.');
+        return back()->with('status', 'Sent through '.Brand::name().'. If the buyer is interested, you will get their name and email.');
     }
 
     public function report(Request $request, BuyerBrief $brief): RedirectResponse
@@ -87,7 +88,7 @@ class BriefAnswersController extends Controller
         abort_unless(in_array($brief->id, $this->briefs->visibleIn($this->briefs->area($user, $this->area($request) === 'seller' ? null : $this->agency->id()), $user->id)->pluck('id')->all(), true), 404);
         $this->briefs->reportBrief($brief, $user, (string) $data['reason']);
 
-        return back()->with('status', 'Reported. The SoldSolo team will look at it.');
+        return back()->with('status', 'Reported. The '.Brand::name().' team will look at it.');
     }
 
     private function area(Request $request): string

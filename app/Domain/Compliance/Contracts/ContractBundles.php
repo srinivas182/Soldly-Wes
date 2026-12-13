@@ -15,6 +15,7 @@ use App\Domain\Shared\Settings\Settings;
 use App\Domain\Vault\Models\DocumentVersion;
 use App\Domain\Vault\Vault;
 use App\Models\User;
+use App\Support\Brand;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
@@ -199,7 +200,7 @@ class ContractBundles
         $listing = $contract->listing;
         $live = $listing !== null && $this->releaseHeldReview($listing);
         $listing?->seller?->notify(new ContractNotice($contract, 'Your contract is ready', array_values(array_filter([
-            "{$contract->partner_name} has put your contract and documents in your SoldSolo vault.",
+            "{$contract->partner_name} has put your contract and documents in your ".Brand::name().' vault.',
             $live ? 'Your listing is now live and on its way to the portals.' : null,
             'Your conveyancer or solicitor can see them from the vault when you sell.',
         ])), 'See your documents'));

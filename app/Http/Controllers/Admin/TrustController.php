@@ -14,6 +14,7 @@ use App\Domain\Trust\Models\TrustReport;
 use App\Domain\Trust\TrustReports;
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Support\Brand;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -79,7 +80,7 @@ class TrustController extends Controller
             'licence' => $b->posted_as === 'agent' ? trim("{$b->agent_licence_state} {$b->agent_licence}") : null,
         ];
 
-        $review = fn (SaleReview $r) => [...$r->toPublicArray(), 'agency' => $r->agency->name ?? 'SoldSolo', 'address' => $r->listing?->displayAddress(),
+        $review = fn (SaleReview $r) => [...$r->toPublicArray(), 'agency' => $r->agency->name ?? Brand::name(), 'address' => $r->listing?->displayAddress(),
             'report_reason' => $r->report_reason, 'soldly' => $r->agency_id === null];
 
         return Inertia::render('admin/trust', [

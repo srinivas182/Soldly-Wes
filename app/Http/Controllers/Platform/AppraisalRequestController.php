@@ -16,6 +16,7 @@ use App\Domain\Shared\Consent\ConsentRecorder;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Rules\HumanVerified;
+use App\Support\Brand;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -145,7 +146,7 @@ class AppraisalRequestController extends Controller
 
     private function siteName(): string
     {
-        return (string) config('soldly.brand.name', 'SoldSolo');
+        return (string) config('soldly.brand.name', Brand::name());
     }
 
     /**

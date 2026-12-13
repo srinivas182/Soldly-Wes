@@ -10,6 +10,7 @@ use App\Domain\Network\Projects\ProjectStock;
 use App\Domain\Shared\Tenancy\CurrentAgency;
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Support\Brand;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -81,7 +82,7 @@ class AgentProjectsController extends Controller
         ]);
         $this->stock->reserve($this->lot($project, $lot, $user), $user, $data);
 
-        return back()->with('status', 'Reservation sent to the developer. The deposit is paid to the trust account or the developer\'s solicitor, not through SoldSolo.');
+        return back()->with('status', 'Reservation sent to the developer. The deposit is paid to the trust account or the developer\'s solicitor, not through '.Brand::name().'.');
     }
 
     private function lot(int $project, int $lot, User $user): Lot

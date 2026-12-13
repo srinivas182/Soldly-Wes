@@ -14,6 +14,7 @@ use App\Domain\Site\SitePages;
 use App\Domain\Storefront\CurrentStorefront;
 use App\Http\Controllers\Demo\DemoController;
 use App\Models\User;
+use App\Support\Brand;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 use Tighten\Ziggy\Ziggy;
@@ -53,7 +54,7 @@ class HandleInertiaRequests extends Middleware
 
         return [
             ...parent::share($request),
-            'name' => config('soldly.brand.name', 'SoldSolo'),
+            'name' => config('soldly.brand.name', Brand::name()),
             // The site footer and brand details (Sprint 19.2).
             'brand' => fn () => self::brand(),
             // Website builder theme and menu for this site, once published (Sprint 19.4).
@@ -115,7 +116,7 @@ class HandleInertiaRequests extends Middleware
         $links = config('soldly.same_as', []);
 
         return [
-            'name' => (string) config('soldly.brand.name', 'SoldSolo'),
+            'name' => (string) config('soldly.brand.name', Brand::name()),
             'tagline' => (string) config('soldly.brand.tagline', ''),
             'abn' => is_string($abn) && $abn !== '' ? $abn : null,
             'email' => config('soldly.contact.enquiries_email'),

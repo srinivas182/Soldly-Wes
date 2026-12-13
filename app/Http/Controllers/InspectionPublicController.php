@@ -10,6 +10,7 @@ use App\Domain\Inspection\Models\InspectionAttendance;
 use App\Domain\Inspection\Models\InspectionBooking;
 use App\Domain\Listing\Models\Inspection;
 use App\Domain\Listing\Models\Listing;
+use App\Support\Brand;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response as HttpResponse;
@@ -82,9 +83,9 @@ class InspectionPublicController extends Controller
         $listing = $inspection->listing;
         $escape = fn (string $s) => str_replace(['\\', ';', ',', "\n"], ['\\\\', '\;', '\,', '\n'], $s);
         $lines = [
-            'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//SoldSolo//Inspections//EN', 'METHOD:PUBLISH',
+            'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//'.Brand::name().'//Inspections//EN', 'METHOD:PUBLISH',
             'BEGIN:VEVENT',
-            'UID:inspection-'.$inspection->id.'-'.$booking->id.'@soldsolo.com.au',
+            'UID:inspection-'.$inspection->id.'-'.$booking->id.'@'.Brand::domain(),
             'DTSTAMP:'.now()->utc()->format('Ymd\THis\Z'),
             'DTSTART:'.$inspection->starts_at->copy()->utc()->format('Ymd\THis\Z'),
             'DTEND:'.$inspection->ends_at->copy()->utc()->format('Ymd\THis\Z'),

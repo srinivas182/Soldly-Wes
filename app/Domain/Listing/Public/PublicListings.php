@@ -27,6 +27,7 @@ use App\Domain\Sale\Results\SaleResults;
 use App\Domain\Storefront\Models\Storefront;
 use App\Domain\Vault\Models\Document;
 use App\Domain\Voice\Models\ListingPhoneLine;
+use App\Support\Brand;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Str;
@@ -228,7 +229,7 @@ class PublicListings
             return null;
         }
 
-        return ['name' => $agency->name ?? 'SoldSolo', 'median_days' => $r['ready'] ? $r['median_days'] : null, 'count' => $r['count'], 'rating' => $r['rating'], 'reviews' => $r['reviews'], 'ready' => $r['ready']];
+        return ['name' => $agency->name ?? Brand::name(), 'median_days' => $r['ready'] ? $r['median_days'] : null, 'count' => $r['count'], 'rating' => $r['rating'], 'reviews' => $r['reviews'], 'ready' => $r['ready']];
     }
 
     /**

@@ -12,6 +12,7 @@ use App\Domain\Site\Sections;
 use App\Domain\Site\SectionTypes;
 use App\Domain\Storefront\Models\Storefront;
 use App\Models\User;
+use App\Support\Brand;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -115,7 +116,7 @@ TXT;
         $ask = 'Page: '.(self::PAGE_TYPES[$pageType] ?? 'Something else')
             ."\n\nFacts (JSON):\n".json_encode($this->facts($storefront, $notes), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)
             ."\n\nSection types you may use (JSON):\n".json_encode($this->schema($types), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
-        $result = $this->run(fn () => $this->ai->complete((string) config('ai.models.writer'), $this->rules(self::DRAFT_RULES, $storefront), [['type' => 'text', 'text' => $ask]], 3000));
+        $result = $this->run(fn () => $this->ai->complete((string) config('ai.models.writer'), $this->rules(Brand::text(self::DRAFT_RULES), $storefront), [['type' => 'text', 'text' => $ask]], 3000));
         $this->log($site, $storefront, $by, 'draft', $result);
 
         // Each section is cleaned on its own: one the AI got wrong is dropped, not the whole draft.
@@ -309,7 +310,7 @@ TXT;
     private function facts(?Storefront $storefront, string $notes): array
     {
         $agency = $storefront?->agency;
-        $facts = ['site' => $storefront === null ? 'SoldSolo for agencies' : ($storefront->is_house ? 'SoldSolo for private sellers' : 'An agency storefront')];
+        $facts = ['site' => $storefront === null ? Brand::name().' for agencies' : ($storefront->is_house ? Brand::name().' for private sellers' : 'An agency storefront')];
         if ($storefront !== null && ! $storefront->is_house) {
             $facts['agency'] = $agency->name ?? $storefront->name;
             $facts['about'] = $storefront->about !== null ? Str::limit((string) $storefront->about, 800) : null;

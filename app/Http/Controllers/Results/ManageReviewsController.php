@@ -8,6 +8,7 @@ use App\Domain\Sale\Results\SaleReviews;
 use App\Domain\Shared\Tenancy\CurrentAgency;
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Support\Brand;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -49,7 +50,7 @@ class ManageReviewsController extends Controller
         $data = $request->validate(['reason' => ['required', 'string', 'min:10', 'max:500']], ['reason.min' => 'Say which review rule it breaks.']);
         $this->reviews->report($review, (string) $data['reason'], $this->user($request));
 
-        return back()->with('status', 'Reported. It stays up while SoldSolo looks at it.');
+        return back()->with('status', 'Reported. It stays up while '.Brand::name().' looks at it.');
     }
 
     /** SoldSolo staff moderate any review, and reply for SoldSolo on private sales. */
@@ -67,7 +68,7 @@ class ManageReviewsController extends Controller
         $data = $request->validate(['reply' => ['required', 'string', 'max:2000']]);
         $this->reviews->reply($review, (string) $data['reply'], $this->user($request));
 
-        return back()->with('status', 'Reply posted for SoldSolo.');
+        return back()->with('status', 'Reply posted for '.Brand::name().'.');
     }
 
     private function authorizeFor(Request $request, SaleReview $review, CurrentAgency $current): void

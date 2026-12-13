@@ -17,6 +17,7 @@ use App\Domain\Offer\Models\ListingOfferSettings;
 use App\Domain\Shared\Audit\AuditLogger;
 use App\Domain\Shared\Outbox\Outbox;
 use App\Models\User;
+use App\Support\Brand;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
@@ -138,7 +139,7 @@ class VendorReports
         $report = $this->reports->build($listing, SellerReports::lastSevenDays(), keep: false);
         $f = $report->figures;
         $facts = "Property: {$listing->displayAddress()}. Days on market: ".($listing->listed_at !== null ? (int) $listing->listed_at->diffInDays(now()) : 0).
-            ". Views on SoldSolo: {$f['soldly_views']}. Portal views: ".(collect($f['portals'])->map(fn ($p) => "{$p['portal']} {$p['views']}")->implode(', ') ?: 'not available').
+            '. Views on '.Brand::name().": {$f['soldly_views']}. Portal views: ".(collect($f['portals'])->map(fn ($p) => "{$p['portal']} {$p['views']}")->implode(', ') ?: 'not available').
             '. Enquiries: '.($f['soldly_enquiries'] + $f['portal_enquiries']).". Inspections: {$f['inspections']} with {$f['attendees']} people. New offers: {$f['offers']}. Matched buyers: {$f['buyers']}.";
         try {
             $text = app(AiClient::class)->complete((string) config('ai.models.writer'),

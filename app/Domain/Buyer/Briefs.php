@@ -21,6 +21,7 @@ use App\Domain\Shared\Audit\AuditLogger;
 use App\Domain\Valuation\Models\PriceEstimate;
 use App\Domain\Valuation\PropertyType;
 use App\Models\User;
+use App\Support\Brand;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -260,7 +261,7 @@ class Briefs
                 'name' => $buyer->name,
                 'email' => $buyer->email,
                 'phone' => $phone,
-                'message' => 'Interested, in answer to your reply to my buyer brief on SoldSolo: '.$reply->brief->summary(),
+                'message' => 'Interested, in answer to your reply to my buyer brief on '.Brand::name().': '.$reply->brief->summary(),
             ], EnquirySource::SoldSolo)->id;
         } else {
             $reply->sender->notify(new BriefReplyAccepted($reply, $phone));
@@ -308,7 +309,7 @@ class Briefs
     private function clean(?string $text, string $field): void
     {
         if ($text !== null && WordingChecks::contactDetails($text) !== []) {
-            throw ValidationException::withMessages([$field => 'Remove phone numbers, emails and links. Everyone talks through SoldSolo until the buyer chooses to share their details.']);
+            throw ValidationException::withMessages([$field => 'Remove phone numbers, emails and links. Everyone talks through '.Brand::name().' until the buyer chooses to share their details.']);
         }
     }
 }

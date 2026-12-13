@@ -10,6 +10,7 @@ use App\Domain\Shared\Audit\AuditLogger;
 use App\Domain\Syndication\Connectors\PortalUnavailable;
 use App\Domain\Syndication\Models\Portal;
 use App\Models\User;
+use App\Support\Brand;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Throwable;
@@ -67,7 +68,7 @@ class SreMemberships
         $existing = SreMembership::query()->where('account_id', $account['account_id'])->first();
         $ownerKey = $owner instanceof Agency ? ['agency_id' => $owner->id] : ['user_id' => $owner->id];
         if ($existing !== null && ($owner instanceof Agency ? $existing->agency_id !== $owner->id : $existing->user_id !== $owner->id)) {
-            throw ValidationException::withMessages(['sre' => 'That socialrealestate.ai account is already linked to someone else on SoldSolo.']);
+            throw ValidationException::withMessages(['sre' => 'That socialrealestate.ai account is already linked to someone else on '.Brand::name().'.']);
         }
         $membership = SreMembership::query()->firstOrNew($ownerKey);
         $membership->forceFill(['account_id' => $account['account_id'], 'account_name' => $account['name'], 'linked_by' => $by->id]);

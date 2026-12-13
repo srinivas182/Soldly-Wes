@@ -13,6 +13,7 @@ use App\Domain\Developer\Sandbox;
 use App\Domain\Developer\WebhookTester;
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Support\Brand;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
 use Illuminate\Http\JsonResponse;
@@ -112,7 +113,7 @@ class DeveloperPortalController extends Controller
             'app' => [
                 'id' => $a->id, 'name' => $a->name, 'description' => $a->description, 'website' => $a->website, 'scopes' => $a->scopes, 'redirect_uris' => $a->redirect_uris,
                 'review_status' => $a->review_status, 'review_note' => $a->review_note, 'needs_review' => $a->needsReview(),
-                'suspended_reason' => $a->suspended_at !== null ? ($a->suspended_reason ?? 'Contact SoldSolo.') : null,
+                'suspended_reason' => $a->suspended_at !== null ? ($a->suspended_reason ?? 'Contact '.Brand::name().'.') : null,
                 'webhook_url' => $a->webhook_url, 'webhook_events' => $a->webhook_events ?? [],
             ],
             'clients' => collect(['sandbox', 'live'])->map(fn (string $env) => ($c = $clients->get($env)) instanceof AppClient
@@ -234,7 +235,7 @@ class DeveloperPortalController extends Controller
 
     public function docs(Request $request, ApiReference $reference, ?string $page = null): Response
     {
-        $guides = ['start' => 'Getting started', 'authorisation' => 'Connect to SoldSolo (OAuth)', 'sandbox' => 'The sandbox', 'webhooks' => 'Webhooks', 'errors' => 'Errors and limits', 'changelog' => 'Changelog'];
+        $guides = ['start' => 'Getting started', 'authorisation' => 'Connect to '.Brand::name().' (OAuth)', 'sandbox' => 'The sandbox', 'webhooks' => 'Webhooks', 'errors' => 'Errors and limits', 'changelog' => 'Changelog'];
         $page ??= 'start';
         abort_unless(isset($guides[$page]) || str_starts_with($page, 'reference-'), 404);
         $version = str_starts_with($page, 'reference-') ? substr($page, 10) : null;

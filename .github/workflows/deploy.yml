@@ -58,7 +58,11 @@ jobs:
         with:
           context: .
           push: ${{ github.event_name != 'pull_request' }}
-          build-args: SOLDLY_VERSION=${{ github.sha }}
+          # The brand people read (Sprint 32.3): repository variables, SoldSolo until the move to soldly.com.au.
+          build-args: |
+            SOLDLY_VERSION=${{ github.sha }}
+            VITE_BRAND_NAME=${{ vars.SOLDLY_BRAND_NAME || 'SoldSolo' }}
+            VITE_BRAND_DOMAIN=${{ vars.SOLDLY_BRAND_DOMAIN || 'soldsolo.com.au' }}
           tags: |
             ${{ env.IMAGE }}:${{ github.sha }}
             ${{ env.IMAGE }}:latest

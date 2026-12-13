@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Domain\Demo\Demo;
 use App\Domain\Identity\Staff\PlatformStaffSnapshot;
+use App\Support\Brand;
 use Illuminate\Console\Command;
 
 /**
@@ -24,7 +25,7 @@ class LaunchFresh extends Command
 
             return self::FAILURE;
         }
-        $this->warn('This deletes every agency, listing, account and message, except SoldSolo staff.');
+        $this->warn('This deletes every agency, listing, account and message, except '.Brand::name().' staff.');
         if (! $this->option('force') && (string) $this->ask('Type START to continue') !== 'START') {
             $this->line('Stopped. Nothing changed.');
 
@@ -36,7 +37,7 @@ class LaunchFresh extends Command
         $this->call('migrate:fresh', ['--force' => true, '--seed' => true]);
         $kept = $snapshot->restore($staff);
 
-        $this->info("Done. SoldSolo is empty and ready for the beta. Kept {$kept} staff accounts.");
+        $this->info('Done. '.Brand::name()." is empty and ready for the beta. Kept {$kept} staff accounts.");
         $this->line('Next: php artisan soldly:launch:check');
 
         return self::SUCCESS;

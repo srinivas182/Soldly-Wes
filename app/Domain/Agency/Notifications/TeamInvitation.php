@@ -3,6 +3,7 @@
 namespace App\Domain\Agency\Notifications;
 
 use App\Domain\Agency\Models\AgencyInvitation;
+use App\Support\Brand;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -29,8 +30,8 @@ class TeamInvitation extends Notification implements ShouldQueue
         $inviter = $this->invitation->inviter?->name;
 
         return (new MailMessage)
-            ->subject("Join {$agency} on SoldSolo")
-            ->line(($inviter !== null ? "{$inviter} has" : 'You have been')." invited you to join {$agency} on SoldSolo as {$this->invitation->role->label()}.")
+            ->subject("Join {$agency} on ".Brand::name().'')
+            ->line(($inviter !== null ? "{$inviter} has" : 'You have been')." invited you to join {$agency} on ".Brand::name()." as {$this->invitation->role->label()}.")
             ->action('Accept the invitation', rtrim((string) config('app.url'), '/').'/invitations/'.$this->token)
             ->line('This link works for 7 days. If you were not expecting it, you can ignore this email.');
     }

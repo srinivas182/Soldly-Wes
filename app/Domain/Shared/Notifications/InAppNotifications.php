@@ -4,6 +4,7 @@ namespace App\Domain\Shared\Notifications;
 
 use App\Domain\Identity\SignIn\EmailSignInLink;
 use App\Models\User;
+use App\Support\Brand;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Notifications\Events\NotificationSent;
@@ -39,7 +40,7 @@ class InAppNotifications
             'id' => (string) Str::uuid(),
             'type' => $event->notification::class,
             'data' => [
-                'title' => Str::limit($mail->subject !== '' ? $mail->subject : 'Update from SoldSolo', 160),
+                'title' => Str::limit($mail->subject !== '' ? $mail->subject : 'Update from '.Brand::name(), 160),
                 'body' => Str::limit(trim(str_replace(['**', '__'], '', (string) ($mail->introLines[0] ?? ''))), 240),
                 'url' => self::path($mail->actionUrl),
                 'action' => $mail->actionText,

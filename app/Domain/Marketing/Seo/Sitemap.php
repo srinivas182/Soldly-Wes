@@ -9,6 +9,7 @@ use App\Domain\Network\AgentSites;
 use App\Domain\Network\Models\AgentSite;
 use App\Domain\Storefront\CurrentStorefront;
 use App\Domain\Storefront\Models\Storefront;
+use App\Support\Brand;
 use Illuminate\Http\Request;
 
 /**
@@ -50,7 +51,7 @@ class Sitemap
                 '/agents' => 'Find a real estate agent', '/sell' => 'Three ways to sell your home',
                 '/sell/privately' => 'Sell your home yourself', '/sell/agent-assisted' => 'Sell with an agent\'s help',
                 '/sell/with-an-agent' => 'Sell with a local agent', '/websites' => 'Websites for agents and agencies',
-                '/pricing' => 'Prices', '/join' => 'Join', '/for-agents' => 'SoldSolo for agencies: private-sale software and plans',
+                '/pricing' => 'Prices', '/join' => 'Join', '/for-agents' => Brand::name().' for agencies: private-sale software and plans',
             ] as $path => $title) {
                 $add($path, $title, $today);
             }
@@ -61,7 +62,7 @@ class Sitemap
                 $add('/agencies/'.$front->slug, (string) ($front->agency->name ?? $front->name), $front->updated_at?->toDateString() ?? $today);
             }
             $add('/help', 'Help centre', $today);
-            $add('/about', 'About SoldSolo', $today);
+            $add('/about', 'About '.Brand::name(), $today);
             $add('/contact', 'Contact', $today);
         } else {
             $add('/', 'Sell your home privately', $today);

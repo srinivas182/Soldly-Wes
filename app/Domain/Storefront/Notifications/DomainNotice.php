@@ -2,6 +2,7 @@
 
 namespace App\Domain\Storefront\Notifications;
 
+use App\Support\Brand;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -29,12 +30,12 @@ class DomainNotice extends Notification implements ShouldQueue
     {
         if ($this->what === 'live') {
             return (new MailMessage)->subject("Your storefront is live at {$this->host}")
-                ->line("Your storefront now opens at https://{$this->host}. Your old SoldSolo address sends visitors there, and your listings, brochures and QR codes use it.")
+                ->line("Your storefront now opens at https://{$this->host}. Your old ".Brand::name().' address sends visitors there, and your listings, brochures and QR codes use it.')
                 ->action('Open your storefront', "https://{$this->host}");
         }
 
         $mail = (new MailMessage)->subject("{$this->host} has stopped pointing to your storefront")
-            ->line("Our daily check found that {$this->host} no longer reaches your storefront, so your links are using your SoldSolo address until it's fixed.");
+            ->line("Our daily check found that {$this->host} no longer reaches your storefront, so your links are using your ".Brand::name()." address until it's fixed.");
         foreach ($this->problems as $problem) {
             $mail->line($problem);
         }

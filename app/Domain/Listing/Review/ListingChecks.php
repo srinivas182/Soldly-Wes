@@ -10,6 +10,7 @@ use App\Domain\Listing\Enums\MediaType;
 use App\Domain\Listing\Enums\PropertyCategory;
 use App\Domain\Listing\Models\Listing;
 use App\Domain\Valuation\Models\PriceEstimate;
+use App\Support\Brand;
 
 /**
  * Automatic pre-checks shown to the approver next to each listing. None of them blocks a
@@ -52,7 +53,7 @@ class ListingChecks
         $problems = [];
         $contact = $this->contactDetails($listing);
         if (! $contact['passed']) {
-            $problems[] = 'Take out the contact details ('.strtolower(substr((string) $contact['detail'], 7)).'). Buyers reach you through SoldSolo, so your own details stay private.';
+            $problems[] = 'Take out the contact details ('.strtolower(substr((string) $contact['detail'], 7)).'). Buyers reach you through '.Brand::name().', so your own details stay private.';
         }
         $wording = $this->wording($listing);
         if (! $wording['passed']) {

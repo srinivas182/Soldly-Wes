@@ -8,6 +8,7 @@ use App\Domain\Marketing\Models\SellerPackage;
 use App\Domain\Marketing\Seo\Seo;
 use App\Domain\Storefront\Models\Storefront;
 use App\Http\Controllers\Controller;
+use App\Support\Brand;
 use Illuminate\Database\Eloquent\Builder;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -20,7 +21,7 @@ class MainHomeController extends Controller
 {
     public function __invoke(Seo $seo, MainSiteListings $listings): Response
     {
-        $name = (string) config('soldly.brand.name', 'SoldSolo');
+        $name = (string) config('soldly.brand.name', Brand::name());
         $seo->set([
             'title' => 'Homes for sale and rent, and every way to sell',
             'description' => "Search homes from local agencies and private sellers in one place. Sell your way with {$name}: privately, with an agent's help, or with an agent.",

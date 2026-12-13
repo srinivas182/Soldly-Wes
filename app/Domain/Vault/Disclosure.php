@@ -22,6 +22,7 @@ use App\Domain\Vault\Models\DocumentShare;
 use App\Domain\Vault\Models\DocumentVersion;
 use App\Domain\Vault\Notifications\DocumentsShared;
 use App\Models\User;
+use App\Support\Brand;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
@@ -143,7 +144,7 @@ class Disclosure
         if ($share->version->mime === 'application/pdf') {
             try {
                 $bytes = $this->stamper->stamp($bytes, sprintf(
-                    'Copy for %s, given %s through SoldSolo. %s, version %d (SHA-256 %s).',
+                    'Copy for %s, given %s through '.Brand::name().'. %s, version %d (SHA-256 %s).',
                     $share->link->name,
                     $share->given_at->copy()->setTimezone('Australia/Sydney')->format('j M Y'),
                     $share->version->document->title,

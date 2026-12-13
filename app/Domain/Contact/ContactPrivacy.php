@@ -15,6 +15,7 @@ use App\Domain\Listing\Models\Listing;
 use App\Domain\Marketing\Models\PartnerEnquiry;
 use App\Domain\Shared\Audit\AuditLogger;
 use App\Models\User;
+use App\Support\Brand;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -123,7 +124,7 @@ class ContactPrivacy
             return null;
         }
         if ($account->isPlatformStaff()) {
-            return 'This is a SoldSolo staff account. Remove their staff access with soldly:admin --revoke first.';
+            return 'This is a '.Brand::name().' staff account. Remove their staff access with soldly:admin --revoke first.';
         }
         if ($account->agencies()->exists()) {
             return 'This person is on an agency team. Ask the agency to remove them from the team first.';
@@ -171,7 +172,7 @@ class ContactPrivacy
             ])->all(),
             'contacts' => $contacts->map(fn (Contact $c) => [
                 'name' => $c->name, 'email' => $c->email, 'mobile' => $c->mobile, 'kind' => $c->kind, 'source' => $c->source,
-                'held_by' => $c->owner_user_id !== null ? 'A private seller on SoldSolo' : 'Agency #'.$c->agency_id,
+                'held_by' => $c->owner_user_id !== null ? 'A private seller on '.Brand::name() : 'Agency #'.$c->agency_id,
                 'created_at' => $c->created_at?->toIso8601String(),
                 'opted_out_at' => $c->opted_out_at?->toIso8601String(),
                 'consents' => DB::table('contact_consents')->where('contact_id', $c->id)->get(['channel', 'purpose', 'given_at', 'source', 'notice_version', 'withdrawn_at'])->all(),

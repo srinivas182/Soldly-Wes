@@ -14,6 +14,7 @@ use App\Domain\Storefront\Models\Storefront;
 use App\Domain\Trust\Models\TrustReport;
 use App\Domain\Trust\Notifications\TrustWarning;
 use App\Models\User;
+use App\Support\Brand;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
@@ -158,7 +159,7 @@ class TrustReports
         }
         $email = $message->conversation?->contact?->email;
         if ($email !== null) {
-            Notification::route('mail', $email)->notify(new TrustWarning($action, 'a message you sent through SoldSolo', $note));
+            Notification::route('mail', $email)->notify(new TrustWarning($action, 'a message you sent through '.Brand::name(), $note));
         }
     }
 

@@ -7,6 +7,7 @@ use App\Domain\Marketing\Models\SellerPackage;
 use App\Domain\Marketing\Seo\Seo;
 use App\Domain\Storefront\Models\Storefront;
 use App\Http\Controllers\Controller;
+use App\Support\Brand;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Inertia\Inertia;
@@ -49,7 +50,7 @@ class SellPagesController extends Controller
     {
         $this->seo->set([
             'title' => 'Rent out your property privately',
-            'description' => 'List your rental on realestate.com.au, Domain and SoldSolo until it is leased, with online applications and tenant selection in one place.',
+            'description' => 'List your rental on realestate.com.au, Domain and '.Brand::name().' until it is leased, with online applications and tenant selection in one place.',
             'indexable' => true, 'canonical' => '/rent-out-privately',
         ]);
         $packages = SellerPackage::query()->active()->forLandlords()->whereNull('storefront_id')->ordered()->get();

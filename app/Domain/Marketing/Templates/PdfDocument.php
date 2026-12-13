@@ -2,6 +2,7 @@
 
 namespace App\Domain\Marketing\Templates;
 
+use App\Support\Brand;
 use InvalidArgumentException;
 
 /**
@@ -245,7 +246,7 @@ class PdfDocument
 
         // Objects: 1 catalog, 2 pages, 3-4 fonts, 5 info, then images, then each page with its content and links.
         $objects = [];
-        $objects[5] = '<< /Title ('.self::escape(self::encode($this->title)).') /Producer (SoldSolo) /CreationDate (D:'.gmdate('YmdHis').'Z) >>';
+        $objects[5] = '<< /Title ('.self::escape(self::encode($this->title)).') /Producer ('.Brand::name().') /CreationDate (D:'.gmdate('YmdHis').'Z) >>';
         $next = 6;
         $embedded = [];
         foreach ([3 => ['Helvetica', $this->fonts[0]], 4 => ['Helvetica-Bold', $this->fonts[1]]] as $id => [$standard, $font]) {

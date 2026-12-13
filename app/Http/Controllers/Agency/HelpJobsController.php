@@ -13,6 +13,7 @@ use App\Domain\Marketplace\Models\HelpTaskOffer;
 use App\Domain\Shared\Tenancy\CurrentAgency;
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Support\Brand;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -63,7 +64,7 @@ class HelpJobsController extends Controller
                 'suburb' => $o->task->listing->suburb_name ?? $o->task->estimate?->suburb?->name,
                 'when' => $o->task->when(),
                 'scheduled' => $o->task->scheduled_for !== null,
-                'price' => $o->task->assisted ? AgencyService::money($o->price_cents).' (paid by SoldSolo)' : AgencyService::money($o->price_cents),
+                'price' => $o->task->assisted ? AgencyService::money($o->price_cents).' (paid by '.Brand::name().')' : AgencyService::money($o->price_cents),
                 'urgent' => $o->task->urgent,
                 'notes' => $o->task->notes,
                 'answer_by' => $o->expires_at?->setTimezone($this->tz($o->task))->format('g:ia D j M'),
@@ -176,7 +177,7 @@ class HelpJobsController extends Controller
         $proof = $this->work->proof($task, $data, $request->file('photo'));
         $this->bookings->done($task, $this->user($request), (string) $data['note'], $proof);
 
-        return back()->with('status', $task->assisted ? 'Marked done. The seller confirms, then it goes on your monthly SoldSolo statement.' : 'Marked done. The seller confirms, then you are paid.');
+        return back()->with('status', $task->assisted ? 'Marked done. The seller confirms, then it goes on your monthly '.Brand::name().' statement.' : 'Marked done. The seller confirms, then you are paid.');
     }
 
     public function cancel(Request $request, HelpTask $task): RedirectResponse

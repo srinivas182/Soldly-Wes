@@ -13,6 +13,7 @@ use App\Domain\Syndication\Models\ListingPortalState;
 use App\Domain\Syndication\Notifications\PortalSendFailed;
 use App\Domain\Syndication\PortalAccounts;
 use App\Domain\Syndication\Reaxml\PortalChecks;
+use App\Support\Brand;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
@@ -75,7 +76,7 @@ class SendToPortal implements ShouldBeUnique, ShouldQueue
         $account = $accounts->for($listing, $portal);
         $connector = $connectors->for($portal, $account);
         if ($account === null || ! $connector->configured()) {
-            $state->forceFill(['problems' => $problems, 'last_error' => $account === null ? null : "Waiting for {$portal->name} access for SoldSolo."])->save();
+            $state->forceFill(['problems' => $problems, 'last_error' => $account === null ? null : "Waiting for {$portal->name} access for ".Brand::name().'.'])->save();
 
             return;
         }

@@ -11,6 +11,7 @@ use App\Http\Middleware\EnsureDeveloper;
 use App\Http\Middleware\EnsurePlatformStaff;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\IdentifyStorefront;
+use App\Http\Middleware\RedirectLegacyHosts;
 use App\Http\Middleware\RequireSite;
 use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\ServerTiming;
@@ -35,6 +36,8 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware) {
+        // The move to soldly.com.au (Sprint 32.3): old addresses redirect before anything else runs.
+        $middleware->prepend(RedirectLegacyHosts::class);
         $middleware->web(append: [
             IdentifyStorefront::class,
             SetCurrentAgency::class,

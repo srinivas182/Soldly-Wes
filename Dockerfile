@@ -14,6 +14,9 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
 COPY . .
+# The brand people read (Sprint 32.3), set by the deploy workflow.
+ARG VITE_BRAND_NAME=SoldSolo
+ARG VITE_BRAND_DOMAIN=soldsolo.com.au
 RUN npm run build && npx vite build --ssr
 
 # --- Runtime ----------------------------------------------------------------------------------

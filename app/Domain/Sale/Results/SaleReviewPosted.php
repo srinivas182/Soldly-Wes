@@ -2,6 +2,7 @@
 
 namespace App\Domain\Sale\Results;
 
+use App\Support\Brand;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -24,7 +25,7 @@ class SaleReviewPosted extends Notification implements ShouldQueue
     {
         return (new MailMessage)->subject("New {$this->review->rating}-star review from a ".($this->review->role === 'buyer' ? 'buyer' : 'seller'))
             ->line('A verified review has been posted for '.($this->review->listing?->displayAddress() ?? 'a sale').'.')
-            ->line('You can reply publicly. If it breaks the review rules, you can report it, and SoldSolo will look at it. Reviews are never hidden just for being negative.')
+            ->line('You can reply publicly. If it breaks the review rules, you can report it, and '.Brand::name().' will look at it. Reviews are never hidden just for being negative.')
             ->action('See your reviews', url('/agency/reviews'));
     }
 }

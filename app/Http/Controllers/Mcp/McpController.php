@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Mcp;
 use App\Domain\Mcp\McpServer;
 use App\Domain\Shared\Settings\Settings;
 use App\Http\Controllers\Controller;
+use App\Support\Brand;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -23,7 +24,7 @@ class McpController extends Controller
     public function post(Request $request): JsonResponse|Response
     {
         if (! $this->settings->get('mcp.enabled', true)) {
-            return response()->json($this->server->error(null, -32000, 'SoldSolo\'s connection for AI assistants is switched off just now.'), 503);
+            return response()->json($this->server->error(null, -32000, Brand::name().'\'s connection for AI assistants is switched off just now.'), 503);
         }
         if (! $this->originAllowed($request->headers->get('Origin'))) {
             return response()->json($this->server->error(null, -32000, 'This origin is not allowed.'), 403);

@@ -5,6 +5,7 @@ namespace App\Http\Middleware;
 use App\Domain\Developer\Models\Developer;
 use App\Domain\Identity\TwoFactor\TestTwoFactorCode;
 use App\Models\User;
+use App\Support\Brand;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -26,7 +27,7 @@ class EnsureDeveloper
         if (! $user->hasTwoFactorEnabled() && ! TestTwoFactorCode::active()) {
             return redirect('/settings/two-factor')->with('status', 'Turn on two-factor authentication to use the developer portal.');
         }
-        abort_if($developer->status !== 'active', 403, 'Your developer account is suspended. Email developers@soldsolo.com.au.');
+        abort_if($developer->status !== 'active', 403, 'Your developer account is suspended. Email developers@'.Brand::domain().'.');
         $request->attributes->set('developer', $developer);
 
         return $next($request);

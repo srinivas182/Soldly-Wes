@@ -8,6 +8,7 @@ use App\Domain\Agent\Calendar\CalendarSync;
 use App\Domain\Agent\Models\CalendarConnection;
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Support\Brand;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -49,14 +50,14 @@ class CalendarController extends Controller
         ]);
         $this->sync->sync($connection);
 
-        return redirect($back)->with('status', $this->providers->for($provider)->label().' connected. Your appointments are in it, and your busy times block booking times in SoldSolo.');
+        return redirect($back)->with('status', $this->providers->for($provider)->label().' connected. Your appointments are in it, and your busy times block booking times in '.Brand::name().'.');
     }
 
     public function destroy(Request $request, string $provider): RedirectResponse
     {
         CalendarConnection::query()->where('user_id', $this->user($request)->id)->where('provider', $provider)->delete();
 
-        return back()->with('status', 'Calendar disconnected. SoldSolo no longer reads or changes it.');
+        return back()->with('status', 'Calendar disconnected. '.Brand::name().' no longer reads or changes it.');
     }
 
     private function redirect(string $provider): string

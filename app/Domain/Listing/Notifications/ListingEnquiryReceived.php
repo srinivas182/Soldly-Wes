@@ -8,6 +8,7 @@ use App\Domain\Inbox\Models\Conversation;
 use App\Domain\Leads\Models\LeadAssignment;
 use App\Domain\Listing\Models\Listing;
 use App\Models\User;
+use App\Support\Brand;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -59,7 +60,7 @@ class ListingEnquiryReceived extends Notification implements ShouldQueue
             : rtrim((string) config('app.url'), '/').($notifiable instanceof User && $this->listing->seller_id === $notifiable->id ? '/seller/inbox' : '/agency/inbox');
 
         return $mail
-            ->line('Reply to this email to answer them'.($reply !== null ? ' through SoldSolo; your own email address is not shown' : '').'. Buyers who hear back within the hour are far more likely to inspect.')
+            ->line('Reply to this email to answer them'.($reply !== null ? ' through '.Brand::name().'; your own email address is not shown' : '').'. Buyers who hear back within the hour are far more likely to inspect.')
             ->action('Open the conversation', $url);
     }
 }

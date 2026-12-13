@@ -9,6 +9,7 @@ use App\Domain\Listing\Enums\ListingStatus;
 use App\Domain\Listing\Enums\ListingType;
 use App\Domain\Listing\Models\Listing;
 use App\Models\User;
+use App\Support\Brand;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -226,7 +227,7 @@ class PriceSpeedCoach
         $compare = function (string $what, int $mine, ?float $theirs) use ($b, $area): ?string {
             $words = $mine === 1 ? ['views' => 'view', 'enquiries' => 'enquiry'][$what] ?? $what : $what; // "1 enquiry" (Sprint 26.4)
 
-            return $theirs === null ? null : "You had {$mine} {$words} last week. Similar homes in {$area} average ".round($theirs, 1)." a week ({$b['similar']} homes on SoldSolo).";
+            return $theirs === null ? null : "You had {$mine} {$words} last week. Similar homes in {$area} average ".round($theirs, 1)." a week ({$b['similar']} homes on ".Brand::name().').';
         };
         $sold = $b['median_days_to_sell'] !== null ? "Homes like yours in {$area} sold in a median of {$b['median_days_to_sell']} days. Yours has been on the market {$f['days_on_market']} days." : null;
 

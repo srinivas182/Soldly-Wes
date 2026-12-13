@@ -6,6 +6,7 @@ use App\Domain\Agency\Models\Agency;
 use App\Domain\Inbox\Models\Message;
 use App\Domain\Listing\Public\PublicListings;
 use App\Domain\Messaging\EmailDomains;
+use App\Support\Brand;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Address;
@@ -69,14 +70,14 @@ class ConversationMessageMail extends Mailable
         $conversation = $this->message->conversation;
         $listing = $conversation?->listing;
         if ($this->message->sender_kind === 'ai') {
-            return 'Assistant for '.($listing?->displayAddress() ?? 'the property').' (SoldSolo)';
+            return 'Assistant for '.($listing?->displayAddress() ?? 'the property').' ('.Brand::name().')';
         }
         if ($conversation?->owner_user_id !== null) {
-            return 'Seller of '.($listing?->displayAddress() ?? 'the property').' via SoldSolo';
+            return 'Seller of '.($listing?->displayAddress() ?? 'the property').' via '.Brand::name();
         }
         $agency = $conversation?->agency_id !== null ? Agency::query()->find($conversation->agency_id) : null;
         $person = $this->message->sender?->name;
 
-        return trim(($person !== null ? $person.', ' : '').($agency->name ?? 'SoldSolo'), ', ');
+        return trim(($person !== null ? $person.', ' : '').($agency->name ?? Brand::name()), ', ');
     }
 }

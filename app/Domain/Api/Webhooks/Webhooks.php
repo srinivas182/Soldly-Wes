@@ -13,6 +13,7 @@ use App\Domain\Shared\Audit\AuditLogger;
 use App\Domain\Shared\Http\SafeUrl;
 use App\Domain\Shared\Outbox\OutboxEvent;
 use App\Models\User;
+use App\Support\Brand;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -82,7 +83,7 @@ class Webhooks
             'webhook_endpoint_id' => $endpoint->id,
             'event_id' => $id,
             'event_type' => 'ping',
-            'payload' => ['id' => $id, 'type' => 'ping', 'created_at' => now()->toIso8601String(), 'data' => ['message' => 'Webhook test from SoldSolo']],
+            'payload' => ['id' => $id, 'type' => 'ping', 'created_at' => now()->toIso8601String(), 'data' => ['message' => 'Webhook test from '.Brand::name()]],
             'next_attempt_at' => now(),
         ]);
         app(WebhookSender::class)->send($delivery);

@@ -16,6 +16,7 @@ use App\Domain\Offer\OfferPlans;
 use App\Domain\Shared\Audit\AuditLogger;
 use App\Domain\Syndication\ListingLoopPreviews;
 use App\Models\User;
+use App\Support\Brand;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -194,7 +195,7 @@ class Invitations
         /** @var Listing $listing */
         $listing = $invitation->listing;
         $user = $invitation->user;
-        $intro = $invitation->kind === 'preview' ? 'Interested in your home before it goes live (SoldSolo preview).' : 'Interested in your home (sent by SoldSolo to a matched buyer).';
+        $intro = $invitation->kind === 'preview' ? 'Interested in your home before it goes live ('.Brand::name().' preview).' : 'Interested in your home (sent by '.Brand::name().' to a matched buyer).';
         $enquiry = app(ListingEnquiries::class)->receive($listing, [
             'name' => $user->name,
             'email' => $user->email,

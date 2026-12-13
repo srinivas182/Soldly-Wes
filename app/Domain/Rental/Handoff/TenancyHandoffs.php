@@ -5,6 +5,7 @@ namespace App\Domain\Rental\Handoff;
 use App\Domain\Rental\Models\RentalApplication;
 use App\Domain\Shared\Audit\AuditLogger;
 use App\Models\User;
+use App\Support\Brand;
 use Illuminate\Support\Str;
 use RuntimeException;
 
@@ -82,7 +83,7 @@ class TenancyHandoffs
                 'start_date' => $start?->toDateString(),
                 'end_date' => $start !== null && $application->lease_months !== null ? $start->copy()->addMonths($application->lease_months)->subDay()->toDateString() : null,
                 'rent_amount' => $application->rent_per_week, 'rent_period' => 'weekly', 'bond' => $l?->bond,
-                'source' => 'SoldSolo', 'source_reference' => 'rental-application-'.$application->id,
+                'source' => Brand::name(), 'source_reference' => 'rental-application-'.$application->id,
             ],
         ];
     }

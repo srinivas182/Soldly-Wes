@@ -7,6 +7,7 @@ use App\Domain\Marketing\Models\AgencyPlan;
 use App\Domain\Marketing\Seo\Seo;
 use App\Domain\Sre\SreDiscounts;
 use App\Http\Controllers\Controller;
+use App\Support\Brand;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -30,7 +31,7 @@ class HomeController extends Controller
             'canonical' => '/for-agents',
         ])->addSchema([
             '@type' => 'SoftwareApplication',
-            'name' => 'SoldSolo',
+            'name' => Brand::name(),
             'applicationCategory' => 'BusinessApplication',
             'operatingSystem' => 'Web',
             'description' => 'Private-sale portal software for Australian real estate agencies.',
