@@ -35,7 +35,7 @@ class PortalHealth
         $house = SoldlyRoute::houseAgencyId() === $agency->id;
         $listingIds = Listing::acrossAgencies()->where(fn ($q) => $q->where('agency_id', $agency->id)->when($house, fn ($q) => $q->orWhereNull('agency_id')))->pluck('id');
 
-        return $this->report($listingIds->all(), $area);
+        return $this->report(array_values(array_map('intval', $listingIds->all())), $area);
     }
 
     /**
@@ -87,7 +87,7 @@ class PortalHealth
             ];
         }
 
-        $refused = (clone $states)->where('status', PortalListingStatus::Rejected->value)->with('portal')->latest('updated_at')->limit(50)->get()
+        $refused = array_values((clone $states)->where('status', PortalListingStatus::Rejected->value)->with('portal')->latest('updated_at')->limit(50)->get()
             ->map(function (ListingPortalState $s) use ($area): ?array {
                 $listing = Listing::acrossAgencies()->find($s->listing_id);
 
@@ -98,7 +98,7 @@ class PortalHealth
                     'fix_url' => self::fixUrl($listing, $area),
                     'at' => $s->updated_at?->toIso8601String(),
                 ];
-            })->filter()->values()->all();
+            })->filter()->all());
 
         return ['portals' => $portals, 'refused' => $refused];
     }
