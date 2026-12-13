@@ -50,7 +50,9 @@ describe('Site footer', () => {
         expect(screen.getByText(/© \d{4} SoldSolo · ABN 12 345 678 901/)).toBeInTheDocument();
         expect(screen.getByRole('link', { name: 'hello@soldsolo.com.au' })).toHaveAttribute('href', 'mailto:hello@soldsolo.com.au');
         expect(screen.getByRole('link', { name: 'Free price estimate' })).toHaveAttribute('href', 'https://homes.soldsolo.com.au/estimate');
-        expect(screen.getByRole('link', { name: 'Plans and pricing' })).toHaveAttribute('href', '/#pricing');
+        expect(screen.getByRole('link', { name: 'Plans and pricing' })).toHaveAttribute('href', '/for-agents#pricing');
+        expect(screen.getByRole('link', { name: 'Buy' })).toHaveAttribute('href', '/buy');
+        expect(screen.getByText('SoldSolo is a marketing and listing partner of socialrealestate.ai.')).toBeInTheDocument();
         expect(screen.getByRole('link', { name: 'Privacy policy' })).toHaveAttribute('href', '/privacy');
         expect(screen.getByRole('link', { name: /Facebook/ })).toHaveAttribute('href', 'https://www.facebook.com/soldsolo');
         expect(screen.queryByRole('link', { name: /unknown/ })).not.toBeInTheDocument();
@@ -61,7 +63,8 @@ describe('Site footer', () => {
         render(<SiteFooter notes={<p>Portal listings are published through a licensed partner agency.</p>} />);
 
         expect(screen.getByRole('link', { name: 'Free price estimate' })).toHaveAttribute('href', '/estimate');
-        expect(screen.getByRole('link', { name: 'Plans and pricing' })).toHaveAttribute('href', 'https://soldsolo.com.au/#pricing');
+        expect(screen.getByRole('link', { name: 'Plans and pricing' })).toHaveAttribute('href', 'https://soldsolo.com.au/for-agents#pricing');
+        expect(screen.getByRole('link', { name: 'Rent' })).toHaveAttribute('href', 'https://soldsolo.com.au/rent');
         expect(screen.getByRole('link', { name: 'Contact us' })).toHaveAttribute('href', '/contact-us');
         expect(screen.getByText(/licensed partner agency/)).toBeInTheDocument();
     });

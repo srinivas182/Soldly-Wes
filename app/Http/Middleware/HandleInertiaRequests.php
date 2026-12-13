@@ -8,6 +8,7 @@ use App\Domain\Identity\AreaResolver;
 use App\Domain\Shared\Features\FeatureManager;
 use App\Domain\Shared\Security\Turnstile;
 use App\Domain\Shared\Tenancy\CurrentAgency;
+use App\Domain\Site\MainSiteNav;
 use App\Domain\Site\SiteBuilder;
 use App\Domain\Site\SitePages;
 use App\Domain\Storefront\CurrentStorefront;
@@ -122,6 +123,7 @@ class HandleInertiaRequests extends Middleware
             'houseUrl' => $scheme.'://'.config('soldly.domains.house'),
             'developersUrl' => $scheme.'://'.config('soldly.domains.developers'),
             'social' => is_array($links) ? array_values(array_filter($links, 'is_string')) : [],
+            'mainPages' => MainSiteNav::available(), // main-site pages built so far (Sprint 29.2)
         ];
     }
 

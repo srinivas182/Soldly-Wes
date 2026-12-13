@@ -12,7 +12,8 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * SoldSolo for agencies: the landing page on the platform domain (mockup 08).
+ * SoldSolo for agencies (mockup 08), at /for-agents since the main site got its own home page
+ * (Sprint 29.2).
  */
 class HomeController extends Controller
 {
@@ -26,7 +27,7 @@ class HomeController extends Controller
             'title' => 'Private-sale software for Australian agencies',
             'description' => 'Run your own branded private-sale service. Free price estimates, buyer matching and one-click publishing to realestate.com.au and Domain. Unlimited sellers, no lock-in.',
             'indexable' => true,
-            'canonical' => '/',
+            'canonical' => '/for-agents',
         ])->addSchema([
             '@type' => 'SoftwareApplication',
             'name' => 'SoldSolo',

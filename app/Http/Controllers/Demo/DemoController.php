@@ -56,7 +56,7 @@ class DemoController extends Controller
         return [
             'roles' => array_map(fn (array $r) => ['label' => $r['label'], 'name' => $r['name']], self::ROLES),
             'ai_samples' => config('ai.driver') !== 'bedrock',
-            'resets_at' => ($reset->isPast() ? $reset->addDay() : $reset)->toIso8601String(),
+            'resets_at' => config('soldly.demo.nightly_reset', true) ? ($reset->isPast() ? $reset->addDay() : $reset)->toIso8601String() : null, // null when the nightly reset is paused (Sprint 29.2)
         ];
     }
 

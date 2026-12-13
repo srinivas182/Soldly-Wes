@@ -18,7 +18,7 @@ export default function Demo({ intent, plan }: DemoProps) {
     const title = trial ? 'Start your 14-day free trial' : 'Book a demo';
 
     return (
-        <PlatformLayout title={title} description="See how SoldSolo helps your agency run a branded private-sale service.">
+        <PlatformLayout audience="agents" title={title} description="See how SoldSolo helps your agency run a branded private-sale service.">
             <PageHero
                 eyebrow={trial ? 'Free trial' : 'Book a demo'}
                 title={title}

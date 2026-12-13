@@ -19,9 +19,9 @@ class PlatformSiteTest extends TestCase
         $this->seed([AgencyPlanSeeder::class, SellerPackageSeeder::class]);
     }
 
-    public function test_home_page_shows_the_active_agency_plans_in_order(): void
+    public function test_agency_page_shows_the_active_agency_plans_in_order(): void
     {
-        $this->get('/')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+        $this->get('/for-agents')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
             ->component('platform/home')
             ->has('plans', 3)
             ->where('plans.0.slug', 'starter')
@@ -46,7 +46,7 @@ class PlatformSiteTest extends TestCase
     {
         AgencyPlan::query()->where('slug', 'network')->update(['active' => false]);
 
-        $this->get('/')->assertInertia(fn (AssertableInertia $page) => $page->has('plans', 2));
+        $this->get('/for-agents')->assertInertia(fn (AssertableInertia $page) => $page->has('plans', 2));
     }
 
     public function test_reseeding_keeps_admin_edits(): void

@@ -63,6 +63,8 @@ export interface BrandInfo {
     houseUrl: string;
     developersUrl: string;
     social: string[];
+    /** Main-site pages built so far (Sprint 29.2): agents, sell, websites, pricing, join. */
+    mainPages?: string[];
 }
 
 /** A site's published theme and menus from the website builder (Sprint 19.4). */

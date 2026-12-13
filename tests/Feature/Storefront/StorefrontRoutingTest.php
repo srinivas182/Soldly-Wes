@@ -46,14 +46,15 @@ class StorefrontRoutingTest extends TestCase
         ]);
     }
 
-    public function test_platform_domain_serves_the_agency_landing_page(): void
+    public function test_platform_domain_serves_the_main_site_home_and_the_agency_page(): void
     {
         $this->get('http://localhost/')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
-            ->component('platform/home')
+            ->component('platform/main-home')
             ->where('storefront', null));
 
-        $this->get('http://www.localhost/')->assertInertia(fn (AssertableInertia $page) => $page->component('platform/home'));
-        $this->get('http://127.0.0.1/')->assertInertia(fn (AssertableInertia $page) => $page->component('platform/home'));
+        $this->get('http://www.localhost/')->assertInertia(fn (AssertableInertia $page) => $page->component('platform/main-home'));
+        $this->get('http://127.0.0.1/')->assertInertia(fn (AssertableInertia $page) => $page->component('platform/main-home'));
+        $this->get('http://localhost/for-agents')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page->component('platform/home'));
     }
 
     public function test_house_domain_serves_soldlys_own_storefront_with_its_packages(): void

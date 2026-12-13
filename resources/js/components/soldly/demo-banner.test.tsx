@@ -30,6 +30,14 @@ describe('demo site', () => {
         expect(screen.getByRole('region', { name: 'Demo site' })).toHaveTextContent('AI answers are samples');
     });
 
+    it('gives the reset time only while the nightly reset is on', () => {
+        const { unmount } = render(<DemoBanner demo={demo} />);
+        expect(screen.getByRole('region', { name: 'Demo site' })).toHaveTextContent('Everything resets at');
+        unmount();
+        render(<DemoBanner demo={{ ...demo, resets_at: null }} />);
+        expect(screen.getByRole('region', { name: 'Demo site' })).not.toHaveTextContent('resets');
+    });
+
     it('signs in with one click as the chosen role', () => {
         render(<DemoSignIn demo={demo} />);
         fireEvent.click(screen.getByRole('button', { name: /Sales agent/ }));

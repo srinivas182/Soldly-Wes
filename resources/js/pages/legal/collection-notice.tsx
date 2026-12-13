@@ -18,6 +18,10 @@ export default function CollectionNotice({ legal, contact }: Props) {
             <ul>
                 <li>If you don't give us the details marked as required, we may not be able to help.</li>
                 <li>We may share your details with the agency that runs the storefront you used, and with service providers who help us.</li>
+                <li>
+                    Listing details and agents' public profiles may be sent to socialrealestate.ai, our marketing and listing partner, when a package
+                    includes it.
+                </li>
                 <li>Your details are stored in Australia. Some service providers may process limited details overseas.</li>
                 <li>We only send marketing if you tick the box to agree, and you can unsubscribe at any time.</li>
             </ul>
