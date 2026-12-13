@@ -36,7 +36,7 @@ class BillingController extends Controller
         $agents = $pricing->billableAgents($agency);
 
         $invoices = Invoice::query()
-            ->whereHas('order', fn ($q) => $q->where('agency_id', $agency->id)->where('kind', OrderKind::Subscription))
+            ->whereHas('order', fn ($q) => $q->where('agency_id', $agency->id)->whereIn('kind', [OrderKind::Subscription, OrderKind::WebsiteWork]))
             ->latest('issued_at')
             ->limit(24)
             ->get()

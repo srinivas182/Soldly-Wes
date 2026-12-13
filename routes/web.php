@@ -21,6 +21,7 @@ use App\Http\Controllers\Admin\StudioController as AdminStudioController;
 use App\Http\Controllers\Admin\SuburbsController as AdminSuburbsController;
 use App\Http\Controllers\Admin\TemplateReviewController;
 use App\Http\Controllers\Admin\TrustController as AdminTrustController;
+use App\Http\Controllers\Admin\WebsiteRequestsController as AdminWebsiteRequestsController;
 use App\Http\Controllers\Agency\ApiPartnersController;
 use App\Http\Controllers\Agency\ApprovalController as AgencyApprovalController;
 use App\Http\Controllers\Agency\BillingController;
@@ -40,6 +41,7 @@ use App\Http\Controllers\Agency\SetupController;
 use App\Http\Controllers\Agency\StudioController as AgencyStudioController;
 use App\Http\Controllers\Agency\SwitchAgencyController;
 use App\Http\Controllers\Agency\TeamController;
+use App\Http\Controllers\Agency\WebsiteRequestsController;
 use App\Http\Controllers\Agent\AgentWebsiteController;
 use App\Http\Controllers\Agent\AppraisalRequestsController as AgentAppraisalRequestsController;
 use App\Http\Controllers\Agent\CalendarController;
@@ -783,6 +785,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::put('website/main-site', [WebsiteController::class, 'mainSite'])->name('website.main-site');
             Route::post('website/wordpress-key', [WebsiteController::class, 'wordpressKey'])->middleware('throttle:5,1')->name('website.wordpress-key');
             Route::get('website/wordpress-plugin.zip', [WebsiteController::class, 'plugin'])->middleware('throttle:10,1')->name('website.plugin');
+            WebsiteRequestsController::routes(); // paid website change requests and add-ons (Sprint 30.4)
             Route::post('feeds', [ScheduledFeedsController::class, 'store'])->middleware('throttle:20,1')->name('feeds.store');
             Route::put('feeds/{feed}', [ScheduledFeedsController::class, 'update'])->whereNumber('feed')->name('feeds.update');
             Route::post('feeds/{feed}/run', [ScheduledFeedsController::class, 'run'])->whereNumber('feed')->middleware('throttle:10,1')->name('feeds.run');
@@ -915,6 +918,7 @@ Route::middleware(['site:platform', 'auth', 'verified', 'platform'])->prefix('ad
     Route::post('storefront/portals/{portal}/feed', [PortalsController::class, 'adminFeed'])->name('storefront.portals.feed');
     Route::get('funnel', FunnelController::class)->name('funnel');
     Route::get('pricing', [PricingController::class, 'index'])->name('pricing.index');
+    AdminWebsiteRequestsController::routes(); // Sprint 30.4
     Route::put('pricing/plans/{plan}', [PricingController::class, 'updatePlan'])->name('pricing.plans.update');
     Route::put('pricing/packages/{package}', [PricingController::class, 'updatePackage'])->name('pricing.packages.update');
     Route::put('pricing/savings', [PricingController::class, 'updateSavings'])->name('pricing.savings.update');

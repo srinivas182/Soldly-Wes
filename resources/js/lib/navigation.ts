@@ -32,6 +32,7 @@ import {
     TrendingUp,
     Users,
     Wallet,
+    Wrench,
     type LucideIcon,
 } from 'lucide-react';
 
@@ -142,6 +143,7 @@ export const navigation: Record<AreaKey, ShellNavGroup[]> = {
             title: 'Marketing',
             items: [
                 { title: 'Storefront', href: '/agency/storefront', icon: Globe },
+                { title: 'Website changes', href: '/agency/website/requests', icon: Wrench },
                 { title: 'Packages & pricing', href: '/agency/packages', icon: Tag },
                 { title: 'Brand and marketing', href: '/agency/marketing', icon: Layers },
                 { title: 'Portals, API & CRM', href: '/agency/portals', icon: Send },
@@ -188,6 +190,7 @@ export const navigation: Record<AreaKey, ShellNavGroup[]> = {
                 { title: 'Promo codes', href: '/admin/promo-codes', icon: Ticket },
                 { title: 'Billing', href: '/admin/billing', icon: CreditCard },
                 { title: 'Get Help marketplace', href: '/admin/marketplace', icon: Briefcase },
+                { title: 'Website requests', href: '/admin/website-requests', icon: Wrench },
             ],
         },
         {

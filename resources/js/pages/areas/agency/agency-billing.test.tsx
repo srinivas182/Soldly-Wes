@@ -37,6 +37,7 @@ import Billing from './billing';
 import Packages from './packages';
 import PromoCodes from './promo-codes';
 import Team from './team';
+import WebsiteRequests from './website-requests';
 
 const plans = [
     { slug: 'starter', name: 'Starter', summary: '', monthly_price_cents: 14900, yearly_price_cents: 149000, max_offices: 1, max_members: 5 },
@@ -344,5 +345,36 @@ describe('Approvals', () => {
         expect(screen.getByText(/620 of 500 messages included/)).toBeInTheDocument();
         expect(screen.getByText(/120 beyond your allowance will be added to your next invoice/)).toBeInTheDocument();
         expect(screen.getByRole('progressbar', { name: 'Messages used' })).toHaveAttribute('aria-valuenow', '620');
+    });
+
+    it('shows a quote to approve and pay, and add-ons to buy (Sprint 30.4)', () => {
+        render(
+            <WebsiteRequests
+                requests={[
+                    {
+                        id: 'r1',
+                        title: 'Add a careers page',
+                        details: 'Roles and a form',
+                        page: '/careers',
+                        urgent: false,
+                        status: 'quoted',
+                        status_label: 'Quoted: waiting for your approval',
+                        quote_cents: 45000,
+                        quote_days: 5,
+                        quote_note: 'Includes the form.',
+                        screenshot: null,
+                        created_at: '2026-12-13T10:00:00+10:00',
+                    },
+                ]}
+                addons={[{ id: 3, name: 'Careers page', summary: 'Open roles', price_cents: 29900, owned: false }]}
+                returned={null}
+            />,
+        );
+        expect(screen.getByText('Quote: $450.00, about 5 working days after you pay')).toBeInTheDocument();
+        screen.getByRole('button', { name: 'Approve and pay $450.00' }).click();
+        expect(router.post).toHaveBeenCalledWith('/agency/website/requests/r1/pay', {}, expect.anything());
+        screen.getByRole('button', { name: 'Buy Careers page' }).click();
+        expect(router.post).toHaveBeenCalledWith('/agency/website/addons/3/buy', {}, expect.anything());
+        expect(screen.getByRole('button', { name: 'Ask for a quote' })).toBeInTheDocument();
     });
 });
