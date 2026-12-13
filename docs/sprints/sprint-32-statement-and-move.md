@@ -151,3 +151,22 @@ soldly.com.au after the 32.4 staging test, on a date the owner picks.
   callbacks, the API, health and non-GET requests are served in place. Old hosts keep certificates.
 - Runbook: `docs/deploy/move-to-soldly.md` (DNS, email authentication, settings, outside services,
   Search Console change of address, rollback). The switch itself waits for 32.4 and the owner's date.
+
+## Built (32.4)
+
+- `soldly:launch:check` now also checks: AI on the Claude API (or Bedrock only in `ap-southeast-*`);
+  Soldly's REA and Domain accounts on the partner agency (required with `--live`); socialrealestate.ai
+  connected, its statement email and per-package amount; the public address on the brand domain; old
+  soldsolo.com.au addresses redirecting once the brand domain changes (required then); the scheduler
+  heartbeat (required with `--live`). Each run now starts fresh (it kept old rows when run twice).
+- `tests/e2e/journeys.py`: a real browser signs in as visitor, private seller, agency principal,
+  agent and super admin (two-step code included), opens 45 main pages and checks status, console
+  errors, one main heading, image alt text, named buttons and links, labelled fields, page language
+  and load time; plus security headers and five public pages at phone width. Read-only, safe to
+  repeat on staging.
+- Result on the demo data: 51 of 51 clean. Report and the rest of the launch list (backups and a
+  restore test, manual keyboard and screen-reader pass, legal review, outside dependencies):
+  `docs/launch/launch-check.md`.
+
+Sprint 32 complete. The switch to soldly.com.au follows `docs/deploy/move-to-soldly.md` after the
+journeys pass on staging, on the owner's date.
