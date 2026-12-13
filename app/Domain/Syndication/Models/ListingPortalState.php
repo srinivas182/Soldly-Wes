@@ -4,6 +4,8 @@ namespace App\Domain\Syndication\Models;
 
 use App\Domain\Listing\Models\Listing;
 use App\Domain\Syndication\Enums\PortalListingStatus;
+use App\Domain\Syndication\Jobs\ChargePortalLaunch;
+use App\Domain\Syndication\Jobs\TakeDownOldAd;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
@@ -22,10 +24,12 @@ use Illuminate\Support\Carbon;
  * @property int $attempts
  * @property string|null $ad_url
  * @property list<array{key: string, message: string, fix: string|null, blocks: bool}>|null $problems
+ * @property string|null $via 'soldly' when sent under Soldly's portal account (Sprint 31.1)
+ * @property array{agency_id: int, external_id: string|null}|null $moved_from the old ad to take down once this one is live
  */
 class ListingPortalState extends Model
 {
-    protected $fillable = ['listing_id', 'portal_id', 'status', 'portal_listing_id', 'last_error', 'last_sent_at', 'last_live_at', 'attempts', 'ad_url', 'problems'];
+    protected $fillable = ['listing_id', 'portal_id', 'status', 'portal_listing_id', 'last_error', 'last_sent_at', 'last_live_at', 'attempts', 'ad_url', 'problems', 'via', 'moved_from'];
 
     protected function casts(): array
     {
@@ -34,7 +38,24 @@ class ListingPortalState extends Model
             'last_sent_at' => 'datetime',
             'last_live_at' => 'datetime',
             'problems' => 'array',
+            'moved_from' => 'array',
         ];
+    }
+
+    /** Going live through Soldly's account charges the launch fee once, and takes down a moved listing's old ad (Sprint 31.1). */
+    protected static function booted(): void
+    {
+        static::saved(function (self $state): void {
+            if (! $state->wasChanged('status') || $state->status !== PortalListingStatus::Live) {
+                return;
+            }
+            if ($state->via === 'soldly') {
+                ChargePortalLaunch::dispatch($state->listing_id, $state->portal_id)->afterCommit();
+            }
+            if ($state->moved_from !== null) { // moved between accounts: the old ad comes down now
+                TakeDownOldAd::dispatch($state->id)->afterCommit();
+            }
+        });
     }
 
     /**

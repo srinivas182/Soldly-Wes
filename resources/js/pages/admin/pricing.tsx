@@ -30,6 +30,7 @@ interface PlanRow {
     sre_feed_yearly_cents?: number;
     page_limit?: number | null;
     ai_allowance?: number | null;
+    free_launches?: number;
     allowed_templates?: string[] | null;
 }
 
@@ -65,11 +66,71 @@ interface SreReport {
     rows: { id: number; name: string; kind: string; account: string; summary: string; member: boolean; checked_at: string | null }[];
 }
 
+/** Sprint 31.1: the launch fee for listings through Soldly's portal accounts. */
+interface PortalLaunchRules {
+    fee_cents: number;
+    recent: { agency: string; address: string; status: string; amount_cents: number; at: string | null }[];
+}
+
+function PortalLaunchEditor({ rules }: { rules: PortalLaunchRules }) {
+    const { data, setData, put, processing, errors } = useForm({ fee: String(rules.fee_cents / 100) });
+    const submit: FormEventHandler = (e) => {
+        e.preventDefault();
+        put('/admin/pricing/portal-launches', { preserveScroll: true });
+    };
+    return (
+        <form onSubmit={submit} className="space-y-3">
+            <p className="text-sm">
+                Agencies without their own realestate.com.au or Domain account can list through Soldly's. This fee is charged once per listing, when
+                it first goes live there, on the agency's next invoice. Each plan can include free launches a month.
+            </p>
+            <Field id="launch-fee" label="Launch fee ($, incl. GST)" error={errors.fee}>
+                <input
+                    id="launch-fee"
+                    inputMode="decimal"
+                    className={`${input} max-w-40`}
+                    value={data.fee}
+                    onChange={(e) => setData('fee', e.target.value)}
+                />
+            </Field>
+            <button
+                type="submit"
+                disabled={processing}
+                className="bg-brand-ink min-h-10 rounded-full px-5 text-sm font-semibold text-white disabled:opacity-60"
+            >
+                Save launch fee
+            </button>
+            {rules.recent.length > 0 && (
+                <table className="mt-2 w-full text-left text-sm">
+                    <caption className="sr-only">Recent launches through Soldly</caption>
+                    <thead>
+                        <tr className="text-brand-muted">
+                            <th className="py-1 font-medium">Agency</th>
+                            <th className="py-1 font-medium">Listing</th>
+                            <th className="py-1 font-medium">Charge</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {rules.recent.map((l, i) => (
+                            <tr key={i} className="border-brand-line border-t">
+                                <td className="py-1">{l.agency}</td>
+                                <td className="py-1">{l.address}</td>
+                                <td className="py-1">{l.status === 'free' ? 'Free launch' : `${formatCents(l.amount_cents)} (${l.status})`}</td>
+                            </tr>
+                        ))}
+                    </tbody>
+                </table>
+            )}
+        </form>
+    );
+}
+
 interface PricingProps {
     plans: PlanRow[];
     packages: PackageRow[];
     savings: { commission_rate: number; compare_package: string };
     agencyPackages?: AgencyPackageRules;
+    portalLaunches?: PortalLaunchRules;
     templates?: { key: string; name: string }[];
     channels?: Record<string, string>;
     sre: SreReport;
@@ -171,6 +232,7 @@ function PlanEditor({ plan, templates = [] }: { plan: PlanRow; templates?: { key
         sre_feed_yearly_price: String((plan.sre_feed_yearly_cents ?? 0) / 100),
         page_limit: plan.page_limit == null ? '' : String(plan.page_limit),
         ai_allowance: plan.ai_allowance == null ? '' : String(plan.ai_allowance),
+        free_launches: String(plan.free_launches ?? 0),
         all_templates: plan.allowed_templates == null,
         allowed_templates: plan.allowed_templates ?? [],
     });
@@ -183,6 +245,7 @@ function PlanEditor({ plan, templates = [] }: { plan: PlanRow; templates?: { key
         included_agents: d.included_agents || null,
         page_limit: d.page_limit || null,
         ai_allowance: d.ai_allowance === '' ? null : d.ai_allowance,
+        free_launches: Number(d.free_launches) || 0,
         allowed_templates: d.all_templates ? null : d.allowed_templates,
     }));
 
@@ -352,6 +415,15 @@ function PlanEditor({ plan, templates = [] }: { plan: PlanRow; templates?: { key
                         className={input}
                         value={data.ai_allowance}
                         onChange={(e) => setData('ai_allowance', e.target.value)}
+                    />
+                </Field>
+                <Field id={`${id}-launches`} label="Free launches through Soldly a month" error={errors.free_launches}>
+                    <input
+                        id={`${id}-launches`}
+                        inputMode="numeric"
+                        className={input}
+                        value={data.free_launches}
+                        onChange={(e) => setData('free_launches', e.target.value)}
                     />
                 </Field>
             </div>
@@ -989,6 +1061,7 @@ export default function Pricing({
     packages,
     savings,
     agencyPackages,
+    portalLaunches,
     templates,
     sre,
     messaging,
@@ -1033,6 +1106,11 @@ export default function Pricing({
                                     <PackageEditor key={pkg.id} pkg={pkg} />
                                 ))}
                         </div>
+                    </SectionCard>
+                )}
+                {portalLaunches && (
+                    <SectionCard title="Launches through Soldly's portal accounts">
+                        <PortalLaunchEditor rules={portalLaunches} />
                     </SectionCard>
                 )}
                 {agencyPackages && (

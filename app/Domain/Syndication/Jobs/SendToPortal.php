@@ -80,7 +80,9 @@ class SendToPortal implements ShouldBeUnique, ShouldQueue
             return;
         }
 
-        $state->forceFill(['status' => PortalListingStatus::Sending, 'attempts' => $state->attempts + 1, 'last_sent_at' => now()])->save();
+        // Sent under Soldly's account for an agency's listing (Sprint 31.1): its launch fee applies.
+        $via = $listing->agency_id !== null && $account->agency_id !== $listing->agency_id ? 'soldly' : null;
+        $state->forceFill(['status' => PortalListingStatus::Sending, 'attempts' => $state->attempts + 1, 'last_sent_at' => now(), 'via' => $via])->save();
         $started = microtime(true);
         try {
             $result = $connector->send($listing, $portal, $account, $state);

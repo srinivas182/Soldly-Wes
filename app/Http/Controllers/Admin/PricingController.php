@@ -14,6 +14,8 @@ use App\Domain\Shared\Settings\Settings;
 use App\Domain\Site\Templates\SiteTemplate;
 use App\Domain\Sre\SreDiscounts;
 use App\Domain\Sre\SreMembership;
+use App\Domain\Syndication\Launches\PortalLaunch;
+use App\Domain\Syndication\Launches\PortalLaunches;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
@@ -36,6 +38,7 @@ class PricingController extends Controller
                 'id' => $plan->id,
                 'active' => $plan->active,
                 'ai_allowance' => $plan->ai_allowance,
+                'free_launches' => $plan->free_launches, // Sprint 31.1
                 'allowed_templates' => $plan->allowed_templates,
                 ...$plan->toPublicArray(),
             ]),
@@ -78,6 +81,17 @@ class PricingController extends Controller
                     ->filter(fn (SellerPackage $p) => app(PackageRules::class)->belowMinimum($p))
                     ->map(fn (SellerPackage $p) => ['name' => $p->name, 'price_cents' => $p->price_cents, 'agency' => $p->storefront->name ?? ''])->values(),
             ],
+            // Sprint 31.1: the launch fee for listings sent through Soldly's portal accounts.
+            'portalLaunches' => [
+                'fee_cents' => app(PortalLaunches::class)->feeCents(),
+                'recent' => PortalLaunch::query()->with('listing')->latest('id')->limit(30)->get()->map(fn (PortalLaunch $l) => [
+                    'agency' => (string) Agency::query()->whereKey($l->agency_id)->value('name'),
+                    'address' => $l->listing?->displayAddress() ?? 'Removed listing',
+                    'status' => $l->status,
+                    'amount_cents' => $l->amount_cents,
+                    'at' => $l->created_at?->toIso8601String(),
+                ])->values(),
+            ],
             'channels' => PackageRules::CHANNELS,
             'templates' => SiteTemplate::query()->ordered()->get(['key', 'name'])->map(fn (SiteTemplate $t) => ['key' => $t->key, 'name' => $t->name])->values(),
             'savings' => [
@@ -111,6 +125,7 @@ class PricingController extends Controller
             // Pages, AI and templates by tier (Sprint 30.7).
             'page_limit' => ['nullable', 'integer', 'min:1', 'max:1000'],
             'ai_allowance' => ['nullable', 'integer', 'min:0', 'max:10000'],
+            'free_launches' => ['nullable', 'integer', 'min:0', 'max:1000'], // Sprint 31.1
             'allowed_templates' => ['nullable', 'array'],
             'allowed_templates.*' => ['string', 'max:40'],
         ], [
@@ -132,6 +147,9 @@ class PricingController extends Controller
         }
         if ($request->has('page_limit')) {
             $tier['page_limit'] = $data['page_limit'] ?? null;
+        }
+        if ($request->has('free_launches')) {
+            $tier['free_launches'] = (int) ($data['free_launches'] ?? 0);
         }
         if ($request->has('ai_allowance')) {
             $tier['ai_allowance'] = $data['ai_allowance'] ?? null;
@@ -189,6 +207,15 @@ class PricingController extends Controller
         ]);
 
         return back()->with('status', 'package-saved');
+    }
+
+    /** The launch fee for listings sent through Soldly's portal accounts (Sprint 31.1). */
+    public function updatePortalLaunches(Request $request, Settings $settings): RedirectResponse
+    {
+        $data = $request->validate(['fee' => ['required', 'numeric', 'min:0', 'max:10000']]);
+        $settings->set('portals.launch_fee_cents', $this->cents($data['fee']));
+
+        return back()->with('status', 'launch-fee-saved');
     }
 
     /**

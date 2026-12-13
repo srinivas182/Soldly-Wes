@@ -17,6 +17,7 @@ use App\Domain\Syndication\Models\AgencyPortalAccount;
 use App\Domain\Syndication\Models\ListingPortalState;
 use App\Domain\Syndication\Models\Portal;
 use App\Domain\Syndication\Reaxml\ReaxmlExporter;
+use App\Domain\Syndication\SoldlyRoute;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
@@ -123,7 +124,10 @@ class DomainConnector implements PortalConnector
             'saleMode' => $listing->sale_method === SaleMethod::Auction ? 'auction' : null,
             'auctionDetails' => $listing->sale_method === SaleMethod::Auction && $listing->auction_at !== null ? ['dateTime' => $listing->auction_at->toIso8601String()] : null,
             'headline' => $listing->headline,
-            'description' => $listing->description,
+            // Under Soldly's account the ad names the listing's agency, its licence and the agent (Sprint 31.1).
+            'description' => $listing->agency_id !== null && $listing->agency_id !== $account->agency_id && ($credit = SoldlyRoute::credit($listing)) !== null
+                ? $listing->description."\n\n".$credit
+                : $listing->description,
             'media' => $photos,
             'dateAvailable' => $listing->available_from?->toDateString(),
             'inspectionDetails' => $this->inspections($listing),

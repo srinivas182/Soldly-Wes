@@ -4,10 +4,12 @@ namespace App\Http\Controllers\Feeds;
 
 use App\Domain\Listing\Models\Listing;
 use App\Domain\Syndication\Enums\PortalListingStatus;
+use App\Domain\Syndication\Jobs\ChargePortalLaunch;
 use App\Domain\Syndication\Models\AgencyPortalAccount;
 use App\Domain\Syndication\Models\ListingPortalState;
 use App\Domain\Syndication\Reaxml\PortalChecks;
 use App\Domain\Syndication\Reaxml\ReaxmlExporter;
+use App\Domain\Syndication\SoldlyRoute;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Response;
 
@@ -32,7 +34,9 @@ class ReaxmlFeedController extends Controller
 
         $listings = Listing::acrossAgencies()->whereIn('id', $states)
             ->where(fn ($q) => $q->where('agency_id', $account->agency_id)
-                ->when($houseAgency !== null && (int) $houseAgency === $account->agency_id, fn ($q) => $q->orWhereNull('agency_id')))
+                ->when($houseAgency !== null && (int) $houseAgency === $account->agency_id, fn ($q) => $q->orWhereNull('agency_id')
+                    // Agencies listing through Soldly's account (Sprint 31.1).
+                    ->orWhereIn('agency_id', SoldlyRoute::agencyIds($portal))))
             ->where(fn ($q) => $q->whereIn('status', ['active', 'under_offer'])->orWhere('updated_at', '>=', $tail))
             ->with('media')
             ->get()
@@ -41,11 +45,18 @@ class ReaxmlFeedController extends Controller
         $sent = $listings->pluck('id')->all();
         ListingPortalState::query()->where('portal_id', $account->portal_id)->whereIn('listing_id', $sent)
             ->update(['last_sent_at' => now(), 'updated_at' => now()]);
+        // Going live here doesn't fire model events, so launches through Soldly are charged here (Sprint 31.1).
+        $launching = ListingPortalState::query()->where('portal_id', $account->portal_id)->whereIn('listing_id', $sent)->where('status', PortalListingStatus::Queued->value)
+            ->whereIn('listing_id', Listing::acrossAgencies()->whereNotNull('agency_id')->where('agency_id', '!=', $account->agency_id)->select('id'))->pluck('listing_id');
+        ListingPortalState::query()->where('portal_id', $account->portal_id)->whereIn('listing_id', $launching)->update(['via' => 'soldly']);
         ListingPortalState::query()->where('portal_id', $account->portal_id)->whereIn('listing_id', $sent)->where('status', PortalListingStatus::Queued->value)
             ->update(['status' => PortalListingStatus::Live->value, 'last_live_at' => now()]);
+        foreach ($launching as $listingId) {
+            ChargePortalLaunch::dispatch((int) $listingId, $account->portal_id);
+        }
         $account->forceFill(['last_synced_at' => now()])->save();
 
-        return response($exporter->document($listings->all(), $account->portal_agency_id), 200, [
+        return response($exporter->document($listings->all(), $account->portal_agency_id, $account->agency_id), 200, [
             'Content-Type' => 'application/xml; charset=UTF-8',
             'Cache-Control' => 'no-store',
             'X-Robots-Tag' => 'noindex',

@@ -2,13 +2,14 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 const put = vi.fn();
+const routerPut = vi.fn();
 
 vi.mock('@inertiajs/react', async () => {
     const React = await import('react');
     return {
         Head: () => null,
         Link: ({ href, children }: { href: string; children: React.ReactNode }) => <a href={href}>{children}</a>,
-        router: { post: vi.fn() },
+        router: { post: vi.fn(), put: (...a: unknown[]) => routerPut(...a) },
         usePage: () => ({
             url: '/agency/portals',
             props: {
@@ -130,5 +131,28 @@ describe('Portals page', () => {
             { preserveScroll: true },
             expect.objectContaining({ delivery: 'ftp', ftp: expect.objectContaining({ host: 'ftp.juwai.com' }) }),
         );
+    });
+
+    it('lets an agency list through Soldly instead of its own account (Sprint 31.1)', () => {
+        render(
+            <Portals
+                area="agency"
+                agency="Harbour Realty"
+                groups={{ main: 'Main portals' }}
+                portals={[portal({ soldly_route: true, via: 'soldly', live: 3 })]}
+                launches={{
+                    fee_cents: 9900,
+                    free_left: 2,
+                    launches: [{ address: '12 Harbour St, Manly', status: 'charged', amount_cents: 9900, at: null }],
+                }}
+            />,
+        );
+        expect(screen.getByText('Through Soldly')).toBeInTheDocument();
+        expect(screen.queryByLabelText(/agency ID/)).not.toBeInTheDocument();
+        expect(screen.getByText(/2 free launches left this month/)).toBeInTheDocument();
+        expect(screen.getByText(/\$99 · on your invoice/)).toBeInTheDocument();
+
+        fireEvent.click(screen.getByRole('radio', { name: /With our own realestate.com.au account/ }));
+        expect(routerPut).toHaveBeenCalledWith('/agency/portals/rea/route', { via: 'own' }, { preserveScroll: true });
     });
 });

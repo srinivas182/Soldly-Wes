@@ -42,7 +42,7 @@ class ReaxmlFtpConnector implements PortalConnector
         if (($settings['host'] ?? '') === '') {
             return DeliveryResult::rejected("{$portal->name} has no upload details yet. Add them on the Portals page, or use the feed address.");
         }
-        $xml = $this->reaxml->document([$listing], $account->portal_agency_id);
+        $xml = $this->reaxml->document([$listing], $account->portal_agency_id, $account->agency_id);
         $name = 'soldly-'.ReaxmlExporter::uniqueId($listing).'-'.now()->format('YmdHis').'.xml';
 
         ($this->uploader ?? $this->upload(...))($settings, $name, $xml);

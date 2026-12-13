@@ -30,7 +30,7 @@ class ReaConnector implements PortalConnector
 
     public function send(Listing $listing, Portal $portal, AgencyPortalAccount $account, ListingPortalState $state): DeliveryResult
     {
-        $xml = $this->reaxml->document([$listing], $account->portal_agency_id);
+        $xml = $this->reaxml->document([$listing], $account->portal_agency_id, $account->agency_id);
         try {
             $response = Http::withToken($this->token())->timeout(30)
                 ->withBody($xml, 'application/xml')
