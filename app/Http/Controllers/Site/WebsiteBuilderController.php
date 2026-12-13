@@ -10,6 +10,8 @@ use App\Domain\Site\Sections;
 use App\Domain\Site\SectionTypes;
 use App\Domain\Site\SiteBuilder;
 use App\Domain\Site\SitePages;
+use App\Domain\Site\Templates\SiteTemplate;
+use App\Domain\Site\Templates\SiteTemplates;
 use App\Domain\Storefront\CurrentStorefront;
 use App\Domain\Storefront\Models\Storefront;
 use App\Http\Controllers\Controller;
@@ -119,7 +121,59 @@ class WebsiteBuilderController extends Controller
                 'preview' => $this->builder->liveTheme($site['site'], draft: true),
             ],
             'fonts' => array_map(fn (array $f) => $f['label'], Fonts::LIST),
+            // Sprint 30.7: pages used against the tier's limit, and ready-made templates.
+            'pageLimit' => app(SiteTemplates::class)->pageLimit($site['storefront']),
+            'pagesUsed' => app(SiteTemplates::class)->pagesUsed($site['site']),
+            'templates' => $site['storefront'] !== null ? app(SiteTemplates::class)->forSite($site['storefront'])->values() : [],
+            'manageTemplates' => $this->shell() === 'admin' && $site['storefront'] !== null
+                ? SiteTemplate::query()->ordered()->get()->map(fn (SiteTemplate $t) => ['key' => $t->key, 'name' => $t->name, 'active' => $t->active, 'builtin' => $t->builtin])->values()
+                : null,
         ]);
+    }
+
+    /** Apply a ready-made website as drafts (Sprint 30.7). */
+    public function applyTemplate(Request $request, string $template): RedirectResponse
+    {
+        $site = $this->current($request);
+        /** @var User $user */
+        $user = $request->user();
+        $count = app(SiteTemplates::class)->apply($site['site'], $site['storefront'], $template, $user);
+
+        return back()->with('status', 'template-applied')->with('count', $count);
+    }
+
+    /** See a template's home page with this agency's details before using it (Sprint 30.7). */
+    public function previewTemplate(Request $request, string $template, SitePages $pages, CurrentStorefront $current): Response
+    {
+        $site = $this->current($request);
+        $current->set($site['storefront']);
+        ['title' => $title, 'sections' => $sections] = app(SiteTemplates::class)->previewHome($site['site'], $site['storefront'], $template);
+        $page = new SitePage(['site' => $site['site'], 'slug' => '', 'title' => $title]);
+
+        return $pages->render($page, ['sections' => $sections, 'seo' => ['title' => $title, 'description' => '']], preview: true, storefront: $site['storefront']);
+    }
+
+    /** HQ: keep this site's pages as a template for agencies (Sprint 30.7). */
+    public function saveTemplate(Request $request): RedirectResponse
+    {
+        $site = $this->current($request);
+        abort_if($this->shell() !== 'admin' || $site['storefront'] === null, 403);
+        $data = $request->validate(['name' => ['required', 'string', 'max:80'], 'description' => ['required', 'string', 'max:300']]);
+        /** @var User $user */
+        $user = $request->user();
+        app(SiteTemplates::class)->saveFromSite($site['site'], (string) $data['name'], (string) $data['description'], $user);
+
+        return back()->with('status', 'template-saved');
+    }
+
+    /** HQ: offer or retire a template (Sprint 30.7). */
+    public function toggleTemplate(Request $request, string $template): RedirectResponse
+    {
+        abort_if($this->shell() !== 'admin', 403);
+        $model = SiteTemplate::query()->where('key', $template)->firstOrFail();
+        $model->update(['active' => ! $model->active]);
+
+        return back()->with('status', $model->active ? 'template-offered' : 'template-retired');
     }
 
     public function store(Request $request): RedirectResponse
@@ -128,6 +182,7 @@ class WebsiteBuilderController extends Controller
         $data = $request->validate(['title' => ['required', 'string', 'max:160'], 'slug' => ['nullable', 'string', 'max:120']]);
         /** @var User $user */
         $user = $request->user();
+        app(SiteTemplates::class)->assertRoom($site['site'], $site['storefront']); // the tier's page limit (Sprint 30.7)
         $page = $this->builder->create($site['site'], $data['title'], (string) ($data['slug'] ?? ''), $user);
 
         return redirect($this->base().'/pages/'.$page->id);

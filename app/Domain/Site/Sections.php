@@ -105,13 +105,13 @@ final class Sections
         return '';
     }
 
-    /** Images: uploaded to SoldSolo (a /storage path) or an https address. */
+    /** Images: uploaded to SoldSolo (a /storage path), the templates' own photos (Sprint 30.7), or an https address. */
     public static function image(mixed $value): string
     {
         if (! is_string($value) || $value === '') {
             return '';
         }
 
-        return preg_match('#^(/storage/site/[A-Za-z0-9/_.-]+|https://[^\s<>"\'`]+)$#', $value) === 1 ? Str::limit($value, 500, '') : '';
+        return preg_match('#^(/storage/site/[A-Za-z0-9/_.-]+|/images/site-templates/[a-z0-9-]+\.jpg|https://[^\s<>"\'`]+)$#', $value) === 1 ? Str::limit($value, 500, '') : '';
     }
 }

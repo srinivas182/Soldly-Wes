@@ -11,6 +11,7 @@ use App\Domain\Marketing\Models\SellerPackage;
 use App\Domain\Marketing\Notifications\PackagesBelowMinimum;
 use App\Domain\Marketing\PackageRules;
 use App\Domain\Shared\Settings\Settings;
+use App\Domain\Site\Templates\SiteTemplate;
 use App\Domain\Sre\SreDiscounts;
 use App\Domain\Sre\SreMembership;
 use App\Http\Controllers\Controller;
@@ -34,6 +35,8 @@ class PricingController extends Controller
             'plans' => AgencyPlan::query()->ordered()->get()->map(fn (AgencyPlan $plan): array => [
                 'id' => $plan->id,
                 'active' => $plan->active,
+                'ai_allowance' => $plan->ai_allowance,
+                'allowed_templates' => $plan->allowed_templates,
                 ...$plan->toPublicArray(),
             ]),
             'packages' => SellerPackage::query()->whereNull('storefront_id')->ordered()->get()->map(fn (SellerPackage $package): array => [
@@ -76,6 +79,7 @@ class PricingController extends Controller
                     ->map(fn (SellerPackage $p) => ['name' => $p->name, 'price_cents' => $p->price_cents, 'agency' => $p->storefront->name ?? ''])->values(),
             ],
             'channels' => PackageRules::CHANNELS,
+            'templates' => SiteTemplate::query()->ordered()->get(['key', 'name'])->map(fn (SiteTemplate $t) => ['key' => $t->key, 'name' => $t->name])->values(),
             'savings' => [
                 'commission_rate' => $settings->float('savings.commission_rate'),
                 'compare_package' => $settings->string('savings.compare_package'),
@@ -104,6 +108,11 @@ class PricingController extends Controller
             'extra_agent_yearly_price' => ['nullable', 'numeric', 'min:0', 'max:1000000'],
             'sre_feed_monthly_price' => ['nullable', 'numeric', 'min:0', 'max:100000'],
             'sre_feed_yearly_price' => ['nullable', 'numeric', 'min:0', 'max:1000000'],
+            // Pages, AI and templates by tier (Sprint 30.7).
+            'page_limit' => ['nullable', 'integer', 'min:1', 'max:1000'],
+            'ai_allowance' => ['nullable', 'integer', 'min:0', 'max:10000'],
+            'allowed_templates' => ['nullable', 'array'],
+            'allowed_templates.*' => ['string', 'max:40'],
         ], [
             'included_agents.required_if' => 'Say how many agents the agency price includes.',
         ]);
@@ -120,6 +129,15 @@ class PricingController extends Controller
                 'sre_feed_monthly_cents' => $this->cents($data['sre_feed_monthly_price'] ?? 0),
                 'sre_feed_yearly_cents' => $this->cents($data['sre_feed_yearly_price'] ?? 0),
             ];
+        }
+        if ($request->has('page_limit')) {
+            $tier['page_limit'] = $data['page_limit'] ?? null;
+        }
+        if ($request->has('ai_allowance')) {
+            $tier['ai_allowance'] = $data['ai_allowance'] ?? null;
+        }
+        if ($request->has('allowed_templates')) {
+            $tier['allowed_templates'] = $data['allowed_templates'] === null ? null : array_values(array_unique((array) $data['allowed_templates']));
         }
         $plan->update([
             ...$tier,

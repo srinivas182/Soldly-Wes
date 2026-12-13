@@ -229,8 +229,42 @@ function Container({ children, className, tone = 'plain' }: { children: ReactNod
     );
 }
 
+/** A full-width photo with the headline over it, like the leading agency templates (Sprint 30.7). */
+function BannerHero({ d }: { d: Record<string, unknown> }) {
+    const image = str(d.image);
+    return (
+        <section className="relative isolate overflow-hidden bg-[var(--site-primary)] text-white">
+            {image && <img src={image} alt="" className="absolute inset-0 -z-10 size-full object-cover" loading="eager" />}
+            <div className="absolute inset-0 -z-10 bg-gradient-to-r from-black/70 via-black/45 to-black/10" aria-hidden="true" />
+            <div className="mx-auto max-w-6xl px-4 py-28 sm:px-6 lg:py-40">
+                <div className="max-w-2xl">
+                    {str(d.eyebrow) && (
+                        <p className="mb-5 inline-flex rounded-full bg-white/15 px-3.5 py-1 text-sm font-semibold backdrop-blur">{str(d.eyebrow)}</p>
+                    )}
+                    <h1
+                        data-field="heading"
+                        className="font-[family-name:var(--site-heading)] text-4xl leading-[1.08] font-bold tracking-tight sm:text-5xl lg:text-6xl"
+                    >
+                        {str(d.heading)}
+                    </h1>
+                    {str(d.text) && (
+                        <p data-field="text" className="mt-6 text-lg leading-relaxed opacity-95 sm:text-xl">
+                            {str(d.text)}
+                        </p>
+                    )}
+                    <div className="mt-9 flex flex-wrap gap-3">
+                        <Button href={str(d.primary_href)} label={str(d.primary_label)} onDark />
+                        <Button href={str(d.secondary_href)} label={str(d.secondary_label)} variant="secondary" onDark />
+                    </div>
+                </div>
+            </div>
+        </section>
+    );
+}
+
 function Hero({ d }: { d: Record<string, unknown> }) {
     const style = str(d.style) || 'split';
+    if (style === 'banner') return <BannerHero d={d} />;
     const image = str(d.image);
     const dark = style === 'dark';
     const centered = style === 'centered' || (!image && style === 'split');
