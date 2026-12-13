@@ -133,7 +133,7 @@ class AgencyMoves
         $members = $agency->members()->wherePivot('status', 'active')->count();
         $invited = AgencyInvitation::query()->where('agency_id', $agency->id)->whereNull('accepted_at')->where('expires_at', '>', now())->count();
         $crm = $this->connection($agency, $move);
-        $checklist = $move?->checklist ?? [];
+        $checklist = $move->checklist ?? [];
 
         $steps = [
             'source' => $move !== null,

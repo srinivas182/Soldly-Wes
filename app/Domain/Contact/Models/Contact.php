@@ -16,9 +16,14 @@ use Illuminate\Support\Carbon;
  * @property int $id
  * @property int|null $agency_id
  * @property int|null $owner_user_id
+ * @property int|null $agent_id
  * @property string|null $name
  * @property string|null $email
  * @property string|null $mobile
+ * @property string|null $phone
+ * @property string|null $address
+ * @property list<string>|null $tags
+ * @property Carbon|null $first_contact_at
  * @property string $kind
  * @property string $source
  * @property string|null $notes
