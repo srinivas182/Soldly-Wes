@@ -58,7 +58,7 @@ class SiteFilesController extends Controller
         if ($storefront->has()) {
             $lines[] = 'Owners can get a free price estimate, see how many buyers are looking, and start a draft listing for free. Listings are published to realestate.com.au and Domain through a licensed agency. Prices include GST; there is no commission.';
         } else {
-            $lines[] = 'SoldSolo is Australian private-sale software for real estate agencies. Agencies run their own branded private-sale service with their own prices, unlimited sellers, free price estimates, buyer matching, and real-time publishing to realestate.com.au and Domain. Data is stored in Australia.';
+            $lines[] = 'SoldSolo is an Australian property site: homes for sale and rent from local agencies and private sellers in one search, every way to sell side by side (privately, with an agent\'s help, or with an agent), and a directory of local agents with free appraisal requests. Agencies run their own branded sites and CRM on SoldSolo. SoldSolo is a marketing and listing partner of socialrealestate.ai. Data is stored in Australia.';
         }
 
         $lines[] = '';

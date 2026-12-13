@@ -46,6 +46,14 @@ class QueryBudgetTest extends TestCase
         $budgets = [
             'http://localhost/' => 15,
             'http://localhost/help' => 10,
+            // The main site (Sprint 29.10).
+            'http://localhost/buy' => 15,
+            'http://localhost/rent' => 15,
+            'http://localhost/agents' => 20,
+            'http://localhost/agents?place=Northbank' => 25,
+            'http://localhost/sell' => 10,
+            'http://localhost/pricing' => 10,
+            'http://localhost/for-agents' => 15,
             'http://homes.soldly.test/' => 25,
             'http://homes.soldly.test/properties' => 15,
             'http://homes.soldly.test'.app(PublicListings::class)->path($listing) => 25,

@@ -186,6 +186,17 @@ class FindAgentTest extends TestCase
         $this->assertSame(0, PipelineDeal::query()->count());
     }
 
+    public function test_agent_and_agency_profiles_are_in_the_sitemap(): void
+    {
+        $sam = $this->agent($this->harbour, 'Sam Reid');
+        $hidden = $this->agent($this->harbour, 'Hidden Helper', false);
+
+        $xml = (string) $this->get(self::MAIN.'/sitemap.xml')->assertOk()->getContent();
+        $this->assertStringContainsString("<loc>http://localhost/agent/{$sam->id}-sam-reid</loc>", $xml);
+        $this->assertStringNotContainsString("/agent/{$hidden->id}-", $xml);
+        $this->assertStringContainsString('<loc>http://localhost/agencies/harbour</loc>', $xml);
+    }
+
     public function test_find_an_agent_appears_in_the_main_site_menu(): void
     {
         $this->get(self::MAIN.'/')->assertInertia(fn (AssertableInertia $page) => $page->where('brand.mainPages', fn ($pages) => collect($pages)->contains('agents')));

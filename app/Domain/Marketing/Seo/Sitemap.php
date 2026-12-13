@@ -2,6 +2,7 @@
 
 namespace App\Domain\Marketing\Seo;
 
+use App\Domain\Agency\Directory\AgentDirectory;
 use App\Domain\Geo\Models\Suburb;
 use App\Domain\Listing\Public\PublicListings;
 use App\Domain\Network\AgentSites;
@@ -21,6 +22,7 @@ class Sitemap
         private readonly CurrentStorefront $storefront,
         private readonly SuburbPages $suburbPages,
         private readonly PublicListings $listings,
+        private readonly AgentDirectory $directory,
     ) {}
 
     /**
@@ -41,7 +43,23 @@ class Sitemap
         $storefront = $this->storefront->get();
 
         if ($storefront === null) {
-            $add('/', 'SoldSolo for agencies: private-sale software and plans', $today);
+            // The main site (Sprint 29): search, ways to sell, agents and agencies.
+            $add('/', 'Homes for sale and rent, and every way to sell', $today);
+            foreach ([
+                '/buy' => 'Homes for sale', '/rent' => 'Homes for rent', '/sold' => 'Recently sold',
+                '/agents' => 'Find a real estate agent', '/sell' => 'Three ways to sell your home',
+                '/sell/privately' => 'Sell your home yourself', '/sell/agent-assisted' => 'Sell with an agent\'s help',
+                '/sell/with-an-agent' => 'Sell with a local agent', '/websites' => 'Websites for agents and agencies',
+                '/pricing' => 'Prices', '/join' => 'Join', '/for-agents' => 'SoldSolo for agencies: private-sale software and plans',
+            ] as $path => $title) {
+                $add($path, $title, $today);
+            }
+            foreach ($this->directory->profilesForSitemap() as $profile) {
+                $add($this->directory->path($profile), (string) $profile->user?->name, $profile->updated_at?->toDateString() ?? $today);
+            }
+            foreach ($this->directory->storefronts() as $front) {
+                $add('/agencies/'.$front->slug, (string) ($front->agency->name ?? $front->name), $front->updated_at?->toDateString() ?? $today);
+            }
             $add('/help', 'Help centre', $today);
             $add('/about', 'About SoldSolo', $today);
             $add('/contact', 'Contact', $today);

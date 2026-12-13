@@ -147,6 +147,9 @@ class SeoTest extends TestCase
     {
         $platform = (string) $this->get('http://localhost/sitemap.xml')->assertOk()->getContent();
         $this->assertStringContainsString('<loc>http://localhost/help</loc>', $platform);
+        foreach (['/buy', '/rent', '/sold', '/agents', '/sell', '/sell/privately', '/pricing', '/websites', '/join', '/for-agents'] as $path) {
+            $this->assertStringContainsString("<loc>http://localhost{$path}</loc>", $platform); // the main site (Sprint 29.10)
+        }
         $this->assertStringNotContainsString('/demo', $platform);
         $this->assertStringNotContainsString('/estimate', $platform);
 
@@ -172,7 +175,8 @@ class SeoTest extends TestCase
     {
         $platform = (string) $this->get('http://localhost/llms.txt')->assertOk()->getContent();
         $this->assertStringStartsWith("# SoldSolo\n", $platform);
-        $this->assertStringContainsString('private-sale software for real estate agencies', $platform);
+        $this->assertStringContainsString('homes for sale and rent from local agencies and private sellers', $platform);
+        $this->assertStringContainsString('(http://localhost/agents)', $platform);
         $this->assertStringContainsString('(http://localhost/help)', $platform);
 
         $house = (string) $this->get(self::HOUSE.'/llms.txt')->getContent();
