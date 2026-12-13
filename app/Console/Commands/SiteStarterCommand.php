@@ -6,19 +6,21 @@ use App\Domain\Site\SiteStarter;
 use Illuminate\Console\Command;
 
 /**
- * Publishes SoldSolo's home page as a website builder page (Sprint 19.6) if none has been
- * published yet. Safe to run on every deploy: the owner's own page is never replaced.
+ * Runs on every deploy. Until Sprint 29.2 it published the agency landing page as the builder
+ * home page (Sprint 19.6); now the main site has its own home, it takes that untouched starter
+ * page off the site instead. The owner's own changed page is never touched.
  */
 class SiteStarterCommand extends Command
 {
     protected $signature = 'soldly:site:starter';
 
-    protected $description = 'Publish the starter website builder home page for SoldSolo, unless one is already published';
+    protected $description = 'Take the untouched agency starter home page off the main site (Sprint 29.2); a home page the owner changed is kept';
 
     public function handle(SiteStarter $starter): int
     {
-        $page = $starter->publishPlatformHome();
-        $this->info($page === null ? 'A home page is already published; nothing changed.' : 'SoldSolo home page published. Edit it in Admin > Website builder.');
+        $this->info($starter->retireAgencyHome()
+            ? 'The agency starter home page was taken off the main site (kept as a draft). The main site home and /for-agents show instead.'
+            : 'Nothing to change.');
 
         return self::SUCCESS;
     }

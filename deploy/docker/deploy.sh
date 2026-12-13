@@ -27,7 +27,7 @@ export IMAGE_TAG="$TAG"
 
 log "Running migrations"
 "${COMPOSE[@]}" run --rm --no-deps app php artisan migrate --force
-# SoldSolo's home page as a website builder page, only if none is published yet (Sprint 19.6).
+# Takes the untouched agency starter home page off the main site (Sprint 29.2; it was Sprint 19.6's starter).
 "${COMPOSE[@]}" run --rm --no-deps app php artisan soldly:site:starter
 
 # The demo world is built on the first deploy, and on every deploy if asked.

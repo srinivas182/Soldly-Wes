@@ -3,7 +3,9 @@
 namespace Tests\Feature\Site;
 
 use App\Domain\Site\Models\SitePage;
+use App\Domain\Site\Sections;
 use App\Domain\Site\SiteBuilder;
+use App\Domain\Site\SiteStarter;
 use App\Models\User;
 use Database\Seeders\AgencyPlanSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -12,8 +14,9 @@ use Inertia\Testing\AssertableInertia;
 use Tests\TestCase;
 
 /**
- * Sprint 19.6: SoldSolo's home page is a website builder page the owner can edit, published
- * once with the same message as before, and never replaced after that.
+ * Sprint 19.6 published the agency landing page as the builder home page. Sprint 29.2 gave the
+ * main site its own home, so the untouched starter is taken off the site; the owner's own page is
+ * never touched.
  */
 class SiteStarterTest extends TestCase
 {
@@ -26,24 +29,35 @@ class SiteStarterTest extends TestCase
         $this->seed(AgencyPlanSeeder::class);
     }
 
-    public function test_the_starter_home_page_is_published_with_its_search_details(): void
+    /** The agency starter as Sprint 19.6 published it on earlier deploys. */
+    private function publishOldStarter(): SitePage
     {
-        $this->assertSame(0, Artisan::call('soldly:site:starter'));
+        $builder = app(SiteBuilder::class);
+        $page = $builder->home('platform');
+        $page->forceFill(['draft' => ['sections' => Sections::clean(SiteStarter::platformHome(), 'platform'), 'seo' => SiteStarter::platformSeo()]])->save();
+        $builder->publishAs($page, null);
 
-        $this->get('/')->assertOk()
-            ->assertSee('<meta property="og:title" content="Private-sale software for Australian agencies · SoldSolo">', false)
-            ->assertSee('"@type":"SoftwareApplication"', false)
-            ->assertSee('"@type":"FAQPage"', false)
-            ->assertInertia(fn (AssertableInertia $page) => $page
-                ->component('site/page')
-                ->where('page.sections.0.type', 'hero')
-                ->where('page.sections.0.data.primary_href', '/agencies/join')
-                // The header's anchors (/#features, /#pricing, /#questions) still land on their sections.
-                ->where('page.sections.2.id', 'features')
-                ->where('page.sections.5.id', 'pricing')
-                ->where('page.sections.6.id', 'questions')
-                ->has('page.sections.6.data.items', count((array) config('content.faqs.agency')))
-                ->where('live.pricing.kind', 'plans'));
+        return $page->refresh();
+    }
+
+    public function test_the_untouched_agency_starter_is_taken_off_the_main_site_and_kept_as_a_draft(): void
+    {
+        $page = $this->publishOldStarter();
+        $this->get('/')->assertInertia(fn (AssertableInertia $p) => $p->component('site/page'));
+
+        $this->assertSame(0, Artisan::call('soldly:site:starter'));
+        $this->assertStringContainsString('taken off the main site', Artisan::output());
+
+        $page->refresh();
+        $this->assertNull($page->published);
+        $this->assertSame('hero-main', $page->draft['sections'][0]['id']);
+        $this->get('/')->assertOk()->assertInertia(fn (AssertableInertia $p) => $p->component('platform/main-home'));
+        $this->get('/for-agents')->assertOk()->assertInertia(fn (AssertableInertia $p) => $p->component('platform/home'));
+
+        // Running again on the next deploy changes nothing and publishes nothing.
+        Artisan::call('soldly:site:starter');
+        $this->assertStringContainsString('Nothing to change', Artisan::output());
+        $this->assertNull($page->refresh()->published);
     }
 
     public function test_the_owners_own_home_page_is_never_replaced(): void
@@ -55,18 +69,19 @@ class SiteStarterTest extends TestCase
         $builder->publish($home, $admin);
 
         Artisan::call('soldly:site:starter');
-        $this->assertStringContainsString('already published', Artisan::output());
+        $this->assertStringContainsString('Nothing to change', Artisan::output());
         $this->assertSame('My own page', $home->refresh()->published['sections'][0]['data']['heading']);
         $this->assertSame(1, SitePage::query()->count());
     }
 
-    public function test_an_unpublished_draft_is_filled_with_the_starter_content_and_published(): void
+    public function test_nothing_is_published_on_deploy_and_a_new_builder_home_starts_with_the_main_site_message(): void
     {
-        app(SiteBuilder::class)->home('platform');
-
         Artisan::call('soldly:site:starter');
+        $this->assertSame(0, SitePage::query()->count());
 
-        $this->assertNotNull(SitePage::query()->sole()->published);
-        $this->assertSame('Private-sale software for Australian agencies', SitePage::query()->sole()->published['seo']['title']);
+        $home = app(SiteBuilder::class)->home('platform');
+        $this->assertNull($home->published);
+        $this->assertSame('Find a home. Sell your way.', $home->draft['sections'][0]['data']['heading']);
+        $this->assertFalse(SiteStarter::isUntouchedStarter($home->draft['sections']));
     }
 }
