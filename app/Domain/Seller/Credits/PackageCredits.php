@@ -233,7 +233,7 @@ class PackageCredits
             if ($credit->boughtByAgent()) {
                 throw ValidationException::withMessages(['credit' => 'Packages bought by an agent stay with their agency.']);
             }
-            if ($credit->package?->forRental() === true) {
+            if ($credit->package->forRental()) {
                 throw ValidationException::withMessages(['credit' => 'A landlord package is for listing your own rental, so it cannot be given to an agent.']);
             }
             if ($credit->status !== PackageCredit::AVAILABLE) {
@@ -354,7 +354,7 @@ class PackageCredits
             'agency_id' => $agencyId,
             'seller_id' => $sellerId,
             // A landlord package starts a rental (Sprint 30.8); every other package a sale.
-            'listing_type' => $credit->package?->forRental() === true ? ListingType::Rental : ListingType::Sale,
+            'listing_type' => $credit->package->forRental() ? ListingType::Rental : ListingType::Sale,
             'category' => PropertyCategory::Residential,
             'property_type' => 'house',
             'unit_number' => $unit,

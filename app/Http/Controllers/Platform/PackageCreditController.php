@@ -171,7 +171,7 @@ class PackageCreditController extends Controller
             'includes_sre' => $c->includes_sre,
             'status' => $c->status,
             'agent_bought' => $c->boughtByAgent(),
-            'rental' => $c->package?->forRental() === true,
+            'rental' => $c->package->forRental(),
             'offered_to' => $c->offeredUser?->name,
             'offered_agency' => $c->offeredAgency?->name,
             'answer_by' => $c->offer_expires_at?->toIso8601String(),
