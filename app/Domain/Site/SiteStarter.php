@@ -12,8 +12,6 @@ use App\Models\User;
  */
 class SiteStarter
 {
-    public function __construct(private readonly SiteBuilder $builder) {}
-
     /**
      * What a new builder home page for the main site starts with (Sprint 29.2): the main-site
      * message, not the agency one, which lives at /for-agents.
