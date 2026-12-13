@@ -110,7 +110,9 @@ use App\Http\Controllers\NotificationsController;
 use App\Http\Controllers\OfferPublicController;
 use App\Http\Controllers\OfferRoomController;
 use App\Http\Controllers\OffersController;
+use App\Http\Controllers\Platform\AppraisalRequestController as MainAppraisalController;
 use App\Http\Controllers\Platform\EnquiryController as PlatformEnquiryController;
+use App\Http\Controllers\Platform\FindAgentController;
 use App\Http\Controllers\Platform\HomeController as PlatformHomeController;
 use App\Http\Controllers\Platform\JoinController;
 use App\Http\Controllers\Platform\MainSearchController;
@@ -268,6 +270,14 @@ Route::middleware('site:platform')->group(function () {
     Route::get('buy', [MainSearchController::class, 'buy'])->name('main.buy');
     Route::get('rent', [MainSearchController::class, 'rent'])->name('main.rent');
     Route::get('sold', [MainSearchController::class, 'sold'])->name('main.sold');
+
+    // Find an agent and ask for appraisals (Sprint 29.3).
+    Route::get('agents', [FindAgentController::class, 'index'])->name('main.agents');
+    Route::get('agent/{slug}', [FindAgentController::class, 'show'])->where('slug', '[0-9]+(-[a-z0-9-]*)?')->name('main.agents.show');
+    Route::get('agencies/{slug}', [FindAgentController::class, 'agency'])->where('slug', '(?!join$|abn$)[a-z0-9-]+')->name('main.agencies.show');
+    Route::get('appraisal', [MainAppraisalController::class, 'create'])->name('main.appraisal');
+    Route::post('appraisal', [MainAppraisalController::class, 'store'])->middleware('throttle:public-forms')->name('main.appraisal.store');
+    Route::get('appraisal/sent', [MainAppraisalController::class, 'sent'])->name('main.appraisal.sent');
     Route::post('enquiries', [PlatformEnquiryController::class, 'store'])->middleware('throttle:public-forms')->name('enquiries.store');
 
     // Agency sign-up: free trial, no card.

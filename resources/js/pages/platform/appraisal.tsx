@@ -1,0 +1,221 @@
+import { useForm, usePage } from '@inertiajs/react';
+import { type FormEventHandler, useCallback } from 'react';
+
+import InputError from '@/components/input-error';
+import { type AgentCardData } from '@/components/soldly/agent-card';
+import { Turnstile } from '@/components/soldly/turnstile';
+import PlatformLayout from '@/layouts/platform-layout';
+import { type SharedData } from '@/types';
+
+interface AppraisalProps {
+    agents: AgentCardData[];
+    agency: { name: string; slug: string } | null;
+    timings: Record<string, string>;
+    propertyTypes: Record<string, string>;
+    maxPicks: number;
+    consent: string;
+}
+
+const field =
+    'border-brand-line focus-visible:ring-brand-green mt-1 block w-full rounded-xl border bg-white px-3 py-2.5 outline-none focus-visible:ring-2';
+
+/** Ask for appraisals from the agents (or agency) picked in Find an agent (Sprint 29.3). */
+export default function Appraisal({ agents, agency, timings, propertyTypes, maxPicks, consent }: AppraisalProps) {
+    const { auth } = usePage<SharedData>().props;
+    const form = useForm({
+        agents: agents.map((a) => a.id),
+        agency: agency?.slug ?? '',
+        name: auth.user?.name ?? '',
+        email: auth.user?.email ?? '',
+        phone: '',
+        address: '',
+        suburb: '',
+        property_type: '',
+        timing: '',
+        message: '',
+        consent: false as boolean,
+        'cf-turnstile-response': '',
+    });
+    const errors = form.errors as Record<string, string | undefined>;
+    const { setData } = form;
+    const onToken = useCallback((token: string) => setData('cf-turnstile-response', token), [setData]);
+    const chosen = agents.filter((a) => form.data.agents.includes(a.id));
+    const nobody = chosen.length === 0 && !agency;
+
+    const remove = (id: number) =>
+        form.setData(
+            'agents',
+            form.data.agents.filter((a) => a !== id),
+        );
+    const submit: FormEventHandler = (e) => {
+        e.preventDefault();
+        form.post('/appraisal');
+    };
+    // Back to the directory with these agents still picked.
+    const addMore = chosen.length > 0 ? `/agents?picked=${chosen.map((a) => a.id).join(',')}` : '/agents';
+
+    return (
+        <PlatformLayout title="Ask for a free appraisal">
+            <section className="mx-auto max-w-3xl px-4 py-8 sm:px-6">
+                <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Ask for a free appraisal</h1>
+                <p className="text-brand-muted mt-2">
+                    An appraisal is a local agent's view of what your home would sell for. It's free, and you don't have to sell.
+                </p>
+
+                <div className="border-brand-line mt-6 rounded-2xl border bg-white p-5">
+                    <h2 className="font-semibold">Sending to</h2>
+                    {agency && chosen.length === 0 && <p className="mt-2">{agency.name}. The agency passes it to the right agent.</p>}
+                    {chosen.length > 0 && (
+                        <ul className="mt-2 space-y-2">
+                            {chosen.map((a) => (
+                                <li key={a.id} className="flex flex-wrap items-center justify-between gap-2">
+                                    <span>
+                                        <span className="font-medium">{a.name}</span>
+                                        {a.agency ? <span className="text-brand-muted">, {a.agency}</span> : null}
+                                    </span>
+                                    <button type="button" onClick={() => remove(a.id)} className="min-h-11 text-sm underline">
+                                        Remove {a.name}
+                                    </button>
+                                </li>
+                            ))}
+                        </ul>
+                    )}
+                    {nobody && <p className="mt-2">Nobody yet.</p>}
+                    {chosen.length < maxPicks && (
+                        <a href={addMore} className="text-brand-green mt-3 inline-flex min-h-11 items-center text-sm font-semibold underline">
+                            {nobody ? 'Find agents to ask' : `Add another agent (up to ${maxPicks})`}
+                        </a>
+                    )}
+                    <InputError message={errors.agents} />
+                </div>
+
+                <form onSubmit={submit} className="mt-6 space-y-4" noValidate>
+                    <fieldset className="border-brand-line space-y-4 rounded-2xl border bg-white p-5">
+                        <legend className="px-1 font-semibold">Your home</legend>
+                        <label className="block text-sm font-medium">
+                            Street address
+                            <input
+                                className={field}
+                                value={form.data.address}
+                                maxLength={160}
+                                autoComplete="street-address"
+                                onChange={(e) => form.setData('address', e.target.value)}
+                            />
+                            <InputError message={errors.address} />
+                        </label>
+                        <label className="block text-sm font-medium">
+                            Suburb and postcode
+                            <input
+                                className={field}
+                                value={form.data.suburb}
+                                maxLength={80}
+                                placeholder="For example, Manly 2095"
+                                onChange={(e) => form.setData('suburb', e.target.value)}
+                            />
+                            <InputError message={errors.suburb} />
+                        </label>
+                        <div className="grid gap-4 sm:grid-cols-2">
+                            <label className="block text-sm font-medium">
+                                Type of home (optional)
+                                <select
+                                    className={field}
+                                    value={form.data.property_type}
+                                    onChange={(e) => form.setData('property_type', e.target.value)}
+                                >
+                                    <option value="">Choose…</option>
+                                    {Object.entries(propertyTypes).map(([key, label]) => (
+                                        <option key={key} value={key}>
+                                            {label}
+                                        </option>
+                                    ))}
+                                </select>
+                            </label>
+                            <label className="block text-sm font-medium">
+                                When are you thinking of selling? (optional)
+                                <select className={field} value={form.data.timing} onChange={(e) => form.setData('timing', e.target.value)}>
+                                    <option value="">Choose…</option>
+                                    {Object.entries(timings).map(([key, label]) => (
+                                        <option key={key} value={key}>
+                                            {label}
+                                        </option>
+                                    ))}
+                                </select>
+                            </label>
+                        </div>
+                    </fieldset>
+
+                    <fieldset className="border-brand-line space-y-4 rounded-2xl border bg-white p-5">
+                        <legend className="px-1 font-semibold">Your details</legend>
+                        <label className="block text-sm font-medium">
+                            Name
+                            <input
+                                className={field}
+                                value={form.data.name}
+                                maxLength={120}
+                                autoComplete="name"
+                                onChange={(e) => form.setData('name', e.target.value)}
+                            />
+                            <InputError message={errors.name} />
+                        </label>
+                        <div className="grid gap-4 sm:grid-cols-2">
+                            <label className="block text-sm font-medium">
+                                Email
+                                <input
+                                    type="email"
+                                    className={field}
+                                    value={form.data.email}
+                                    maxLength={190}
+                                    autoComplete="email"
+                                    onChange={(e) => form.setData('email', e.target.value)}
+                                />
+                                <InputError message={errors.email} />
+                            </label>
+                            <label className="block text-sm font-medium">
+                                Phone (optional)
+                                <input
+                                    type="tel"
+                                    className={field}
+                                    value={form.data.phone}
+                                    maxLength={32}
+                                    autoComplete="tel"
+                                    onChange={(e) => form.setData('phone', e.target.value)}
+                                />
+                                <InputError message={errors.phone} />
+                            </label>
+                        </div>
+                        <label className="block text-sm font-medium">
+                            Anything the agents should know? (optional)
+                            <textarea
+                                className={`${field} min-h-24`}
+                                value={form.data.message}
+                                maxLength={1000}
+                                onChange={(e) => form.setData('message', e.target.value)}
+                            />
+                        </label>
+                    </fieldset>
+
+                    <label className="flex items-start gap-3 text-sm">
+                        <input
+                            type="checkbox"
+                            className="mt-0.5 size-4"
+                            checked={form.data.consent}
+                            onChange={(e) => form.setData('consent', e.target.checked)}
+                        />
+                        <span>{consent}</span>
+                    </label>
+                    <InputError message={errors.consent} />
+                    <Turnstile onToken={onToken} />
+                    <InputError message={errors['cf-turnstile-response']} />
+
+                    <button
+                        type="submit"
+                        disabled={form.processing || nobody}
+                        className="bg-brand-ink inline-flex min-h-11 items-center rounded-full px-6 font-semibold text-white disabled:opacity-60"
+                    >
+                        Send my request
+                    </button>
+                </form>
+            </section>
+        </PlatformLayout>
+    );
+}

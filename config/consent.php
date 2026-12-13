@@ -26,6 +26,11 @@ return [
         'version' => '2026-12-09',
         'text' => 'Pass my details to this agency so an agent can contact me about an appraisal.',
     ],
+    // Find an agent on the main site (Sprint 29.3): only the agents or agency the owner picked.
+    'main_appraisal_request' => [
+        'version' => '2026-12-13',
+        'text' => 'Share my details with the agents (or agency) I picked, so they can contact me about an appraisal. Nobody else receives them.',
+    ],
 
     'property_tracking' => [
         'version' => '2026-12-09',
