@@ -5,6 +5,7 @@ namespace App\Domain\Agency\Subscriptions;
 use App\Domain\Agency\Enums\BillingInterval;
 use App\Domain\Billing\Stripe\StripeClient;
 use App\Domain\Marketing\Models\AgencyPlan;
+use App\Support\Brand;
 
 /**
  * Keeps a Stripe product and a monthly and yearly price for each agency plan. Stripe prices
@@ -19,7 +20,7 @@ class StripePlanSync
     {
         if ($plan->stripe_product_id === null) {
             $product = $this->stripe->post('/v1/products', [
-                'name' => 'SoldSolo '.$plan->name,
+                'name' => Brand::name().' '.$plan->name,
                 'metadata' => ['plan' => $plan->slug],
             ], idempotencyKey: 'soldly-plan-product-'.$plan->id);
             $plan->forceFill(['stripe_product_id' => (string) $product['id']])->save();

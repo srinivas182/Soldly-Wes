@@ -5,6 +5,7 @@ namespace App\Domain\Integrations\Tests;
 use App\Domain\Demo\Demo;
 use App\Domain\Listing\Media\SpacesMediaStore;
 use App\Models\User;
+use App\Support\Brand;
 use Illuminate\Support\Str;
 use Throwable;
 
@@ -23,14 +24,14 @@ class SpacesTest implements IntegrationTest
             (string) config('listing.spaces.secret'), (string) config('listing.spaces.endpoint'));
         $path = 'connection-tests/'.Str::lower(Str::random(12)).'.txt';
         try {
-            $store->put($path, 'SoldSolo connection test', 'text/plain');
+            $store->put($path, Brand::name().' connection test', 'text/plain');
             $back = $store->get($path);
             $store->delete($path);
         } catch (Throwable $e) {
             return ['ok' => false, 'message' => 'The bucket did not accept a test file: '.mb_substr($e->getMessage(), 0, 160)];
         }
 
-        return $back === 'SoldSolo connection test'
+        return $back === Brand::name().' connection test'
             ? ['ok' => true, 'message' => 'Wrote, read back and deleted a test file in '.config('listing.spaces.bucket').'.']
             : ['ok' => false, 'message' => 'The test file was written but could not be read back. Check the key can read the bucket.'];
     }

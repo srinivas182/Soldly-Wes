@@ -3,6 +3,7 @@
 namespace App\Domain\Sale\Notifications;
 
 use App\Domain\Sale\Models\SaleMilestone;
+use App\Support\Brand;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -32,6 +33,6 @@ class SaleStepDue extends Notification implements ShouldQueue
             ->line("For the sale of {$address}: \"{$this->label}\" is due {$when}.")
             ->line('If it is done, mark it done so everyone on the sale can see. If it won\'t happen in time, talk to the conveyancers now.')
             ->action('See the steps', $this->link)
-            ->line('SoldSolo never asks for bank details. Confirm any payment instructions by phone with your conveyancer.');
+            ->line(Brand::name().' never asks for bank details. Confirm any payment instructions by phone with your conveyancer.');
     }
 }

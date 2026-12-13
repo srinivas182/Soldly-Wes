@@ -15,6 +15,7 @@ use App\Domain\Identity\Notifications\BetaInvitation;
 use App\Domain\Marketing\Models\AgencyPlan;
 use App\Domain\Storefront\Models\Storefront;
 use App\Models\User;
+use App\Support\Brand;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -69,7 +70,7 @@ class BetaTeam extends Command
         foreach ($emails as $role => $email) {
             $existing = User::query()->where('email', $email)->first();
             if ($existing?->isSuperAdmin() === true || ($existing?->isPlatformStaff() === true && $role !== 'support')) {
-                $this->error("{$email} is already SoldSolo staff, so it can't be the beta {$role}. Use another address with --as={$role}:email.");
+                $this->error("{$email} is already ".Brand::name()." staff, so it can't be the beta {$role}. Use another address with --as={$role}:email.");
 
                 return self::FAILURE;
             }
@@ -90,7 +91,7 @@ class BetaTeam extends Command
         $plan = AgencyPlan::query()->where('slug', 'pro')->first() ?? AgencyPlan::query()->orderBy('id')->first();
         $house = Storefront::query()->where('is_house', true)->first();
         if ($plan === null || $house === null) {
-            $this->error('SoldSolo\'s plans or its own storefront are missing. Run the database seeders first.');
+            $this->error(Brand::name().'\'s plans or its own storefront are missing. Run the database seeders first.');
 
             return self::FAILURE;
         }
@@ -119,7 +120,7 @@ class BetaTeam extends Command
 
         $storefront = Storefront::query()->where('agency_id', $agency->id)->firstOrFail();
         $this->info("{$agency->name} is ready: active, licence checked, free trial until ".$agency->subscription?->trial_ends_at?->timezone('Australia/Sydney')->format('j M Y').'.');
-        $this->line('Agency storefront: '.$storefront->url().'   SoldSolo Homes: '.$house->url().'   Sign in: '.rtrim((string) config('app.url'), '/').'/login');
+        $this->line('Agency storefront: '.$storefront->url().'   '.Brand::name().' Homes: '.$house->url().'   Sign in: '.rtrim((string) config('app.url'), '/').'/login');
         $this->line('');
 
         $rows = [];

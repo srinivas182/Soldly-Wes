@@ -2,6 +2,7 @@
 
 namespace App\Domain\Pdf;
 
+use App\Support\Brand;
 use OpenSSLAsymmetricKey;
 use OpenSSLCertificate;
 use RuntimeException;
@@ -36,13 +37,13 @@ final class PdfSealer
             'ByteRange' => new PdfRaw(self::BYTE_RANGE),
             'Contents' => new PdfRaw('<'.str_repeat('0', self::ROOM).'>'),
             'M' => new PdfString('D:'.gmdate('YmdHis').'Z'),
-            'Name' => new PdfString('SoldSolo'),
+            'Name' => new PdfString(Brand::name()),
             'Reason' => new PdfString($reason),
             'Location' => new PdfString('Australia'),
         ]));
         $field = $update->add(new PdfDict([
             'Type' => new PdfName('Annot'), 'Subtype' => new PdfName('Widget'), 'FT' => new PdfName('Sig'),
-            'T' => new PdfString('SoldSolo seal '.gmdate('YmdHis')), 'V' => $signature, 'Rect' => [0, 0, 0, 0], 'F' => 132, 'P' => new PdfRef($pageNum),
+            'T' => new PdfString(Brand::name().' seal '.gmdate('YmdHis')), 'V' => $signature, 'Rect' => [0, 0, 0, 0], 'F' => 132, 'P' => new PdfRef($pageNum),
         ]));
 
         $copy = new PdfDict($page->items);

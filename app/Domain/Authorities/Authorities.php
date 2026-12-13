@@ -25,6 +25,7 @@ use App\Domain\Shared\BusinessHours;
 use App\Domain\Shared\Outbox\Outbox;
 use App\Domain\Vault\Vault;
 use App\Models\User;
+use App\Support\Brand;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
@@ -328,7 +329,7 @@ class Authorities
             default => 'Sale authority',
         };
         $r = (new TextReport($title))->title($title)
-            ->line('Prepared through SoldSolo. The wording for each state is confirmed by the agency\'s lawyer; it does not replace legal advice.')
+            ->line('Prepared through '.Brand::name().'. The wording for each state is confirmed by the agency\'s lawyer; it does not replace legal advice.')
             ->heading('Parties');
         foreach ($a->owners as $i => $o) {
             $r->field('Owner '.($i + 1), "{$o['name']} ({$o['email']}, {$o['mobile']})");
@@ -371,7 +372,7 @@ class Authorities
         if ($a->state === 'VIC') {
             $r->heading('Cooling-off')->line('There is no cooling-off period after signing a sales authority in Victoria.');
         }
-        $r->heading('Signing')->line('Signed electronically by every owner and the agent through SoldSolo e-signing. Prepared on '.now($tz)->format('j F Y').'.');
+        $r->heading('Signing')->line('Signed electronically by every owner and the agent through '.Brand::name().' e-signing. Prepared on '.now($tz)->format('j F Y').'.');
 
         return $r->output();
     }

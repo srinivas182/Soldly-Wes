@@ -10,6 +10,7 @@ use App\Domain\Site\Models\SiteSettings;
 use App\Domain\Storefront\Branding\Colours;
 use App\Domain\Storefront\Models\Storefront;
 use App\Models\User;
+use App\Support\Brand;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -67,7 +68,7 @@ class SiteBuilder
     {
         $slug = Str::slug($slug !== '' ? $slug : $title);
         if ($slug === '' || in_array(Str::before($slug, '/'), self::RESERVED, true)) {
-            throw ValidationException::withMessages(['slug' => 'Choose another web address: that one is already used by SoldSolo.']);
+            throw ValidationException::withMessages(['slug' => 'Choose another web address: that one is already used by '.Brand::name().'.']);
         }
         if (SitePage::query()->where('site', $site)->where('slug', $slug)->exists()) {
             throw ValidationException::withMessages(['slug' => 'A page already has that web address.']);

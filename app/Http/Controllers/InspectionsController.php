@@ -16,6 +16,7 @@ use App\Domain\Inspection\Notifications\VendorReportShared;
 use App\Domain\Listing\Enums\ListingStatus;
 use App\Domain\Listing\Models\Inspection;
 use App\Domain\Listing\Models\Listing;
+use App\Support\Brand;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -118,7 +119,7 @@ class InspectionsController extends Controller
                 return [
                     'id' => $a->id,
                     'name' => $shown ? $a->contact?->displayName() : "Buyer {$n}",
-                    'contact' => $shown ? implode(' · ', array_filter([Phone::display($a->contact?->mobile), $a->contact?->email])) : 'Kept private; reply through SoldSolo',
+                    'contact' => $shown ? implode(' · ', array_filter([Phone::display($a->contact?->mobile), $a->contact?->email])) : 'Kept private; reply through '.Brand::name(),
                     'visits' => (int) ($visits[$a->contact_id] ?? 1),
                     'interest' => $a->interest,
                     'notes' => $a->notes,

@@ -6,6 +6,7 @@ use App\Domain\Buyer\Models\AlertDelivery;
 use App\Domain\Buyer\Push\WebPushChannel;
 use App\Domain\Listing\Models\Listing;
 use App\Models\User;
+use App\Support\Brand;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -39,7 +40,7 @@ class SavedHomeChanged extends Notification implements ShouldQueue
             ->subject("{$listing->displayAddress()}: {$this->delivery->summary}")
             ->line("A home you saved has changed: {$this->delivery->summary}.")
             ->action('See the home', $this->delivery->url())
-            ->line('You get this because you saved this home on SoldSolo.')
+            ->line('You get this because you saved this home on '.Brand::name().'.')
             ->line("[Stop updates about saved homes]({$base}/buyer/saved) · [Stop all alert emails]({$base}/buyer/ready)");
     }
 

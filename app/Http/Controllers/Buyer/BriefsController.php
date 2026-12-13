@@ -11,6 +11,7 @@ use App\Domain\Listing\Public\PublicListings;
 use App\Domain\Valuation\PropertyType;
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Support\Brand;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -142,7 +143,7 @@ class BriefsController extends Controller
         $data = $request->validate(['reason' => ['required', 'string', 'max:300']]);
         $this->briefs->reportReply($reply, (string) $data['reason']);
 
-        return back()->with('status', 'Reported. The SoldSolo team will look at it.');
+        return back()->with('status', 'Reported. The '.Brand::name().' team will look at it.');
     }
 
     private function owned(Request $request, BuyerBrief $brief): void

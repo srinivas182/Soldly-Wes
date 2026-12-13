@@ -13,6 +13,7 @@ use App\Domain\Marketplace\Notifications\HelpTaskNotice;
 use App\Domain\Shared\Audit\AuditLogger;
 use App\Domain\Shared\Outbox\Outbox;
 use App\Models\User;
+use App\Support\Brand;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
@@ -105,7 +106,7 @@ class HelpWork
         $envelope = Envelope::query()->where('listing_id', $task->listing_id)->where('kind', 'contract')->where('status', 'completed')
             ->where('completed_at', '>=', $task->booked_at ?? $task->created_at)->latest('completed_at')->first();
         if ($envelope === null) {
-            throw ValidationException::withMessages(['job' => 'The signed contract isn\'t on SoldSolo yet. Send it for signing from the legal page first.']);
+            throw ValidationException::withMessages(['job' => 'The signed contract isn\'t on '.Brand::name().' yet. Send it for signing from the legal page first.']);
         }
 
         return ['envelope_id' => $envelope->id, 'signed_at' => $envelope->completed_at?->toIso8601String()];
@@ -121,7 +122,7 @@ class HelpWork
         $this->audit->log('help_task.disputed', $task, [], ['reason' => trim($reason)], $seller);
         $this->outbox->record('help_task', $task->id, 'help_task.disputed', [], $task->agency_id);
         Notification::send($this->bookings->agencyPeople((int) $task->agency_id), new HelpTaskNotice($task, "The seller raised a problem: {$task->label()}", [
-            'The seller said: '.trim($reason), 'The SoldSolo team will look at it within one business day. You can reply in the job\'s messages.',
+            'The seller said: '.trim($reason), 'The '.Brand::name().' team will look at it within one business day. You can reply in the job\'s messages.',
         ], url('/agency/help/jobs/'.$task->id), 'See the job'));
     }
 
@@ -159,7 +160,7 @@ class HelpWork
             default => 'The job is confirmed at the full price.',
         };
         $task->seller->notify(new HelpTaskNotice($task, "We've looked at your {$task->label()}", [$what, $note], url('/get-help/tasks/'.$task->id)));
-        Notification::send($this->bookings->agencyPeople((int) $task->agency_id), new HelpTaskNotice($task, "SoldSolo settled: {$task->label()}", [$what, $note], url('/agency/help/jobs/'.$task->id), 'See the job'));
+        Notification::send($this->bookings->agencyPeople((int) $task->agency_id), new HelpTaskNotice($task, ''.Brand::name()." settled: {$task->label()}", [$what, $note], url('/agency/help/jobs/'.$task->id), 'See the job'));
     }
 
     /** The signboard add-on was bought: book a local agency (or partner) to put the board up. SoldSolo pays them. */

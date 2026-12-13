@@ -2,6 +2,7 @@
 
 namespace App\Domain\Sale;
 
+use App\Support\Brand;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Mail;
 
@@ -15,7 +16,7 @@ class EmailCode
     {
         $code = (string) random_int(100000, 999999);
         Cache::put($this->key($email, $purpose), ['hash' => hash('sha256', $code.$email), 'tries' => 0], now()->addMinutes(15));
-        Mail::raw("Your SoldSolo code is {$code}. It lasts 15 minutes.", fn ($m) => $m->to($email)->subject('Your SoldSolo code'));
+        Mail::raw('Your '.Brand::name()." code is {$code}. It lasts 15 minutes.", fn ($m) => $m->to($email)->subject('Your '.Brand::name().' code'));
     }
 
     public function check(string $email, string $purpose, string $code): bool

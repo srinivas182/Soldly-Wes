@@ -2,6 +2,7 @@
 
 namespace App\Domain\Api\V2\Notifications;
 
+use App\Support\Brand;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -25,10 +26,10 @@ class ApiV1Retiring extends Notification implements ShouldQueue
     public function toMail(object $notifiable): MailMessage
     {
         return (new MailMessage)
-            ->subject("{$this->partner} still uses SoldSolo API v1, which ends on {$this->sunset}")
+            ->subject("{$this->partner} still uses ".Brand::name()." API v1, which ends on {$this->sunset}")
             ->line($this->forAgency
-                ? "Your partner {$this->partner} made ".number_format($this->calls)." calls to SoldSolo's Listings API v1 in the last 30 days. v1 stops working on {$this->sunset}."
-                : "{$this->partner} made ".number_format($this->calls)." calls to SoldSolo's Listings API v1 in the last 30 days. v1 stops working on {$this->sunset}.")
+                ? "Your partner {$this->partner} made ".number_format($this->calls).' calls to '.Brand::name()."'s Listings API v1 in the last 30 days. v1 stops working on {$this->sunset}."
+                : "{$this->partner} made ".number_format($this->calls).' calls to '.Brand::name()."'s Listings API v1 in the last 30 days. v1 stops working on {$this->sunset}.")
             ->line($this->forAgency
                 ? 'Please pass this on to whoever looks after the partner’s website or app. Moving to v2 takes most developers an hour or two.'
                 : 'Change /api/v1 to /api/v2 in your calls. Errors are now problem details, listings gain inspections, agents and portals, and webhooks carry v2 payloads.')

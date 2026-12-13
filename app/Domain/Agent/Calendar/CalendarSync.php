@@ -10,6 +10,7 @@ use App\Domain\Leads\Models\PipelineDeal;
 use App\Domain\Listing\Models\Inspection;
 use App\Domain\Listing\Models\Listing;
 use App\Models\User;
+use App\Support\Brand;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Validation\ValidationException;
@@ -85,7 +86,7 @@ class CalendarSync
             $listing = Listing::acrossAgencies()->whereKey($inspection->listing_id)->first();
             if ($listing !== null && $listing->agency_id !== null) {
                 $this->tasks->create($listing->agency_id, $user, [
-                    'title' => 'Open home at '.$listing->displayAddress().' was moved in your calendar to '.$e['starts_at']->timezone('Australia/Sydney')->format('D j M, g:ia').'. Move it in SoldSolo so everyone booked is told.',
+                    'title' => 'Open home at '.$listing->displayAddress().' was moved in your calendar to '.$e['starts_at']->timezone('Australia/Sydney')->format('D j M, g:ia').'. Move it in '.Brand::name().' so everyone booked is told.',
                     'due_at' => now('Australia/Sydney')->toDateTimeString(), 'about_type' => 'listing', 'about_id' => $listing->id,
                 ], 'calendar');
             }
@@ -136,12 +137,12 @@ class CalendarSync
             $listing = Listing::acrossAgencies()->whereKey($i->listing_id)->first();
             $address = $listing?->displayAddress() ?? 'Inspection';
             $out["inspection:{$i->id}"] = ['type' => 'inspection', 'id' => $i->id, 'title' => ($i->type->value === 'private' ? 'Private inspection: ' : 'Open home: ').$address,
-                'starts_at' => $i->starts_at, 'ends_at' => $i->ends_at, 'location' => $address, 'details' => 'From SoldSolo. Change it in SoldSolo so everyone booked is told.'];
+                'starts_at' => $i->starts_at, 'ends_at' => $i->ends_at, 'location' => $address, 'details' => 'From '.Brand::name().'. Change it in '.Brand::name().' so everyone booked is told.'];
         }
         foreach (Appraisal::query()->where('agent_id', $userId)->whereNull('outcome')->where('starts_at', '>', now())->where('starts_at', '<', $until)->get() as $a) {
             $deal = PipelineDeal::query()->withoutGlobalScopes()->whereKey($a->pipeline_deal_id)->first();
             $out["appraisal:{$a->id}"] = ['type' => 'appraisal', 'id' => $a->id, 'title' => 'Appraisal: '.($deal->name ?? $a->location), 'starts_at' => $a->starts_at,
-                'ends_at' => $a->starts_at->copy()->addMinutes($a->minutes), 'location' => (string) $a->location, 'details' => 'From SoldSolo. Move it here or in SoldSolo.'];
+                'ends_at' => $a->starts_at->copy()->addMinutes($a->minutes), 'location' => (string) $a->location, 'details' => 'From '.Brand::name().'. Move it here or in '.Brand::name().'.'];
         }
 
         return $out;

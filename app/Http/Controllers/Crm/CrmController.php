@@ -18,6 +18,7 @@ use App\Domain\Syndication\Models\AgencyPortalAccount;
 use App\Domain\Syndication\Models\Portal;
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Support\Brand;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -102,8 +103,8 @@ class CrmController extends Controller
     {
         $out = $this->connections->undo($this->find($connection), $this->user($request));
 
-        return back()->with('status', "Undone: {$out['removed']} records removed from SoldSolo and {$out['restored']} put back as they were. Syncing is paused."
-            .($out['left_in_crm'] > 0 ? " {$out['left_in_crm']} records SoldSolo added to your CRM are still there; the sync log lists them." : ''));
+        return back()->with('status', "Undone: {$out['removed']} records removed from ".Brand::name()." and {$out['restored']} put back as they were. Syncing is paused."
+            .($out['left_in_crm'] > 0 ? " {$out['left_in_crm']} records ".Brand::name().' added to your CRM are still there; the sync log lists them.' : ''));
     }
 
     public function pause(Request $request, int $connection): RedirectResponse

@@ -3,6 +3,7 @@
 namespace App\Domain\Api\V2;
 
 use App\Domain\Api\ApiScopes;
+use App\Support\Brand;
 
 /**
  * The OpenAPI 3.1 document for API v2 (Sprint 13.2), built from one definition here and written
@@ -88,16 +89,16 @@ final class OpenApiV2
         return [
             'openapi' => '3.1.0',
             'info' => [
-                'title' => 'SoldSolo Listings API',
+                'title' => Brand::name().' Listings API',
                 'version' => '2.0.0',
                 'description' => "Listings, sold results, enquiries, inspections and bookings, agents and offices for the agencies that approved your app.\nEach agency chooses what you can do and can switch you off at any time. Errors are RFC 9457 problem details.\nReads carry an ETag (send If-None-Match). Limits by the agency's plan: Starter 60, Pro 300, Network 1,000 calls a minute (RateLimit-* headers).",
             ],
-            'servers' => [['url' => 'https://soldsolo.com.au/api/v2']],
+            'servers' => [['url' => 'https://'.Brand::domain().'/api/v2']],
             'security' => [['oauth' => []]],
             'paths' => $paths,
             'components' => [
                 'securitySchemes' => ['oauth' => ['type' => 'oauth2', 'flows' => [
-                    'authorizationCode' => ['authorizationUrl' => 'https://soldsolo.com.au/oauth/authorize', 'tokenUrl' => '/api/v2/oauth/token', 'refreshUrl' => '/api/v2/oauth/token', 'scopes' => ApiScopes::LABELS],
+                    'authorizationCode' => ['authorizationUrl' => 'https://'.Brand::domain().'/oauth/authorize', 'tokenUrl' => '/api/v2/oauth/token', 'refreshUrl' => '/api/v2/oauth/token', 'scopes' => ApiScopes::LABELS],
                     'clientCredentials' => ['tokenUrl' => '/api/v2/oauth/token', 'scopes' => ApiScopes::LABELS],
                 ]]],
                 'responses' => ['Problem' => ['description' => 'Problem details', 'content' => ['application/problem+json' => ['schema' => ['$ref' => '#/components/schemas/Problem']]]]],

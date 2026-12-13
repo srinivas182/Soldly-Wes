@@ -3,6 +3,7 @@
 namespace App\Domain\Agent\Calendar;
 
 use App\Domain\Agent\Models\CalendarConnection;
+use App\Support\Brand;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Http;
@@ -109,7 +110,7 @@ class MicrosoftCalendar implements CalendarProvider
             throw new CalendarFailed('Couldn’t reach Microsoft: '.mb_substr($e->getMessage(), 0, 120));
         }
         if (! is_string($response->json('access_token'))) {
-            throw new CalendarFailed('Microsoft stopped SoldSolo’s access to your calendar. Connect it again.', reconnect: $response->clientError());
+            throw new CalendarFailed('Microsoft stopped '.Brand::name().'’s access to your calendar. Connect it again.', reconnect: $response->clientError());
         }
 
         return ['access' => (string) $response->json('access_token'), 'refresh' => (string) ($response->json('refresh_token') ?? ''), 'expires_at' => now()->addSeconds((int) $response->json('expires_in', 3600))->getTimestamp()];
@@ -125,10 +126,10 @@ class MicrosoftCalendar implements CalendarProvider
             throw new CalendarFailed('Couldn’t reach Microsoft: '.mb_substr($e->getMessage(), 0, 120));
         }
         if ($response->status() === 401) {
-            throw new CalendarFailed('Microsoft stopped SoldSolo’s access to your calendar. Connect it again.', reconnect: true);
+            throw new CalendarFailed('Microsoft stopped '.Brand::name().'’s access to your calendar. Connect it again.', reconnect: true);
         }
         if ($response->serverError() || $response->status() === 429 || ($response->clientError() && $response->status() !== 404)) {
-            throw new CalendarFailed('Your Microsoft calendar didn’t respond as expected ('.$response->status().'). SoldSolo tries again shortly.');
+            throw new CalendarFailed('Your Microsoft calendar didn’t respond as expected ('.$response->status().'). '.Brand::name().' tries again shortly.');
         }
 
         return $response;

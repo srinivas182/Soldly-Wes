@@ -19,6 +19,7 @@ use App\Domain\Listing\Enums\SaleMethod;
 use App\Domain\Listing\Models\Inspection;
 use App\Domain\Listing\Models\Listing;
 use App\Domain\Shared\Outbox\Outbox;
+use App\Support\Brand;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -266,7 +267,7 @@ class Sandbox
             'suburb_name' => $suburb, 'state' => $state, 'postcode' => $postcode,
             'latitude' => (string) ($lat + ($n % 7) / 1000), 'longitude' => (string) ($lng + ($n % 5) / 1000), 'display_street_address' => $n % 6 !== 0,
             'headline' => 'Sandbox '.str_replace('_', ' ', $type).' '.($n + 1).' in '.$suburb,
-            'description' => 'Sample listing in the SoldSolo developer sandbox. Not a real property.',
+            'description' => 'Sample listing in the '.Brand::name().' developer sandbox. Not a real property.',
             'price_min' => $min, 'price_max' => $min !== null ? $min + 50000 : null, 'rent_per_week' => $listingType === ListingType::Rental ? 450 + $n * 10 : null,
             'price_display' => $min !== null ? '$'.number_format($min).' - $'.number_format($min + 50000) : '$'.(450 + $n * 10).' per week',
             'bedrooms' => $beds, 'bathrooms' => $beds !== null ? max(1, intdiv($beds, 2)) : null, 'car_spaces' => $beds !== null ? $n % 3 : null,

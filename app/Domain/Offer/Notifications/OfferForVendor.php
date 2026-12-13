@@ -6,6 +6,7 @@ use App\Domain\Listing\Models\Listing;
 use App\Domain\Offer\Models\Offer;
 use App\Domain\Offer\OfferRoom;
 use App\Domain\Offer\Offers;
+use App\Support\Brand;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -33,7 +34,7 @@ class OfferForVendor extends Notification implements ShouldQueue
         if ($this->offer === null) {
             return (new MailMessage)
                 ->subject("Offers on {$address}")
-                ->line("Your agent has set up SoldSolo so you can see every offer on {$address} as it arrives.")
+                ->line('Your agent has set up '.Brand::name()." so you can see every offer on {$address} as it arrives.")
                 ->action('See the offers', $url)
                 ->line('Keep this link private: anyone with it can see the offers.');
         }

@@ -6,6 +6,7 @@ use App\Domain\Marketing\Seo\Seo;
 use App\Domain\Site\Models\SitePage;
 use App\Domain\Storefront\CurrentStorefront;
 use App\Domain\Storefront\Models\Storefront;
+use App\Support\Brand;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -77,7 +78,7 @@ class SitePages
                 $offers[] = ['@type' => 'Offer', 'name' => $plan['name'], 'price' => $price, 'priceCurrency' => 'AUD',
                     'priceSpecification' => ['@type' => 'UnitPriceSpecification', 'price' => $price, 'priceCurrency' => 'AUD', 'unitCode' => 'MON', 'valueAddedTaxIncluded' => true]];
             }
-            $this->seo->addSchema(['@type' => 'SoftwareApplication', 'name' => (string) config('soldly.brand.name', 'SoldSolo'), 'applicationCategory' => 'BusinessApplication',
+            $this->seo->addSchema(['@type' => 'SoftwareApplication', 'name' => (string) config('soldly.brand.name', Brand::name()), 'applicationCategory' => 'BusinessApplication',
                 'operatingSystem' => 'Web', 'description' => 'Private-sale portal software for Australian real estate agencies.', 'offers' => $offers]);
         }
 

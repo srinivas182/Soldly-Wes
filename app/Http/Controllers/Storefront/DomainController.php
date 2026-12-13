@@ -10,6 +10,7 @@ use App\Domain\Storefront\Domains\StorefrontDomain;
 use App\Domain\Storefront\Models\Storefront;
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Support\Brand;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -61,7 +62,7 @@ class DomainController extends Controller
         [, $storefront] = $this->context();
         $this->domains->remove($storefront, $this->user($request));
 
-        return back()->with('status', 'Domain removed. Your storefront is back on its SoldSolo address.');
+        return back()->with('status', 'Domain removed. Your storefront is back on its '.Brand::name().' address.');
     }
 
     public function emailStore(Request $request): RedirectResponse
@@ -85,7 +86,7 @@ class DomainController extends Controller
         [$agency] = $this->context();
         $this->email->remove($agency, $this->user($request));
 
-        return back()->with('status', 'Your emails come from SoldSolo\'s address again.');
+        return back()->with('status', 'Your emails come from '.Brand::name().'\'s address again.');
     }
 
     /**

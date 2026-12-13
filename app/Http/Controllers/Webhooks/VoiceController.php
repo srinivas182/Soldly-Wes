@@ -8,6 +8,7 @@ use App\Domain\Voice\PhoneLines;
 use App\Domain\Voice\Twiml;
 use App\Domain\Voice\VoiceAgent;
 use App\Http\Controllers\Controller;
+use App\Support\Brand;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Route;
@@ -34,7 +35,7 @@ class VoiceController extends Controller
         }
         $to = (string) $request->post('To', '');
         if ($this->lines->isShared($to)) {
-            return $this->xml(Twiml::code('Thanks for calling SoldSolo. Please key in the four-digit code shown on the listing.', route('webhooks.twilio.voice.code')));
+            return $this->xml(Twiml::code('Thanks for calling '.Brand::name().'. Please key in the four-digit code shown on the listing.', route('webhooks.twilio.voice.code')));
         }
         $line = $this->lines->findByNumber($to);
 

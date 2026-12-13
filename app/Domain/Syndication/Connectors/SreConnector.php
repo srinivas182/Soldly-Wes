@@ -12,6 +12,7 @@ use App\Domain\Syndication\Enums\PortalListingStatus;
 use App\Domain\Syndication\Models\AgencyPortalAccount;
 use App\Domain\Syndication\Models\ListingPortalState;
 use App\Domain\Syndication\Models\Portal;
+use App\Support\Brand;
 
 /**
  * socialrealestate.ai takes members' listings through SoldSolo's signed webhooks and Listings API
@@ -36,7 +37,7 @@ class SreConnector implements PortalConnector
             return DeliveryResult::removed(); // the package bought doesn't include SRE (Sprint 31.2)
         }
         if (! SreFeed::paidBySoldly($listing) && $this->memberships->memberFor($listing) === null) {
-            return DeliveryResult::waiting("Only members on a paid socialrealestate.ai plan list there. Join to list there and pay {$this->discounts->agencyPercent()}% less for SoldSolo.");
+            return DeliveryResult::waiting("Only members on a paid socialrealestate.ai plan list there. Join to list there and pay {$this->discounts->agencyPercent()}% less for ".Brand::name().'.');
         }
         if ($state->status === PortalListingStatus::Live) {
             return DeliveryResult::live($state->ad_url, $state->external_id, 'Updated on socialrealestate.ai.');

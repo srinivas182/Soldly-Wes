@@ -7,6 +7,7 @@ use App\Domain\Sre\SreHealth;
 use App\Domain\Syndication\Connectors\ClientCredentials;
 use App\Domain\Syndication\Connectors\PortalUnavailable;
 use App\Models\User;
+use App\Support\Brand;
 
 /**
  * socialrealestate.ai (Sprint 29.8): SoldSolo signs in to SRE's partner API, SRE has access to
@@ -20,7 +21,7 @@ class SreTest implements IntegrationTest
     {
         $secret = (string) config('sre.client_secret');
         if ($secret === '') {
-            return ['ok' => false, 'message' => 'Add SoldSolo\'s client secret on socialrealestate.ai first, and save.'];
+            return ['ok' => false, 'message' => 'Add '.Brand::name().'\'s client secret on socialrealestate.ai first, and save.'];
         }
         $base = (string) config('sre.base_url');
         $host = (string) parse_url($base, PHP_URL_HOST);
@@ -42,7 +43,7 @@ class SreTest implements IntegrationTest
         $s = $this->health->snapshot();
         if (! $s['has_access']) {
             $ok = false;
-            $parts[] = 'socialrealestate.ai has no access to SoldSolo\'s listings yet: run "php artisan soldly:sre:install" once on the server and give SRE the secrets it prints.';
+            $parts[] = 'socialrealestate.ai has no access to '.Brand::name().'\'s listings yet: run "php artisan soldly:sre:install" once on the server and give SRE the secrets it prints.';
         } else {
             $parts[] = "Listing updates in the past 24 hours: {$s['sent']} delivered, {$s['failed']} failed.";
             if ($s['paused'] || $s['failed'] > 0) {

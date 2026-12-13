@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Domain\Identity\Enums\PlatformRole;
 use App\Models\User;
+use App\Support\Brand;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Password;
@@ -39,13 +40,13 @@ class PlatformAdmin extends Command
 
         if ($this->option('revoke')) {
             if ($user === null || ! $user->isPlatformStaff()) {
-                $this->warn("{$email} is not SoldSolo staff. Nothing changed.");
+                $this->warn("{$email} is not ".Brand::name().' staff. Nothing changed.');
 
                 return self::SUCCESS;
             }
             $user->forceFill(['platform_role' => null, 'password' => Hash::make(Str::password(64)), 'remember_token' => null,
                 'two_factor_secret' => null, 'two_factor_recovery_codes' => null, 'two_factor_confirmed_at' => null])->save();
-            $this->info("{$email} is no longer SoldSolo staff, and its password no longer works.");
+            $this->info("{$email} is no longer ".Brand::name().' staff, and its password no longer works.');
 
             return self::SUCCESS;
         }
@@ -64,12 +65,12 @@ class PlatformAdmin extends Command
         $link = route('password.reset', ['token' => $token, 'email' => $email]);
         $minutes = (int) config('auth.passwords.users.expire', 60);
 
-        $this->info("{$email} is a SoldSolo {$role->label()}.");
+        $this->info("{$email} is a ".Brand::name()." {$role->label()}.");
         $this->line('');
         $this->line("Open this link within {$minutes} minutes to choose a password (it works once):");
         $this->line($link);
         $this->line('');
-        $this->line('After choosing a password, sign in. SoldSolo then asks you to set up two-step login with an authenticator app.');
+        $this->line('After choosing a password, sign in. '.Brand::name().' then asks you to set up two-step login with an authenticator app.');
 
         return self::SUCCESS;
     }

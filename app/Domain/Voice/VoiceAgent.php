@@ -20,6 +20,7 @@ use App\Domain\Listing\Models\Listing;
 use App\Domain\Messaging\TwilioClient;
 use App\Domain\Voice\Models\ListingPhoneLine;
 use App\Models\User;
+use App\Support\Brand;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 use RuntimeException;
@@ -59,7 +60,7 @@ class VoiceAgent
             return $this->closed($listing);
         }
         if ($line->minutesLeft() <= 0) {
-            return Twiml::say('Thanks for calling about '.$this->address($listing).'. This line can\'t take more calls right now. Please send an enquiry from the listing on SoldSolo and the seller will get back to you.', hangup: true);
+            return Twiml::say('Thanks for calling about '.$this->address($listing).'. This line can\'t take more calls right now. Please send an enquiry from the listing on '.Brand::name().' and the seller will get back to you.', hangup: true);
         }
         $this->state($callSid, ['line' => $line->id, 'from' => Phone::normalise($from), 'turns' => 0, 'step' => 'talk']);
         $this->transcript($line, $from, null, 'Phone call started.');
@@ -209,7 +210,7 @@ class VoiceAgent
         }
         $from = (string) ($state['from'] ?? '');
         $who = $line->transfer_to ?? Phone::normalise(User::query()->find($listing->seller_id ?? $listing->lead_agent_id)?->phone);
-        $text = "SoldSolo: a buyer called about {$this->address($listing)} and wants to talk to you ({$why}). They said: \"".Str::limit($speech, 140).'" Call them back on '.(Phone::display($from) ?? 'the number in your SoldSolo inbox').'.';
+        $text = ''.Brand::name().": a buyer called about {$this->address($listing)} and wants to talk to you ({$why}). They said: \"".Str::limit($speech, 140).'" Call them back on '.(Phone::display($from) ?? 'the number in your '.Brand::name().' inbox').'.';
         if ($who !== null) {
             try {
                 $this->twilio->send(['To' => $who, 'From' => (string) config('messaging.twilio.sms_from'), 'Body' => $text]);

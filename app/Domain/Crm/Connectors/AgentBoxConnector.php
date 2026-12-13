@@ -5,6 +5,7 @@ namespace App\Domain\Crm\Connectors;
 use App\Domain\Contact\Phone;
 use App\Domain\Crm\CrmRecord;
 use App\Domain\Crm\Models\CrmConnection;
+use App\Support\Brand;
 use Illuminate\Http\Client\Response;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -50,7 +51,7 @@ class AgentBoxConnector implements CrmConnector
 
     public function guide(): ?string
     {
-        return "To: support@reapit.com.au\nSubject: API access for SoldSolo\n\nHi Reapit Sales support,\n\nPlease issue API credentials for our office so SoldSolo can sync with our CRM. We'd like contacts, listings and notes, read and write.\n\nAgency: [your agency name]\nOffice: [office name and suburb]\nIntegrator: SoldSolo (Mayura Consultancy Services)\n\nPlease send the API Key, Client ID and Office ID.\n\nThanks,\n[your name]";
+        return "To: support@reapit.com.au\nSubject: API access for ".Brand::name()."\n\nHi Reapit Sales support,\n\nPlease issue API credentials for our office so ".Brand::name()." can sync with our CRM. We'd like contacts, listings and notes, read and write.\n\nAgency: [your agency name]\nOffice: [office name and suburb]\nIntegrator: ".Brand::name()." (Mayura Consultancy Services)\n\nPlease send the API Key, Client ID and Office ID.\n\nThanks,\n[your name]";
     }
 
     /** @return list<string> */
@@ -103,7 +104,7 @@ class AgentBoxConnector implements CrmConnector
 
     public function save(CrmConnection $connection, string $type, ?string $remoteId, array $values): string
     {
-        $path = self::PATHS[$type] ?? throw new CrmRejected('AgentBox doesn’t take this kind of record from SoldSolo.');
+        $path = self::PATHS[$type] ?? throw new CrmRejected('AgentBox doesn’t take this kind of record from '.Brand::name().'.');
         if ($type === 'note') {
             $about = ($values['about_type'] ?? 'contact') === 'listing' ? 'listing' : 'contact';
             $body = ['note' => ['body' => (string) ($values['body'] ?? ''), 'type' => 'Note', 'attached'.ucfirst($about) => ['id' => $values['about'] ?? null]]];
@@ -224,7 +225,7 @@ class AgentBoxConnector implements CrmConnector
             throw new CrmRejected('AgentBox didn’t accept the API key and client ID. Check them with Reapit support.');
         }
         if ($response->clientError()) {
-            $message = (string) ($response->json('response.errors.0.detail') ?? $response->json('error') ?? 'check the details in SoldSolo');
+            $message = (string) ($response->json('response.errors.0.detail') ?? $response->json('error') ?? 'check the details in '.Brand::name());
             throw new CrmRejected('AgentBox refused it: '.mb_substr($message, 0, 200));
         }
 

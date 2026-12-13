@@ -16,6 +16,7 @@ use App\Domain\Crm\Models\CrmReview;
 use App\Domain\Leads\Models\PipelineActivity;
 use App\Domain\Listing\Enums\ListingStatus;
 use App\Domain\Listing\Models\Listing;
+use App\Support\Brand;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -133,7 +134,7 @@ class CrmSync
         if ($r->type === 'contact') {
             [$match, $how] = $this->match($c, $r->values);
             if ($how === 'review') {
-                $this->review($c, 'match', 'contact', $r->remoteId, $match?->id, null, $r->values, "{$label} in {$this->connector($c)->label()} may be {$match?->displayName()} in SoldSolo (same name). Same person?");
+                $this->review($c, 'match', 'contact', $r->remoteId, $match?->id, null, $r->values, "{$label} in {$this->connector($c)->label()} may be {$match?->displayName()} in ".Brand::name().' (same name). Same person?');
 
                 return;
             }
@@ -147,7 +148,7 @@ class CrmSync
             }
         }
         if ($r->type === 'listing' && ! in_array($r->values['status'] ?? 'draft', ['draft', 'active', 'under_offer', 'off_market'], true)) {
-            $this->log($c, 'in', 'listing', null, $r->remoteId, $label, null, 'skipped', 'Not for sale now, so it wasn’t added to SoldSolo.');
+            $this->log($c, 'in', 'listing', null, $r->remoteId, $label, null, 'skipped', 'Not for sale now, so it wasn’t added to '.Brand::name().'.');
 
             return;
         }
@@ -159,7 +160,7 @@ class CrmSync
             $id = (int) $model->getKey();
             CrmLink::query()->create(['crm_connection_id' => $c->id, 'local_type' => $r->type, 'local_id' => $id, 'remote_type' => $r->type, 'remote_id' => $r->remoteId,
                 'local_values' => $this->mapper->values($c, $r->type, $model), 'remote_values' => $r->values, 'from_first_sync' => $first, 'created_locally_by_sync' => true, 'synced_at' => now()]);
-            $this->log($c, 'in', $r->type, $id, $r->remoteId, $label, ['created' => true], 'done', 'Added to SoldSolo.', $this->url($r->type, $id));
+            $this->log($c, 'in', $r->type, $id, $r->remoteId, $label, ['created' => true], 'done', 'Added to '.Brand::name().'.', $this->url($r->type, $id));
         });
     }
 
@@ -255,9 +256,9 @@ class CrmSync
             $before = array_intersect_key($local, $toLocal);
             $model = $this->mapper->write($c, $r->type, $model, $toLocal) ?? $model;
             $this->log($c, 'in', $r->type, (int) $model->getKey(), $r->remoteId, $label, ['before' => $before, 'after' => $toLocal, 'first' => $link->from_first_sync], 'done',
-                $merged ? 'Matched to the same person in SoldSolo and merged.' : 'Updated in SoldSolo: '.$this->fieldList(array_keys($toLocal)).'.', $this->url($r->type, (int) $model->getKey()));
+                $merged ? 'Matched to the same person in '.Brand::name().' and merged.' : 'Updated in '.Brand::name().': '.$this->fieldList(array_keys($toLocal)).'.', $this->url($r->type, (int) $model->getKey()));
         } elseif ($merged) {
-            $this->log($c, 'in', $r->type, (int) $model->getKey(), $r->remoteId, $label, ['first' => $link->from_first_sync], 'done', 'Matched to the same person in SoldSolo.', $this->url($r->type, (int) $model->getKey()));
+            $this->log($c, 'in', $r->type, (int) $model->getKey(), $r->remoteId, $label, ['first' => $link->from_first_sync], 'done', 'Matched to the same person in '.Brand::name().'.', $this->url($r->type, (int) $model->getKey()));
         }
         $remote = array_merge($r->values, $toRemote);
         if ($toRemote !== []) {
@@ -375,7 +376,7 @@ class CrmSync
             return;
         }
         $name = $this->label($type, $link->local_values ?? []);
-        $this->review($c, 'deleted', $type, $link->remote_id, $localId, 'local', $link->remote_values, "{$name} was deleted in SoldSolo but is still in {$this->connector($c)->label()}. If this was a request to delete their details, delete them there too.");
+        $this->review($c, 'deleted', $type, $link->remote_id, $localId, 'local', $link->remote_values, "{$name} was deleted in ".Brand::name()." but is still in {$this->connector($c)->label()}. If this was a request to delete their details, delete them there too.");
     }
 
     /** Deleted in the CRM: archived in SoldSolo (it can be restored) and listed for review. */
@@ -388,8 +389,8 @@ class CrmSync
             $model->delete();
         }
         $this->review($c, 'deleted', $link->local_type, $link->remote_id, $link->local_id, 'remote', $link->remote_values,
-            $model instanceof Contact ? "{$name} was deleted in {$this->connector($c)->label()}, so it’s archived in SoldSolo. Restore it if that was a mistake." : "{$name} was deleted in {$this->connector($c)->label()}. It’s unchanged in SoldSolo.");
-        $this->log($c, 'in', $link->local_type, $link->local_id, $link->remote_id, $name, null, 'done', $model instanceof Contact ? 'Deleted in the CRM: archived in SoldSolo.' : 'Deleted in the CRM: listed for review.');
+            $model instanceof Contact ? "{$name} was deleted in {$this->connector($c)->label()}, so it’s archived in ".Brand::name().'. Restore it if that was a mistake.' : "{$name} was deleted in {$this->connector($c)->label()}. It’s unchanged in ".Brand::name().'.');
+        $this->log($c, 'in', $link->local_type, $link->local_id, $link->remote_id, $name, null, 'done', $model instanceof Contact ? 'Deleted in the CRM: archived in '.Brand::name().'.' : 'Deleted in the CRM: listed for review.');
     }
 
     private function noteIn(CrmConnection $c, CrmRecord $r, bool $first): void

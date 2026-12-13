@@ -6,6 +6,7 @@ use App\Domain\Contact\Phone;
 use App\Domain\Demo\Demo;
 use App\Domain\Messaging\TwilioClient;
 use App\Models\User;
+use App\Support\Brand;
 use Illuminate\Support\Facades\Http;
 use Throwable;
 
@@ -32,7 +33,7 @@ class SmsTest implements IntegrationTest
             return ['ok' => true, 'message' => Demo::enabled() ? 'Demo mode: texts are captured in Messages sent. Add a mobile to send a test text there.' : 'The Twilio account is active. Add a mobile to send a test text.'];
         }
         try {
-            app(TwilioClient::class)->send(['To' => $mobile, 'From' => (string) config('messaging.twilio.sms_from'), 'Body' => 'SoldSolo test text: text messages work.']);
+            app(TwilioClient::class)->send(['To' => $mobile, 'From' => (string) config('messaging.twilio.sms_from'), 'Body' => Brand::name().' test text: text messages work.']);
         } catch (Throwable $e) {
             return ['ok' => false, 'message' => mb_substr($e->getMessage(), 0, 300)];
         }

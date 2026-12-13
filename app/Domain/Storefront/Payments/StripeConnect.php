@@ -7,6 +7,7 @@ use App\Domain\Shared\Audit\AuditLogger;
 use App\Domain\Storefront\Models\Storefront;
 use App\Domain\Storefront\Models\StorefrontPaymentAccount;
 use App\Models\User;
+use App\Support\Brand;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -21,7 +22,7 @@ class StripeConnect
     public function onboardingUrl(Storefront $storefront, User $by, string $returnUrl, string $refreshUrl): string
     {
         if ($storefront->is_house || $storefront->agency_id === null) {
-            throw ValidationException::withMessages(['stripe' => 'SoldSolo\'s own storefront takes payments on SoldSolo\'s Stripe account.']);
+            throw ValidationException::withMessages(['stripe' => Brand::name().'\'s own storefront takes payments on '.Brand::name().'\'s Stripe account.']);
         }
 
         $account = $storefront->paymentAccount;

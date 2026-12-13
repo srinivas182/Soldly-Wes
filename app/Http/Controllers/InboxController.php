@@ -19,6 +19,7 @@ use App\Domain\Shared\Tenancy\CurrentAgency;
 use App\Domain\Trust\BankDetails;
 use App\Domain\Trust\TrustSignals;
 use App\Models\User;
+use App\Support\Brand;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -257,11 +258,11 @@ class InboxController extends Controller
                 'id' => $m->id,
                 'direction' => $m->direction,
                 'channel' => $m->channel,
-                'body' => ($m->meta['hidden'] ?? false) ? 'Removed by SoldSolo\'s trust team.' : $m->body, // Sprint 17.6
+                'body' => ($m->meta['hidden'] ?? false) ? 'Removed by '.Brand::name().'\'s trust team.' : $m->body, // Sprint 17.6
                 'sender' => match ($m->sender_kind) {
                     'contact' => $contact?->displayName() ?? 'Buyer',
                     'ai' => 'AI assistant',
-                    'system' => 'SoldSolo',
+                    'system' => Brand::name(),
                     default => $m->sender_user_id === $user->id ? 'You' : ($m->sender->name ?? 'Team'),
                 },
                 'status' => $m->status,

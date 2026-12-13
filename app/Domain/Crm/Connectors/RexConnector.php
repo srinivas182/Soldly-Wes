@@ -5,6 +5,7 @@ namespace App\Domain\Crm\Connectors;
 use App\Domain\Contact\Phone;
 use App\Domain\Crm\CrmRecord;
 use App\Domain\Crm\Models\CrmConnection;
+use App\Support\Brand;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Http;
@@ -44,8 +45,8 @@ class RexConnector implements CrmConnector
     public function fields(): array
     {
         return [
-            ['key' => 'email', 'label' => 'Rex sign-in email', 'help' => 'Create a Rex user called “SoldSolo” with access to contacts, listings and appraisals, and enter its sign-in here.', 'secret' => false],
-            ['key' => 'password', 'label' => 'Rex password', 'help' => 'Kept encrypted and never shown again. Change it in Rex at any time; SoldSolo asks you to enter the new one.', 'secret' => true],
+            ['key' => 'email', 'label' => 'Rex sign-in email', 'help' => 'Create a Rex user called “'.Brand::name().'” with access to contacts, listings and appraisals, and enter its sign-in here.', 'secret' => false],
+            ['key' => 'password', 'label' => 'Rex password', 'help' => 'Kept encrypted and never shown again. Change it in Rex at any time; '.Brand::name().' asks you to enter the new one.', 'secret' => true],
         ];
     }
 
@@ -105,7 +106,7 @@ class RexConnector implements CrmConnector
 
     public function save(CrmConnection $connection, string $type, ?string $remoteId, array $values): string
     {
-        $service = self::SERVICES[$type] ?? throw new CrmRejected('Rex doesn’t take this kind of record from SoldSolo.');
+        $service = self::SERVICES[$type] ?? throw new CrmRejected('Rex doesn’t take this kind of record from '.Brand::name().'.');
         $data = match ($type) {
             'contact' => $this->contactData($values),
             'listing' => $this->listingData($values),
@@ -282,7 +283,7 @@ class RexConnector implements CrmConnector
         }
         $token = $response->json('result');
         if (! is_string($token) || $token === '' || $response->json('error') !== null) {
-            throw new CrmRejected('Rex didn’t accept that sign-in. Check the email and password of the SoldSolo user in Rex.');
+            throw new CrmRejected('Rex didn’t accept that sign-in. Check the email and password of the '.Brand::name().' user in Rex.');
         }
         $connection->credentials = array_merge($connection->credentials ?? [], ['token' => $token]);
         if ($connection->exists) {
@@ -316,10 +317,10 @@ class RexConnector implements CrmConnector
 
                 return $this->call($connection, $service, $method, $args, false);
             }
-            throw new CrmRejected('Rex didn’t accept SoldSolo’s sign-in. Check the SoldSolo user in Rex still exists and has its permissions.');
+            throw new CrmRejected('Rex didn’t accept '.Brand::name().'’s sign-in. Check the '.Brand::name().' user in Rex still exists and has its permissions.');
         }
         if ($error !== null || $response->clientError()) {
-            $message = is_array($error) ? (string) ($error['message'] ?? 'check the details in SoldSolo') : 'check the details in SoldSolo';
+            $message = is_array($error) ? (string) ($error['message'] ?? 'check the details in '.Brand::name()) : 'check the details in '.Brand::name();
             throw new CrmRejected('Rex refused it: '.mb_substr($message, 0, 200));
         }
 

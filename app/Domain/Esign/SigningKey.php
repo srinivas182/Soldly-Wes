@@ -2,6 +2,7 @@
 
 namespace App\Domain\Esign;
 
+use App\Support\Brand;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use OpenSSLAsymmetricKey;
@@ -48,7 +49,7 @@ class SigningKey
             if ($key === false) {
                 throw new RuntimeException('Could not make a signing key.');
             }
-            $csr = openssl_csr_new(['commonName' => 'SoldSolo document seal (not trusted)', 'organizationName' => 'SoldSolo', 'countryName' => 'AU'], $key, ['digest_alg' => 'sha256']);
+            $csr = openssl_csr_new(['commonName' => Brand::name().' document seal (not trusted)', 'organizationName' => Brand::name(), 'countryName' => 'AU'], $key, ['digest_alg' => 'sha256']);
             $cert = $csr === false || $csr === true ? false : openssl_csr_sign($csr, null, $key, 3650, ['digest_alg' => 'sha256']);
             if ($cert === false) {
                 throw new RuntimeException('Could not make a signing certificate.');

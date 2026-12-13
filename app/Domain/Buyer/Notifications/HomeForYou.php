@@ -5,6 +5,7 @@ namespace App\Domain\Buyer\Notifications;
 use App\Domain\Buyer\Models\BuyerInvitation;
 use App\Domain\Listing\Models\Listing;
 use App\Domain\Listing\Public\PublicListings;
+use App\Support\Brand;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -50,7 +51,7 @@ class HomeForYou extends Notification implements ShouldQueue
         return $mail
             ->action($preview ? 'See the preview' : 'See the home', $this->invitation->url())
             ->line('If you are interested, reply from that page and the seller will get your name and email. If not, you need not do anything.')
-            ->line('You get this because you turned on "Let sellers and agents send me matching homes" on SoldSolo.')
+            ->line('You get this because you turned on "Let sellers and agents send me matching homes" on '.Brand::name().'.')
             ->line("[Stop homes from sellers]({$this->invitation->url()}/stop) · [Stop all alert emails]({$base}/buyer/ready)");
     }
 }

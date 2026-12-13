@@ -3,6 +3,7 @@
 namespace App\Domain\Inbox\Email;
 
 use App\Domain\Ai\AiClient;
+use App\Support\Brand;
 use Throwable;
 
 /**
@@ -36,6 +37,6 @@ class EnquiryTranslator
             return $message;
         }
 
-        return $english !== '' ? $message."\n\nIn English (translated by SoldSolo's assistant):\n".$english : $message;
+        return $english !== '' ? $message."\n\nIn English (translated by ".Brand::name()."'s assistant):\n".$english : $message;
     }
 }

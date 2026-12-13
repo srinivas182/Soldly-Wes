@@ -17,6 +17,7 @@ use App\Domain\Marketplace\Reviews;
 use App\Domain\Valuation\Models\PriceEstimate;
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Support\Brand;
 use App\Support\Leave;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -184,7 +185,7 @@ class SellerHelpController extends Controller
         $data = $request->validate(['reason' => ['required', 'string', 'min:10', 'max:2000']]);
         $this->work->dispute($task, $this->user($request), (string) $data['reason']);
 
-        return back()->with('status', 'Thanks. Nothing is charged while the SoldSolo team looks at it. We\'ll be in touch within one business day.');
+        return back()->with('status', 'Thanks. Nothing is charged while the '.Brand::name().' team looks at it. We\'ll be in touch within one business day.');
     }
 
     public function review(Request $request, HelpTask $task): RedirectResponse

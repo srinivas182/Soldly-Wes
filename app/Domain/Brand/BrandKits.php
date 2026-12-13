@@ -160,7 +160,7 @@ class BrandKits
         $house = Storefront::query()->where('is_house', true)->first();
 
         return new Brand(
-            name: $house->name ?? 'SoldSolo',
+            name: $house->name ?? \App\Support\Brand::name(),
             primary: $house->primary_color ?? '#1F5C4A',
             logoPath: $house?->logo_path,
             tagline: $house?->tagline,

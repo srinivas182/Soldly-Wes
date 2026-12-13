@@ -12,6 +12,7 @@ use App\Domain\Marketplace\Reviews;
 use App\Domain\Shared\Tenancy\CurrentAgency;
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Support\Brand;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -68,7 +69,7 @@ class HelpReportsController extends Controller
         $data = $request->validate(['reason' => ['required', 'string', 'max:300']]);
         $this->reviews->report($review, $this->user($request), (string) $data['reason']);
 
-        return back()->with('status', 'Sent to SoldSolo. The review stays up while we look.');
+        return back()->with('status', 'Sent to '.Brand::name().'. The review stays up while we look.');
     }
 
     /** Sellers who moved from a Get Help job to full service with the agency (Sprint 10.5). */

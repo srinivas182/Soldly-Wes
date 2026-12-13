@@ -2,6 +2,7 @@
 
 namespace App\Domain\Developer;
 
+use App\Support\Brand;
 use Symfony\Component\Yaml\Yaml;
 
 /**
@@ -51,7 +52,7 @@ class ApiReference
         }
 
         return [
-            'title' => (string) ($doc['info']['title'] ?? 'SoldSolo API'),
+            'title' => (string) ($doc['info']['title'] ?? Brand::name().' API'),
             'description' => trim((string) ($doc['info']['description'] ?? '')),
             'server' => (string) ($doc['servers'][0]['url'] ?? ''),
             'operations' => $operations,

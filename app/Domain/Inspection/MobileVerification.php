@@ -4,6 +4,7 @@ namespace App\Domain\Inspection;
 
 use App\Domain\Contact\Phone;
 use App\Domain\Messaging\TwilioClient;
+use App\Support\Brand;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\ValidationException;
@@ -25,7 +26,7 @@ class MobileVerification
         }
         $code = (string) random_int(100000, 999999);
         Cache::put($this->key((string) $mobile), ['hash' => hash('sha256', $code.$mobile), 'tries' => 0], now()->addMinutes(10));
-        $text = "Your SoldSolo code is {$code}. It lasts 10 minutes.";
+        $text = 'Your '.Brand::name()." code is {$code}. It lasts 10 minutes.";
 
         if ($this->twilio->configured() && (string) config('messaging.twilio.sms_from') !== '') {
             $this->twilio->send(['To' => (string) $mobile, 'From' => (string) config('messaging.twilio.sms_from'), 'Body' => $text]);
@@ -35,7 +36,7 @@ class MobileVerification
         if ($email === null || filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
             throw ValidationException::withMessages(['email' => 'Enter your email so we can send you a code.']);
         }
-        Mail::raw($text, fn ($m) => $m->to($email)->subject('Your SoldSolo code'));
+        Mail::raw($text, fn ($m) => $m->to($email)->subject('Your '.Brand::name().' code'));
 
         return 'email';
     }

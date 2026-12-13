@@ -17,6 +17,7 @@ use App\Domain\Vault\Disclosure;
 use App\Domain\Vault\Models\Document;
 use App\Domain\Vault\Vault;
 use App\Models\User;
+use App\Support\Brand;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
@@ -76,7 +77,7 @@ class Envelopes
             // QLD and VIC: a buyer may be sent the contract only after confirming the disclosure (Sprint 8 decision 2).
             if (in_array($kind, ['contract', 'offer_acceptance'], true) && $s['role'] === 'buyer') {
                 if ($contact === null) {
-                    throw ValidationException::withMessages(["signers.{$i}.contact_id" => 'Choose the buyer from your buyers, so SoldSolo can check what they have been given.']);
+                    throw ValidationException::withMessages(["signers.{$i}.contact_id" => 'Choose the buyer from your buyers, so '.Brand::name().' can check what they have been given.']);
                 }
                 $missing = app(Disclosure::class)->missingFor($listing, $contact);
                 if ($missing !== []) {
@@ -252,7 +253,7 @@ class Envelopes
         $version = $this->vault->store($envelope->listing, $pdf, Str::slug($envelope->title).'-signed.pdf', $envelope->document->kind, null, null, [
             'title' => 'Signed: '.$envelope->title,
             'role' => 'esign',
-            'name' => 'SoldSolo e-sign',
+            'name' => Brand::name().' e-sign',
         ]);
         $envelope->forceFill(['status' => 'completed', 'completed_at' => now(), 'signed_version_id' => $version->id, 'sealed_sha256' => $version->sha256])->save();
         $this->event($envelope, null, 'completed', ['sha256' => $version->sha256]);
@@ -269,7 +270,7 @@ class Envelopes
 
         $sale = $envelope->sale_id !== null ? $this->sales->current($envelope->listing) : null;
         if ($sale !== null && $sale->id === $envelope->sale_id && in_array($envelope->kind, ['contract', 'offer_acceptance'], true)) {
-            $this->sales->update($sale, 'contract_signed', ['done' => true, 'note' => 'Signed on SoldSolo'], 'SoldSolo e-sign', 'agent');
+            $this->sales->update($sale, 'contract_signed', ['done' => true, 'note' => 'Signed on '.Brand::name()], Brand::name().' e-sign', 'agent');
         }
     }
 

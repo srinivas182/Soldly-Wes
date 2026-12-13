@@ -18,6 +18,7 @@ use App\Domain\Shared\Audit\AuditLogger;
 use App\Domain\Shared\Outbox\Outbox;
 use App\Domain\Valuation\PropertyType;
 use App\Models\User;
+use App\Support\Brand;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
@@ -77,7 +78,7 @@ class Proposals
             ->whereNotNull('sold_price')->where('sold_at', '>=', now()->subMonths(12))
             ->when($deal->property_type !== null, fn ($q) => $q->where('property_type', $deal->property_type))
             ->latest('sold_at')->limit(8)->get()
-            ->map(fn (Listing $l) => ['address' => $l->displayAddress(), 'price' => (int) $l->sold_price, 'sold' => (string) $l->sold_at?->toDateString(), 'source' => 'SoldSolo'])->all());
+            ->map(fn (Listing $l) => ['address' => $l->displayAddress(), 'price' => (int) $l->sold_price, 'sold' => (string) $l->sold_at?->toDateString(), 'source' => Brand::name()])->all());
     }
 
     /**
@@ -176,7 +177,7 @@ class Proposals
             $r->line('• '.$c['address'].': '.$money((int) $c['price']).', sold '.$c['sold'].(isset($c['notes']) && $c['notes'] ? ' ('.$c['notes'].')' : ''));
         }
         if (($proposal->demand['count'] ?? null) !== null) {
-            $r->heading('Buyers looking now')->line(($proposal->demand['count']).' buyers on SoldSolo are looking for a home like this.');
+            $r->heading('Buyers looking now')->line(($proposal->demand['count']).' buyers on '.Brand::name().' are looking for a home like this.');
         }
         $r->heading('Method of sale')->line(Proposal::METHODS[$proposal->method_of_sale] ?? $proposal->method_of_sale);
         $r->heading('Marketing');

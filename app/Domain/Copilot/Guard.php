@@ -2,6 +2,8 @@
 
 namespace App\Domain\Copilot;
 
+use App\Support\Brand;
+
 /**
  * The copilot's guard rails (Sprint 14.5):
  * - questions about contracts, cooling-off, tax or finance get the state's compliance guidance and
@@ -21,7 +23,7 @@ final class Guard
     public static function adviserAnswer(): string
     {
         return 'That’s a question for a conveyancer, solicitor or financial adviser, so I won’t answer it myself. '
-            .'The rules for the listing’s state are on its Legal page in SoldSolo (cooling-off, disclosure documents and deposits), and the buyer’s or seller’s conveyancer can advise on their situation.';
+            .'The rules for the listing’s state are on its Legal page in '.Brand::name().' (cooling-off, disclosure documents and deposits), and the buyer’s or seller’s conveyancer can advise on their situation.';
     }
 
     /**
@@ -44,7 +46,7 @@ final class Guard
             }
             $replaced++;
 
-            return '[check the figure in SoldSolo]';
+            return '[check the figure in '.Brand::name().']';
         }, $text);
 
         return [$out, $replaced];

@@ -17,6 +17,7 @@ use App\Domain\Storefront\CurrentStorefront;
 use App\Domain\Storefront\Models\Storefront;
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Support\Brand;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -43,10 +44,10 @@ class WebsiteBuilderController extends Controller
     protected function sites(Request $request): array
     {
         $scheme = parse_url((string) config('app.url'), PHP_URL_SCHEME) ?: 'https';
-        $sites = ['platform' => ['label' => 'SoldSolo for agencies ('.config('soldly.domains.platform').')', 'site' => SiteBuilder::platform(), 'storefront' => null, 'url' => $scheme.'://'.config('soldly.domains.platform')]];
+        $sites = ['platform' => ['label' => Brand::name().' for agencies ('.config('soldly.domains.platform').')', 'site' => SiteBuilder::platform(), 'storefront' => null, 'url' => $scheme.'://'.config('soldly.domains.platform')]];
         $house = Storefront::query()->where('is_house', true)->first();
         if ($house !== null) {
-            $sites['house'] = ['label' => 'SoldSolo for sellers ('.$house->host().')', 'site' => SiteBuilder::forStorefront($house), 'storefront' => $house, 'url' => $scheme.'://'.$house->host()];
+            $sites['house'] = ['label' => Brand::name().' for sellers ('.$house->host().')', 'site' => SiteBuilder::forStorefront($house), 'storefront' => $house, 'url' => $scheme.'://'.$house->host()];
         }
 
         return $sites;

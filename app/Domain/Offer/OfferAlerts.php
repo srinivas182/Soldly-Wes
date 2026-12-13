@@ -12,6 +12,7 @@ use App\Domain\Messaging\TwilioClient;
 use App\Domain\Offer\Models\Offer;
 use App\Domain\Offer\Notifications\OfferReceived;
 use App\Models\User;
+use App\Support\Brand;
 use Illuminate\Support\Facades\Notification;
 use Throwable;
 
@@ -56,7 +57,7 @@ class OfferAlerts
             $body = match (true) {
                 $what === 'accepted' => ($offer->contact?->displayName() ?? 'A buyer')." accepted your counter-offer on {$address}. {$url}",
                 $sealed !== null => "New sealed offer on {$address}. It opens when offers close. {$url}",
-                default => "New offer on {$address}: ".$this->offers->summary($offer).". Answer it in SoldSolo: {$url}",
+                default => "New offer on {$address}: ".$this->offers->summary($offer).'. Answer it in '.Brand::name().": {$url}",
             };
             try {
                 $this->twilio->send(['To' => (string) $mobile, 'From' => (string) config('messaging.twilio.sms_from'), 'Body' => $body]);

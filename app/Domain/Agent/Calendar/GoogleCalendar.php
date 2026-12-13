@@ -3,6 +3,7 @@
 namespace App\Domain\Agent\Calendar;
 
 use App\Domain\Agent\Models\CalendarConnection;
+use App\Support\Brand;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Http;
@@ -112,7 +113,7 @@ class GoogleCalendar implements CalendarProvider
             throw new CalendarFailed('Couldn’t reach Google: '.mb_substr($e->getMessage(), 0, 120));
         }
         if (! is_string($response->json('access_token'))) {
-            throw new CalendarFailed('Google stopped SoldSolo’s access to your calendar. Connect it again.', reconnect: $response->json('error') === 'invalid_grant' || $response->clientError());
+            throw new CalendarFailed('Google stopped '.Brand::name().'’s access to your calendar. Connect it again.', reconnect: $response->json('error') === 'invalid_grant' || $response->clientError());
         }
 
         return ['access' => (string) $response->json('access_token'), 'refresh' => (string) ($response->json('refresh_token') ?? ''), 'expires_at' => now()->addSeconds((int) $response->json('expires_in', 3600))->getTimestamp()];
@@ -132,10 +133,10 @@ class GoogleCalendar implements CalendarProvider
             throw new CalendarFailed('Couldn’t reach Google: '.mb_substr($e->getMessage(), 0, 120));
         }
         if ($response->status() === 401) {
-            throw new CalendarFailed('Google stopped SoldSolo’s access to your calendar. Connect it again.', reconnect: true);
+            throw new CalendarFailed('Google stopped '.Brand::name().'’s access to your calendar. Connect it again.', reconnect: true);
         }
         if ($response->serverError() || $response->status() === 429 || ($response->clientError() && ! in_array($response->status(), [404, 410], true))) {
-            throw new CalendarFailed('Google Calendar didn’t respond as expected ('.$response->status().'). SoldSolo tries again shortly.');
+            throw new CalendarFailed('Google Calendar didn’t respond as expected ('.$response->status().'). '.Brand::name().' tries again shortly.');
         }
 
         return $response;

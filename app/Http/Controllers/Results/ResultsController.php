@@ -7,6 +7,7 @@ use App\Domain\Sale\Results\SaleResults;
 use App\Domain\Sale\Results\SaleReview;
 use App\Domain\Storefront\CurrentStorefront;
 use App\Http\Controllers\Controller;
+use App\Support\Brand;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -26,7 +27,7 @@ class ResultsController extends Controller
             ->when($agencyId === null, fn ($q) => $q->whereNull('agency_id'), fn ($q) => $q->where('agency_id', $agencyId))
             ->latest('submitted_at')->limit(30)->get();
 
-        $name = $storefront->is_house ? 'SoldSolo' : $storefront->name;
+        $name = $storefront->is_house ? Brand::name() : $storefront->name;
         $seo->set(['title' => "{$name} results", 'description' => $figures['ready']
             ? "Verified results from {$figures['count']} sales recorded with {$name} in the last 12 months."
             : "Verified results and reviews from sales recorded with {$name}.", 'indexable' => true, 'canonical' => '/results']);

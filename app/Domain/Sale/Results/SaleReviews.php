@@ -7,6 +7,7 @@ use App\Domain\Sale\Models\Sale;
 use App\Domain\Shared\Audit\AuditLogger;
 use App\Domain\Shared\Settings\Settings;
 use App\Models\User;
+use App\Support\Brand;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -74,7 +75,7 @@ class SaleReviews
     /** Who is being reviewed. */
     public static function subject(SaleReview $review): string
     {
-        return $review->agency_id !== null ? ($review->agency->name ?? 'the agency') : 'SoldSolo';
+        return $review->agency_id !== null ? ($review->agency->name ?? 'the agency') : Brand::name();
     }
 
     public function submit(SaleReview $review, int $rating, ?string $text, ?string $name): void

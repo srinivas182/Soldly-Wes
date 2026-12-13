@@ -11,6 +11,8 @@ use App\Domain\Shared\Outbox\Outbox;
 use App\Domain\Storefront\Models\Storefront;
 use App\Domain\Storefront\Notifications\DomainNotice;
 use App\Models\User;
+use App\Support\Brand;
+use App\Support\LegacyHosts;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
@@ -58,7 +60,7 @@ class OwnDomains
         foreach ([config('soldly.domains.platform'), config('soldly.domains.house'), config('soldly.domains.storefront_base'), config('soldly.domains.edge_host')] as $ours) {
             $ours = Str::lower((string) $ours);
             if ($ours !== '' && ($domain === $ours || Str::endsWith($domain, '.'.$ours) || Str::endsWith($ours, '.'.$domain))) {
-                throw ValidationException::withMessages(['domain' => 'That is one of SoldSolo\'s own addresses. Enter your agency\'s domain.']);
+                throw ValidationException::withMessages(['domain' => 'That is one of '.Brand::name().'\'s own addresses. Enter your agency\'s domain.']);
             }
         }
 
@@ -86,7 +88,7 @@ class OwnDomains
         $domain = self::normalise($input);
         if (StorefrontDomain::query()->whereIn('host', [$domain, 'www.'.$domain])->exists()
             || Storefront::query()->whereIn('domain', [$domain, 'www.'.$domain])->exists()) {
-            throw ValidationException::withMessages(['domain' => 'That domain is already connected to a SoldSolo storefront. Contact us if it\'s yours.']);
+            throw ValidationException::withMessages(['domain' => 'That domain is already connected to a '.Brand::name().' storefront. Contact us if it\'s yours.']);
         }
         $token = Str::lower(Str::random(32));
         DB::transaction(function () use ($storefront, $domain, $token): void {
@@ -257,6 +259,9 @@ class OwnDomains
             if (! str_contains($slug, '.') && Storefront::query()->where('slug', $slug)->exists()) {
                 return true;
             }
+        }
+        if (app(LegacyHosts::class)->isLegacy($host)) {
+            return true; // old addresses keep their certificates while they redirect (Sprint 32.3)
         }
         $platform = [
             Str::lower((string) config('soldly.domains.platform')),

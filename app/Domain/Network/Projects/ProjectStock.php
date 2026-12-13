@@ -14,6 +14,7 @@ use App\Domain\Network\Projects\Models\Reservation;
 use App\Domain\Network\Projects\Models\Stage;
 use App\Domain\Shared\Audit\AuditLogger;
 use App\Models\User;
+use App\Support\Brand;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
@@ -260,8 +261,8 @@ class ProjectStock
         $token = Str::random(48);
         DeveloperAccess::query()->updateOrCreate(['project_id' => $project->id, 'email' => $email], ['token_hash' => hash('sha256', $token), 'invited_at' => now(), 'accepted_at' => null, 'user_id' => null]);
         $this->audit->log('project.developer_invited', $project->agency, [], ['project' => $project->id, 'email' => $email], $by);
-        Notification::route('mail', $email)->notify(new NetworkNotice('developer_invited', 'Follow sales of '.$project->name.' on SoldSolo', [
-            "{$project->agency->name} is selling {$project->name} through its network of agents on SoldSolo.",
+        Notification::route('mail', $email)->notify(new NetworkNotice('developer_invited', 'Follow sales of '.$project->name.' on '.Brand::name(), [
+            "{$project->agency->name} is selling {$project->name} through its network of agents on ".Brand::name().'.',
             'Sign in to see lots, holds and reservations as they happen, accept reservations and record exchanges.',
         ], 'Open your project', url('/project-partner/join/'.$token)));
     }

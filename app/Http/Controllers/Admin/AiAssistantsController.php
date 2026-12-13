@@ -7,6 +7,7 @@ use App\Domain\Enquiry\Models\Enquiry;
 use App\Domain\Mcp\Models\McpRequest;
 use App\Domain\Shared\Settings\Settings;
 use App\Http\Controllers\Controller;
+use App\Support\Brand;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -49,6 +50,6 @@ class AiAssistantsController extends Controller
         $data = $request->validate(['enabled' => ['required', 'boolean']]);
         $this->settings->set('mcp.enabled', (bool) $data['enabled']);
 
-        return back()->with('success', $data['enabled'] ? 'AI assistants can find SoldSolo homes again.' : 'AI assistants are switched off.');
+        return back()->with('success', $data['enabled'] ? 'AI assistants can find '.Brand::name().' homes again.' : 'AI assistants are switched off.');
     }
 }

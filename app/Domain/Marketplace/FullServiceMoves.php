@@ -23,6 +23,7 @@ use App\Domain\Pdf\TextReport;
 use App\Domain\Shared\Audit\AuditLogger;
 use App\Domain\Vault\Vault;
 use App\Models\User;
+use App\Support\Brand;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
@@ -145,7 +146,7 @@ class FullServiceMoves
         $this->audit->log('full_service.accepted', $listing, [], ['agency' => $move->agency_id, 'commission' => $commissionPercent], $by);
         $move->seller->notify(new HelpTaskNotice(null, "{$move->agency->name} can sell your home", [
             "Commission: {$move->commission_percent}% of the sale price. Marketing: ".AgencyService::money($marketingCents).'.',
-            "{$move->agency->name} pays SoldSolo {$move->referralPercent()}% of its commission as a referral fee. It doesn't change what you pay.",
+            "{$move->agency->name} pays ".Brand::name()." {$move->referralPercent()}% of its commission as a referral fee. It doesn't change what you pay.",
             'Sign the short agreement to move your listing. The agency will also give you its state agency agreement to sign.',
         ], url('/get-help/full-service'), 'Review and sign'));
     }
@@ -251,7 +252,7 @@ class FullServiceMoves
 
         return (new TextReport('Change to full service'))
             ->title('Change to full service')
-            ->line('An agreement through SoldSolo to move your listing to a licensed agency. The agency will also give you the agency agreement the law in your state requires.')
+            ->line('An agreement through '.Brand::name().' to move your listing to a licensed agency. The agency will also give you the agency agreement the law in your state requires.')
             ->heading('Who')
             ->field('Seller', $move->seller->name)
             ->field('Agency', ($agency->legal_name ?? $agency->name).($agency->abn ? ' (ABN '.$agency->abn.')' : ''))
@@ -263,14 +264,14 @@ class FullServiceMoves
             ->field('Commission', $move->commission_percent.'% of the sale price (including GST), paid only if it sells')
             ->field('Marketing', AgencyService::money((int) $move->marketing_cents))
             ->line($move->agency_note ?? '')
-            ->heading('SoldSolo\'s referral fee')
-            ->line("{$agency->name} pays SoldSolo {$move->referralPercent()}% of its commission when the property sells. It is not added to what you pay.")
+            ->heading(Brand::name().'\'s referral fee')
+            ->line("{$agency->name} pays ".Brand::name()." {$move->referralPercent()}% of its commission when the property sells. It is not added to what you pay.")
             ->heading('What moves')
             ->line('Your listing, documents, inspection times and attendees, offers, and the buyers who contacted you move to the agency. The agency becomes responsible for the sale. You follow it through the agency from then on.')
             ->heading('Your package')
             ->line($refund['cents'] > 0
-                ? 'You paid for your SoldSolo package less than '.(int) config('marketplace.refund_unused_days', 30).' days ago, so we refund the unused part: '.AgencyService::money($refund['cents']).' if you move today. Add-ons already provided are not refunded.'
-                : 'Your SoldSolo package is not refunded (it was paid more than '.(int) config('marketplace.refund_unused_days', 30).' days ago, or was free).')
+                ? 'You paid for your '.Brand::name().' package less than '.(int) config('marketplace.refund_unused_days', 30).' days ago, so we refund the unused part: '.AgencyService::money($refund['cents']).' if you move today. Add-ons already provided are not refunded.'
+                : 'Your '.Brand::name().' package is not refunded (it was paid more than '.(int) config('marketplace.refund_unused_days', 30).' days ago, or was free).')
             ->output();
     }
 

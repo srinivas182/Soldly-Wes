@@ -18,6 +18,7 @@ use App\Domain\Marketing\Models\AgencyPlan;
 use App\Domain\Shared\Audit\AuditLogger;
 use App\Domain\Sre\SreDiscounts;
 use App\Models\User;
+use App\Support\Brand;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
@@ -406,14 +407,14 @@ class AgencyBilling
                     continue;
                 }
                 $order->items()->create([
-                    'description' => (string) ($line['description'] ?? 'SoldSolo subscription'),
+                    'description' => (string) ($line['description'] ?? Brand::name().' subscription'),
                     'quantity' => 1,
                     'unit_price_cents' => (int) ($line['amount'] ?? 0),
                     'total_cents' => (int) ($line['amount'] ?? 0),
                 ]);
             }
             if ($order->items()->doesntExist()) {
-                $order->items()->create(['description' => 'SoldSolo subscription', 'quantity' => 1, 'unit_price_cents' => $order->subtotal_cents, 'total_cents' => $order->subtotal_cents]);
+                $order->items()->create(['description' => Brand::name().' subscription', 'quantity' => 1, 'unit_price_cents' => $order->subtotal_cents, 'total_cents' => $order->subtotal_cents]);
             }
 
             return $order;
@@ -495,7 +496,7 @@ class AgencyBilling
     {
         $subscription = $agency->subscription()->with('plan')->first();
         if ($subscription === null) {
-            throw ValidationException::withMessages(['plan' => 'This agency is not on a SoldSolo plan. Please contact us.']);
+            throw ValidationException::withMessages(['plan' => 'This agency is not on a '.Brand::name().' plan. Please contact us.']);
         }
 
         return $subscription;

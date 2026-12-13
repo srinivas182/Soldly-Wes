@@ -12,6 +12,7 @@ use App\Domain\Marketing\Notifications\TemplateTaxInvoice;
 use App\Domain\Marketing\Templates\Layout;
 use App\Domain\Shared\Audit\AuditLogger;
 use App\Models\User;
+use App\Support\Brand;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -64,7 +65,7 @@ class TemplateLibrary
             ->orderByDesc('published_at')->orderBy('id')->get()
             ->map(fn (MarketingTemplate $t) => [
                 'id' => $t->id, 'kind' => $t->kind, 'kind_label' => Layout::spec($t->kind)['label'], 'name' => $t->name, 'description' => $t->description,
-                'style' => $t->style, 'by' => $t->owner === 'soldly' ? 'SoldSolo' : ($t->designer->business_name ?? 'Designer'),
+                'style' => $t->style, 'by' => $t->owner === 'soldly' ? Brand::name() : ($t->designer->business_name ?? 'Designer'),
                 'price_cents' => $t->price_cents, 'installed' => in_array($t->id, $installed, true),
                 'rating' => isset($ratings[$t->id]) ? round((float) $ratings[$t->id]->avg, 1) : null, 'ratings' => (int) ($ratings[$t->id]->n ?? 0),
                 'installs' => (int) ($installs[$t->id] ?? 0), 'my_rating' => isset($mine[$t->id]) ? (int) $mine[$t->id] : null,

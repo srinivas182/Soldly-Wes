@@ -4,6 +4,7 @@ namespace App\Domain\Integrations\Tests;
 
 use App\Domain\Geo\Address\AddressLookup;
 use App\Models\User;
+use App\Support\Brand;
 use Illuminate\Support\Facades\Http;
 
 /** Looks up a well-known address with the lookup chosen now. */
@@ -25,6 +26,6 @@ class AddressTest implements IntegrationTest
         }
         $suggestions = app(AddressLookup::class)->suggest('Seaview', 3);
 
-        return ['ok' => true, 'message' => 'SoldSolo\'s suburb lookup is working ('.count($suggestions).' suggestions for "Seaview"). No keys are needed.'];
+        return ['ok' => true, 'message' => Brand::name().'\'s suburb lookup is working ('.count($suggestions).' suggestions for "Seaview"). No keys are needed.'];
     }
 }

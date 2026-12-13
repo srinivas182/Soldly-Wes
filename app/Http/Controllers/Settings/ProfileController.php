@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Settings;
 use App\Domain\Contact\Phone;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Settings\ProfileUpdateRequest;
+use App\Support\Brand;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -64,7 +65,7 @@ class ProfileController extends Controller
         // A staff account is removed with `soldly:admin --revoke` first, so the platform is never
         // left without a super admin (Sprint 20.1).
         if ($user->isPlatformStaff()) {
-            throw ValidationException::withMessages(['password' => 'SoldSolo staff accounts cannot be deleted here. Ask a super admin to remove your staff access first.']);
+            throw ValidationException::withMessages(['password' => Brand::name().' staff accounts cannot be deleted here. Ask a super admin to remove your staff access first.']);
         }
 
         Auth::logout();

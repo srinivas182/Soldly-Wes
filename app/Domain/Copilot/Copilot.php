@@ -23,6 +23,7 @@ use App\Domain\Listing\Models\Listing;
 use App\Domain\Offer\Models\Offer;
 use App\Domain\Shared\Search\GlobalSearch;
 use App\Models\User;
+use App\Support\Brand;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
@@ -266,7 +267,7 @@ class Copilot
         $model = null;
         if ($this->ai->available() && $appointments !== []) {
             try {
-                $result = $this->ai->complete((string) config('copilot.fast_model'), self::SYSTEM, [['type' => 'text', 'text' => 'For each appointment, write one short paragraph to prepare the agent: who is coming or who they are meeting, what they have seen or said, and open questions. '
+                $result = $this->ai->complete((string) config('copilot.fast_model'), Brand::text(self::SYSTEM), [['type' => 'text', 'text' => 'For each appointment, write one short paragraph to prepare the agent: who is coming or who they are meeting, what they have seen or said, and open questions. '
                     .'Reply as JSON {"paragraphs": ["…"]} in order.'."\n\n".collect($appointments)->map(fn ($a, $i) => ($i + 1).". {$a['kind']}: {$a['title']}\n{$a['brief']}")->implode("\n\n")]], 1500);
                 $paragraphs = (array) ($result->json()['paragraphs'] ?? []);
                 foreach ($appointments as $i => $a) {
@@ -395,7 +396,7 @@ class Copilot
             throw ValidationException::withMessages(['copilot' => 'The copilot isn’t switched on yet.']);
         }
         try {
-            $result = $this->ai->complete((string) config('copilot.model'), self::SYSTEM, [['type' => 'text', 'text' => $prompt]], $max);
+            $result = $this->ai->complete((string) config('copilot.model'), Brand::text(self::SYSTEM), [['type' => 'text', 'text' => $prompt]], $max);
         } catch (AiException $e) {
             throw ValidationException::withMessages(['copilot' => $e->getMessage()]);
         }

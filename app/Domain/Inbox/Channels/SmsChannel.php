@@ -7,6 +7,7 @@ use App\Domain\Messaging\MessageUsage;
 use App\Domain\Messaging\Segments;
 use App\Domain\Messaging\SmsRules;
 use App\Domain\Messaging\TwilioClient;
+use App\Support\Brand;
 use RuntimeException;
 
 /**
@@ -47,6 +48,6 @@ class SmsChannel implements MessageChannel
             default => $message->sender->name ?? 'Your agent',
         };
 
-        return rtrim($message->body)."\n– {$who} (SoldSolo)";
+        return rtrim($message->body)."\n– {$who} (".Brand::name().')';
     }
 }

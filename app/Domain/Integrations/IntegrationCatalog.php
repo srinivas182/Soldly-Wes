@@ -13,6 +13,7 @@ use App\Domain\Integrations\Tests\SpacesTest;
 use App\Domain\Integrations\Tests\SreTest;
 use App\Domain\Integrations\Tests\StripeTest;
 use App\Domain\Integrations\Tests\TurnstileTest;
+use App\Support\Brand;
 
 /**
  * Every outside service the super admin connects in Admin › Integrations (Sprint 28.1): what it
@@ -80,13 +81,13 @@ final class IntegrationCatalog
                 'key' => 'email',
                 'name' => 'Email sending',
                 'group' => 'messages',
-                'summary' => 'Every email SoldSolo sends: sign-in links, receipts, buyer messages, offers, reports.',
+                'summary' => 'Every email '.Brand::name().' sends: sign-in links, receipts, buyer messages, offers, reports.',
                 'link' => 'https://app.brevo.com/settings/keys/api',
                 'steps' => [
                     'Recommended: Brevo. Sign in at app.brevo.com (or create a free account).',
-                    'Open Senders, domains and dedicated IPs › Domains, add soldsolo.com.au and add the DNS records Brevo shows (DKIM, DMARC) in Cloudflare. Wait until the domain shows "Authenticated".',
-                    'Open SMTP and API › API keys, select Generate a new API key, name it SoldSolo and paste it below.',
-                    'Set the sender address on the authenticated domain, for example noreply@soldsolo.com.au, and save. Then send a test email.',
+                    'Open Senders, domains and dedicated IPs › Domains, add '.Brand::domain().' and add the DNS records Brevo shows (DKIM, DMARC) in Cloudflare. Wait until the domain shows "Authenticated".',
+                    'Open SMTP and API › API keys, select Generate a new API key, name it '.Brand::name().' and paste it below.',
+                    'Set the sender address on the authenticated domain, for example noreply@'.Brand::domain().', and save. Then send a test email.',
                 ],
                 'tips' => [
                     'Brevo\'s free plan sends 300 emails a day; the beta needs more once agencies join, so choose a paid plan before launch.',
@@ -101,8 +102,8 @@ final class IntegrationCatalog
                     ['name' => 'smtp_port', 'label' => 'SMTP port', 'config' => 'mail.mailers.smtp.port', 'help' => 'Usually 587.', 'showWhen' => ['mailer' => ['smtp']]],
                     ['name' => 'smtp_username', 'label' => 'SMTP username', 'config' => 'mail.mailers.smtp.username', 'showWhen' => ['mailer' => ['smtp']]],
                     ['name' => 'smtp_password', 'label' => 'SMTP password', 'config' => 'mail.mailers.smtp.password', 'secret' => true, 'showWhen' => ['mailer' => ['smtp']]],
-                    ['name' => 'from_address', 'label' => 'Sender address', 'config' => 'mail.from.address', 'type' => 'email', 'help' => 'For example noreply@soldsolo.com.au.'],
-                    ['name' => 'from_name', 'label' => 'Sender name', 'config' => 'mail.from.name', 'help' => 'For example SoldSolo.'],
+                    ['name' => 'from_address', 'label' => 'Sender address', 'config' => 'mail.from.address', 'type' => 'email', 'help' => 'For example noreply@'.Brand::domain().'.'],
+                    ['name' => 'from_name', 'label' => 'Sender name', 'config' => 'mail.from.name', 'help' => 'For example '.Brand::name().'.'],
                 ],
                 'required' => ['brevo' => ['brevo_key', 'from_address'], 'smtp' => ['smtp_host', 'smtp_username', 'smtp_password', 'from_address']],
                 'switch' => 'mailer',
@@ -122,7 +123,7 @@ final class IntegrationCatalog
                     'For WhatsApp, register the same number as a WhatsApp sender in Messaging › Senders and add it below.',
                 ],
                 'tips' => [
-                    'SoldSolo uses Twilio\'s Australian region (Sydney) for messages.',
+                    Brand::name().' uses Twilio\'s Australian region (Sydney) for messages.',
                     'Without text messages buyers can\'t make an offer or ask for a private inspection, because both need a texted code.',
                     'In demo mode every text is captured in "Messages sent" and never sent.',
                 ],
@@ -144,17 +145,17 @@ final class IntegrationCatalog
                 'summary' => 'Address suggestions as sellers and agents type, on the price estimate and in Listing Studio.',
                 'link' => 'https://addressfinder.com.au',
                 'steps' => [
-                    'SoldSolo\'s own suburb lookup works without any keys: it suggests suburbs and understands a typed street address.',
+                    Brand::name().'\'s own suburb lookup works without any keys: it suggests suburbs and understands a typed street address.',
                     'For suggestions from the national address file, sign up at addressfinder.com.au and open Account › Credentials.',
                     'Paste the key and secret below, choose Addressfinder and save. Then test.',
                 ],
                 'tips' => [
-                    'If Addressfinder is ever unavailable, SoldSolo falls back to the suburb lookup on its own.',
+                    'If Addressfinder is ever unavailable, '.Brand::name().' falls back to the suburb lookup on its own.',
                     'Addressfinder charges per lookup. The free trial is enough for the beta.',
                 ],
                 'fields' => [
                     ['name' => 'driver', 'label' => 'Lookup', 'config' => 'valuation.address.driver', 'type' => 'select',
-                        'options' => ['suburbs' => 'SoldSolo suburb lookup (no keys)', 'addressfinder' => 'Addressfinder']],
+                        'options' => ['suburbs' => Brand::name().' suburb lookup (no keys)', 'addressfinder' => 'Addressfinder']],
                     ['name' => 'addressfinder_key', 'label' => 'Addressfinder key', 'config' => 'valuation.address.addressfinder.key', 'showWhen' => ['driver' => ['addressfinder']]],
                     ['name' => 'addressfinder_secret', 'label' => 'Addressfinder secret', 'config' => 'valuation.address.addressfinder.secret', 'secret' => true, 'showWhen' => ['driver' => ['addressfinder']]],
                 ],
@@ -167,23 +168,23 @@ final class IntegrationCatalog
                 'key' => 'sre',
                 'name' => 'socialrealestate.ai',
                 'group' => 'partners',
-                'summary' => 'Listings to socialrealestate.ai, SoldSolo\'s marketing and listing partner; members\' plans and enquiries back from SRE.',
+                'summary' => 'Listings to socialrealestate.ai, '.Brand::name().'\'s marketing and listing partner; members\' plans and enquiries back from SRE.',
                 'link' => 'https://socialrealestate.ai',
                 'steps' => [
-                    'On socialrealestate.ai, open the partner settings for SoldSolo and copy SoldSolo\'s client ID and client secret.',
-                    'Copy the signing secret SRE uses for the events it sends to SoldSolo.',
+                    'On socialrealestate.ai, open the partner settings for '.Brand::name().' and copy '.Brand::name().'\'s client ID and client secret.',
+                    'Copy the signing secret SRE uses for the events it sends to '.Brand::name().'.',
                     'Paste them below, save, and press Test connection.',
-                    'If the test says SRE has no access to SoldSolo\'s listings yet, run php artisan soldly:sre:install once on the server and give SRE the secrets it prints (shown once).',
+                    'If the test says SRE has no access to '.Brand::name().'\'s listings yet, run php artisan soldly:sre:install once on the server and give SRE the secrets it prints (shown once).',
                 ],
                 'tips' => [
                     'Soldly and socialrealestate.ai are separate businesses; this only connects the two systems.',
                     'Super admins are emailed (at most once a day) if listing updates to SRE keep failing.',
-                    'In demo mode SoldSolo does not contact socialrealestate.ai.',
+                    'In demo mode '.Brand::name().' does not contact socialrealestate.ai.',
                 ],
                 'fields' => [
                     ['name' => 'base_url', 'label' => 'SRE address', 'config' => 'sre.base_url', 'help' => 'Usually https://socialrealestate.ai'],
-                    ['name' => 'client_id', 'label' => 'SoldSolo\'s client ID on SRE', 'config' => 'sre.client_id'],
-                    ['name' => 'client_secret', 'label' => 'SoldSolo\'s client secret on SRE', 'config' => 'sre.client_secret', 'secret' => true],
+                    ['name' => 'client_id', 'label' => Brand::name().'\'s client ID on SRE', 'config' => 'sre.client_id'],
+                    ['name' => 'client_secret', 'label' => Brand::name().'\'s client secret on SRE', 'config' => 'sre.client_secret', 'secret' => true],
                     ['name' => 'events_secret', 'label' => 'Signing secret for SRE\'s events', 'config' => 'sre.events_secret', 'secret' => true],
                 ],
                 'required' => ['*' => ['base_url', 'client_id', 'client_secret', 'events_secret']],
@@ -200,7 +201,7 @@ final class IntegrationCatalog
                 'steps' => [
                     'Sign in at dashboard.stripe.com. For the beta keep "Test mode" on (top right); switch to live keys only at launch.',
                     'Open Developers › API keys. Copy the publishable key (pk_…) and reveal and copy the secret key (sk_…).',
-                    'Open Developers › Webhooks › Add endpoint: https://soldsolo.com.au/webhooks/stripe. Select the events checkout.session.completed, checkout.session.async_payment_succeeded, charge.refunded, customer.subscription.created, customer.subscription.updated, customer.subscription.deleted, invoice.paid, invoice.payment_failed, account.updated and account.application.deauthorized. Also tick "Listen to events on Connected accounts".',
+                    'Open Developers › Webhooks › Add endpoint: https://'.Brand::domain().'/webhooks/stripe. Select the events checkout.session.completed, checkout.session.async_payment_succeeded, charge.refunded, customer.subscription.created, customer.subscription.updated, customer.subscription.deleted, invoice.paid, invoice.payment_failed, account.updated and account.application.deauthorized. Also tick "Listen to events on Connected accounts".',
                     'Copy the endpoint\'s signing secret (whsec_…) and paste all three below. Then test.',
                     'For agency payouts, open Settings › Connect and finish the platform profile.',
                 ],
@@ -226,9 +227,9 @@ final class IntegrationCatalog
                 'summary' => '"Continue with Google" on the sign-in and sign-up pages.',
                 'link' => 'https://console.cloud.google.com/apis/credentials',
                 'steps' => [
-                    'Sign in at console.cloud.google.com and create (or choose) a project for SoldSolo.',
-                    'Open APIs and services › OAuth consent screen: app name SoldSolo, support email, the domain soldsolo.com.au, and publish it.',
-                    'Open Credentials › Create credentials › OAuth client ID › Web application. Add the authorised redirect URI https://soldsolo.com.au/auth/google/callback.',
+                    'Sign in at console.cloud.google.com and create (or choose) a project for '.Brand::name().'.',
+                    'Open APIs and services › OAuth consent screen: app name '.Brand::name().', support email, the domain '.Brand::domain().', and publish it.',
+                    'Open Credentials › Create credentials › OAuth client ID › Web application. Add the authorised redirect URI https://'.Brand::domain().'/auth/google/callback.',
                     'Paste the client ID and secret below and save. Then sign out and try "Continue with Google".',
                 ],
                 'tips' => ['Google has no test call for this: signing in with Google is the test.'],
@@ -249,7 +250,7 @@ final class IntegrationCatalog
                 'link' => 'https://dash.cloudflare.com/?to=/:account/turnstile',
                 'steps' => [
                     'Sign in at dash.cloudflare.com and open Turnstile › Add widget.',
-                    'Name it SoldSolo, add the hostnames soldsolo.com.au, homes.soldsolo.com.au and the storefront domains, and choose "Managed".',
+                    'Name it '.Brand::name().', add the hostnames '.Brand::domain().', homes.'.Brand::domain().' and the storefront domains, and choose "Managed".',
                     'Copy the site key and secret key and paste them below. Then test.',
                 ],
                 'tips' => ['Needed before going live; optional for the beta.'],
@@ -269,7 +270,7 @@ final class IntegrationCatalog
                 'summary' => 'Property price estimates from Domain\'s data on the free estimate. Without it, estimates use suburb medians.',
                 'link' => 'https://developer.domain.com.au',
                 'steps' => [
-                    'Sign in at developer.domain.com.au and create a project for SoldSolo.',
+                    'Sign in at developer.domain.com.au and create a project for '.Brand::name().'.',
                     'Add the Properties and Locations API (and price estimates, if Domain has approved it for the project).',
                     'Open Credentials, create an OAuth client (client credentials) and paste the client ID and secret below. Then test.',
                 ],
@@ -293,7 +294,7 @@ final class IntegrationCatalog
                     'Open abr.business.gov.au › Tools › Web services and register for the ABN Lookup web services (free).',
                     'The Australian Business Register emails a GUID. Paste it below and test.',
                 ],
-                'tips' => ['Free. Without it, agencies type their business name and SoldSolo checks the ABN\'s format only.'],
+                'tips' => ['Free. Without it, agencies type their business name and '.Brand::name().' checks the ABN\'s format only.'],
                 'fields' => [
                     ['name' => 'guid', 'label' => 'GUID', 'config' => 'services.abr.guid', 'secret' => true],
                 ],
@@ -310,12 +311,12 @@ final class IntegrationCatalog
                 'link' => 'https://cloud.digitalocean.com/spaces',
                 'steps' => [
                     'In DigitalOcean open Spaces Object Storage › Create a Spaces bucket, region Sydney (SYD1), named for example soldsolo-media. Keep "Restrict file listing" on.',
-                    'Open API › Spaces keys › Generate new key, name it SoldSolo, and copy the key and secret.',
+                    'Open API › Spaces keys › Generate new key, name it '.Brand::name().', and copy the key and secret.',
                     'Paste the bucket, region (syd1), key and secret below, choose Spaces and save. Then test.',
                 ],
                 'tips' => [
                     'Switch to Spaces before real photos are uploaded: files already on the droplet are not moved, and would no longer show.',
-                    'Files stay private; SoldSolo gives short-lived links when they are viewed.',
+                    'Files stay private; '.Brand::name().' gives short-lived links when they are viewed.',
                 ],
                 'fields' => [
                     ['name' => 'store', 'label' => 'Store files', 'config' => 'listing.store', 'type' => 'select', 'options' => ['local' => 'On the droplet', 'spaces' => 'DigitalOcean Spaces (Sydney)']],
@@ -356,8 +357,8 @@ final class IntegrationCatalog
                 'summary' => 'Agencies connect their Facebook pages and Instagram accounts so campaigns (just listed, open home, sold) post for them.',
                 'link' => 'https://developers.facebook.com/apps',
                 'steps' => [
-                    'Sign in at developers.facebook.com › My apps › Create app, type Business, named SoldSolo.',
-                    'Add the Facebook Login for Business and Instagram products. Valid OAuth redirect URI: https://soldsolo.com.au/agency/marketing/social/meta/callback.',
+                    'Sign in at developers.facebook.com › My apps › Create app, type Business, named '.Brand::name().'.',
+                    'Add the Facebook Login for Business and Instagram products. Valid OAuth redirect URI: https://'.Brand::domain().'/agency/marketing/social/meta/callback.',
                     'Open App settings › Basic, copy the App ID and App secret and paste them below. Then test.',
                     'Submit the app for review for pages_manage_posts and instagram_content_publish before agencies post for real.',
                 ],
@@ -378,8 +379,8 @@ final class IntegrationCatalog
                 'summary' => 'Agencies connect their LinkedIn company page so campaigns post there too.',
                 'link' => 'https://www.linkedin.com/developers/apps',
                 'steps' => [
-                    'Sign in at linkedin.com/developers › Create app, linked to SoldSolo\'s LinkedIn page.',
-                    'Request the Community Management API product. Redirect URL: https://soldsolo.com.au/agency/marketing/social/linkedin/callback.',
+                    'Sign in at linkedin.com/developers › Create app, linked to '.Brand::name().'\'s LinkedIn page.',
+                    'Request the Community Management API product. Redirect URL: https://'.Brand::domain().'/agency/marketing/social/linkedin/callback.',
                     'Open Auth, copy the client ID and secret and paste them below.',
                 ],
                 'tips' => ['LinkedIn has no test call for this: connecting a company page from an agency is the test.'],
@@ -399,8 +400,8 @@ final class IntegrationCatalog
                 'summary' => 'Agents connect their own calendars, so appraisals, open homes and jobs appear there, and busy times block bookings.',
                 'link' => 'https://console.cloud.google.com/apis/credentials',
                 'steps' => [
-                    'Google: in the same Google Cloud project, enable the Google Calendar API, create an OAuth client (web) with the redirect https://soldsolo.com.au/calendar/google/callback, and paste its ID and secret below. Calendar access needs Google\'s app verification.',
-                    'Microsoft: at entra.microsoft.com › App registrations › New registration (any organisation and personal accounts), redirect https://soldsolo.com.au/calendar/microsoft/callback, add the Calendars.ReadWrite permission, create a client secret and paste both below.',
+                    'Google: in the same Google Cloud project, enable the Google Calendar API, create an OAuth client (web) with the redirect https://'.Brand::domain().'/calendar/google/callback, and paste its ID and secret below. Calendar access needs Google\'s app verification.',
+                    'Microsoft: at entra.microsoft.com › App registrations › New registration (any organisation and personal accounts), redirect https://'.Brand::domain().'/calendar/microsoft/callback, add the Calendars.ReadWrite permission, create a client secret and paste both below.',
                 ],
                 'tips' => ['Connecting a calendar from an agent\'s My day is the test.'],
                 'fields' => [
@@ -418,10 +419,10 @@ final class IntegrationCatalog
                 'key' => 'crm',
                 'name' => 'Agency CRMs (VaultRE, Eagle)',
                 'group' => 'calendars',
-                'summary' => 'SoldSolo\'s partner keys for syncing listings, contacts and enquiries with agencies\' own CRMs. Agencies then connect their own account.',
+                'summary' => Brand::name().'\'s partner keys for syncing listings, contacts and enquiries with agencies\' own CRMs. Agencies then connect their own account.',
                 'link' => 'https://www.vaultre.com.au/integrations',
                 'steps' => [
-                    'VaultRE: apply to VaultRE\'s integration partner programme. They issue SoldSolo\'s integrator API key: paste it below.',
+                    'VaultRE: apply to VaultRE\'s integration partner programme. They issue '.Brand::name().'\'s integrator API key: paste it below.',
                     'Eagle: apply to MRI\'s partner programme for Eagle; paste the partner client ID and secret below.',
                     'Rex and AgentBox are switched on by the team once their partner terms are signed.',
                 ],

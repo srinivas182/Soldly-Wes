@@ -3,6 +3,7 @@
 namespace App\Domain\Marketing\Seo;
 
 use App\Domain\Storefront\CurrentStorefront;
+use App\Support\Brand;
 
 /**
  * Who the current site is, from one source, so names and details are identical in pages and
@@ -15,7 +16,7 @@ class SiteIdentity
 
     public function name(): string
     {
-        return $this->storefront->get()->name ?? (string) config('soldly.brand.name', 'SoldSolo');
+        return $this->storefront->get()->name ?? (string) config('soldly.brand.name', Brand::name());
     }
 
     public function description(): string

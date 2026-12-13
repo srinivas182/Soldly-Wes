@@ -109,6 +109,8 @@ return [
     */
     'brand' => [
         'name' => env('SOLDLY_BRAND_NAME', 'SoldSolo'),
+        /* The public domain named in copy and instructions (Sprint 32.3): soldly.com.au after the move. */
+        'domain' => env('SOLDLY_BRAND_DOMAIN', 'soldsolo.com.au'),
         'tagline' => env('SOLDLY_BRAND_TAGLINE', 'Private sale, made professional.'),
     ],
 
@@ -128,6 +130,8 @@ return [
         'storefront_base' => env('SOLDLY_STOREFRONT_BASE_DOMAIN', 'stores.soldly.test'),
         /* The developer portal (Sprint 13.1): its own host and its own sign-in cookie. */
         'developers' => env('SOLDLY_DEVELOPERS_DOMAIN', 'developers.soldly.test'),
+        /* Old addresses that redirect to the new ones after the move to soldly.com.au (Sprint 32.3). */
+        'legacy_hosts' => env('SOLDLY_LEGACY_HOSTS', ''),
         /*
         | Agencies' own domains (Sprint 12.4). www points by CNAME to the edge host; the bare
         | domain by A records to the edge servers in Sydney (Caddy with on-demand certificates).

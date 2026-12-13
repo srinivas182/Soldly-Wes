@@ -8,6 +8,7 @@ use App\Domain\Developer\WebhookTester;
 use App\Domain\Marketing\Seo\Seo;
 use App\Http\Controllers\Controller;
 use App\Http\Middleware\AuthenticateApiClient;
+use App\Support\Brand;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -20,7 +21,7 @@ class PageController extends Controller
 
     public function about(): Response
     {
-        $this->seo->set(['title' => 'About SoldSolo', 'description' => 'SoldSolo is Australian private-sale software that lets agencies run their own branded private-sale service and helps owners sell with confidence.', 'indexable' => true]);
+        $this->seo->set(['title' => 'About '.Brand::name(), 'description' => Brand::name().' is Australian private-sale software that lets agencies run their own branded private-sale service and helps owners sell with confidence.', 'indexable' => true]);
 
         return Inertia::render('platform/about');
     }
@@ -32,7 +33,7 @@ class PageController extends Controller
         /** @var list<array{question: string, answer: string}> $account */
         $account = (array) config('content.faqs.account');
 
-        $this->seo->set(['title' => 'Help centre', 'description' => 'Answers about SoldSolo plans, publishing to realestate.com.au and Domain, payments and your account.', 'indexable' => true])
+        $this->seo->set(['title' => 'Help centre', 'description' => 'Answers about '.Brand::name().' plans, publishing to realestate.com.au and Domain, payments and your account.', 'indexable' => true])
             ->addFaqs([...$agency, ...$account]);
 
         return Inertia::render('platform/help', ['faqs' => ['agency' => $agency, 'account' => $account]]);
@@ -41,7 +42,7 @@ class PageController extends Controller
     /** The Listings API and webhooks guide for partners' developers (Sprint 5.3). */
     public function developers(): Response
     {
-        $this->seo->set(['title' => 'Listings API for partners', 'description' => 'How partner websites and apps read SoldSolo listings with the Listings API and webhooks.', 'indexable' => true]);
+        $this->seo->set(['title' => 'Listings API for partners', 'description' => 'How partner websites and apps read '.Brand::name().' listings with the Listings API and webhooks.', 'indexable' => true]);
 
         return Inertia::render('platform/developers', [
             'baseUrl' => url('/api/v1'),
@@ -54,35 +55,35 @@ class PageController extends Controller
 
     public function contact(): Response
     {
-        $this->seo->set(['title' => 'Contact', 'description' => 'Contact SoldSolo about plans, your account or privacy. We reply within one business day.', 'indexable' => true]);
+        $this->seo->set(['title' => 'Contact', 'description' => 'Contact '.Brand::name().' about plans, your account or privacy. We reply within one business day.', 'indexable' => true]);
 
         return Inertia::render('platform/contact', ['contact' => $this->contactDetails()]);
     }
 
     public function privacy(): Response
     {
-        $this->legalSeo('Privacy policy', 'How SoldSolo collects, uses, stores and shares personal information.');
+        $this->legalSeo('Privacy policy', 'How '.Brand::name().' collects, uses, stores and shares personal information.');
 
         return Inertia::render('legal/privacy', ['legal' => $this->legal(), 'contact' => $this->contactDetails()]);
     }
 
     public function terms(): Response
     {
-        $this->legalSeo('Terms of use', 'The terms that apply when you use SoldSolo.');
+        $this->legalSeo('Terms of use', 'The terms that apply when you use '.Brand::name().'.');
 
         return Inertia::render('legal/terms', ['legal' => $this->legal(), 'contact' => $this->contactDetails()]);
     }
 
     public function partnerTerms(): Response
     {
-        $this->legalSeo('Partner terms', 'The terms for developers and partners who use SoldSolo’s API, widgets and feeds.');
+        $this->legalSeo('Partner terms', 'The terms for developers and partners who use '.Brand::name().'’s API, widgets and feeds.');
 
         return Inertia::render('legal/partner-terms', ['legal' => $this->legal(), 'contact' => $this->contactDetails()]);
     }
 
     public function collectionNotice(): Response
     {
-        $this->legalSeo('Collection notice', 'What we do with the details you give us in SoldSolo forms.');
+        $this->legalSeo('Collection notice', 'What we do with the details you give us in '.Brand::name().' forms.');
 
         return Inertia::render('legal/collection-notice', ['legal' => $this->legal(), 'contact' => $this->contactDetails()]);
     }

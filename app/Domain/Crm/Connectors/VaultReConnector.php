@@ -5,6 +5,7 @@ namespace App\Domain\Crm\Connectors;
 use App\Domain\Contact\Phone;
 use App\Domain\Crm\CrmRecord;
 use App\Domain\Crm\Models\CrmConnection;
+use App\Support\Brand;
 use Illuminate\Http\Client\Response;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -43,7 +44,7 @@ class VaultReConnector implements CrmConnector
 
     public function fields(): array
     {
-        return [['key' => 'token', 'label' => 'Access token', 'help' => 'In VaultRE, open Integrations, find SoldSolo, tick what it may see and change, and copy the token it shows.', 'secret' => true]];
+        return [['key' => 'token', 'label' => 'Access token', 'help' => 'In VaultRE, open Integrations, find '.Brand::name().', tick what it may see and change, and copy the token it shows.', 'secret' => true]];
     }
 
     public function guide(): ?string
@@ -128,7 +129,7 @@ class VaultReConnector implements CrmConnector
                 'contacts' => ($values['about_type'] ?? null) === 'contact' && isset($values['about']) ? [['id' => (int) $values['about']]] : null,
                 'properties' => ($values['about_type'] ?? null) === 'listing' && isset($values['about']) ? [['id' => (int) $values['about']]] : null], fn ($v) => $v !== null)],
             'note' => [($values['about_type'] ?? 'contact') === 'listing' ? '/properties/'.$values['about'].'/notes' : '/contacts/'.$values['about'].'/notes', ['note' => (string) ($values['body'] ?? '')]],
-            default => throw new CrmRejected('VaultRE doesn’t take this kind of record from SoldSolo.'),
+            default => throw new CrmRejected('VaultRE doesn’t take this kind of record from '.Brand::name().'.'),
         };
         if ($type === 'note' || $remoteId === null) {
             $saved = $this->call($connection, 'POST', $path, $body);
@@ -291,7 +292,7 @@ class VaultReConnector implements CrmConnector
     {
         $key = 'crm:vaultre:daily';
         if (RateLimiter::tooManyAttempts($key, (int) config('crm.vaultre.daily_limit', 10000))) {
-            throw new CrmUnavailable('SoldSolo has used today’s VaultRE allowance. Syncing carries on after 10 am Sydney time.');
+            throw new CrmUnavailable(Brand::name().' has used today’s VaultRE allowance. Syncing carries on after 10 am Sydney time.');
         }
         RateLimiter::hit($key, 86400);
         try {
@@ -305,13 +306,13 @@ class VaultReConnector implements CrmConnector
             throw new CrmUnavailable('VaultRE is busy; trying again shortly.');
         }
         if ($response->status() === 401 || $response->status() === 403) {
-            throw new CrmRejected('VaultRE didn’t accept the access token. In VaultRE, open Integrations › SoldSolo, make a new token and paste it here.');
+            throw new CrmRejected('VaultRE didn’t accept the access token. In VaultRE, open Integrations › '.Brand::name().', make a new token and paste it here.');
         }
         if ($response->status() === 404) {
             throw new CrmRejected('VaultRE couldn’t find that record. It may have been deleted there.');
         }
         if ($response->clientError()) {
-            $message = (string) ($response->json('message') ?? $response->json('msg') ?? 'check the details in SoldSolo');
+            $message = (string) ($response->json('message') ?? $response->json('msg') ?? 'check the details in '.Brand::name());
             throw new CrmRejected('VaultRE refused it: '.mb_substr($message, 0, 200));
         }
 

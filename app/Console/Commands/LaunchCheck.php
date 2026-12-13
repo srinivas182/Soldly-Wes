@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Domain\Agency\Models\Agency;
 use App\Models\User;
+use App\Support\Brand;
 use Illuminate\Console\Command;
 
 /**
@@ -32,7 +33,7 @@ class LaunchCheck extends Command
         $this->row('Address uses https', str_starts_with((string) config('app.url'), 'https://'), 'Set APP_URL to the https address.');
         $this->row('Demo mode off (no nightly reset, real emails)', ! config('soldly.demo.enabled'), 'Set SOLDLY_DEMO=false, then run php artisan soldly:launch:fresh to clear the demo data.');
         $this->row('Test two-step code removed', blank(config('soldly.demo.test_two_factor_code')), 'Remove SOLDLY_TEST_TWO_FACTOR_CODE.');
-        $this->row('Company name on invoices', config('soldly.legal.entity_name') !== 'the operator of SoldSolo', 'Set SOLDLY_LEGAL_ENTITY.');
+        $this->row('Company name on invoices', config('soldly.legal.entity_name') !== 'the operator of '.Brand::name(), 'Set SOLDLY_LEGAL_ENTITY.');
         $this->row('ABN on invoices', filled(config('soldly.legal.abn')), 'Set SOLDLY_ABN.');
         foreach (['enquiries_email' => 'SOLDLY_ENQUIRIES_EMAIL', 'support_email' => 'SOLDLY_SUPPORT_EMAIL', 'privacy_email' => 'SOLDLY_PRIVACY_EMAIL'] as $key => $env) {
             $this->row("Contact address {$env}", ! str_ends_with((string) config("soldly.contact.{$key}"), '.test'), "Set {$env} to a real, monitored address.");
@@ -43,7 +44,7 @@ class LaunchCheck extends Command
         $house = config('syndication.house_agency_id');
         $agency = filled($house) ? Agency::query()->find((int) $house) : null;
         $this->row('Partner agency for private listings', $agency !== null && $agency->licence_verified_at !== null,
-            $agency === null ? 'Set SOLDLY_HOUSE_AGENCY_ID (Admin > Portal directory > Portals for SoldSolo\'s storefront).' : "Check {$agency->name}'s licence in Admin > Agencies.");
+            $agency === null ? 'Set SOLDLY_HOUSE_AGENCY_ID (Admin > Portal directory > Portals for '.Brand::name().'\'s storefront).' : "Check {$agency->name}'s licence in Admin > Agencies.");
 
         $secret = (string) config('services.stripe.secret');
         $stripe = match (true) {
