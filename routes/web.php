@@ -118,6 +118,7 @@ use App\Http\Controllers\Platform\FindAgentController;
 use App\Http\Controllers\Platform\HomeController as PlatformHomeController;
 use App\Http\Controllers\Platform\JoinController;
 use App\Http\Controllers\Platform\MainSearchController;
+use App\Http\Controllers\Platform\PackageCreditController;
 use App\Http\Controllers\Platform\PageController;
 use App\Http\Controllers\Platform\SellPagesController;
 use App\Http\Controllers\PortalsController;
@@ -255,6 +256,7 @@ Route::middleware('site:developers')->group(fn () => DeveloperPortalController::
 Route::middleware(['site:platform', 'auth', 'verified'])->group(function () {
     Route::get('oauth/authorize', [AuthorizeController::class, 'show'])->name('oauth.authorize');
     Route::post('oauth/authorize', [AuthorizeController::class, 'decide'])->middleware('throttle:20,1')->name('oauth.decide');
+    PackageCreditController::routes(); // packages bought for a property (Sprint 30.3)
 });
 
 Route::middleware('site:platform')->group(function () {

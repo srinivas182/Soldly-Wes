@@ -23,9 +23,15 @@ export default function Pricing({ packages, plans, houseUrl }: PricingProps) {
                 <p className="text-brand-muted mt-2">All prices include GST. No commission on private sales.</p>
 
                 <h2 className="mt-10 text-2xl font-bold">Selling your home yourself</h2>
-                <p className="text-brand-muted mt-1 text-sm">One fixed price. Agents' help, if you want it, is booked and priced separately.</p>
+                <p className="text-brand-muted mt-1 text-sm">
+                    One fixed price, paid for the property you're selling. List it yourself, or give the package to any agent to list for you.
+                </p>
                 <div className="mt-4">
-                    <PackageCards packages={packages} startUrl={`${houseUrl}/estimate`} />
+                    <PackageCards
+                        packages={packages}
+                        startUrl={`${houseUrl}/estimate`}
+                        buyUrl={(p) => (p.price_cents > 0 ? `/packages/buy?package=${encodeURIComponent(p.slug)}` : null)}
+                    />
                 </div>
 
                 <h2 className="mt-12 text-2xl font-bold">For agents and agencies</h2>

@@ -42,6 +42,7 @@ interface PackageRow {
     active: boolean;
     is_addon?: boolean;
     channels?: string[];
+    includes_sre?: boolean;
 }
 
 interface AgencyPackageRules {
@@ -374,6 +375,7 @@ function PackageEditor({ pkg }: { pkg: PackageRow }) {
         highlighted: pkg.highlighted,
         active: pkg.active,
         channels: pkg.channels ?? [],
+        includes_sre: pkg.includes_sre ?? false,
     });
 
     transform((d) => ({ ...d, features: lines(d.features) }));
@@ -429,6 +431,15 @@ function PackageEditor({ pkg }: { pkg: PackageRow }) {
                             </label>
                         ))}
                     </div>
+                    <label className="mt-1 flex min-h-10 items-center gap-2 text-sm">
+                        <input
+                            type="checkbox"
+                            className="size-4"
+                            checked={data.includes_sre}
+                            onChange={(e) => setData('includes_sre', e.target.checked)}
+                        />
+                        Includes SRE FlexSale (counted on the SRE statement)
+                    </label>
                 </fieldset>
             )}
             <Toggles id={id} highlighted={data.highlighted} active={data.active} set={(k, v) => setData(k, v)} />

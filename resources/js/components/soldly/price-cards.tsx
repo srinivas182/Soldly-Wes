@@ -14,6 +14,7 @@ export interface SellerPackageData {
     features: string[];
     highlighted: boolean;
     channels?: string[];
+    includes_sre?: boolean;
 }
 
 export interface AgencyPlanData extends TierPricing {
@@ -40,7 +41,16 @@ function Features({ items }: { items: string[] }) {
 }
 
 /** Private-seller packages, as set in the admin area (Sprint 29.7). */
-export function PackageCards({ packages, startUrl }: { packages: SellerPackageData[]; startUrl: string }) {
+export function PackageCards({
+    packages,
+    startUrl,
+    buyUrl,
+}: {
+    packages: SellerPackageData[];
+    startUrl: string;
+    /** Where "Start with" goes for a package bought for a property (Sprint 30.3); otherwise startUrl. */
+    buyUrl?: (p: SellerPackageData) => string | null;
+}) {
     return (
         <div className="grid gap-6 md:grid-cols-3">
             {packages.map((p) => (
@@ -56,7 +66,7 @@ export function PackageCards({ packages, startUrl }: { packages: SellerPackageDa
                     <PackageChannels channels={p.channels} className="mt-3" />
                     <Features items={p.features} />
                     <a
-                        href={startUrl}
+                        href={buyUrl?.(p) ?? startUrl}
                         className="bg-brand-ink mt-6 inline-flex min-h-11 items-center justify-center rounded-full px-5 text-sm font-semibold text-white"
                     >
                         Start with {p.name}
