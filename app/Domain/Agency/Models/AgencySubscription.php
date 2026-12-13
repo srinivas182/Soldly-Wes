@@ -110,6 +110,6 @@ class AgencySubscription extends Model
     /** What the agency pays each period: the plan, extra agents and the SRE feed (Sprint 30.1). */
     public function priceCents(): int
     {
-        return app(PlanPricing::class)->quote($this->plan, $this->interval, $this->billed_agents ?? 1, (bool) $this->agency?->sre_feed)['total_cents'];
+        return app(PlanPricing::class)->quote($this->plan, $this->interval, $this->billed_agents ?? 1, $this->agency->sre_feed)['total_cents'];
     }
 }

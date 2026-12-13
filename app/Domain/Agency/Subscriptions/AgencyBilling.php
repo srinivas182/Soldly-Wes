@@ -216,7 +216,7 @@ class AgencyBilling
                     'proration_behavior' => 'create_prorations',
                 ]);
                 $items[$component] = ['id' => (string) $item['id'], 'quantity' => $want];
-            } elseif ($want > 0 && $have !== null && ($repriced || $have['quantity'] !== $want)) {
+            } elseif ($want > 0 && ($repriced || $have['quantity'] !== $want)) {
                 $this->stripe->post('/v1/subscription_items/'.$have['id'], [
                     'price' => $this->plans->componentPrice($plan, $component, $interval),
                     'quantity' => $want,
