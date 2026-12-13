@@ -34,6 +34,10 @@ return [
         'per_conversation_daily' => 20,
     ],
 
+    // Website pages (Sprint 30.6): AI drafts, rewrites and reviews a month per site, unless the
+    // agency's website tier sets its own allowance (Sprint 30.7).
+    'site_monthly_limit' => (int) env('AI_SITE_MONTHLY_LIMIT', 40),
+
     // Fair use: AI writing requests per listing (photo feature checks count too).
     'per_listing_limit' => (int) env('AI_PER_LISTING_LIMIT', 30),
 

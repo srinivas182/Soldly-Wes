@@ -304,7 +304,7 @@ upfront. When it's done, HQ can offer the finished change to other agencies as a
 
 ## 30.6 AI draft and AI review of pages
 
-**What we build**
+**What we build** (AI provider: the Claude API directly, owner decision 13 December 2026)
 - **AI draft:** describe the page and get the sections filled in.
 - **AI review:** a check before publishing for spelling, plain English, missing details,
   accessibility (alt text, link text) and property-advertising rules.
@@ -343,6 +343,21 @@ upfront. When it's done, HQ can offer the finished change to other agencies as a
   claim).
 - Usage is counted.
 - No AI call happens in demo mode or without Sydney routing.
+
+**Built (30.6)**
+- `PageAi`: `draft` (page type plus the user's facts and the agency's own details; the reply is our section
+  data, cleaned section by section, so one bad section is dropped rather than the draft; never published),
+  `rewrite` (shorter, friendlier, more professional, plainer; within the field's limit), and `review` (plain
+  checks always: claims, who-should-live-here wording, vague button text, buttons without links, logos without
+  names, empty video and map; an AI read on request, kept only for fields that exist on the page, each with a
+  "Fix it" replacement). The brand voice shapes drafts and rewrites.
+- Legal check: an agency site without its licence number or name cannot be published (the only blocking
+  items); Publish runs the page check first and offers "Publish anyway" when only advice remains.
+- AI runs on the provider set in Admin › Integrations. Owner decision (13 December 2026): use the Claude API
+  keys directly, as the site runs on DigitalOcean; Bedrock stays possible, but only in an `ap-southeast-*`
+  region. The demo and tests use their sample clients. Each use is logged in `site_ai_uses` against a monthly allowance
+  (`ai.site_monthly_limit`, 40, until the tier's own allowance in 30.7).
+- Editor: "Draft with AI", "Check page" and a Rewrite row under long text fields.
 
 ---
 

@@ -3,8 +3,10 @@
 namespace App\Http\Controllers\Site;
 
 use App\Domain\Brand\Fonts;
+use App\Domain\Site\Ai\PageAi;
 use App\Domain\Site\Models\SitePage;
 use App\Domain\Site\Models\SitePageVersion;
+use App\Domain\Site\Sections;
 use App\Domain\Site\SectionTypes;
 use App\Domain\Site\SiteBuilder;
 use App\Domain\Site\SitePages;
@@ -16,6 +18,8 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -144,6 +148,14 @@ class WebsiteBuilderController extends Controller
                 'published_at' => $page->published_at?->toIso8601String(),
             ],
             'types' => SectionTypes::forSite($page->site),
+            // AI draft, rewrite and review (Sprint 30.6).
+            'ai' => [
+                'available' => app(PageAi::class)->available(),
+                'used' => app(PageAi::class)->used($page->site),
+                'allowance' => app(PageAi::class)->allowance($site['storefront']),
+                'pageTypes' => PageAi::PAGE_TYPES,
+                'rewrites' => PageAi::REWRITES,
+            ],
             'versions' => $page->versions()->with('publisher:id,name')->limit(SiteBuilder::HISTORY)->get()->map(fn (SitePageVersion $v) => [
                 'id' => $v->id, 'at' => $v->created_at?->toIso8601String(), 'by' => $v->publisher?->name,
             ])->values(),
@@ -164,6 +176,7 @@ class WebsiteBuilderController extends Controller
         $user = $request->user();
         $this->builder->saveDraft($page, $data['title'], $data['sections'], $data['seo'] ?? [], (bool) ($data['in_menu'] ?? false), $user);
         if ($request->boolean('publish')) {
+            $this->assertPublishable($request, $page);
             $this->builder->publish($page, $user);
 
             return back()->with('status', 'page-published');
@@ -175,6 +188,7 @@ class WebsiteBuilderController extends Controller
     public function publish(Request $request, SitePage $page): RedirectResponse
     {
         $this->siteOf($request, $page);
+        $this->assertPublishable($request, $page);
         /** @var User $user */
         $user = $request->user();
         $this->builder->publish($page, $user);
@@ -223,6 +237,60 @@ class WebsiteBuilderController extends Controller
     }
 
     /** The draft, shown as visitors would see it (inside the editor's preview frame). */
+    /** Sprint 30.6: a draft page from a page type and a few notes. Nothing is saved or published. */
+    public function aiDraft(Request $request, SitePage $page, PageAi $ai): JsonResponse
+    {
+        $site = $this->siteOf($request, $page);
+        $data = $request->validate([
+            'page_type' => ['required', Rule::in(array_keys(PageAi::PAGE_TYPES))],
+            'notes' => ['nullable', 'string', 'max:2000'],
+        ]);
+        /** @var User $user */
+        $user = $request->user();
+
+        return response()->json(['sections' => $ai->draft($page->site, $site['storefront'], (string) $data['page_type'], (string) ($data['notes'] ?? ''), $user), 'used' => $ai->used($page->site)]);
+    }
+
+    /** Sprint 30.6: one piece of text rewritten. */
+    public function aiRewrite(Request $request, SitePage $page, PageAi $ai): JsonResponse
+    {
+        $site = $this->siteOf($request, $page);
+        $data = $request->validate([
+            'text' => ['required', 'string', 'max:8000'],
+            'how' => ['required', Rule::in(array_keys(PageAi::REWRITES))],
+            'max' => ['required', 'integer', 'min:20', 'max:8000'],
+        ]);
+        /** @var User $user */
+        $user = $request->user();
+
+        return response()->json(['text' => $ai->rewrite($page->site, $site['storefront'], (string) $data['text'], (string) $data['how'], (int) $data['max'], $user), 'used' => $ai->used($page->site)]);
+    }
+
+    /** Sprint 30.6: the checks before publishing, with an AI read when asked. */
+    public function review(Request $request, SitePage $page, PageAi $ai): JsonResponse
+    {
+        $site = $this->siteOf($request, $page);
+        $data = $request->validate(['sections' => ['present', 'array'], 'ai' => ['boolean']]);
+        $sections = Sections::clean((array) $data['sections'], $page->site);
+        /** @var User $user */
+        $user = $request->user();
+
+        return response()->json(['findings' => $ai->review($page->site, $site['storefront'], $sections, $request->boolean('ai'), $user), 'used' => $ai->used($page->site)]);
+    }
+
+    /**
+     * Only the legal items stop a page going live (Sprint 30.6).
+     *
+     * @throws ValidationException
+     */
+    private function assertPublishable(Request $request, SitePage $page): void
+    {
+        $blocking = app(PageAi::class)->legal($this->siteOf($request, $page)['storefront']);
+        if ($blocking !== []) {
+            throw ValidationException::withMessages(['publish' => $blocking[0]['message']]);
+        }
+    }
+
     public function preview(Request $request, SitePage $page, SitePages $pages, CurrentStorefront $current): Response
     {
         $site = $this->siteOf($request, $page);

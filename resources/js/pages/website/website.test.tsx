@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { useState } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -158,14 +158,82 @@ describe('Website builder editor', () => {
         }
     });
 
-    it('hides a section and publishes', () => {
+    it('hides a section and publishes once the page check passes', async () => {
+        const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ findings: [], used: 0 }) });
+        vi.stubGlobal('fetch', fetchMock);
         render(<WebsiteEdit {...(props as unknown as React.ComponentProps<typeof WebsiteEdit>)} />);
 
         fireEvent.click(screen.getByRole('button', { name: 'Hide this section' }));
         expect(screen.getByText(/visitors won't see this section/)).toBeInTheDocument();
         fireEvent.click(screen.getByRole('button', { name: 'Publish' }));
 
+        await waitFor(() => expect(sent).toHaveLength(1));
+        expect(fetchMock.mock.calls[0][0]).toBe('/admin/website/pages/7/review');
         expect(sent[0].data).toMatchObject({ publish: true, sections: [{ id: 'aaaa000001', hidden: true }] });
+        vi.unstubAllGlobals();
+    });
+
+    it('stops publishing for a legal item and offers fixes and an AI draft (Sprint 30.6)', async () => {
+        const fetchMock = vi
+            .fn()
+            .mockResolvedValueOnce({
+                ok: true,
+                json: async () => ({
+                    used: 0,
+                    findings: [
+                        {
+                            id: 'legal-licence',
+                            severity: 'block',
+                            section: null,
+                            field: null,
+                            message: 'Add your licence number.',
+                            found: null,
+                            suggestion: null,
+                        },
+                        {
+                            id: 'ai-1',
+                            severity: 'advice',
+                            section: 'aaaa000001',
+                            field: 'heading',
+                            message: 'Spelling',
+                            found: 'Sell smater',
+                            suggestion: 'Sell smarter today',
+                        },
+                    ],
+                }),
+            })
+            .mockResolvedValueOnce({
+                ok: true,
+                json: async () => ({ used: 1, sections: [{ id: 'new0000001', type: 'faq', data: { heading: 'From AI' } }] }),
+            });
+        vi.stubGlobal('fetch', fetchMock);
+        const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
+        render(
+            <WebsiteEdit
+                {...(props as unknown as React.ComponentProps<typeof WebsiteEdit>)}
+                ai={{
+                    available: true,
+                    used: 0,
+                    allowance: 40,
+                    pageTypes: { home: 'Home page', about: 'About us' },
+                    rewrites: { shorter: 'Shorter' },
+                }}
+            />,
+        );
+
+        fireEvent.click(screen.getByRole('button', { name: 'Publish' }));
+        expect(await screen.findByText('Add your licence number.')).toBeInTheDocument();
+        expect(sent).toHaveLength(0);
+        expect(screen.queryByRole('button', { name: 'Publish anyway' })).not.toBeInTheDocument();
+        fireEvent.click(screen.getByRole('button', { name: 'Fix it' }));
+        expect(screen.getByRole('textbox', { name: /^Headline/ })).toHaveValue('Sell smarter today');
+
+        fireEvent.click(screen.getByRole('button', { name: /Draft with AI/ }));
+        fireEvent.click(screen.getByRole('button', { name: /Write the draft/ }));
+        await waitFor(() => expect(screen.getByRole('region', { name: 'Edit section' })).toHaveTextContent('Questions'));
+        expect(fetchMock.mock.calls[1][0]).toBe('/admin/website/pages/7/ai/draft');
+        confirm.mockRestore();
+        vi.unstubAllGlobals();
     });
 
     it('previews the saved draft on desktop or phone', () => {
