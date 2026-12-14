@@ -63,10 +63,14 @@ export function SiteFooter({ notes }: { notes?: ReactNode }) {
             ],
         },
         {
-            title: 'Agencies',
+            title: 'Agencies and agents',
             links: [
+                { label: 'For agencies', href: `${platform}/for-agencies`, external: true },
+                { label: 'For agents', href: `${platform}/for-agents`, external: true },
                 ...(brand?.mainPages?.includes('websites') ? [{ label: 'Websites for agents', href: `${main}/websites`, external: true }] : []),
                 { label: 'Features', href: `${platform}/features`, external: true },
+                { label: 'Move to SoldSolo free', href: `${platform}/move`, external: true },
+                { label: 'Going independent', href: `${platform}/go-independent`, external: true },
                 { label: 'Plans and pricing', href: `${platform}/#pricing`, external: true },
                 { label: 'Book a demo', href: `${platform}/demo`, external: onHouse },
                 { label: 'Developers', href: brand?.developersUrl ?? '/developers', external: true },

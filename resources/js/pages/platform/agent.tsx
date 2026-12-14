@@ -18,7 +18,7 @@ interface ServicesState {
 }
 
 interface AgentProps {
-    agent: AgentCardData & { bio: string | null; tagline: string | null; licence: string | null };
+    agent: AgentCardData & { bio: string | null; tagline: string | null; licence: string | null; agency_website?: string | null };
     homes: PropertyCardData[];
     services?: ServicesState;
 }
@@ -218,6 +218,15 @@ export default function Agent({ agent, homes, services }: AgentProps) {
                             </a>
                         }
                     />
+                    {agent.agency_website && (
+                        <a
+                            href={agent.agency_website}
+                            className="border-brand-ink inline-flex min-h-11 w-full items-center justify-center rounded-full border bg-white px-6 text-sm font-semibold"
+                        >
+                            Visit agency website
+                            {agent.agency && <span className="sr-only">: {agent.agency}</span>}
+                        </a>
+                    )}
                     <p className="text-brand-muted text-sm">You can add up to two more agents on the next page and compare their advice.</p>
                 </aside>
             </section>

@@ -54,7 +54,7 @@ class StorefrontRoutingTest extends TestCase
 
         $this->get('http://www.localhost/')->assertInertia(fn (AssertableInertia $page) => $page->component('platform/home'));
         $this->get('http://127.0.0.1/')->assertInertia(fn (AssertableInertia $page) => $page->component('platform/home'));
-        $this->get('http://localhost/for-agents')->assertRedirect('/')->assertStatus(301); // Sprint 36.1
+        $this->get('http://localhost/for-agents')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page->component('platform/audience')); // Sprint 36.3
     }
 
     public function test_house_domain_serves_soldlys_own_storefront_with_its_packages(): void

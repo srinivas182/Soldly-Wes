@@ -76,7 +76,9 @@ class FindAgentController extends Controller
         $unlocked = $lines !== [] && $services->unlocked($request, $profile);
 
         return Inertia::render('platform/agent', [
-            'agent' => [...$card, 'bio' => $profile->bio, 'tagline' => $profile->tagline, 'licence' => $profile->licence_number],
+            'agent' => [...$card, 'bio' => $profile->bio, 'tagline' => $profile->tagline, 'licence' => $profile->licence_number,
+                // Sprint 36.3: the agency's own site (its sub-domain or domain) is where its design lives.
+                'agency_website' => $this->directory->storefronts()->firstWhere('agency_id', $profile->agency_id)?->url()],
             'homes' => $homes->map(fn (Listing $l) => $listings->card($l, $storefronts))->values(),
             'services' => [
                 'available' => $lines !== [],

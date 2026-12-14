@@ -308,8 +308,10 @@ Route::middleware('site:platform')->group(function () {
     });
     Route::get('demo', [PlatformEnquiryController::class, 'demo'])->name('demo');
 
-    // The software page is "/" again (Sprint 36.1): the old address keeps working.
-    Route::permanentRedirect('for-agents', '/')->name('for-agents');
+    // The software page is "/" again (Sprint 36.1); one page each for agencies and agents, and moving in (Sprint 36.3).
+    Route::get('for-agencies', [SellPagesController::class, 'forAgencies'])->name('for-agencies');
+    Route::get('for-agents', [SellPagesController::class, 'forAgents'])->name('for-agents');
+    Route::get('move', [SellPagesController::class, 'move'])->name('main.move');
 
     // Every home in one search on the main site (Sprint 29.1).
     Route::get('buy', [MainSearchController::class, 'buy'])->name('main.buy');

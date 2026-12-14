@@ -45,7 +45,7 @@ export default function Agency({ agency, team, homes }: AgencyProps) {
                         href={agency.website}
                         className="border-brand-ink inline-flex min-h-11 items-center rounded-full border px-6 text-sm font-semibold"
                     >
-                        Visit their website
+                        Visit agency website
                     </a>
                 </div>
 
