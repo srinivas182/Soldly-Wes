@@ -85,3 +85,13 @@ realestate.com.au and Domain publishing it should be highlighted, in bold, every
   **socialrealestate.ai**, **realestate.com.au** and **Domain**", in that order, in bold.
 - A shared component and a server helper produce the line, so the order and emphasis can't
   drift; a test checks the pages that show listing places use it.
+- **Built (37.3):** `ListedOn` and `Rich` (frontend) put socialrealestate.ai first and the three
+  names in bold: the home page (hero, comparison, meta description), pricing, plan and package
+  cards (channel lists in that order), the feature list (home, /features, audience pages), the
+  sign-in panels and the seller pages. Wherever the places depend on packages, only the places
+  the packages really use are named: "Sell it yourself" and each storefront's home read their
+  packages' channels. Server messages name socialrealestate.ai first.
+- Open for the owner: SoldSolo's own paid seller packages list on our website,
+  realestate.com.au and Domain, not socialrealestate.ai. Adding it is a tick per package in
+  Admin → Pricing (channels), and its costs go on the seller's invoice (Sprint 31.4).
+

@@ -619,7 +619,7 @@ function AgencyPackagesEditor({ rules }: { rules: AgencyPackageRules }) {
     return (
         <form onSubmit={submit} className="space-y-3">
             <p className="text-sm">
-                Agencies can price their own packages as they like, but packages that publish to realestate.com.au, Domain or socialrealestate.ai
+                Agencies can price their own packages as they like, but packages that publish to socialrealestate.ai, realestate.com.au or Domain
                 can't be cheaper than this. Website-only packages can be any price. Raising it never changes an agency's packages; the agencies
                 affected are emailed.
             </p>

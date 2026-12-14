@@ -35,7 +35,7 @@ class HomeController extends Controller
 
         $seo->set([
             'title' => 'Private-sale software for Australian agencies',
-            'description' => 'Private-sale and agency software for Australia: your branded site, packages paid to you, realestate.com.au and Domain, CRM, agent websites and AI, in one place. Free trial, free move in.',
+            'description' => 'Private-sale and agency software for Australia: your branded site, packages paid to you, socialrealestate.ai, realestate.com.au and Domain, CRM, agent websites and AI, in one place. Free trial, free move in.',
             'indexable' => true,
             'canonical' => '/',
         ])->addSchema([

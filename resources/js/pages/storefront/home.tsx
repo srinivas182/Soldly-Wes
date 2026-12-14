@@ -5,6 +5,7 @@ import { Check, DollarSign, MapPin, Sparkles } from 'lucide-react';
 import { type FormEventHandler, useState } from 'react';
 
 import { type FaqItem, FaqList } from '@/components/soldly/faq';
+import { ListedOn } from '@/components/soldly/listed-on';
 import { PropertyCard, type PropertyCardData } from '@/components/soldly/property-card';
 import { SavingsCalculator } from '@/components/soldly/savings-calculator';
 import { TeamGrid, type TeamMember } from '@/components/soldly/team-grid';
@@ -60,6 +61,9 @@ export default function StorefrontHome({
     srePercent = 0,
     helpers = [],
 }: StorefrontHomeProps) {
+    // Where this storefront's packages list homes (Sprint 37.3); realestate.com.au and Domain if none say.
+    const channelsUsed = [...new Set(packages.flatMap((p) => p.channels ?? []))].filter((c) => ['sre', 'rea', 'domain'].includes(c));
+    const places = channelsUsed.length > 0 ? channelsUsed : ['rea', 'domain'];
     const { storefront } = usePage<SharedData>().props;
     const [address, setAddress] = useState('');
 
@@ -89,7 +93,7 @@ export default function StorefrontHome({
                         {storefront.tagline ?? 'Sell your home yourself. Never sell it alone.'}
                     </h1>
                     <p className="text-brand-muted mt-6 max-w-xl text-lg">
-                        AI builds an agent-quality listing in minutes. Buyers find you on realestate.com.au and Domain. And{' '}
+                        AI builds an agent-quality listing in minutes. Buyers find you on <ListedOn channels={places} prefix="" />. And{' '}
                         {storefront.is_house ? 'a vetted local agent' : `the ${storefront.agency_name ?? storefront.name} team`} is one tap away for
                         any step you want help with.
                     </p>
@@ -118,7 +122,7 @@ export default function StorefrontHome({
                     </form>
                     <p className="text-brand-muted mt-3 text-sm">Free price estimate and matched-buyer count. No card needed until you publish.</p>
                     <p className="text-brand-muted mt-6 text-sm">
-                        <span className="font-semibold">Listed on the portals buyers use:</span> realestate.com.au · Domain · Homely and more
+                        <span className="font-semibold">Listed on the portals buyers use:</span> <ListedOn channels={places} prefix="" /> and more
                     </p>
                 </div>
 

@@ -131,7 +131,7 @@ function PackageForm({ initial, onDone, rules }: { initial: PackageRow | null; o
                     </div>
                     <p className="text-brand-muted mt-1 text-sm">
                         {needsMinimum
-                            ? `Packages that publish to realestate.com.au, Domain or socialrealestate.ai start at ${formatCentsExact(rules.minimumCents)}.`
+                            ? `Packages that publish to socialrealestate.ai, realestate.com.au or Domain start at ${formatCentsExact(rules.minimumCents)}.`
                             : 'A website-only package can be any price, including free.'}
                     </p>
                 </fieldset>

@@ -34,7 +34,7 @@ final class FeatureCatalogue
                     ['title' => 'Packages paid to you', 'body' => 'Set your own private-sale packages and prices. Sellers pay you directly through Stripe.', 'sprint' => '4', 'top' => true],
                     ['title' => 'Free price estimate', 'body' => 'Sellers get an instant price estimate on your site, which brings them to you.', 'sprint' => '3'],
                     ['title' => 'AI listing studio', 'body' => 'AI writes the headline and description from facts the seller confirms, and checks the photos.', 'sprint' => '3'],
-                    ['title' => 'realestate.com.au and Domain', 'body' => 'Publish in one click, through your accounts or ours, with each portal\'s status shown live.', 'sprint' => '31', 'top' => true],
+                    ['title' => 'socialrealestate.ai, realestate.com.au and Domain', 'body' => 'Publish to socialrealestate.ai, realestate.com.au and Domain in one click, with each portal\'s status shown live. realestate.com.au and Domain through your accounts or ours.', 'sprint' => '31', 'top' => true],
                     ['title' => 'Buyer matching', 'body' => 'Buyers set what they want once and hear first when a home matches.', 'sprint' => '9'],
                     ['title' => 'Enquiries, inspections and offers', 'body' => 'Buyer questions, open homes, private inspections and offers handled online.', 'sprint' => '7'],
                     ['title' => 'Contract before listing', 'body' => 'The contract of sale is ready before the home goes live, so a buyer can sign quickly.', 'sprint' => '17'],
@@ -83,7 +83,7 @@ final class FeatureCatalogue
             'groups' => [
                 ['name' => 'Selling privately', 'items' => [
                     ['title' => 'Packages instead of commission', 'body' => 'Choose a package and pay once. Nothing is taken from your sale price.', 'sprint' => '2', 'top' => true],
-                    ['title' => 'Listed on the big portals', 'body' => 'Your home on realestate.com.au and Domain.', 'sprint' => '5', 'top' => true],
+                    ['title' => 'Listed on the big portals', 'body' => 'Your home on socialrealestate.ai, realestate.com.au and Domain, with the package you choose.', 'sprint' => '5', 'top' => true],
                     ['title' => 'Help when you want it', 'body' => 'Book a local agent or professional for one job, such as photos or an open home.', 'sprint' => '10', 'top' => true],
                     ['title' => 'Coach for price and speed', 'body' => 'Advice on your price and what to change if the home isn\'t moving.', 'sprint' => '16'],
                     ['title' => 'Protection from scams', 'body' => 'Fake buyers and suspicious messages are flagged before they reach you.', 'sprint' => '17'],

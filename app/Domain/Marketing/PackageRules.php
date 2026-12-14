@@ -58,7 +58,7 @@ class PackageRules
         if ($this->needsMinimum($channels, $isAddon) && $priceCents < $this->minimumCents()) {
             $min = '$'.number_format($this->minimumCents() / 100, $this->minimumCents() % 100 === 0 ? 0 : 2);
             throw ValidationException::withMessages([
-                'price' => "Packages that publish to realestate.com.au, Domain or socialrealestate.ai start at {$min}. Lower the price only for a website-only package.",
+                'price' => "Packages that publish to socialrealestate.ai, realestate.com.au or Domain start at {$min}. Lower the price only for a website-only package.",
             ]);
         }
     }

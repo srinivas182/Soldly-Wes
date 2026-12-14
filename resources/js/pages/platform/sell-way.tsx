@@ -1,3 +1,4 @@
+import { Rich } from '@/components/soldly/listed-on';
 import { PackageCards, type SellerPackageData } from '@/components/soldly/price-cards';
 import PlatformLayout from '@/layouts/platform-layout';
 
@@ -55,7 +56,9 @@ export default function SellWay({ way, packages, tasks, houseUrl }: SellWayProps
                     </a>
                 </p>
                 <h1 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">{c.title}</h1>
-                <p className="text-brand-muted mt-2 max-w-3xl text-lg">{c.lead}</p>
+                <p className="text-brand-muted mt-2 max-w-3xl text-lg">
+                    <Rich text={c.lead} />
+                </p>
 
                 <h2 className="mt-10 text-2xl font-bold">How it works</h2>
                 <ol className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">

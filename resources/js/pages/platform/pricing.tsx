@@ -1,5 +1,6 @@
 import { Check, Minus } from 'lucide-react';
 
+import { ListedOn } from '@/components/soldly/listed-on';
 import { PriceCalculator } from '@/components/soldly/price-calculator';
 import { type AgencyPlanData, PlanCards } from '@/components/soldly/price-cards';
 import PlatformLayout from '@/layouts/platform-layout';
@@ -34,9 +35,8 @@ export default function Pricing({ plans, comparison }: PricingProps) {
                 </nav>
                 <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Pricing for agencies and agents</h1>
                 <p className="text-brand-muted mt-2 max-w-2xl">
-                    A flat fee for the agency, plus a price for each agent. Every plan lists on{' '}
-                    <strong className="text-brand-ink">socialrealestate.ai</strong>, <strong className="text-brand-ink">realestate.com.au</strong> and{' '}
-                    <strong className="text-brand-ink">Domain</strong>. Prices include GST, with a free trial and no lock-in.
+                    A flat fee for the agency, plus a price for each agent. Every plan publishes to <ListedOn prefix="" />. Prices include GST, with a
+                    free trial and no lock-in.
                 </p>
 
                 <div className="mt-8">

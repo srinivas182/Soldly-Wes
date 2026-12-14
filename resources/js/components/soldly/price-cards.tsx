@@ -1,5 +1,6 @@
 import { Check } from 'lucide-react';
 
+import { Rich } from '@/components/soldly/listed-on';
 import { PackageChannels } from '@/components/soldly/package-channels';
 import { formatCents } from '@/lib/money';
 import { type TierPricing, priceUnit } from '@/lib/plan-pricing';
@@ -50,7 +51,9 @@ function Features({ items }: { items: string[] }) {
             {items.map((f) => (
                 <li key={f} className="flex gap-2">
                     <Check className="text-brand-green mt-0.5 size-4 shrink-0" aria-hidden="true" />
-                    {f}
+                    <span>
+                        <Rich text={f} />
+                    </span>
                 </li>
             ))}
         </ul>
