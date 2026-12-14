@@ -2,9 +2,12 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Domain\Ai\Bot\DemoCalendar;
+use App\Domain\Ai\Bot\Models\DemoBooking;
 use App\Domain\Marketing\Enums\EnquiryStatus;
 use App\Domain\Marketing\Enums\EnquiryType;
 use App\Domain\Marketing\Models\PartnerEnquiry;
+use App\Domain\Shared\Settings\Settings;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -50,7 +53,31 @@ class EnquiryController extends Controller
                 'new' => PartnerEnquiry::query()->where('status', EnquiryStatus::New)->count(),
             ],
             'statuses' => array_map(fn (EnquiryStatus $s): array => ['value' => $s->value, 'label' => $s->label()], EnquiryStatus::cases()),
+            // Sprint 39.2: demos booked in Soldly's own calendar, and its hours.
+            'demos' => DemoBooking::query()->where('status', 'booked')->where('starts_at', '>=', now()->subDay())->orderBy('starts_at')->limit(30)->get()
+                ->map(fn (DemoBooking $d) => ['id' => $d->id, 'name' => $d->name, 'email' => $d->email, 'phone' => $d->phone, 'agency_name' => $d->agency_name,
+                    'at' => $d->starts_at->copy()->setTimezone(DemoCalendar::TZ)->format('D j M, g:ia')])->values(),
+            'demoCalendar' => app(DemoCalendar::class)->config(),
         ]);
+    }
+
+    /** Soldly's demo calendar: hours, length, notice and who is told (Sprint 39.2). */
+    public function demoCalendar(Request $request, Settings $settings): RedirectResponse
+    {
+        $data = $request->validate([
+            'minutes' => ['required', 'integer', 'min:15', 'max:120'], 'notice_hours' => ['required', 'integer', 'min:0', 'max:168'],
+            'days_ahead' => ['required', 'integer', 'min:1', 'max:60'], 'email' => ['required', 'email', 'max:190'],
+            'hours' => ['array'], 'hours.*' => ['nullable', 'array', 'size:2'], 'hours.*.*' => ['nullable', 'date_format:H:i'],
+        ]);
+        $hours = [];
+        foreach ((array) ($data['hours'] ?? []) as $day => $range) {
+            if (is_array($range) && filled($range[0] ?? null) && filled($range[1] ?? null) && $range[0] < $range[1] && in_array((string) $day, ['1', '2', '3', '4', '5', '6', '7'], true)) {
+                $hours[(string) $day] = [$range[0], $range[1]];
+            }
+        }
+        $settings->set('demo.calendar', [...array_intersect_key($data, array_flip(['minutes', 'notice_hours', 'days_ahead', 'email'])), 'hours' => $hours]);
+
+        return back()->with('status', 'Demo calendar saved.');
     }
 
     public function update(Request $request, PartnerEnquiry $enquiry): RedirectResponse
