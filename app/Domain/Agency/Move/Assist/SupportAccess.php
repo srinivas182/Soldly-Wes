@@ -7,6 +7,7 @@ use App\Domain\Shared\Audit\AuditLog;
 use App\Domain\Shared\Audit\AuditLogger;
 use App\Domain\Shared\Settings\Settings;
 use App\Models\User;
+use App\Support\Brand;
 use Illuminate\Contracts\Session\Session;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Validation\ValidationException;
@@ -61,7 +62,7 @@ class SupportAccess
     public function request(Agency $agency, User $principal, string $notes, array $scope): SupportGrant
     {
         if ($this->open($agency) !== null) {
-            throw ValidationException::withMessages(['notes' => 'Soldly already has access. You can end it or give more time below.']);
+            throw ValidationException::withMessages(['notes' => (Brand::name().' already has access. You can end it or give more time below.')]);
         }
         $scope = array_values(array_intersect(array_keys(self::SCOPE), $scope));
         if ($scope === []) {
@@ -188,7 +189,7 @@ class SupportAccess
 
         return array_values($staff->map(fn (AuditLog $log): array => [
             'at' => $log->created_at->toIso8601String(),
-            'who' => 'Soldly support ('.strtok((string) $log->user?->name, ' ').')',
+            'who' => (Brand::name().' support (').strtok((string) $log->user?->name, ' ').')',
             'did' => self::DONE[$log->event] ?? str_replace(['.', '_'], ' ', $log->event),
         ])->all());
     }

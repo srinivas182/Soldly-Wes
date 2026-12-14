@@ -3,6 +3,7 @@
 namespace App\Domain\Ads\Platforms;
 
 use App\Domain\Ads\AdCampaign;
+use App\Support\Brand;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
 use Throwable;
@@ -27,7 +28,7 @@ class MetaAds implements AdPlatform
     public function launch(AdCampaign $ad, array $account, array $extra): array
     {
         $act = 'act_'.preg_replace('/^act_/', '', $account['account_id']);
-        $name = 'Soldly '.$ad->token;
+        $name = (Brand::name().' ').$ad->token;
         $category = (string) config('ads.meta.special_ad_category', 'HOUSING');
         $campaign = $this->post($account, "/{$act}/campaigns", ['name' => $name, 'objective' => 'OUTCOME_TRAFFIC', 'status' => 'ACTIVE',
             'special_ad_categories' => json_encode($category !== '' ? [$category] : []), 'special_ad_category_country' => json_encode(['AU'])])->json('id');

@@ -12,7 +12,9 @@ describe('Brand build plugin (Sprint 32.3)', () => {
         delete process.env.VITE_BRAND_DOMAIN;
     });
 
-    it('changes nothing until a brand is set', () => {
+    it('uses Soldly when no brand is set (Sprint 37.1), and changes nothing when the brand is the source name', () => {
+        expect((brand() as Plugin).transform('const a = "SoldSolo";', '/app/resources/js/pages/x.tsx')?.code).toBe('const a = "Soldly";');
+        process.env.VITE_BRAND_NAME = 'SoldSolo';
         expect((brand() as Plugin).transform('const a = "SoldSolo";', '/app/resources/js/pages/x.tsx')).toBeNull();
     });
 

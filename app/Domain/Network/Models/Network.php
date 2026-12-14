@@ -3,6 +3,7 @@
 namespace App\Domain\Network\Models;
 
 use App\Domain\Agency\Models\Agency;
+use App\Support\Brand;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -82,6 +83,6 @@ class Network extends Model
     /** The agreement text as signed: the network's own wording, or SoldSolo's plain starting draft. */
     public function agreementText(): string
     {
-        return filled($this->agreement_body) ? (string) $this->agreement_body : (string) config('network.default_agreement');
+        return filled($this->agreement_body) ? (string) $this->agreement_body : Brand::text((string) config('network.default_agreement'));
     }
 }

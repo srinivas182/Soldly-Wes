@@ -67,7 +67,7 @@ return [
     ],
 
     'legal' => [
-        'entity_name' => env('SOLDLY_LEGAL_ENTITY', 'the operator of SoldSolo'),
+        'entity_name' => env('SOLDLY_LEGAL_ENTITY', 'the operator of '.env('SOLDLY_BRAND_NAME', 'Soldly')),
         'abn' => env('SOLDLY_ABN'),
         'reviewed' => (bool) env('SOLDLY_LEGAL_REVIEWED', false),
         /** Registered for GST: invoices are tax invoices showing GST. */
@@ -108,7 +108,7 @@ return [
     | command names keep "soldly"; only what people read uses this name.
     */
     'brand' => [
-        'name' => env('SOLDLY_BRAND_NAME', 'SoldSolo'),
+        'name' => env('SOLDLY_BRAND_NAME', 'Soldly'), // owner, 14 December 2026; set in .env
         /* The public domain named in copy and instructions (Sprint 32.3): soldly.com.au after the move. */
         'domain' => env('SOLDLY_BRAND_DOMAIN', 'soldsolo.com.au'),
         'tagline' => env('SOLDLY_BRAND_TAGLINE', 'Private sale, made professional.'),
@@ -157,7 +157,7 @@ return [
     | SoldSolo's own storefront. The consumer brand name is a placeholder until it is chosen.
     */
     'house' => [
-        'name' => env('SOLDLY_HOUSE_NAME', 'SoldSolo Homes'),
+        'name' => env('SOLDLY_HOUSE_NAME', env('SOLDLY_BRAND_NAME', 'Soldly').' Homes'),
         'tagline' => env('SOLDLY_HOUSE_TAGLINE', 'Sell your home yourself. Never sell it alone.'),
     ],
 

@@ -7,6 +7,7 @@ use App\Domain\Ads\Ads;
 use App\Domain\Agency\Models\Agency;
 use App\Domain\Listing\Models\Listing;
 use App\Domain\Shared\Tenancy\CurrentAgency;
+use App\Support\Brand;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -173,7 +174,7 @@ class AdsController extends Controller
         abort_unless($this->ads->canApprove($this->authUser($request), $agency->id), 403);
         DB::table('ad_accounts')->where('agency_id', $agency->id)->where('platform', $platform)->delete();
 
-        return back()->with('status', 'Disconnected. New ads run through Soldly’s account.');
+        return back()->with('status', ('Disconnected. New ads run through '.Brand::name().'’s account.'));
     }
 
     /** @return array<string, mixed> */

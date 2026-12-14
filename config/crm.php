@@ -12,7 +12,7 @@ return [
     ],
     'rex' => [
         'url' => env('REX_API_URL', 'https://api.rexsoftware.com/v1/rex'),
-        'application' => env('REX_APPLICATION', 'SoldSolo'), // named in Rex's login, so agencies see who is calling
+        'application' => env('REX_APPLICATION', (env('SOLDLY_BRAND_NAME', 'Soldly'))), // named in Rex's login, so agencies see who is calling
         'enabled' => (bool) env('REX_ENABLED', false), // after Rex's API terms are accepted and tested with an agency
     ],
     'agentbox' => [

@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use App\Domain\Marketing\LandlordPackages;
 use App\Domain\Marketing\Models\SellerPackage;
+use App\Support\Brand;
 use Illuminate\Database\Seeder;
 
 /**
@@ -125,7 +126,7 @@ class SellerPackageSeeder extends Seeder
             SellerPackage::query()->firstOrCreate(['storefront_id' => null, 'slug' => $package['slug']], $package);
         }
         // Packages for private landlords (Sprint 30.8).
-        foreach (LandlordPackages::DEFAULTS as $package) {
+        foreach (Brand::deep(LandlordPackages::DEFAULTS) as $package) {
             SellerPackage::query()->firstOrCreate(['storefront_id' => null, 'slug' => $package['slug']], [...$package, 'audience' => LandlordPackages::AUDIENCE]);
         }
     }

@@ -4,6 +4,7 @@ namespace App\Domain\Sre;
 
 use App\Domain\Marketing\Models\SellerPackage;
 use App\Domain\Shared\Settings\Settings;
+use App\Support\Brand;
 
 /**
  * The SRE part of Soldly's packages (Sprint 31.4). A private seller's Soldly package with SRE
@@ -33,7 +34,7 @@ class SreCosts
 
         return [
             ['description' => $description, 'cents' => $cents - $sre, 'kind' => null],
-            ['description' => 'socialrealestate.ai FlexSale (included, paid to SRE by Soldly)', 'cents' => $sre, 'kind' => 'sre'],
+            ['description' => ('socialrealestate.ai FlexSale (included, paid to SRE by '.Brand::name().')'), 'cents' => $sre, 'kind' => 'sre'],
         ];
     }
 }

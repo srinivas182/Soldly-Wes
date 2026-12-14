@@ -87,7 +87,7 @@ class SellPagesController extends Controller
     {
         $this->seo->set([
             'title' => 'Websites for agents and agencies',
-            'description' => 'Your own real estate website, CRM and listing distribution on Soldly, without building or maintaining your own system.',
+            'description' => ('Your own real estate website, CRM and listing distribution on '.Brand::name().', without building or maintaining your own system.'),
             'indexable' => true, 'canonical' => '/websites',
         ]);
 
@@ -114,7 +114,7 @@ class SellPagesController extends Controller
     {
         $this->seo->set([
             'title' => 'Going independent? See what you would keep',
-            'description' => 'Compare what you keep today with what you would keep running your own business on SoldSolo. Your figures, our prices, no sign-up.',
+            'description' => 'Compare what you keep today with what you would keep running your own business on '.Brand::name().'. Your figures, our prices, no sign-up.',
             'indexable' => true, 'canonical' => '/go-independent',
         ]);
         $plans = AgencyPlan::query()->active()->ordered()->get();
@@ -130,7 +130,7 @@ class SellPagesController extends Controller
     {
         $this->seo->set([
             'title' => 'Features',
-            'description' => 'Everything SoldSolo does for agencies, agents and private sellers: branded sites, packages, portals, CRM, agent websites, AI and free moving in.',
+            'description' => 'Everything '.Brand::name().' does for agencies, agents and private sellers: branded sites, packages, portals, CRM, agent websites, AI and free moving in.',
             'indexable' => true, 'canonical' => '/features',
         ]);
 
@@ -140,13 +140,13 @@ class SellPagesController extends Controller
     /** One page for agencies (Sprint 36.3): their features, plans and moving in. */
     public function forAgencies(): Response
     {
-        return $this->audience('agencies', 'SoldSolo for agencies', 'Your branded private-sale service, team, pipeline, portals and website on one system. Free trial, free move in.');
+        return $this->audience('agencies', Brand::name().' for agencies', 'Your branded private-sale service, team, pipeline, portals and website on one system. Free trial, free move in.');
     }
 
     /** One page for agents, including those going independent (Sprint 36.3). */
     public function forAgents(): Response
     {
-        return $this->audience('agents', 'SoldSolo for agents', 'Your own website, contacts, calls, newsletters, ads and AI in one back office, in an agency or on your own.');
+        return $this->audience('agents', Brand::name().' for agents', 'Your own website, contacts, calls, newsletters, ads and AI in one back office, in an agency or on your own.');
     }
 
     private function audience(string $area, string $title, string $description): Response
@@ -156,8 +156,8 @@ class SellPagesController extends Controller
 
         return Inertia::render('platform/audience', [
             'audience' => $area,
-            'area' => FeatureCatalogue::AREAS[$area],
-            'connect' => FeatureCatalogue::AREAS['connect'],
+            'area' => FeatureCatalogue::areas($area)[$area],
+            'connect' => FeatureCatalogue::areas('connect')['connect'],
             'plans' => $this->plans(),
         ]);
     }
@@ -166,7 +166,7 @@ class SellPagesController extends Controller
     public function move(): Response
     {
         $this->seo->set([
-            'title' => 'Move to SoldSolo free',
+            'title' => 'Move to '.Brand::name().' free',
             'description' => 'Bring your contacts, listings and history from MRI Eagle, MRI Vault, Rex, Agentbox, Mantis or any export. Free, checked before anything goes live, or done for you.',
             'indexable' => true, 'canonical' => '/move',
         ]);

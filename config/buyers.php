@@ -70,7 +70,7 @@ return [
     'push' => [
         'public_key' => env('SOLDLY_VAPID_PUBLIC_KEY', ''),
         'private_key' => env('SOLDLY_VAPID_PRIVATE_KEY', ''),
-        'subject' => env('SOLDLY_VAPID_SUBJECT', 'mailto:support@soldsolo.com.au'),
+        'subject' => env('SOLDLY_VAPID_SUBJECT', ('mailto:support@'.env('SOLDLY_BRAND_DOMAIN', 'soldsolo.com.au'))),
         'ttl' => 86400,
     ],
 

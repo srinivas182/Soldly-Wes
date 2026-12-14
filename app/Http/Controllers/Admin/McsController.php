@@ -6,6 +6,7 @@ use App\Domain\Mcs\McsCard;
 use App\Domain\Mcs\McsPartner;
 use App\Domain\Mcs\McsResearch;
 use App\Http\Controllers\Controller;
+use App\Support\Brand;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
@@ -70,7 +71,7 @@ class McsController extends Controller
         ]);
         $hits = $this->mcs->banned($data['promise'].' '.$data['about'].' '.($data['case_studies'] ?? ''));
         if ($hits !== []) {
-            return back()->withErrors(['about' => 'MCS wording can\'t offer what SoldSolo sells. Remove: '.implode(', ', $hits).'.']);
+            return back()->withErrors(['about' => 'MCS wording can\'t offer what '.Brand::name().' sells. Remove: '.implode(', ', $hits).'.']);
         }
         foreach (['logo', 'logo_dark'] as $key) {
             $file = $request->file($key);
@@ -110,7 +111,7 @@ class McsController extends Controller
     {
         $data = $request->validate(['mode' => ['required', 'in:review,auto,paused'], 'name' => ['sometimes', 'string', 'max:80'], 'description' => ['sometimes', 'string', 'max:300']]);
         if (isset($data['description']) && $this->mcs->banned($data['description']) !== []) {
-            return back()->withErrors(['description' => 'A theme can\'t offer what SoldSolo sells.']);
+            return back()->withErrors(['description' => 'A theme can\'t offer what '.Brand::name().' sells.']);
         }
         DB::table('mcs_angles')->where('id', $angle)->update([...$data, 'updated_at' => now()]);
 
@@ -121,7 +122,7 @@ class McsController extends Controller
     {
         $data = $request->validate(['name' => ['required', 'string', 'max:80'], 'description' => ['required', 'string', 'max:300']]);
         if ($this->mcs->banned($data['name'].' '.$data['description']) !== []) {
-            return back()->withErrors(['description' => 'A theme can\'t offer what SoldSolo sells.']);
+            return back()->withErrors(['description' => 'A theme can\'t offer what '.Brand::name().' sells.']);
         }
         DB::table('mcs_angles')->insert(['key' => Str::slug($data['name'], '_').'_'.Str::lower(Str::random(4)), 'name' => $data['name'],
             'description' => $data['description'], 'mode' => 'review', 'sort' => (int) DB::table('mcs_angles')->max('sort') + 1, 'created_at' => now(), 'updated_at' => now()]);

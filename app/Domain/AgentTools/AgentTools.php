@@ -7,6 +7,7 @@ use App\Domain\Agency\Models\Agency;
 use App\Domain\Shared\Audit\AuditLogger;
 use App\Domain\Shared\Settings\Settings;
 use App\Models\User;
+use App\Support\Brand;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -66,7 +67,7 @@ class AgentTools
     {
         if (! $this->enabled($agencyId, $userId, $tool)) {
             $why = $this->suspended($agencyId, $userId);
-            abort(403, $why !== null ? 'Switched off by Soldly: '.$why : (self::TOOLS[$tool] ?? 'This tool').' is switched off for you by your agency.');
+            abort(403, $why !== null ? ('Switched off by '.Brand::name().': ').$why : (self::TOOLS[$tool] ?? 'This tool').' is switched off for you by your agency.');
         }
     }
 
@@ -148,7 +149,7 @@ class AgentTools
     {
         $c = $this->controls($agencyId);
 
-        return $c->sending_paused_at !== null ? ($c->sending_paused_reason ?? 'Paused by Soldly.') : null;
+        return $c->sending_paused_at !== null ? ($c->sending_paused_reason ?? ('Paused by '.Brand::name().'.')) : null;
     }
 
     public function isManager(User $user, int $agencyId): bool

@@ -14,6 +14,7 @@ use App\Domain\Sre\SreClient;
 use App\Domain\Sre\SreOrder;
 use App\Domain\Syndication\Connectors\PortalUnavailable;
 use App\Models\User;
+use App\Support\Brand;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
@@ -314,7 +315,7 @@ class SreStatements
         fputcsv($out, []);
         fputcsv($out, ['', '', '', 'Owed to socialrealestate.ai', number_format(((int) $totals['owed_cents']) / 100, 2, '.', '')]);
         if ((int) $totals['referral_cents'] > 0) {
-            fputcsv($out, ['', '', '', 'Referral fee to Soldly', number_format(-((int) $totals['referral_cents']) / 100, 2, '.', '')]);
+            fputcsv($out, ['', '', '', ('Referral fee to '.Brand::name()), number_format(-((int) $totals['referral_cents']) / 100, 2, '.', '')]);
             fputcsv($out, ['', '', '', 'Net', number_format(((int) $totals['net_cents']) / 100, 2, '.', '')]);
         }
         rewind($out);
@@ -336,9 +337,9 @@ class SreStatements
             ->field('Status', $view['status'] === 'closed' ? 'Closed '.Carbon::parse((string) $view['closed_at'])->setTimezone('Australia/Sydney')->format('j M Y') : 'Open')
             ->field('Owed to socialrealestate.ai', $money((int) $totals['owed_cents']));
         if ((int) $totals['referral_cents'] > 0) {
-            $report->field('Referral fee to Soldly', $money(-(int) $totals['referral_cents']))->field('Net', $money((int) $totals['net_cents']));
+            $report->field(('Referral fee to '.Brand::name()), $money(-(int) $totals['referral_cents']))->field('Net', $money((int) $totals['net_cents']));
         }
-        $report->heading('Soldly packages with SRE included');
+        $report->heading((Brand::name().' packages with SRE included'));
         foreach ((array) $view['lines'] as $line) {
             $report->line("{$line['date']}  {$line['reference']}  {$line['listing']}  {$money((int) $line['cents'])}", 9);
         }

@@ -12,6 +12,7 @@ use App\Domain\Syndication\Models\AgencyPortalAccount;
 use App\Domain\Syndication\Models\ListingPortalState;
 use App\Domain\Syndication\Models\Portal;
 use App\Domain\Syndication\Reaxml\PortalChecks;
+use App\Support\Brand;
 
 /**
  * Where a listing stands on each portal, for the studio and dashboards: the portals it is
@@ -80,7 +81,7 @@ class PortalStatus
                 $problems[] = ['key' => 'portal_error', 'message' => "{$portal->name} said: {$state->last_error}", 'fix' => null, 'blocks' => true];
             }
             if (! $launched && $fee > 0 && SoldlyRoute::uses($listing->agency_id, $portal)) {
-                $problems[] = ['key' => 'soldly_launch', 'message' => 'Listed through Soldly\'s realestate.com.au and Domain accounts: a $'.number_format($fee / 100, $fee % 100 === 0 ? 0 : 2).' launch fee goes on your next invoice when it first goes live. If a portal refuses it, there is no charge.', 'fix' => null, 'blocks' => false];
+                $problems[] = ['key' => 'soldly_launch', 'message' => ('Listed through '.Brand::name().'\'s realestate.com.au and Domain accounts: a $').number_format($fee / 100, $fee % 100 === 0 ? 0 : 2).' launch fee goes on your next invoice when it first goes live. If a portal refuses it, there is no charge.', 'fix' => null, 'blocks' => false];
             }
             $status = $state !== null ? $state->status->value : ($draft ? 'queued' : PortalListingStatus::Queued->value);
             if ($status !== 'not_selected' && $status !== 'removed' && PortalChecks::blocks($problems)) {

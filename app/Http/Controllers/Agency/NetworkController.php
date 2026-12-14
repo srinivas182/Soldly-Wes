@@ -14,6 +14,7 @@ use App\Domain\Shared\Audit\AuditLogger;
 use App\Domain\Shared\Tenancy\CurrentAgency;
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Support\Brand;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -48,7 +49,7 @@ class NetworkController extends Controller
         return Inertia::render('areas/agency/network', [
             'available' => $this->members->available($agency),
             'network' => ['enabled' => $network->enabled, 'join_open' => $network->join_open, 'countries' => $network->countries ?? ['AU'], 'intro' => $network->intro, 'agreement_title' => $network->agreement_title,
-                'agreement_body' => $network->agreement_body, 'default_agreement' => (string) config('network.default_agreement'), 'agreement_version' => $network->agreement_version,
+                'agreement_body' => $network->agreement_body, 'default_agreement' => Brand::text((string) config('network.default_agreement')), 'agreement_version' => $network->agreement_version,
                 'join_url' => $agency->storefront?->url('/join-our-network'), 'payments_ready' => $this->members->connectedAccount($agency) !== null,
                 'platform_fee_percent' => (float) config('network.platform_fee_percent')],
             'types' => MembershipType::query()->where('agency_id', $agency->id)->orderBy('position')->orderBy('id')->get()->map->toPublicArray()->values(),

@@ -8,6 +8,7 @@ use App\Domain\AgentTools\AgentTools;
 use App\Domain\Inbox\Models\Message;
 use App\Domain\Shared\Audit\AuditLogger;
 use App\Models\User;
+use App\Support\Brand;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use RuntimeException;
@@ -49,7 +50,7 @@ class AgentNumbers
             throw ValidationException::withMessages(['number' => 'Own text numbers are switched off for '.$agent->name.'.']);
         }
         if (! $this->available()) {
-            throw ValidationException::withMessages(['number' => 'Own numbers need Soldly’s Australian number registration first. We’ll switch this on when it’s approved.']);
+            throw ValidationException::withMessages(['number' => ('Own numbers need '.Brand::name().'’s Australian number registration first. We’ll switch this on when it’s approved.')]);
         }
         try {
             $bought = $this->twilio->buySmsNumber(url('/webhooks/twilio/messages'));

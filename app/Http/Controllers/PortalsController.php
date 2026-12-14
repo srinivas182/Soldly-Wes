@@ -13,6 +13,7 @@ use App\Domain\Syndication\Models\Portal;
 use App\Domain\Syndication\Notifications\PortalRequested;
 use App\Domain\Syndication\PortalConnections;
 use App\Domain\Syndication\SoldlyRoute;
+use App\Support\Brand;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Notification;
@@ -67,7 +68,7 @@ class PortalsController extends Controller
 
         return back()->with('status', match (true) {
             $waiting => "Thanks. We'll check your agency and let you know by email. Until then your listings keep going to {$model->name} through your own account.",
-            $data['via'] === 'soldly' => "Your listings now go to {$model->name} through Soldly's account.",
+            $data['via'] === 'soldly' => "Your listings now go to {$model->name} through ".Brand::name()."'s account.",
             default => "Your listings now go to {$model->name} through your own account.",
         });
     }

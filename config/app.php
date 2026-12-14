@@ -13,7 +13,7 @@ return [
     |
     */
 
-    'name' => env('APP_NAME', 'SoldSolo'),
+    'name' => env('APP_NAME', env('SOLDLY_BRAND_NAME', 'Soldly')),
 
     /*
     |--------------------------------------------------------------------------

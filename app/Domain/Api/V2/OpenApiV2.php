@@ -21,7 +21,7 @@ final class OpenApiV2
         '/sold' => ['get' => ['Recent sales', 'listings:sold', ['months', 'suburb', 'limit', 'cursor'], null, '200', 'Sold prices only where the seller agreed to show them; the street only where the vendor agreed.']],
         '/enquiries' => [
             'get' => ['Enquiries about the agency’s listings', 'enquiries:read', ['since', 'listing_id', 'limit', 'cursor'], null, '200', 'Includes the buyer’s contact details: use them only for this agency.'],
-            'post' => ['Send an enquiry from your own form', 'enquiries:write', [], 'EnquiryRequest', '201', 'Goes to the agency’s inbox like an enquiry on SoldSolo. Send marketing_consent only if your form asked, with its exact wording. Use an Idempotency-Key.'],
+            'post' => ['Send an enquiry from your own form', 'enquiries:write', [], 'EnquiryRequest', '201', 'Goes to the agency’s inbox like an enquiry on {brand}. Send marketing_consent only if your form asked, with its exact wording. Use an Idempotency-Key.'],
         ],
         '/enquiries/{id}' => ['get' => ['One enquiry', 'enquiries:read', [], null, '200', '']],
         '/inspections' => ['get' => ['Open homes and inspections from now on', 'inspections:read', ['listing_id', 'from', 'limit', 'cursor'], null, '200', '']],
@@ -56,6 +56,7 @@ final class OpenApiV2
         $paths = [];
         foreach (self::OPERATIONS as $path => $methods) {
             foreach ($methods as $method => [$summary, $scope, $params, $body, $status, $description]) {
+                $description = Brand::text($description); // Sprint 37.1
                 $parameters = [];
                 if (str_contains($path, '{id}')) {
                     $parameters[] = ['name' => 'id', 'in' => 'path', 'required' => true, 'schema' => ['type' => 'string']];

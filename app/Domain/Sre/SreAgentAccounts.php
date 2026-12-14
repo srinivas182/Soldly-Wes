@@ -9,6 +9,7 @@ use App\Domain\Shared\Audit\AuditLogger;
 use App\Domain\Sre\Notifications\SreAccountInvite;
 use App\Domain\Syndication\Connectors\PortalUnavailable;
 use App\Models\User;
+use App\Support\Brand;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -21,7 +22,7 @@ use Illuminate\Validation\ValidationException;
  */
 class SreAgentAccounts
 {
-    public const LABEL = 'Soldly agent';
+    public const LABEL = '{brand} agent';
 
     /** What is shared, in the words the consent screen uses. */
     public const SHARED = ['name' => 'Name', 'email' => 'Email', 'phone' => 'Mobile', 'licence' => 'Licence number', 'photo_url' => 'Profile photo', 'agency' => 'Agency'];
@@ -106,8 +107,8 @@ class SreAgentAccounts
         $details = $this->details($agent, $agency);
         try {
             $account = $this->stub()
-                ? ['account_id' => 'stub-'.Str::lower((string) Str::ulid()), 'name' => $details['name'], 'plan' => ['code' => 'soldly-agent', 'name' => 'Soldly agent', 'paid' => true, 'status' => 'active']]
-                : $this->client->createAccount([...$details, 'label' => self::LABEL, 'partner' => 'soldly']);
+                ? ['account_id' => 'stub-'.Str::lower((string) Str::ulid()), 'name' => $details['name'], 'plan' => ['code' => 'soldly-agent', 'name' => (Brand::name().' agent'), 'paid' => true, 'status' => 'active']]
+                : $this->client->createAccount([...$details, 'label' => Brand::text(self::LABEL), 'partner' => 'soldly']);
         } catch (PortalUnavailable $e) {
             throw ValidationException::withMessages(['sre' => $e->getMessage()]);
         }
@@ -141,7 +142,7 @@ class SreAgentAccounts
         }
         $profile = AgentProfile::query()->withoutGlobalScopes()->where('user_id', $agent->id)->first();
         $agency = $profile !== null ? Agency::query()->find($profile->agency_id) : null;
-        $this->client->updateAccount($membership->account_id, [...$this->details($agent, $agency), 'label' => self::LABEL]);
+        $this->client->updateAccount($membership->account_id, [...$this->details($agent, $agency), 'label' => Brand::text(self::LABEL)]);
         $membership->forceFill(['profile_synced_at' => now()])->save();
 
         return true;

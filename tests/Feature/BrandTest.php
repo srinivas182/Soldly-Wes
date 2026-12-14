@@ -34,8 +34,9 @@ class BrandTest extends TestCase
         foreach (['favicon.ico', 'favicon.svg', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png'] as $file) {
             $this->assertFileExists(public_path($file));
         }
-        $manifest = json_decode((string) file_get_contents(public_path('manifest.webmanifest')), true);
-        $this->assertSame('SoldSolo', $manifest['name']);
+        config(['soldly.brand.name' => 'Soldly']);
+        $manifest = $this->get('/manifest.webmanifest')->assertOk()->assertHeader('Content-Type', 'application/manifest+json')->json();
+        $this->assertSame('Soldly', $manifest['name']); // from .env since Sprint 37.1
         $this->assertContains('maskable', array_column($manifest['icons'], 'purpose'));
     }
 

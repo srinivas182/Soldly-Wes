@@ -5,6 +5,7 @@ namespace App\Domain\Mcs;
 use App\Domain\Ai\AiClient;
 use App\Domain\Shared\Audit\AuditLogger;
 use App\Models\User;
+use App\Support\Brand;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
@@ -140,9 +141,9 @@ class McsResearch
         $milestone ??= $this->milestone($user);
         try {
             $answer = $this->ai->complete((string) config('ai.models.checker'),
-                'You write one short, warm invitation from Mayura Consultancy Services (MCS), the technology company that built SoldSolo, to someone who uses SoldSolo. '
+                'You write one short, warm invitation from Mayura Consultancy Services (MCS), the technology company that built '.Brand::name().', to someone who uses '.Brand::name().'. '
                 .'MCS helps with ideas OUTSIDE real estate. Never mention or offer anything about real estate, property, listings, CRMs, portals, agency websites or leads, '
-                .'because SoldSolo already provides those. Never include amounts, prices, percentages or anyone\'s name. Plain Australian English, no hype, no exclamation marks. '
+                .'because '.Brand::name().' already provides those. Never include amounts, prices, percentages or anyone\'s name. Plain Australian English, no hype, no exclamation marks. '
                 .'Use the facts only to choose a relevant theme and tone (for example a growing team, several regions, a milestone). '
                 .'Answer with JSON only: {"profile": "two sentences about what this business is doing and might care about", "angle": "one theme key", '
                 .'"headline": "at most 70 characters", "body": "at most 200 characters"}.',
@@ -160,7 +161,7 @@ class McsResearch
         $reason = match (true) {
             $angle === null => 'No approved theme chosen',
             $headline === '' || $body === '' => 'Empty card',
-            ($hits = $this->mcs->banned($headline.' '.$body)) !== [] => 'Mentions what SoldSolo sells: '.implode(', ', $hits),
+            ($hits = $this->mcs->banned($headline.' '.$body)) !== [] => 'Mentions what '.Brand::name().' sells: '.implode(', ', $hits),
             preg_match('/[$%]|\d{3,}/', $headline.' '.$body) === 1 => 'Contains an amount or a number',
             mb_strlen($headline) > 80 || mb_strlen($body) > 240 => 'Too long',
             default => null,
@@ -185,7 +186,7 @@ class McsResearch
         $headline = $headline !== null && $headline !== '' ? mb_substr($headline, 0, 120) : (string) $profile->headline;
         $body = $body !== null && $body !== '' ? mb_substr($body, 0, 400) : (string) $profile->body;
         if ($decision === 'approve' && $this->mcs->banned($headline.' '.$body) !== []) {
-            throw ValidationException::withMessages(['body' => 'MCS cards can\'t offer what SoldSolo sells.']);
+            throw ValidationException::withMessages(['body' => 'MCS cards can\'t offer what '.Brand::name().' sells.']);
         }
         DB::table('mcs_profiles')->where('id', $profileId)->update([
             'headline' => $headline, 'body' => $body, 'status' => $decision === 'approve' ? 'approved' : 'blocked',

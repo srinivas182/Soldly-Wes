@@ -9,6 +9,7 @@ use App\Domain\Syndication\Models\Portal;
 use App\Domain\Syndication\SoldlyRoute;
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Support\Brand;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -72,7 +73,7 @@ class PortalLinksController extends Controller
         $data = $request->validate(['agents' => ['nullable', 'array'], 'agents.*' => ['nullable', 'string', 'max:60']]);
         $this->route->approve($this->agency($agency), $this->portal($portal), $this->user($request), (array) ($data['agents'] ?? []));
 
-        return back()->with('status', 'Approved. Their listings are moving to Soldly\'s account.');
+        return back()->with('status', ('Approved. Their listings are moving to '.Brand::name().'\'s account.'));
     }
 
     public function decline(Request $request, int $agency, string $portal): RedirectResponse

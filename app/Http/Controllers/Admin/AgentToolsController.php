@@ -11,6 +11,7 @@ use App\Domain\Plans\PlanLibrary;
 use App\Domain\Shared\Settings\Settings;
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Support\Brand;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -95,7 +96,7 @@ class AgentToolsController extends Controller
     public function sending(Request $request, int $agency): RedirectResponse
     {
         $d = $request->validate(['paused' => ['required', 'boolean'], 'reason' => ['nullable', 'string', 'max:300']]);
-        $this->hq->setSending(Agency::query()->findOrFail($agency), (bool) $d['paused'], $d['reason'] ?? 'Paused by Soldly.', $this->authUser($request));
+        $this->hq->setSending(Agency::query()->findOrFail($agency), (bool) $d['paused'], $d['reason'] ?? ('Paused by '.Brand::name().'.'), $this->authUser($request));
 
         return back()->with('status', $d['paused'] ? 'Email marketing paused for the agency.' : 'Email marketing resumed.');
     }
