@@ -70,7 +70,7 @@ class SellerCheckoutTest extends BillingTestCase
         $this->flushHeaders();
 
         $order = Order::query()->sole();
-        $this->assertSame(129500 + 14900 + 34900, $order->total_cents);
+        $this->assertSame(142450 + 16390 + 38390, $order->total_cents); // Soldly's prices plus 10% GST (Sprint 38.6)
         $this->assertNull($order->agency_id);
         $this->assertNull($order->stripe_account);
         $this->assertSame($this->listing->id, $order->listing_id);
@@ -109,7 +109,7 @@ class SellerCheckoutTest extends BillingTestCase
 
         $this->actingAs($this->seller)->post('/seller/listings/'.$this->listing->public_id.'/checkout', ['package' => 'plus']);
         $upgrade = Order::query()->latest('id')->firstOrFail();
-        $this->assertSame(129500 - 69500, $upgrade->total_cents);
+        $this->assertSame(142450 - 76450, $upgrade->total_cents); // the difference, both with GST (Sprint 38.6)
         $this->assertSame('Upgrade from Essentials to Plus', $upgrade->items->sole()->description);
 
         // No downgrades, nothing twice.
@@ -119,7 +119,7 @@ class SellerCheckoutTest extends BillingTestCase
 
         // An add-on on its own, later.
         $this->actingAs($this->seller)->post('/seller/listings/'.$this->listing->public_id.'/checkout', ['addons' => ['floor-plan']])->assertSessionHasNoErrors();
-        $this->assertSame(14900, Order::query()->latest('id')->firstOrFail()->total_cents);
+        $this->assertSame(16390, Order::query()->latest('id')->firstOrFail()->total_cents);
     }
 
     public function test_add_ons_need_a_package_first(): void
@@ -147,7 +147,7 @@ class SellerCheckoutTest extends BillingTestCase
 
         $this->actingAs($this->seller)->postJson('/seller/listings/'.$this->listing->public_id.'/quote', ['package' => 'plus', 'addons' => ['floor-plan'], 'promo_code' => 'half'])
             ->assertOk()
-            ->assertJson(['code' => 'HALF', 'label' => '50% off', 'discount_cents' => 64750, 'total_cents' => 129500 + 14900 - 64750]);
+            ->assertJson(['code' => 'HALF', 'label' => '50% off', 'discount_cents' => 71225, 'total_cents' => 142450 + 16390 - 71225]);
         $this->assertSame(0, Order::query()->count()); // pricing saves nothing
 
         $this->actingAs($this->seller)->postJson('/seller/listings/'.$this->listing->public_id.'/quote', ['package' => 'essentials', 'promo_code' => 'HALF'])
@@ -155,7 +155,7 @@ class SellerCheckoutTest extends BillingTestCase
 
         $this->actingAs($this->seller)->post('/seller/listings/'.$this->listing->public_id.'/checkout', ['package' => 'plus', 'promo_code' => 'HALF']);
         $order = Order::query()->sole();
-        $this->assertSame(64750, $order->discount_cents);
+        $this->assertSame(71225, $order->discount_cents);
         $this->pay($order);
         $this->assertSame(1, PromoCode::query()->sole()->uses);
     }
@@ -199,6 +199,6 @@ class SellerCheckoutTest extends BillingTestCase
 
         $other = Listing::factory()->create(['agency_id' => null, 'seller_id' => $this->seller->id]);
         $this->actingAs($this->seller)->post('/seller/listings/'.$other->public_id.'/checkout', ['package' => 'assisted']); // $2,995 is over Afterpay's limit
-        Http::assertSent(fn (HttpRequest $r) => $r['payment_method_types'] === ['card'] && $r['line_items'][0]['price_data']['unit_amount'] === 299500);
+        Http::assertSent(fn (HttpRequest $r) => $r['payment_method_types'] === ['card'] && $r['line_items'][0]['price_data']['unit_amount'] === 329450); // $2,995 + GST
     }
 }

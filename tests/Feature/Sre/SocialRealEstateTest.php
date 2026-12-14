@@ -266,8 +266,8 @@ class SocialRealEstateTest extends BillingTestCase
 
         SreMembership::query()->create(['user_id' => $seller->id, 'account_id' => 'sre_9', 'paid' => true, 'plan_status' => 'active']);
         $quote = app(SellerCheckout::class)->quote($listing, 'plus', [], null);
-        $this->assertSame((int) round(129500 * 0.15), $quote['member_discount']);
-        $this->assertSame(129500 - (int) round(129500 * 0.15), $quote['total']);
+        $this->assertSame((int) round(142450 * 0.15), $quote['member_discount']);
+        $this->assertSame(142450 - (int) round(142450 * 0.15), $quote['total']);
 
         $this->actingAs($seller)->get('/seller/listings/'.$listing->public_id.'/package')->assertInertia(fn (AssertableInertia $page) => $page
             ->where('member.member', true)->where('member.percent', 15));

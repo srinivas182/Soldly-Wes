@@ -64,7 +64,7 @@ function QuoteForm({ r }: { r: AdminRequest }) {
     return (
         <form onSubmit={submit} className="mt-3 grid gap-3 sm:grid-cols-[8rem_8rem_1fr_auto] sm:items-end" aria-label={`Quote ${r.title}`}>
             <label className="text-sm font-medium">
-                Price ($, inc GST)
+                Price ($, before GST)
                 <input className={input} inputMode="decimal" value={form.data.price} onChange={(e) => form.setData('price', e.target.value)} />
                 <InputError message={form.errors.price} />
             </label>
@@ -108,7 +108,7 @@ function AddonForm({ r, onDone }: { r: AdminRequest; onDone: () => void }) {
                 <InputError message={form.errors.summary} />
             </label>
             <label className="block max-w-40 text-sm font-medium">
-                Price ($, inc GST)
+                Price ($, before GST)
                 <input className={input} inputMode="decimal" value={form.data.price} onChange={(e) => form.setData('price', e.target.value)} />
                 <InputError message={form.errors.price} />
             </label>

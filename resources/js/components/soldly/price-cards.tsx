@@ -17,6 +17,15 @@ export interface SellerPackageData {
     highlighted: boolean;
     channels?: string[];
     includes_sre?: boolean;
+    /** Soldly's own packages: the price is before GST (Sprint 38.5). */
+    plus_gst?: boolean;
+    /** What the seller pays, GST included. */
+    charge_cents?: number;
+}
+
+/** " + GST" after a price that is before GST (Sprint 38.5). */
+export function PlusGst({ show, className = 'text-sm font-semibold' }: { show?: boolean; className?: string }) {
+    return show ? <span className={className}> + GST</span> : null;
 }
 
 export interface AgencyPlanData extends TierPricing {
@@ -82,7 +91,10 @@ export function PackageCards({
                     {p.highlighted && <p className="text-brand-green text-xs font-bold tracking-wide uppercase">Most popular</p>}
                     <h3 className="mt-1 text-xl font-bold">{p.name}</h3>
                     <p className="text-brand-muted mt-1 text-sm">{p.summary}</p>
-                    <p className="mt-4 text-3xl font-extrabold tracking-tight">{p.price_cents === 0 ? 'Free' : formatCents(p.price_cents)}</p>
+                    <p className="mt-4 text-3xl font-extrabold tracking-tight">
+                        {p.price_cents === 0 ? 'Free' : formatCents(p.price_cents)}
+                        <PlusGst show={p.plus_gst && p.price_cents > 0} />
+                    </p>
                     {p.billing_note && <p className="text-brand-muted text-xs">{p.billing_note}</p>}
                     <PackageChannels channels={p.channels} className="mt-3" />
                     <Features items={p.features} />

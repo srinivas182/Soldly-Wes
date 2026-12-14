@@ -140,8 +140,8 @@ class SoldlyPortalRouteTest extends TestCase
         $state->forceFill(['status' => PortalListingStatus::Live])->save();
         $launch = PortalLaunch::query()->sole();
         $this->assertSame(PortalLaunch::CHARGED, $launch->status);
-        $this->assertSame(9900, $launch->amount_cents);
-        Http::assertSent(fn (HttpRequest $r) => str_ends_with($r->url(), '/v1/invoiceitems') && $r['customer'] === 'cus_harbour' && (int) $r['amount'] === 9900);
+        $this->assertSame(10890, $launch->amount_cents);
+        Http::assertSent(fn (HttpRequest $r) => str_ends_with($r->url(), '/v1/invoiceitems') && $r['customer'] === 'cus_harbour' && (int) $r['amount'] === 10890); // $99 fee + GST (Sprint 38.6)
 
         // Live again, or on Domain too: still one launch.
         $state->forceFill(['status' => PortalListingStatus::Queued])->save();

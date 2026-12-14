@@ -117,7 +117,7 @@ class SellPagesController extends Controller
     {
         $this->seo->set([
             'title' => 'Sell it yourself: packages and prices',
-            'description' => 'One fixed price for your property instead of commission. Listed on socialrealestate.ai, realestate.com.au and Domain. Prices include GST.',
+            'description' => 'One fixed price for your property instead of commission. Listed on socialrealestate.ai, realestate.com.au and Domain. Prices are before GST.',
             'indexable' => true, 'canonical' => '/pricing/sell-it-yourself',
         ]);
 

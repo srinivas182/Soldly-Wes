@@ -62,7 +62,8 @@ export default function Websites({ plans }: { plans: AgencyPlanData[] }) {
                     <div>
                         <h2 className="text-2xl font-bold">Agency plans available today</h2>
                         <p className="text-brand-muted mt-1 text-sm">
-                            Each includes a branded website. Website-only prices per agent are coming soon. Prices include GST.
+                            Each includes a branded website. Website-only prices per agent are coming soon. Prices are before GST; GST is added when
+                            you pay.
                         </p>
                         <div className="mt-4">
                             <PlanCards plans={plans} />

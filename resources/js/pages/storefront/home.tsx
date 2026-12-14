@@ -6,6 +6,7 @@ import { type FormEventHandler, useState } from 'react';
 
 import { type FaqItem, FaqList } from '@/components/soldly/faq';
 import { ListedOn } from '@/components/soldly/listed-on';
+import { PlusGst } from '@/components/soldly/price-cards';
 import { PropertyCard, type PropertyCardData } from '@/components/soldly/property-card';
 import { SavingsCalculator } from '@/components/soldly/savings-calculator';
 import { TeamGrid, type TeamMember } from '@/components/soldly/team-grid';
@@ -22,6 +23,7 @@ export interface SellerPackage {
     features: string[];
     highlighted: boolean;
     channels?: string[];
+    plus_gst?: boolean;
 }
 
 interface StorefrontHomeProps {
@@ -301,7 +303,10 @@ export default function StorefrontHome({
                         <h2 id="pricing-title" className="text-3xl font-bold tracking-tight sm:text-4xl">
                             Simple pricing. No commission.
                         </h2>
-                        <p className="text-brand-muted mt-3 text-lg">Prices include GST. Pay once, listed until sold.</p>
+                        <p className="text-brand-muted mt-3 text-lg">
+                            {packages.some((p) => p.plus_gst) ? 'Prices are before GST; GST is added when you pay.' : 'Prices include GST.'} Pay once,
+                            listed until sold.
+                        </p>
                         <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                             {packages.map((pkg) => (
                                 <div
@@ -312,7 +317,10 @@ export default function StorefrontHome({
                                         <h3 className="text-lg font-bold">{pkg.name}</h3>
                                         {pkg.highlighted && <span className="sf-bg rounded-full px-3 py-1 text-xs font-semibold">Most popular</span>}
                                     </div>
-                                    <p className="mt-3 text-3xl font-extrabold">{formatCents(pkg.price_cents)}</p>
+                                    <p className="mt-3 text-3xl font-extrabold">
+                                        {formatCents(pkg.price_cents)}
+                                        <PlusGst show={pkg.plus_gst} />
+                                    </p>
                                     <p className="text-brand-muted text-sm">{pkg.billing_note}</p>
                                     {srePercent > 0 && pkg.price_cents > 0 && (
                                         <p className="sf-text mt-1 text-sm font-medium">

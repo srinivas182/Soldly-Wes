@@ -2,6 +2,7 @@
 
 namespace App\Domain\Marketing\Models;
 
+use App\Domain\Billing\Gst;
 use App\Domain\Shared\Audit\Auditable;
 use App\Domain\Storefront\Models\Storefront;
 use Illuminate\Database\Eloquent\Builder;
@@ -19,7 +20,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string $summary
  * @property int|null $storefront_id
  * @property-read Storefront|null $storefront
- * @property int $price_cents GST inclusive
+ * @property int $price_cents before GST on Soldly's own packages (Sprint 38.5); agencies' packages as the agency sets them
  * @property bool $is_addon an extra bought on top of a package
  * @property string $billing_note
  * @property list<string> $features
@@ -113,6 +114,18 @@ class SellerPackage extends Model
      *
      * @return array{slug: string, name: string, summary: string, price_cents: int, is_addon: bool, billing_note: string, features: list<string>, highlighted: bool, channels: list<string>, includes_sre: bool}
      */
+    /** Soldly's own packages are priced before GST, and GST is added when the seller pays (Sprint 38.5). */
+    public function addsGst(): bool
+    {
+        return $this->storefront_id === null && Gst::charged();
+    }
+
+    /** What the seller pays: the price, plus GST on Soldly's own packages. */
+    public function chargeCents(): int
+    {
+        return $this->addsGst() ? Gst::add($this->price_cents) : $this->price_cents;
+    }
+
     public function toPublicArray(): array
     {
         return [
@@ -127,6 +140,8 @@ class SellerPackage extends Model
             'channels' => $this->channels ?? [],
             'includes_sre' => $this->includes_sre,
             'audience' => $this->audience ?? 'sale',
+            'plus_gst' => $this->addsGst(), // Sprint 38.5: shown as "$X + GST"
+            'charge_cents' => $this->chargeCents(), // what the seller pays
         ];
     }
 }

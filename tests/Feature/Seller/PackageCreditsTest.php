@@ -79,7 +79,7 @@ class PackageCreditsTest extends BillingTestCase
 
         $order = Order::query()->sole();
         $this->assertNull($order->listing_id);
-        $this->assertSame(129500, $order->total_cents);
+        $this->assertSame(142450, $order->total_cents); // $1,295 + GST (Sprint 38.6)
         $this->assertNull($order->stripe_account); // paid to Soldly
         Http::assertSent(fn (HttpRequest $r) => str_ends_with($r->url(), '/checkout/sessions') && ! $r->hasHeader('Stripe-Account'));
         $credit = PackageCredit::query()->sole();
