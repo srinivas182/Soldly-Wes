@@ -4,6 +4,7 @@ namespace App\Domain\Storefront\Models;
 
 use App\Domain\Agency\Models\Agency;
 use App\Domain\Agency\Models\AgentProfile;
+use App\Domain\Ai\Bot\TenantBot;
 use App\Domain\Brand\BrandKits;
 use App\Domain\Brand\Fonts;
 use App\Domain\Marketing\Models\SellerPackage;
@@ -170,10 +171,21 @@ class Storefront extends Model
         return $this->hero_path !== null ? Storage::disk('public')->url($this->hero_path) : null;
     }
 
+    /** @return array{name: string}|null the website bot, when the agency has it on */
+    private function botInfo(): ?array
+    {
+        if ($this->agency_id === null) {
+            return null;
+        }
+        $s = app(TenantBot::class)->settings($this->agency_id);
+
+        return $s['enabled'] ? ['name' => $s['name']] : null;
+    }
+
     /**
      * Brand details shared with every storefront page.
      *
-     * @return array{id: int, name: string, tagline: string|null, logo_url: string|null, primary_color: string, accent_color: string, is_house: bool, agency_name: string|null, licence: string|null, contact: array<string, string|null>, social_links: array<string, string>, has_team: bool, has_about: bool, has_results: bool}
+     * @return array{id: int, name: string, tagline: string|null, logo_url: string|null, primary_color: string, accent_color: string, is_house: bool, agency_name: string|null, licence: string|null, contact: array<string, string|null>, social_links: array<string, string>, has_team: bool, has_about: bool, has_results: bool, bot: array{name: string}|null}
      */
     public function toPublicArray(): array
     {
@@ -197,6 +209,7 @@ class Storefront extends Model
                 'hours' => $this->contact['hours'] ?? null,
             ], fn ($v) => $v !== null && $v !== ''),
             'social_links' => $this->social_links ?? [],
+            'bot' => $this->botInfo(), // the agency's website bot (Sprint 39.3)
             'has_team' => $agency !== null && AgentProfile::query()->withoutGlobalScopes()->where('agency_id', $agency->id)->where('show_on_storefront', true)->exists(),
             'has_about' => $this->about !== null && $this->about !== '',
             'has_network' => $agency !== null && Network::query()->where('agency_id', $agency->id)->where('enabled', true)->exists(), // Sprint 18.3

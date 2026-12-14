@@ -57,6 +57,7 @@ final class FeatureCatalogue
             'intro' => 'Everything an agent needs in one back office, whether part of an agency or on their own.',
             'groups' => [
                 ['name' => 'Win more listings', 'items' => [
+                    ['title' => 'AI website bot', 'body' => 'An AI assistant on your website and every agent’s site. It answers from your homes for sale and your own answers, books calls and appraisals into the right calendar, and passes people to your team. You choose its name.', 'sprint' => '39', 'top' => true],
                     ['title' => 'Your own website', 'body' => 'A website for every agent, with their listings, sold results, verified reviews and a booking button.', 'tool' => 'website', 'sprint' => '33', 'top' => true],
                     ['title' => 'Contacts and who to call today', 'body' => 'Your own contact list, with the people worth calling today at the top.', 'tool' => 'contacts', 'sprint' => '33', 'top' => true],
                     ['title' => 'Book a call or appraisal', 'body' => 'Sellers book a phone call, video call or appraisal straight into your calendar.', 'tool' => 'booking', 'sprint' => '33'],

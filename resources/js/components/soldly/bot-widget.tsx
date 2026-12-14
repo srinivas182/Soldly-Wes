@@ -32,7 +32,14 @@ export interface BotWidgetProps {
     /** Ask for the agency's name in forms (the main site). */
     askAgency?: boolean;
     privacyUrl?: string;
+    /** Buttons shown before the bot has suggested any. */
+    startActions?: BotAction[];
+    /** The agent whose own site this is (their slug), so bookings go to them. */
+    agent?: string | null;
 }
+
+type FormKind = 'BOOK_DEMO' | 'BOOK_CALL' | 'BOOK_APPRAISAL' | 'TALK_TO_PERSON';
+const BOOKING_KIND: Partial<Record<FormKind, 'call' | 'appraisal'>> = { BOOK_CALL: 'call', BOOK_APPRAISAL: 'appraisal' };
 
 const DEFAULT_LABELS: Record<BotAction, string> = {
     BOOK_DEMO: 'Book a demo',
@@ -71,7 +78,16 @@ const firstError = (json: Record<string, unknown>): string => {
 const field =
     'border-brand-line focus-visible:ring-brand-green block w-full rounded-xl border bg-white px-3 py-2 text-sm outline-none focus-visible:ring-2';
 
-export function BotWidget({ base, name, labels = {}, trialUrl = '/agencies/join', askAgency = false, privacyUrl = '/privacy' }: BotWidgetProps) {
+export function BotWidget({
+    base,
+    name,
+    labels = {},
+    trialUrl = '/agencies/join',
+    askAgency = false,
+    privacyUrl = '/privacy',
+    startActions,
+    agent = null,
+}: BotWidgetProps) {
     const id = useId();
     const [open, setOpen] = useState(false);
     const [conversation, setConversation] = useState<string | null>(null);
@@ -81,10 +97,10 @@ export function BotWidget({ base, name, labels = {}, trialUrl = '/agencies/join'
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [token, setToken] = useState('');
-    const [form, setForm] = useState<null | 'BOOK_DEMO' | 'TALK_TO_PERSON'>(null);
+    const [form, setForm] = useState<null | FormKind>(null);
     const [days, setDays] = useState<Day[] | null>(null);
     const [slot, setSlot] = useState('');
-    const [person, setPerson] = useState({ name: '', email: '', phone: '', agency_name: '', consent: false });
+    const [person, setPerson] = useState({ name: '', email: '', phone: '', agency_name: '', address: '', consent: false });
     const end = useRef<HTMLDivElement>(null);
     const label = (a: BotAction) => labels[a] ?? DEFAULT_LABELS[a];
 
@@ -96,7 +112,7 @@ export function BotWidget({ base, name, labels = {}, trialUrl = '/agencies/join'
         if (conversation) {
             return conversation;
         }
-        const r = await call(`${base}/start`, 'POST', { 'cf-turnstile-response': token });
+        const r = await call(`${base}/start`, 'POST', { 'cf-turnstile-response': token, ...(agent ? { agent } : {}) });
         if (!r.ok) {
             setError(r.status === 429 ? 'Too many chats just now. Try again in a minute.' : firstError(r.json));
             return null;
@@ -137,18 +153,23 @@ export function BotWidget({ base, name, labels = {}, trialUrl = '/agencies/join'
             window.location.href = trialUrl;
             return;
         }
-        if (a !== 'BOOK_DEMO' && a !== 'TALK_TO_PERSON') {
-            return;
-        }
         setError(null);
-        if (!(await start())) {
+        const cid = await start();
+        if (!cid) {
             return;
         }
         setForm(a);
-        if (a === 'BOOK_DEMO' && days === null) {
-            const r = await call(`${base}/demo-times`, 'GET');
-            setDays(r.ok ? ((r.json.days as Day[]) ?? []) : []);
+        setSlot('');
+        setDays(null);
+        if (a !== 'TALK_TO_PERSON') {
+            await loadTimes(a, cid);
         }
+    };
+
+    const loadTimes = async (a: FormKind, cid: string) => {
+        const url = a === 'BOOK_DEMO' ? `${base}/demo-times` : `${base}/${cid}/times?kind=${BOOKING_KIND[a]}`;
+        const r = await call(url, 'GET');
+        setDays(r.ok ? ((r.json.days as Day[]) ?? []) : []);
     };
 
     const submitForm = async (e: FormEvent) => {
@@ -158,15 +179,24 @@ export function BotWidget({ base, name, labels = {}, trialUrl = '/agencies/join'
         }
         setBusy(true);
         setError(null);
-        const url = form === 'BOOK_DEMO' ? `${base}/${conversation}/demo` : `${base}/${conversation}/details`;
-        const r = await call(url, 'POST', { ...person, ...(form === 'BOOK_DEMO' ? { starts_at: slot } : {}) });
+        const url =
+            form === 'BOOK_DEMO'
+                ? `${base}/${conversation}/demo`
+                : form === 'TALK_TO_PERSON'
+                  ? `${base}/${conversation}/details`
+                  : `${base}/${conversation}/book`;
+        const r = await call(url, 'POST', {
+            ...person,
+            ...(form !== 'TALK_TO_PERSON' ? { starts_at: slot } : {}),
+            ...(BOOKING_KIND[form] ? { kind: BOOKING_KIND[form] } : {}),
+        });
         setBusy(false);
         if (!r.ok) {
             setError(firstError(r.json));
-            if (form === 'BOOK_DEMO' && r.status === 422) {
+            if (form !== 'TALK_TO_PERSON' && r.status === 422 && 'starts_at' in ((r.json.errors as object) ?? {})) {
                 setDays(null);
-                const t = await call(`${base}/demo-times`, 'GET');
-                setDays(t.ok ? ((t.json.days as Day[]) ?? []) : []);
+                setSlot('');
+                await loadTimes(form, conversation);
             }
             return;
         }
@@ -175,7 +205,8 @@ export function BotWidget({ base, name, labels = {}, trialUrl = '/agencies/join'
         setActions([]);
     };
 
-    const allActions: BotAction[] = askAgency ? ['BOOK_DEMO', 'TALK_TO_PERSON'] : ['TALK_TO_PERSON'];
+    const allActions: BotAction[] = startActions ?? (askAgency ? ['BOOK_DEMO', 'TALK_TO_PERSON'] : ['TALK_TO_PERSON']);
+    const booking = form !== null && form !== 'TALK_TO_PERSON';
 
     return (
         <>
@@ -239,9 +270,9 @@ export function BotWidget({ base, name, labels = {}, trialUrl = '/agencies/join'
                         {form && (
                             <form onSubmit={submitForm} className="border-brand-line space-y-2 rounded-2xl border p-3">
                                 <h3 className="font-semibold">{label(form)}</h3>
-                                {form === 'BOOK_DEMO' && (
+                                {booking && (
                                     <label className="block">
-                                        <span className="text-brand-muted text-xs">Time (Sydney)</span>
+                                        <span className="text-brand-muted text-xs">{form === 'BOOK_DEMO' ? 'Time (Sydney)' : 'Time'}</span>
                                         {days === null ? (
                                             <p className="text-brand-muted text-xs">Finding times…</p>
                                         ) : days.length === 0 ? (
@@ -287,6 +318,16 @@ export function BotWidget({ base, name, labels = {}, trialUrl = '/agencies/join'
                                     value={person.phone}
                                     onChange={(e) => setPerson({ ...person, phone: e.target.value })}
                                 />
+                                {form === 'BOOK_APPRAISAL' && (
+                                    <input
+                                        required
+                                        aria-label="Address of the home"
+                                        placeholder="Address of the home"
+                                        className={field}
+                                        value={person.address}
+                                        onChange={(e) => setPerson({ ...person, address: e.target.value })}
+                                    />
+                                )}
                                 {askAgency && (
                                     <input
                                         aria-label="Agency (optional)"
@@ -315,10 +356,10 @@ export function BotWidget({ base, name, labels = {}, trialUrl = '/agencies/join'
                                 <div className="flex gap-2">
                                     <button
                                         type="submit"
-                                        disabled={busy || (form === 'BOOK_DEMO' && !slot)}
+                                        disabled={busy || (booking && !slot)}
                                         className="bg-brand-ink min-h-10 rounded-full px-4 text-sm font-semibold text-white disabled:opacity-60"
                                     >
-                                        {form === 'BOOK_DEMO' ? 'Book it' : 'Send'}
+                                        {booking ? 'Book it' : 'Send'}
                                     </button>
                                     <button type="button" onClick={() => setForm(null)} className="min-h-10 px-3 text-sm underline">
                                         Back

@@ -58,7 +58,7 @@ export default function AgentSite({
     };
 
     return (
-        <StorefrontLayout title={agent.name}>
+        <StorefrontLayout title={agent.name} bot={{ agent: agent.slug }}>
             <section
                 className="bg-cover bg-center"
                 style={

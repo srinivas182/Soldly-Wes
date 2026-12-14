@@ -60,6 +60,7 @@ use App\Http\Controllers\Agency\SetupController;
 use App\Http\Controllers\Agency\StudioController as AgencyStudioController;
 use App\Http\Controllers\Agency\SwitchAgencyController;
 use App\Http\Controllers\Agency\TeamController;
+use App\Http\Controllers\Agency\WebsiteBotController;
 use App\Http\Controllers\Agency\WebsiteRequestsController;
 use App\Http\Controllers\Agent\AgentWebsiteController;
 use App\Http\Controllers\Agent\AppraisalRequestsController as AgentAppraisalRequestsController;
@@ -85,6 +86,7 @@ use App\Http\Controllers\Areas\SellerDocumentsController;
 use App\Http\Controllers\Areas\SellerHomeController;
 use App\Http\Controllers\BookingManageController;
 use App\Http\Controllers\Bot\AskSoldlyController;
+use App\Http\Controllers\Bot\TenantBotController;
 use App\Http\Controllers\Brand\AgentBrandController;
 use App\Http\Controllers\Brand\BrandFontController;
 use App\Http\Controllers\Brand\BrandKitController;
@@ -260,6 +262,7 @@ Route::middleware('site:storefront')->group(function () {
     NetworkJoinController::routes(); // "Join our network" (Sprint 18.1)
     AgentBookingController::routes(); // book a call, video call or appraisal (Sprint 33.3); before the agent's other pages
     AgentSiteController::routes(); // agents' own pages (Sprint 18.2)
+    TenantBotController::routes(); // the agency's website bot (Sprint 39.3)
     ReferController::routes(); // "Refer someone" (Sprint 18.3)
     ProjectPageController::routes(); // project pages (Sprint 18.4)
     Route::get('staying-safe', [StorefrontPageController::class, 'safety'])->name('storefront.safety'); // scam advice (Sprint 17.6)
@@ -845,6 +848,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::post('import/{import}/undo', [ListingImportController::class, 'undo'])->middleware('throttle:5,1')->name('import.undo');
             // Earnings and splits (Sprint 14.4)
             AiCreditsController::routes(); // Soldly AI credits (Sprint 39.1); replaces the copilot's own page and top-ups
+            WebsiteBotController::routes(); // the website bot's settings (Sprint 39.3)
             Route::get('earnings', [EarningsController::class, 'index'])->name('earnings.index');
             Route::get('earnings/export', [EarningsController::class, 'export'])->middleware('throttle:10,1')->name('earnings.export');
             Route::put('earnings/{user}/split', [EarningsController::class, 'split'])->whereNumber('user')->name('earnings.split');

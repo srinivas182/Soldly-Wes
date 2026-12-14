@@ -31,6 +31,14 @@ export default function AiCredits({ summary, bySource, byPerson, pack, topups, o
             <PageHeader
                 title="AI credits"
                 description="One balance for the copilot, your website bot and the AI phone line. A website bot conversation or a copilot request uses one credit."
+                actions={
+                    <a
+                        href="/agency/website-bot"
+                        className="border-brand-line inline-flex min-h-11 items-center rounded-full border px-4 text-sm font-medium"
+                    >
+                        Website bot
+                    </a>
+                }
             />
             <FlashStatus />
             {low && (
