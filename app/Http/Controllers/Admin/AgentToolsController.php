@@ -40,7 +40,7 @@ class AgentToolsController extends Controller
         $period = is_string($request->query('month')) && preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $request->query('month')) === 1 ? $request->query('month') : now('Australia/Sydney')->format('Y-m');
 
         return Inertia::render('admin/agent-tools', [
-            'tools' => AgentTools::TOOLS,
+            'tools' => [...AgentTools::TOOLS, ...AgentTools::PLAN_FEATURES], // plan-only features too (Sprint 38.2)
             'plans' => [...AgencyPlan::query()->orderBy('id')->get(['slug', 'name'])->map(fn ($p) => ['slug' => (string) $p->slug, 'name' => (string) $p->name])->all(), ['slug' => 'none', 'name' => 'No plan (set up by hand)']],
             'off_by_plan' => (array) $this->settings->get('agent_tools.off_by_plan', []),
             'library' => ['plans' => array_map(fn ($p) => $p['name'], PlanLibrary::plans()), 'plans_off' => (array) $this->settings->get('plans.library_off', []),
@@ -57,13 +57,13 @@ class AgentToolsController extends Controller
 
     public function defaults(Request $request): RedirectResponse
     {
-        $d = $request->validate(['off_by_plan' => ['array'], 'off_by_plan.*' => ['array'], 'off_by_plan.*.*' => [Rule::in(array_keys(AgentTools::TOOLS))],
+        $d = $request->validate(['off_by_plan' => ['array'], 'off_by_plan.*' => ['array'], 'off_by_plan.*.*' => [Rule::in([...array_keys(AgentTools::TOOLS), ...array_keys(AgentTools::PLAN_FEATURES)])],
             'plans_off' => ['array'], 'plans_off.*' => [Rule::in(array_keys(PlanLibrary::plans()))], 'templates_off' => ['array'], 'templates_off.*' => [Rule::in(array_keys(NewsletterTemplates::library()))]]);
         $this->settings->set('agent_tools.off_by_plan', array_map(fn ($l) => array_values((array) $l), (array) ($d['off_by_plan'] ?? [])));
         $this->settings->set('plans.library_off', array_values((array) ($d['plans_off'] ?? [])));
         $this->settings->set('newsletters.templates_off', array_values((array) ($d['templates_off'] ?? [])));
 
-        return back()->with('status', 'Defaults saved. Agencies’ own settings still win.');
+        return back()->with('status', 'Plan settings saved. Agencies can switch a tool off for their team, but never turn on what their plan leaves out.');
     }
 
     public function prices(Request $request): RedirectResponse

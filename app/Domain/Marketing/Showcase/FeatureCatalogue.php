@@ -67,7 +67,8 @@ final class FeatureCatalogue
                 ['name' => 'Work faster', 'items' => [
                     ['title' => 'My day', 'body' => 'Today\'s inspections, calls and next steps on one screen.', 'sprint' => '14'],
                     ['title' => 'Mailbox and number', 'body' => 'Your email and text conversations with each contact in one place.', 'tool' => 'mailbox', 'sprint' => '33'],
-                    ['title' => 'AI copilot', 'body' => 'Ask for a listing, an email or a summary and get a draft to check.', 'sprint' => '14', 'top' => true],
+                    ['title' => 'AI copilot', 'body' => 'Ask for a listing, an email or a summary and get a draft to check.', 'tool' => 'copilot', 'sprint' => '14', 'top' => true],
+                    ['title' => 'Project stock', 'body' => 'Off-the-plan projects with live lot availability. Hold or reserve a lot for a buyer.', 'tool' => 'projects', 'sprint' => '18'],
                     ['title' => 'AI phone line', 'body' => 'Each listing can have its own number, answered by an AI voice, so the seller\'s number stays private.', 'plans' => ['pro', 'network'], 'sprint' => '16'],
                     ['title' => 'Goals and AI lead briefs', 'body' => 'Track your goals, and read a short brief on each lead before you call.', 'tool' => 'briefs', 'sprint' => '33'],
                 ]],
@@ -96,11 +97,12 @@ final class FeatureCatalogue
             'groups' => [
                 ['name' => 'Moving and integrations', 'items' => [
                     ['title' => 'Move in free', 'body' => 'Bring contacts, listings and history from MRI Eagle, VaultRE, Rex, AgentBox, Mantis or any export, checked before anything goes live.', 'sprint' => '34', 'top' => true],
-                    ['title' => 'Two-way CRM sync', 'body' => 'Keep VaultRE, Rex, AgentBox or MRI Eagle in step while you switch.', 'sprint' => '14', 'top' => true],
-                    ['title' => 'socialrealestate.ai', 'body' => 'Packages and syndication through socialrealestate.ai, with costs on the seller\'s invoice.', 'sprint' => '31'],
+                    ['title' => 'Two-way CRM sync', 'body' => 'Keep VaultRE, Rex, AgentBox or MRI Eagle in step while you switch.', 'tool' => 'crm', 'sprint' => '14', 'top' => true],
+                    ['title' => 'socialrealestate.ai', 'body' => 'Listings auto-published to socialrealestate.ai, with any cost included in the package price.', 'sprint' => '31'],
                     ['title' => 'More places to list', 'body' => 'Listing Loop and Juwai, for buyers in Australia and overseas.', 'sprint' => '13'],
                     ['title' => 'ChatGPT and Claude', 'body' => 'Buyers can find your listings from inside ChatGPT and Claude.', 'sprint' => '16', 'top' => true],
-                    ['title' => 'API, feed and website widget', 'body' => 'A listings API, a scheduled XML feed, and a widget and WordPress plugin for any site.', 'sprint' => '13'],
+                    ['title' => 'API and webhooks', 'body' => 'A listings API and webhooks for your own systems and partners.', 'tool' => 'api', 'sprint' => '13'],
+                    ['title' => 'Feed and website widget', 'body' => 'A scheduled XML feed, and a widget and WordPress plugin for any site.', 'sprint' => '13'],
                 ]],
                 ['name' => 'Trust', 'items' => [
                     ['title' => 'Verified results', 'body' => 'Sales results checked before they are published, so buyers and sellers can rely on them.', 'sprint' => '17'],
@@ -163,7 +165,7 @@ final class FeatureCatalogue
     public static function comparison(array $plans, array $offByPlan): array
     {
         $rows = [];
-        foreach (['agents', 'agencies'] as $area) {
+        foreach (['agents', 'agencies', 'connect'] as $area) {
             foreach (self::areas($area)[$area]['groups'] as $group) {
                 if ($group['name'] === 'Going independent') {
                     continue; // about choosing a plan, not something a plan includes

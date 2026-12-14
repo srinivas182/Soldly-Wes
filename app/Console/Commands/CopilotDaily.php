@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\Domain\Agency\Enums\AgencyRole;
 use App\Domain\Agency\Models\Agency;
 use App\Domain\Agency\Models\AgencyMembership;
+use App\Domain\AgentTools\AgentTools;
 use App\Domain\Copilot\Copilot;
 use App\Domain\Copilot\Models\CopilotRequest;
 use App\Domain\Copilot\Notifications\MorningBrief;
@@ -39,7 +40,7 @@ class CopilotDaily extends Command
                 continue;
             }
             $agency = Agency::query()->find($m->agency_id);
-            if ($agency === null) {
+            if ($agency === null || ! app(AgentTools::class)->planDefault($agency->id, 'copilot')) { // not on the plan (Sprint 38.2)
                 continue;
             }
             try {
