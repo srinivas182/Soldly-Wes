@@ -26,7 +26,7 @@ class AgentServices
     /** @return list<array{name: string, price: string, includes: list<string>}> */
     public function lines(AgentProfile $profile): array
     {
-        return array_values(array_filter((array) ($profile->services ?? []), fn ($l) => is_array($l) && trim((string) ($l['name'] ?? '')) !== ''));
+        return array_values(array_filter($profile->services ?? [], fn (array $l) => trim($l['name']) !== ''));
     }
 
     /** @param  list<array{name: string, price: string, includes?: list<string>|string|null}>  $lines */
@@ -34,9 +34,16 @@ class AgentServices
     {
         $clean = [];
         foreach (array_slice($lines, 0, self::MAX) as $line) {
-            $includes = is_array($line['includes'] ?? null) ? $line['includes'] : (preg_split('/\r?\n/', (string) ($line['includes'] ?? '')) ?: []);
-            $clean[] = ['name' => trim($line['name']), 'price' => trim($line['price']),
-                'includes' => array_values(array_slice(array_filter(array_map(fn ($i) => mb_substr(trim((string) $i), 0, 120), $includes), fn ($i) => $i !== ''), 0, 10))];
+            $raw = $line['includes'] ?? null;
+            $includes = is_array($raw) ? $raw : (preg_split('/\r?\n/', $raw ?? '') ?: []);
+            $kept = [];
+            foreach ($includes as $item) {
+                $item = mb_substr(trim($item), 0, 120);
+                if ($item !== '' && count($kept) < 10) {
+                    $kept[] = $item;
+                }
+            }
+            $clean[] = ['name' => trim($line['name']), 'price' => trim($line['price']), 'includes' => $kept];
         }
         $old = ['services' => $profile->services, 'note' => $profile->services_note];
         $profile->forceFill(['services' => $clean === [] ? null : $clean, 'services_note' => $note !== null && trim($note) !== '' ? trim($note) : null, 'services_updated_at' => now()])->save();
