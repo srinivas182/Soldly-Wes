@@ -97,3 +97,14 @@ Additions that fix the gaps:
 - The score is five areas out of 20 (rapport, questions and listening, showing value, handling concerns, next
   step), with what went well, three things to do better and a better line to try. Sessions are private to the
   person (principals see team results in 41.4). Credit use shows as "Academy practice".
+
+## 41.4 delivered: team progress, certificates, agency courses
+
+- Principals and admins: Academy → Team progress shows each active member's lessons and courses finished, quiz
+  average, practice sessions and practice average, and when they last learnt. Agents can't open it.
+- A certificate (printable, with a reference) once every lesson in a course is finished.
+- HQ: Admin → Academy → "Agencies that can add their own courses" switches an agency on or off. Switching off
+  takes the agency's published courses back to draft (nothing is deleted).
+- Agencies HQ allows: Academy → "Your agency's courses" with the same editor as HQ and the AI builder at 1 AI
+  credit per draft (given back if the AI fails). Their agents see HQ's courses plus the agency's own, under "From
+  your agency". Other agencies never see them. "practice", "team" and "manage" are never used as course slugs.

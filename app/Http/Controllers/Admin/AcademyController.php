@@ -9,6 +9,8 @@ use App\Domain\Academy\Models\Lesson;
 use App\Domain\Academy\Models\LessonProgress;
 use App\Domain\Academy\Models\QuizQuestion;
 use App\Domain\Academy\Models\VideoLink;
+use App\Domain\Agency\Models\Agency;
+use App\Domain\Shared\Audit\AuditLogger;
 use App\Domain\Shared\Settings\Settings;
 use App\Http\Controllers\Controller;
 use App\Models\User;
@@ -28,6 +30,7 @@ class AcademyController extends Controller
     {
         Route::get('academy', [self::class, 'index'])->name('academy.index');
         Route::put('academy/settings', [self::class, 'settings'])->name('academy.settings');
+        Route::put('academy/agencies/{agency}', [self::class, 'agency'])->whereNumber('agency')->name('academy.agency'); // Sprint 41.4
         Route::post('academy/courses', [self::class, 'store'])->name('academy.courses.store');
         Route::post('academy/build', [self::class, 'build'])->middleware('throttle:10,1')->name('academy.build'); // AI course builder (Sprint 41.2)
         Route::get('academy/courses/{course}', [self::class, 'edit'])->whereNumber('course')->name('academy.courses.edit');
@@ -55,6 +58,9 @@ class AcademyController extends Controller
             ])->values(),
             'agencyCourses' => Course::query()->whereNotNull('agency_id')->count(),
             'aiAvailable' => $this->builder->available(),
+            'ownCourses' => Agency::query()->where('academy_own_courses', true)->orderBy('name')->get(['id', 'name'])
+                ->map(fn (Agency $a) => ['id' => $a->id, 'name' => $a->name, 'courses' => Course::query()->where('agency_id', $a->id)->count()])->values(),
+            'agencies' => Agency::query()->where('academy_own_courses', false)->orderBy('name')->limit(1000)->get(['id', 'name'])->map(fn (Agency $a) => ['id' => $a->id, 'name' => $a->name])->values(),
             'topics' => Course::TOPICS,
             'levels' => Course::LEVELS,
         ]);
@@ -66,6 +72,21 @@ class AcademyController extends Controller
         $this->settings->set('academy.enabled', (bool) $data['enabled']);
 
         return back()->with('status', $data['enabled'] ? 'The Academy is on for every agency.' : 'The Academy is off.');
+    }
+
+    /** Let an agency add its own courses for its agents, or stop it (its courses are hidden, not deleted). */
+    public function agency(Request $request, int $agency, AuditLogger $audit): RedirectResponse
+    {
+        $model = Agency::query()->findOrFail($agency);
+        $data = $request->validate(['own_courses' => ['required', 'boolean']]);
+        $old = $model->academy_own_courses;
+        $model->forceFill(['academy_own_courses' => (bool) $data['own_courses']])->save();
+        if (! $data['own_courses']) {
+            Course::query()->where('agency_id', $model->id)->where('status', 'published')->update(['status' => 'draft']);
+        }
+        $audit->log('academy.agency_courses_switched', $model, ['academy_own_courses' => $old], ['academy_own_courses' => (bool) $data['own_courses']], $this->me($request));
+
+        return back()->with('status', $data['own_courses'] ? "{$model->name} can now add its own courses." : "{$model->name} can no longer add courses. Its courses are back to draft.");
     }
 
     public function store(Request $request): RedirectResponse

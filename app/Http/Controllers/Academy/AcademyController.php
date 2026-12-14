@@ -24,8 +24,12 @@ class AcademyController extends Controller
     {
         Route::get('academy', [self::class, 'index'])->defaults('area', $area)->name('academy.index');
         PracticeController::routes($area); // before {course}: "practice" is not a course (Sprint 41.3)
+        if ($area === 'agency') {
+            AgencyAcademyController::routes(); // team progress and the agency's own courses (Sprint 41.4)
+        }
         Route::get('academy/{course}', [self::class, 'course'])->defaults('area', $area)->where('course', '[a-z0-9-]+')->name('academy.course');
         Route::get('academy/{course}/lessons/{lesson}', [self::class, 'lesson'])->defaults('area', $area)->where('course', '[a-z0-9-]+')->whereNumber('lesson')->name('academy.lesson');
+        Route::get('academy/{course}/certificate', [self::class, 'certificate'])->defaults('area', $area)->where('course', '[a-z0-9-]+')->name('academy.certificate');
         Route::post('academy/{course}/lessons/{lesson}/complete', [self::class, 'complete'])->defaults('area', $area)->where('course', '[a-z0-9-]+')->whereNumber('lesson')->middleware('throttle:30,1')->name('academy.complete');
     }
 
@@ -39,6 +43,9 @@ class AcademyController extends Controller
             'enabled' => $this->academy->enabled(),
             'courses' => $courses,
             'topics' => Course::TOPICS,
+            // Sprint 41.4: principals and admins see team progress, and their own courses when HQ allows.
+            'canManage' => $this->area($request) === 'agency' && $this->current->role()?->canManageTeam() === true,
+            'ownCourses' => (bool) $this->current->get()?->academy_own_courses,
         ]);
     }
 
@@ -51,6 +58,7 @@ class AcademyController extends Controller
 
         return Inertia::render('academy/course', [
             'area' => $this->area($request),
+            'certificate' => $model->lessons->isNotEmpty() && $model->lessons->every(fn (Lesson $l) => isset($progress[$l->id]) && $progress[$l->id]->completed_at !== null),
             'course' => $this->academy->summary($model),
             'lessons' => $model->lessons->map(fn (Lesson $l) => [
                 'id' => $l->id,
@@ -104,6 +112,24 @@ class AcademyController extends Controller
         $result = $this->academy->complete($this->user($request), $item, (array) ($data['answers'] ?? []), $this->agencyId());
 
         return back()->with('academy_result', $result);
+    }
+
+    /** A printable certificate once every lesson is finished (Sprint 41.4). */
+    public function certificate(Request $request, string $course): Response
+    {
+        $model = $this->findCourse($course);
+        $user = $this->user($request);
+        $at = $this->academy->finished($user, $model);
+        abort_if($at === null, 404);
+
+        return Inertia::render('academy/certificate', [
+            'area' => $this->area($request),
+            'name' => $user->name,
+            'course' => $model->title,
+            'agency' => $this->current->get()?->name,
+            'date' => $at->timezone('Australia/Sydney')->format('j F Y'),
+            'reference' => strtoupper(substr(hash('sha256', $user->id.'|'.$model->id.'|'.$at->timestamp), 0, 10)),
+        ]);
     }
 
     private function findCourse(string $slug): Course
