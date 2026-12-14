@@ -7,7 +7,20 @@ use App\Domain\Contact\Import\ContactImports;
 /** What each kind of file can hold, and the column names old systems use for each (Sprint 34.2). */
 final class Fields
 {
-    public const KINDS = ['contacts', 'listings', 'notes'];
+    public const KINDS = ['contacts', 'listings', 'notes', 'open_homes', 'enquiries'];
+
+    /** Kinds that become history on a contact's timeline (Sprint 34.3). */
+    public const HISTORY = ['open_homes', 'enquiries'];
+
+    private const PERSON = [
+        'email' => ['email', 'contact email', 'email address', 'e mail', 'attendee email', 'buyer email', 'enquirer email'],
+        'mobile' => ['mobile', 'phone', 'contact mobile', 'mobile number', 'phone number', 'contact phone', 'attendee mobile', 'attendee phone', 'buyer mobile', 'enquirer phone'],
+        'name' => ['name', 'full name', 'contact', 'contact name', 'attendee', 'attendee name', 'buyer', 'buyer name', 'enquirer', 'enquirer name', 'person'],
+        'first_name' => ['first name', 'firstname', 'given name'],
+        'last_name' => ['last name', 'lastname', 'surname'],
+    ];
+
+    private const HOME = ['address', 'property', 'property address', 'listing', 'listing address', 'home', 'open home', 'inspection address', 'enquiry property', 'property enquired', 'listing title'];
 
     public const LISTINGS = [
         'id' => ['id', 'listing id', 'property id', 'unique id', 'uniqueid', 'reference', 'ref', 'listing ref', 'property ref', 'listing number', 'record id', 'listing no'],
@@ -49,6 +62,22 @@ final class Fields
         'agent' => ['agent', 'user', 'staff', 'created by', 'author', 'logged by', 'owner', 'entered by'],
     ];
 
+    public const OPEN_HOMES = [
+        ...self::PERSON,
+        'address' => self::HOME,
+        'date' => ['date', 'open home date', 'inspection date', 'attended', 'attended on', 'date attended', 'check in', 'checked in', 'inspection time', 'open home time', 'time'],
+        'interest' => ['interest', 'interest level', 'rating', 'buyer rating', 'temperature', 'buyer interest'],
+        'notes' => ['notes', 'comments', 'feedback', 'comment', 'note'],
+    ];
+
+    public const ENQUIRIES = [
+        ...self::PERSON,
+        'address' => self::HOME,
+        'date' => ['date', 'enquiry date', 'received', 'received at', 'created', 'created at', 'date received', 'time'],
+        'message' => ['message', 'enquiry', 'comments', 'body', 'enquiry message', 'question', 'text', 'comment'],
+        'source' => ['source', 'channel', 'portal', 'lead source', 'via', 'enquiry source'],
+    ];
+
     /** Plain names for the "match this column" choices. */
     public const LABELS = [
         'name' => 'Name', 'first_name' => 'First name', 'last_name' => 'Last name', 'email' => 'Email', 'mobile' => 'Mobile', 'kind' => 'Type',
@@ -58,6 +87,7 @@ final class Fields
         'price' => 'Price', 'price_text' => 'Price shown', 'rent' => 'Rent per week', 'bedrooms' => 'Bedrooms', 'bathrooms' => 'Bathrooms', 'cars' => 'Car spaces',
         'land' => 'Land size', 'headline' => 'Headline', 'description' => 'Description', 'sold_price' => 'Sold price', 'sold_date' => 'Sold date',
         'agent_email' => 'Agent email', 'photos' => 'Photo links', 'note' => 'Note', 'date' => 'Date', 'type' => 'Activity type',
+        'interest' => 'Interest (hot, warm, cold)', 'message' => 'Their message', 'source' => 'Where it came from',
     ];
 
     /** @return array<string, list<string>> */
@@ -67,6 +97,8 @@ final class Fields
             'contacts' => ContactImports::FIELDS,
             'listings' => self::LISTINGS,
             'notes' => self::NOTES,
+            'open_homes' => self::OPEN_HOMES,
+            'enquiries' => self::ENQUIRIES,
             default => [],
         };
     }

@@ -182,7 +182,14 @@ matched and previewed in minutes.
   the AI lead brief ("came to two open homes at 12 Bay St in March"). They do not count as new
   enquiries in reports, plans or alerts, and never send anything.
 - Each person is matched to an existing contact by email or mobile, or created, following the
-  same consent rules as the contact import.
+  same consent rules as the contact import (no marketing consent from history).
+- **Built (34.3):** history is kept as contact activities ("Came to an open home (from your old
+  system)", "Enquired (from your old system)"), never as conversations, so it can't count as an
+  enquiry, start a plan or send anything. It links to a listing only when the address, written
+  either way, is exactly one listing's; otherwise it stays on the timeline with the address as
+  written. A row without a home or a readable date is left out with the reason. The listing's
+  history shows on the agent and agency "Buyer interest" page, never in the vendor report. It
+  comes in once the import's listings are in, and the read-back check counts it.
 
 ### 34.4 Move in one click from sign-up, within the trial
 

@@ -92,6 +92,7 @@ class LeadBriefs
                 'interest lately' => $contact->engagement_score > 0 ? 'engagement score '.$contact->engagement_score : null,
             ]);
             $facts['homes they looked at'] = $this->homes($contact);
+            $facts['earlier, from the agency\'s old system'] = $this->history($contact);
             $facts['what they said'] = DB::table('messages')->join('conversations', 'conversations.id', '=', 'messages.conversation_id')->where('conversations.contact_id', $contact->id)
                 ->where('messages.direction', 'in')->orderByDesc('messages.created_at')->limit(3)->pluck('messages.body')->map(fn ($b) => Str::limit(trim((string) $b), 300))->all();
             $facts['open deals'] = DB::table('pipeline_deals')->where('contact_id', $contact->id)->whereNotIn('stage', ['lost', 'settled'])->pluck('stage')->all();
@@ -145,6 +146,7 @@ class LeadBriefs
         $person = (array) ($f['facts']['person'] ?? []);
         $lead = (array) ($f['facts']['this lead'] ?? []);
         $homes = (array) ($f['facts']['homes they looked at'] ?? []);
+        $earlier = (array) ($f['facts']['earlier, from the agency\'s old system'] ?? []);
         $said = array_values(array_filter([(string) ($lead['message'] ?? $lead['notes'] ?? ''), ...(array) ($f['facts']['what they said'] ?? [])])); // this lead's own words first
         $first = Str::before($f['name'], ' ');
         $agentFirst = Str::before($f['agent'], ' ');
@@ -154,7 +156,10 @@ class LeadBriefs
 
         return [
             'who' => trim($f['name'].(isset($person['kind']) ? ', a '.$person['kind'] : '').(isset($person['first contact']) ? ', known since '.$person['first contact'] : ', new to you').'.'),
-            'looked_at' => $homes !== [] ? 'Looked at '.implode('; ', array_slice($homes, 0, 4)).'.' : 'No homes viewed that we know of.',
+            'looked_at' => implode(' ', array_filter([
+                $homes !== [] ? 'Looked at '.implode('; ', array_slice($homes, 0, 4)).'.' : ($earlier === [] ? 'No homes viewed that we know of.' : null),
+                $earlier !== [] ? 'Earlier: '.implode('; ', array_slice($earlier, 0, 3)).'.' : null,
+            ])),
             'asked' => $said !== [] ? '“'.Str::limit($said[0], 200).'”' : 'Nothing in writing yet.',
             'also_selling' => $selling ? 'Maybe: they mentioned selling or asked about an appraisal.' : 'No sign of it.',
             'next_step' => match ($f['kind']) {
@@ -167,11 +172,36 @@ class LeadBriefs
         ];
     }
 
+    /**
+     * Open homes and enquiries brought from the old system (Sprint 34.3), e.g. "Came to 2 open homes at 12 Bay St, Ocean Grove (Mar 2026)".
+     *
+     * @return list<string>
+     */
+    private function history(Contact $contact): array
+    {
+        $rows = DB::table('contact_activities')->leftJoin('listings', 'listings.id', '=', 'contact_activities.listing_id')->where('contact_activities.contact_id', $contact->id)
+            ->whereIn('contact_activities.kind', ['open_home', 'enquiry'])->orderByDesc('contact_activities.happened_at')->limit(40)
+            ->get(['contact_activities.kind', 'contact_activities.happened_at', 'contact_activities.body', 'listings.street_number', 'listings.street_name', 'listings.suburb_name']);
+        $groups = [];
+        foreach ($rows as $r) {
+            $home = $r->street_name !== null ? trim(trim(($r->street_number ?? '').' '.$r->street_name).', '.($r->suburb_name ?? ''), ', ')
+                : trim((string) preg_replace('/^(Came to the open home at |Enquired about )/', '', Str::before((string) $r->body, "\n")), '.');
+            $key = $r->kind.'|'.$home;
+            $groups[$key] ??= ['kind' => $r->kind, 'home' => $home, 'count' => 0, 'last' => Carbon::parse($r->happened_at)];
+            $groups[$key]['count']++;
+        }
+
+        return array_values(array_map(fn (array $g): string => ($g['kind'] === 'open_home'
+            ? ($g['count'] > 1 ? "Came to {$g['count']} open homes at " : 'Came to an open home at ')
+            : ($g['count'] > 1 ? "Enquired {$g['count']} times about " : 'Enquired about ')).$g['home'].' ('.$g['last']->setTimezone('Australia/Sydney')->format('M Y').')', array_slice($groups, 0, 6)));
+    }
+
     /** @return list<string> */
     private function homes(Contact $contact): array
     {
         $ids = DB::table('conversations')->where('contact_id', $contact->id)->whereNotNull('listing_id')->pluck('listing_id')
             ->merge(DB::table('inspection_attendances')->where('contact_id', $contact->id)->pluck('listing_id'))
+            ->merge(DB::table('contact_activities')->where('contact_id', $contact->id)->whereIn('kind', ['open_home', 'enquiry'])->whereNotNull('listing_id')->pluck('listing_id'))
             ->merge(DB::table('contact_engagements')->where('contact_id', $contact->id)->where('kind', 'listing_view')->where('created_at', '>=', now()->subDays(90))->pluck('listing_id'))
             ->filter()->unique()->take(6);
 

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Domain\Contact\Models\ContactActivity;
 use App\Domain\Contact\Phone;
 use App\Domain\Inbox\InboxAccess;
 use App\Domain\Inspection\Feedback;
@@ -225,6 +226,10 @@ class InspectionsController extends Controller
             'listing' => $model->public_id,
             'report' => $report->for($model),
             'canShare' => $area !== 'seller',
+            // History from the agency's old system (Sprint 34.3): the agency's own records, never shown to the seller.
+            'pastInterest' => $area === 'seller' ? [] : ContactActivity::query()->with('contact')->where('agency_id', $model->agency_id)
+                ->where('listing_id', $model->id)->whereIn('kind', array_keys(ContactActivity::HISTORY_KINDS))->orderByDesc('happened_at')->limit(200)->get()
+                ->map(fn (ContactActivity $a) => ['kind' => $a->kind, 'date' => $a->happened_at->toIso8601String(), 'who' => $a->contact?->displayName() ?? 'Someone', 'contact_id' => $a->contact_id, 'body' => $a->body])->values(),
         ]);
     }
 

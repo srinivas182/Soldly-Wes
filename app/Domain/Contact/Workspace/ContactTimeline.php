@@ -37,7 +37,7 @@ class ContactTimeline
         $add($contact->first_contact_at ?? $contact->created_at, 'added', $contact->first_contact_at !== null ? 'First contact (old system)' : 'Added to '.Brand::name(), 'From '.str_replace('_', ' ', $contact->source));
 
         foreach (ContactActivity::query()->with('user:id,name')->where('contact_id', $contact->id)->latest('happened_at')->limit(self::LIMIT)->get() as $a) {
-            $title = (ContactActivity::KINDS[$a->kind] ?? ucfirst($a->kind)).($a->outcome !== null ? ': '.strtolower(ContactActivity::OUTCOMES[$a->outcome] ?? $a->outcome) : '');
+            $title = (ContactActivity::KINDS[$a->kind] ?? ContactActivity::HISTORY_KINDS[$a->kind] ?? ucfirst($a->kind)).($a->outcome !== null ? ': '.strtolower(ContactActivity::OUTCOMES[$a->outcome] ?? $a->outcome) : '');
             $add($a->happened_at, $a->kind, $title.($a->user !== null ? " ({$a->user->name})" : ''), $a->body);
         }
 

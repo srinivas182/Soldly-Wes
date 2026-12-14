@@ -11,15 +11,20 @@ use App\Domain\Ai\FakeAiClient;
 use App\Domain\Ai\NoAiClient;
 use App\Domain\Contact\Models\Contact;
 use App\Domain\Contact\Models\ContactActivity;
+use App\Domain\Contact\Workspace\CallList;
+use App\Domain\Contact\Workspace\ContactTimeline;
+use App\Domain\Leads\Models\PipelineDeal;
 use App\Domain\Listing\Enums\ListingStatus;
 use App\Domain\Listing\Import\ListingImport;
 use App\Domain\Listing\Models\Listing;
+use App\Domain\Performance\LeadBriefs;
 use App\Domain\Shared\Http\SafeUrl;
 use App\Domain\Storefront\Models\Storefront;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Routing\Middleware\ThrottleRequests;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
@@ -388,5 +393,82 @@ class MoveImportTest extends TestCase
         $this->actingAs($this->principal)->post("/agency/move/import/{$import->id}/start");
         $this->assertSame(['gail@example.com'], Contact::query()->pluck('email')->all());
         $this->assertStringContainsString('contacts.csv,3,"Whole row"', $this->actingAs($this->principal)->get("/agency/move/import/{$import->id}/left-out.csv")->streamedContent());
+    }
+
+    public function test_open_home_and_enquiry_history_goes_on_timelines_silently_and_links_only_exact_homes(): void
+    {
+        $existing = Listing::factory()->active()->create(['agency_id' => $this->agency->id, 'lead_agent_id' => $this->agent->id,
+            'unit_number' => null, 'street_number' => '12', 'street_name' => 'Bay Road', 'suburb_name' => 'Ocean Grove', 'state' => 'VIC', 'postcode' => '3226']);
+        $other = Listing::factory()->active()->create(['agency_id' => $this->agency->id, 'lead_agent_id' => $this->agent->id, 'street_number' => '5', 'street_name' => 'Hill Court', 'suburb_name' => 'Geelong']);
+        $third = Listing::factory()->active()->create(['agency_id' => $this->agency->id, 'lead_agent_id' => $this->agent->id, 'street_number' => '9', 'street_name' => 'Surf Parade', 'suburb_name' => 'Torquay']);
+        $d = fn (int $days) => now('Australia/Sydney')->subDays($days)->format('d/m/Y');
+        $openHomes = "Attendee,Email,Mobile,Property,Date,Interest,Comments\n"
+            ."Jane Citizen,jane@example.com,,\"12 Bay Rd, Ocean Grove VIC 3226\",{$d(20)},Hot,Loved the kitchen\n"
+            ."Jane Citizen,jane@example.com,,5 Hill Ct Geelong,{$d(15)},warm,\n"
+            ."New Ned,,0412 777 888,\"40 Nowhere St, Lorne VIC 3232\",{$d(25)},cold,\n"
+            ."Dateless Dan,dan@example.com,,\"12 Bay Rd, Ocean Grove VIC 3226\",,hot,\n";
+        $enquiries = "Name,Email,Property,Date,Message,Source\n"
+            ."Jane Citizen,jane@example.com,9 Surf Pde Torquay,{$d(10)},Is it still available?,realestate.com.au\n";
+        $import = $this->upload('rex', [
+            $this->csv('contacts.csv', $this->contactsCsv()),
+            $this->csv('open-homes.csv', $openHomes),
+            $this->csv('enquiries.csv', $enquiries),
+        ]);
+
+        $this->assertSame(['contacts', 'open_homes', 'enquiries'], array_column($import->files, 'kind'));
+        foreach ($import->files as $i => $file) {
+            if ($file['date_order'] === null) { // a date like 4/12 could be read two ways: the agency answers
+                $this->actingAs($this->principal)->put("/agency/move/import/{$import->id}/files/{$i}/dates", ['order' => 'dmy']);
+            }
+        }
+        $import->refresh();
+        $this->assertTrue($import->preview['ready'], json_encode($import->preview['check']) ?: '');
+        $history = $import->preview['history'];
+        $this->assertSame(['rows' => 4, 'matched' => 3, 'unmatched' => 1, 'linked' => 2], array_intersect_key($history['open_homes'], array_flip(['rows', 'matched', 'unmatched', 'linked'])));
+        $this->assertSame(2, $history['new_people']); // Ned and Dan aren't contacts yet
+
+        $this->actingAs($this->principal)->post("/agency/move/import/{$import->id}/start");
+        $import->refresh();
+        $this->assertSame(['open_homes' => 3, 'enquiries' => 1, 'linked' => 3], $import->summary['history']);
+
+        $jane = Contact::query()->where('email', 'jane@example.com')->firstOrFail();
+        $visits = ContactActivity::query()->where('contact_id', $jane->id)->where('kind', 'open_home')->orderBy('happened_at')->get();
+        $this->assertSame([$existing->id, $other->id], $visits->pluck('listing_id')->all());
+        $this->assertStringContainsString('Interest: hot', (string) $visits->first()?->body);
+        $this->assertSame($third->id, ContactActivity::query()->where('contact_id', $jane->id)->where('kind', 'enquiry')->value('listing_id'));
+
+        $ned = Contact::query()->where('mobile', '+61412777888')->firstOrFail();
+        $this->assertNull(ContactActivity::query()->where('contact_id', $ned->id)->value('listing_id')); // not a listing: kept, unlinked
+        $this->assertFalse($ned->consents()->where('purpose', 'marketing')->exists());
+        $this->assertSame(0, ContactActivity::query()->whereHas('contact', fn ($q) => $q->where('email', 'dan@example.com'))->count());
+        $this->assertStringContainsString('No date we can read', $this->actingAs($this->principal)->get("/agency/move/import/{$import->id}/left-out.csv")->streamedContent());
+
+        // Silent: no conversations, nothing sent.
+        $this->assertSame(0, DB::table('conversations')->count());
+        Notification::assertNothingSent();
+        $this->assertSame(['expected' => 4, 'found' => 4], $import->summary['verified']['notes']);
+
+        // Used: timeline, call list, lead brief, and the listing's interest page (not the seller's).
+        $timeline = app(ContactTimeline::class)->for($jane, 'agency');
+        $this->assertStringContainsString('Came to an open home (from your old system)', json_encode($timeline) ?: '');
+        $calls = app(CallList::class)->for($this->agent, $this->agency);
+        $this->assertStringContainsString('Looked at 3 homes this month', json_encode($calls) ?: '');
+        $this->actingAs($this->agent)->get("/agent/listings/{$existing->public_id}/inspection-report")->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page->has('pastInterest', 1)->where('pastInterest.0.who', 'Jane Citizen'));
+
+        $this->actingAs($this->principal)->post("/agency/move/import/{$import->id}/undo");
+        $this->assertSame(0, ContactActivity::query()->count());
+    }
+
+    public function test_the_lead_brief_mentions_history_from_the_old_system(): void
+    {
+        $listing = Listing::factory()->active()->create(['agency_id' => $this->agency->id, 'lead_agent_id' => $this->agent->id, 'street_number' => '12', 'street_name' => 'Bay Road', 'suburb_name' => 'Ocean Grove']);
+        $contact = Contact::query()->forceCreate(['agency_id' => $this->agency->id, 'name' => 'Jane Citizen', 'email' => 'jane@example.com', 'agent_id' => $this->agent->id]);
+        foreach (['2026-03-07', '2026-03-14'] as $day) {
+            ContactActivity::query()->forceCreate(['agency_id' => $this->agency->id, 'contact_id' => $contact->id, 'kind' => 'open_home', 'body' => 'Came to the open home at 12 Bay Rd.', 'happened_at' => $day.' 10:00:00', 'listing_id' => $listing->id]);
+        }
+        $deal = PipelineDeal::query()->withoutGlobalScopes()->forceCreate(['agency_id' => $this->agency->id, 'agent_id' => $this->agent->id, 'contact_id' => $contact->id, 'stage' => 'lead', 'name' => 'Jane Citizen', 'source' => 'manual', 'address' => '1 Elm St', 'stage_changed_at' => now()]);
+        $facts = app(LeadBriefs::class)->facts('deal', $deal->id);
+        $this->assertSame(['Came to 2 open homes at 12 Bay Road, Ocean Grove (Mar 2026)'], $facts['facts']['earlier, from the agency\'s old system'] ?? null);
     }
 }
