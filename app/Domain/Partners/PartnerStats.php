@@ -27,16 +27,19 @@ class PartnerStats
         $money = DB::table('partner_commissions')->when($from, fn ($q) => $q->where('created_at', '>=', $from))
             ->selectRaw("partner_id, sum(amount_cents) as earned, sum(case when status = 'paid' then amount_cents else 0 end) as paid")->groupBy('partner_id');
 
+        $agencyId = $filters['agency_id'] ?? null;
+        $kind = $filters['kind'] ?? null;
+        $search = $filters['search'] ?? null;
         $query = Partner::query()->with(['agency', 'user'])
             ->leftJoinSub($clicks, 'c', 'c.partner_id', '=', 'partners.id')
             ->leftJoinSub($refs, 'r', 'r.partner_id', '=', 'partners.id')
             ->leftJoinSub($money, 'm', 'm.partner_id', '=', 'partners.id')
             ->select('partners.*')
             ->selectRaw('coalesce(c.n, 0) as clicks, coalesce(r.leads, 0) as leads, coalesce(r.trials, 0) as trials, coalesce(r.converted, 0) as converted, coalesce(r.active, 0) as active_n, coalesce(m.earned, 0) as earned, coalesce(m.paid, 0) as paid')
-            ->when(isset($filters['agency_id']), fn ($q) => $q->where('partners.agency_id', $filters['agency_id']))
-            ->when(isset($filters['kind']) && $filters['kind'] !== '', fn ($q) => $q->where('partners.kind', $filters['kind']))
-            ->when(filled($filters['search'] ?? null), function ($q) use ($filters): void {
-                $s = '%'.mb_strtolower((string) $filters['search']).'%';
+            ->when($agencyId !== null, fn ($q) => $q->where('partners.agency_id', $agencyId))
+            ->when($kind !== null && $kind !== '', fn ($q) => $q->where('partners.kind', $kind))
+            ->when(filled($search), function ($q) use ($search): void {
+                $s = '%'.mb_strtolower((string) $search).'%';
                 $q->where(fn ($w) => $w->whereRaw('lower(partners.code) like ?', [$s])
                     ->orWhereHas('agency', fn ($a) => $a->whereRaw('lower(name) like ?', [$s]))
                     ->orWhereHas('user', fn ($u) => $u->whereRaw('lower(name) like ?', [$s])->orWhereRaw('lower(email) like ?', [$s])));
