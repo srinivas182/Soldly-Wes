@@ -62,15 +62,17 @@ class PlanPricing
             $billed = max(1, $agents);
             $lines[] = $this->line(self::BASE, "{$plan->name} website, per agent", $billed, $base);
         } else {
-            $lines[] = $this->line(self::BASE, $plan->pricing_model === AgencyPlan::PER_AGENCY && $plan->included_agents !== null
+            $lines[] = $this->line(self::BASE, $plan->pricing_model === AgencyPlan::PER_AGENCY && $plan->included_agents === 0
+                ? "{$plan->name}: agency fee" // Sprint 37.2: agency fee plus a price per agent
+                : ($plan->pricing_model === AgencyPlan::PER_AGENCY && $plan->included_agents !== null
                 ? "{$plan->name} website, ".$this->agentsLabel($plan->included_agents).' included'
-                : "{$plan->name} website", 1, $base);
+                : "{$plan->name} website"), 1, $base);
         }
 
         $extra = $this->extraAgents($plan, $agents);
         $extraCents = $year ? $plan->extra_agent_yearly_cents : $plan->extra_agent_monthly_cents;
         if ($extra > 0 && $extraCents > 0) {
-            $lines[] = $this->line(self::EXTRA_AGENT, 'Extra agents', $extra, $extraCents);
+            $lines[] = $this->line(self::EXTRA_AGENT, $plan->included_agents === 0 ? 'Agents' : 'Extra agents', $extra, $extraCents);
         }
 
         $sre = $year ? $plan->sre_feed_yearly_cents : $plan->sre_feed_monthly_cents;

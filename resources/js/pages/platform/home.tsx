@@ -249,26 +249,6 @@ export default function PlatformHome({
 
             <RecentlyAdded items={recent} />
 
-            {packages.length > 0 && (
-                <section id="packages" aria-labelledby="packages-title" className="scroll-mt-6 bg-white py-16">
-                    <div className="mx-auto max-w-6xl px-4 sm:px-6">
-                        <h2 id="packages-title" className="text-3xl font-bold tracking-tight sm:text-4xl">
-                            Packages for private sellers
-                        </h2>
-                        <p className="text-brand-muted mt-3 text-lg">
-                            One fixed price for the property, instead of commission. Agencies on SoldSolo sell their own packages at their own prices.
-                        </p>
-                        <div className="mt-8">
-                            <PackageCards
-                                packages={packages}
-                                startUrl={`${houseUrl}/estimate`}
-                                buyUrl={(p) => (p.price_cents > 0 ? `/packages/buy?package=${encodeURIComponent(p.slug)}` : null)}
-                            />
-                        </div>
-                    </div>
-                </section>
-            )}
-
             <section id="pricing" aria-labelledby="pricing-title" className="bg-brand-ink scroll-mt-6 py-16 text-white">
                 <div className="mx-auto max-w-6xl px-4 sm:px-6">
                     <h2 id="pricing-title" className="text-3xl font-bold tracking-tight sm:text-4xl">
@@ -336,6 +316,27 @@ export default function PlatformHome({
                     </div>
                 </div>
             </section>
+
+            {packages.length > 0 && (
+                <section id="packages" aria-labelledby="packages-title" className="scroll-mt-6 bg-white py-16">
+                    <div className="mx-auto max-w-6xl px-4 sm:px-6">
+                        <h2 id="packages-title" className="text-3xl font-bold tracking-tight sm:text-4xl">
+                            Sell it yourself
+                        </h2>
+                        <p className="text-brand-muted mt-3 text-lg">
+                            For private sellers: one fixed price for the property, instead of commission. Agencies on SoldSolo sell their own packages
+                            at their own prices.
+                        </p>
+                        <div className="mt-8">
+                            <PackageCards
+                                packages={packages}
+                                startUrl={`${houseUrl}/estimate`}
+                                buyUrl={(p) => (p.price_cents > 0 ? `/packages/buy?package=${encodeURIComponent(p.slug)}` : null)}
+                            />
+                        </div>
+                    </div>
+                </section>
+            )}
 
             <section
                 id="questions"

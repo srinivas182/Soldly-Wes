@@ -75,7 +75,7 @@ class PrivateLandlordsTest extends BillingTestCase
             ->where('packages.1.highlighted', true));
 
         // Sale pages never show landlord packages.
-        $this->get('/pricing')->assertInertia(fn (AssertableInertia $page) => $page
+        $this->get('/pricing/sell-it-yourself')->assertInertia(fn (AssertableInertia $page) => $page // the seller packages page since Sprint 37.2
             ->where('packages', fn ($packages) => collect($packages)->every(fn ($p) => $p['audience'] === 'sale')));
     }
 

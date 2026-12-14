@@ -42,7 +42,9 @@ class SellPagesTest extends TestCase
     public function test_pricing_websites_and_join_pages(): void
     {
         $this->get(self::MAIN.'/pricing')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
-            ->component('platform/pricing')->has('packages', 2)->has('plans', 3)->where('houseUrl', 'http://homes.soldly.test'));
+            ->component('platform/pricing')->has('plans', 3)->has('comparison')); // Sprint 37.2: agencies and agents first
+        $this->get(self::MAIN.'/pricing/sell-it-yourself')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->component('platform/sell-it-yourself')->has('packages', 2)->where('houseUrl', 'http://homes.soldly.test'));
         $this->get(self::MAIN.'/websites')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page->component('platform/websites')->has('plans', 3));
         $this->get(self::MAIN.'/join')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page->component('platform/start'));
         $this->get('http://homes.soldly.test/pricing')->assertNotFound();

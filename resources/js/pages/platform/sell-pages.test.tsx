@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import Pricing from './pricing';
 import Sell from './sell';
+import SellItYourself from './sell-it-yourself';
 import SellWay from './sell-way';
 import Start from './start';
 
@@ -62,12 +63,28 @@ describe('Ways to sell and pricing', () => {
     });
 
     it('shows packages and plans with their prices', () => {
-        render(<Pricing packages={[pkg]} plans={[plan]} houseUrl="https://homes.soldsolo.com.au" />);
-        expect(screen.getByText('Most popular')).toBeInTheDocument();
-        expect(screen.getByText('Essentials')).toBeInTheDocument();
+        render(
+            <Pricing
+                plans={[plan]}
+                comparison={[
+                    { area: 'For agents', title: 'AI copilot', ai: true, plans: { [plan.slug]: true } },
+                    { area: 'For agents', title: 'Paid ads', ai: false, plans: { [plan.slug]: false } },
+                ]}
+            />,
+        );
         expect(screen.getByRole('heading', { name: 'Pro' })).toBeInTheDocument();
         expect(screen.getByRole('heading', { name: 'Work out your price' })).toBeInTheDocument();
-        expect(screen.getByText('SoldSolo is a marketing and listing partner of socialrealestate.ai.')).toBeInTheDocument();
+        expect(screen.getByText('AI copilot').closest('tr')).toContainElement(screen.getByLabelText('Included'));
+        expect(screen.getByText('Paid ads').closest('tr')).toContainElement(screen.getByLabelText('Not included'));
+        expect(screen.getAllByText('socialrealestate.ai')[0].tagName).toBe('STRONG');
+        expect(screen.getAllByRole('link', { name: 'Sell it yourself' })[0]).toHaveAttribute('href', '/pricing/sell-it-yourself');
+    });
+
+    it('shows the private-seller packages on Sell it yourself', () => {
+        render(<SellItYourself packages={[pkg]} houseUrl="https://homes.soldsolo.com.au" />);
+        expect(screen.getByRole('heading', { name: 'Sell it yourself', level: 1 })).toBeInTheDocument();
+        expect(screen.getByText('Most popular')).toBeInTheDocument();
+        expect(screen.getByText('Essentials')).toBeInTheDocument();
     });
 
     it('sends each person to the right sign-up', () => {

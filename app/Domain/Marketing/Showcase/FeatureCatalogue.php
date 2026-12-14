@@ -17,9 +17,12 @@ use App\Support\Brand;
 final class FeatureCatalogue
 {
     /**
-     * Audience → groups → features. `top` marks the few shown on the home page.
+     * Audience → groups → features. `top` marks the few shown on the home page; `tool` names the
+     * agent tool (AgentTools::TOOLS) that HQ can switch off per plan, which the pricing table
+     * follows (Sprint 37.2); `plans` lists the only plans that include it, where the code limits it
+     * by plan. Features with neither are in every plan.
      *
-     * @var array<string, array{title: string, intro: string, groups: list<array{name: string, items: list<array{title: string, body: string, sprint: string, top?: bool}>}>}>
+     * @var array<string, array{title: string, intro: string, groups: list<array{name: string, items: list<array{title: string, body: string, sprint: string, top?: bool, tool?: string, plans?: list<string>}>}>}>
      */
     public const AREAS = [
         'agencies' => [
@@ -27,7 +30,7 @@ final class FeatureCatalogue
             'intro' => 'Run a private-sale service under your own brand, and the rest of the agency on the same system.',
             'groups' => [
                 ['name' => 'Your private-sale service', 'items' => [
-                    ['title' => 'Your own branded site', 'body' => 'Your own sub-domain or your own domain, your colours and logo, built with the website builder.', 'sprint' => '4', 'top' => true],
+                    ['title' => 'Your own branded site', 'body' => 'Your own sub-domain (or your own domain on Pro and Network), your colours and logo, built with the website builder.', 'sprint' => '4', 'top' => true],
                     ['title' => 'Packages paid to you', 'body' => 'Set your own private-sale packages and prices. Sellers pay you directly through Stripe.', 'sprint' => '4', 'top' => true],
                     ['title' => 'Free price estimate', 'body' => 'Sellers get an instant price estimate on your site, which brings them to you.', 'sprint' => '3'],
                     ['title' => 'AI listing studio', 'body' => 'AI writes the headline and description from facts the seller confirms, and checks the photos.', 'sprint' => '3'],
@@ -44,7 +47,7 @@ final class FeatureCatalogue
                     ['title' => 'Brand kits and campaigns', 'body' => 'Templates, brochures and social posts in your brand, sent as campaigns.', 'sprint' => '12'],
                     ['title' => 'Website builder with AI', 'body' => 'Build and edit your pages on the page itself, with an AI first draft and an AI review.', 'sprint' => '30', 'top' => true],
                     ['title' => 'Agency and HQ controls', 'body' => 'Decide which tools your agents use, and see how each one is doing.', 'sprint' => '33'],
-                    ['title' => 'Networks and referrals', 'body' => 'Groups of agencies share project stock and referrals, with the revenue split recorded.', 'sprint' => '18'],
+                    ['title' => 'Networks and referrals', 'body' => 'Groups of agencies share project stock and referrals, with the revenue split recorded.', 'plans' => ['network'], 'sprint' => '18'],
                 ]],
             ],
         ],
@@ -53,20 +56,20 @@ final class FeatureCatalogue
             'intro' => 'Everything an agent needs in one back office, whether part of an agency or on their own.',
             'groups' => [
                 ['name' => 'Win more listings', 'items' => [
-                    ['title' => 'Your own website', 'body' => 'A website for every agent, with their listings, sold results, verified reviews and a booking button.', 'sprint' => '33', 'top' => true],
-                    ['title' => 'Contacts and who to call today', 'body' => 'Your own contact list, with the people worth calling today at the top.', 'sprint' => '33', 'top' => true],
-                    ['title' => 'Book a call or appraisal', 'body' => 'Sellers book a phone call, video call or appraisal straight into your calendar.', 'sprint' => '33'],
-                    ['title' => 'Follow-up plans', 'body' => 'Set a plan once and the emails and reminders go out on time.', 'sprint' => '33'],
-                    ['title' => 'Newsletters and market updates', 'body' => 'Regular updates to your contacts, filled with your sales and your suburb.', 'sprint' => '33'],
-                    ['title' => 'Paid ads', 'body' => 'Promote a listing or yourself on Meta and Google from your back office.', 'sprint' => '33'],
+                    ['title' => 'Your own website', 'body' => 'A website for every agent, with their listings, sold results, verified reviews and a booking button.', 'tool' => 'website', 'sprint' => '33', 'top' => true],
+                    ['title' => 'Contacts and who to call today', 'body' => 'Your own contact list, with the people worth calling today at the top.', 'tool' => 'contacts', 'sprint' => '33', 'top' => true],
+                    ['title' => 'Book a call or appraisal', 'body' => 'Sellers book a phone call, video call or appraisal straight into your calendar.', 'tool' => 'booking', 'sprint' => '33'],
+                    ['title' => 'Follow-up plans', 'body' => 'Set a plan once and the emails and reminders go out on time.', 'tool' => 'plans', 'sprint' => '33'],
+                    ['title' => 'Newsletters and market updates', 'body' => 'Regular updates to your contacts, filled with your sales and your suburb.', 'tool' => 'newsletters', 'sprint' => '33'],
+                    ['title' => 'Paid ads', 'body' => 'Promote a listing or yourself on Meta and Google from your back office.', 'tool' => 'ads', 'sprint' => '33'],
                     ['title' => 'Services and fees for verified sellers', 'body' => 'Sellers confirm their mobile to see your fees, and you get the lead.', 'sprint' => '35', 'top' => true],
                 ]],
                 ['name' => 'Work faster', 'items' => [
                     ['title' => 'My day', 'body' => 'Today\'s inspections, calls and next steps on one screen.', 'sprint' => '14'],
-                    ['title' => 'Mailbox and number', 'body' => 'Your email and text conversations with each contact in one place.', 'sprint' => '33'],
+                    ['title' => 'Mailbox and number', 'body' => 'Your email and text conversations with each contact in one place.', 'tool' => 'mailbox', 'sprint' => '33'],
                     ['title' => 'AI copilot', 'body' => 'Ask for a listing, an email or a summary and get a draft to check.', 'sprint' => '14', 'top' => true],
-                    ['title' => 'AI phone line', 'body' => 'Each listing can have its own number, answered by an AI voice, so the seller\'s number stays private.', 'sprint' => '16'],
-                    ['title' => 'Goals and AI lead briefs', 'body' => 'Track your goals, and read a short brief on each lead before you call.', 'sprint' => '33'],
+                    ['title' => 'AI phone line', 'body' => 'Each listing can have its own number, answered by an AI voice, so the seller\'s number stays private.', 'plans' => ['pro', 'network'], 'sprint' => '16'],
+                    ['title' => 'Goals and AI lead briefs', 'body' => 'Track your goals, and read a short brief on each lead before you call.', 'tool' => 'briefs', 'sprint' => '33'],
                 ]],
                 ['name' => 'Going independent', 'items' => [
                     ['title' => 'Plans for independent agents', 'body' => 'Run your own business on {brand}, billed to you.', 'sprint' => '18', 'top' => true],
@@ -143,11 +146,39 @@ final class FeatureCatalogue
     /**
      * For the pages: every area, or one.
      *
-     * @return array<string, array{title: string, intro: string, groups: list<array{name: string, items: list<array{title: string, body: string, sprint: string, top?: bool}>}>}>
+     * @return array<string, array{title: string, intro: string, groups: list<array{name: string, items: list<array{title: string, body: string, sprint: string, top?: bool, tool?: string, plans?: list<string>}>}>}>
      */
     public static function areas(?string $only = null): array
     {
         return Brand::deep($only === null ? self::AREAS : array_intersect_key(self::AREAS, [$only => true])); // Sprint 37.1: the brand from .env
+    }
+
+    /**
+     * Which plans include each agency and agent feature, from HQ's per-plan tool switches.
+     *
+     * @param  list<string>  $plans  plan slugs, in order
+     * @param  array<string, list<string>>  $offByPlan
+     * @return list<array{area: string, title: string, ai: bool, plans: array<string, bool>}>
+     */
+    public static function comparison(array $plans, array $offByPlan): array
+    {
+        $rows = [];
+        foreach (['agents', 'agencies'] as $area) {
+            foreach (self::areas($area)[$area]['groups'] as $group) {
+                if ($group['name'] === 'Going independent') {
+                    continue; // about choosing a plan, not something a plan includes
+                }
+                foreach ($group['items'] as $item) {
+                    $tool = $item['tool'] ?? null;
+                    $only = $item['plans'] ?? null; // features the code limits to some plans (PlanLimits::onPlan)
+                    $rows[] = ['area' => self::AREAS[$area]['title'], 'title' => $item['title'], 'ai' => preg_match('/\bAI\b/', $item['title'].' '.$item['body']) === 1,
+                        'plans' => array_combine($plans, array_map(fn (string $slug) => ($tool === null || ! in_array($tool, $offByPlan[$slug] ?? [], true))
+                            && ($only === null || in_array($slug, $only, true)), $plans))];
+                }
+            }
+        }
+
+        return $rows;
     }
 
     /** @return int how many features in all */
