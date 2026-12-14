@@ -80,7 +80,7 @@ class AgencyHomeController extends Controller
             return null;
         }
 
-        return ['plan' => $plan?->name ?? ''];
+        return ['plan' => $plan->name ?? ''];
     }
 
     /**
