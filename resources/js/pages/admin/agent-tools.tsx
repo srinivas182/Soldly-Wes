@@ -1,4 +1,4 @@
-import { router } from '@inertiajs/react';
+import { Link, router } from '@inertiajs/react';
 import { useState } from 'react';
 
 import { FlashStatus } from '@/components/soldly/flash-status';
@@ -63,7 +63,18 @@ export default function AdminAgentTools({ tools, plans, off_by_plan, library, pr
 
     return (
         <BackOfficeShell area="admin" title="Agent tools">
-            <PageHeader title="Agent tools" description="Defaults for each plan, prices, sending health, switch-offs, and usage and revenue." />
+            <PageHeader
+                title="Agent tools"
+                description="Defaults for each plan, prices, sending health, switch-offs, and usage and revenue."
+                actions={
+                    <Link
+                        href="/admin/academy"
+                        className="border-brand-line inline-flex min-h-10 items-center rounded-full border bg-white px-4 text-sm font-medium"
+                    >
+                        Academy
+                    </Link>
+                }
+            />
             <FlashStatus />
 
             <SectionCard title="Sending health (last 30 days)" className="mb-5">

@@ -47,6 +47,7 @@ final class FeatureCatalogue
                     ['title' => 'Brand kits and campaigns', 'body' => 'Templates, brochures and social posts in your brand, sent as campaigns.', 'sprint' => '12'],
                     ['title' => 'Website builder with AI', 'body' => 'Build and edit your pages on the page itself, with an AI first draft and an AI review.', 'sprint' => '30', 'top' => true],
                     ['title' => 'Agency and HQ controls', 'body' => 'Decide which tools your agents use, and see how each one is doing.', 'sprint' => '33'],
+                    ['title' => '{brand} Academy', 'body' => 'Short courses for your team on selling, negotiation, buyers, upselling, market conditions and interviews, with videos, quizzes and progress. Included in every package.', 'sprint' => '41'],
                     ['title' => 'Refer and earn', 'body' => 'Every agency and agent has a link, a code and a QR code. When an agency joins through it, you earn a share of every monthly fee it pays.', 'sprint' => '40'],
                     ['title' => '{brand} AI credits', 'body' => 'One balance for the copilot, your website bot and the AI phone line. Credits come with every plan each month; top-ups never expire.', 'sprint' => '39'],
                     ['title' => 'Networks and referrals', 'body' => 'Groups of agencies share project stock and referrals, with the revenue split recorded.', 'plans' => ['network'], 'sprint' => '18'],
@@ -58,6 +59,7 @@ final class FeatureCatalogue
             'intro' => 'Everything an agent needs in one back office, whether part of an agency or on their own.',
             'groups' => [
                 ['name' => 'Win more listings', 'items' => [
+                    ['title' => '{brand} Academy', 'body' => 'Learn on the job: short courses with videos and quizzes on appraisals, vendor care, negotiation, buyers, upselling, market conditions and interviews.', 'sprint' => '41'],
                     ['title' => 'AI website bot', 'body' => 'An AI assistant on your website and every agent’s site. It answers from your homes for sale and your own answers, books calls and appraisals into the right calendar, and passes people to your team. You choose its name.', 'sprint' => '39', 'top' => true],
                     ['title' => 'Your own website', 'body' => 'A website for every agent, with their listings, sold results, verified reviews and a booking button.', 'tool' => 'website', 'sprint' => '33', 'top' => true],
                     ['title' => 'Contacts and who to call today', 'body' => 'Your own contact list, with the people worth calling today at the top.', 'tool' => 'contacts', 'sprint' => '33', 'top' => true],

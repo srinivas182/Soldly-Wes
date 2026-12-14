@@ -1,0 +1,189 @@
+<?php
+
+namespace App\Domain\Academy;
+
+use App\Domain\Academy\Models\Course;
+use App\Domain\Academy\Models\Lesson;
+use App\Domain\Academy\Models\VideoLink;
+use App\Domain\Shared\Audit\AuditLogger;
+use App\Models\User;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
+
+/**
+ * Writing courses (Sprint 41): HQ edits common courses (agency null); in 41.4 agencies HQ allows edit their own.
+ * The owner (HQ or the agency) is always passed in, never taken from the request.
+ */
+class CourseEditor
+{
+    public function __construct(private readonly AuditLogger $audit) {}
+
+    /** @return array<string, mixed> */
+    public static function courseRules(): array
+    {
+        return [
+            'title' => ['required', 'string', 'max:120'],
+            'summary' => ['nullable', 'string', 'max:400'],
+            'topic' => ['required', Rule::in(array_keys(Course::TOPICS))],
+            'level' => ['required', Rule::in(array_keys(Course::LEVELS))],
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    public static function lessonRules(): array
+    {
+        return [
+            'title' => ['required', 'string', 'max:120'],
+            'body' => ['nullable', 'string', 'max:20000'],
+            'video_url' => ['nullable', 'string', 'max:300'],
+            'minutes' => ['required', 'integer', 'min:1', 'max:240'],
+            'questions' => ['array', 'max:10'],
+            'questions.*.question' => ['required', 'string', 'max:300'],
+            'questions.*.options' => ['required', 'array', 'min:2', 'max:5'],
+            'questions.*.options.*' => ['required', 'string', 'max:200'],
+            'questions.*.answer' => ['required', 'integer', 'min:0'],
+            'questions.*.explanation' => ['nullable', 'string', 'max:400'],
+        ];
+    }
+
+    /** @param array{title: string, summary?: string|null, topic: string, level: string} $data */
+    public function create(?int $agencyId, array $data, User $by, bool $aiDraft = false): Course
+    {
+        $course = Course::query()->create([
+            'agency_id' => $agencyId,
+            'title' => $data['title'],
+            'slug' => $this->slug($agencyId, $data['title']),
+            'summary' => $data['summary'] ?? null,
+            'topic' => $data['topic'],
+            'level' => $data['level'],
+            'status' => 'draft',
+            'ai_draft' => $aiDraft,
+            'position' => (int) Course::query()->where('agency_id', $agencyId)->max('position') + 1,
+            'created_by' => $by->id,
+        ]);
+        $this->audit->log('academy.course_created', $course, [], ['title' => $course->title], $by);
+
+        return $course;
+    }
+
+    /** @param array{title: string, summary?: string|null, topic: string, level: string} $data */
+    public function update(Course $course, array $data, User $by): void
+    {
+        $old = $course->only(['title', 'summary', 'topic', 'level']);
+        $course->forceFill(['title' => $data['title'], 'summary' => $data['summary'] ?? null, 'topic' => $data['topic'], 'level' => $data['level'], 'ai_draft' => false])->save();
+        $this->audit->log('academy.course_changed', $course, $old, $course->only(['title', 'summary', 'topic', 'level']), $by);
+    }
+
+    /** Publish (only with at least one lesson) or take back to draft. */
+    public function setStatus(Course $course, string $status, User $by): void
+    {
+        if ($status === 'published' && ! $course->lessons()->exists()) {
+            throw ValidationException::withMessages(['status' => 'Add at least one lesson before publishing.']);
+        }
+        $old = $course->status;
+        $course->forceFill(['status' => $status])->save();
+        $this->audit->log('academy.course_'.$status, $course, ['status' => $old], ['status' => $status], $by);
+    }
+
+    public function delete(Course $course, User $by): void
+    {
+        $this->audit->log('academy.course_deleted', $course, ['title' => $course->title], [], $by);
+        $course->delete();
+    }
+
+    /**
+     * Add or update a lesson and replace its quiz.
+     *
+     * @param  array<string, mixed>  $data  validated with lessonRules()
+     */
+    public function saveLesson(Course $course, ?Lesson $lesson, array $data, User $by): Lesson
+    {
+        $video = null;
+        $url = trim((string) ($data['video_url'] ?? ''));
+        if ($url !== '') {
+            $video = VideoLink::parse($url);
+            if ($video === null) {
+                throw ValidationException::withMessages(['video_url' => 'Paste a YouTube or Vimeo video link.']);
+            }
+        }
+        /** @var list<array{question: string, options: list<string>, answer: int|string, explanation?: string|null}> $questions */
+        $questions = array_values((array) ($data['questions'] ?? []));
+        foreach ($questions as $i => $q) {
+            if ((int) $q['answer'] >= count($q['options'])) {
+                throw ValidationException::withMessages(["questions.{$i}.answer" => 'Choose which answer is right.']);
+            }
+        }
+
+        return DB::transaction(function () use ($course, $lesson, $data, $video, $questions, $by): Lesson {
+            $fields = [
+                'title' => (string) $data['title'],
+                'body' => $data['body'] ?? null,
+                'video_provider' => $video['provider'] ?? null,
+                'video_id' => $video['id'] ?? null,
+                'minutes' => (int) $data['minutes'],
+            ];
+            if ($lesson === null) {
+                $lesson = $course->lessons()->create([...$fields, 'position' => (int) $course->lessons()->max('position') + 1]);
+            } else {
+                $lesson->forceFill($fields)->save();
+                $lesson->questions()->delete();
+            }
+            foreach ($questions as $i => $q) {
+                $lesson->questions()->create([
+                    'question' => $q['question'],
+                    'options' => array_map('strval', $q['options']),
+                    'answer' => (int) $q['answer'],
+                    'explanation' => $q['explanation'] ?? null,
+                    'position' => $i,
+                ]);
+            }
+            $course->forceFill(['ai_draft' => false])->save();
+            $this->audit->log('academy.lesson_saved', $course, [], ['lesson' => $lesson->title], $by);
+
+            return $lesson;
+        });
+    }
+
+    public function deleteLesson(Lesson $lesson, User $by): void
+    {
+        $course = $lesson->course;
+        $lesson->delete();
+        if (! $course->lessons()->exists() && $course->status === 'published') {
+            $course->forceFill(['status' => 'draft'])->save();
+        }
+        $this->audit->log('academy.lesson_deleted', $course, ['lesson' => $lesson->title], [], $by);
+    }
+
+    /** Move a lesson one place up (-1) or down (+1). */
+    public function moveLesson(Lesson $lesson, int $direction): void
+    {
+        /** @var list<int> $ids */
+        $ids = $lesson->course->lessons()->pluck('id')->map(fn ($id) => (int) $id)->values()->all();
+        $at = array_search($lesson->id, $ids, true);
+        if ($at === false) {
+            return;
+        }
+        $to = $at + ($direction < 0 ? -1 : 1);
+        if (! isset($ids[$to])) {
+            return;
+        }
+        [$ids[$at], $ids[$to]] = [$ids[$to], $ids[$at]];
+        foreach ($ids as $pos => $id) {
+            Lesson::query()->whereKey($id)->update(['position' => $pos]);
+        }
+    }
+
+    private function slug(?int $agencyId, string $title): string
+    {
+        $base = Str::limit(Str::slug($title), 120, '') ?: 'course';
+        $slug = $base;
+        $n = 2;
+        while (Course::query()->where('agency_id', $agencyId)->where('slug', $slug)->exists()) {
+            $slug = $base.'-'.$n++;
+        }
+
+        return $slug;
+    }
+}

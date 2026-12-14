@@ -1,0 +1,171 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Domain\Academy\CourseEditor;
+use App\Domain\Academy\Models\Course;
+use App\Domain\Academy\Models\Lesson;
+use App\Domain\Academy\Models\LessonProgress;
+use App\Domain\Academy\Models\QuizQuestion;
+use App\Domain\Academy\Models\VideoLink;
+use App\Domain\Shared\Settings\Settings;
+use App\Http\Controllers\Controller;
+use App\Models\User;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Route;
+use Illuminate\Validation\Rule;
+use Inertia\Inertia;
+use Inertia\Response;
+
+/** HQ: the Academy's common courses (Sprint 41.1). */
+class AcademyController extends Controller
+{
+    public function __construct(private readonly CourseEditor $editor, private readonly Settings $settings) {}
+
+    public static function routes(): void
+    {
+        Route::get('academy', [self::class, 'index'])->name('academy.index');
+        Route::put('academy/settings', [self::class, 'settings'])->name('academy.settings');
+        Route::post('academy/courses', [self::class, 'store'])->name('academy.courses.store');
+        Route::get('academy/courses/{course}', [self::class, 'edit'])->whereNumber('course')->name('academy.courses.edit');
+        Route::put('academy/courses/{course}', [self::class, 'update'])->whereNumber('course')->name('academy.courses.update');
+        Route::put('academy/courses/{course}/status', [self::class, 'status'])->whereNumber('course')->name('academy.courses.status');
+        Route::delete('academy/courses/{course}', [self::class, 'destroy'])->whereNumber('course')->name('academy.courses.destroy');
+        Route::post('academy/courses/{course}/lessons', [self::class, 'storeLesson'])->whereNumber('course')->name('academy.lessons.store');
+        Route::put('academy/lessons/{lesson}', [self::class, 'updateLesson'])->whereNumber('lesson')->name('academy.lessons.update');
+        Route::post('academy/lessons/{lesson}/move', [self::class, 'moveLesson'])->whereNumber('lesson')->name('academy.lessons.move');
+        Route::delete('academy/lessons/{lesson}', [self::class, 'destroyLesson'])->whereNumber('lesson')->name('academy.lessons.destroy');
+    }
+
+    public function index(): Response
+    {
+        $courses = Course::query()->whereNull('agency_id')->withCount('lessons')->orderBy('position')->orderBy('id')->get();
+        $learners = LessonProgress::query()->join('academy_lessons', 'academy_lessons.id', '=', 'academy_progress.lesson_id')
+            ->whereNotNull('completed_at')->selectRaw('academy_lessons.course_id, count(distinct academy_progress.user_id) as n')
+            ->groupBy('academy_lessons.course_id')->pluck('n', 'course_id');
+
+        return Inertia::render('admin/academy', [
+            'enabled' => (bool) $this->settings->get('academy.enabled', true),
+            'courses' => $courses->map(fn (Course $c) => [
+                'id' => $c->id, 'title' => $c->title, 'topic' => Course::TOPICS[$c->topic] ?? $c->topic, 'level' => Course::LEVELS[$c->level] ?? $c->level,
+                'status' => $c->status, 'ai_draft' => $c->ai_draft, 'lessons' => $c->lessons_count, 'learners' => (int) ($learners[$c->id] ?? 0),
+            ])->values(),
+            'agencyCourses' => Course::query()->whereNotNull('agency_id')->count(),
+            'topics' => Course::TOPICS,
+            'levels' => Course::LEVELS,
+        ]);
+    }
+
+    public function settings(Request $request): RedirectResponse
+    {
+        $data = $request->validate(['enabled' => ['required', 'boolean']]);
+        $this->settings->set('academy.enabled', (bool) $data['enabled']);
+
+        return back()->with('status', $data['enabled'] ? 'The Academy is on for every agency.' : 'The Academy is off.');
+    }
+
+    public function store(Request $request): RedirectResponse
+    {
+        /** @var array{title: string, summary?: string|null, topic: string, level: string} $data */
+        $data = $request->validate(CourseEditor::courseRules());
+        $course = $this->editor->create(null, $data, $this->me($request));
+
+        return redirect()->route('admin.academy.courses.edit', $course->id)->with('status', 'Course created. Add its lessons, then publish.');
+    }
+
+    public function edit(int $course): Response
+    {
+        $model = $this->hqCourse($course);
+        $model->load('lessons.questions');
+
+        return Inertia::render('admin/academy-course', [
+            'course' => [...$model->only(['id', 'title', 'summary', 'topic', 'level', 'status', 'ai_draft', 'slug'])],
+            'lessons' => $model->lessons->map(fn (Lesson $l) => [
+                'id' => $l->id, 'title' => $l->title, 'body' => $l->body, 'minutes' => $l->minutes,
+                'video_url' => VideoLink::watch($l->video_provider, $l->video_id),
+                'questions' => $l->questions->map(fn (QuizQuestion $q) => $q->only(['question', 'options', 'answer', 'explanation']))->values(),
+            ])->values(),
+            'topics' => Course::TOPICS,
+            'levels' => Course::LEVELS,
+            'base' => '/admin/academy',
+        ]);
+    }
+
+    public function update(Request $request, int $course): RedirectResponse
+    {
+        /** @var array{title: string, summary?: string|null, topic: string, level: string} $data */
+        $data = $request->validate(CourseEditor::courseRules());
+        $this->editor->update($this->hqCourse($course), $data, $this->me($request));
+
+        return back()->with('status', 'Course saved.');
+    }
+
+    public function status(Request $request, int $course): RedirectResponse
+    {
+        $data = $request->validate(['status' => ['required', Rule::in(['draft', 'published'])]]);
+        $this->editor->setStatus($this->hqCourse($course), (string) $data['status'], $this->me($request));
+
+        return back()->with('status', $data['status'] === 'published' ? 'Published. Agents can see it now.' : 'Back to draft. Agents can no longer see it.');
+    }
+
+    public function destroy(Request $request, int $course): RedirectResponse
+    {
+        $this->editor->delete($this->hqCourse($course), $this->me($request));
+
+        return redirect()->route('admin.academy.index')->with('status', 'Course deleted.');
+    }
+
+    public function storeLesson(Request $request, int $course): RedirectResponse
+    {
+        $data = $request->validate(CourseEditor::lessonRules());
+        $this->editor->saveLesson($this->hqCourse($course), null, $data, $this->me($request));
+
+        return back()->with('status', 'Lesson added.');
+    }
+
+    public function updateLesson(Request $request, int $lesson): RedirectResponse
+    {
+        $model = $this->hqLesson($lesson);
+        $data = $request->validate(CourseEditor::lessonRules());
+        $this->editor->saveLesson($model->course, $model, $data, $this->me($request));
+
+        return back()->with('status', 'Lesson saved.');
+    }
+
+    public function moveLesson(Request $request, int $lesson): RedirectResponse
+    {
+        $data = $request->validate(['direction' => ['required', Rule::in(['up', 'down'])]]);
+        $this->editor->moveLesson($this->hqLesson($lesson), $data['direction'] === 'up' ? -1 : 1);
+
+        return back();
+    }
+
+    public function destroyLesson(Request $request, int $lesson): RedirectResponse
+    {
+        $this->editor->deleteLesson($this->hqLesson($lesson), $this->me($request));
+
+        return back()->with('status', 'Lesson deleted.');
+    }
+
+    private function hqCourse(int $id): Course
+    {
+        return Course::query()->whereNull('agency_id')->findOrFail($id);
+    }
+
+    private function hqLesson(int $id): Lesson
+    {
+        $lesson = Lesson::query()->with('course')->findOrFail($id);
+        abort_unless($lesson->course->agency_id === null, 404);
+
+        return $lesson;
+    }
+
+    private function me(Request $request): User
+    {
+        $user = $request->user();
+        abort_unless($user instanceof User, 403);
+
+        return $user;
+    }
+}
