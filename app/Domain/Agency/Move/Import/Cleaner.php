@@ -116,7 +116,7 @@ final class Cleaner
                 $row[$index] = $date->toDateString();
             }
 
-            return $row;
+            return array_values($row);
         }, $rows);
     }
 

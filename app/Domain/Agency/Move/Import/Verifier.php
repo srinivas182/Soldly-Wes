@@ -28,7 +28,8 @@ final class Verifier
     /** @return array{checked: int, matched: int, merged: int, differences: list<array{record: string, field: string, file: string, soldly: string}>} */
     public function contacts(MoveImport $import): array
     {
-        $result = ['checked' => 0, 'matched' => 0, 'merged' => 0, 'differences' => []];
+        $checked = $matched = $merged = 0;
+        $differences = [];
         $owned = ['agency_id' => $import->agency_id, 'owner_user_id' => null];
         $label = fn (string $field): string => ContactImports::FIELDS[$field][0];
         foreach (ContactImport::query()->whereIn('id', $import->contact_import_ids ?? [])->where('status', 'done')->get() as $contactImport) {
@@ -43,17 +44,17 @@ final class Verifier
                 if ($email === '' && $mobile === null) {
                     continue; // left out, and listed as such
                 }
-                $result['checked']++;
+                $checked++;
                 $contact = ($email !== '' ? Contacts::owned($owned)->where('email', $email)->first() : null)
                     ?? ($mobile !== null ? Contacts::owned($owned)->where('mobile', $mobile)->first() : null);
                 $record = $email !== '' ? $email : (string) Phone::display($mobile);
                 if ($contact === null) {
-                    $this->difference($result, $record, 'Contact', 'In the file', 'Not found');
+                    $this->difference($differences, $record, 'Contact', 'In the file', 'Not found');
 
                     continue;
                 }
                 if (! isset($created[$contact->id]) || isset($seen[$contact->id])) {
-                    $result['merged']++; // joined with a contact you already had (or one earlier in the file): blanks filled only
+                    $merged++; // joined with a contact you already had (or one earlier in the file): blanks filled only
                     $seen[$contact->id] = true;
 
                     continue;
@@ -64,15 +65,15 @@ final class Verifier
                 $ok = true;
                 foreach ($expected as $field => [$file, $soldly]) {
                     if ($file !== '' && mb_substr($file, 0, 160) !== $soldly) {
-                        $this->difference($result, $record, $field, $file, $soldly);
+                        $this->difference($differences, $record, $field, $file, $soldly);
                         $ok = false;
                     }
                 }
-                $result['matched'] += $ok ? 1 : 0;
+                $matched += $ok ? 1 : 0;
             }
         }
 
-        return $result;
+        return ['checked' => $checked, 'matched' => $matched, 'merged' => $merged, 'differences' => $differences];
     }
 
     /** @return array{checked: int, matched: int, differences: list<array{record: string, field: string, file: string, soldly: string}>}|null  null while listings are still coming in */
@@ -85,18 +86,19 @@ final class Verifier
         if ($listingImport->status !== 'done') {
             return in_array($listingImport->status, ['preview', 'importing'], true) ? null : ['checked' => 0, 'matched' => 0, 'differences' => []];
         }
-        $result = ['checked' => 0, 'matched' => 0, 'differences' => []];
+        $checked = $matched = 0;
+        $differences = [];
         $items = ListingImportItem::query()->where('listing_import_id', $listingImport->id)->get()->keyBy('unique_id');
         foreach ($this->parser->parse((string) Storage::disk('local')->get($listingImport->file_path)) as $item) {
             $imported = $items->get($item['unique_id']);
             if ($imported === null) {
                 continue; // left out (with its reason in the preview) or a repeat in the file
             }
-            $result['checked']++;
+            $checked++;
             $listing = $imported->listing_id !== null ? Listing::acrossAgencies()->withTrashed()->whereKey($imported->listing_id)->first() : null;
             $record = $item['address'];
             if ($listing === null || $listing->agency_id !== $import->agency_id) {
-                $this->difference($result, $record, 'Listing', 'In the file', 'Not found');
+                $this->difference($differences, $record, 'Listing', 'In the file', 'Not found');
 
                 continue;
             }
@@ -115,14 +117,14 @@ final class Verifier
             $ok = true;
             foreach ($expected as $field => [$file, $soldly]) {
                 if ($file !== '' && strcasecmp($file, $soldly) !== 0) {
-                    $this->difference($result, $record, $field, $file, $soldly);
+                    $this->difference($differences, $record, $field, $file, $soldly);
                     $ok = false;
                 }
             }
-            $result['matched'] += $ok ? 1 : 0;
+            $matched += $ok ? 1 : 0;
         }
 
-        return $result;
+        return ['checked' => $checked, 'matched' => $matched, 'differences' => $differences];
     }
 
     /** @return array{expected: int, found: int} */
@@ -134,11 +136,11 @@ final class Verifier
         ];
     }
 
-    /** @param  array{differences: list<array{record: string, field: string, file: string, soldly: string}>}  $result */
-    private function difference(array &$result, string $record, string $field, string $file, string $soldly): void
+    /** @param  list<array{record: string, field: string, file: string, soldly: string}>  $differences */
+    private function difference(array &$differences, string $record, string $field, string $file, string $soldly): void
     {
-        if (count($result['differences']) < self::MAX_LISTED) {
-            $result['differences'][] = ['record' => mb_substr($record, 0, 120), 'field' => $field, 'file' => mb_substr($file, 0, 120), 'soldly' => mb_substr($soldly, 0, 120)];
+        if (count($differences) < self::MAX_LISTED) {
+            $differences[] = ['record' => mb_substr($record, 0, 120), 'field' => $field, 'file' => mb_substr($file, 0, 120), 'soldly' => mb_substr($soldly, 0, 120)];
         }
     }
 }

@@ -248,7 +248,7 @@ class MoveImports
         try {
             $summary = ['contacts_created' => 0, 'contacts_updated' => 0, 'consents' => 0, 'notes' => 0, 'invite_problems' => []];
             $ids = $import->contact_import_ids ?? [];
-            foreach (array_values($ids) as $i => $id) {
+            foreach ($ids as $i => $id) {
                 $contactImport = ContactImport::query()->find($id);
                 if ($contactImport !== null && $contactImport->status === 'preview') {
                     $this->contacts->run($contactImport, $by);

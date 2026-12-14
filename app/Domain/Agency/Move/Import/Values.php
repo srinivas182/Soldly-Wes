@@ -27,7 +27,7 @@ final class Values
                 }
                 $year = (int) $m[3] < 100 ? 2000 + (int) $m[3] : (int) $m[3];
                 $hour = isset($m[4]) && $m[4] !== '' ? (int) $m[4] : 0;
-                if (isset($m[6]) && $m[6] !== '') {
+                if (isset($m[6])) {
                     $hour = $hour % 12 + (strtolower($m[6]) === 'pm' ? 12 : 0);
                 }
                 if (! checkdate((int) $m[2], (int) $m[1], $year)) {

@@ -13,7 +13,6 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
@@ -79,7 +78,7 @@ class MoveImportController extends Controller
             'files.*' => ['file', 'max:51200'],
         ]);
         $files = $request->file('files');
-        $uploads = array_values(array_filter(is_array($files) ? $files : [], fn ($f) => $f instanceof UploadedFile));
+        $uploads = is_array($files) ? array_values($files) : [];
         $this->imports->preview($agency, (string) $data['vendor'], $uploads, $this->authUser($request));
 
         return to_route('agency.move.import');
