@@ -339,6 +339,18 @@ function PinnedLinks({ area, path, onNavigate }: { area: 'agency' | 'agent' | 's
             {area !== 'seller' && (
                 <li>
                     <Link
+                        href={`/${area}/academy`}
+                        onClick={onNavigate}
+                        aria-current={path.startsWith(`/${area}/academy`) ? 'page' : undefined}
+                        className={link}
+                    >
+                        Academy
+                    </Link>
+                </li>
+            )}
+            {area !== 'seller' && (
+                <li>
+                    <Link
                         href={`/${area}/partner`}
                         onClick={onNavigate}
                         aria-current={path.startsWith(`/${area}/partner`) ? 'page' : undefined}

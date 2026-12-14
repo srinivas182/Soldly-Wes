@@ -29,6 +29,8 @@ log "Running migrations"
 "${COMPOSE[@]}" run --rm --no-deps app php artisan migrate --force
 # Takes the untouched agency starter home page off the main site (Sprint 29.2; it was Sprint 19.6's starter).
 "${COMPOSE[@]}" run --rm --no-deps app php artisan soldly:site:starter
+# HQ's starter Academy courses, the first time only (Sprint 41.1).
+"${COMPOSE[@]}" run --rm --no-deps app php artisan soldly:academy:starter
 
 # Every Australian suburb, the first time (Sprint 29.9). A failed download never stops the deploy.
 "${COMPOSE[@]}" run --rm --no-deps app php artisan soldly:suburbs:refresh --if-short || true

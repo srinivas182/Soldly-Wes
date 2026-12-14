@@ -1,0 +1,134 @@
+<?php
+
+namespace App\Http\Controllers\Academy;
+
+use App\Domain\Academy\Academy;
+use App\Domain\Academy\Models\Course;
+use App\Domain\Academy\Models\Lesson;
+use App\Domain\Academy\Models\QuizQuestion;
+use App\Domain\Shared\Tenancy\CurrentAgency;
+use App\Http\Controllers\Controller;
+use App\Models\User;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Route;
+use Inertia\Inertia;
+use Inertia\Response;
+
+/** The Academy for agency members (Sprint 41.1): HQ's courses plus the agency's own, lessons, quizzes, progress. */
+class AcademyController extends Controller
+{
+    public function __construct(private readonly Academy $academy, private readonly CurrentAgency $current) {}
+
+    public static function routes(string $area): void
+    {
+        Route::get('academy', [self::class, 'index'])->defaults('area', $area)->name('academy.index');
+        Route::get('academy/{course}', [self::class, 'course'])->defaults('area', $area)->where('course', '[a-z0-9-]+')->name('academy.course');
+        Route::get('academy/{course}/lessons/{lesson}', [self::class, 'lesson'])->defaults('area', $area)->where('course', '[a-z0-9-]+')->whereNumber('lesson')->name('academy.lesson');
+        Route::post('academy/{course}/lessons/{lesson}/complete', [self::class, 'complete'])->defaults('area', $area)->where('course', '[a-z0-9-]+')->whereNumber('lesson')->middleware('throttle:30,1')->name('academy.complete');
+    }
+
+    public function index(Request $request): Response
+    {
+        $user = $this->user($request);
+        $courses = $this->academy->enabled() ? $this->academy->catalogue($user, $this->agencyId()) : collect();
+
+        return Inertia::render('academy/index', [
+            'area' => $this->area($request),
+            'enabled' => $this->academy->enabled(),
+            'courses' => $courses,
+            'topics' => Course::TOPICS,
+        ]);
+    }
+
+    public function course(Request $request, string $course): Response
+    {
+        $model = $this->findCourse($course);
+        $ids = $model->lessons->pluck('id')->all();
+        $progress = $this->academy->progressFor($this->user($request), $ids);
+
+        return Inertia::render('academy/course', [
+            'area' => $this->area($request),
+            'course' => $this->academy->summary($model),
+            'lessons' => $model->lessons->map(fn (Lesson $l) => [
+                'id' => $l->id,
+                'title' => $l->title,
+                'minutes' => $l->minutes,
+                'video' => $l->video_id !== null,
+                'quiz' => $l->questions()->count(),
+                'done' => isset($progress[$l->id]) && $progress[$l->id]->completed_at !== null,
+                'score' => $progress[$l->id]->quiz_score ?? null,
+            ])->values(),
+        ]);
+    }
+
+    public function lesson(Request $request, string $course, int $lesson): Response
+    {
+        $model = $this->findCourse($course);
+        $item = $model->lessons->firstWhere('id', $lesson);
+        abort_unless($item instanceof Lesson, 404);
+        $ids = $model->lessons->pluck('id')->values()->all();
+        $at = (int) array_search($item->id, $ids, true);
+        $progress = $this->academy->progressFor($this->user($request), [$item->id])[$item->id] ?? null;
+
+        return Inertia::render('academy/lesson', [
+            'area' => $this->area($request),
+            'course' => $this->academy->summary($model),
+            'lesson' => [
+                'id' => $item->id,
+                'title' => $item->title,
+                'body' => $item->body,
+                'minutes' => $item->minutes,
+                'embed' => $item->embedUrl(),
+                'number' => $at + 1,
+                'of' => count($ids),
+            ],
+            // The right answers are never sent before the person answers.
+            'questions' => $item->questions->map(fn (QuizQuestion $q) => ['id' => $q->id, 'question' => $q->question, 'options' => $q->options])->values(),
+            'progress' => ['done' => $progress?->completed_at !== null, 'score' => $progress?->quiz_score, 'attempts' => $progress->attempts ?? 0],
+            'passMark' => Academy::PASS_MARK,
+            'result' => $request->session()->get('academy_result'),
+            'previous' => $ids[$at - 1] ?? null,
+            'next' => $ids[$at + 1] ?? null,
+        ]);
+    }
+
+    public function complete(Request $request, string $course, int $lesson): RedirectResponse
+    {
+        $model = $this->findCourse($course);
+        $item = $model->lessons->firstWhere('id', $lesson);
+        abort_unless($item instanceof Lesson, 404);
+        $data = $request->validate(['answers' => ['array', 'max:10'], 'answers.*' => ['nullable', 'integer', 'min:0', 'max:9']]);
+        $result = $this->academy->complete($this->user($request), $item, (array) ($data['answers'] ?? []), $this->agencyId());
+
+        return back()->with('academy_result', $result);
+    }
+
+    private function findCourse(string $slug): Course
+    {
+        abort_unless($this->academy->enabled(), 404);
+        $course = $this->academy->find($slug, $this->agencyId());
+        abort_if($course === null, 404);
+        $course->load('lessons.questions');
+
+        return $course;
+    }
+
+    private function agencyId(): ?int
+    {
+        return $this->current->id();
+    }
+
+    private function user(Request $request): User
+    {
+        $user = $request->user();
+        abort_unless($user instanceof User, 403);
+
+        return $user;
+    }
+
+    private function area(Request $request): string
+    {
+        return (string) $request->route('area');
+    }
+}

@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Controllers\Academy\AcademyController;
+use App\Http\Controllers\Admin\AcademyController as AdminAcademyController;
 use App\Http\Controllers\Admin\AdsController as AdminAdsController;
 use App\Http\Controllers\Admin\AgencyController as AdminAgencyController;
 use App\Http\Controllers\Admin\AgentToolsController as AdminAgentToolsController;
@@ -628,6 +630,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         TasksController::routes('agent'); // Sprint 14.4
         CopilotController::routes('agent'); // Sprint 14.5
         PartnerDashboardController::routes('agent'); // refer and earn (Sprint 40)
+        AcademyController::routes('agent'); // the Academy (Sprint 41)
         CoachController::routes('agent'); // Sprint 16.1
         PhoneLineController::routes('agent');
         RentalApplicationsController::routes('agent'); // Sprint 17.3 // Sprint 16.2
@@ -702,6 +705,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         TasksController::routes('agency'); // Sprint 14.4
         CopilotController::routes('agency'); // Sprint 14.5
         PartnerDashboardController::routes('agency'); // refer and earn (Sprint 40)
+        AcademyController::routes('agency'); // the Academy (Sprint 41)
         CoachController::routes('agency'); // Sprint 16.1
         PhoneLineController::routes('agency');
         RentalApplicationsController::routes('agency'); // Sprint 17.3
@@ -1057,6 +1061,7 @@ Route::middleware(['site:platform', 'auth', 'verified', 'platform'])->prefix('ad
     Route::post('contracts/{contract}/resend', [PricingController::class, 'resendContract'])->whereNumber('contract')->middleware('throttle:10,1')->name('contracts.resend');
     Route::get('enquiries', [AdminEnquiryController::class, 'index'])->name('enquiries.index');
     AdminPartnersController::routes(); // the referral programme (Sprint 40.3)
+    AdminAcademyController::routes(); // the Academy's common courses (Sprint 41.1)
     Route::put('enquiries/demo-calendar', [AdminEnquiryController::class, 'demoCalendar'])->name('enquiries.demo-calendar'); // Sprint 39.2
     Route::get('privacy', [AdminPrivacyRequestController::class, 'index'])->name('privacy.index');
     Route::post('privacy/export', [AdminPrivacyRequestController::class, 'export'])->middleware('throttle:10,1')->name('privacy.export');

@@ -1,0 +1,79 @@
+<?php
+
+namespace App\Domain\Academy\Models;
+
+use App\Domain\Agency\Models\Agency;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
+
+/**
+ * An Academy course (Sprint 41). HQ's common courses have no agency.
+ *
+ * @property int $id
+ * @property int|null $agency_id
+ * @property string $title
+ * @property string $slug
+ * @property string|null $summary
+ * @property string $topic
+ * @property string $level
+ * @property string $status draft or published
+ * @property bool $ai_draft
+ * @property int $position
+ * @property int|null $created_by
+ * @property Carbon $created_at
+ * @property Carbon $updated_at
+ * @property-read Agency|null $agency
+ * @property-read Collection<int, Lesson> $lessons
+ */
+class Course extends Model
+{
+    protected $table = 'academy_courses';
+
+    protected $guarded = ['id'];
+
+    /** Topics, in the order agents see them. */
+    public const TOPICS = [
+        'prospecting' => 'Prospecting and appraisals',
+        'selling' => 'Selling and vendor care',
+        'negotiation' => 'Negotiation',
+        'buyers' => 'Working with buyers',
+        'upselling' => 'Upselling your services',
+        'market' => 'Market conditions',
+        'interviews' => 'Interviews and career',
+    ];
+
+    public const LEVELS = ['starter' => 'Starter', 'core' => 'Core', 'advanced' => 'Advanced'];
+
+    protected function casts(): array
+    {
+        return ['ai_draft' => 'boolean'];
+    }
+
+    /** @return BelongsTo<Agency, $this> */
+    public function agency(): BelongsTo
+    {
+        return $this->belongsTo(Agency::class);
+    }
+
+    /** @return HasMany<Lesson, $this> */
+    public function lessons(): HasMany
+    {
+        return $this->hasMany(Lesson::class)->orderBy('position')->orderBy('id');
+    }
+
+    /**
+     * Published courses a member of this agency may see: HQ's plus the agency's own.
+     *
+     * @param  Builder<Course>  $query
+     * @return Builder<Course>
+     */
+    public function scopeVisibleTo(Builder $query, ?int $agencyId): Builder
+    {
+        return $query->where('status', 'published')
+            ->where(fn (Builder $q) => $q->whereNull('agency_id')->when($agencyId !== null, fn (Builder $w) => $w->orWhere('agency_id', $agencyId)));
+    }
+}

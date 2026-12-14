@@ -1,0 +1,133 @@
+<?php
+
+namespace App\Domain\Academy;
+
+use App\Domain\Academy\Models\Course;
+use App\Domain\Academy\Models\Lesson;
+use App\Domain\Academy\Models\LessonProgress;
+use App\Domain\Shared\Settings\Settings;
+use App\Models\User;
+use Illuminate\Support\Collection;
+
+/**
+ * The Academy (Sprint 41): on for every agency package by default. Members see HQ's published courses
+ * plus their own agency's; progress is kept per person and lesson.
+ */
+class Academy
+{
+    public const PASS_MARK = 70; // percent; a lesson with a quiz is complete at or above this
+
+    public function __construct(private readonly Settings $settings) {}
+
+    public function enabled(): bool
+    {
+        return (bool) $this->settings->get('academy.enabled', true);
+    }
+
+    /**
+     * Courses this person can see, with their progress.
+     *
+     * @return Collection<int, array<string, mixed>>
+     */
+    public function catalogue(User $user, ?int $agencyId): Collection
+    {
+        $courses = Course::query()->visibleTo($agencyId)->withCount('lessons')->with('lessons:id,course_id,minutes')
+            ->orderByRaw('agency_id is not null')->orderBy('position')->orderBy('id')->get();
+        $done = $this->completedLessonIds($user, $courses->flatMap(fn (Course $c) => $c->lessons->pluck('id'))->all());
+
+        return $courses->map(function (Course $c) use ($done): array {
+            $ids = $c->lessons->pluck('id');
+            $finished = $ids->filter(fn (int $id) => isset($done[$id]))->count();
+
+            return [
+                ...$this->summary($c),
+                'lessons' => $ids->count(),
+                'minutes' => (int) $c->lessons->sum('minutes'),
+                'finished' => $finished,
+                'percent' => $ids->count() > 0 ? (int) round($finished / $ids->count() * 100) : 0,
+            ];
+        })->values();
+    }
+
+    /** @return array<string, mixed> */
+    public function summary(Course $c): array
+    {
+        return [
+            'id' => $c->id,
+            'slug' => $c->slug,
+            'title' => $c->title,
+            'summary' => $c->summary,
+            'topic' => $c->topic,
+            'topic_label' => Course::TOPICS[$c->topic] ?? ucfirst($c->topic),
+            'level' => Course::LEVELS[$c->level] ?? ucfirst($c->level),
+            'from_agency' => $c->agency_id !== null,
+        ];
+    }
+
+    /** A published course this agency's members may open, by slug (agency courses win over HQ's on a clash). */
+    public function find(string $slug, ?int $agencyId): ?Course
+    {
+        return Course::query()->visibleTo($agencyId)->where('slug', $slug)->orderByRaw('agency_id is null')->first();
+    }
+
+    /**
+     * @param  list<int>  $lessonIds
+     * @return array<int, LessonProgress>
+     */
+    public function progressFor(User $user, array $lessonIds): array
+    {
+        return LessonProgress::query()->where('user_id', $user->id)->whereIn('lesson_id', $lessonIds)->get()->keyBy('lesson_id')->all();
+    }
+
+    /**
+     * @param  list<int>  $lessonIds
+     * @return array<int, true>
+     */
+    public function completedLessonIds(User $user, array $lessonIds): array
+    {
+        if ($lessonIds === []) {
+            return [];
+        }
+
+        return LessonProgress::query()->where('user_id', $user->id)->whereIn('lesson_id', $lessonIds)->whereNotNull('completed_at')
+            ->pluck('lesson_id')->mapWithKeys(fn (int $id) => [$id => true])->all();
+    }
+
+    /**
+     * Mark a lesson done. With a quiz, the answers are marked: it's complete at the pass mark or above
+     * and the best score is kept.
+     *
+     * @param  array<int|string, mixed>  $answers  question id => chosen option index
+     * @return array{score: int|null, passed: bool, results: list<array{id: int, correct: bool, answer: int, explanation: string|null}>}
+     */
+    public function complete(User $user, Lesson $lesson, array $answers, ?int $agencyId): array
+    {
+        $questions = $lesson->questions;
+        $results = [];
+        $score = null;
+        if ($questions->isNotEmpty()) {
+            $right = 0;
+            foreach ($questions as $q) {
+                $chosen = $answers[$q->id] ?? $answers[(string) $q->id] ?? null;
+                $correct = is_numeric($chosen) && (int) $chosen === $q->answer;
+                $right += $correct ? 1 : 0;
+                $results[] = ['id' => $q->id, 'correct' => $correct, 'answer' => $q->answer, 'explanation' => $q->explanation];
+            }
+            $score = (int) round($right / $questions->count() * 100);
+        }
+        $passed = $score === null || $score >= self::PASS_MARK;
+
+        $row = LessonProgress::query()->firstOrNew(['user_id' => $user->id, 'lesson_id' => $lesson->id]);
+        $row->agency_id = $agencyId ?? $row->agency_id;
+        $row->attempts = ($row->attempts ?? 0) + 1;
+        if ($score !== null) {
+            $row->quiz_score = max($row->quiz_score ?? 0, $score);
+        }
+        if ($passed && $row->completed_at === null) {
+            $row->completed_at = now();
+        }
+        $row->save();
+
+        return ['score' => $score, 'passed' => $passed, 'results' => $results];
+    }
+}
