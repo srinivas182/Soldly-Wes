@@ -93,14 +93,18 @@ class AgencyPlan extends Model
     }
 
     /**
+     * Plans that can be chosen at sign-up or in Billing: not priced on application (Sprint 35.7).
+     *
      * @param  Builder<AgencyPlan>  $query
      */
-    /** Plans that can be chosen at sign-up or in Billing: not priced on application (Sprint 35.7). */
     public function scopePurchasable(Builder $query): void
     {
         $query->where('active', true)->where('price_on_application', false);
     }
 
+    /**
+     * @param  Builder<AgencyPlan>  $query
+     */
     public function scopeOrdered(Builder $query): void
     {
         $query->orderBy('sort_order')->orderBy('monthly_price_cents');
