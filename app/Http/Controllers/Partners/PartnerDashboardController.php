@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Partners;
 
 use App\Domain\Partners\Models\Partner;
 use App\Domain\Partners\Models\PartnerReferral;
+use App\Domain\Partners\PartnerCommissions;
 use App\Domain\Partners\Partners;
 use App\Domain\Partners\PartnerSettings;
 use App\Domain\Shared\Tenancy\CurrentAgency;
@@ -47,6 +48,7 @@ class PartnerDashboardController extends Controller
             'rate' => $this->partners->rateFor($partner),
             'term' => $config['term_months'],
             'funnel' => $this->partners->funnel($partner),
+            'wallet' => app(PartnerCommissions::class)->wallet($partner), // Sprint 40.2
             'referrals' => PartnerReferral::query()->with('agency')->where('partner_id', $partner->id)->latest('id')->limit(50)->get()->map(fn (PartnerReferral $r) => [
                 'id' => $r->id, 'name' => $r->agency->name ?? $r->lead_name ?? 'Lead', 'stage' => $r->stage(), 'source' => $r->source,
                 'rate' => $r->rate_percent, 'since' => $r->created_at->toIso8601String(),

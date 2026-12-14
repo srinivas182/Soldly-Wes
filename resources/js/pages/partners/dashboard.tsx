@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { PageHeader } from '@/components/soldly/page-header';
 import { SectionCard } from '@/components/soldly/section-card';
 import BackOfficeShell from '@/layouts/back-office-shell';
+import { formatPrice } from '@/lib/money';
 import { type AreaKey } from '@/lib/navigation';
 
 export interface PartnerFunnel {
@@ -22,6 +23,8 @@ export interface PartnerPageProps {
     rate: number;
     term: number | null;
     funnel: PartnerFunnel;
+    /** Commission in cents (Sprint 40.2). */
+    wallet?: { pending: number; available: number; paid: number; earned: number; this_month: number };
     referrals: { id: number; name: string; stage: 'lead' | 'trial' | 'active' | 'cancelled'; source: string; rate: number; since: string }[];
     children?: React.ReactNode;
 }
@@ -29,7 +32,7 @@ export interface PartnerPageProps {
 const STAGES: Record<string, string> = { lead: 'Lead', trial: 'On free trial', active: 'Paying', cancelled: 'Stopped paying' };
 
 /** "Refer and earn" (Sprint 40): the partner's link and code, and how their referrals are going. */
-export default function PartnerDashboard({ area, enabled, partner, rate, term, funnel, referrals, children }: PartnerPageProps) {
+export default function PartnerDashboard({ area, enabled, partner, rate, term, funnel, wallet, referrals, children }: PartnerPageProps) {
     const brand = usePage<{ brand?: { name: string } }>().props.brand?.name ?? 'Soldly';
     const [copied, setCopied] = useState(false);
     const copy = async () => {
@@ -101,6 +104,27 @@ export default function PartnerDashboard({ area, enabled, partner, rate, term, f
                     </div>
                 ))}
             </dl>
+            {wallet && (
+                <SectionCard title="Earnings" className="mb-5">
+                    <dl className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+                        {(
+                            [
+                                ['Wallet balance', wallet.available, 'Ready for your next payout'],
+                                ['Pending', wallet.pending, 'Held for refunds, then added to your wallet'],
+                                ['Paid to you', wallet.paid, null],
+                                ['Earned this month', wallet.this_month, null],
+                                ['Earned in all', wallet.earned, null],
+                            ] as [string, number, string | null][]
+                        ).map(([label, cents, note]) => (
+                            <div key={label}>
+                                <dt className="text-brand-muted text-sm">{label}</dt>
+                                <dd className="mt-1 text-xl font-bold">{formatPrice(cents)}</dd>
+                                {note && <dd className="text-brand-muted text-xs">{note}</dd>}
+                            </div>
+                        ))}
+                    </dl>
+                </SectionCard>
+            )}
             {children}
             <SectionCard title="Your referrals">
                 {referrals.length === 0 ? (
