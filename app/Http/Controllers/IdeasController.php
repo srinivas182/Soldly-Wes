@@ -12,6 +12,7 @@ use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
@@ -108,7 +109,12 @@ class IdeasController extends Controller
             'screenshot' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
         ]);
         $agency = in_array($area, ['agency', 'agent'], true) ? $this->current->get() : null;
-        $this->ideas->submit($this->authUser($request), $area, $agency?->id, $data, $request->file('screenshot'));
+        $screenshot = $request->file('screenshot');
+        $this->ideas->submit($this->authUser($request), $area, $agency?->id, [
+            'kind' => (string) $data['kind'], 'title' => (string) $data['title'], 'body' => (string) $data['body'],
+            'page' => $data['page'] ?? null, 'browser' => $data['browser'] ?? null, 'screen' => $data['screen'] ?? null, 'error' => $data['error'] ?? null,
+            'share_name' => (bool) ($data['share_name'] ?? false),
+        ], $screenshot instanceof UploadedFile ? $screenshot : null);
 
         return back()->with('status', match ($data['kind']) {
             'idea' => 'Thanks. Your idea is on the board, and we\'ll tell you when it moves.',
@@ -134,6 +140,7 @@ class IdeasController extends Controller
     public function whatsNew(Request $request, string $area): Response
     {
         $user = $this->authUser($request);
+        /** @var \Illuminate\Database\Eloquent\Collection<int, Release> $releases */
         $releases = $this->ideas->releasesFor(Ideas::audience($area))->with('ideas:id,title')->limit(50)->get();
         $lastRead = $user->whats_new_read_at;
         $user->forceFill(['whats_new_read_at' => now()])->save();

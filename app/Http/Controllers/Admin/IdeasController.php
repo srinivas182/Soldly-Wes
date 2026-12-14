@@ -154,6 +154,6 @@ class IdeasController extends Controller
     {
         $ids = array_map('intval', (array) $request->input('ideas', []));
 
-        return Idea::query()->whereIn('id', $ids)->where('kind', 'idea')->pluck('id')->map(fn ($id) => (int) $id)->values()->all();
+        return array_values(Idea::query()->whereIn('id', $ids)->where('kind', 'idea')->pluck('id')->map(fn ($id) => (int) $id)->all());
     }
 }
