@@ -197,7 +197,11 @@ class Ideas
         $this->audit->log('release.published', $release, [], ['ideas' => $ideas->pluck('id')->all()], $by);
     }
 
-    /** Releases for an audience, newest first. */
+    /**
+     * Releases for an audience, newest first.
+     *
+     * @return Builder<Release>
+     */
     public function releasesFor(string $audience): Builder
     {
         return Release::query()->whereNotNull('published_at')->whereIn('audience', ['everyone', $audience])->latest('published_at');
