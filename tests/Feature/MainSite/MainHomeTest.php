@@ -45,7 +45,7 @@ class MainHomeTest extends TestCase
         $this->get('http://localhost/')->assertOk()
             ->assertSee('<link rel="canonical" href="http://localhost/"', false)
             ->assertInertia(fn (AssertableInertia $page) => $page->component('platform/home')->has('plans'));
-        $this->get('http://localhost/for-agents')->assertStatus(301)->assertRedirect('http://localhost');
+        $this->get('http://localhost/for-agents')->assertOk(); // the agents page since Sprint 36.3
     }
 
     public function test_main_site_pages_are_listed_only_once_built(): void

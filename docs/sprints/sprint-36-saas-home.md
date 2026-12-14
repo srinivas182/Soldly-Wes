@@ -77,8 +77,15 @@ Every line is checked against the code before it ships, and prices come from Adm
 ## 36.3 New pages (approved 14 December 2026)
 
 - /features: built in 36.2.
-- /agencies and /agents: one page each for the two audiences (agents includes independents).
+- /for-agencies and /for-agents: one page each for the two audiences (agents includes
+  independents). (/agencies and /agents are already the directory.)
 - /move: moving from MRI Eagle, VaultRE, Rex, AgentBox, Mantis or anything else, free.
+- **Built (36.3):** /for-agencies and /for-agents (hero, the audience's full feature list and the
+  connections, plans), /move (systems from the move tool, three steps, done-for-you with 7 days'
+  access, two-way sync for the CRMs with an API), all in the sitemap. Header: Features, Agencies,
+  Agents, Private sellers, Pricing, Help, Search homes; footer "Agencies and agents" adds For
+  agencies, For agents, Move to SoldSolo free and Going independent. Agent profiles get "Visit
+  agency website" (the agency's sub-domain or own domain); agency profiles use the same label.
 
 ## Owner rule: where agency sites live
 

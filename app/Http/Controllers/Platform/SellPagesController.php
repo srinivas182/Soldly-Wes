@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Platform;
 
+use App\Domain\Agency\Move\AgencyMoves;
 use App\Domain\Marketing\Models\AgencyPlan;
 use App\Domain\Marketing\Models\SellerPackage;
 use App\Domain\Marketing\Seo\Seo;
@@ -134,6 +135,46 @@ class SellPagesController extends Controller
         ]);
 
         return Inertia::render('platform/features', ['areas' => FeatureCatalogue::areas(), 'count' => FeatureCatalogue::count()]);
+    }
+
+    /** One page for agencies (Sprint 36.3): their features, plans and moving in. */
+    public function forAgencies(): Response
+    {
+        return $this->audience('agencies', 'SoldSolo for agencies', 'Your branded private-sale service, team, pipeline, portals and website on one system. Free trial, free move in.');
+    }
+
+    /** One page for agents, including those going independent (Sprint 36.3). */
+    public function forAgents(): Response
+    {
+        return $this->audience('agents', 'SoldSolo for agents', 'Your own website, contacts, calls, newsletters, ads and AI in one back office, in an agency or on your own.');
+    }
+
+    private function audience(string $area, string $title, string $description): Response
+    {
+        $canonical = $area === 'agencies' ? '/for-agencies' : '/for-agents';
+        $this->seo->set(['title' => $title, 'description' => $description, 'indexable' => true, 'canonical' => $canonical]);
+
+        return Inertia::render('platform/audience', [
+            'audience' => $area,
+            'area' => FeatureCatalogue::AREAS[$area],
+            'connect' => FeatureCatalogue::AREAS['connect'],
+            'plans' => $this->plans(),
+        ]);
+    }
+
+    /** Moving to SoldSolo from any system, free (Sprint 36.3, describing Sprint 34). */
+    public function move(): Response
+    {
+        $this->seo->set([
+            'title' => 'Move to SoldSolo free',
+            'description' => 'Bring your contacts, listings and history from MRI Eagle, MRI Vault, Rex, Agentbox, Mantis or any export. Free, checked before anything goes live, or done for you.',
+            'indexable' => true, 'canonical' => '/move',
+        ]);
+
+        return Inertia::render('platform/move', [
+            'systems' => array_values(array_map(fn (array $s) => $s['label'], array_filter(AgencyMoves::SOURCES, fn (string $k) => $k !== 'other', ARRAY_FILTER_USE_KEY))),
+            'crms' => array_values(array_map(fn (array $s) => $s['label'], array_filter(AgencyMoves::SOURCES, fn (array $s) => $s['crm'] !== null))),
+        ]);
     }
 
     /** "I want to…": sends each person to the right sign-up. */

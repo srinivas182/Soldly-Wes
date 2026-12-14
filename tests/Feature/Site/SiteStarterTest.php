@@ -52,7 +52,7 @@ class SiteStarterTest extends TestCase
         $this->assertNull($page->published);
         $this->assertSame('hero-main', $page->draft['sections'][0]['id']);
         $this->get('/')->assertOk()->assertInertia(fn (AssertableInertia $p) => $p->component('platform/home'));
-        $this->get('/for-agents')->assertStatus(301); // Sprint 36.1: the software page is "/"
+        $this->get('/for-agents')->assertOk(); // Sprint 36.3: the agents page
 
         // Running again on the next deploy changes nothing and publishes nothing.
         Artisan::call('soldly:site:starter');
