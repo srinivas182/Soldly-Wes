@@ -117,6 +117,8 @@ function SidebarContent({ area, path, onNavigate }: { area: AreaKey; path: strin
                 )}
             </nav>
 
+            {(area === 'agency' || area === 'agent' || area === 'seller') && <PinnedLinks area={area} path={path} onNavigate={onNavigate} />}
+
             <div className="mt-auto flex items-center gap-2.5 border-t border-[#23443a] px-2 pt-3">
                 <InitialsAvatar name={auth.user.name} />
                 <div className="min-w-0 flex-1">
@@ -319,5 +321,43 @@ function SupportBanner() {
                 Leave
             </button>
         </div>
+    );
+}
+
+/** Pinned below the menu in every back office (Sprint 35.1): ideas and problems, and What's new. */
+function PinnedLinks({ area, path, onNavigate }: { area: 'agency' | 'agent' | 'seller'; path: string; onNavigate?: () => void }) {
+    const auth = usePage<SharedData>().props.auth as { whatsNew?: number };
+    const unread = auth.whatsNew ?? 0;
+    const link = 'text-sidebar-foreground flex min-h-11 items-center gap-2 rounded-lg px-2.5 text-sm hover:bg-white/5 hover:text-white';
+
+    return (
+        <ul className="mt-2 flex flex-col gap-0.5 border-t border-[#23443a] pt-2" aria-label="Help us build">
+            <li>
+                <Link
+                    href={`/${area}/ideas`}
+                    onClick={onNavigate}
+                    aria-current={path.startsWith(`/${area}/ideas`) ? 'page' : undefined}
+                    className={link}
+                >
+                    Share an idea or report a problem
+                </Link>
+            </li>
+            <li>
+                <Link
+                    href={`/${area}/whats-new`}
+                    onClick={onNavigate}
+                    aria-current={path.startsWith(`/${area}/whats-new`) ? 'page' : undefined}
+                    className={link}
+                >
+                    What’s new
+                    {unread > 0 && (
+                        <span className="bg-tone-green-bg text-tone-green-fg rounded-full px-2 py-0.5 text-[11px] font-semibold">
+                            {unread}
+                            <span className="sr-only"> new</span>
+                        </span>
+                    )}
+                </Link>
+            </li>
+        </ul>
     );
 }

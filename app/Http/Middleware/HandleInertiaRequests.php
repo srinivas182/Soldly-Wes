@@ -5,6 +5,7 @@ namespace App\Http\Middleware;
 use App\Domain\Agency\Models\Agency;
 use App\Domain\Agency\Move\Assist\SupportGrant;
 use App\Domain\AgentTools\AgentTools;
+use App\Domain\Ideas\Ideas;
 use App\Domain\Identity\Area;
 use App\Domain\Identity\AreaResolver;
 use App\Domain\Shared\Features\FeatureManager;
@@ -79,6 +80,9 @@ class HandleInertiaRequests extends Middleware
                 // Soldly support working in an agency's back office (Sprint 34.5): the banner on every page.
                 'support' => fn () => ($g = $request->attributes->get('support_grant')) instanceof SupportGrant
                     ? ['agency' => $g->agency?->name, 'until' => $g->access_until->toIso8601String()] : null,
+                // What's new dot (Sprint 35.1): releases the person hasn't seen.
+                'whatsNew' => fn () => $request->user() instanceof User && in_array($request->segment(1), ['agency', 'agent', 'seller'], true)
+                    ? app(Ideas::class)->unread($request->user(), $request->segment(1) === 'seller' ? 'seller' : 'pro') : 0,
                 'toolsOff' => fn () => $user instanceof User && $currentAgency->has() ? array_keys(array_filter(app(AgentTools::class)->forUser((int) $currentAgency->id(), $user->id), fn (bool $on) => ! $on)) : [],
             ],
             'currentAgency' => fn () => $currentAgency->has() ? [

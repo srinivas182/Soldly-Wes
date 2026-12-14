@@ -34,6 +34,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $two_factor_confirmed_at
  * @property int|null $two_factor_last_used_step
  * @property Carbon|null $last_login_at
+ * @property Carbon|null $whats_new_read_at
  * @property int|null $storefront_id Storefront the account signed up on
  * @property string|null $google_id
  * @property Carbon|null $listing_reminder_sent_at
@@ -78,6 +79,7 @@ class User extends Authenticatable implements MustVerifyEmail
     {
         return [
             'email_verified_at' => 'datetime',
+            'whats_new_read_at' => 'datetime',
             'password' => 'hashed',
             'platform_role' => PlatformRole::class,
             'two_factor_secret' => 'encrypted',
