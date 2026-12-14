@@ -90,7 +90,18 @@ export default function Billing({
 
     return (
         <BackOfficeShell area="agency" title="Billing">
-            <PageHeader title="Billing" description="Your SoldSolo plan, card and invoices." />
+            <PageHeader
+                title="Billing"
+                description="Your SoldSolo plan, card and invoices."
+                actions={
+                    <a
+                        href="/agency/ai-credits"
+                        className="border-brand-line inline-flex min-h-11 items-center rounded-full border px-4 text-sm font-medium"
+                    >
+                        AI credits
+                    </a>
+                }
+            />
             {returned === 'done' && (
                 <p role="status" className="bg-tone-green-bg text-tone-green-fg mb-5 rounded-2xl px-5 py-4 font-medium">
                     Thanks, your card is saved. It can take a minute for your plan to update here.

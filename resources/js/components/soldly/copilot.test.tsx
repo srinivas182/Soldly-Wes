@@ -139,7 +139,7 @@ describe('copilot', () => {
         replies.push({
             available: true,
             voice: false,
-            usage: { allowance: 100, used: 3, left: 97, topup_left: 0 },
+            usage: { allowance: 100, used: 3, left: 97, topup_left: 0, mine: 3 },
             searches: [],
             examples: ['Which buyers are waiting for a reply?'],
         });
@@ -152,7 +152,7 @@ describe('copilot', () => {
         replies.push({ search: { id: 4, name: 'Buyers who inspected but haven’t made an offer' } });
         render(<CopilotPanel area="agent" />);
         fireEvent.click(screen.getByRole('button', { name: 'Copilot' }));
-        expect(await screen.findByText(/3 of 100 copilot requests used/)).toBeInTheDocument();
+        expect(await screen.findByText(/97 AI credits left this month \(you’ve used 3\)/)).toBeInTheDocument();
 
         await act(async () => {
             fireEvent.click(screen.getByRole('button', { name: 'Which buyers are waiting for a reply?' }));
