@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Domain\Academy\CourseBuilder;
 use App\Domain\Academy\CourseEditor;
 use App\Domain\Academy\Models\Course;
 use App\Domain\Academy\Models\Lesson;
@@ -21,13 +22,14 @@ use Inertia\Response;
 /** HQ: the Academy's common courses (Sprint 41.1). */
 class AcademyController extends Controller
 {
-    public function __construct(private readonly CourseEditor $editor, private readonly Settings $settings) {}
+    public function __construct(private readonly CourseEditor $editor, private readonly Settings $settings, private readonly CourseBuilder $builder) {}
 
     public static function routes(): void
     {
         Route::get('academy', [self::class, 'index'])->name('academy.index');
         Route::put('academy/settings', [self::class, 'settings'])->name('academy.settings');
         Route::post('academy/courses', [self::class, 'store'])->name('academy.courses.store');
+        Route::post('academy/build', [self::class, 'build'])->middleware('throttle:10,1')->name('academy.build'); // AI course builder (Sprint 41.2)
         Route::get('academy/courses/{course}', [self::class, 'edit'])->whereNumber('course')->name('academy.courses.edit');
         Route::put('academy/courses/{course}', [self::class, 'update'])->whereNumber('course')->name('academy.courses.update');
         Route::put('academy/courses/{course}/status', [self::class, 'status'])->whereNumber('course')->name('academy.courses.status');
@@ -52,6 +54,7 @@ class AcademyController extends Controller
                 'status' => $c->status, 'ai_draft' => $c->ai_draft, 'lessons' => $c->lessons_count, 'learners' => (int) ($learners[$c->id] ?? 0),
             ])->values(),
             'agencyCourses' => Course::query()->whereNotNull('agency_id')->count(),
+            'aiAvailable' => $this->builder->available(),
             'topics' => Course::TOPICS,
             'levels' => Course::LEVELS,
         ]);
@@ -72,6 +75,16 @@ class AcademyController extends Controller
         $course = $this->editor->create(null, $data, $this->me($request));
 
         return redirect()->route('admin.academy.courses.edit', $course->id)->with('status', 'Course created. Add its lessons, then publish.');
+    }
+
+    /** The AI drafts a whole course; HQ reviews it before publishing (Sprint 41.2). HQ's own use is not charged. */
+    public function build(Request $request): RedirectResponse
+    {
+        /** @var array{topic: string, subject: string, audience: string, level: string, lessons: int|string, notes?: string|null} $brief */
+        $brief = $request->validate(CourseBuilder::rules());
+        $course = $this->builder->build(null, $brief, $this->me($request));
+
+        return redirect()->route('admin.academy.courses.edit', $course->id)->with('status', 'The AI has drafted the course. Read and fix every lesson, then publish.');
     }
 
     public function edit(int $course): Response
