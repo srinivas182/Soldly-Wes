@@ -131,6 +131,7 @@ export const navigation: Record<AreaKey, ShellNavGroup[]> = {
             items: [
                 { title: 'Scorecard', href: '/agent/scorecard', icon: BarChart3 },
                 { title: 'My website', href: '/agent/website', icon: Globe, tool: 'website' },
+                { title: 'Services and fees', href: '/agent/services', icon: Receipt },
                 { title: 'My brand', href: '/agent/brand', icon: Palette },
                 { title: 'Settings', href: '/settings/profile', icon: Settings },
             ],

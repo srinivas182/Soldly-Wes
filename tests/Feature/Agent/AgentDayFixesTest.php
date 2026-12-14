@@ -61,7 +61,7 @@ class AgentDayFixesTest extends TestCase
     public function test_the_pipeline_offers_only_seller_prospect_sources(): void
     {
         $this->actingAs($this->sam)->get('/agent/pipeline')->assertInertia(fn (AssertableInertia $p) => $p
-            ->where('sources', fn ($s) => collect($s)->keys()->all() === ['portal', 'storefront', 'appraisal_request', 'full_service', 'manual']));
+            ->where('sources', fn ($s) => collect($s)->keys()->all() === ['portal', 'storefront', 'appraisal_request', 'full_service', 'manual', 'services_view'])); // verified sellers (Sprint 35.6)
         $this->get('/agent/pipeline?source=offer')->assertSessionHasErrors('source');
     }
 

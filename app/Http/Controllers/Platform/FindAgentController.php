@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Platform;
 
 use App\Domain\Agency\Directory\AgentDirectory;
+use App\Domain\Agency\Services\AgentServices;
 use App\Domain\Listing\Models\Listing;
 use App\Domain\Listing\Public\MainSiteListings;
 use App\Domain\Marketing\Seo\Seo;
@@ -69,9 +70,21 @@ class FindAgentController extends Controller
             'aggregateRating' => $card['rating'] !== null ? ['@type' => 'AggregateRating', 'ratingValue' => $card['rating'], 'reviewCount' => $card['reviews']] : null,
         ], fn ($v) => $v !== null));
 
+        // Services and fees (Sprint 35.6): only once the seller has confirmed their mobile.
+        $services = app(AgentServices::class);
+        $lines = $services->lines($profile);
+        $unlocked = $lines !== [] && $services->unlocked($request, $profile);
+
         return Inertia::render('platform/agent', [
             'agent' => [...$card, 'bio' => $profile->bio, 'tagline' => $profile->tagline, 'licence' => $profile->licence_number],
             'homes' => $homes->map(fn (Listing $l) => $listings->card($l, $storefronts))->values(),
+            'services' => [
+                'available' => $lines !== [],
+                'lines' => $unlocked ? $lines : null,
+                'note' => $unlocked ? $profile->services_note : null,
+                'codeSentBy' => $request->session()->get('services_code'),
+                'consent' => config('consent.agent_services.text'),
+            ],
         ]);
     }
 

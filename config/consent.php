@@ -32,6 +32,10 @@ return [
         'version' => '2026-12-13',
         'text' => 'Share my details with up to three agents who cover my suburb and accept my request first. Until they accept, agents see only my suburb, the type of home and when I might sell.',
     ],
+    'agent_services' => [
+        'version' => '2027-03-16',
+        'text' => 'Share my details with this agent so they can contact me about selling. Nobody else receives them.',
+    ],
     'main_appraisal_request' => [
         'version' => '2026-12-13',
         'text' => 'Share my details with the agents (or agency) I picked, so they can contact me about an appraisal. Nobody else receives them.',

@@ -167,7 +167,15 @@ loop back to the person who asked is optional, and in-app promotion is generic, 
   stays on and the others turn off (daily, `soldly:mcs:results`). Monday 07:52 Sydney summary email
   to super admins.
 
-## 35.6 The vision gaps
+## 35.6 to 35.8 The vision gaps
+
+Shipped as three small sub-sprints: 35.6 the services page behind a verified mobile, 35.7 agent
+plans and the savings calculator, 35.8 the partner revenue statement.
+
+Market leaders on agent fees: realestate.com.au, Domain, Mantis, Rex, VaultRE and AgentBox agent
+profiles never show fees, so sellers ring around. OpenAgent and Local Agent Finder collect a
+verified mobile but pass the seller to several agents who pay per lead. SoldSolo: the seller picks
+one agent, confirms their mobile, sees that agent's fees at once, and only that agent gets them.
 
 - **The agent's services and pricing page behind a verified mobile** (vision §3): a seller gives
   name, email, mobile and suburb or postcode, confirms a code sent by text, then sees the agent's
@@ -182,6 +190,13 @@ loop back to the person who asked is optional, and in-app promotion is generic, 
 - **Partner revenue statement** (vision §5.4): a monthly HQ report from Stripe of subscription
   and service revenue, refunds and fees, and the 50/50 split, downloadable for both partners.
   (added) Emailed to both partners monthly and reconciled with Stripe payouts.
+- **Built (35.6):** Agent → Services and fees: up to 6 services (name, price or fee, what's
+  included) and a note. On the agent's main-site profile, sellers give name, email, mobile and
+  suburb or postcode, tick consent (recorded), and confirm a 6-digit code (text, or email while
+  Twilio is pending; 10 minutes, 5 tries); the services then show for 30 days in that browser. The
+  agent gets a lead "Viewed your services and fees" marked as a verified mobile, routed to them; a
+  repeat from the same mobile within 30 days updates the same lead. Codes sent are limited per
+  visitor, and a code for one agent does not unlock another.
 - Hosting is already in Sydney (DigitalOcean SYD1); nothing to change.
 
 ## Rules this follows
