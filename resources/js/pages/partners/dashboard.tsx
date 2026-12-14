@@ -1,7 +1,8 @@
-import { usePage } from '@inertiajs/react';
+import { Link, router, useForm, usePage } from '@inertiajs/react';
 import { QRCodeSVG } from 'qrcode.react';
 import { useState } from 'react';
 
+import InputError from '@/components/input-error';
 import { PageHeader } from '@/components/soldly/page-header';
 import { SectionCard } from '@/components/soldly/section-card';
 import BackOfficeShell from '@/layouts/back-office-shell';
@@ -25,6 +26,29 @@ export interface PartnerPageProps {
     funnel: PartnerFunnel;
     /** Commission in cents (Sprint 40.2). */
     wallet?: { pending: number; available: number; paid: number; earned: number; this_month: number };
+    /** How they're paid (Sprint 40.3). */
+    payout?: {
+        abn: string | null;
+        gst_registered: boolean;
+        method: 'stripe' | 'bank';
+        account_ready: boolean;
+        has_account: boolean;
+        bank: { bsb: string; account_end: string; name: string } | null;
+        min_cents: number;
+        hold_days: number;
+        frequency: 'monthly' | 'weekly';
+        day: number;
+    };
+    payouts?: {
+        id: number;
+        period: string;
+        amount_cents: number;
+        status: string;
+        statement: string | null;
+        paid_at: string | null;
+        error: string | null;
+    }[];
+    canManage?: boolean;
     referrals: { id: number; name: string; stage: 'lead' | 'trial' | 'active' | 'cancelled'; source: string; rate: number; since: string }[];
     children?: React.ReactNode;
 }
@@ -32,7 +56,20 @@ export interface PartnerPageProps {
 const STAGES: Record<string, string> = { lead: 'Lead', trial: 'On free trial', active: 'Paying', cancelled: 'Stopped paying' };
 
 /** "Refer and earn" (Sprint 40): the partner's link and code, and how their referrals are going. */
-export default function PartnerDashboard({ area, enabled, partner, rate, term, funnel, wallet, referrals, children }: PartnerPageProps) {
+export default function PartnerDashboard({
+    area,
+    enabled,
+    partner,
+    rate,
+    term,
+    funnel,
+    wallet,
+    payout,
+    payouts = [],
+    canManage = true,
+    referrals,
+    children,
+}: PartnerPageProps) {
     const brand = usePage<{ brand?: { name: string } }>().props.brand?.name ?? 'Soldly';
     const [copied, setCopied] = useState(false);
     const copy = async () => {
@@ -125,6 +162,7 @@ export default function PartnerDashboard({ area, enabled, partner, rate, term, f
                     </dl>
                 </SectionCard>
             )}
+            {payout && <PayoutSection area={area} payout={payout} payouts={payouts} canManage={canManage} />}
             {children}
             <SectionCard title="Your referrals">
                 {referrals.length === 0 ? (
@@ -143,5 +181,145 @@ export default function PartnerDashboard({ area, enabled, partner, rate, term, f
                 )}
             </SectionCard>
         </BackOfficeShell>
+    );
+}
+
+const PAYOUT_STATUS: Record<string, string> = {
+    ready: 'Waiting for approval',
+    approved: 'Approved',
+    paid: 'Paid',
+    failed: 'Couldn’t be sent',
+    cancelled: 'Cancelled',
+};
+const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+
+/** ABN, how they're paid, and their payouts with statements (Sprint 40.3). */
+function PayoutSection({
+    area,
+    payout,
+    payouts,
+    canManage,
+}: {
+    area: AreaKey;
+    payout: NonNullable<PartnerPageProps['payout']>;
+    payouts: NonNullable<PartnerPageProps['payouts']>;
+    canManage: boolean;
+}) {
+    const form = useForm({
+        abn: payout.abn ?? '',
+        gst_registered: payout.gst_registered,
+        bsb: '',
+        account: '',
+        account_name: payout.bank?.name ?? '',
+    });
+    const when =
+        payout.frequency === 'weekly'
+            ? `every ${WEEKDAYS[Math.min(7, payout.day) - 1]}`
+            : `on the ${payout.day}${payout.day === 1 || payout.day === 21 ? 'st' : payout.day === 2 || payout.day === 22 ? 'nd' : payout.day === 3 || payout.day === 23 ? 'rd' : 'th'} of each month`;
+    const field = 'border-brand-line mt-1 block w-full rounded-xl border bg-white px-3 py-2 text-sm';
+
+    return (
+        <SectionCard title="Payouts" className="mb-5">
+            <p className="text-sm">
+                We pay {when} once your wallet reaches {formatPrice(payout.min_cents)}. Commission is held for {payout.hold_days} days first, in case
+                a payment is refunded.
+            </p>
+            {canManage ? (
+                <form
+                    className="mt-4 grid gap-3 text-sm sm:grid-cols-2"
+                    onSubmit={(e) => {
+                        e.preventDefault();
+                        form.put(`/${area}/partner/payout-details`, { preserveScroll: true });
+                    }}
+                >
+                    <label className="font-medium">
+                        ABN
+                        <input className={field} inputMode="numeric" value={form.data.abn} onChange={(e) => form.setData('abn', e.target.value)} />
+                        <InputError message={form.errors.abn} />
+                    </label>
+                    <label className="flex items-center gap-2 font-medium sm:mt-6">
+                        <input
+                            type="checkbox"
+                            className="size-4"
+                            checked={form.data.gst_registered}
+                            onChange={(e) => form.setData('gst_registered', e.target.checked)}
+                        />
+                        Registered for GST
+                    </label>
+                    {payout.method === 'bank' && (
+                        <>
+                            <label className="font-medium">
+                                BSB
+                                <input
+                                    className={field}
+                                    inputMode="numeric"
+                                    value={form.data.bsb}
+                                    placeholder={payout.bank?.bsb ?? ''}
+                                    onChange={(e) => form.setData('bsb', e.target.value)}
+                                />
+                                <InputError message={form.errors.bsb} />
+                            </label>
+                            <label className="font-medium">
+                                Account number
+                                <input
+                                    className={field}
+                                    inputMode="numeric"
+                                    value={form.data.account}
+                                    placeholder={payout.bank ? `ending ${payout.bank.account_end}` : ''}
+                                    onChange={(e) => form.setData('account', e.target.value)}
+                                />
+                                <InputError message={form.errors.account} />
+                            </label>
+                            <label className="font-medium sm:col-span-2">
+                                Account name
+                                <input
+                                    className={field}
+                                    maxLength={32}
+                                    value={form.data.account_name}
+                                    onChange={(e) => form.setData('account_name', e.target.value)}
+                                />
+                            </label>
+                        </>
+                    )}
+                    <div className="sm:col-span-2">
+                        <button type="submit" disabled={form.processing} className="bg-brand-ink min-h-10 rounded-full px-4 font-semibold text-white">
+                            Save payout details
+                        </button>
+                    </div>
+                </form>
+            ) : (
+                <p className="text-brand-muted mt-2 text-sm">Your principal manages the agency’s payout details.</p>
+            )}
+            {canManage && payout.method === 'stripe' && (
+                <div className="mt-4 text-sm">
+                    {payout.account_ready ? (
+                        <p className="text-brand-green font-semibold">Your bank account is set up with Stripe.</p>
+                    ) : (
+                        <button
+                            type="button"
+                            onClick={() => router.post(`/${area}/partner/payout-account`)}
+                            className="border-brand-ink min-h-10 rounded-full border px-4 font-semibold"
+                        >
+                            {payout.has_account ? 'Finish setting up payouts with Stripe' : 'Set up payouts with Stripe'}
+                        </button>
+                    )}
+                </div>
+            )}
+            {payouts.length > 0 && (
+                <ul className="divide-brand-line mt-4 divide-y text-sm">
+                    {payouts.map((p) => (
+                        <li key={p.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                            <span>
+                                {p.period} · <strong>{formatPrice(p.amount_cents)}</strong> · {PAYOUT_STATUS[p.status] ?? p.status}
+                                {p.error ? ` (${p.error})` : ''}
+                            </span>
+                            <Link href={`/${area}/partner/statements/${p.id}`} className="underline">
+                                Statement {p.statement}
+                            </Link>
+                        </li>
+                    ))}
+                </ul>
+            )}
+        </SectionCard>
     );
 }

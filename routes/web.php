@@ -20,6 +20,7 @@ use App\Http\Controllers\Admin\MarketplaceController as AdminMarketplaceControll
 use App\Http\Controllers\Admin\McsController as AdminMcsController;
 use App\Http\Controllers\Admin\McsResultsController;
 use App\Http\Controllers\Admin\MovesController as AdminMovesController;
+use App\Http\Controllers\Admin\PartnersController as AdminPartnersController;
 use App\Http\Controllers\Admin\PartnerStatementsController;
 use App\Http\Controllers\Admin\PortalDirectoryController;
 use App\Http\Controllers\Admin\PortalLinksController;
@@ -1047,6 +1048,7 @@ Route::middleware(['site:platform', 'auth', 'verified', 'platform'])->prefix('ad
     Route::put('pricing/contracts', [PricingController::class, 'updateContracts'])->name('pricing.contracts.update'); // Sprint 17.1
     Route::post('contracts/{contract}/resend', [PricingController::class, 'resendContract'])->whereNumber('contract')->middleware('throttle:10,1')->name('contracts.resend');
     Route::get('enquiries', [AdminEnquiryController::class, 'index'])->name('enquiries.index');
+    AdminPartnersController::routes(); // the referral programme (Sprint 40.3)
     Route::put('enquiries/demo-calendar', [AdminEnquiryController::class, 'demoCalendar'])->name('enquiries.demo-calendar'); // Sprint 39.2
     Route::get('privacy', [AdminPrivacyRequestController::class, 'index'])->name('privacy.index');
     Route::post('privacy/export', [AdminPrivacyRequestController::class, 'export'])->middleware('throttle:10,1')->name('privacy.export');

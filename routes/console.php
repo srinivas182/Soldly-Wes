@@ -11,6 +11,7 @@ use App\Domain\Newsletter\Engagement;
 use App\Domain\Newsletter\MarketUpdates;
 use App\Domain\Newsletter\Newsletters;
 use App\Domain\Partners\PartnerCommissions;
+use App\Domain\Partners\PartnerPayouts;
 use App\Domain\Performance\WeeklyCoaching;
 use App\Domain\Plans\FollowUpPlans;
 use App\Domain\Seller\Credits\PackageCredits;
@@ -167,3 +168,6 @@ Schedule::command('soldly:bots:prune')->dailyAt('03:40')->timezone('Australia/Sy
 
 // Referral commission past its holding period joins partners' wallets (Sprint 40.2).
 Schedule::call(fn () => app(PartnerCommissions::class)->release())->name('partners-release')->dailyAt('02:10')->timezone('Australia/Sydney')->onOneServer();
+
+// Referral payouts on HQ's payout day (Sprint 40.3).
+Schedule::call(fn () => app(PartnerPayouts::class)->due())->name('partners-payouts')->dailyAt('06:20')->timezone('Australia/Sydney')->onOneServer();

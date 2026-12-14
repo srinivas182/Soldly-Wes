@@ -176,12 +176,20 @@ export default function AdminBilling({ view, filter, q, rows, metrics }: Billing
                 title="Billing"
                 description="Amounts include GST."
                 actions={
-                    <Link
-                        href="/admin/ads"
-                        className="border-brand-line inline-flex min-h-10 items-center rounded-full border bg-white px-4 text-sm font-medium"
-                    >
-                        Ads and margin
-                    </Link>
+                    <>
+                        <Link
+                            href="/admin/ads"
+                            className="border-brand-line inline-flex min-h-10 items-center rounded-full border bg-white px-4 text-sm font-medium"
+                        >
+                            Ads and margin
+                        </Link>
+                        <Link
+                            href="/admin/partners"
+                            className="border-brand-line inline-flex min-h-10 items-center rounded-full border bg-white px-4 text-sm font-medium"
+                        >
+                            Referral partners
+                        </Link>
+                    </>
                 }
             />
             <div className="mb-5 grid grid-cols-2 gap-3 md:gap-4 xl:grid-cols-4">
