@@ -58,15 +58,15 @@ export default function Pricing({ plans, comparison }: PricingProps) {
                         </h2>
                         <p className="text-brand-muted mt-1 text-sm">AI features are marked. Everything not listed here is in every plan.</p>
                         <div className="border-brand-line mt-4 overflow-x-auto rounded-2xl border bg-white">
-                            <table className="w-full min-w-[560px] text-left text-sm">
+                            <table className="w-full text-left text-sm">
                                 <caption className="sr-only">Features in each plan</caption>
                                 <thead className="bg-brand-cream">
                                     <tr>
-                                        <th scope="col" className="px-4 py-3">
+                                        <th scope="col" className="px-3 py-3 sm:px-4">
                                             Feature
                                         </th>
                                         {priced.map((p) => (
-                                            <th key={p.slug} scope="col" className="px-4 py-3 text-center">
+                                            <th key={p.slug} scope="col" className="w-16 px-1 py-3 text-center text-xs sm:w-auto sm:px-4 sm:text-sm">
                                                 {p.name}
                                             </th>
                                         ))}
@@ -78,7 +78,7 @@ export default function Pricing({ plans, comparison }: PricingProps) {
                                             <th
                                                 colSpan={priced.length + 1}
                                                 scope="colgroup"
-                                                className="bg-brand-cream/50 text-brand-muted px-4 py-2 text-xs tracking-wide uppercase"
+                                                className="bg-brand-cream/50 text-brand-muted px-3 py-2 text-xs tracking-wide uppercase sm:px-4"
                                             >
                                                 {area}
                                             </th>
@@ -87,7 +87,7 @@ export default function Pricing({ plans, comparison }: PricingProps) {
                                             .filter((r) => r.area === area)
                                             .map((r) => (
                                                 <tr key={r.title} className="border-brand-line border-t">
-                                                    <th scope="row" className="px-4 py-2.5 font-normal">
+                                                    <th scope="row" className="px-3 py-2.5 font-normal sm:px-4">
                                                         {r.title}
                                                         {r.ai && (
                                                             <span className="bg-brand-mint text-brand-green ml-2 rounded px-1.5 py-0.5 text-xs font-semibold">
@@ -96,7 +96,7 @@ export default function Pricing({ plans, comparison }: PricingProps) {
                                                         )}
                                                     </th>
                                                     {priced.map((p) => (
-                                                        <td key={p.slug} className="px-4 py-2.5 text-center">
+                                                        <td key={p.slug} className="px-1 py-2.5 text-center sm:px-4">
                                                             {r.plans[p.slug] ? (
                                                                 <Check className="text-brand-green mx-auto size-5" aria-label="Included" />
                                                             ) : (

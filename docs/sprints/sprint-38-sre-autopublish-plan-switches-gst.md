@@ -15,7 +15,8 @@ Owner instructions (14 Dec 2026):
 | 38.2 | `sprint-38.2-plan-switches` | Per-plan switches for copilot, CRM sync, project stock and API, enforced and shown in the plan table |
 | 38.3 | `sprint-38.3-api-docs-brand` | OpenAPI v1 and v2 files use the brand from `.env` |
 | 38.4 | `sprint-38.4-plans-plus-gst` | Agency plans before GST; HQ sets the GST rate; Stripe adds GST; HQ moves existing subscribers |
-| 38.5 | `sprint-38.5-oneoffs-plus-gst` | Soldly's one-off prices (its own seller packages, templates, website requests, letterbox, credits, launches) before GST |
+| 38.5 | `sprint-38.5-mobile-comparison` | Owner report: the home page comparison and the /pricing plan table didn't fit a phone |
+| 38.6 | `sprint-38.6-oneoffs-plus-gst` | Soldly's one-off prices (its own seller packages, templates, website requests, letterbox, credits, launches) before GST |
 
 ## Market check
 
@@ -82,7 +83,16 @@ calculator shows subtotal, GST and total, and HQ changes the rate in one place.
   price. The principals are emailed the new amount (`PricesNowPlusGst`), and the move is audited.
   Until then their billing page shows their current price, including GST.
 
-## 38.5 One-off prices plus GST
+## 38.5 Comparison tables on phones
+
+- Home "Why agencies choose": on phones each feature is a card with our answer first and the typical
+  software's beside it; the table stays from the sm breakpoint up.
+- /pricing "What each plan includes": no minimum width, so the three plan columns fit 390px without
+  scrolling sideways.
+- Checked at 390px wide for anything wider than the screen: home, pricing, sell it yourself,
+  features, for agencies, for agents, move, join, developers, help.
+
+## 38.6 One-off prices plus GST
 
 - Soldly's own seller packages ("Sell it yourself"), templates, website requests, letterbox drops,
   listing credits and portal launch fees are shown before GST, and GST is added to the order.

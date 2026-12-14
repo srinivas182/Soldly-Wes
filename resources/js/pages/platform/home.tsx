@@ -226,8 +226,32 @@ export default function PlatformHome({
                     Why agencies choose SoldSolo
                 </h2>
                 <p className="text-brand-muted mt-3 text-lg">Compared with typical private-sale portal software.</p>
-                <div className="border-brand-line mt-8 overflow-x-auto rounded-2xl border bg-white">
-                    <table className="w-full min-w-[560px] text-left">
+                {/* Phones: one card per feature, ours first (Sprint 38.5); the table from sm up. */}
+                <ul className="mt-8 space-y-3 sm:hidden">
+                    {comparison.map(([label, typical, soldly]) => (
+                        <li key={label} className="border-brand-line rounded-2xl border bg-white p-4">
+                            <p className="font-medium">
+                                <Rich text={label} />
+                            </p>
+                            <dl className="mt-3 grid grid-cols-2 gap-3 text-sm">
+                                <div className="bg-brand-mint rounded-xl p-3">
+                                    <dt className="text-brand-muted text-xs font-semibold tracking-wide uppercase">SoldSolo</dt>
+                                    <dd className="mt-1 font-medium">
+                                        <Cell value={soldly} />
+                                    </dd>
+                                </div>
+                                <div className="bg-brand-cream rounded-xl p-3">
+                                    <dt className="text-brand-muted text-xs font-semibold tracking-wide uppercase">Typical software</dt>
+                                    <dd className="mt-1">
+                                        <Cell value={typical} />
+                                    </dd>
+                                </div>
+                            </dl>
+                        </li>
+                    ))}
+                </ul>
+                <div className="border-brand-line mt-8 hidden overflow-x-auto rounded-2xl border bg-white sm:block">
+                    <table className="w-full text-left">
                         <caption className="sr-only">SoldSolo compared with typical private-sale software</caption>
                         <thead className="bg-brand-cream text-brand-muted text-xs tracking-wider uppercase">
                             <tr>
