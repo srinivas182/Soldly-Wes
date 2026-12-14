@@ -33,7 +33,7 @@ class McsResults
             ->whereIn('event', [...self::STEPS, 'referral_click', 'referral_booked'])
             ->groupBy('user_id', 'event', 'angle', 'card_id', 'profile_id')
             ->selectRaw('user_id, event, angle, card_id, profile_id, count(*) as n')->get();
-        $who = $this->accounts($rows->pluck('user_id')->unique()->map(fn ($id) => (int) $id)->values()->all());
+        $who = $this->accounts(array_values(array_map('intval', $rows->pluck('user_id')->unique()->all())));
         $cards = $by === 'card' ? McsCard::query()->pluck('headline', 'id') : collect();
 
         $groups = [];
@@ -124,10 +124,10 @@ class McsResults
      */
     public function revenue(Carbon $from, Carbon $to): array
     {
-        return DB::table('mcs_projects')->whereBetween('won_on', [$from->toDateString(), $to->toDateString()])
+        return array_values(DB::table('mcs_projects')->whereBetween('won_on', [$from->toDateString(), $to->toDateString()])
             ->selectRaw("case when source = 'referral' then 'Referral' when source = 'other' then 'Other' else coalesce(angle, 'general') end as grp, count(*) as projects, sum(value_cents) as value")
             ->groupBy('grp')->orderByDesc('value')->get()
-            ->map(fn ($r) => ['group' => (string) $r->grp, 'projects' => (int) $r->projects, 'value_cents' => (int) $r->value])->values()->all();
+            ->map(fn ($r) => ['group' => (string) $r->grp, 'projects' => (int) $r->projects, 'value_cents' => (int) $r->value])->all());
     }
 
     /** @param  array{title: string, value_cents: int, won_on: string, source: string, card_id?: int|null, angle?: string|null, user_id?: int|null, referrer_user_id?: int|null, note?: string|null}  $data */
@@ -210,7 +210,7 @@ class McsResults
         $to = now();
         $from = $to->copy()->subDays(7);
         $rows = $this->funnel($from, $to, 'angle');
-        $sum = fn (string $k) => array_sum(array_column($rows, $k));
+        $sum = fn (string $k): int => (int) array_sum(array_column($rows, $k));
         $best = collect($rows)->filter(fn ($r) => $r['shown'] >= 10)->sortByDesc('book_rate')->first();
         $reach = $this->reach(1)[0];
         $won = DB::table('mcs_projects')->where('won_on', '>=', $from->toDateString());
