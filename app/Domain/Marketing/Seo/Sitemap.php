@@ -45,13 +45,13 @@ class Sitemap
 
         if ($storefront === null) {
             // The main site (Sprint 29): search, ways to sell, agents and agencies.
-            $add('/', 'Homes for sale and rent, and every way to sell', $today);
+            $add('/', Brand::name().': private-sale and agency software for Australia', $today); // Sprint 36.1
             foreach ([
                 '/buy' => 'Homes for sale', '/rent' => 'Homes for rent', '/sold' => 'Recently sold',
                 '/agents' => 'Find a real estate agent', '/sell' => 'Three ways to sell your home',
                 '/sell/privately' => 'Sell your home yourself', '/sell/agent-assisted' => 'Sell with an agent\'s help',
                 '/sell/with-an-agent' => 'Sell with a local agent', '/websites' => 'Websites for agents and agencies',
-                '/pricing' => 'Prices', '/join' => 'Join', '/for-agents' => Brand::name().' for agencies: private-sale software and plans',
+                '/pricing' => 'Prices', '/join' => 'Join', '/go-independent' => 'Going independent? See what you would keep',
             ] as $path => $title) {
                 $add($path, $title, $today);
             }

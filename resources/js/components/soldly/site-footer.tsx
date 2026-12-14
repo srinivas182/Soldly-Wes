@@ -66,8 +66,8 @@ export function SiteFooter({ notes }: { notes?: ReactNode }) {
             title: 'Agencies',
             links: [
                 ...(brand?.mainPages?.includes('websites') ? [{ label: 'Websites for agents', href: `${main}/websites`, external: true }] : []),
-                { label: 'Features', href: `${platform}/for-agents#features`, external: true },
-                { label: 'Plans and pricing', href: `${platform}/for-agents#pricing`, external: true },
+                { label: 'Features', href: `${platform}/#features`, external: true },
+                { label: 'Plans and pricing', href: `${platform}/#pricing`, external: true },
                 { label: 'Book a demo', href: `${platform}/demo`, external: onHouse },
                 { label: 'Developers', href: brand?.developersUrl ?? '/developers', external: true },
             ],

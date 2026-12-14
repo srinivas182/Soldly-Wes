@@ -71,7 +71,7 @@ class SiteBuilder
         return SitePage::query()->firstOrCreate(['site' => $site, 'slug' => ''], [
             'title' => 'Home',
             'draft' => $site === self::platform()
-                ? ['sections' => Sections::clean(SiteStarter::mainHome(), $site), 'seo' => ['title' => '', 'description' => '']] // Sprint 29.2
+                ? ['sections' => Sections::clean(SiteStarter::platformHome(), $site), 'seo' => SiteStarter::platformSeo()] // Sprint 36.1: the software page
                 : ['sections' => Sections::clean($this->starter($site), $site), 'seo' => ['title' => '', 'description' => '']],
             'updated_by' => $user?->id,
         ]);

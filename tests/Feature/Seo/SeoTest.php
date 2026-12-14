@@ -54,10 +54,10 @@ class SeoTest extends TestCase
 
     public function test_agency_landing_has_full_metadata_and_structured_data(): void
     {
-        $response = $this->get('http://localhost/for-agents'); // moved from "/" in Sprint 29.2
+        $response = $this->get('http://localhost/'); // back on "/" since Sprint 36.1
 
         $response->assertSee('<meta name="robots" content="index, follow, max-image-preview:large">', false)
-            ->assertSee('<link rel="canonical" href="http://localhost/for-agents">', false)
+            ->assertSee('<link rel="canonical" href="http://localhost/">', false)
             ->assertSee('<meta property="og:title" content="Private-sale software for Australian agencies · SoldSolo">', false)
             ->assertSee('<meta name="description" content="Run your own branded private-sale service.', false)
             ->assertSee('<html lang="en-AU">', false)
@@ -74,7 +74,7 @@ class SeoTest extends TestCase
 
     public function test_faq_answers_on_the_page_match_the_structured_data(): void
     {
-        $response = $this->get('http://localhost/for-agents');
+        $response = $this->get('http://localhost/');
         $ld = $this->jsonLd($response);
 
         $response->assertInertia(fn (AssertableInertia $page) => $page->where('faqs', config('content.faqs.agency')));
@@ -147,7 +147,7 @@ class SeoTest extends TestCase
     {
         $platform = (string) $this->get('http://localhost/sitemap.xml')->assertOk()->getContent();
         $this->assertStringContainsString('<loc>http://localhost/help</loc>', $platform);
-        foreach (['/buy', '/rent', '/sold', '/agents', '/sell', '/sell/privately', '/pricing', '/websites', '/join', '/for-agents'] as $path) {
+        foreach (['/buy', '/rent', '/sold', '/agents', '/sell', '/sell/privately', '/pricing', '/websites', '/join', '/go-independent'] as $path) {
             $this->assertStringContainsString("<loc>http://localhost{$path}</loc>", $platform); // the main site (Sprint 29.10)
         }
         $this->assertStringNotContainsString('/demo', $platform);

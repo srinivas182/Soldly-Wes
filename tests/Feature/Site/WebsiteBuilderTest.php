@@ -72,7 +72,7 @@ class WebsiteBuilderTest extends TestCase
         $this->assertNotEmpty($home->draft['sections']);
 
         // Before publishing, visitors see the built-in home page.
-        $this->get('/')->assertInertia(fn (AssertableInertia $page) => $page->component('platform/main-home'));
+        $this->get('/')->assertInertia(fn (AssertableInertia $page) => $page->component('platform/home'));
 
         $this->actingAs($this->admin)->put("/admin/website/pages/{$home->id}", [
             'title' => 'Home', 'sections' => $this->sections(), 'seo' => ['title' => 'SoldSolo for agencies', 'description' => 'Private sale software.'],
@@ -82,7 +82,7 @@ class WebsiteBuilderTest extends TestCase
         $this->actingAs($this->admin)->get("/admin/website/pages/{$home->id}/preview")->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
             ->component('site/page')->where('preview', true)->where('page.sections.0.data.heading', 'Sell smarter'));
         auth()->logout();
-        $this->get('/')->assertInertia(fn (AssertableInertia $page) => $page->component('platform/main-home'));
+        $this->get('/')->assertInertia(fn (AssertableInertia $page) => $page->component('platform/home'));
 
         $this->actingAs($this->admin)->post("/admin/website/pages/{$home->id}/publish")->assertSessionHas('status', 'page-published');
         auth()->logout();
@@ -185,7 +185,7 @@ class WebsiteBuilderTest extends TestCase
 
         $this->get('http://homes.soldly.test/')->assertOk()->assertInertia(fn (AssertableInertia $p) => $p
             ->component('site/page')->where('live.pricing.kind', 'packages')->has('live.listings')->where('storefront.is_house', true));
-        $this->get('http://localhost/')->assertInertia(fn (AssertableInertia $p) => $p->component('platform/main-home')); // the platform is separate
+        $this->get('http://localhost/')->assertInertia(fn (AssertableInertia $p) => $p->component('platform/home')); // the platform is separate
     }
 
     public function test_agency_pages_cannot_be_reached_from_the_admin_builder(): void

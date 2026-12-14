@@ -2,13 +2,11 @@
 
 namespace Tests\Feature\MainSite;
 
-use App\Domain\Agency\Models\Agency;
 use App\Domain\Listing\Enums\ListingStatus;
 use App\Domain\Listing\Enums\ListingType;
 use App\Domain\Listing\Enums\PropertyCategory;
 use App\Domain\Listing\Enums\SaleMethod;
 use App\Domain\Listing\Models\Listing;
-use App\Domain\Marketing\Models\SellerPackage;
 use App\Domain\Site\MainSiteNav;
 use App\Domain\Storefront\Models\Storefront;
 use App\Http\Controllers\Demo\DemoController;
@@ -41,32 +39,13 @@ class MainHomeTest extends TestCase
         ]);
     }
 
-    public function test_home_shows_latest_homes_the_cheapest_private_package_and_search_schema(): void
+    public function test_the_home_page_sells_the_software_again(): void
     {
-        $agency = Agency::factory()->create(['name' => 'Harbour Realty']);
-        Storefront::query()->create(['agency_id' => $agency->id, 'name' => 'Harbour', 'slug' => 'harbour']);
-        foreach (range(1, 7) as $i) {
-            $this->listing($i % 2 ? null : $agency->id, "Home {$i}");
-        }
-        SellerPackage::query()->create(['slug' => 'free', 'name' => 'Free', 'summary' => 'x', 'price_cents' => 0, 'features' => [], 'active' => true]);
-        SellerPackage::query()->create(['slug' => 'essentials', 'name' => 'Essentials', 'summary' => 'x', 'price_cents' => 69500, 'features' => [], 'active' => true]);
-        SellerPackage::query()->create(['slug' => 'old', 'name' => 'Old', 'summary' => 'x', 'price_cents' => 1000, 'features' => [], 'active' => false]);
-
+        // Sprint 36.1: soldsolo.com.au sells the software; listings live on agencies' sites and homes.
         $this->get('http://localhost/')->assertOk()
-            ->assertSee('"@type":"SearchAction"', false)
-            ->assertInertia(fn (AssertableInertia $page) => $page
-                ->component('platform/main-home')
-                ->has('latest', 6)
-                ->where('totalForSale', 7)
-                ->where('privateFrom', 695)
-                ->where('houseUrl', 'http://homes.soldly.test/'));
-    }
-
-    public function test_the_agency_page_moved_to_for_agents_with_its_own_address(): void
-    {
-        $this->get('http://localhost/for-agents')->assertOk()
-            ->assertSee('<link rel="canonical" href="http://localhost/for-agents"', false)
-            ->assertInertia(fn (AssertableInertia $page) => $page->component('platform/home'));
+            ->assertSee('<link rel="canonical" href="http://localhost/"', false)
+            ->assertInertia(fn (AssertableInertia $page) => $page->component('platform/home')->has('plans'));
+        $this->get('http://localhost/for-agents')->assertStatus(301)->assertRedirect('http://localhost');
     }
 
     public function test_main_site_pages_are_listed_only_once_built(): void
