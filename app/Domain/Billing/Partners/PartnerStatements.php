@@ -85,7 +85,7 @@ class PartnerStatements
         $revenue = [];
         foreach (OrderKind::cases() as $kind) {
             $q = (clone $orders)->where('kind', $kind);
-            $revenue[] = ['kind' => $kind->value, 'label' => self::KIND_LABELS[$kind->value] ?? $kind->value, 'orders' => (clone $q)->count(),
+            $revenue[] = ['kind' => $kind->value, 'label' => self::KIND_LABELS[$kind->value], 'orders' => (clone $q)->count(),
                 'total_cents' => (int) (clone $q)->sum('total_cents'), 'gst_cents' => (int) (clone $q)->sum('gst_cents')];
         }
         $refunds = Refund::query()->with('order:id,total_cents,gst_cents')->where('status', 'succeeded')->whereBetween('created_at', [$from, $to])
