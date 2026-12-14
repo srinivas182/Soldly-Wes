@@ -152,3 +152,7 @@ Schedule::command('soldly:credits:expire')->dailyAt('02:10')->onOneServer();
 // Tailored MCS cards (Sprint 35.4): monthly research, weekly milestones.
 Schedule::command('soldly:mcs:research')->monthlyOn(1, '03:20')->onOneServer();
 Schedule::command('soldly:mcs:research --milestones')->weeklyOn(1, '03:40')->onOneServer();
+
+// MCS results (Sprint 35.5): A/B decisions daily, HQ summary on Monday mornings.
+Schedule::command('soldly:mcs:results')->dailyAt('05:13')->timezone('Australia/Sydney')->onOneServer();
+Schedule::command('soldly:mcs:results --email')->weeklyOn(1, '07:52')->timezone('Australia/Sydney')->onOneServer();

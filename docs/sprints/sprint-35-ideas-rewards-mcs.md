@@ -156,6 +156,17 @@ loop back to the person who asked is optional, and in-app promotion is generic, 
 - **A/B:** two versions of a card in the same angle split evenly; the better one wins after a
   minimum number shown.
 
+- **Built (35.5):** Admin → MCS partner → Results (`McsResults`): shown, opened, clicked Book,
+  booked, Not now and Don't show again with rates, plus referrals, grouped by theme, card, agency
+  or agent, team size (1, 2–5, 6–20, 21+) or state, for any dates, with CSV export (formula-safe).
+  Bookings are credited to the card clicked in the 30 days before. Reach by month for the last 12
+  months: accounts, seen MCS, booked or recommended. Super admins record projects MCS won (value,
+  date, from a card, a tailored card, a recommendation or other); revenue shows by theme. A/B: a new
+  card can be tested against an existing one; each person always sees one version, split evenly;
+  once every version is shown `ab_min_shown` times (HQ setting, default 200) the best Book rate
+  stays on and the others turn off (daily, `soldly:mcs:results`). Monday 07:52 Sydney summary email
+  to super admins.
+
 ## 35.6 The vision gaps
 
 - **The agent's services and pricing page behind a verified mobile** (vision §3): a seller gives
