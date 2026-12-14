@@ -43,6 +43,7 @@ class McsPartner
         'weekly_rate_low' => 2500,
         'weekly_rate_high' => 4500,
         'banned_extra' => '',
+        'ab_min_shown' => 200, // each version must be shown this often before an A/B test is decided (Sprint 35.5)
     ];
 
     public function __construct(private readonly Settings $settings, private readonly AiClient $ai, private readonly AuditLogger $audit) {}
@@ -108,7 +109,7 @@ class McsPartner
         return array_values(array_unique($hits));
     }
 
-    /** @param  array{headline: string, body: string, cta?: string, angle?: string, active?: bool}  $data */
+    /** @param  array{headline: string, body: string, cta?: string, angle?: string, active?: bool, ab_against?: int|null}  $data */
     public function saveCard(?McsCard $card, array $data): McsCard
     {
         $hits = $this->banned($data['headline'].' '.$data['body'].' '.($data['cta'] ?? ''));
@@ -116,7 +117,15 @@ class McsPartner
             throw ValidationException::withMessages(['body' => 'MCS cards can\'t offer what SoldSolo sells. Remove: '.implode(', ', $hits).'.']);
         }
         $card ??= new McsCard;
-        $card->fill(['headline' => $data['headline'], 'body' => $data['body'], 'cta' => $data['cta'] ?? 'Book a free call', 'angle' => $data['angle'] ?? 'general', 'active' => $data['active'] ?? true])->save();
+        $card->fill(['headline' => $data['headline'], 'body' => $data['body'], 'cta' => $data['cta'] ?? 'Book a free call', 'angle' => $data['angle'] ?? 'general', 'active' => $data['active'] ?? true]);
+        // A/B (Sprint 35.5): a new version tested against an existing card joins its group and theme.
+        $against = isset($data['ab_against']) ? McsCard::query()->find((int) $data['ab_against']) : null;
+        if ($against !== null && ! $card->exists) {
+            $group = $against->ab_group ?? 'ab'.$against->id;
+            $against->forceFill(['ab_group' => $group])->save();
+            $card->fill(['ab_group' => $group, 'angle' => $against->angle]);
+        }
+        $card->save();
 
         return $card;
     }
@@ -163,6 +172,9 @@ class McsPartner
         $seen = DB::table('mcs_events')->where('user_id', $user->id)->where('event', 'shown')->whereNotNull('card_id')
             ->groupBy('card_id')->selectRaw('card_id, max(created_at) as last')->pluck('last', 'card_id');
         $cards = McsCard::query()->where('active', true)->orderBy('id')->get();
+        // A/B (Sprint 35.5): each person always sees the same version of a card under test, split evenly.
+        $cards = $cards->groupBy(fn (McsCard $c) => $c->ab_group ?? 'card'.$c->id)
+            ->map(fn ($versions) => $versions->values()->get($user->id % $versions->count()))->filter()->values();
 
         return $cards->sortBy(fn (McsCard $c) => $seen->has($c->id) ? (string) $seen[$c->id] : '0')->first();
     }
@@ -242,7 +254,10 @@ class McsPartner
         $ref = (string) (data_get($payload, 'payload.tracking.utm_content') ?? data_get($payload, 'utm_content') ?? data_get($payload, 'contact.attributionSource.utmContent') ?? '');
         $user = $email !== '' ? User::query()->where('email', $email)->first() : null;
         if ($user !== null) {
-            DB::table('mcs_events')->insert(['user_id' => $user->id, 'agency_id' => null, 'card_id' => null, 'event' => 'booked', 'meta' => null, 'created_at' => now()]);
+            // Credit the card they clicked "Book" on in the last 30 days, so results show what worked (Sprint 35.5).
+            $click = DB::table('mcs_events')->where('user_id', $user->id)->where('event', 'book_clicked')->where('created_at', '>=', now()->subDays(30))->latest('id')->first();
+            DB::table('mcs_events')->insert(['user_id' => $user->id, 'agency_id' => $click->agency_id ?? null, 'card_id' => $click->card_id ?? null, 'event' => 'booked', 'meta' => null,
+                'created_at' => now(), 'angle' => $click->angle ?? null, 'profile_id' => $click->profile_id ?? null]);
         }
         $referrer = $ref !== '' ? User::query()->where('mcs_ref', $ref)->first() : null;
         if ($referrer !== null && $referrer->id !== $user?->id) {

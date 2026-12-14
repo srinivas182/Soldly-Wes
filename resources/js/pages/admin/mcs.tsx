@@ -23,7 +23,16 @@ export interface AdminMcsProps {
         logo_dark: string | null;
         webhook_url: string;
     };
-    cards: { id: number; angle: string; headline: string; body: string; cta: string; active: boolean }[];
+    cards: {
+        id: number;
+        angle: string;
+        headline: string;
+        body: string;
+        cta: string;
+        active: boolean;
+        ab_group?: string | null;
+        ab_retired_at?: string | null;
+    }[];
     last30: Record<string, number>;
     banned: string[];
     angles?: { id: number; key: string; name: string; description: string; mode: 'review' | 'auto' | 'paused' }[];
@@ -120,7 +129,7 @@ export default function AdminMcs({ settings, cards, last30, banned, angles = [],
         logo: null,
         logo_dark: null,
     });
-    const card = useForm({ headline: '', body: '', cta: 'Book a free call', angle: 'general', active: true });
+    const card = useForm({ headline: '', body: '', cta: 'Book a free call', angle: 'general', active: true, ab_against: '' });
     const theme = useForm({ name: '', description: '' });
 
     return (
@@ -128,6 +137,11 @@ export default function AdminMcs({ settings, cards, last30, banned, angles = [],
             <PageHeader
                 title="MCS partner"
                 description="The card, the MCS page and Idea check in every agency and agent back office. Never anything SoldSolo sells."
+                actions={
+                    <a href="/admin/mcs/results" className={ghost}>
+                        Results
+                    </a>
+                }
             />
             {typeof flash.status === 'string' && (
                 <p role="status" className="bg-tone-green-bg text-tone-green-fg mb-4 rounded-xl p-3 text-sm">
@@ -232,7 +246,11 @@ export default function AdminMcs({ settings, cards, last30, banned, angles = [],
                         {cards.map((c) => (
                             <li key={c.id} className="border-brand-line rounded-xl border p-3">
                                 <p className="font-semibold">
-                                    {c.headline} {!c.active && <span className="text-brand-muted font-normal">(off)</span>}
+                                    {c.headline}{' '}
+                                    {!c.active && (
+                                        <span className="text-brand-muted font-normal">({c.ab_retired_at ? 'lost its A/B test' : 'off'})</span>
+                                    )}
+                                    {c.ab_group && c.active && <span className="text-brand-muted font-normal"> · A/B test</span>}
                                 </p>
                                 <p className="text-brand-muted">{c.body}</p>
                                 <div className="mt-2 flex gap-2">
@@ -280,6 +298,22 @@ export default function AdminMcs({ settings, cards, last30, banned, angles = [],
                         <label className="block">
                             <span className="font-medium">Button</span>
                             <input className={field} value={card.data.cta} onChange={(e) => card.setData('cta', e.target.value)} />
+                        </label>
+                        <label className="block">
+                            <span className="font-medium">Test against another card (optional)</span>
+                            <select className={field} value={card.data.ab_against} onChange={(e) => card.setData('ab_against', e.target.value)}>
+                                <option value="">No, a new card</option>
+                                {cards
+                                    .filter((c) => c.active)
+                                    .map((c) => (
+                                        <option key={c.id} value={c.id}>
+                                            {c.headline}
+                                        </option>
+                                    ))}
+                            </select>
+                            <span className="text-brand-muted mt-1 block">
+                                Half of people see each version. The one more people book from stays on.
+                            </span>
                         </label>
                         <button type="submit" className={button} disabled={card.processing}>
                             Add card

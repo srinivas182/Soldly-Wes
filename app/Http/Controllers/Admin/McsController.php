@@ -44,7 +44,7 @@ class McsController extends Controller
 
         return Inertia::render('admin/mcs', [
             'settings' => [...$s, 'webhook_url' => rtrim((string) config('app.url'), '/').'/webhooks/mcs/booking/'.$s['webhook_secret']],
-            'cards' => McsCard::query()->orderBy('id')->get(['id', 'angle', 'headline', 'body', 'cta', 'active']),
+            'cards' => McsCard::query()->orderBy('id')->get(['id', 'angle', 'headline', 'body', 'cta', 'active', 'ab_group', 'ab_retired_at']),
             'last30' => $counts,
             'banned' => McsPartner::BANNED,
             // Tailored cards (Sprint 35.4): themes, the cards waiting for HQ, and the latest cards shown.
@@ -65,7 +65,7 @@ class McsController extends Controller
             'promise' => ['required', 'string', 'max:200'], 'about' => ['required', 'string', 'max:1000'], 'case_studies' => ['nullable', 'string', 'max:3000'],
             'cadence_days' => ['required', 'integer', 'min:14', 'max:60'], 'quiet_days' => ['required', 'integer', 'min:0', 'max:60'],
             'weekly_rate_low' => ['required', 'integer', 'min:100', 'max:100000'], 'weekly_rate_high' => ['required', 'integer', 'gte:weekly_rate_low', 'max:100000'],
-            'banned_extra' => ['nullable', 'string', 'max:1000'],
+            'banned_extra' => ['nullable', 'string', 'max:1000'], 'ab_min_shown' => ['sometimes', 'integer', 'min:20', 'max:10000'],
             'logo' => ['nullable', 'image', 'mimes:png,jpg,jpeg,webp', 'max:2048'], 'logo_dark' => ['nullable', 'image', 'mimes:png,jpg,jpeg,webp', 'max:2048'],
         ]);
         $hits = $this->mcs->banned($data['promise'].' '.$data['about'].' '.($data['case_studies'] ?? ''));
@@ -137,13 +137,13 @@ class McsController extends Controller
         return back();
     }
 
-    /** @return array{headline: string, body: string, cta: string, angle: string, active: bool} */
+    /** @return array{headline: string, body: string, cta: string, angle: string, active: bool, ab_against: int|null} */
     private function cardData(Request $request): array
     {
         $data = $request->validate(['headline' => ['required', 'string', 'max:120'], 'body' => ['required', 'string', 'max:400'], 'cta' => ['nullable', 'string', 'max:40'],
-            'angle' => ['nullable', 'string', 'max:40'], 'active' => ['boolean']]);
+            'angle' => ['nullable', 'string', 'max:40'], 'active' => ['boolean'], 'ab_against' => ['nullable', 'integer', 'exists:mcs_cards,id']]);
 
         return ['headline' => (string) $data['headline'], 'body' => (string) $data['body'], 'cta' => (string) ($data['cta'] ?? 'Book a free call'),
-            'angle' => (string) ($data['angle'] ?? 'general'), 'active' => (bool) ($data['active'] ?? true)];
+            'angle' => (string) ($data['angle'] ?? 'general'), 'active' => (bool) ($data['active'] ?? true), 'ab_against' => isset($data['ab_against']) ? (int) $data['ab_against'] : null];
     }
 }

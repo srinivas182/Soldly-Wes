@@ -18,6 +18,7 @@ use App\Http\Controllers\Admin\LetterboxPartnersController;
 use App\Http\Controllers\Admin\ListingsController as AdminListingsController;
 use App\Http\Controllers\Admin\MarketplaceController as AdminMarketplaceController;
 use App\Http\Controllers\Admin\McsController as AdminMcsController;
+use App\Http\Controllers\Admin\McsResultsController;
 use App\Http\Controllers\Admin\MovesController as AdminMovesController;
 use App\Http\Controllers\Admin\PortalDirectoryController;
 use App\Http\Controllers\Admin\PortalLinksController;
@@ -1033,6 +1034,7 @@ Route::middleware(['site:platform', 'auth', 'verified', 'platform'])->prefix('ad
     AdminIdeasController::routes(); // Sprint 35.1
     AdminRewardsController::routes(); // Sprint 35.2
     AdminMcsController::routes(); // Sprint 35.3
+    McsResultsController::routes(); // Sprint 35.5
     Route::post('agencies/{agency}/trial', [AdminAgencyController::class, 'extendTrial'])->name('agencies.trial.extend'); // Sprint 34.4
     Route::delete('agencies/{agency}/licence', [AdminAgencyController::class, 'unverifyLicence'])->name('agencies.licence.unverify');
     Route::get('listings', [AdminListingsController::class, 'index'])->name('listings.index'); // Sprint 21.1
