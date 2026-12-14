@@ -19,6 +19,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string $status
  * @property float|null $rate_percent
  * @property string|null $abn
+ * @property bool $gst_registered
  * @property string|null $payout_account_id
  * @property bool $payout_account_ready
  * @property array{bsb: string, account: string, name: string}|null $bank_details
@@ -33,7 +34,7 @@ class Partner extends Model
 
     protected function casts(): array
     {
-        return ['rate_percent' => 'float', 'payout_account_ready' => 'boolean', 'bank_details' => 'encrypted:array'];
+        return ['rate_percent' => 'float', 'payout_account_ready' => 'boolean', 'gst_registered' => 'boolean', 'bank_details' => 'encrypted:array'];
     }
 
     /** @return BelongsTo<Agency, $this> */

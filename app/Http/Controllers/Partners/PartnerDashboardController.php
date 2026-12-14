@@ -2,18 +2,26 @@
 
 namespace App\Http\Controllers\Partners;
 
+use App\Domain\Agency\Enums\AgencyRole;
+use App\Domain\Agency\Onboarding\AbnLookup;
 use App\Domain\Partners\Models\Partner;
+use App\Domain\Partners\Models\PartnerPayout;
 use App\Domain\Partners\Models\PartnerReferral;
 use App\Domain\Partners\PartnerCommissions;
+use App\Domain\Partners\PartnerPayouts;
 use App\Domain\Partners\Partners;
 use App\Domain\Partners\PartnerSettings;
+use App\Domain\Partners\PartnerStatement;
 use App\Domain\Shared\Tenancy\CurrentAgency;
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 
 /** "Refer and earn" (Sprint 40): every agency and agent's partner page, with their link, code and numbers. */
 class PartnerDashboardController extends Controller
@@ -23,6 +31,73 @@ class PartnerDashboardController extends Controller
     public static function routes(string $area): void
     {
         Route::get('partner', [self::class, 'show'])->defaults('area', $area)->name('partner.show');
+        // Payout details and statements (Sprint 40.3)
+        Route::put('partner/payout-details', [self::class, 'details'])->defaults('area', $area)->name('partner.details');
+        Route::post('partner/payout-account', [self::class, 'payoutAccount'])->defaults('area', $area)->middleware('throttle:10,1')->name('partner.payout-account');
+        Route::get('partner/payout-account/return', [self::class, 'payoutReturn'])->defaults('area', $area)->name('partner.payout-return');
+        Route::get('partner/statements/{payout}', [self::class, 'statement'])->defaults('area', $area)->whereNumber('payout')->name('partner.statement');
+    }
+
+    /** The partner for this page; payout details for an agency only by its principal. */
+    private function partnerFor(Request $request, bool $manage = false): Partner
+    {
+        $user = $request->user();
+        abort_unless($user instanceof User, 403);
+        $area = (string) $request->route('area');
+        $agencyId = (int) $this->current->id();
+        if ($area === 'agency') {
+            abort_if($manage && $this->current->role() !== AgencyRole::Principal, 403);
+
+            return $this->partners->forPerson($user, $agencyId, $this->current->role());
+        }
+
+        return $this->partners->forAgent($user, $agencyId);
+    }
+
+    public function details(Request $request): RedirectResponse
+    {
+        $partner = $this->partnerFor($request, manage: true);
+        $data = $request->validate([
+            'abn' => ['required', 'string', 'regex:/^[0-9 ]{11,14}$/'], 'gst_registered' => ['required', 'boolean'],
+            'bsb' => ['nullable', 'string', 'regex:/^[0-9 -]{6,7}$/'], 'account' => ['nullable', 'string', 'regex:/^[0-9 ]{5,12}$/'], 'account_name' => ['nullable', 'string', 'max:32'],
+        ]);
+        $digits = (string) preg_replace('/\D/', '', $data['abn']);
+        if (AbnLookup::normalise($digits) === null) {
+            throw ValidationException::withMessages(['abn' => 'That ABN doesn’t look right. Check the 11 digits.']);
+        }
+        $bank = filled($data['bsb'] ?? null) && filled($data['account'] ?? null) && filled($data['account_name'] ?? null)
+            ? ['bsb' => (string) $data['bsb'], 'account' => (string) $data['account'], 'name' => (string) $data['account_name']] : $partner->bank_details;
+        $partner->forceFill(['abn' => AbnLookup::format($digits), 'gst_registered' => (bool) $data['gst_registered'], 'bank_details' => $bank])->save();
+
+        return back()->with('status', 'Payout details saved.');
+    }
+
+    public function payoutAccount(Request $request): SymfonyResponse
+    {
+        $partner = $this->partnerFor($request, manage: true);
+        $area = (string) $request->route('area');
+        $user = $request->user();
+        abort_unless($user instanceof User, 403);
+        $url = app(PartnerPayouts::class)->onboardingUrl($partner, $user->email, url("/{$area}/partner/payout-account/return"), url("/{$area}/partner"));
+
+        return Inertia::location($url);
+    }
+
+    public function payoutReturn(Request $request): RedirectResponse
+    {
+        $partner = $this->partnerFor($request, manage: true);
+        app(PartnerPayouts::class)->refreshAccount($partner);
+
+        return redirect('/'.$request->route('area').'/partner')->with('status', $partner->refresh()->payout_account_ready ? 'Your payout account is ready.' : 'Stripe is still checking your details.');
+    }
+
+    /** A payout statement: a recipient-created tax invoice when the partner is registered for GST. */
+    public function statement(Request $request, int $payout): Response
+    {
+        $partner = $this->partnerFor($request);
+        $model = PartnerPayout::query()->where('partner_id', $partner->id)->findOrFail($payout);
+
+        return Inertia::render('partners/statement', PartnerStatement::for($model));
     }
 
     public function show(Request $request): Response
@@ -49,6 +124,15 @@ class PartnerDashboardController extends Controller
             'term' => $config['term_months'],
             'funnel' => $this->partners->funnel($partner),
             'wallet' => app(PartnerCommissions::class)->wallet($partner), // Sprint 40.2
+            // Sprint 40.3: how they're paid, and their payouts
+            'payout' => ['abn' => $partner->abn, 'gst_registered' => $partner->gst_registered, 'method' => $config['method'], 'account_ready' => $partner->payout_account_ready, 'has_account' => $partner->payout_account_id !== null,
+                'bank' => $partner->bank_details !== null ? ['bsb' => $partner->bank_details['bsb'], 'account_end' => substr((string) preg_replace('/\D/', '', $partner->bank_details['account']), -3), 'name' => $partner->bank_details['name']] : null,
+                'min_cents' => $config['min_payout_cents'], 'hold_days' => $config['hold_days'], 'frequency' => $config['frequency'], 'day' => $config['payout_day']],
+            'payouts' => PartnerPayout::query()->where('partner_id', $partner->id)->latest('id')->limit(24)->get()->map(fn (PartnerPayout $p) => [
+                'id' => $p->id, 'period' => $p->period, 'amount_cents' => $p->amount_cents, 'status' => $p->status, 'statement' => $p->statement_number,
+                'paid_at' => $p->paid_at?->toIso8601String(), 'error' => $p->error,
+            ])->values(),
+            'canManage' => $area !== 'agency' || $this->current->role() === AgencyRole::Principal,
             'referrals' => PartnerReferral::query()->with('agency')->where('partner_id', $partner->id)->latest('id')->limit(50)->get()->map(fn (PartnerReferral $r) => [
                 'id' => $r->id, 'name' => $r->agency->name ?? $r->lead_name ?? 'Lead', 'stage' => $r->stage(), 'source' => $r->source,
                 'rate' => $r->rate_percent, 'since' => $r->created_at->toIso8601String(),
