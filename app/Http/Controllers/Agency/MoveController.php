@@ -45,7 +45,7 @@ class MoveController extends Controller
         $trialing = $subscription !== null && $subscription->status === SubscriptionStatus::Trialing && $subscription->trial_ends_at !== null;
 
         return Inertia::render('areas/agency/move', [
-            'trial_ends_at' => $trialing ? $subscription->trial_ends_at?->toIso8601String() : null, // the trial and the move together (Sprint 34.4)
+            'trial_ends_at' => $trialing ? $subscription->trial_ends_at->toIso8601String() : null, // the trial and the move together (Sprint 34.4)
             'move' => $move === null ? null : [
                 'source' => $move->source, 'source_name' => $move->source_name, 'label' => $this->moves->sourceLabel($move),
                 'ends_on' => $move->old_system_ends_on?->toDateString(), 'status' => $move->status,

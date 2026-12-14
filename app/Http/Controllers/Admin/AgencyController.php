@@ -45,7 +45,7 @@ class AgencyController extends Controller
                 'subscription_label' => $a->subscription?->status->label(),
                 'trial_days_left' => $a->subscription?->trialDaysLeft(),
                 'trial_ends_at' => $a->subscription?->trial_ends_at?->toIso8601String(),
-                'trial_extensions' => $a->subscription?->trial_extensions ?? [],
+                'trial_extensions' => $a->subscription !== null ? ($a->subscription->trial_extensions ?? []) : [],
                 'has_card' => $a->subscription?->hasCard() ?? false,
                 'storefront_url' => $a->storefront?->url(),
                 'created_at' => $a->created_at?->toIso8601String(),
