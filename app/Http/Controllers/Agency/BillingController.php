@@ -69,7 +69,7 @@ class BillingController extends Controller
             'agents' => $agents,
             'sre_feed' => $agency->sre_feed,
             'sre_feed_off_at' => $agency->sre_feed_off_at?->toIso8601String(), // Sprint 31.4
-            'plans' => AgencyPlan::query()->active()->ordered()->get()->map->toPublicArray()->values(),
+            'plans' => AgencyPlan::query()->purchasable()->ordered()->get()->map->toPublicArray()->values(),
             'usage' => [
                 'members' => $limits->members($agency),
                 'offices' => $agency->offices()->count(),
@@ -101,7 +101,7 @@ class BillingController extends Controller
     public function changePlan(Request $request): RedirectResponse
     {
         $data = $request->validate([
-            'plan' => ['required', Rule::exists('agency_plans', 'slug')->where('active', true)],
+            'plan' => ['required', Rule::exists('agency_plans', 'slug')->where(fn ($q) => $q->where('active', true)->where('price_on_application', false))],
             'interval' => ['required', Rule::enum(BillingInterval::class)],
         ]);
 

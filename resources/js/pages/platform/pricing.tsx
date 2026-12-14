@@ -35,13 +35,18 @@ export default function Pricing({ packages, plans, houseUrl }: PricingProps) {
                 </div>
 
                 <h2 className="mt-12 text-2xl font-bold">For agents and agencies</h2>
-                <p className="text-brand-muted mt-1 text-sm">A free trial, no lock-in. Each plan includes a branded website.</p>
+                <p className="text-brand-muted mt-1 text-sm">
+                    A free trial, no lock-in. Each plan includes a branded website.{' '}
+                    <a href="/go-independent" className="font-medium underline">
+                        Thinking of going independent? See what you would keep.
+                    </a>
+                </p>
                 <div className="mt-4">
                     <PlanCards plans={plans} />
                 </div>
                 {plans.length > 0 && (
                     <div className="mt-6 max-w-2xl">
-                        <PriceCalculator plans={plans} />
+                        <PriceCalculator plans={plans.filter((p) => !p.price_on_application)} />
                     </div>
                 )}
 

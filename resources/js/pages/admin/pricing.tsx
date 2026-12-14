@@ -22,6 +22,7 @@ interface PlanRow {
     features: string[];
     highlighted: boolean;
     active: boolean;
+    price_on_application?: boolean;
     pricing_model?: PricingModel;
     included_agents?: number | null;
     extra_agent_monthly_cents?: number;
@@ -227,6 +228,7 @@ function PlanEditor({ plan, templates = [] }: { plan: PlanRow; templates?: { key
         features: plan.features.join('\n'),
         highlighted: plan.highlighted,
         active: plan.active,
+        price_on_application: plan.price_on_application ?? false,
         pricing_model: plan.pricing_model ?? 'flat',
         included_agents: plan.included_agents == null ? '' : String(plan.included_agents),
         extra_agent_monthly_price: String((plan.extra_agent_monthly_cents ?? 0) / 100),
@@ -496,6 +498,16 @@ function PlanEditor({ plan, templates = [] }: { plan: PlanRow; templates?: { key
                 </table>
             )}
             <Toggles id={id} highlighted={data.highlighted} active={data.active} set={(k, v) => setData(k, v)} />
+            <label htmlFor={`${id}-poa`} className="inline-flex items-center gap-2 text-sm">
+                <input
+                    id={`${id}-poa`}
+                    type="checkbox"
+                    className="size-4"
+                    checked={data.price_on_application}
+                    onChange={(e) => setData('price_on_application', e.target.checked)}
+                />
+                Price on application: show “Book a call” (the MCS booking link) and never sell it online
+            </label>
             <button
                 type="submit"
                 disabled={processing}

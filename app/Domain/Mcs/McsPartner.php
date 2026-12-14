@@ -229,6 +229,17 @@ class McsPartner
         return $url.(str_contains($url, '?') ? '&' : '?').http_build_query($query);
     }
 
+    /** The booking link for someone not signed in, e.g. a Bespoke plan's "Book a call" (Sprint 35.7). */
+    public function publicBookingUrl(string $from): ?string
+    {
+        $url = trim((string) $this->settings->get('mcs.booking_url', ''));
+        if ($url === '' || ! str_starts_with($url, 'https://')) {
+            return null;
+        }
+
+        return $url.(str_contains($url, '?') ? '&' : '?').http_build_query(['utm_source' => 'soldsolo', 'utm_medium' => $from]);
+    }
+
     /** Their personal Recommend MCS code. */
     public function refFor(User $user): string
     {

@@ -197,6 +197,16 @@ one agent, confirms their mobile, sees that agent's fees at once, and only that 
   agent gets a lead "Viewed your services and fees" marked as a verified mobile, routed to them; a
   repeat from the same mobile within 30 days updates the same lead. Codes sent are limited per
   visitor, and a code for one agent does not unlock another.
+- **Built (35.7):** Plans can be marked "price on application" in Admin → Pricing: they show
+  "Price on application" and "Book a call" (the MCS booking link, tagged), and can't be picked at
+  sign-up, in Billing or in website plan sections, or sent as a priced offer to search engines.
+  Essentials ($275), Growth ($495) and Bespoke (on application) are added switched off on the live
+  platform for HQ to check and turn on; the existing Starter, Pro and Network plans are unchanged.
+  `/go-independent`: an agent's figures (sales, average price, commission, their share, fees today,
+  own costs) against a SoldSolo plan: commission, kept today, kept on their own, difference. It
+  starts from an example the agent changes, says where each figure comes from, is labelled
+  indicative and not financial advice, notes the licence needed, and has a "Copy a link" share
+  address. Linked from Pricing.
 - Hosting is already in Sydney (DigitalOcean SYD1); nothing to change.
 
 ## Rules this follows

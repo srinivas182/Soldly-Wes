@@ -2,6 +2,7 @@
 
 namespace App\Domain\Marketing\Models;
 
+use App\Domain\Mcs\McsPartner;
 use App\Domain\Shared\Audit\Auditable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -23,6 +24,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property bool $highlighted
  * @property int $sort_order
  * @property bool $active
+ * @property bool $price_on_application shows "Book a call" instead of a price; never bought online (Sprint 35.7)
  * @property string $pricing_model flat, per_agent or per_agency (Sprint 30.1)
  * @property int|null $included_agents agents included in a per-agency price
  * @property int $extra_agent_monthly_cents
@@ -40,7 +42,7 @@ class AgencyPlan extends Model
     use Auditable;
 
     protected $fillable = [
-        'slug', 'name', 'summary', 'monthly_price_cents', 'yearly_price_cents', 'trial_days',
+        'slug', 'name', 'summary', 'monthly_price_cents', 'yearly_price_cents', 'trial_days', 'price_on_application',
         'max_offices', 'max_members', 'features', 'highlighted', 'sort_order', 'active',
         'pricing_model', 'included_agents', 'extra_agent_monthly_cents', 'extra_agent_yearly_cents',
         'sre_feed_monthly_cents', 'sre_feed_yearly_cents', 'page_limit', 'ai_allowance', 'allowed_templates', 'free_launches',
@@ -66,7 +68,7 @@ class AgencyPlan extends Model
             'max_offices' => 'integer',
             'max_members' => 'integer',
             'features' => 'array',
-            'highlighted' => 'boolean',
+            'highlighted' => 'boolean', 'price_on_application' => 'boolean',
             'sort_order' => 'integer',
             'active' => 'boolean',
             'included_agents' => 'integer',
@@ -88,6 +90,16 @@ class AgencyPlan extends Model
     public function scopeActive(Builder $query): void
     {
         $query->where('active', true);
+    }
+
+    /**
+     * Plans that can be chosen at sign-up or in Billing: not priced on application (Sprint 35.7).
+     *
+     * @param  Builder<AgencyPlan>  $query
+     */
+    public function scopePurchasable(Builder $query): void
+    {
+        $query->where('active', true)->where('price_on_application', false);
     }
 
     /**
@@ -121,6 +133,8 @@ class AgencyPlan extends Model
             'sre_feed_monthly_cents' => $this->sre_feed_monthly_cents,
             'sre_feed_yearly_cents' => $this->sre_feed_yearly_cents,
             'page_limit' => $this->page_limit,
+            'price_on_application' => (bool) $this->price_on_application,
+            'book_url' => $this->price_on_application ? app(McsPartner::class)->publicBookingUrl('pricing') : null,
         ];
     }
 }
