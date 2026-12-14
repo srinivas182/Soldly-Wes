@@ -48,6 +48,8 @@ export function quote(plan: TierPricing, interval: 'month' | 'year', agents: num
 
     if (model === 'per_agent') {
         lines.push(line('base', `${plan.name} website, per agent`, Math.max(1, n), base));
+    } else if (model === 'per_agency' && plan.included_agents === 0) {
+        lines.push(line('base', `${plan.name}: agency fee`, 1, base)); // Sprint 37.2: agency fee plus a price per agent
     } else if (model === 'per_agency' && plan.included_agents != null) {
         lines.push(line('base', `${plan.name} website, ${agentsLabel(plan.included_agents)} included`, 1, base));
     } else {
@@ -57,7 +59,7 @@ export function quote(plan: TierPricing, interval: 'month' | 'year', agents: num
     const extra = model === 'per_agency' && plan.included_agents != null ? Math.max(0, n - plan.included_agents) : 0;
     const extraCents = (year ? plan.extra_agent_yearly_cents : plan.extra_agent_monthly_cents) ?? 0;
     if (extra > 0 && extraCents > 0) {
-        lines.push(line('extra_agent', 'Extra agents', extra, extraCents));
+        lines.push(line('extra_agent', plan.included_agents === 0 ? 'Agents' : 'Extra agents', extra, extraCents));
     }
 
     const sre = (year ? plan.sre_feed_yearly_cents : plan.sre_feed_monthly_cents) ?? 0;
@@ -81,6 +83,9 @@ export function priceUnit(plan: TierPricing, interval: 'month' | 'year', format:
     }
     if (model === 'per_agency' && plan.included_agents != null) {
         const extra = (interval === 'year' ? plan.extra_agent_yearly_cents : plan.extra_agent_monthly_cents) ?? 0;
+        if (plan.included_agents === 0) {
+            return `${period} for the agency${extra > 0 ? `, plus ${format(extra)} per agent` : ''}`;
+        }
         return `${period}, ${agentsLabel(plan.included_agents)} included${extra > 0 ? `, then ${format(extra)} per extra agent` : ''}`;
     }
     return period;

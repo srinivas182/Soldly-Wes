@@ -114,7 +114,7 @@ export function PlanCards({ plans }: { plans: AgencyPlanData[] }) {
                                 <span className="text-brand-muted text-sm"> {priceUnit(p, 'month', formatCents)}</span>
                             </p>
                             <p className="text-brand-muted text-xs">
-                                or {formatCents(p.yearly_price_cents)} {p.pricing_model === 'per_agent' ? 'per agent a year' : 'a year'}
+                                or {formatCents(p.yearly_price_cents)} {priceUnit(p, 'year', formatCents)}
                             </p>
                         </>
                     )}

@@ -1,6 +1,6 @@
 # Sprint 37: the brand from .env, and pricing by agency and agent
 
-Status: 37.1 approved and built (14 December 2026). 37.2 and 37.3 proposed, for the owner's approval.
+Status: 37.1 built; 37.2 and 37.3 approved by the owner on 14 December 2026.
 
 ## 37.1 The brand from .env (approved)
 
@@ -30,7 +30,7 @@ every page at build time, but from GitHub repository variables, not the server's
     text people have saved (packages, pages, emails written in the admin), which HQ edits;
     the two static API reference files for developers.
 
-## 37.2 Pricing: agencies and agents first, then selling yourself (proposed)
+## 37.2 Pricing: agencies and agents first, then selling yourself (approved)
 
 Owner (14 December 2026): agency flat fee $50 a month; per agent Starter 99, Pro 149, Network
 249; two pricing pages, agencies and agents first, then a page for selling your home yourself;
@@ -61,12 +61,21 @@ Proposal:
     two-way CRM sync, services and fees for verified sellers.
   - Network, per agent: everything in Pro, plus networks and referrals, shared project stock,
     group reporting, Listing Loop and Juwai, API, feed and widget, priority support.
-- Open for the owner: the per-agent prices were written in USD; everything else is in AUD.
-  Sprint 35's rule "no upsell layer: everything ships to everyone" conflicts with features that
-  differ by plan; the alternative is every plan with every feature and plans differing by AI
-  allowance and support.
+- Owner decisions (14 December 2026): all prices in AUD; features differ by plan (this replaces
+  Sprint 35's "everything ships to everyone"); the seller page is "Sell it yourself".
+- **Built (37.2):** `AgentPricing` sets Starter, Pro and Network on the live platform to $50 for
+  the agency plus $99, $149 or $249 per agent a month (yearly = 10 months), "per agency" model
+  with no agents included, offices 1 / 3 / unlimited, no member cap, new plan wording; Starter
+  starts with follow-up plans, newsletters, goals, AI lead briefs and paid ads switched off
+  (Admin → Agent tools), unless HQ already chose. /pricing: agencies and agents (plans,
+  calculator, "What each plan includes" from FeatureCatalogue and the same per-plan tool switches
+  the app enforces, AI marked); /pricing/sell-it-yourself: the private-seller packages. The home
+  page shows plans before "Sell it yourself". The test seeder keeps the old prices as fixtures.
+- Next (37.4): copilot, AI phone line, CRM sync, networks, project stock and the API become
+  switchable tools too, so Pro and Network differences beyond the agent tools are enforced and
+  shown in the table.
 
-## 37.3 socialrealestate.ai first (proposed)
+## 37.3 socialrealestate.ai first (approved)
 
 Owner (14 December 2026): listing on socialrealestate.ai is the core purpose; with
 realestate.com.au and Domain publishing it should be highlighted, in bold, everywhere.

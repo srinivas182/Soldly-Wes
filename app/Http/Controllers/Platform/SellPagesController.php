@@ -8,6 +8,7 @@ use App\Domain\Marketing\Models\SellerPackage;
 use App\Domain\Marketing\Seo\Seo;
 use App\Domain\Marketing\Showcase\FeatureCatalogue;
 use App\Domain\Marketing\Showcase\HouseOffer;
+use App\Domain\Shared\Settings\Settings;
 use App\Http\Controllers\Controller;
 use App\Support\Brand;
 use Inertia\Inertia;
@@ -94,15 +95,33 @@ class SellPagesController extends Controller
         return Inertia::render('platform/websites', ['plans' => $this->plans()]);
     }
 
+    /** Pricing for agencies and agents (Sprint 37.2): plans first, with what each one includes. */
     public function pricing(): Response
     {
         $this->seo->set([
-            'title' => 'Prices',
-            'description' => 'Private-seller packages and agency plans in one place. Prices include GST.',
+            'title' => 'Pricing for agencies and agents',
+            'description' => 'A flat fee for the agency plus a price per agent, with what each plan includes. Listed on socialrealestate.ai, realestate.com.au and Domain. Prices include GST.',
             'indexable' => true, 'canonical' => '/pricing',
         ]);
+        $plans = $this->plans();
+        $slugs = array_values(array_map(fn (array $p) => (string) $p['slug'], array_filter($plans, fn (array $p) => ! ($p['price_on_application'] ?? false))));
 
-        return Inertia::render('platform/pricing', ['packages' => $this->packages(), 'plans' => $this->plans(), 'houseUrl' => $this->houseUrl()]);
+        return Inertia::render('platform/pricing', [
+            'plans' => $plans,
+            'comparison' => FeatureCatalogue::comparison($slugs, (array) app(Settings::class)->get('agent_tools.off_by_plan', [])),
+        ]);
+    }
+
+    /** Pricing for private sellers (Sprint 37.2): "Sell it yourself". */
+    public function sellItYourself(): Response
+    {
+        $this->seo->set([
+            'title' => 'Sell it yourself: packages and prices',
+            'description' => 'One fixed price for your property instead of commission. Listed on socialrealestate.ai, realestate.com.au and Domain. Prices include GST.',
+            'indexable' => true, 'canonical' => '/pricing/sell-it-yourself',
+        ]);
+
+        return Inertia::render('platform/sell-it-yourself', ['packages' => $this->packages(), 'houseUrl' => $this->houseUrl()]);
     }
 
     /**

@@ -8,6 +8,7 @@ import Appraisal from './appraisal';
 import Pricing from './pricing';
 import Search from './search';
 import Sell from './sell';
+import SellItYourself from './sell-it-yourself';
 import SellWay from './sell-way';
 import Start from './start';
 import Websites from './websites';
@@ -124,7 +125,11 @@ const pages: [string, ReactElement][] = [
             houseUrl="https://homes.soldsolo.com.au"
         />,
     ],
-    ['pricing', <Pricing key="pricing" packages={[pkg]} plans={[plan]} houseUrl="https://homes.soldsolo.com.au" />],
+    [
+        'pricing',
+        <Pricing key="pricing" plans={[plan]} comparison={[{ area: 'For agents', title: 'Paid ads', ai: false, plans: { [plan.slug]: true } }]} />,
+    ],
+    ['sell it yourself', <SellItYourself key="sell-it-yourself" packages={[pkg]} houseUrl="https://homes.soldsolo.com.au" />],
     ['join', <Start key="join" houseUrl="https://homes.soldsolo.com.au" />],
     ['websites', <Websites key="websites" plans={[plan]} />],
 ];

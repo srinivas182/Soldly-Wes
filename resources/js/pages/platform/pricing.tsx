@@ -1,56 +1,127 @@
-import { usePage } from '@inertiajs/react';
+import { Check, Minus } from 'lucide-react';
 
 import { PriceCalculator } from '@/components/soldly/price-calculator';
-import { type AgencyPlanData, PackageCards, PlanCards, type SellerPackageData } from '@/components/soldly/price-cards';
+import { type AgencyPlanData, PlanCards } from '@/components/soldly/price-cards';
 import PlatformLayout from '@/layouts/platform-layout';
-import { type SharedData } from '@/types';
 
-interface PricingProps {
-    packages: SellerPackageData[];
-    plans: AgencyPlanData[];
-    houseUrl: string;
+interface ComparisonRow {
+    area: string;
+    title: string;
+    ai: boolean;
+    plans: Record<string, boolean>;
 }
 
-/** Every price in one place (Sprint 29.7): private-seller packages and agency plans, from the admin area. */
-export default function Pricing({ packages, plans, houseUrl }: PricingProps) {
-    const { brand } = usePage<SharedData>().props;
-    const name = brand?.name ?? 'SoldSolo';
+export interface PricingProps {
+    plans: AgencyPlanData[];
+    comparison: ComparisonRow[];
+}
+
+/** Pricing for agencies and agents (Sprint 37.2): plans, a calculator and what each plan includes. */
+export default function Pricing({ plans, comparison }: PricingProps) {
+    const priced = plans.filter((p) => !p.price_on_application);
+    const areas = [...new Set(comparison.map((r) => r.area))];
 
     return (
-        <PlatformLayout title="Prices">
+        <PlatformLayout title="Pricing for agencies and agents">
             <section className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
-                <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Prices</h1>
-                <p className="text-brand-muted mt-2">All prices include GST. No commission on private sales.</p>
-
-                <h2 className="mt-10 text-2xl font-bold">Selling your home yourself</h2>
-                <p className="text-brand-muted mt-1 text-sm">
-                    One fixed price, paid for the property you're selling. List it yourself, or give the package to any agent to list for you.
-                </p>
-                <div className="mt-4">
-                    <PackageCards
-                        packages={packages}
-                        startUrl={`${houseUrl}/estimate`}
-                        buyUrl={(p) => (p.price_cents > 0 ? `/packages/buy?package=${encodeURIComponent(p.slug)}` : null)}
-                    />
-                </div>
-
-                <h2 className="mt-12 text-2xl font-bold">For agents and agencies</h2>
-                <p className="text-brand-muted mt-1 text-sm">
-                    A free trial, no lock-in. Each plan includes a branded website.{' '}
-                    <a href="/go-independent" className="font-medium underline">
-                        Thinking of going independent? See what you would keep.
+                <nav aria-label="Pricing pages" className="mb-6 flex flex-wrap gap-2 text-sm font-medium">
+                    <span aria-current="page" className="bg-brand-ink rounded-full px-4 py-2 text-white">
+                        Agencies and agents
+                    </span>
+                    <a href="/pricing/sell-it-yourself" className="border-brand-line rounded-full border bg-white px-4 py-2">
+                        Sell it yourself
                     </a>
+                </nav>
+                <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Pricing for agencies and agents</h1>
+                <p className="text-brand-muted mt-2 max-w-2xl">
+                    A flat fee for the agency, plus a price for each agent. Every plan lists on{' '}
+                    <strong className="text-brand-ink">socialrealestate.ai</strong>, <strong className="text-brand-ink">realestate.com.au</strong> and{' '}
+                    <strong className="text-brand-ink">Domain</strong>. Prices include GST, with a free trial and no lock-in.
                 </p>
-                <div className="mt-4">
+
+                <div className="mt-8">
                     <PlanCards plans={plans} />
                 </div>
-                {plans.length > 0 && (
+                {priced.length > 0 && (
                     <div className="mt-6 max-w-2xl">
-                        <PriceCalculator plans={plans.filter((p) => !p.price_on_application)} />
+                        <PriceCalculator plans={priced} />
                     </div>
                 )}
 
-                <p className="text-brand-muted mt-10 text-sm">{name} is a marketing and listing partner of socialrealestate.ai.</p>
+                {comparison.length > 0 && priced.length > 0 && (
+                    <section aria-labelledby="compare-plans" className="mt-14">
+                        <h2 id="compare-plans" className="text-2xl font-bold">
+                            What each plan includes
+                        </h2>
+                        <p className="text-brand-muted mt-1 text-sm">AI features are marked. Everything not listed here is in every plan.</p>
+                        <div className="border-brand-line mt-4 overflow-x-auto rounded-2xl border bg-white">
+                            <table className="w-full min-w-[560px] text-left text-sm">
+                                <caption className="sr-only">Features in each plan</caption>
+                                <thead className="bg-brand-cream">
+                                    <tr>
+                                        <th scope="col" className="px-4 py-3">
+                                            Feature
+                                        </th>
+                                        {priced.map((p) => (
+                                            <th key={p.slug} scope="col" className="px-4 py-3 text-center">
+                                                {p.name}
+                                            </th>
+                                        ))}
+                                    </tr>
+                                </thead>
+                                {areas.map((area) => (
+                                    <tbody key={area}>
+                                        <tr>
+                                            <th
+                                                colSpan={priced.length + 1}
+                                                scope="colgroup"
+                                                className="bg-brand-cream/50 text-brand-muted px-4 py-2 text-xs tracking-wide uppercase"
+                                            >
+                                                {area}
+                                            </th>
+                                        </tr>
+                                        {comparison
+                                            .filter((r) => r.area === area)
+                                            .map((r) => (
+                                                <tr key={r.title} className="border-brand-line border-t">
+                                                    <th scope="row" className="px-4 py-2.5 font-normal">
+                                                        {r.title}
+                                                        {r.ai && (
+                                                            <span className="bg-brand-mint text-brand-green ml-2 rounded px-1.5 py-0.5 text-xs font-semibold">
+                                                                AI
+                                                            </span>
+                                                        )}
+                                                    </th>
+                                                    {priced.map((p) => (
+                                                        <td key={p.slug} className="px-4 py-2.5 text-center">
+                                                            {r.plans[p.slug] ? (
+                                                                <Check className="text-brand-green mx-auto size-5" aria-label="Included" />
+                                                            ) : (
+                                                                <Minus className="text-brand-muted mx-auto size-5" aria-label="Not included" />
+                                                            )}
+                                                        </td>
+                                                    ))}
+                                                </tr>
+                                            ))}
+                                    </tbody>
+                                ))}
+                            </table>
+                        </div>
+                    </section>
+                )}
+
+                <div className="border-brand-line mt-12 rounded-2xl border bg-white p-6">
+                    <h2 className="text-xl font-bold">Selling your own home?</h2>
+                    <p className="text-brand-muted mt-1">See the packages for private sellers: one fixed price instead of commission.</p>
+                    <a href="/pricing/sell-it-yourself" className="text-brand-green mt-3 inline-block font-semibold underline">
+                        Sell it yourself
+                    </a>
+                </div>
+                <p className="text-brand-muted mt-6 text-sm">
+                    <a href="/go-independent" className="underline">
+                        Going independent? See what you would keep.
+                    </a>
+                </p>
             </section>
         </PlatformLayout>
     );
