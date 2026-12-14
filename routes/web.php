@@ -17,6 +17,7 @@ use App\Http\Controllers\Admin\IntegrationsController as AdminIntegrationsContro
 use App\Http\Controllers\Admin\LetterboxPartnersController;
 use App\Http\Controllers\Admin\ListingsController as AdminListingsController;
 use App\Http\Controllers\Admin\MarketplaceController as AdminMarketplaceController;
+use App\Http\Controllers\Admin\McsController as AdminMcsController;
 use App\Http\Controllers\Admin\MovesController as AdminMovesController;
 use App\Http\Controllers\Admin\PortalDirectoryController;
 use App\Http\Controllers\Admin\PortalLinksController;
@@ -128,6 +129,7 @@ use App\Http\Controllers\Leads\VendorReportsController;
 use App\Http\Controllers\LegalController;
 use App\Http\Controllers\ListingBuyersController;
 use App\Http\Controllers\Mcp\McpController;
+use App\Http\Controllers\McsController;
 use App\Http\Controllers\MediaController;
 use App\Http\Controllers\Network\FinishJoiningController;
 use App\Http\Controllers\Network\JoinController as NetworkJoinController;
@@ -619,6 +621,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('brand', [AgentBrandController::class, 'update'])->middleware('throttle:20,1')->name('brand.update');
         Route::get('inbox', [InboxController::class, 'index'])->defaults('area', 'agent')->name('inbox.index');
         IdeasController::routes('agent'); // ideas, problems and What's new (Sprint 35.1)
+        McsController::routes('agent'); // Build your idea with MCS (Sprint 35.3)
         Route::get('inspections', [InspectionsController::class, 'index'])->defaults('area', 'agent')->name('inspections.index');
         Route::get('listings/{listing}/inspection-report', [InspectionsController::class, 'report'])->defaults('area', 'agent')->where('listing', '[0-9a-z]{26}')->name('inspections.report');
         Route::post('listings/{listing}/inspection-report/share', [InspectionsController::class, 'shareReport'])->defaults('area', 'agent')->where('listing', '[0-9a-z]{26}')->middleware('throttle:10,1')->name('inspections.report.share');
@@ -674,6 +677,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('setup', [SetupController::class, 'show'])->name('setup');
         Route::get('inbox', [InboxController::class, 'index'])->defaults('area', 'agency')->name('inbox.index');
         IdeasController::routes('agency'); // ideas, problems and What's new (Sprint 35.1)
+        McsController::routes('agency'); // Build your idea with MCS (Sprint 35.3)
         Route::get('inspections', [InspectionsController::class, 'index'])->defaults('area', 'agency')->name('inspections.index');
         Route::get('listings/{listing}/inspection-report', [InspectionsController::class, 'report'])->defaults('area', 'agency')->where('listing', '[0-9a-z]{26}')->name('inspections.report');
         Route::post('listings/{listing}/inspection-report/share', [InspectionsController::class, 'shareReport'])->defaults('area', 'agency')->where('listing', '[0-9a-z]{26}')->middleware('throttle:10,1')->name('inspections.report.share');
@@ -922,6 +926,9 @@ Route::middleware('throttle:120,1')->group(function () {
     Route::delete('mcp', [McpController::class, 'delete'])->name('mcp.delete');
 });
 
+// Recommend MCS links and booking webhooks (Sprint 35.3).
+Route::middleware('site:platform')->group(fn () => McsController::publicRoutes());
+
 // /ideas and /whats-new from emails go to the person's own area (Sprint 35.1).
 Route::middleware(['site:platform', 'auth'])->group(fn () => IdeasController::shortcuts());
 
@@ -1025,6 +1032,7 @@ Route::middleware(['site:platform', 'auth', 'verified', 'platform'])->prefix('ad
     Route::post('agencies/{agency}/licence', [AdminAgencyController::class, 'verifyLicence'])->name('agencies.licence.verify');
     AdminIdeasController::routes(); // Sprint 35.1
     AdminRewardsController::routes(); // Sprint 35.2
+    AdminMcsController::routes(); // Sprint 35.3
     Route::post('agencies/{agency}/trial', [AdminAgencyController::class, 'extendTrial'])->name('agencies.trial.extend'); // Sprint 34.4
     Route::delete('agencies/{agency}/licence', [AdminAgencyController::class, 'unverifyLicence'])->name('agencies.licence.unverify');
     Route::get('listings', [AdminListingsController::class, 'index'])->name('listings.index'); // Sprint 21.1

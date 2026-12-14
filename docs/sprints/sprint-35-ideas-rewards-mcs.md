@@ -91,6 +91,16 @@ loop back to the person who asked is optional, and in-app promotion is generic, 
   one-page snapshot (what it would take, stages, a time and cost range from rates HQ sets,
   marked as a guide), ending with "Book a free call with MCS". Real-estate technology is blocked
   here too.
+- **Built (35.3):** Admin → MCS partner (settings, logos, cards, last 30 days' counts; changes by
+  super admins). The card is a slide-in six seconds after the page settles, Esc is "Not now";
+  never on the move, setup, billing or checkout pages, never for staff or during a support
+  session, never in the quiet days, at most once per cadence, rotating to the card the person
+  has seen least. Card wording, the promise and the about text are checked against the banned
+  list (plus HQ's extra words) and refused if they offer what SoldSolo sells. Booking opens the
+  link with utm tags, adding name and email only with the tick. Recommend MCS gives each person
+  a link (/mcs/r/code); the booking webhook (a secret URL, for Calendly or GoHighLevel) marks
+  bookings and credits the referrer. Idea check: Claude sizes the stages in weeks; the cost
+  range comes from HQ's weekly rates, never from the AI; 5 checks a day per person.
 - **Wording rules:** no "0% risk" or other claims MCS can't prove (consumer law). Default promise:
   "Free first call. Fixed quote before you commit. Pay only for stages you approve."
 

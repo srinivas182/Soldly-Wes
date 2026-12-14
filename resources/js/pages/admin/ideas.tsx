@@ -149,6 +149,9 @@ export default function AdminIdeas({ kind, status, counts, statuses, ideas, sugg
                         <Link href="/admin/rewards" className={ghost}>
                             Rewards
                         </Link>
+                        <Link href="/admin/mcs" className={ghost}>
+                            MCS partner
+                        </Link>
                     </>
                 }
             />
