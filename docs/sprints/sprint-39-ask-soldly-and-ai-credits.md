@@ -64,6 +64,12 @@ for a call back and tells the principal.
   balance, buy a pack, history). Everyone sees the balance in the copilot panel. A warning at 80%
   and at 100%, by email to the principal.
 
+Built (39.1 to 39.3): settings page Agency → Website bot (on or off, name, first message, who gets
+leads on the agency site, own answers, recent chats); bookings use the agent's own booking settings
+(Sprint 33.3) and land in the inbox like any booking; hand-overs become an inbox enquiry with the
+chat. Main-site chats with details are Admin → Enquiries → Website chat; demo hours are set on
+that page.
+
 ## 39.2 Ask Soldly on soldsolo.com.au
 
 - A chat button on every page of the main site. Answers from `FeatureCatalogue`, plan prices,
@@ -77,8 +83,10 @@ for a call back and tells the principal.
 
 - On the agency's storefront and every agent's own site. Settings: the bot's name (default "Ask
   Soldly"), greeting, on or off, and which agent takes leads.
-- Answers from the agency's listings, sold results, services and fees, and its FAQ; replaces the
-  listing-page buyer assistant so there is one bot.
+- Answers from the agency's listings, verified results, private-sale packages, contact details,
+  agents and its own answers (a free-text FAQ on the settings page). Listing pages keep their own
+  listing chat (the buyer assistant of Sprint 6.4), so the floating bot is hidden there and on the
+  booking page.
 - Books appraisals, calls and inspections into the right agent's calendar with the existing
   booking system; connects the visitor with the agent or agency (live in the inbox, an SMS to the
   agent, or a call-back request).

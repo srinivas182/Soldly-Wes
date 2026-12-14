@@ -27,7 +27,7 @@ export default function AgentBooking({ agent, away, kinds, kind, days, timezone,
     };
 
     return (
-        <StorefrontLayout title={`Book a time with ${agent.name}`}>
+        <StorefrontLayout title={`Book a time with ${agent.name}`} bot={false}>
             <div className="mx-auto max-w-2xl px-4 py-10 sm:px-6">
                 <h1 className="text-3xl font-bold">Book a time with {agent.name}</h1>
                 {away && (

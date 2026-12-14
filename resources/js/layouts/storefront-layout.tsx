@@ -2,6 +2,7 @@ import { Head, Link, usePage } from '@inertiajs/react';
 import { Home, Mail, MapPin, Menu, Phone } from 'lucide-react';
 import { type CSSProperties, type ReactNode, useState } from 'react';
 
+import { BotWidget } from '@/components/soldly/bot-widget';
 import { BrandFontFaces } from '@/components/soldly/brand-fonts';
 import { ReportButton } from '@/components/soldly/report-button';
 import { SiteFooter } from '@/components/soldly/site-footer';
@@ -15,6 +16,8 @@ interface StorefrontLayoutProps {
     description?: string;
     startUrl?: string;
     children: ReactNode;
+    /** The website bot (Sprint 39.3): off on listing pages, which have their own chat; an agent's slug on their own pages. */
+    bot?: boolean | { agent: string };
 }
 
 function navFor(storefront: StorefrontInfo) {
@@ -52,7 +55,7 @@ export function StorefrontBrand({ storefront }: { storefront: StorefrontInfo }) 
 }
 
 /** Header and footer for storefronts, in the storefront's brand colour. */
-export default function StorefrontLayout({ title, startUrl = '/estimate', children }: StorefrontLayoutProps) {
+export default function StorefrontLayout({ title, startUrl = '/estimate', children, bot = true }: StorefrontLayoutProps) {
     const { auth, storefront, gnafCredit, siteTheme, siteMenu } = usePage<SharedData>().props;
     const [open, setOpen] = useState(false);
 
@@ -161,6 +164,14 @@ export default function StorefrontLayout({ title, startUrl = '/estimate', childr
                     <AgencyFooter storefront={storefront} contact={contact} columns={siteTheme?.footer ?? []} gnafCredit={gnafCredit === true} />
                 )}
             </div>
+            {bot !== false && storefront.bot && (
+                <BotWidget
+                    base="/bot"
+                    name={storefront.bot.name}
+                    startActions={['BOOK_CALL', 'BOOK_APPRAISAL', 'TALK_TO_PERSON']}
+                    agent={typeof bot === 'object' ? bot.agent : null}
+                />
+            )}
         </div>
     );
 }

@@ -52,6 +52,8 @@ export interface StorefrontInfo {
     has_network?: boolean;
     fonts?: { heading: string; body: string; heading_css: string; body_css: string } | null;
     secondary_color?: string | null;
+    /** The agency's website bot, when it is on (Sprint 39.3). */
+    bot?: { name: string } | null;
 }
 
 /** SoldSolo's own brand details, for the site footer (Sprint 19.2). */

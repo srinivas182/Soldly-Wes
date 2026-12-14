@@ -269,7 +269,7 @@ export default function Property({
     ].filter(Boolean) as [string, string][];
 
     return (
-        <StorefrontLayout title={listing.address}>
+        <StorefrontLayout title={listing.address} bot={false}>
             <div className="mx-auto max-w-6xl sm:px-6 sm:py-6">
                 <nav aria-label="Breadcrumb" className="text-brand-muted px-4 pt-4 text-sm sm:px-0 sm:pt-0">
                     <a href="/properties" className="underline">
