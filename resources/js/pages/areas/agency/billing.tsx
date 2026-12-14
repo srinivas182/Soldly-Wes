@@ -31,6 +31,7 @@ interface Subscription {
     status_label: string;
     trial_ends_at: string | null;
     trial_days_left: number | null;
+    trial_extensions?: { days: number; reason: string; at: string }[];
     current_period_ends_at: string | null;
     cancel_at_period_end: boolean;
     grace_ends_at: string | null;
@@ -129,6 +130,11 @@ export default function Billing({
                                 {s.has_card ? 'Your first payment is taken then.' : 'Add a card to keep going; no charge until then.'}
                             </p>
                         )}
+                        {(s.trial_extensions ?? []).map((e) => (
+                            <p key={e.at}>
+                                We extended your trial by {e.days} {e.days === 1 ? 'day' : 'days'} on {date(e.at)}: {e.reason}
+                            </p>
+                        ))}
                         {s.status === 'active' && s.current_period_ends_at && (
                             <p>
                                 {s.cancel_at_period_end ? 'Ends' : 'Renews'} {date(s.current_period_ends_at)}.

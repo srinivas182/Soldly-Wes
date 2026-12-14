@@ -40,7 +40,7 @@ class MoveImportController extends Controller
         Route::get('move/import/{import}/left-out.csv', [self::class, 'leftOut'])->whereNumber('import')->name('move.import.left-out');
     }
 
-    public function show(): Response
+    public function show(Request $request): Response
     {
         $agency = $this->current->get();
         abort_if($agency === null, 404);
@@ -65,6 +65,7 @@ class MoveImportController extends Controller
             ],
             'team' => $agency->members()->wherePivot('status', 'active')->orderBy('users.name')->get(['users.id', 'users.name'])->map(fn (User $u) => ['id' => $u->id, 'name' => $u->name])->values(),
             'keep' => ColumnMatcher::KEEP,
+            'from' => is_string($request->query('from')) && isset(AgencyMoves::SOURCES[$request->query('from')]) ? $request->query('from') : null, // from the sign-up step (Sprint 34.4)
         ]);
     }
 

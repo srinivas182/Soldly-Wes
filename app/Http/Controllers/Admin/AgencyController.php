@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Domain\Agency\Models\Agency;
 use App\Domain\Agency\Onboarding\LicenceVerification;
+use App\Domain\Agency\Subscriptions\TrialExtensions;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
@@ -43,6 +44,8 @@ class AgencyController extends Controller
                 'subscription_status' => $a->subscription?->status->value,
                 'subscription_label' => $a->subscription?->status->label(),
                 'trial_days_left' => $a->subscription?->trialDaysLeft(),
+                'trial_ends_at' => $a->subscription?->trial_ends_at?->toIso8601String(),
+                'trial_extensions' => $a->subscription?->trial_extensions ?? [],
                 'has_card' => $a->subscription?->hasCard() ?? false,
                 'storefront_url' => $a->storefront?->url(),
                 'created_at' => $a->created_at?->toIso8601String(),
@@ -53,6 +56,17 @@ class AgencyController extends Controller
             'filter' => is_string($filter) ? $filter : null,
             'counts' => ['licence' => Agency::query()->where('is_sandbox', false)->whereNull('licence_verified_at')->count()],
         ]);
+    }
+
+    /** Extend one agency's free trial, with the reason it will see (Sprint 34.4). */
+    public function extendTrial(Request $request, Agency $agency, TrialExtensions $extensions): RedirectResponse
+    {
+        $data = $request->validate(['days' => ['required', 'integer', 'min:1', 'max:'.TrialExtensions::MAX_DAYS], 'reason' => ['required', 'string', 'min:5', 'max:300']]);
+        $subscription = $agency->subscription;
+        abort_if($subscription === null, 404);
+        $extensions->extend($subscription, (int) $data['days'], (string) $data['reason'], $this->authUser($request));
+
+        return back()->with('status', $agency->name.'\'s trial now runs to '.$subscription->trial_ends_at?->setTimezone('Australia/Sydney')->format('j M Y').'.');
     }
 
     public function verifyLicence(Request $request, Agency $agency, LicenceVerification $verification): RedirectResponse

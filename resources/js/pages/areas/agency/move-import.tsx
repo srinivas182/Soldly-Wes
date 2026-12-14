@@ -108,6 +108,7 @@ export interface MoveImportProps {
     } | null;
     team: { id: number; name: string }[];
     keep: string;
+    from?: string | null;
 }
 
 const button = 'bg-brand-ink inline-flex min-h-10 items-center rounded-full px-4 text-sm font-semibold text-white disabled:opacity-60';
@@ -645,9 +646,9 @@ function Verification({ data }: { data: NonNullable<MoveImportProps['import']> }
     );
 }
 
-export default function MoveImport({ vendors, request_email, import: data, team, keep }: MoveImportProps) {
+export default function MoveImport({ vendors, request_email, import: data, team, keep, from = null }: MoveImportProps) {
     const { flash, errors } = usePage<SharedData & { flash: { status?: string | null }; errors: Record<string, string> }>().props;
-    const [vendor, setVendor] = useState(data?.status === 'preview' ? data.vendor : '');
+    const [vendor, setVendor] = useState(data?.status === 'preview' ? data.vendor : (from ?? ''));
     const running = data?.status === 'importing' || (data?.status === 'done' && (!data.summary?.verified || data.listings?.status === 'importing'));
 
     useEffect(() => {

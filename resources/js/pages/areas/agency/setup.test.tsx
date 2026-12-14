@@ -2,9 +2,12 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/layouts/back-office-shell', () => ({ default: ({ children }: { children: React.ReactNode }) => <div>{children}</div> }));
+const routerPost = vi.fn();
+
 vi.mock('@inertiajs/react', async () => {
     const React = await import('react');
     return {
+        router: { post: (...a: unknown[]) => routerPost(...a) },
         Link: ({ href, children }: { href: string; children: React.ReactNode }) => <a href={href}>{children}</a>,
         usePage: () => ({ url: '/agency/setup', props: { flash: { status: null }, errors: {} } }),
         useForm: <T,>(initial: T) => {
@@ -49,5 +52,25 @@ describe('Set up your agency', () => {
     it('does not offer it to people who cannot change settings', () => {
         render(<Setup agency={agency} storefront={null} subscription={null} states={['QLD']} canEdit={false} checklist={checklist} />);
         expect(screen.queryByRole('button', { name: 'Add your ABN' })).not.toBeInTheDocument();
+    });
+
+    it('asks where the agency is coming from and goes straight to bringing its data (Sprint 34.4)', () => {
+        const moving = {
+            answered: false,
+            source: null,
+            sources: [
+                { key: 'rex', label: 'Rex', api: true },
+                { key: 'mantis', label: 'MantisProperty', api: false },
+            ],
+        };
+        render(<Setup agency={agency} storefront={null} subscription={null} states={['QLD']} canEdit checklist={checklist} moving={moving} />);
+        fireEvent.click(screen.getByRole('button', { name: 'MantisProperty' }));
+        expect(screen.queryByRole('button', { name: /API key/ })).not.toBeInTheDocument();
+        fireEvent.click(screen.getByRole('button', { name: 'Rex' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Bring your data' }));
+        expect(routerPost).toHaveBeenCalledWith('/agency/setup/move', { source: 'rex', next: 'import' });
+        expect(screen.getByRole('button', { name: 'I have an API key for Rex' })).toBeInTheDocument();
+        fireEvent.click(screen.getByRole('button', { name: 'Not moving from another system' }));
+        expect(routerPost).toHaveBeenLastCalledWith('/agency/setup/move', { source: null, next: 'skip' });
     });
 });

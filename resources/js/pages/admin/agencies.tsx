@@ -1,7 +1,8 @@
 import { plural } from '@/lib/plural';
-import { Link, router } from '@inertiajs/react';
+import { Link, router, useForm } from '@inertiajs/react';
 import { Building2 } from 'lucide-react';
 
+import InputError from '@/components/input-error';
 import { EmptyState } from '@/components/soldly/empty-state';
 import { PageHeader } from '@/components/soldly/page-header';
 import { type Tone, StatusBadge } from '@/components/soldly/status-badge';
@@ -24,6 +25,8 @@ interface AgencyRow {
     subscription_status: string | null;
     subscription_label: string | null;
     trial_days_left: number | null;
+    trial_ends_at?: string | null;
+    trial_extensions?: { days: number; reason: string; by: string; at: string }[];
     has_card: boolean;
     storefront_url: string | null;
     created_at: string | null;
@@ -133,6 +136,7 @@ export default function Agencies({ agencies, filter, counts }: AgenciesProps) {
                                             Mark licence verified
                                         </button>
                                     )}
+                                    {a.subscription_status === 'trialing' && <ExtendTrial agency={a} />}
                                 </div>
                             </div>
                         </li>
@@ -147,5 +151,59 @@ export default function Agencies({ agencies, filter, counts }: AgenciesProps) {
                 </nav>
             )}
         </BackOfficeShell>
+    );
+}
+
+/** HQ extends one agency's trial, with the reason the agency will see (Sprint 34.4). */
+function ExtendTrial({ agency }: { agency: AgencyRow }) {
+    const form = useForm({ days: 14, reason: '' });
+
+    return (
+        <details className="mt-3 text-sm">
+            <summary className="cursor-pointer font-medium">Extend the trial</summary>
+            {(agency.trial_extensions ?? []).map((e) => (
+                <p key={e.at} className="text-brand-muted mt-1">
+                    +{e.days} days by {e.by}: {e.reason}
+                </p>
+            ))}
+            <form
+                className="mt-2 space-y-2"
+                onSubmit={(e) => {
+                    e.preventDefault();
+                    form.post(`/admin/agencies/${agency.id}/trial`, { preserveScroll: true, onSuccess: () => form.reset('reason') });
+                }}
+            >
+                <label className="block">
+                    <span className="font-medium">Days</span>
+                    <input
+                        type="number"
+                        min={1}
+                        max={60}
+                        className="border-brand-line mt-1 block w-24 rounded-lg border bg-white px-2 py-1.5"
+                        value={form.data.days}
+                        onChange={(e) => form.setData('days', Number(e.target.value))}
+                    />
+                    <InputError message={form.errors.days} />
+                </label>
+                <label className="block">
+                    <span className="font-medium">Reason (the agency sees this)</span>
+                    <input
+                        type="text"
+                        className="border-brand-line mt-1 block w-full rounded-lg border bg-white px-2 py-1.5"
+                        placeholder="Waiting on the export from their old provider"
+                        value={form.data.reason}
+                        onChange={(e) => form.setData('reason', e.target.value)}
+                    />
+                    <InputError message={form.errors.reason} />
+                </label>
+                <button
+                    type="submit"
+                    className="bg-brand-ink inline-flex min-h-10 items-center rounded-full px-4 font-semibold text-white"
+                    disabled={form.processing}
+                >
+                    Extend by {form.data.days} days
+                </button>
+            </form>
+        </details>
     );
 }

@@ -28,6 +28,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $grace_ends_at
  * @property Carbon|null $paused_at
  * @property list<int>|null $trial_reminders_sent
+ * @property list<array{days: int, reason: string, from: string, to: string, by: string, at: string}>|null $trial_extensions
  * @property Carbon|null $ended_at
  * @property int|null $billed_agents agents billed on a per-agent or per-agency plan (Sprint 30.1)
  * @property array<string, array{id: string, quantity: int}>|null $stripe_items
@@ -58,6 +59,7 @@ class AgencySubscription extends Model
             'grace_ends_at' => 'datetime',
             'paused_at' => 'datetime',
             'trial_reminders_sent' => 'array',
+            'trial_extensions' => 'array',
             'ended_at' => 'datetime',
             'converted_at' => 'datetime',
         ];
