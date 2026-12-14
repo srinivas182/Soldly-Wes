@@ -1,4 +1,4 @@
-import { useForm, usePage } from '@inertiajs/react';
+import { router, useForm, usePage } from '@inertiajs/react';
 import { CheckCircle2, Clock } from 'lucide-react';
 import { type FormEventHandler, useState } from 'react';
 
@@ -27,6 +27,7 @@ interface SetupProps {
     states: string[];
     canEdit: boolean;
     checklist: Checklist;
+    moving?: { answered: boolean; source: string | null; sources: { key: string; label: string; api: boolean }[] };
 }
 
 const field =
@@ -34,7 +35,7 @@ const field =
 const button = 'bg-brand-ink inline-flex min-h-11 items-center rounded-full px-5 text-sm font-semibold text-white disabled:opacity-60';
 
 /** Agency onboarding: business details and licence, storefront brand, and what is left to do. */
-export default function Setup({ agency, storefront, subscription, states, canEdit, checklist }: SetupProps) {
+export default function Setup({ agency, storefront, subscription, states, canEdit, checklist, moving }: SetupProps) {
     const { flash } = usePage<SharedData>().props;
     const details = useForm({
         name: agency.name,
@@ -75,6 +76,7 @@ export default function Setup({ agency, storefront, subscription, states, canEdi
                 </p>
             )}
             <SetupChecklist checklist={checklist} />
+            {moving && !moving.answered && canEdit && <ComingFrom moving={moving} />}
 
             <div className="grid gap-5 xl:grid-cols-2">
                 <SectionCard title="Business details and licence">
@@ -368,5 +370,60 @@ function AbnForm({ agency, status }: { agency: SetupProps['agency']; status: str
                 </form>
             )}
         </div>
+    );
+}
+
+/** "Coming from another system?" at sign-up (Sprint 34.4): one tap to bring the data in during the trial. */
+function ComingFrom({ moving }: { moving: NonNullable<SetupProps['moving']> }) {
+    const [source, setSource] = useState<string>(moving.source ?? '');
+    const chosen = moving.sources.find((s) => s.key === source);
+    const go = (next: 'import' | 'connect' | 'skip') => router.post('/agency/setup/move', { source: next === 'skip' ? null : source, next });
+
+    return (
+        <SectionCard title="Coming from another system?" className="mb-5">
+            <p className="text-brand-muted text-sm">
+                Bring your contacts, listings and sold history across during your free trial. It’s free, and you can undo it for 7 days.
+            </p>
+            <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3" role="group" aria-label="Your old system">
+                {moving.sources.map((s) => (
+                    <button
+                        key={s.key}
+                        type="button"
+                        aria-pressed={source === s.key}
+                        onClick={() => setSource(s.key)}
+                        className={`min-h-12 rounded-xl border px-3 py-2 text-left text-sm font-semibold ${source === s.key ? 'border-brand-ink bg-brand-cream' : 'border-brand-line bg-white'}`}
+                    >
+                        {s.label}
+                    </button>
+                ))}
+            </div>
+            <div className="mt-3 flex flex-wrap gap-2">
+                {chosen && (
+                    <button
+                        type="button"
+                        className="bg-brand-ink inline-flex min-h-10 items-center rounded-full px-4 text-sm font-semibold text-white"
+                        onClick={() => go('import')}
+                    >
+                        Bring your data
+                    </button>
+                )}
+                {chosen?.api && (
+                    <button
+                        type="button"
+                        className="border-brand-line inline-flex min-h-10 items-center rounded-full border bg-white px-4 text-sm font-medium"
+                        onClick={() => go('connect')}
+                    >
+                        I have an API key for {chosen.label}
+                    </button>
+                )}
+                <button
+                    type="button"
+                    className="text-brand-muted inline-flex min-h-10 items-center px-2 text-sm underline"
+                    onClick={() => go('skip')}
+                >
+                    Not moving from another system
+                </button>
+            </div>
+        </SectionCard>
     );
 }

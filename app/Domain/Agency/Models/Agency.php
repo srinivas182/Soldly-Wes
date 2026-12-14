@@ -36,6 +36,7 @@ use Illuminate\Support\Carbon;
  * @property bool $is_sandbox a developer's sandbox agency (Sprint 13.1)
  * @property Carbon|null $abn_verified_at
  * @property Carbon|null $licence_verified_at
+ * @property Carbon|null $move_question_answered_at
  * @property int|null $licence_verified_by
  * @property string|null $stripe_customer_id
  * @property int $response_target_minutes
@@ -87,6 +88,7 @@ class Agency extends Model
             'private_selling_enabled' => 'boolean',
             'abn_verified_at' => 'datetime',
             'licence_verified_at' => 'datetime',
+            'move_question_answered_at' => 'datetime',
         ];
     }
 

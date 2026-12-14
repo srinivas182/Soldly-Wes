@@ -58,6 +58,7 @@ class BillingController extends Controller
                 'status_label' => $subscription->status->label(),
                 'trial_ends_at' => $subscription->trial_ends_at?->toIso8601String(),
                 'trial_days_left' => $subscription->trialDaysLeft(),
+                'trial_extensions' => array_map(fn (array $e) => ['days' => $e['days'], 'reason' => $e['reason'], 'at' => $e['at']], $subscription->trial_extensions ?? []), // Sprint 34.4
                 'current_period_ends_at' => $subscription->current_period_ends_at?->toIso8601String(),
                 'cancel_at_period_end' => $subscription->cancel_at_period_end,
                 'grace_ends_at' => $subscription->grace_ends_at?->toIso8601String(),

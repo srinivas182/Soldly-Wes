@@ -206,6 +206,13 @@ from the existing system, so the agency can try Soldly with its own data.
   got.
 - **HQ can extend one agency's trial** with a reason (Admin → Agencies), for a move that is
   waiting on the old provider. It is audited and shown to the agency.
+- **Built (34.4):** the setup page asks "Coming from another system?" once (answer or skip).
+  Choosing a system records the move and goes straight to "Bring your data" with that system
+  chosen, or to the CRM connection page if the agency says it has an API key (Rex, MRI Vault,
+  MRI Eagle, Agentbox). The move page shows the trial end date. Trial reminders add "Your move
+  from Rex: 3 of 6 steps done, with 2,140 contacts brought in". HQ extends a trial by 1 to 60
+  days with a reason: the reason shows on the agency's billing page, reminders count down again
+  from the new date, and if a card is already on file Stripe's first charge moves too.
 
 ### 34.5 Assisted moves: Soldly's team does it with the agency watching
 

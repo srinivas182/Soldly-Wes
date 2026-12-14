@@ -10,6 +10,7 @@ import { type SharedData } from '@/types';
 type StepKey = 'source' | 'team' | 'listings' | 'contacts' | 'live' | 'switch';
 
 export interface MoveProps {
+    trial_ends_at?: string | null;
     move: {
         source: string;
         source_name: string | null;
@@ -67,7 +68,7 @@ function Step({ n, title, done, children }: { n: number; title: string; done: bo
 }
 
 /** Move to SoldSolo from MRI or another CRM: one page from first file to switching the old system off (Sprint 34.1). */
-export default function Move({ move, progress, sources, checklist, waiting, request_email }: MoveProps) {
+export default function Move({ move, progress, sources, checklist, waiting, request_email, trial_ends_at = null }: MoveProps) {
     const { flash } = usePage<SharedData>().props;
     const form = useForm({ source: move?.source ?? 'vaultre', source_name: move?.source_name ?? '', ends_on: move?.ends_on ?? '' });
     const [copied, setCopied] = useState(false);
@@ -103,6 +104,12 @@ export default function Move({ move, progress, sources, checklist, waiting, requ
                     (progress.days_left >= 0 ? ` · ${progress.days_left} days until your old system ends` : ' · your old system has ended')}
             </p>
 
+            {trial_ends_at && (
+                <p className="bg-tone-gray-bg text-tone-gray-fg mb-4 rounded-xl p-3 text-sm">
+                    Your trial runs to {new Date(trial_ends_at).toLocaleDateString('en-AU', { day: 'numeric', month: 'long', year: 'numeric' })}.
+                    Moving your data now means you try SoldSolo with your own contacts and listings.
+                </p>
+            )}
             <a href="/agency/move/import" className="bg-brand-cream mb-5 block rounded-xl p-4 text-sm">
                 <span className="font-semibold">Bring your data: drop in your old system’s exports</span>
                 <span className="text-brand-muted block">

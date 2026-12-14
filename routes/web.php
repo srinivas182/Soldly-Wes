@@ -748,6 +748,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::put('help/agents/{profile}', [AgencyHelpController::class, 'agent'])->whereNumber('profile')->name('help.agent');
             Route::post('help/terms', [AgencyHelpController::class, 'terms'])->name('help.terms');
             Route::put('setup/details', [SetupController::class, 'updateDetails'])->name('setup.details');
+            Route::post('setup/move', [SetupController::class, 'moveFrom'])->name('setup.move'); // "Coming from another system?" (Sprint 34.4)
             Route::put('setup/abn', [SetupController::class, 'updateAbn'])->middleware('throttle:10,1')->name('setup.abn'); // Sprint 23.3
             Route::redirect('marketing', '/agency/marketing/brand')->name('marketing');
             Route::get('marketing/brand', [BrandKitController::class, 'show'])->name('marketing.brand');
@@ -1005,6 +1006,7 @@ Route::middleware(['site:platform', 'auth', 'verified', 'platform'])->prefix('ad
     Route::delete('privacy', [AdminPrivacyRequestController::class, 'destroy'])->middleware('throttle:10,1')->name('privacy.destroy');
     Route::get('agencies', [AdminAgencyController::class, 'index'])->name('agencies.index');
     Route::post('agencies/{agency}/licence', [AdminAgencyController::class, 'verifyLicence'])->name('agencies.licence.verify');
+    Route::post('agencies/{agency}/trial', [AdminAgencyController::class, 'extendTrial'])->name('agencies.trial.extend'); // Sprint 34.4
     Route::delete('agencies/{agency}/licence', [AdminAgencyController::class, 'unverifyLicence'])->name('agencies.licence.unverify');
     Route::get('listings', [AdminListingsController::class, 'index'])->name('listings.index'); // Sprint 21.1
     Route::get('portal-health', [PortalHealthController::class, 'admin'])->name('portal-health'); // Sprint 31.5

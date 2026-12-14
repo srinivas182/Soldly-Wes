@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Agency;
 
 use App\Domain\Agency\Enums\AgencyStatus;
 use App\Domain\Agency\Models\Agency;
+use App\Domain\Agency\Move\AgencyMoves;
 use App\Domain\Agency\Onboarding\AbnLookup;
 use App\Domain\Brand\BrandKits;
 use App\Domain\Geo\Models\Suburb;
@@ -61,9 +62,33 @@ class SetupController extends Controller
                 'has_card' => $subscription->hasCard(),
             ],
             'states' => Suburb::STATES,
+            'moving' => [ // "Coming from another system?" (Sprint 34.4)
+                'answered' => $agency->move_question_answered_at !== null,
+                'source' => app(AgencyMoves::class)->for($agency)?->source,
+                'sources' => collect(AgencyMoves::SOURCES)->map(fn (array $s, string $key) => ['key' => $key, 'label' => $s['label'], 'api' => $s['crm'] !== null])->values(),
+            ],
             'canEdit' => $this->current->role()?->canManageSettings() === true,
             'checklist' => $checklists->evaluate('agency_onboarding', $agency),
         ]);
+    }
+
+    /**
+     * "Coming from another system?" at sign-up: pick it and go straight to bringing the data in,
+     * or to connecting its API if the agency already has a key; or skip (Sprint 34.4).
+     */
+    public function moveFrom(Request $request, AgencyMoves $moves): RedirectResponse
+    {
+        $agency = $this->agency();
+        $data = $request->validate(['source' => ['nullable', Rule::in(array_keys(AgencyMoves::SOURCES))], 'next' => ['required', Rule::in(['import', 'connect', 'skip'])]]);
+        $agency->forceFill(['move_question_answered_at' => now()])->save();
+        if ($data['next'] === 'skip' || ! is_string($data['source'] ?? null)) {
+            return back();
+        }
+        $moves->save($agency, $data['source'], null, null, $this->authUser($request));
+
+        return $data['next'] === 'connect' && AgencyMoves::SOURCES[$data['source']]['crm'] !== null
+            ? redirect('/agency/crm')
+            : redirect('/agency/move/import?from='.$data['source']);
     }
 
     public function updateDetails(Request $request, AuditLogger $audit): RedirectResponse

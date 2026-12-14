@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Agency;
 
+use App\Domain\Agency\Enums\SubscriptionStatus;
 use App\Domain\Agency\Move\AgencyMove;
 use App\Domain\Agency\Move\AgencyMoves;
 use App\Domain\Shared\Tenancy\CurrentAgency;
@@ -40,7 +41,11 @@ class MoveController extends Controller
         $move = $this->moves->for($agency);
         $waiting = $this->moves->waiting($agency);
 
+        $subscription = $agency->subscription;
+        $trialing = $subscription !== null && $subscription->status === SubscriptionStatus::Trialing && $subscription->trial_ends_at !== null;
+
         return Inertia::render('areas/agency/move', [
+            'trial_ends_at' => $trialing ? $subscription->trial_ends_at->toIso8601String() : null, // the trial and the move together (Sprint 34.4)
             'move' => $move === null ? null : [
                 'source' => $move->source, 'source_name' => $move->source_name, 'label' => $this->moves->sourceLabel($move),
                 'ends_on' => $move->old_system_ends_on?->toDateString(), 'status' => $move->status,
