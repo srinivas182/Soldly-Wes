@@ -9,6 +9,7 @@ import { type ReactNode, useState } from 'react';
 import { FeedbackButton } from '@/components/soldly/feedback-button';
 import { InitialsAvatar } from '@/components/soldly/initials-avatar';
 import { Logo } from '@/components/soldly/logo';
+import { McsCardSlot } from '@/components/soldly/mcs-card';
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { areaBadge, type AreaKey, isCurrent, navigation } from '@/lib/navigation';
 import { cn } from '@/lib/utils';
@@ -284,6 +285,7 @@ export default function BackOfficeShell({ area, title, children }: BackOfficeShe
                         </div>
                     </div>
                     <SupportBanner />
+                    {(area === 'agency' || area === 'agent') && <McsCardSlot area={area} />}
                     <main id="main" tabIndex={-1} data-tour="page" className="mx-auto w-full max-w-[1400px] flex-1 px-4 pt-6 pb-24 md:px-8">
                         {children}
                     </main>

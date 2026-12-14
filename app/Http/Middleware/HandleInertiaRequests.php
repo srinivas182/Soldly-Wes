@@ -8,6 +8,7 @@ use App\Domain\AgentTools\AgentTools;
 use App\Domain\Ideas\Ideas;
 use App\Domain\Identity\Area;
 use App\Domain\Identity\AreaResolver;
+use App\Domain\Mcs\McsPartner;
 use App\Domain\Shared\Features\FeatureManager;
 use App\Domain\Shared\Security\Turnstile;
 use App\Domain\Shared\Tenancy\CurrentAgency;
@@ -83,6 +84,9 @@ class HandleInertiaRequests extends Middleware
                 // What's new dot (Sprint 35.1): releases the person hasn't seen.
                 'whatsNew' => fn () => $request->user() instanceof User && in_array($request->segment(1), ['agency', 'agent', 'seller'], true)
                     ? app(Ideas::class)->unread($request->user(), $request->segment(1) === 'seller' ? 'seller' : 'pro') : 0,
+                // The MCS partner card (Sprint 35.3): agency and agent back offices only, when it's due.
+                'mcsCard' => fn () => $request->user() instanceof User && in_array($request->segment(1), ['agency', 'agent'], true) && $request->attributes->get('support_grant') === null
+                    ? app(McsPartner::class)->cardFor($request->user(), '/'.$request->path()) : null,
                 'toolsOff' => fn () => $user instanceof User && $currentAgency->has() ? array_keys(array_filter(app(AgentTools::class)->forUser((int) $currentAgency->id(), $user->id), fn (bool $on) => ! $on)) : [],
             ],
             'currentAgency' => fn () => $currentAgency->has() ? [
