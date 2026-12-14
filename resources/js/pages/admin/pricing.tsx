@@ -132,7 +132,18 @@ interface PricingProps {
     plans: PlanRow[];
     packages: PackageRow[];
     savings: { commission_rate: number; compare_package: string };
-    aiCredits?: { included: Record<string, number>; pack: { credits: number; price_cents: number } };
+    aiCredits?: {
+        included: Record<string, number>;
+        pack: { credits: number; price_cents: number };
+        report?: {
+            period: string;
+            by_source: Record<string, number>;
+            top: { agency: string; used: number; left: number }[];
+            packs: number;
+            pack_revenue_cents: number;
+            out: number;
+        };
+    };
     gst?: { percent: number; registered: boolean; old_prices: { agency: string; plan: string; next_bill: string | null }[] };
     agencyPackages?: AgencyPackageRules;
     portalLaunches?: PortalLaunchRules;
@@ -672,8 +683,33 @@ function AiCreditsEditor({ aiCredits, plans }: { aiCredits: NonNullable<PricingP
         put('/admin/pricing/ai-credits', { preserveScroll: true });
     };
 
+    const r = aiCredits.report;
+    const SOURCE_LABELS: Record<string, string> = { copilot: 'Copilot', website_bot: 'Website bot', phone: 'Phone line' };
+
     return (
         <form onSubmit={submit} className="space-y-3 text-sm">
+            {r && (
+                <div className="bg-brand-cream rounded-xl p-3">
+                    <p className="font-semibold">This month ({r.period})</p>
+                    <p>
+                        {Object.entries(r.by_source)
+                            .map(([k, n]) => `${SOURCE_LABELS[k] ?? k}: ${n.toLocaleString('en-AU')}`)
+                            .join(' · ')}
+                    </p>
+                    <p>
+                        Packs sold: {r.packs} ({formatCents(r.pack_revenue_cents)} before GST) · Agencies that ran out: {r.out}
+                    </p>
+                    {r.top.length > 0 && (
+                        <ul className="mt-2 space-y-0.5">
+                            {r.top.map((t) => (
+                                <li key={t.agency}>
+                                    {t.agency}: {t.used.toLocaleString('en-AU')} used, {t.left.toLocaleString('en-AU')} left
+                                </li>
+                            ))}
+                        </ul>
+                    )}
+                </div>
+            )}
             <p className="text-brand-muted">
                 One website bot conversation or one copilot request uses one credit. Included credits renew each month; bought credits never expire.
             </p>

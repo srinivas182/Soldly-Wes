@@ -2,7 +2,7 @@
 
 namespace App\Domain\Marketing\Models;
 
-use App\Domain\Mcs\McsPartner;
+use App\Domain\Ai\Credits\AiCredits;
 use App\Domain\Shared\Audit\Auditable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -111,7 +111,7 @@ class AgencyPlan extends Model
     }
 
     /**
-     * @return array{slug: string, name: string, summary: string, monthly_price_cents: int, yearly_price_cents: int, trial_days: int, max_offices: int|null, max_members: int|null, features: list<string>, highlighted: bool, pricing_model: string, included_agents: int|null, extra_agent_monthly_cents: int, extra_agent_yearly_cents: int, sre_feed_monthly_cents: int, sre_feed_yearly_cents: int, page_limit: int|null}
+     * @return array{slug: string, name: string, summary: string, monthly_price_cents: int, yearly_price_cents: int, trial_days: int, max_offices: int|null, max_members: int|null, features: list<string>, highlighted: bool, pricing_model: string, included_agents: int|null, extra_agent_monthly_cents: int, extra_agent_yearly_cents: int, sre_feed_monthly_cents: int, sre_feed_yearly_cents: int, page_limit: int|null, price_on_application: bool, book_url: string|null, ai_credits: int}
      */
     public function toPublicArray(): array
     {
@@ -134,7 +134,9 @@ class AgencyPlan extends Model
             'sre_feed_yearly_cents' => $this->sre_feed_yearly_cents,
             'page_limit' => $this->page_limit,
             'price_on_application' => (bool) $this->price_on_application,
-            'book_url' => $this->price_on_application ? app(McsPartner::class)->publicBookingUrl('pricing') : null,
+            // Public pages book with Soldly; the MCS calendar is only for the back office (owner, 14 Dec 2026; Sprint 39.4).
+            'book_url' => $this->price_on_application ? '/demo?plan='.$this->slug : null,
+            'ai_credits' => app(AiCredits::class)->includedByPlan()[$this->slug] ?? 0, // Sprint 39.4
         ];
     }
 }

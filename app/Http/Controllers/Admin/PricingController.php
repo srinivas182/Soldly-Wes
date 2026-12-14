@@ -101,7 +101,7 @@ class PricingController extends Controller
             'channels' => PackageRules::CHANNELS,
             'templates' => SiteTemplate::query()->ordered()->get(['key', 'name'])->map(fn (SiteTemplate $t) => ['key' => $t->key, 'name' => $t->name])->values(),
             // Sprint 39.1: Soldly AI credits each plan includes, and the top-up pack.
-            'aiCredits' => ['included' => app(AiCredits::class)->includedByPlan(), 'pack' => app(AiCredits::class)->pack()],
+            'aiCredits' => ['included' => app(AiCredits::class)->includedByPlan(), 'pack' => app(AiCredits::class)->pack(), 'report' => app(AiCredits::class)->report()],
             // Sprint 38.4: GST on top of Soldly's prices, and subscriptions still on older prices.
             'gst' => [
                 'percent' => Gst::percent(),

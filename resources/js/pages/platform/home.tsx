@@ -22,6 +22,7 @@ export interface AgencyPlan {
     highlighted: boolean;
     price_on_application?: boolean;
     book_url?: string | null;
+    ai_credits?: number;
 }
 
 interface PlatformHomeProps {
@@ -329,6 +330,11 @@ export default function PlatformHome({
                                     <p className="text-brand-green mt-1 text-sm font-medium">
                                         {formatCents(Math.round((plan.monthly_price_cents * (100 - srePercent)) / 100))}/month for socialrealestate.ai
                                         members
+                                    </p>
+                                )}
+                                {(plan.ai_credits ?? 0) > 0 && (
+                                    <p className="text-brand-green mt-2 text-sm font-semibold">
+                                        {(plan.ai_credits ?? 0).toLocaleString('en-AU')} AI credits a month
                                     </p>
                                 )}
                                 <ul className="mt-5 flex-1 space-y-2">

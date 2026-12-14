@@ -96,4 +96,20 @@ class AiCreditsTest extends TestCase
         $this->assertSame(['starter' => 350, 'pro' => 1100, 'network' => 3300], $this->credits->includedByPlan());
         $this->assertSame(['credits' => 1000, 'price_cents' => 8900], $this->credits->pack());
     }
+
+    public function test_plans_show_their_credits_and_hq_sees_this_months_use(): void
+    {
+        $this->credits->spend($this->agency->id, 'website_bot');
+        $this->credits->spend($this->agency->id, 'copilot', $this->principal->id);
+
+        $this->get('/pricing')->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('plans', fn ($plans) => collect($plans)->firstWhere('slug', 'pro')['ai_credits'] === 1000));
+        $report = $this->credits->report();
+        $this->assertSame(['copilot' => 1, 'website_bot' => 1, 'phone' => 0], $report['by_source']);
+        $this->assertSame([['agency' => $this->agency->name, 'used' => 2, 'left' => 998]], $report['top']);
+
+        $admin = User::factory()->superAdmin()->withTwoFactor()->create();
+        $this->actingAs($admin)->withSession(['auth.password_confirmed_at' => time()])->get('/admin/pricing')
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('aiCredits.report.by_source.website_bot', 1));
+    }
 }
