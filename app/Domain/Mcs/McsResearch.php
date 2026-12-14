@@ -6,7 +6,7 @@ use App\Domain\Ai\AiClient;
 use App\Domain\Shared\Audit\AuditLogger;
 use App\Models\User;
 use Carbon\Carbon;
-use Illuminate\Support\Collection;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
@@ -24,7 +24,11 @@ class McsResearch
 
     public function __construct(private readonly AiClient $ai, private readonly McsPartner $mcs, private readonly AuditLogger $audit) {}
 
-    /** Everyone who can see the card: agency principals, admins and agents, not turned off. */
+    /**
+     * Everyone who can see the card: agency principals, admins and agents, not turned off.
+     *
+     * @return Collection<int, User>
+     */
     public function subjects(): Collection
     {
         return User::query()->whereNull('mcs_opted_out_at')->whereNull('platform_role')
@@ -73,7 +77,7 @@ class McsResearch
         $listings = DB::table('listings')->where('agency_id', $agencyId);
         $mine = fn () => DB::table('listings')->where('agency_id', $agencyId)->where('lead_agent_id', $user->id);
         $count = fn (string $table, int $days, ?string $userColumn = null) => DB::table($table)->where('agency_id', $agencyId)
-            ->when($userColumn !== null, fn ($q) => $q->where($userColumn, $user->id))->where('created_at', '>=', now()->subDays($days))->count();
+            ->when($userColumn, fn ($q, string $column) => $q->where($column, $user->id))->where('created_at', '>=', now()->subDays($days))->count();
 
         return [
             'role' => (string) $membership->role,
