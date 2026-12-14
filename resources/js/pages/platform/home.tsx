@@ -226,7 +226,7 @@ export default function PlatformHome({
                     Why agencies choose SoldSolo
                 </h2>
                 <p className="text-brand-muted mt-3 text-lg">Compared with typical private-sale portal software.</p>
-                {/* Phones: one card per feature, ours first (Sprint 38.5); the table from sm up. */}
+                {/* Phones: one card per feature, ours first (Sprint 38.6); the table from sm up. */}
                 <ul className="mt-8 space-y-3 sm:hidden">
                     {comparison.map(([label, typical, soldly]) => (
                         <li key={label} className="border-brand-line rounded-2xl border bg-white p-4">

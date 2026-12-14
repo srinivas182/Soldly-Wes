@@ -106,7 +106,7 @@ class TemplateLibrary
             throw ValidationException::withMessages(['template' => 'This template can\'t be bought right now. Please try again later.']);
         }
         $designerCents = intdiv($template->price_cents * $designer->share_percent, 100); // the designer's share of the price before GST
-        $charge = Gst::add($template->price_cents); // templates are priced before GST (Sprint 38.5)
+        $charge = Gst::add($template->price_cents); // templates are priced before GST (Sprint 38.6)
         $purchase = TemplatePurchase::query()->create([
             'agency_id' => $agency->id, 'marketing_template_id' => $template->id, 'template_designer_id' => $designer->id, 'user_id' => $by->id,
             'price_cents' => $charge, 'gst_cents' => Gst::on($template->price_cents),

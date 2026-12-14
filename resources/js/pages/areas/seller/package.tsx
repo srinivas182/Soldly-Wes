@@ -24,7 +24,7 @@ interface Pkg {
     charge_cents?: number;
 }
 
-/** What the seller pays for a package: Soldly's own add GST on top (Sprint 38.5). */
+/** What the seller pays for a package: Soldly's own add GST on top (Sprint 38.6). */
 const charge = (p: { price_cents: number; charge_cents?: number }) => p.charge_cents ?? p.price_cents;
 
 interface PackageProps {

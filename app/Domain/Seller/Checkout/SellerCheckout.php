@@ -23,7 +23,7 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * Builds a seller's order for a listing: a package (or an upgrade, paying only the difference),
- * any add-ons not already bought, and a promo code. Amounts charged include GST (added to Soldly's own packages, Sprint 38.5) and there are no
+ * any add-ons not already bought, and a promo code. Amounts charged include GST (added to Soldly's own packages, Sprint 38.6) and there are no
  * surcharges. Orders on an agency storefront are paid to the agency's own Stripe account.
  */
 class SellerCheckout
@@ -99,7 +99,7 @@ class SellerCheckout
             if ($current !== null && $package->price_cents <= $current->price_cents) {
                 throw ValidationException::withMessages(['package' => "You are already on {$current->name}. You can move to a bigger package at any time."]);
             }
-            // Soldly's own packages add GST on top (Sprint 38.5); an agency's are as the agency set them.
+            // Soldly's own packages add GST on top (Sprint 38.6); an agency's are as the agency set them.
             $lines[] = $current === null
                 ? [$package->name.' package', $package->chargeCents(), $package, false]
                 : ["Upgrade from {$current->name} to {$package->name}", $package->chargeCents() - $current->chargeCents(), $package, false];

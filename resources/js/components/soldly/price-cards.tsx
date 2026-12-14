@@ -17,13 +17,13 @@ export interface SellerPackageData {
     highlighted: boolean;
     channels?: string[];
     includes_sre?: boolean;
-    /** Soldly's own packages: the price is before GST (Sprint 38.5). */
+    /** Soldly's own packages: the price is before GST (Sprint 38.6). */
     plus_gst?: boolean;
     /** What the seller pays, GST included. */
     charge_cents?: number;
 }
 
-/** " + GST" after a price that is before GST (Sprint 38.5). */
+/** " + GST" after a price that is before GST (Sprint 38.6). */
 export function PlusGst({ show, className = 'text-sm font-semibold' }: { show?: boolean; className?: string }) {
     return show ? <span className={className}> + GST</span> : null;
 }

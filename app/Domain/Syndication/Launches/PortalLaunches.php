@@ -64,7 +64,7 @@ class PortalLaunches
         try {
             $launch = DB::transaction(function () use ($listing, $agency, $portalId): PortalLaunch {
                 Agency::query()->whereKey($agency->id)->lockForUpdate()->first(); // one free-launch count at a time
-                $fee = Gst::add($this->feeCents()); // the fee is set before GST (Sprint 38.5)
+                $fee = Gst::add($this->feeCents()); // the fee is set before GST (Sprint 38.6)
                 $free = $fee === 0 || $this->freeLeft($agency) > 0;
 
                 return PortalLaunch::query()->create([
