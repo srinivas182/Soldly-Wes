@@ -60,7 +60,7 @@ class AskSoldlyController extends Controller
     {
         $this->mine($request, $conversation);
         $data = $request->validate([...$this->personRules(), 'starts_at' => ['required', 'date']]);
-        $this->bot->bookDemo($conversation, Carbon::parse($data['starts_at']), $data);
+        $this->bot->bookDemo($conversation, Carbon::parse((string) $data['starts_at']), $this->person($data));
         $messages = $conversation->refresh()->messages;
 
         return response()->json(['reply' => end($messages)['text'] ?? 'Booked.']);
@@ -69,9 +69,20 @@ class AskSoldlyController extends Controller
     public function details(Request $request, BotConversation $conversation): JsonResponse
     {
         $this->mine($request, $conversation);
-        $this->bot->leaveDetails($conversation, $request->validate($this->personRules()));
+        $this->bot->leaveDetails($conversation, $this->person($request->validate($this->personRules())));
 
         return response()->json(['reply' => 'Thanks, we’ve got your details. A person from our team will get back to you within one business day.']);
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array{name: string, email: string, phone: string|null, agency_name: string|null}
+     */
+    private function person(array $data): array
+    {
+        $optional = fn (string $k): ?string => isset($data[$k]) && is_string($data[$k]) && trim($data[$k]) !== '' ? trim($data[$k]) : null;
+
+        return ['name' => trim((string) $data['name']), 'email' => trim((string) $data['email']), 'phone' => $optional('phone'), 'agency_name' => $optional('agency_name')];
     }
 
     /** @return array<string, list<mixed>> */

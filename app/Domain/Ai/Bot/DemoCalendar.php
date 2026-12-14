@@ -24,7 +24,7 @@ class DemoCalendar
 
     public function __construct(private readonly Settings $settings) {}
 
-    /** @return array{minutes: int, notice_hours: int, days_ahead: int, hours: array<string, array{0: string, 1: string}>, email: string} */
+    /** @return array{minutes: int, notice_hours: int, days_ahead: int, hours: array<string, mixed>, email: string} */
     public function config(): array
     {
         $set = (array) $this->settings->get('demo.calendar', []);
@@ -51,7 +51,7 @@ class DemoCalendar
         $days = [];
         for ($day = now(self::TZ)->startOfDay(), $i = 0; $i <= $c['days_ahead']; $i++, $day = $day->copy()->addDay()) {
             $range = $c['hours'][(string) $day->dayOfWeekIso] ?? null;
-            if (! is_array($range) || count($range) !== 2) {
+            if (! is_array($range) || ! is_string($range[0] ?? null) || ! is_string($range[1] ?? null)) {
                 continue;
             }
             $slots = [];
