@@ -40,6 +40,6 @@ class MovesController extends Controller
                 ];
             })->values();
 
-        return Inertia::render('admin/moves', ['moves' => $rows, 'labels' => AgencyMoves::STEP_LABELS]);
+        return Inertia::render('admin/moves', ['moves' => $rows, 'labels' => AgencyMoves::STEP_LABELS, 'assisted' => app(AssistedMovesController::class)->queue()]); // Sprint 34.5
     }
 }

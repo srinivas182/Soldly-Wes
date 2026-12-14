@@ -231,6 +231,17 @@ from the existing system, so the agency can try Soldly with its own data.
   agency's notes, days left on access, and a "Request more time" button.
 - **Price:** free while we launch (owner decision, 14 December 2026). HQ can set a price later
   (one-off, added to the first invoice).
+- **Built (34.5):** "Ask Soldly to do it" on the move page (what to do, notes, a tick to give 7
+  days' access); "Give 7 more days" and "End access now". Staff (support or super admin) see the
+  queue on Admin → Agency moves, take a move, ask for more time, and "Open their back office",
+  which acts as an admin of that agency with an orange banner on every page and "Leave". A
+  support session only reaches the move steps (an allowlist of pages and actions: move, Bring
+  your data, contact and listing imports, team invites, setup); everything else, including go
+  live, billing, ads, newsletters, texts and contact exports, answers 403. The move page lists
+  what the team did, from the audit log ("Soldly support (Jade) brought your data in"), and the
+  principal is emailed the list when access ends or runs out (checked hourly). The price is
+  the setting `moves.assisted_price_cents` (0 now) and is recorded on each request; charging it
+  is added when HQ sets one.
 
 **Rules (all of 34.2 to 34.5):** nothing reaches the portals or anyone's inbox until the principal
 presses "Go live". Every import can be undone for 7 days. Imported history never sends anything.

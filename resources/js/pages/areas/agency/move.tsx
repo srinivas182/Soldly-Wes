@@ -9,8 +9,25 @@ import { type SharedData } from '@/types';
 
 type StepKey = 'source' | 'team' | 'listings' | 'contacts' | 'live' | 'switch';
 
+export interface AssistProps {
+    scope: Record<string, string>;
+    price_cents: number;
+    is_support: boolean;
+    grant: {
+        id: number;
+        open: boolean;
+        until: string;
+        notes: string;
+        scope: string[];
+        assignee: string | null;
+        more_time_requested: boolean;
+        activity: { at: string; who: string; did: string }[];
+    } | null;
+}
+
 export interface MoveProps {
     trial_ends_at?: string | null;
+    assist?: AssistProps;
     move: {
         source: string;
         source_name: string | null;
@@ -68,7 +85,7 @@ function Step({ n, title, done, children }: { n: number; title: string; done: bo
 }
 
 /** Move to SoldSolo from MRI or another CRM: one page from first file to switching the old system off (Sprint 34.1). */
-export default function Move({ move, progress, sources, checklist, waiting, request_email, trial_ends_at = null }: MoveProps) {
+export default function Move({ move, progress, sources, checklist, waiting, request_email, trial_ends_at = null, assist }: MoveProps) {
     const { flash } = usePage<SharedData>().props;
     const form = useForm({ source: move?.source ?? 'vaultre', source_name: move?.source_name ?? '', ends_on: move?.ends_on ?? '' });
     const [copied, setCopied] = useState(false);
@@ -116,6 +133,8 @@ export default function Move({ move, progress, sources, checklist, waiting, requ
                     Contacts, listings, sold history and notes, in any format. Checked before and after it comes in, and free.
                 </span>
             </a>
+
+            {assist && <Assist assist={assist} />}
 
             <div className="space-y-5">
                 <Step n={1} title="Where you are moving from" done={progress.steps.source}>
@@ -371,5 +390,119 @@ export default function Move({ move, progress, sources, checklist, waiting, requ
                 )}
             </div>
         </BackOfficeShell>
+    );
+}
+
+/** "Ask Soldly to do it" (Sprint 34.5): the principal gives access, sees every step, and ends it. */
+function Assist({ assist }: { assist: AssistProps }) {
+    const form = useForm<{ notes: string; scope: string[]; agree: boolean }>({ notes: '', scope: Object.keys(assist.scope), agree: false });
+    const g = assist.grant;
+    const day = (iso: string) => new Date(iso).toLocaleDateString('en-AU', { day: 'numeric', month: 'short' });
+    const btn = 'border-brand-line inline-flex min-h-10 items-center rounded-full border bg-white px-4 text-sm font-medium';
+
+    if (assist.is_support) {
+        return null; // Soldly's team sees the banner instead
+    }
+
+    return (
+        <SectionCard title={g?.open ? 'Soldly is doing your move' : 'Ask Soldly to do it'} className="mb-5">
+            {g?.open ? (
+                <div className="space-y-3 text-sm">
+                    <p>
+                        {g.assignee ? `${g.assignee} from Soldly’s support team` : 'Soldly’s support team'} can do your move steps until{' '}
+                        {day(g.until)}. They can’t go live, change billing, approve ads, send newsletters or texts, or export your contacts. Those
+                        stay with you.
+                    </p>
+                    {g.more_time_requested && <p className="text-tone-orange-fg font-medium">The team has asked for a few more days.</p>}
+                    <div className="flex flex-wrap gap-2">
+                        <button
+                            type="button"
+                            className={btn}
+                            onClick={() => router.post(`/agency/move/assist/${g.id}/renew`, {}, { preserveScroll: true })}
+                        >
+                            Give 7 more days
+                        </button>
+                        <button
+                            type="button"
+                            className={btn}
+                            onClick={() => {
+                                if (window.confirm('End Soldly’s access now?'))
+                                    router.post(`/agency/move/assist/${g.id}/end`, {}, { preserveScroll: true });
+                            }}
+                        >
+                            End access now
+                        </button>
+                    </div>
+                </div>
+            ) : (
+                <form
+                    className="space-y-3 text-sm"
+                    onSubmit={(e) => {
+                        e.preventDefault();
+                        form.post('/agency/move/assist', { preserveScroll: true });
+                    }}
+                >
+                    <p>
+                        Soldly’s team does the move with you watching: every step shows here, and you can end it at any time.{' '}
+                        {assist.price_cents === 0
+                            ? 'Free while we launch.'
+                            : `$${(assist.price_cents / 100).toFixed(2)}, added to your first invoice.`}
+                    </p>
+                    <fieldset>
+                        <legend className="font-medium">What would you like us to do?</legend>
+                        {Object.entries(assist.scope).map(([key, label]) => (
+                            <label key={key} className="mt-1 flex items-center gap-2">
+                                <input
+                                    type="checkbox"
+                                    checked={form.data.scope.includes(key)}
+                                    onChange={(e) =>
+                                        form.setData('scope', e.target.checked ? [...form.data.scope, key] : form.data.scope.filter((k) => k !== key))
+                                    }
+                                />
+                                {label}
+                            </label>
+                        ))}
+                        <InputError message={form.errors.scope} />
+                    </fieldset>
+                    <label className="block">
+                        <span className="font-medium">Anything we should know?</span>
+                        <textarea
+                            className="border-brand-line mt-1 block w-full rounded-lg border bg-white px-3 py-2"
+                            rows={3}
+                            value={form.data.notes}
+                            onChange={(e) => form.setData('notes', e.target.value)}
+                            placeholder="Our export from Rex is attached in the files we dropped in. Sam has left, so give his listings to Jo."
+                        />
+                    </label>
+                    <label className="flex items-start gap-2">
+                        <input type="checkbox" checked={form.data.agree} onChange={(e) => form.setData('agree', e.target.checked)} />
+                        <span>
+                            Give Soldly’s support team access to do these steps for 7 days. Going live, billing, ads, newsletters, texts and exporting
+                            contacts stay with me.
+                        </span>
+                    </label>
+                    <InputError message={form.errors.agree ?? form.errors.notes} />
+                    <button
+                        type="submit"
+                        className="bg-brand-ink inline-flex min-h-10 items-center rounded-full px-4 font-semibold text-white"
+                        disabled={form.processing}
+                    >
+                        Ask Soldly to do it
+                    </button>
+                </form>
+            )}
+            {g && g.activity.length > 0 && (
+                <div className="mt-4 text-sm">
+                    <p className="font-medium">What Soldly’s team did</p>
+                    <ul className="mt-1 space-y-1">
+                        {g.activity.map((a, i) => (
+                            <li key={i}>
+                                <span className="text-brand-muted">{day(a.at)}:</span> {a.who} {a.did}
+                            </li>
+                        ))}
+                    </ul>
+                </div>
+            )}
+        </SectionCard>
     );
 }

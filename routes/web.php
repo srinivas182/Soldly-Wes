@@ -5,6 +5,7 @@ use App\Http\Controllers\Admin\AgencyController as AdminAgencyController;
 use App\Http\Controllers\Admin\AgentToolsController as AdminAgentToolsController;
 use App\Http\Controllers\Admin\AiAssistantsController as AdminAiAssistantsController;
 use App\Http\Controllers\Admin\ApprovalController as AdminApprovalController;
+use App\Http\Controllers\Admin\AssistedMovesController;
 use App\Http\Controllers\Admin\BillingController as AdminBillingController;
 use App\Http\Controllers\Admin\ConveyancerDirectoryController as AdminConveyancerDirectoryController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
@@ -915,6 +916,9 @@ Route::middleware('throttle:120,1')->group(function () {
     Route::delete('mcp', [McpController::class, 'delete'])->name('mcp.delete');
 });
 
+// Soldly support leaving an agency's back office (Sprint 34.5).
+Route::middleware(['site:platform', 'auth', 'platform'])->post('support/leave', [AssistedMovesController::class, 'leave'])->name('support.leave');
+
 Route::middleware(['site:platform', 'auth', 'verified', 'platform'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('/', AdminDashboardController::class)->name('dashboard');
     // Website builder (Sprint 19.4): SoldSolo's own site and storefront. Super admins only.
@@ -1005,6 +1009,10 @@ Route::middleware(['site:platform', 'auth', 'verified', 'platform'])->prefix('ad
     Route::post('privacy/export', [AdminPrivacyRequestController::class, 'export'])->middleware('throttle:10,1')->name('privacy.export');
     Route::delete('privacy', [AdminPrivacyRequestController::class, 'destroy'])->middleware('throttle:10,1')->name('privacy.destroy');
     Route::get('agencies', [AdminAgencyController::class, 'index'])->name('agencies.index');
+    // Assisted moves (Sprint 34.5).
+    Route::post('moves/{grant}/assign', [AssistedMovesController::class, 'assign'])->whereNumber('grant')->name('moves.assign');
+    Route::post('moves/{grant}/enter', [AssistedMovesController::class, 'enter'])->whereNumber('grant')->name('moves.enter');
+    Route::post('moves/{grant}/more-time', [AssistedMovesController::class, 'moreTime'])->whereNumber('grant')->name('moves.more-time');
     Route::post('agencies/{agency}/licence', [AdminAgencyController::class, 'verifyLicence'])->name('agencies.licence.verify');
     Route::post('agencies/{agency}/trial', [AdminAgencyController::class, 'extendTrial'])->name('agencies.trial.extend'); // Sprint 34.4
     Route::delete('agencies/{agency}/licence', [AdminAgencyController::class, 'unverifyLicence'])->name('agencies.licence.unverify');

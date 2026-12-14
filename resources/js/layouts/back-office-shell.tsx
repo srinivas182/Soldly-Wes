@@ -281,6 +281,7 @@ export default function BackOfficeShell({ area, title, children }: BackOfficeShe
                             </a>
                         </div>
                     </div>
+                    <SupportBanner />
                     <main id="main" tabIndex={-1} data-tour="page" className="mx-auto w-full max-w-[1400px] flex-1 px-4 pt-6 pb-24 md:px-8">
                         {children}
                     </main>
@@ -297,5 +298,26 @@ export default function BackOfficeShell({ area, title, children }: BackOfficeShe
                 </div>
             </div>
         </>
+    );
+}
+
+/** Soldly support working in an agency's back office with its permission (Sprint 34.5): on every page. */
+function SupportBanner() {
+    const auth = usePage<SharedData>().props.auth as { support?: { agency: string | null; until: string } | null };
+    if (!auth.support) return null;
+    const until = new Date(auth.support.until).toLocaleDateString('en-AU', { day: 'numeric', month: 'short' });
+
+    return (
+        <div
+            role="status"
+            className="bg-tone-orange-bg text-tone-orange-fg flex flex-wrap items-center justify-between gap-2 px-4 py-2 text-sm md:px-8"
+        >
+            <span>
+                You’re in {auth.support.agency}’s back office as Soldly support, until {until}. Only the move steps are open to you.
+            </span>
+            <button type="button" className="font-semibold underline" onClick={() => router.post('/support/leave')}>
+                Leave
+            </button>
+        </div>
     );
 }

@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Domain\Agency\Models\Agency;
+use App\Domain\Agency\Move\Assist\SupportGrant;
 use App\Domain\AgentTools\AgentTools;
 use App\Domain\Identity\Area;
 use App\Domain\Identity\AreaResolver;
@@ -75,6 +76,9 @@ class HandleInertiaRequests extends Middleware
                 'isSuperAdmin' => $user instanceof User && $user->isSuperAdmin(),
                 'twoFactorEnabled' => $user instanceof User && $user->hasTwoFactorEnabled(),
                 // Which agent tools are switched off for this agent (Sprint 33.9).
+                // Soldly support working in an agency's back office (Sprint 34.5): the banner on every page.
+                'support' => fn () => ($g = $request->attributes->get('support_grant')) instanceof SupportGrant
+                    ? ['agency' => $g->agency?->name, 'until' => $g->access_until->toIso8601String()] : null,
                 'toolsOff' => fn () => $user instanceof User && $currentAgency->has() ? array_keys(array_filter(app(AgentTools::class)->forUser((int) $currentAgency->id(), $user->id), fn (bool $on) => ! $on)) : [],
             ],
             'currentAgency' => fn () => $currentAgency->has() ? [
