@@ -174,27 +174,38 @@ class Academy
         $practice = SimSession::query()->where('agency_id', $agency->id)->whereIn('user_id', $userIds)->where('status', 'finished')
             ->selectRaw('user_id, count(*) as n, avg(score) as avg_score, max(finished_at) as last_at')->groupBy('user_id')->get()->keyBy('user_id');
 
-        return $members->map(function (User $u) use ($progress, $practice, $courses, $lessonIds): array {
-            $rows = $progress->get($u->id, collect());
-            $done = $rows->whereNotNull('completed_at')->pluck('lesson_id')->map(fn ($id) => (int) $id)->flip();
-            $finishedCourses = $courses->filter(fn (Course $c) => $c->lessons->isNotEmpty() && $c->lessons->every(fn ($l) => $done->has($l->id)))->count();
-            $scores = $rows->whereNotNull('quiz_score')->pluck('quiz_score');
-            $p = $practice->get($u->id);
-            $last = collect([$rows->max('updated_at'), $p?->getAttribute('last_at')])->filter()->map(fn ($d) => Carbon::parse($d))->max();
+        $rows = [];
+        foreach ($members as $u) {
+            $rows[] = $this->memberRow($u, $progress->get($u->id, collect()), $practice->get($u->id), $courses, count($lessonIds));
+        }
 
-            return [
-                'id' => $u->id,
-                'name' => $u->name,
-                'role' => $u->pivot?->getAttribute('role'),
-                'lessons' => $done->count(),
-                'lessons_total' => count($lessonIds),
-                'courses' => $finishedCourses,
-                'courses_total' => $courses->count(),
-                'quiz' => $scores->isEmpty() ? null : (int) round((float) $scores->avg()),
-                'practice' => (int) ($p?->getAttribute('n') ?? 0),
-                'practice_score' => $p === null ? null : (int) round((float) $p->getAttribute('avg_score')),
-                'last' => $last?->timezone('Australia/Sydney')->format('j M Y'),
-            ];
-        })->values()->all();
+        return $rows;
+    }
+
+    /**
+     * @param  Collection<int, LessonProgress>  $rows
+     * @param  \Illuminate\Database\Eloquent\Collection<int, Course>  $courses
+     * @return array<string, mixed>
+     */
+    private function memberRow(User $u, Collection $rows, ?SimSession $p, \Illuminate\Database\Eloquent\Collection $courses, int $lessonsTotal): array
+    {
+        $done = $rows->whereNotNull('completed_at')->pluck('lesson_id')->map(fn ($id) => (int) $id)->flip();
+        $finishedCourses = $courses->filter(fn (Course $c) => $c->lessons->isNotEmpty() && $c->lessons->every(fn ($l) => $done->has($l->id)))->count();
+        $scores = $rows->whereNotNull('quiz_score')->pluck('quiz_score');
+        $last = collect([$rows->max('updated_at'), $p?->getAttribute('last_at')])->filter()->map(fn ($d) => Carbon::parse($d))->max();
+
+        return [
+            'id' => $u->id,
+            'name' => $u->name,
+            'role' => $u->getRelationValue('pivot')?->getAttribute('role'),
+            'lessons' => $done->count(),
+            'lessons_total' => $lessonsTotal,
+            'courses' => $finishedCourses,
+            'courses_total' => $courses->count(),
+            'quiz' => $scores->isEmpty() ? null : (int) round((float) $scores->avg()),
+            'practice' => (int) ($p?->getAttribute('n') ?? 0),
+            'practice_score' => $p === null ? null : (int) round((float) $p->getAttribute('avg_score')),
+            'last' => $last?->timezone('Australia/Sydney')->format('j M Y'),
+        ];
     }
 }
