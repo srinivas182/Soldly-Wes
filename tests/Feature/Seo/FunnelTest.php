@@ -59,14 +59,14 @@ class FunnelTest extends TestCase
 
     public function test_crawlers_are_not_counted(): void
     {
-        $this->withHeaders(['User-Agent' => 'Mozilla/5.0 (compatible; GPTBot/1.2; +https://openai.com/gptbot)'])->get('http://localhost/for-agents');
+        $this->withHeaders(['User-Agent' => 'Mozilla/5.0 (compatible; GPTBot/1.2; +https://openai.com/gptbot)'])->get('http://localhost/');
 
         $this->assertSame(0, FunnelEvent::query()->count());
     }
 
     public function test_super_admin_sees_the_funnel_by_step_and_channel(): void
     {
-        $this->withHeaders(['User-Agent' => self::BROWSER, 'Referer' => 'https://www.google.com.au/'])->get('http://localhost/for-agents');
+        $this->withHeaders(['User-Agent' => self::BROWSER, 'Referer' => 'https://www.google.com.au/'])->get('http://localhost/');
         $this->post('http://localhost/enquiries', ['type' => 'partner', 'name' => 'Jess', 'email' => 'jess@example.test', 'phone' => '0412345678', 'agency_name' => 'Northbank']);
 
         $this->actingAs(User::factory()->superAdmin()->withTwoFactor()->create())

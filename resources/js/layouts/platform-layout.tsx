@@ -12,30 +12,30 @@ interface PlatformLayoutProps {
     title: string;
     /** Page description for search engines is set by the server (Seo); kept for callers. */
     description?: string;
-    /** "agents" for the pages that sell SoldSolo to agencies (/for-agents, demo, join). */
+    /** Kept for callers. Since Sprint 36.1 every main-site page sells the software, with one header. */
     audience?: 'main' | 'agents';
     children: ReactNode;
 }
 
-/** The menu on the agency pages. */
-export const platformNav = [
-    { label: 'Features', href: '/for-agents#features' },
-    { label: 'Pricing', href: '/for-agents#pricing' },
-    { label: 'Questions', href: '/for-agents#questions' },
-    { label: 'Help', href: '/help' },
-];
-
-/** The main site's menu (Sprint 29.2): pages appear as they are built. */
+/**
+ * The main site's menu (Sprint 36.1): soldsolo.com.au sells the software. Listings live on each
+ * agency's own site and on homes., so "Search homes" goes there; Buy, Rent, Sold and Find an
+ * agent are in the footer.
+ */
 export function mainNav(pages: string[], houseUrl: string): { label: string; href: string }[] {
     return [
-        { label: 'Buy', href: '/buy' },
-        { label: 'Rent', href: '/rent' },
-        { label: 'Sold', href: '/sold' },
-        { label: 'Sell', href: pages.includes('sell') ? '/sell' : `${houseUrl}/` },
-        ...(pages.includes('agents') ? [{ label: 'Find an agent', href: '/agents' }] : []),
-        { label: 'For agents', href: '/for-agents' },
+        { label: 'Features', href: '/#features' },
+        { label: 'Private sellers', href: pages.includes('sell') ? '/sell' : `${houseUrl}/` },
+        ...(pages.includes('websites') ? [{ label: 'Websites', href: '/websites' }] : []),
+        { label: 'Pricing', href: pages.includes('pricing') ? '/pricing' : '/#pricing' },
+        { label: 'Go independent', href: '/go-independent' },
+        { label: 'Help', href: '/help' },
+        { label: 'Search homes', href: `${houseUrl}/` },
     ];
 }
+
+/** @deprecated Sprint 36.1: one menu for every main-site page. */
+export const platformNav = mainNav([], '');
 
 export const footerLinks = [
     { label: 'About', href: '/about' },
@@ -50,10 +50,10 @@ export const footerLinks = [
 export default function PlatformLayout({ title, audience = 'main', children }: PlatformLayoutProps) {
     const { auth, siteTheme, siteMenu, brand } = usePage<SharedData>().props;
     const [open, setOpen] = useState(false);
-    const agents = audience === 'agents';
+    void audience;
+    const agents = true; // every main-site page sells the software (Sprint 36.1)
     const houseUrl = brand?.houseUrl ?? '';
-    const sellHref = brand?.mainPages?.includes('sell') ? '/sell' : `${houseUrl}/`;
-    const defaults = agents ? platformNav : mainNav(brand?.mainPages ?? [], houseUrl);
+    const defaults = mainNav(brand?.mainPages ?? [], houseUrl);
     // The website builder's menu and theme, once published (Sprint 19.4); otherwise the defaults.
     const nav = [...(siteTheme?.header?.length ? siteTheme.header : defaults), ...(siteMenu ?? [])];
     const themed = siteTheme ? ({ '--color-brand-green': siteTheme.primary, fontFamily: siteTheme.body_css } as CSSProperties) : undefined;
@@ -62,21 +62,12 @@ export default function PlatformLayout({ title, audience = 'main', children }: P
         <Link href="/dashboard" className="bg-brand-ink inline-flex min-h-11 items-center rounded-full px-5 text-white">
             My account
         </Link>
-    ) : !agents ? (
-        <>
-            <Link href="/login" className="inline-flex min-h-11 items-center px-2 whitespace-nowrap">
-                Sign in
-            </Link>
-            <a href={sellHref} className="bg-brand-ink inline-flex min-h-11 items-center rounded-full px-4 whitespace-nowrap text-white sm:px-5">
-                Sell your home
-            </a>
-        </>
     ) : (
         <>
             <Link href="/login" className="inline-flex min-h-11 items-center px-2 whitespace-nowrap">
                 Sign in
             </Link>
-            <Link href="/demo" className="border-brand-ink hidden min-h-11 items-center rounded-full border px-5 sm:inline-flex">
+            <Link href="/demo" className="border-brand-ink hidden min-h-11 items-center rounded-full border px-5 whitespace-nowrap sm:inline-flex">
                 Book a demo
             </Link>
             <Link
@@ -112,7 +103,7 @@ export default function PlatformLayout({ title, audience = 'main', children }: P
                         <SheetTrigger asChild>
                             <button
                                 type="button"
-                                className="inline-flex size-11 items-center justify-center rounded-lg md:hidden"
+                                className="inline-flex size-11 items-center justify-center rounded-lg lg:hidden"
                                 aria-label="Open menu"
                             >
                                 <Menu className="size-5" />
@@ -134,22 +125,17 @@ export default function PlatformLayout({ title, audience = 'main', children }: P
                             </nav>
                         </SheetContent>
                     </Sheet>
-                    <Link
-                        href={agents ? '/for-agents' : '/'}
-                        aria-label={agents ? 'SoldSolo for agencies, home' : 'SoldSolo, home'}
-                        className="flex items-center gap-2"
-                    >
+                    <Link href="/" aria-label="SoldSolo, home" className="flex items-center gap-2">
                         {siteTheme?.logo_url ? <img src={siteTheme.logo_url} alt="SoldSolo" className="h-9 w-auto" /> : <Logo />}
-                        {agents && <span className="text-brand-muted hidden text-sm font-medium lg:inline">for agencies</span>}
                     </Link>
-                    <nav aria-label="Main" className="hidden flex-1 gap-6 text-sm font-medium md:flex">
+                    <nav aria-label="Main" className="hidden flex-1 gap-5 text-sm font-medium lg:flex">
                         {nav.map((item) => (
-                            <a key={item.href} href={item.href} className="py-2">
+                            <a key={item.href} href={item.href} className="py-2 whitespace-nowrap">
                                 {item.label}
                             </a>
                         ))}
                     </nav>
-                    <div className="ml-auto flex items-center gap-2 text-sm font-medium md:ml-0">{actions}</div>
+                    <div className="ml-auto flex items-center gap-2 text-sm font-medium lg:ml-0">{actions}</div>
                 </header>
                 <main id="main" tabIndex={-1} className="flex-1 outline-none">
                     {children}

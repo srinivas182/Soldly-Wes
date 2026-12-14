@@ -51,8 +51,8 @@ class SiteStarterTest extends TestCase
         $page->refresh();
         $this->assertNull($page->published);
         $this->assertSame('hero-main', $page->draft['sections'][0]['id']);
-        $this->get('/')->assertOk()->assertInertia(fn (AssertableInertia $p) => $p->component('platform/main-home'));
-        $this->get('/for-agents')->assertOk()->assertInertia(fn (AssertableInertia $p) => $p->component('platform/home'));
+        $this->get('/')->assertOk()->assertInertia(fn (AssertableInertia $p) => $p->component('platform/home'));
+        $this->get('/for-agents')->assertStatus(301); // Sprint 36.1: the software page is "/"
 
         // Running again on the next deploy changes nothing and publishes nothing.
         Artisan::call('soldly:site:starter');
@@ -74,14 +74,15 @@ class SiteStarterTest extends TestCase
         $this->assertSame(1, SitePage::query()->count());
     }
 
-    public function test_nothing_is_published_on_deploy_and_a_new_builder_home_starts_with_the_main_site_message(): void
+    public function test_nothing_is_published_on_deploy_and_a_new_builder_home_starts_with_the_software_page(): void
     {
         Artisan::call('soldly:site:starter');
         $this->assertSame(0, SitePage::query()->count());
 
         $home = app(SiteBuilder::class)->home('platform');
         $this->assertNull($home->published);
-        $this->assertSame('Find a home. Sell your way.', $home->draft['sections'][0]['data']['heading']);
-        $this->assertFalse(SiteStarter::isUntouchedStarter($home->draft['sections']));
+        // Sprint 36.1: the main site sells the software, so a new builder home starts from that page.
+        $this->assertSame('Win the sellers who were never going to pay full commission.', $home->draft['sections'][0]['data']['heading']);
+        $this->assertTrue(SiteStarter::isUntouchedStarter($home->draft['sections']));
     }
 }

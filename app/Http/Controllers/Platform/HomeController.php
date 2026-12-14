@@ -28,7 +28,7 @@ class HomeController extends Controller
             'title' => 'Private-sale software for Australian agencies',
             'description' => 'Run your own branded private-sale service. Free price estimates, buyer matching and one-click publishing to realestate.com.au and Domain. Unlimited sellers, no lock-in.',
             'indexable' => true,
-            'canonical' => '/for-agents',
+            'canonical' => '/',
         ])->addSchema([
             '@type' => 'SoftwareApplication',
             'name' => Brand::name(),

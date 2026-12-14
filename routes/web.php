@@ -149,7 +149,6 @@ use App\Http\Controllers\Platform\AgentServicesController;
 use App\Http\Controllers\Platform\AppraisalRequestController as MainAppraisalController;
 use App\Http\Controllers\Platform\EnquiryController as PlatformEnquiryController;
 use App\Http\Controllers\Platform\FindAgentController;
-use App\Http\Controllers\Platform\HomeController as PlatformHomeController;
 use App\Http\Controllers\Platform\JoinController;
 use App\Http\Controllers\Platform\MainSearchController;
 use App\Http\Controllers\Platform\PackageCreditController;
@@ -309,8 +308,8 @@ Route::middleware('site:platform')->group(function () {
     });
     Route::get('demo', [PlatformEnquiryController::class, 'demo'])->name('demo');
 
-    // The agency page, moved from "/" when the main site got its own home page (Sprint 29.2).
-    Route::get('for-agents', PlatformHomeController::class)->name('for-agents');
+    // The software page is "/" again (Sprint 36.1): the old address keeps working.
+    Route::permanentRedirect('for-agents', '/')->name('for-agents');
 
     // Every home in one search on the main site (Sprint 29.1).
     Route::get('buy', [MainSearchController::class, 'buy'])->name('main.buy');

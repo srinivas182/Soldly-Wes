@@ -5,7 +5,6 @@ import { describe, expect, it, vi } from 'vitest';
 
 import Agents from './agents';
 import Appraisal from './appraisal';
-import MainHome from './main-home';
 import Pricing from './pricing';
 import Search from './search';
 import Sell from './sell';
@@ -95,7 +94,6 @@ const plan = {
 const results = { data: [card], total: 1, current: 1, last: 1, prev: null, next: null };
 
 const pages: [string, ReactElement][] = [
-    ['home', <MainHome key="home" latest={[card]} totalForSale={1} privateFrom={850} houseUrl="https://homes.soldsolo.com.au" />],
     [
         'buy',
         <Search key="buy" mode="buy" title="Homes for sale" filters={{}} results={results} propertyTypes={{ house: 'House' }} alertsUrl={null} />,

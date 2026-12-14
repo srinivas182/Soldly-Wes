@@ -19,7 +19,7 @@ class SiteStarterCommand extends Command
     public function handle(SiteStarter $starter): int
     {
         $this->info($starter->retireAgencyHome()
-            ? 'The agency starter home page was taken off the main site (kept as a draft). The main site home and /for-agents show instead.'
+            ? 'The agency starter home page was taken off the main site (kept as a draft). The built-in home page shows instead.'
             : 'Nothing to change.');
 
         return self::SUCCESS;

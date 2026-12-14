@@ -5,15 +5,15 @@ namespace App\Http\Controllers;
 use App\Domain\Site\SitePages;
 use App\Domain\Storefront\CurrentStorefront;
 use App\Http\Controllers\Developer\DeveloperPortalController;
-use App\Http\Controllers\Platform\MainHomeController;
+use App\Http\Controllers\Platform\HomeController as SoftwareHome;
 use App\Http\Controllers\Storefront\HomeController as StorefrontHome;
 use Illuminate\Http\Request;
 use Inertia\Response;
 
 /**
- * "/" is the main site's home on the platform domain (Sprint 29.2; the agency page moved to
- * /for-agents), the storefront home page on a storefront's domain, and the developer portal's
- * home on the developers domain.
+ * "/" on the platform domain is the page that sells SoldSolo to agencies and agents (Sprint 36.1,
+ * back from /for-agents: listings live on agencies' own sites and homes.), the storefront home page
+ * on a storefront's domain, and the developer portal's home on the developers domain.
  */
 class SiteHomeController extends Controller
 {
@@ -28,6 +28,6 @@ class SiteHomeController extends Controller
             return $pages->render($home, $home->published);
         }
 
-        return $current->has() ? app()->call(StorefrontHome::class) : app()->call(MainHomeController::class);
+        return $current->has() ? app()->call(StorefrontHome::class) : app()->call(SoftwareHome::class);
     }
 }
