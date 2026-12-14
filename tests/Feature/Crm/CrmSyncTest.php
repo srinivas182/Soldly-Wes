@@ -130,7 +130,8 @@ class CrmSyncTest extends TestCase
 
         // Matched by email: blanks filled both ways, the agent comes from staff matching.
         $known->refresh();
-        $this->assertSame($this->agent->id, $known->owner_user_id);
+        $this->assertSame($this->agent->id, $known->agent_id);
+        $this->assertNull($known->owner_user_id); // an agency contact, not a private seller's (Sprint 34.2)
         $this->assertSame('+61412000111', $this->crm->records['contact']['c1']['values']['mobile']);
         // Matched by mobile; both had names, the newest (the CRM's, just now) wins and the other is kept.
         $this->assertSame('Calvin Ng', $byMobile->fresh()?->name);

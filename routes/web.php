@@ -42,6 +42,7 @@ use App\Http\Controllers\Agency\HelpJobsController as AgencyHelpJobsController;
 use App\Http\Controllers\Agency\HelpReportsController as AgencyHelpReportsController;
 use App\Http\Controllers\Agency\ListingImportController;
 use App\Http\Controllers\Agency\MoveController as AgencyMoveController;
+use App\Http\Controllers\Agency\MoveImportController as AgencyMoveImportController;
 use App\Http\Controllers\Agency\NetworkAdminController;
 use App\Http\Controllers\Agency\NetworkController as AgencyNetworkController;
 use App\Http\Controllers\Agency\NetworkEarningsController;
@@ -723,6 +724,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         AgencyHelpJobsController::routes('agency', 'help/jobs');
         Route::middleware('agency.role:principal,admin')->group(function () {
             AgencyMoveController::routes(); // move from MRI or another CRM (Sprint 34.1)
+            AgencyMoveImportController::routes(); // bring your data from any system (Sprint 34.2)
             AgencyAgentWebsitesController::routes(); // every agent's website: rules and approvals (Sprint 33.2)
             Route::get('reviews', [ManageReviewsController::class, 'agency'])->name('reviews.index'); // verified reviews (Sprint 17.2)
             AgencyNetworkController::routes(); // agent networks (Sprint 18.1)

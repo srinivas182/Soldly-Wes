@@ -1,7 +1,7 @@
 # Sprint 34: Switch to Soldly
 
-Status: 34.1 approved by the owner on 13 December 2026 (to be built before Sprint 33, so Real
-Estate Geelong can leave MRI by 19 December). The rest of Sprint 34 is specified after Sprint 33.
+Status: 34.1 approved by the owner on 13 December 2026 and built (PR #184). 34.2 to 34.5
+specified and approved on 14 December 2026, to be built in that order.
 
 ## What we have today
 
@@ -71,8 +71,164 @@ anything that failed, and a reminder when the end date is close and steps are op
 contact extra fields, go live with checks and kept unique IDs, checklist and dates, admin list,
 stopping the CRM sync.
 
-## Later in Sprint 34 (to be specified after Sprint 33)
+## The rest of Sprint 34
 
-Direct imports through the vendors' APIs (contacts, notes, tasks, appraisals and history without
-files), importing open-home and enquiry history, a free trial that starts with the move, and
-assisted moves where Soldly's team runs the steps for the agency.
+What the market leaders do today (their public pages, December 2026):
+
+| | Mantis | Rex | Reapit Sales (Agentbox) | Soldly after 34.1 |
+|---|---|---|---|---|
+| Who moves the data | Do-it-yourself import of contacts, notes and listings for free, or their paid onboarding service (advertised as a $1,100 saving when it was free) | Their team runs it: discovery, demo, proposal, migration, onboarding, go-live | Their data team extracts, transforms and loads it; records added to the old CRM after the extract date are left out | The agency does it from files, with Soldly's team watching |
+| Trial | Free trial | No free trial listed (Capterra) | Demo, then onboarding | Set by HQ per package, from sign-up; the data has to be moved by hand first |
+| What the agency sees during the move | Emails with the onboarding team | A migration plan from their team | Weekly project calls (Reapit) | A live progress page |
+
+**Where they fall short:** the agency can't move itself without losing detail (notes, tasks,
+history) unless it pays for a service. A migration is a snapshot: anything entered in the old
+system after the extract is lost, or re-keyed by hand. Trials start before the data is in, so
+the agency judges an empty system. When the vendor's team does the work, the agency can't see
+what was done in its account.
+
+**What we propose:** the agency drops in whatever its old system exports, and Soldly recognises,
+cleans, maps and previews it, in three screens and for free, without needing the old vendor's
+approval; the trial is then spent with the agency's own data. Bring in
+open-home and enquiry history. When the agency wants help, Soldly's team works inside its account only with the principal's
+permission, for a set time, with every action shown to the agency.
+
+### 34.2 Bring your data: any system, any export, three screens, free
+
+Owner decision (14 December 2026): agencies must find moving to Soldly remarkably easy, and it is
+free. It must not depend on the old vendor approving an API connection: they compete with us and
+may refuse. So the agency brings its own export, in whatever format it has, and Soldly does the
+rest. (An API connection, where an agency already has one, stays an optional extra for later.)
+We do not log in to the old system with the agency's password: that would mean holding a
+competitor's credentials and reading its screens, which is insecure, likely against its terms,
+and breaks when its screens change.
+
+**Three screens** (`/agency/move/import`, linked from the move page and from agency setup):
+
+1. **Where are you coming from?** One tap: MRI Eagle, MRI Vault, Rex, Agentbox, Mantis or
+   something else. Soldly then shows what to export (contacts with marketing consent,
+   listings including sold, notes), and the ready email asking the old provider for it.
+2. **Drop your files here.** One box takes everything at once: CSV, Excel (.xlsx), a ZIP of
+   several files, REAXML (.xml) and contact cards (.vcf). Optional blocks show what's still
+   missing ("Got notes too? Add them"). Soldly, on its own:
+   - **recognises** each file (contacts, listings, notes, or "not sure": one tap to say which),
+     and the system it came from;
+   - **maps the columns** from a template for that system, learned from every agency that moved
+     from it before (column names only, never anyone's data), and checks each match against the
+     values. Only when a column is still unclear does Claude suggest a match, from the column
+     names alone, and the agency confirms it (see "Accuracy is the promise");
+   - **cleans** the data: one format for phone numbers, emails checked, names joined, duplicates
+     inside the files and against existing contacts merged, agents matched to the team, consent
+     kept;
+   - **previews** it with real names and addresses: "2,140 contacts (312 merged with ones you
+     have), 46 listings for sale, 380 past sales, 1,920 notes". A short "Check these" list
+     appears only when something needs a decision (an agent not on the team: invite them or give
+     their listings to someone; a column we couldn't match; a file we couldn't read).
+3. **Bring it all in.** One button. It runs in the background with a progress bar; the agency can
+   leave the page. A summary follows, with **Undo** for 7 days (everything, in one press).
+
+Spreadsheets of listings become REAXML inside Soldly, so they follow the 34.1 rules exactly:
+current listings wait as drafts for "Go live together", sold and leased ones arrive as silent
+history. Notes are added to the contact's timeline. Correcting a column match teaches the
+template, so the next agency from the same system needs fewer clicks.
+
+**Accuracy is the promise (owner, 14 December 2026).** One wrong mapping would cost the agency's
+trust, so the import never guesses silently. The rules:
+
+1. **Every column is either certain or confirmed.** A column counts as certain only when its name
+   is a known one *and* its values prove it (a column called "Mobile" must hold Australian mobile
+   numbers; "Email" must hold emails; dates must read as dates). Anything else, including every
+   suggestion from Claude and every learned template the values don't back up, is shown as
+   "Please confirm" and nothing is brought in until the agency taps confirm.
+2. **Nothing is dropped.** A column with data that isn't matched is kept on each record ("From
+   Rex: Buyer budget: $650k") unless the agency chooses to leave it out. A value that can't be
+   cleaned (a phone number that isn't one) is kept as written and listed, never thrown away.
+3. **Every row is accounted for.** The preview adds up exactly: rows in = brought in + merged +
+   left out, with the reason for each one left out, and a download of those rows.
+4. **Ambiguous values are asked, not assumed.** If a file's dates could be 3 February or
+   2 March, Soldly checks the whole column; if it still can't tell, it asks once.
+5. **Merging is exact.** Two records join only on the same email or the same mobile. A note
+   finds its contact only by email, mobile, or a name that matches one person exactly;
+   otherwise it is listed, not attached to the wrong person.
+6. **Checked after, too.** When the import ends, Soldly reads every record back and compares it
+   with the file, field by field, and shows the result: "2,140 of 2,140 contacts match the file
+   exactly". Any difference is listed and the whole import can be undone for 7 days.
+7. **Proven on real exports.** We test with real (anonymised) exports from each system named on
+   screen one. Until a system's sample passes every check (it is then added to
+   `IMPORT_VERIFIED_VENDORS`), every column matched from its files is shown for the agency to
+   confirm, even ones whose names and values agree.
+8. **Rows that don't line up are never read shifted.** A row with more or fewer values than the
+   file has columns (usually a stray comma) is named, and is only left out once the agency agrees.
+9. **All or nothing.** If an import stops part-way, what it had brought in is taken back out.
+10. **Consent is never inferred.** Only a clear "yes" in a marketing column records consent; any
+    other answer is kept on the record as written, with no consent.
+
+**Limits and safety:** files up to 50 MB each and 100 MB together; a ZIP is opened in memory
+(no file paths used from it, at most 50 files inside); up to 20,000 contacts per file; spreadsheet
+formulas are never run. Nothing is sent to anyone, and nothing goes to the portals, until "Go
+live".
+
+**Where the market leaders fall short here:** Mantis lets agencies import contacts, notes and
+listings themselves, otherwise it sells an onboarding service (it once advertised waiving it as a
+$1,100 saving); Rex and Reapit run the migration for the agency through their own teams, over weeks,
+from a one-off extract. None let the agency drop its own export of any shape and see it clean,
+matched and previewed in minutes.
+
+### 34.3 Open-home and enquiry history
+
+- **Two more optional blocks** in the 34.2 import (and the API where an agency has one): open-home attendees (person, home,
+  date, interest) and past enquiries (person, home, date, message).
+- They appear on the contact's timeline and the listing's history, and count in "who to call" and
+  the AI lead brief ("came to two open homes at 12 Bay St in March"). They do not count as new
+  enquiries in reports, plans or alerts, and never send anything.
+- Each person is matched to an existing contact by email or mobile, or created, following the
+  same consent rules as the contact import.
+
+### 34.4 Move in one click from sign-up, within the trial
+
+Owner decision (14 December 2026): the trial length is set by HQ on each package (Admin → Plans
+and pricing, already there, up to 90 days) and counts from sign-up. The move must be one click
+from the existing system, so the agency can try Soldly with its own data.
+
+- **At sign-up**, agency setup gains a step: "Coming from another system?" Pick MRI Vault, MRI
+  Eagle, Rex, Agentbox, Mantis or another, then either connect it (the CRM's API key, with a
+  link to how to get one) only if it already has one, or go straight to **"Bring your data"**
+  (34.2) and drop in its export. Skip is always there. The move page then shows progress as usual.
+- **The trial and the move together:** the move page and billing page show "Your trial runs to
+  <date>". The existing reminders (7 days and 1 day before) now also say how far the move has
+  got.
+- **HQ can extend one agency's trial** with a reason (Admin → Agencies), for a move that is
+  waiting on the old provider. It is audited and shown to the agency.
+
+### 34.5 Assisted moves: Soldly's team does it with the agency watching
+
+- On the move page the principal can press **"Ask Soldly to do it"**, name what they want done,
+  and give Soldly's team access to their account **for 7 days** (renewable, and ended at any time
+  with one button).
+- **Support access** (owner decision: move steps only): a Soldly team member with the support role opens the agency's back office
+  as a named "Soldly support" user, never as one of the agency's people. A banner shows on every
+  page for them. They can do the move steps (imports, team invites, matching agents, go-live
+  checks) but **not** go live, change billing, approve ads, send newsletters or texts, or export
+  contacts. Those stay with the principal.
+- **The agency sees everything:** each action appears on the move page as "Soldly support (Jade)
+  imported 2,140 contacts", and in the audit log. When access ends, a summary is emailed to the
+  principal.
+- **For Soldly's team** (`/admin/moves`): the assisted moves queue, who is working on each, the
+  agency's notes, days left on access, and a "Request more time" button.
+- **Price:** free while we launch (owner decision, 14 December 2026). HQ can set a price later
+  (one-off, added to the first invoice).
+
+**Rules (all of 34.2 to 34.5):** nothing reaches the portals or anyone's inbox until the principal
+presses "Go live". Every import can be undone for 7 days. Imported history never sends anything.
+Support access is opt-in, time-limited, can't take the principal's decisions, and is fully
+audited.
+
+**Tests:** each format recognised (CSV, Excel, ZIP, REAXML, vCard); columns mapped from synonyms,
+learned templates and Claude (column names only); cleaning and merging; preview counts and
+samples; one-press import in the background, re-run without duplicates, undo of everything;
+unsafe ZIPs and oversized files refused; open-home and enquiry history silent and
+on timelines, call list and briefs; the sign-up step connecting a CRM and starting the import, the
+trial date on the move and billing pages, HQ extension and reminders with move progress; support access granted, bannered, limited (blocked actions refused), shown to the
+agency, ended by the principal and by expiry.
+
+**Build order:** 34.2, 34.3, 34.4, 34.5, one branch and PR each.
