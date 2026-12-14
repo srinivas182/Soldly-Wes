@@ -24,11 +24,11 @@ class AssistedMovesController extends Controller
             $move = $g->agency !== null ? $this->moves->for($g->agency) : null;
 
             return [
-                'id' => $g->id, 'agency' => $g->agency?->name, 'notes' => $g->notes, 'scope' => array_values(array_map(fn ($s) => SupportAccess::SCOPE[$s] ?? $s, $g->scope)),
+                'id' => $g->id, 'agency' => $g->agency?->name, 'notes' => $g->notes, 'scope' => array_map(fn ($s) => SupportAccess::SCOPE[$s] ?? $s, $g->scope),
                 'status' => $g->isOpen() ? 'active' : $g->status, 'until' => $g->access_until->toIso8601String(), 'renewals' => $g->renewals,
                 'assignee' => $g->assignee?->name, 'more_time_requested' => $g->more_time_requested_at !== null,
                 'from' => $move !== null ? $this->moves->sourceLabel($move) : null,
-                'progress' => $move !== null && $g->agency !== null ? array_intersect_key($this->moves->progress($g->agency, $move), array_flip(['done', 'total'])) : null,
+                'progress' => $move !== null ? array_intersect_key($this->moves->progress($move->agency, $move), array_flip(['done', 'total'])) : null,
             ];
         })->all());
     }
