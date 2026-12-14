@@ -184,7 +184,7 @@ class TenantBot
             'meta' => ['page' => 'website-bot', 'bot_conversation' => $c->public_id], 'received_at' => now(),
         ]);
         $this->inbox->fromEnquiry($enquiry, null);
-        $c->add('bot', 'Thanks, '.explode(' ', $person['name'])[0].'. '.($agent?->name ?? 'Someone from the team').' will get back to you soon.');
+        $c->add('bot', 'Thanks, '.explode(' ', $person['name'])[0].'. '.($agent->name ?? 'Someone from the team').' will get back to you soon.');
         $c->forceFill(['name' => $person['name'], 'email' => $person['email'], 'phone' => $person['phone'], 'consent_at' => now(), 'status' => 'handed_over', 'outcome' => $c->outcome ?? 'handed_over'])->save();
 
         return $enquiry;
