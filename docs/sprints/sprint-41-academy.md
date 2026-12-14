@@ -74,3 +74,13 @@ Additions that fix the gaps:
   and features.
 - WCAG 2.2 AA: lesson videos have titles; quizzes are keyboard operable with visible results; the simulator is a
   plain chat with a live region.
+
+## 41.2 delivered: AI course builder
+
+- Admin → Academy → "Build a course with AI": what it should teach, topic, audience (new, experienced,
+  principals), level, 3–8 lessons, optional notes. Uses the writer model through the Claude API.
+- The reply is checked: malformed lessons and questions (answer out of range, too few options) are dropped; phone
+  numbers, emails and links are taken out; minutes are kept between 2 and 30. Nothing is saved when the reply
+  can't be used, and the person sees a plain error.
+- The course is saved as a draft marked "AI draft". Editing it clears the mark; only a person can publish it.
+- HQ's use isn't charged to any agency. Agencies get the same builder in 41.4 at 1 AI credit per draft.

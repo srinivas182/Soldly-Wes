@@ -1,5 +1,6 @@
 import { Link, router, useForm } from '@inertiajs/react';
 
+import { AiBuilder } from '@/components/academy/ai-builder';
 import { FlashStatus } from '@/components/soldly/flash-status';
 import { PageHeader } from '@/components/soldly/page-header';
 import { SectionCard } from '@/components/soldly/section-card';
@@ -9,6 +10,7 @@ interface Props {
     enabled: boolean;
     courses: { id: number; title: string; topic: string; level: string; status: string; ai_draft: boolean; lessons: number; learners: number }[];
     agencyCourses: number;
+    aiAvailable?: boolean;
     topics: Record<string, string>;
     levels: Record<string, string>;
 }
@@ -16,7 +18,7 @@ interface Props {
 const field = 'border-brand-line mt-1 block w-full rounded-lg border bg-white px-2 py-1.5 text-sm';
 
 /** HQ's Academy (Sprint 41.1): common courses every agency sees, and the on/off switch. */
-export default function AdminAcademy({ enabled, courses, agencyCourses, topics, levels }: Props) {
+export default function AdminAcademy({ enabled, courses, agencyCourses, aiAvailable = false, topics, levels }: Props) {
     const form = useForm({ title: '', summary: '', topic: Object.keys(topics)[0] ?? 'selling', level: 'core' });
 
     return (
@@ -73,6 +75,8 @@ export default function AdminAcademy({ enabled, courses, agencyCourses, topics, 
                 </div>
                 {agencyCourses > 0 && <p className="text-brand-muted mt-3 text-xs">Agencies have added {agencyCourses} courses of their own.</p>}
             </SectionCard>
+
+            {aiAvailable && <AiBuilder topics={topics} levels={levels} action="/admin/academy/build" />}
 
             <SectionCard title="New course" className="mb-5 max-w-2xl">
                 <form
