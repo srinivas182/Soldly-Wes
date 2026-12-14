@@ -5,6 +5,9 @@ namespace App\Http\Controllers\Agency;
 use App\Domain\Agency\Enums\SubscriptionStatus;
 use App\Domain\Agency\Move\AgencyMove;
 use App\Domain\Agency\Move\AgencyMoves;
+use App\Domain\Agency\Move\Assist\SupportAccess;
+use App\Domain\Agency\Move\Assist\SupportGrant;
+use App\Domain\Shared\Settings\Settings;
 use App\Domain\Shared\Tenancy\CurrentAgency;
 use App\Http\Controllers\Controller;
 use App\Support\Brand;
@@ -28,6 +31,7 @@ class MoveController extends Controller
         Route::put('move/checklist', [self::class, 'tick'])->name('move.checklist');
         Route::post('move/stop-sending', [self::class, 'stopSending'])->name('move.stop-sending');
         Route::middleware('agency.role:principal')->group(function (): void {
+            SupportAccessController::routes(); // assisted moves (Sprint 34.5)
             Route::post('move/go-live', [self::class, 'goLive'])->middleware('throttle:5,1')->name('move.go-live');
             Route::post('move/disconnect', [self::class, 'disconnect'])->name('move.disconnect');
             Route::post('move/finish', [self::class, 'finish'])->name('move.finish');
@@ -44,8 +48,22 @@ class MoveController extends Controller
         $subscription = $agency->subscription;
         $trialing = $subscription !== null && $subscription->status === SubscriptionStatus::Trialing && $subscription->trial_ends_at !== null;
 
+        $assist = app(SupportAccess::class);
+        $grant = $assist->open($agency) ?? SupportGrant::query()->where('agency_id', $agency->id)->latest('id')->first();
+
         return Inertia::render('areas/agency/move', [
             'trial_ends_at' => $trialing ? $subscription->trial_ends_at->toIso8601String() : null, // the trial and the move together (Sprint 34.4)
+            // Assisted moves (Sprint 34.5): asking, the access given, and everything the team did.
+            'assist' => [
+                'scope' => SupportAccess::SCOPE,
+                'price_cents' => max(0, (int) app(Settings::class)->get('moves.assisted_price_cents', 0)),
+                'is_support' => request()->attributes->get('support_grant') !== null,
+                'grant' => $grant === null ? null : [
+                    'id' => $grant->id, 'open' => $grant->isOpen(), 'until' => $grant->access_until->toIso8601String(), 'notes' => $grant->notes,
+                    'scope' => $grant->scope, 'assignee' => $grant->assignee !== null ? strtok($grant->assignee->name, ' ') : null,
+                    'more_time_requested' => $grant->more_time_requested_at !== null, 'activity' => $assist->activity($grant),
+                ],
+            ],
             'move' => $move === null ? null : [
                 'source' => $move->source, 'source_name' => $move->source_name, 'label' => $this->moves->sourceLabel($move),
                 'ends_on' => $move->old_system_ends_on?->toDateString(), 'status' => $move->status,

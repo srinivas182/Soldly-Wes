@@ -142,3 +142,6 @@ Schedule::command('soldly:agent-sites:domains')->everyTenMinutes()->withoutOverl
 Schedule::command('soldly:network:referrals')->hourlyAt(35)->withoutOverlapping()->onOneServer();
 Schedule::command('soldly:network:referrals --payouts')->dailyAt('06:10')->withoutOverlapping()->onOneServer();
 Schedule::command('soldly:projects:holds')->everyFiveMinutes()->withoutOverlapping()->onOneServer(); // Sprint 18.4
+
+// Assisted moves (Sprint 34.5): access ends when its time is up.
+Schedule::command('soldly:support:expire')->hourly()->onOneServer();

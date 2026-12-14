@@ -12,6 +12,7 @@ use App\Http\Middleware\EnsurePlatformStaff;
 use App\Http\Middleware\EnsureToolEnabled;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\IdentifyStorefront;
+use App\Http\Middleware\LimitSupportSession;
 use App\Http\Middleware\RedirectLegacyHosts;
 use App\Http\Middleware\RequireSite;
 use App\Http\Middleware\SecurityHeaders;
@@ -42,6 +43,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->web(append: [
             IdentifyStorefront::class,
             SetCurrentAgency::class,
+            LimitSupportSession::class, // Sprint 34.5
             HandleInertiaRequests::class,
             AddLinkHeadersForPreloadedAssets::class,
             DemoHeaders::class,
