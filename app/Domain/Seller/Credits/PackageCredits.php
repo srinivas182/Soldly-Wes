@@ -100,7 +100,7 @@ class PackageCredits
         }
 
         $house = $this->house();
-        $price = $package->price_cents;
+        $price = $package->chargeCents(); // plus GST on Soldly's own packages (Sprint 38.6)
         $promo = null;
         $discount = 0;
         if ($promoCode !== null && trim($promoCode) !== '') {

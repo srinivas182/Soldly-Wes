@@ -5,6 +5,7 @@ import { useMemo, useState } from 'react';
 import InputError from '@/components/input-error';
 import { PackageChannels } from '@/components/soldly/package-channels';
 import { PageHeader } from '@/components/soldly/page-header';
+import { PlusGst } from '@/components/soldly/price-cards';
 import { SectionCard } from '@/components/soldly/section-card';
 import BackOfficeShell from '@/layouts/back-office-shell';
 import { formatCentsExact } from '@/lib/money';
@@ -19,13 +20,18 @@ interface Pkg {
     highlighted: boolean;
     channels?: string[];
     available?: boolean;
+    plus_gst?: boolean;
+    charge_cents?: number;
 }
+
+/** What the seller pays for a package: Soldly's own add GST on top (Sprint 38.6). */
+const charge = (p: { price_cents: number; charge_cents?: number }) => p.charge_cents ?? p.price_cents;
 
 interface PackageProps {
     listing: { id: string; address: string; first?: boolean };
     packages: Pkg[];
     addons: Pkg[];
-    current: { slug: string; name: string; price_cents: number } | null;
+    current: { slug: string; name: string; price_cents: number; charge_cents?: number } | null;
     boughtAddons: string[];
     seller: string | null;
     canPay: boolean;
@@ -68,8 +74,8 @@ export default function ChoosePackage({
 
     const subtotal = useMemo(() => {
         const pkg = packages.find((p) => p.slug === chosen);
-        const packagePart = pkg ? pkg.price_cents - (current?.price_cents ?? 0) : 0;
-        return packagePart + addons.filter((a) => extras.includes(a.slug)).reduce((sum, a) => sum + a.price_cents, 0);
+        const packagePart = pkg ? charge(pkg) - (current ? charge(current) : 0) : 0;
+        return packagePart + addons.filter((a) => extras.includes(a.slug)).reduce((sum, a) => sum + charge(a), 0);
     }, [chosen, extras, packages, addons, current]);
     const memberDiscount = member?.member ? Math.round((subtotal * member.percent) / 100) : 0;
     const total = quote ? quote.total_cents : subtotal - memberDiscount;
@@ -107,7 +113,7 @@ export default function ChoosePackage({
         <BackOfficeShell area="seller" title="Choose your package">
             <PageHeader
                 title={current ? 'Upgrade or add extras' : 'Choose your package'}
-                description={`${listing.address}. Prices include GST. No surcharges.${seller ? ` Paid to ${seller}.` : ''}`}
+                description={`${listing.address}. ${packages.some((p) => p.plus_gst) ? 'Prices are before GST; GST is added when you pay.' : 'Prices include GST.'} No surcharges.${seller ? ` Paid to ${seller}.` : ''}`}
             />
             {cancelled && (
                 <p role="status" className="bg-tone-blue-bg text-tone-blue-fg mb-5 rounded-2xl px-5 py-4 font-medium">
@@ -143,7 +149,10 @@ export default function ChoosePackage({
                                         />
                                     </span>
                                     {p.highlighted && <span className="text-brand-green text-xs font-semibold">Most popular</span>}
-                                    <span className="mt-2 text-2xl font-bold">{price === 0 ? 'Free' : formatCentsExact(price)}</span>
+                                    <span className="mt-2 text-2xl font-bold">
+                                        {price === 0 ? 'Free' : formatCentsExact(price)}
+                                        <PlusGst show={p.plus_gst && price > 0} />
+                                    </span>
                                     <span className="text-brand-muted text-sm">{current ? 'to upgrade' : p.billing_note}</span>
                                     <span className="text-brand-muted mt-2 text-sm">{p.summary}</span>
                                     <PackageChannels channels={p.channels} className="mt-2" />
@@ -189,6 +198,7 @@ export default function ChoosePackage({
                                         />
                                         <span className="flex-1">
                                             <span className="font-medium">{a.name}</span> · {formatCentsExact(a.price_cents)}
+                                            <PlusGst show={a.plus_gst} className="" />
                                             {owned && <span className="text-brand-green text-sm"> · already yours</span>}
                                             {soon && !owned && <span className="text-brand-muted text-sm"> · available soon</span>}
                                             <span className="text-brand-muted block text-sm">{a.summary}</span>

@@ -87,7 +87,7 @@ function PortalLaunchEditor({ rules }: { rules: PortalLaunchRules }) {
                 Agencies without their own realestate.com.au or Domain account can list through Soldly's. This fee is charged once per listing, when
                 it first goes live there, on the agency's next invoice. Each plan can include free launches a month.
             </p>
-            <Field id="launch-fee" label="Launch fee ($, incl. GST)" error={errors.fee}>
+            <Field id="launch-fee" label="Launch fee ($, before GST)" error={errors.fee}>
                 <input
                     id="launch-fee"
                     inputMode="decimal"
@@ -552,7 +552,7 @@ function PackageEditor({ pkg }: { pkg: PackageRow }) {
                 <Field id={`${id}-name`} label="Name" error={errors.name}>
                     <input id={`${id}-name`} className={input} value={data.name} onChange={(e) => setData('name', e.target.value)} />
                 </Field>
-                <Field id={`${id}-p`} label="Price ($, incl. GST)" error={errors.price}>
+                <Field id={`${id}-p`} label="Price ($, before GST)" error={errors.price}>
                     <input
                         id={`${id}-p`}
                         inputMode="decimal"

@@ -9,6 +9,7 @@ import { SectionCard } from '@/components/soldly/section-card';
 import { type Tone, StatusBadge } from '@/components/soldly/status-badge';
 import BackOfficeShell from '@/layouts/back-office-shell';
 import { formatCentsExact } from '@/lib/money';
+import { gstOn } from '@/lib/plan-pricing';
 import { type SharedData } from '@/types';
 
 export interface RequestRow {
@@ -124,13 +125,16 @@ function NewRequest() {
 
 /** Website changes (Sprint 30.4): ask, see the quote, approve and pay; buy ready-made add-ons. */
 export default function WebsiteRequests({ requests, addons, returned }: Props) {
-    const { flash, errors } = usePage<SharedData & { errors: Record<string, string> }>().props;
+    const { flash, errors, gstPercent = 0 } = usePage<SharedData & { errors: Record<string, string> }>().props;
     const [busy, setBusy] = useState(false);
     const post = (url: string) => router.post(url, {}, { preserveScroll: true, onStart: () => setBusy(true), onFinish: () => setBusy(false) });
 
     return (
         <BackOfficeShell area="agency" title="Website changes">
-            <PageHeader title="Website changes" description="Ask us for a change to your website. You approve the price first. Prices include GST." />
+            <PageHeader
+                title="Website changes"
+                description="Ask us for a change to your website. You approve the price first. Prices are before GST; GST is added when you pay."
+            />
             {returned === 'done' && (
                 <p role="status" className="bg-tone-green-bg text-tone-green-fg mb-5 rounded-2xl px-5 py-4 font-medium">
                     Thanks, payment received. Your change is in our queue; we'll email you when it's done.
@@ -170,6 +174,7 @@ export default function WebsiteRequests({ requests, addons, returned }: Props) {
                                         <div className="bg-brand-cream mt-3 rounded-xl p-4">
                                             <p className="font-semibold">
                                                 Quote: {formatCentsExact(r.quote_cents)}
+                                                {gstPercent > 0 ? ' + GST' : ''}
                                                 {r.quote_days ? `, about ${r.quote_days} working days after you pay` : ''}
                                             </p>
                                             {r.quote_note && <p className="mt-1 text-sm">{r.quote_note}</p>}
@@ -180,7 +185,7 @@ export default function WebsiteRequests({ requests, addons, returned }: Props) {
                                                     disabled={busy}
                                                     onClick={() => post(`/agency/website/requests/${r.id}/pay`)}
                                                 >
-                                                    Approve and pay {formatCentsExact(r.quote_cents)}
+                                                    Approve and pay {formatCentsExact(r.quote_cents + gstOn(r.quote_cents, gstPercent))}
                                                 </button>
                                                 <button
                                                     type="button"

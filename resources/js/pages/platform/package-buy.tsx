@@ -5,9 +5,10 @@ import { type FormEventHandler } from 'react';
 import InputError from '@/components/input-error';
 import { AddressCombobox, type AddressOption } from '@/components/soldly/address-combobox';
 import { PackageChannels } from '@/components/soldly/package-channels';
+import { PlusGst } from '@/components/soldly/price-cards';
 import { SuburbInput } from '@/components/soldly/suburb-input';
 import PlatformLayout from '@/layouts/platform-layout';
-import { formatCents } from '@/lib/money';
+import { formatCents, formatPrice } from '@/lib/money';
 
 interface PackageOption {
     slug: string;
@@ -19,6 +20,8 @@ interface PackageOption {
     highlighted: boolean;
     channels?: string[];
     includes_sre?: boolean;
+    plus_gst?: boolean;
+    charge_cents?: number;
 }
 
 interface PackageBuyProps {
@@ -137,7 +140,10 @@ export default function PackageBuy({ packages, chosen, rent = false, agencies, c
                                             onChange={() => form.setData('package', p.slug)}
                                         />
                                     </span>
-                                    <span className="mt-2 text-2xl font-extrabold">{formatCents(p.price_cents)}</span>
+                                    <span className="mt-2 text-2xl font-extrabold">
+                                        {formatCents(p.price_cents)}
+                                        <PlusGst show={p.plus_gst} />
+                                    </span>
                                     <span className="text-brand-muted text-sm">{p.billing_note}</span>
                                     <span className="text-brand-muted mt-2 text-sm">{p.summary}</span>
                                     <PackageChannels channels={p.channels} className="mt-2" />
@@ -187,9 +193,12 @@ export default function PackageBuy({ packages, chosen, rent = false, agencies, c
                         disabled={form.processing || !picked}
                         className="bg-brand-ink inline-flex min-h-12 items-center rounded-full px-6 font-semibold text-white disabled:opacity-60"
                     >
-                        {picked ? `Pay ${formatCents(picked.price_cents)}` : 'Choose a package'}
+                        {picked ? `Pay ${formatPrice(picked.charge_cents ?? picked.price_cents)}` : 'Choose a package'}
                     </button>
-                    <p className="text-brand-muted text-xs">Prices include GST. Payments are handled by Stripe.</p>
+                    <p className="text-brand-muted text-xs">
+                        {packages.some((p) => p.plus_gst) ? 'Prices are before GST, which is added when you pay.' : 'Prices include GST.'} Payments
+                        are handled by Stripe.
+                    </p>
                 </form>
             </section>
         </PlatformLayout>

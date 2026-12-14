@@ -4,6 +4,7 @@ namespace App\Domain\Syndication\Launches;
 
 use App\Domain\Agency\Models\Agency;
 use App\Domain\Agency\Models\AgencySubscription;
+use App\Domain\Billing\Gst;
 use App\Domain\Billing\Stripe\StripeClient;
 use App\Domain\Listing\Models\Listing;
 use App\Domain\Shared\Settings\Settings;
@@ -63,7 +64,7 @@ class PortalLaunches
         try {
             $launch = DB::transaction(function () use ($listing, $agency, $portalId): PortalLaunch {
                 Agency::query()->whereKey($agency->id)->lockForUpdate()->first(); // one free-launch count at a time
-                $fee = $this->feeCents();
+                $fee = Gst::add($this->feeCents()); // the fee is set before GST (Sprint 38.6)
                 $free = $fee === 0 || $this->freeLeft($agency) > 0;
 
                 return PortalLaunch::query()->create([

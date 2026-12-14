@@ -54,7 +54,7 @@ export default function RentPrivately({ packages }: RentPrivatelyProps) {
                 </ol>
 
                 <h2 className="mt-10 text-2xl font-bold">Packages</h2>
-                <p className="text-brand-muted mt-1 text-sm">Prices include GST. Pay once, listed until leased.</p>
+                <p className="text-brand-muted mt-1 text-sm">Prices are before GST; GST is added when you pay. Pay once, listed until leased.</p>
                 <div className="mt-4">
                     {packages.length > 0 ? (
                         <PackageCards

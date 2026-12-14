@@ -105,10 +105,11 @@ class TemplateLibrary
         if ($designer === null || ! $designer->canSellPaid()) {
             throw ValidationException::withMessages(['template' => 'This template can\'t be bought right now. Please try again later.']);
         }
-        $designerCents = intdiv($template->price_cents * $designer->share_percent, 100);
+        $designerCents = intdiv($template->price_cents * $designer->share_percent, 100); // the designer's share of the price before GST
+        $charge = Gst::add($template->price_cents); // templates are priced before GST (Sprint 38.6)
         $purchase = TemplatePurchase::query()->create([
             'agency_id' => $agency->id, 'marketing_template_id' => $template->id, 'template_designer_id' => $designer->id, 'user_id' => $by->id,
-            'price_cents' => $template->price_cents, 'gst_cents' => Gst::includedIn($template->price_cents, (bool) config('soldly.legal.gst_registered', true)),
+            'price_cents' => $charge, 'gst_cents' => Gst::on($template->price_cents),
             'designer_cents' => $designerCents,
         ]);
         $session = $this->stripe->post('/v1/checkout/sessions', [
@@ -116,10 +117,10 @@ class TemplateLibrary
             'currency' => 'aud',
             'customer_email' => $by->email,
             'client_reference_id' => 'template-purchase-'.$purchase->id,
-            'line_items' => [['quantity' => 1, 'price_data' => ['currency' => 'aud', 'unit_amount' => $template->price_cents,
+            'line_items' => [['quantity' => 1, 'price_data' => ['currency' => 'aud', 'unit_amount' => $charge,
                 'product_data' => ['name' => 'Template: '.$template->name, 'description' => Layout::spec($template->kind)['label'].' by '.$designer->business_name]]]],
             'payment_intent_data' => [
-                'application_fee_amount' => $template->price_cents - $designerCents,
+                'application_fee_amount' => $charge - $designerCents, // Soldly keeps the GST it reports
                 'transfer_data' => ['destination' => $designer->stripe_account_id],
                 'metadata' => ['template_purchase_id' => (string) $purchase->id],
             ],

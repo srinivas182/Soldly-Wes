@@ -74,7 +74,7 @@ class WebsiteRequests
             $fresh = WebsiteChangeRequest::query()->lockForUpdate()->findOrFail($request->id);
             $this->assertStatus($fresh, ['quoted'], 'There is no quote to pay for.');
             $agency = $fresh->agency;
-            $cents = (int) $fresh->quote_cents;
+            $cents = Gst::add((int) $fresh->quote_cents); // HQ quotes before GST (Sprint 38.6)
             if ($fresh->order_id !== null && ($old = Order::query()->find($fresh->order_id)) !== null && $old->total_cents === $cents && ! $old->status->isSettled()) {
                 return $old; // a second click reuses the unpaid order
             }

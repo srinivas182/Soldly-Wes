@@ -140,7 +140,10 @@ export default function LibraryPage({ templates, filters, kinds, styles, hasList
                                         {t.kind_label} · by {t.by}
                                     </p>
                                 </div>
-                                <p className="font-semibold">{price(t.price_cents)}</p>
+                                <p className="font-semibold">
+                                    {price(t.price_cents)}
+                                    {t.price_cents > 0 && <span className="text-sm"> + GST</span>}
+                                </p>
                             </div>
                             {t.description && <p className="mt-2 text-sm">{t.description}</p>}
                             <p className="text-brand-muted mt-2 text-xs">
@@ -165,7 +168,7 @@ export default function LibraryPage({ templates, filters, kinds, styles, hasList
                                     </button>
                                 ) : (
                                     <button type="button" className={button} onClick={() => router.post(`/agency/marketing/library/${t.id}/buy`)}>
-                                        Buy for {price(t.price_cents)} <span className="sr-only">{t.name}, GST included</span>
+                                        Buy for {price(t.price_cents)} + GST <span className="sr-only">{t.name}</span>
                                     </button>
                                 )}
                             </div>
@@ -199,7 +202,7 @@ export default function LibraryPage({ templates, filters, kinds, styles, hasList
                 </section>
             )}
             <p className="text-brand-muted mt-6 text-xs">
-                Paid templates are a one-off price, GST included, for every listing your agency has. A tax invoice is emailed to you.
+                Paid templates are a one-off price, plus GST, for every listing your agency has. A tax invoice is emailed to you.
             </p>
         </BackOfficeShell>
     );

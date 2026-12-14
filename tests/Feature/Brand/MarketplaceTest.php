@@ -167,11 +167,11 @@ class MarketplaceTest extends TestCase
         // An agency buys it: the designer's share goes to their account with the payment.
         $this->actingAs($this->principal)->post("/agency/marketing/library/{$linen->id}/add")->assertSessionHasErrors('template');
         $this->actingAs($this->principal)->post("/agency/marketing/library/{$linen->id}/buy")->assertRedirect('https://checkout.stripe.test/cs_tpl');
-        Http::assertSent(fn (ClientRequest $r) => str_ends_with($r->url(), '/v1/checkout/sessions') && $r['payment_intent_data']['application_fee_amount'] == 1470
-            && $r['payment_intent_data']['transfer_data']['destination'] === 'acct_designer' && $r['line_items'][0]['price_data']['unit_amount'] == 4900);
+        Http::assertSent(fn (ClientRequest $r) => str_ends_with($r->url(), '/v1/checkout/sessions') && $r['payment_intent_data']['application_fee_amount'] == 1960
+            && $r['payment_intent_data']['transfer_data']['destination'] === 'acct_designer' && $r['line_items'][0]['price_data']['unit_amount'] == 5390); // $49 + GST; the designer's 70% is of the price before GST (Sprint 38.6)
         $purchase = TemplatePurchase::query()->firstOrFail();
         $this->assertSame(3430, $purchase->designer_cents);
-        $this->assertSame(445, $purchase->gst_cents);
+        $this->assertSame(490, $purchase->gst_cents);
 
         $this->actingAs($this->principal)->get('/agency/marketing/library/return?session_id=cs_tpl')->assertRedirect('/agency/marketing/library')->assertSessionHas('status');
         $purchase->refresh();
@@ -179,7 +179,7 @@ class MarketplaceTest extends TestCase
         $this->assertSame('pi_tpl', $purchase->stripe_payment_intent);
         $this->assertNotNull($purchase->invoice_number);
         $this->assertTrue(app(TemplateLibrary::class)->owns($this->agency, $linen));
-        Notification::assertSentTo($this->principal, TemplateTaxInvoice::class, fn (TemplateTaxInvoice $n) => str_contains(implode(' ', $n->toMail($this->principal)->introLines), 'GST of $4.45'));
+        Notification::assertSentTo($this->principal, TemplateTaxInvoice::class, fn (TemplateTaxInvoice $n) => str_contains(implode(' ', $n->toMail($this->principal)->introLines), '$53.90 including GST of $4.90'));
         // The webhook arriving afterwards changes nothing.
         $this->webhook('checkout.session.completed', ['id' => 'cs_tpl', 'mode' => 'payment', 'payment_status' => 'paid', 'payment_intent' => 'pi_tpl', 'metadata' => ['template_purchase_id' => (string) $purchase->id]], 'evt_cs')->assertOk();
         Notification::assertSentToTimes($this->principal, TemplateTaxInvoice::class, 1);

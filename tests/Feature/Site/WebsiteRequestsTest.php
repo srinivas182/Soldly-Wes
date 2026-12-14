@@ -75,7 +75,7 @@ class WebsiteRequestsTest extends BillingTestCase
         $this->flushHeaders();
         $order = Order::query()->sole();
         $this->assertSame(OrderKind::WebsiteWork, $order->kind);
-        $this->assertSame(45000, $order->total_cents);
+        $this->assertSame(49500, $order->total_cents); // the $450 quote + GST (Sprint 38.6)
         $this->assertNull($order->stripe_account);
         $this->assertNull($order->issuerAgency()); // Soldly invoices the agency
         Http::assertSent(fn (HttpRequest $r) => str_ends_with($r->url(), '/checkout/sessions') && ! $r->hasHeader('Stripe-Account'));
