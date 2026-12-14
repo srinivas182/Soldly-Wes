@@ -223,7 +223,7 @@ class ApiV2Test extends TestCase
 
     public function test_the_openapi_document_is_generated_and_covers_every_v2_route(): void
     {
-        $this->assertSame(WriteOpenApi::yaml(), file_get_contents(public_path('developers/openapi-v2.yaml')), 'Run php artisan soldly:openapi and commit the result.');
+        $this->assertSame(WriteOpenApi::yaml(), file_get_contents(resource_path('api/openapi-v2.yaml')), 'Run php artisan soldly:openapi and commit the result.');
         $documented = array_map(fn (string $p) => preg_replace('/\{[a-z]+\}/', '{}', $p), OpenApiV2::paths());
         foreach (Route::getRoutes() as $route) {
             if (str_starts_with($route->uri(), 'api/v2/')) {

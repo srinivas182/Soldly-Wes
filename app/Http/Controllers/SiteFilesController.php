@@ -36,6 +36,14 @@ class SiteFilesController extends Controller
         return response((string) json_encode($manifest, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES), 200, ['Content-Type' => 'application/manifest+json', 'Cache-Control' => 'public, max-age=3600']);
     }
 
+    /** The API reference files, with the brand name and domain from .env (Sprint 38.3). */
+    public function openApi(string $version): Response
+    {
+        $yaml = (string) file_get_contents(resource_path("api/openapi-{$version}.yaml"));
+
+        return response(Brand::text($yaml), 200, ['Content-Type' => 'application/yaml; charset=UTF-8', 'Cache-Control' => 'public, max-age=3600']);
+    }
+
     public function robots(Request $request): Response
     {
         if (Demo::enabled()) { // the demo site stays out of search engines (Sprint 14.6)

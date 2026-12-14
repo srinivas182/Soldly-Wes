@@ -7,7 +7,7 @@ use App\Support\Brand;
 
 /**
  * The OpenAPI 3.1 document for API v2 (Sprint 13.2), built from one definition here and written
- * to public/developers/openapi-v2.yaml by `php artisan soldly:openapi`. A test fails if the file
+ * to resources/api/openapi-v2.yaml by `php artisan soldly:openapi`. A test fails if the file
  * differs from what this builds, or if a v2 route is missing from it, so the docs can't drift.
  */
 final class OpenApiV2

@@ -18,12 +18,12 @@ class ApiReference
      */
     public function load(string $version): ?array
     {
-        $file = public_path("developers/openapi-{$version}.yaml");
+        $file = resource_path("api/openapi-{$version}.yaml");
         if (! in_array($version, $this->versions(), true) || ! is_file($file)) {
             return null;
         }
         /** @var array<string, mixed> $doc */
-        $doc = Yaml::parseFile($file);
+        $doc = Yaml::parse(Brand::text((string) file_get_contents($file))); // the brand from .env (Sprint 38.3)
         $operations = [];
         foreach ((array) ($doc['paths'] ?? []) as $path => $methods) {
             foreach ((array) $methods as $method => $op) {
@@ -64,6 +64,6 @@ class ApiReference
      */
     public function versions(): array
     {
-        return array_values(array_filter(['v1', 'v2'], fn (string $v) => is_file(public_path("developers/openapi-{$v}.yaml"))));
+        return array_values(array_filter(['v1', 'v2'], fn (string $v) => is_file(resource_path("api/openapi-{$v}.yaml"))));
     }
 }

@@ -243,8 +243,7 @@ class ListingsApiTest extends TestCase
     {
         $this->get('/developers')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
             ->component('platform/developers')->where('rate', 120)->has('events', 5));
-        $this->assertFileExists(public_path('developers/openapi-v1.yaml'));
-        $this->assertStringContainsString('openapi: 3.1.0', (string) file_get_contents(public_path('developers/openapi-v1.yaml')));
+        $this->get('/developers/openapi-v1.yaml')->assertOk()->assertSee('openapi: 3.1.0', false);
     }
 
     public function test_old_tokens_and_call_logs_are_pruned(): void
