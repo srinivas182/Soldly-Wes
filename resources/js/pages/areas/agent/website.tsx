@@ -92,11 +92,20 @@ export default function AgentWebsite({
                 title="My website"
                 description={`Your own website under ${brand.network}'s brand: your listings, sales and verified reviews.`}
                 actions={
-                    site.url ? (
-                        <a href={site.url} className={`${button} inline-flex items-center`} target="_blank" rel="noreferrer">
-                            View my page
+                    <>
+                        {/* Sprint 35.6: fees verified sellers see on your profile. */}
+                        <a
+                            href="/agent/services"
+                            className="border-brand-line inline-flex min-h-10 items-center rounded-full border bg-white px-4 text-sm font-medium"
+                        >
+                            Services and fees
                         </a>
-                    ) : undefined
+                        {site.url && (
+                            <a href={site.url} className={`${button} inline-flex items-center`} target="_blank" rel="noreferrer">
+                                View my page
+                            </a>
+                        )}
+                    </>
                 }
             />
             <FlashStatus />
