@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Areas;
 
+use App\Domain\Agency\Enums\AgencyRole;
 use App\Domain\Agency\Enums\SubscriptionStatus;
 use App\Domain\Agency\Models\Agency;
 use App\Domain\Dashboard\ActionDashboard;
@@ -11,6 +12,7 @@ use App\Domain\Shared\Checklist\ChecklistRegistry;
 use App\Domain\Shared\Tenancy\CurrentAgency;
 use App\Domain\Syndication\Models\ListingPortalState;
 use App\Http\Controllers\Controller;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -58,7 +60,27 @@ class AgencyHomeController extends Controller
             'portalRows' => $portalRows,
             'checklist' => $checklists->evaluate('agency_onboarding', $agency),
             'notice' => $this->notice($agency->loadMissing('subscription')),
+            'sreOffer' => $this->sreOffer($agency, $user),
         ]);
+    }
+
+    /**
+     * Auto-publish to socialrealestate.ai (Sprint 38.1): offered to a principal whose feed is off,
+     * while it is free on their plan. One click switches it on; nothing happens without it.
+     *
+     * @return array{plan: string}|null
+     */
+    private function sreOffer(Agency $agency, User $user): ?array
+    {
+        if ($agency->sre_feed || $agency->members()->where('users.id', $user->id)->wherePivot('role', AgencyRole::Principal->value)->doesntExist()) {
+            return null;
+        }
+        $plan = $agency->subscription?->plan;
+        if ($plan !== null && ($plan->sre_feed_monthly_cents > 0 || $plan->sre_feed_yearly_cents > 0)) {
+            return null;
+        }
+
+        return ['plan' => $plan->name ?? ''];
     }
 
     /**

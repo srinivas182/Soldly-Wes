@@ -1,3 +1,4 @@
+import { Rich } from '@/components/soldly/listed-on';
 import { type AgencyPlanData, PlanCards } from '@/components/soldly/price-cards';
 import { AreaFull, type ShowcaseArea } from '@/components/soldly/showcase';
 import PlatformLayout from '@/layouts/platform-layout';
@@ -13,12 +14,22 @@ const copy = {
     agencies: {
         title: 'SoldSolo for agencies',
         lead: 'Offer private sale under your own brand, and run the team, pipeline, portals and website on the same system.',
-        points: ['Your own sub-domain or domain', 'Packages paid straight to you', 'Move in free from your current system'],
+        points: [
+            'Auto-publish to socialrealestate.ai',
+            'Your own sub-domain or domain',
+            'Packages paid straight to you',
+            'Move in free from your current system',
+        ],
     },
     agents: {
         title: 'SoldSolo for agents',
         lead: 'Your own website, contacts, calls, newsletters, ads and AI in one back office, whether you’re in an agency or on your own.',
-        points: ['A website of your own', 'Who to call today, worked out for you', 'Plans for going independent'],
+        points: [
+            'Auto-publish to socialrealestate.ai',
+            'A website of your own',
+            'Who to call today, worked out for you',
+            'Plans for going independent',
+        ],
     },
 } as const;
 
@@ -34,7 +45,7 @@ export default function Audience({ audience, area, connect, plans }: AudiencePro
                 <ul className="mt-5 flex flex-wrap gap-2 text-sm font-medium">
                     {c.points.map((p) => (
                         <li key={p} className="bg-brand-mint text-brand-green rounded-full px-3 py-1.5">
-                            {p}
+                            <Rich text={p} />
                         </li>
                     ))}
                 </ul>

@@ -36,7 +36,7 @@ interface ChannelRules {
 }
 
 const DEFAULT_RULES: ChannelRules = {
-    channels: { website: 'Our website', rea: 'realestate.com.au', domain: 'Domain', sre: 'socialrealestate.ai' },
+    channels: { sre: 'socialrealestate.ai', rea: 'realestate.com.au', domain: 'Domain', website: 'Our website' },
     paidChannels: ['rea', 'domain', 'sre'],
     minimumCents: 69500,
 };
@@ -70,7 +70,7 @@ function PackageForm({ initial, onDone, rules }: { initial: PackageRow | null; o
         highlighted: initial?.highlighted ?? false,
         active: initial?.active ?? true,
         sort_order: initial?.sort_order ?? 50,
-        channels: initial?.channels ?? ['website', 'rea', 'domain'],
+        channels: initial?.channels ?? ['sre', 'website', 'rea', 'domain'], // socialrealestate.ai on by default (Sprint 38.1)
     });
     const needsMinimum = !form.data.is_addon && form.data.channels.some((c) => rules.paidChannels.includes(c));
     const toggleChannel = (c: string, on: boolean) =>
