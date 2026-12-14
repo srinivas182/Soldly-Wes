@@ -35,7 +35,20 @@ export default function AcademyIndex({ area, enabled, courses, topics }: Props) 
 
     return (
         <BackOfficeShell area={area} title="Academy">
-            <PageHeader title="Academy" description="Short courses on selling, negotiation, buyers, upselling, market conditions and interviews." />
+            <PageHeader
+                title="Academy"
+                description="Short courses on selling, negotiation, buyers, upselling, market conditions and interviews."
+                actions={
+                    enabled && (
+                        <Link
+                            href={`/${area}/academy/practice`}
+                            className="bg-brand-ink inline-flex min-h-10 items-center rounded-full px-4 text-sm font-semibold text-white"
+                        >
+                            Practise with AI
+                        </Link>
+                    )
+                }
+            />
             {!enabled ? (
                 <p className="rounded-xl bg-amber-50 p-4 text-sm">The Academy is switched off at the moment.</p>
             ) : (

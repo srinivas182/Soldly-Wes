@@ -23,6 +23,7 @@ class AcademyController extends Controller
     public static function routes(string $area): void
     {
         Route::get('academy', [self::class, 'index'])->defaults('area', $area)->name('academy.index');
+        PracticeController::routes($area); // before {course}: "practice" is not a course (Sprint 41.3)
         Route::get('academy/{course}', [self::class, 'course'])->defaults('area', $area)->where('course', '[a-z0-9-]+')->name('academy.course');
         Route::get('academy/{course}/lessons/{lesson}', [self::class, 'lesson'])->defaults('area', $area)->where('course', '[a-z0-9-]+')->whereNumber('lesson')->name('academy.lesson');
         Route::post('academy/{course}/lessons/{lesson}/complete', [self::class, 'complete'])->defaults('area', $area)->where('course', '[a-z0-9-]+')->whereNumber('lesson')->middleware('throttle:30,1')->name('academy.complete');
