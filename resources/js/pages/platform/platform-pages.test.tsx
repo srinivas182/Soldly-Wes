@@ -60,7 +60,7 @@ describe('SoldSolo for agencies home page', () => {
 
     it('shows every plan with its price, limits and a trial link', () => {
         render(<PlatformHome plans={plans} faqs={faqs} />);
-        const pricing = screen.getByRole('heading', { name: 'Simple plans. Unlimited sellers.' }).closest('section')!;
+        const pricing = screen.getByRole('heading', { name: 'Plans for agencies and agents' }).closest('section')!;
 
         expect(within(pricing).getByText('$149')).toBeInTheDocument();
         expect(within(pricing).getByText('$229')).toBeInTheDocument();
@@ -114,5 +114,43 @@ describe('Legal pages', () => {
 
         rerender(<CollectionNotice legal={{ ...legal, reviewed: true }} contact={{ privacy_email: 'privacy@soldly.test' }} />);
         expect(screen.queryByRole('note')).toBeNull();
+    });
+});
+
+describe('Home page showcase (Sprint 36.2)', () => {
+    const areas = {
+        agencies: {
+            title: 'For agencies',
+            intro: 'Run a private-sale service.',
+            groups: [
+                {
+                    name: 'Service',
+                    items: [
+                        { title: 'Your own branded site', body: 'Your sub-domain.', sprint: '4', top: true },
+                        { title: 'Rentals', body: 'Lease homes.', sprint: '30' },
+                    ],
+                },
+            ],
+        },
+    };
+
+    it('shows why, the highlights of each audience with a link to the rest, and recently added', () => {
+        render(
+            <PlatformHome
+                plans={[]}
+                faqs={[]}
+                areas={areas}
+                featureCount={2}
+                recent={[{ id: 1, title: 'Services and fees', body: 'Sellers confirm their mobile.', date: '2027-03-16' }]}
+                trialDays={21}
+            />,
+        );
+        expect(screen.getByRole('heading', { name: 'Why SoldSolo' })).toBeInTheDocument();
+        expect(screen.getByText('Your own branded site.')).toBeInTheDocument();
+        expect(screen.queryByText('Rentals.')).not.toBeInTheDocument();
+        expect(screen.getByRole('link', { name: /See all 2\s*for agencies/ })).toHaveAttribute('href', '/features#agencies');
+        expect(screen.getByRole('link', { name: 'See all 2 features' })).toHaveAttribute('href', '/features');
+        expect(screen.getByRole('heading', { name: 'Recently added' })).toBeInTheDocument();
+        expect(screen.getByText('Start 21-day free trial')).toBeInTheDocument();
     });
 });

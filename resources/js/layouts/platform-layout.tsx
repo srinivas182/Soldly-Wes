@@ -24,7 +24,7 @@ interface PlatformLayoutProps {
  */
 export function mainNav(pages: string[], houseUrl: string): { label: string; href: string }[] {
     return [
-        { label: 'Features', href: '/#features' },
+        { label: 'Features', href: '/features' },
         { label: 'Private sellers', href: pages.includes('sell') ? '/sell' : `${houseUrl}/` },
         ...(pages.includes('websites') ? [{ label: 'Websites', href: '/websites' }] : []),
         { label: 'Pricing', href: pages.includes('pricing') ? '/pricing' : '/#pricing' },

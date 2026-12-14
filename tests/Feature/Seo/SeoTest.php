@@ -59,7 +59,7 @@ class SeoTest extends TestCase
         $response->assertSee('<meta name="robots" content="index, follow, max-image-preview:large">', false)
             ->assertSee('<link rel="canonical" href="http://localhost/">', false)
             ->assertSee('<meta property="og:title" content="Private-sale software for Australian agencies · SoldSolo">', false)
-            ->assertSee('<meta name="description" content="Run your own branded private-sale service.', false)
+            ->assertSee('<meta name="description" content="Private-sale and agency software for Australia', false) // Sprint 36.2
             ->assertSee('<html lang="en-AU">', false)
             ->assertDontSee('fonts.bunny.net');
 

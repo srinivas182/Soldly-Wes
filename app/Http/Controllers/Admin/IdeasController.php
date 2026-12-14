@@ -32,6 +32,7 @@ class IdeasController extends Controller
         Route::put('releases/{release}', [self::class, 'updateRelease'])->whereNumber('release')->name('releases.update');
         Route::post('releases/{release}/publish', [self::class, 'publish'])->whereNumber('release')->name('releases.publish');
         Route::delete('releases/{release}', [self::class, 'destroyRelease'])->whereNumber('release')->name('releases.destroy');
+        Route::put('releases/{release}/site', [self::class, 'releaseOnSite'])->whereNumber('release')->name('releases.site'); // Sprint 36.2
     }
 
     public function index(Request $request): Response
@@ -98,7 +99,7 @@ class IdeasController extends Controller
     {
         return Inertia::render('admin/releases', [
             'releases' => Release::query()->with('ideas:id,title')->latest('id')->limit(100)->get()->map(fn (Release $r) => [
-                'id' => $r->id, 'title' => $r->title, 'body' => $r->body, 'audience' => $r->audience, 'published_at' => $r->published_at?->toIso8601String(),
+                'id' => $r->id, 'title' => $r->title, 'body' => $r->body, 'audience' => $r->audience, 'published_at' => $r->published_at?->toIso8601String(), 'show_on_site' => $r->show_on_site,
                 'ideas' => $r->ideas->map(fn (Idea $i) => ['id' => $i->id, 'title' => $i->title])->values(),
             ])->values(),
             'audiences' => Release::AUDIENCES,
@@ -138,15 +139,24 @@ class IdeasController extends Controller
         return back();
     }
 
-    /** @return array{title: string, body: string, audience: string} */
+    /** @return array{title: string, body: string, audience: string, show_on_site: bool} */
     private function releaseData(Request $request): array
     {
         $data = $request->validate([
             'title' => ['required', 'string', 'max:160'], 'body' => ['required', 'string', 'max:10000'],
-            'audience' => ['required', Rule::in(array_keys(Release::AUDIENCES))], 'ideas' => ['array'], 'ideas.*' => ['integer'],
+            'audience' => ['required', Rule::in(array_keys(Release::AUDIENCES))], 'ideas' => ['array'], 'ideas.*' => ['integer'], 'show_on_site' => ['boolean'],
         ]);
 
-        return ['title' => (string) $data['title'], 'body' => (string) $data['body'], 'audience' => (string) $data['audience']];
+        return ['title' => (string) $data['title'], 'body' => (string) $data['body'], 'audience' => (string) $data['audience'], 'show_on_site' => $request->boolean('show_on_site', true)];
+    }
+
+    /** Show or hide a release under "Recently added" on soldsolo.com.au, published or not (Sprint 36.2). */
+    public function releaseOnSite(Request $request, int $release): RedirectResponse
+    {
+        $request->validate(['show_on_site' => ['required', 'boolean']]);
+        Release::query()->findOrFail($release)->forceFill(['show_on_site' => $request->boolean('show_on_site')])->save();
+
+        return back();
     }
 
     /** @return list<int> */
