@@ -24,6 +24,14 @@ export interface IdeaRow {
     mine: boolean;
     by: string | null;
     created_at: string;
+    shoutout?: string | null;
+    shoutout_post?: string | null;
+}
+
+export interface Credits {
+    balance: number;
+    founding: boolean;
+    history: { at: string; amount: number; reason: string; note: string | null; expires_at: string | null }[];
 }
 
 export interface IdeasProps {
@@ -33,6 +41,7 @@ export interface IdeasProps {
     board: IdeaRow[];
     building: IdeaRow[];
     mine: IdeaRow[];
+    credits?: Credits;
 }
 
 const button = 'bg-brand-ink inline-flex min-h-10 items-center rounded-full px-4 text-sm font-semibold text-white disabled:opacity-60';
@@ -81,6 +90,28 @@ function IdeaItem({ row, area }: { row: IdeaRow; area: Area }) {
                 </p>
                 <p className="text-brand-muted mt-1 whitespace-pre-line">{row.body}</p>
                 {row.status_note && <p className="mt-1">Our answer: {row.status_note}</p>}
+                {row.shoutout === 'asked' && row.shoutout_post && (
+                    <div className="bg-brand-cream mt-2 rounded-xl p-3">
+                        <p className="font-medium">Can we thank you publicly on our social media?</p>
+                        <p className="mt-1 italic">“{row.shoutout_post}”</p>
+                        <div className="mt-2 flex gap-2">
+                            <button
+                                type="button"
+                                className={button}
+                                onClick={() => router.post(`/${area}/ideas/${row.id}/shoutout`, { yes: true }, { preserveScroll: true })}
+                            >
+                                Yes, post it
+                            </button>
+                            <button
+                                type="button"
+                                className={ghost}
+                                onClick={() => router.post(`/${area}/ideas/${row.id}/shoutout`, { yes: false }, { preserveScroll: true })}
+                            >
+                                No thanks
+                            </button>
+                        </div>
+                    </div>
+                )}
                 <p className="text-brand-muted mt-1 flex flex-wrap items-center gap-3 text-xs">
                     {row.mine ? 'You sent this' : row.by ? `From ${row.by}` : null}
                     <button type="button" className="underline" onClick={() => post('follow', !row.following)}>
@@ -243,7 +274,55 @@ function ShareForm({ area }: { area: Area }) {
     );
 }
 
-export default function Ideas({ area, sort, q, board, building, mine }: IdeasProps) {
+const REASONS: Record<string, string> = {
+    idea_shipped: 'Your idea shipped',
+    problem_confirmed: 'A problem you reported',
+    security_confirmed: 'A security problem you reported',
+    hq_grant: 'From the SoldSolo team',
+    ai_use: 'AI use beyond your allowance',
+    expired: 'Expired',
+};
+
+/** AI credits earned for helping build SoldSolo (Sprint 35.2). */
+function CreditsCard({ credits }: { credits: Credits }) {
+    return (
+        <SectionCard title="Your AI credits" className="mb-5">
+            <p className="text-2xl font-semibold">{credits.balance.toLocaleString('en-AU')}</p>
+            <p className="text-brand-muted text-sm">
+                Earned when your ideas ship or problems you report are confirmed. They pay for AI use beyond your monthly allowance and last 12
+                months.
+            </p>
+            {credits.founding && (
+                <p className="bg-tone-green-bg text-tone-green-fg mt-2 inline-block rounded-full px-3 py-1 text-xs font-semibold">
+                    Founding contributor
+                </p>
+            )}
+            {credits.history.length > 0 && (
+                <details className="mt-3 text-sm">
+                    <summary className="cursor-pointer font-medium">History</summary>
+                    <ul className="mt-2 space-y-1">
+                        {credits.history.map((h, i) => (
+                            <li key={i}>
+                                <span className={h.amount > 0 ? 'text-tone-green-fg font-semibold' : 'text-brand-muted font-semibold'}>
+                                    {h.amount > 0 ? `+${h.amount}` : h.amount}
+                                </span>{' '}
+                                {REASONS[h.reason] ?? h.reason}
+                                {h.note && <span className="text-brand-muted">: {h.note}</span>}
+                                <span className="text-brand-muted">
+                                    {' '}
+                                    · {new Date(h.at).toLocaleDateString('en-AU')}
+                                    {h.expires_at && `, use by ${new Date(h.expires_at).toLocaleDateString('en-AU')}`}
+                                </span>
+                            </li>
+                        ))}
+                    </ul>
+                </details>
+            )}
+        </SectionCard>
+    );
+}
+
+export default function Ideas({ area, sort, q, board, building, mine, credits }: IdeasProps) {
     const { flash } = usePage<SharedData & { flash: { status?: string | null } }>().props;
     const [tab, setTab] = useState<'board' | 'building' | 'mine'>('board');
     const [search, setSearch] = useState(q);
@@ -261,9 +340,12 @@ export default function Ideas({ area, sort, q, board, building, mine }: IdeasPro
                 </p>
             )}
             <div className="grid gap-5 lg:grid-cols-[1fr_2fr]">
-                <SectionCard title="Share an idea or report a problem">
-                    <ShareForm area={area} />
-                </SectionCard>
+                <div>
+                    {credits && <CreditsCard credits={credits} />}
+                    <SectionCard title="Share an idea or report a problem">
+                        <ShareForm area={area} />
+                    </SectionCard>
+                </div>
                 <SectionCard title="Ideas">
                     <div className="flex flex-wrap items-center gap-2" role="tablist" aria-label="Which ideas">
                         {(

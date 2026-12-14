@@ -93,4 +93,43 @@ describe('Ideas and problems', () => {
         fireEvent.click(screen.getByRole('tab', { name: 'Yours' }));
         expect(screen.getByText('You haven’t sent anything yet.')).toBeInTheDocument();
     });
+
+    it('shows AI credits, the founding badge, and asks before thanking publicly (Sprint 35.2)', () => {
+        const mine = [
+            {
+                ...row,
+                id: 9,
+                mine: true,
+                status: 'shipped',
+                status_label: 'Shipped',
+                shoutout: 'asked',
+                shoutout_post: 'Thank you, Sam, for the idea.',
+            },
+        ];
+        render(
+            <Ideas
+                {...props}
+                mine={mine}
+                credits={{
+                    balance: 50,
+                    founding: true,
+                    history: [
+                        {
+                            at: '2026-12-14T00:00:00+00:00',
+                            amount: 50,
+                            reason: 'idea_shipped',
+                            note: 'Vendor report by text',
+                            expires_at: '2027-12-14T00:00:00+00:00',
+                        },
+                    ],
+                }}
+            />,
+        );
+        expect(screen.getByText('50')).toBeInTheDocument();
+        expect(screen.getByText('Founding contributor')).toBeInTheDocument();
+        fireEvent.click(screen.getByRole('tab', { name: 'Yours' }));
+        expect(screen.getByText('“Thank you, Sam, for the idea.”')).toBeInTheDocument();
+        fireEvent.click(screen.getByRole('button', { name: 'Yes, post it' }));
+        expect(routerPost).toHaveBeenCalledWith('/agent/ideas/9/shoutout', { yes: true }, { preserveScroll: true });
+    });
 });

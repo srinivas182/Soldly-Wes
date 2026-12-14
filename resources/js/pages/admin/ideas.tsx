@@ -142,9 +142,14 @@ export default function AdminIdeas({ kind, status, counts, statuses, ideas, sugg
                 title="Ideas and problems"
                 description="From every agency, agent and seller. Move each one on and everyone following it is told."
                 actions={
-                    <Link href="/admin/releases" className={ghost}>
-                        What’s new
-                    </Link>
+                    <>
+                        <Link href="/admin/releases" className={ghost}>
+                            What’s new
+                        </Link>
+                        <Link href="/admin/rewards" className={ghost}>
+                            Rewards
+                        </Link>
+                    </>
                 }
             />
             {typeof flash.status === 'string' && (

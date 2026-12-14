@@ -8,6 +8,7 @@ use App\Domain\Ai\AiException;
 use App\Domain\Ai\AiResult;
 use App\Domain\Ai\WordingChecks;
 use App\Domain\Brand\BrandKits;
+use App\Domain\Ideas\Rewards;
 use App\Domain\Site\Sections;
 use App\Domain\Site\SectionTypes;
 use App\Domain\Storefront\Models\Storefront;
@@ -111,7 +112,7 @@ TXT;
      */
     public function draft(string $site, ?Storefront $storefront, string $pageType, string $notes, User $by): array
     {
-        $this->assertCanUse($site, $storefront);
+        $this->assertCanUse($site, $storefront, $by);
         $types = SectionTypes::forSite($site);
         $ask = 'Page: '.(self::PAGE_TYPES[$pageType] ?? 'Something else')
             ."\n\nFacts (JSON):\n".json_encode($this->facts($storefront, $notes), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)
@@ -143,7 +144,7 @@ TXT;
      */
     public function rewrite(string $site, ?Storefront $storefront, string $text, string $how, int $max, User $by): string
     {
-        $this->assertCanUse($site, $storefront);
+        $this->assertCanUse($site, $storefront, $by);
         $ask = 'How: '.(self::REWRITES[$how] ?? 'Plainer words')."\nCharacter limit: {$max}\nText:\n".$text;
         $result = $this->run(fn () => $this->ai->complete((string) config('ai.models.checker'), $this->rules(self::REWRITE_RULES, $storefront), [['type' => 'text', 'text' => $ask]], 1200));
         $this->log($site, $storefront, $by, 'rewrite', $result);
@@ -169,7 +170,7 @@ TXT;
         $findings = [...$this->legal($storefront), ...$this->plainChecks($sections, $site)];
 
         if ($withAi) {
-            $this->assertCanUse($site, $storefront);
+            $this->assertCanUse($site, $storefront, $by);
             $texts = $this->texts($sections, $site);
             if ($texts !== []) {
                 $result = $this->run(fn () => $this->ai->complete((string) config('ai.models.checker'), self::REVIEW_RULES, [['type' => 'text', 'text' => json_encode($texts, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?: '[]']], 2000));
@@ -360,13 +361,14 @@ TXT;
     /**
      * @throws ValidationException
      */
-    private function assertCanUse(string $site, ?Storefront $storefront): void
+    private function assertCanUse(string $site, ?Storefront $storefront, ?User $by = null): void
     {
         if (! $this->available()) {
             throw ValidationException::withMessages(['ai' => 'AI writing is not switched on for this site.']);
         }
-        if ($this->used($site) >= $this->allowance($storefront)) {
-            throw ValidationException::withMessages(['ai' => "You have used this month's AI allowance for your website. It resets on the 1st."]);
+        // Beyond the allowance, AI credits earned for ideas and problems pay for each use (Sprint 35.2).
+        if ($this->used($site) >= $this->allowance($storefront) && ($by === null || app(Rewards::class)->balance($by) < 1)) {
+            throw ValidationException::withMessages(['ai' => "You have used this month's AI allowance for your website. It resets on the 1st, or AI credits can pay for more."]);
         }
     }
 
@@ -385,6 +387,9 @@ TXT;
 
     private function log(string $site, ?Storefront $storefront, User $by, string $kind, AiResult $result): void
     {
+        if ($this->used($site) >= $this->allowance($storefront)) {
+            app(Rewards::class)->spend($by, 'Website AI: '.$kind);
+        }
         DB::table('site_ai_uses')->insert([
             'site' => $site,
             'agency_id' => $storefront?->agency_id,
