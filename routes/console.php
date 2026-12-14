@@ -10,6 +10,7 @@ use App\Domain\Mailbox\Mailboxes;
 use App\Domain\Newsletter\Engagement;
 use App\Domain\Newsletter\MarketUpdates;
 use App\Domain\Newsletter\Newsletters;
+use App\Domain\Partners\PartnerCommissions;
 use App\Domain\Performance\WeeklyCoaching;
 use App\Domain\Plans\FollowUpPlans;
 use App\Domain\Seller\Credits\PackageCredits;
@@ -163,3 +164,6 @@ Schedule::call(fn () => app(PartnerStatements::class)->monthly())->monthlyOn(2, 
 
 // Website bot chats without consent go after 90 days (Sprint 39.2).
 Schedule::command('soldly:bots:prune')->dailyAt('03:40')->timezone('Australia/Sydney')->onOneServer();
+
+// Referral commission past its holding period joins partners' wallets (Sprint 40.2).
+Schedule::call(fn () => app(PartnerCommissions::class)->release())->name('partners-release')->dailyAt('02:10')->timezone('Australia/Sydney')->onOneServer();

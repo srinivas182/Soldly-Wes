@@ -40,6 +40,7 @@ use App\Domain\Marketing\Seo\Seo;
 use App\Domain\Marketplace\HelpWork;
 use App\Domain\Messaging\Mail\BrevoTransport;
 use App\Domain\Network\Stripe\NetworkStripeEvents;
+use App\Domain\Partners\PartnerStripeEvents;
 use App\Domain\Seller\Checkout\ApplyPaidPackage;
 use App\Domain\Seller\Credits\PackageCredits;
 use App\Domain\Shared\Audit\AuditLogger;
@@ -120,6 +121,7 @@ class AppServiceProvider extends ServiceProvider
             $router = new StripeEventRouter;
             $router->on(['checkout.session.completed', 'checkout.session.async_payment_succeeded'], CheckoutCompleted::class);
             $router->on(['charge.refunded'], ChargeRefunded::class);
+            $router->on(['charge.refunded'], PartnerStripeEvents::class); // Sprint 40.2: refunds reverse commission
             $router->on(['customer.subscription.created', 'customer.subscription.updated', 'customer.subscription.deleted'], SubscriptionChanged::class);
             $router->on(['invoice.paid'], InvoicePaid::class);
             $router->on(['invoice.payment_failed'], InvoicePaymentFailed::class);

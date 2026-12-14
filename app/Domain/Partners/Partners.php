@@ -152,7 +152,7 @@ class Partners
         }
         for ($i = 0; $i < 5; $i++) {
             try {
-                return Partner::query()->create(['kind' => $kind, 'agency_id' => $agencyId, 'user_id' => $userId, 'code' => $this->newCode()]);
+                return Partner::query()->create(['kind' => $kind, 'agency_id' => $agencyId, 'user_id' => $userId, 'code' => $this->newCode(), 'status' => 'active']);
             } catch (QueryException $e) {
                 $again = Partner::query()->where('kind', $kind)->where('agency_id', $agencyId)->where('user_id', $userId)->first();
                 if ($again !== null) {

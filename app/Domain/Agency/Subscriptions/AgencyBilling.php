@@ -16,6 +16,7 @@ use App\Domain\Billing\Models\Order;
 use App\Domain\Billing\Payments;
 use App\Domain\Billing\Stripe\StripeClient;
 use App\Domain\Marketing\Models\AgencyPlan;
+use App\Domain\Partners\PartnerCommissions;
 use App\Domain\Partners\Partners;
 use App\Domain\Shared\Audit\AuditLogger;
 use App\Domain\Sre\SreDiscounts;
@@ -436,6 +437,7 @@ class AgencyBilling
         }
 
         app(Partners::class)->converted($agency->id); // a referred agency's first payment (Sprint 40.1)
+        app(PartnerCommissions::class)->invoicePaid($agency, $invoice); // the referrer's share of this month (Sprint 40.2)
 
         $order = DB::transaction(function () use ($invoice, $agency, $amount): ?Order {
             if (Order::query()->where('stripe_invoice_id', $invoice['id'])->lockForUpdate()->exists()) {
