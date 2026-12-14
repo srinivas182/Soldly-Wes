@@ -143,9 +143,13 @@ class Rewards
      */
     public function history(User $user): array
     {
-        return DB::table('ai_credit_entries')->where('user_id', $user->id)->latest('id')->limit(100)->get()
-            ->map(fn ($e): array => ['at' => Carbon::parse($e->created_at)->toIso8601String(), 'amount' => (int) $e->amount, 'reason' => (string) $e->reason,
-                'note' => $e->note, 'expires_at' => $e->expires_at !== null && $e->amount > 0 ? Carbon::parse($e->expires_at)->toIso8601String() : null])->values()->all();
+        $history = [];
+        foreach (DB::table('ai_credit_entries')->where('user_id', $user->id)->latest('id')->limit(100)->get() as $e) {
+            $history[] = ['at' => Carbon::parse($e->created_at)->toIso8601String(), 'amount' => (int) $e->amount, 'reason' => (string) $e->reason,
+                'note' => is_string($e->note) ? $e->note : null, 'expires_at' => $e->expires_at !== null && $e->amount > 0 ? Carbon::parse($e->expires_at)->toIso8601String() : null];
+        }
+
+        return $history;
     }
 
     /** The sender answers "Can we thank you publicly?". */
