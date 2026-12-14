@@ -767,6 +767,12 @@ function SreEditor({ sre }: { sre: SreReport }) {
                 </a>
                 : what Soldly owes socialrealestate.ai, checked against their figures.
             </p>
+            <p className="text-sm">
+                <a href="/admin/partner-statements" className="text-brand-green font-semibold underline">
+                    Partner revenue statement
+                </a>
+                : each month's revenue and the split between the partners, checked against Stripe.
+            </p>
             <p className="text-brand-muted text-sm">
                 {sre.members} members of {sre.linked} linked accounts · seller packages discounted by {formatCents(sre.seller_discount_cents)} so far
             </p>
