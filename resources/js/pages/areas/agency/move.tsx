@@ -103,6 +103,13 @@ export default function Move({ move, progress, sources, checklist, waiting, requ
                     (progress.days_left >= 0 ? ` · ${progress.days_left} days until your old system ends` : ' · your old system has ended')}
             </p>
 
+            <a href="/agency/move/import" className="bg-brand-cream mb-5 block rounded-xl p-4 text-sm">
+                <span className="font-semibold">Bring your data: drop in your old system’s exports</span>
+                <span className="text-brand-muted block">
+                    Contacts, listings, sold history and notes, in any format. Checked before and after it comes in, and free.
+                </span>
+            </a>
+
             <div className="space-y-5">
                 <Step n={1} title="Where you are moving from" done={progress.steps.source}>
                     <form onSubmit={save} className="grid gap-3 sm:grid-cols-2">

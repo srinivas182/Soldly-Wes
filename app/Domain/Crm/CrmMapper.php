@@ -56,7 +56,7 @@ class CrmMapper
         if ($model instanceof Contact) {
             return [
                 'name' => $model->name, 'email' => $model->email !== null ? strtolower($model->email) : null, 'mobile' => $model->mobile,
-                'kind' => $model->kind, 'opted_out' => $model->opted_out_at !== null, 'owner' => $this->remoteUser($c, $model->owner_user_id),
+                'kind' => $model->kind, 'opted_out' => $model->opted_out_at !== null, 'owner' => $this->remoteUser($c, $model->agent_id),
             ];
         }
         if ($model instanceof Listing) {
@@ -110,7 +110,7 @@ class CrmMapper
                 $contact->mobile = Phone::normalise(is_string($values['mobile']) ? $values['mobile'] : null);
             }
             if (array_key_exists('owner', $values)) {
-                $contact->owner_user_id = $this->localUser($c, $values['owner']) ?? $contact->owner_user_id;
+                $contact->agent_id = $this->localUser($c, $values['owner']) ?? $contact->agent_id; // the agent who looks after them (Sprint 33.1), not a private seller's own contact
             }
             $contact->external_updated_at = now();
             $contact->save();
@@ -225,7 +225,7 @@ class CrmMapper
         return is_string($id) ? $id : null;
     }
 
-    private function localUser(CrmConnection $c, mixed $remoteId): ?int
+    public function localUser(CrmConnection $c, mixed $remoteId): ?int
     {
         if ($remoteId === null || $remoteId === '') {
             return null;

@@ -23,7 +23,7 @@ class CrmEvents
             return;
         }
         if ($model instanceof Contact) {
-            $relevant = array_intersect(array_keys($model->getChanges()), ['name', 'email', 'mobile', 'kind', 'opted_out_at', 'owner_user_id']);
+            $relevant = array_intersect(array_keys($model->getChanges()), ['name', 'email', 'mobile', 'kind', 'opted_out_at', 'agent_id']);
             if (! $model->wasRecentlyCreated && $relevant === []) {
                 return;
             }
