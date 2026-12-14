@@ -34,7 +34,7 @@ final class FeatureCatalogue
                     ['title' => 'Packages paid to you', 'body' => 'Set your own private-sale packages and prices. Sellers pay you directly through Stripe.', 'sprint' => '4', 'top' => true],
                     ['title' => 'Free price estimate', 'body' => 'Sellers get an instant price estimate on your site, which brings them to you.', 'sprint' => '3'],
                     ['title' => 'AI listing studio', 'body' => 'AI writes the headline and description from facts the seller confirms, and checks the photos.', 'sprint' => '3'],
-                    ['title' => 'socialrealestate.ai, realestate.com.au and Domain', 'body' => 'Publish to socialrealestate.ai, realestate.com.au and Domain in one click, with each portal\'s status shown live. realestate.com.au and Domain through your accounts or ours.', 'sprint' => '31', 'top' => true],
+                    ['title' => 'Auto-publish to socialrealestate.ai', 'body' => 'Every listing goes to socialrealestate.ai automatically, plus realestate.com.au and Domain in one click, with each portal\'s status shown live. realestate.com.au and Domain through your accounts or ours.', 'sprint' => '38', 'top' => true],
                     ['title' => 'Buyer matching', 'body' => 'Buyers set what they want once and hear first when a home matches.', 'sprint' => '9'],
                     ['title' => 'Enquiries, inspections and offers', 'body' => 'Buyer questions, open homes, private inspections and offers handled online.', 'sprint' => '7'],
                     ['title' => 'Contract before listing', 'body' => 'The contract of sale is ready before the home goes live, so a buyer can sign quickly.', 'sprint' => '17'],

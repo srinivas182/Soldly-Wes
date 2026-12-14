@@ -58,6 +58,7 @@ export default function Join({ plans, selectedPlan, interval, states, abnLookup,
         password: '',
         password_confirmation: '',
         terms: false as boolean,
+        sre_feed: true as boolean, // auto-publish to socialrealestate.ai, on unless they untick it (Sprint 38.1)
         website: '',
         'cf-turnstile-response': '',
     });
@@ -386,6 +387,18 @@ export default function Join({ plans, selectedPlan, interval, states, abnLookup,
                         </span>
                     </label>
                     <InputError message={errors.terms} />
+                    <label htmlFor="sre_feed" className="flex items-start gap-2 text-sm">
+                        <input
+                            id="sre_feed"
+                            type="checkbox"
+                            className="mt-0.5 size-4"
+                            checked={data.sre_feed}
+                            onChange={(e) => setData('sre_feed', e.target.checked)}
+                        />
+                        <span>
+                            <strong>Auto-publish my listings to socialrealestate.ai</strong>. Free on your plan; switch it off any time in Billing.
+                        </span>
+                    </label>
                     {!signedIn && <Turnstile onToken={onToken} />}
                     <InputError message={errors['cf-turnstile-response']} />
                     <button

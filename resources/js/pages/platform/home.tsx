@@ -2,7 +2,7 @@ import { Link } from '@inertiajs/react';
 import { Check, MapPin, X } from 'lucide-react';
 
 import { type FaqItem, FaqList } from '@/components/soldly/faq';
-import { ListedOn, Rich } from '@/components/soldly/listed-on';
+import { Rich } from '@/components/soldly/listed-on';
 import { BookCallLink, PackageCards, type SellerPackageData } from '@/components/soldly/price-cards';
 import { AreaHighlights, RecentlyAdded, type ShowcaseAreas } from '@/components/soldly/showcase';
 import PlatformLayout from '@/layouts/platform-layout';
@@ -40,8 +40,8 @@ interface PlatformHomeProps {
 /** Why choose SoldSolo, in four points (Sprint 36.2). */
 const why: { title: string; body: string }[] = [
     {
-        title: 'Everything in one place',
-        body: 'Your site, listings, portals, CRM, agent websites, campaigns and AI on one login, instead of five subscriptions.',
+        title: 'Auto-publish to socialrealestate.ai',
+        body: 'Every listing goes to socialrealestate.ai automatically, plus realestate.com.au and Domain. Site, CRM, agent websites and AI on one login.',
     },
     {
         title: 'Win the sellers who won’t pay commission',
@@ -54,7 +54,7 @@ const why: { title: string; body: string }[] = [
 /** [feature, typical private-sale software, SoldSolo]; true and false show a tick or a cross. */
 const comparison: [string, string | boolean, string | boolean][] = [
     ['Branded seller sign-up and your own prices', true, true],
-    ['Publish to socialrealestate.ai, realestate.com.au and Domain', 'On a schedule', 'In real time, with live status'],
+    ['Auto-publish to socialrealestate.ai, plus realestate.com.au and Domain', 'On a schedule', 'In real time, with live status'],
     ['Free price estimate for owners before they pay', false, true],
     ['Matched buyers shown to sellers', false, true],
     ['Seller dashboard with clear next steps', 'Basic', true],
@@ -114,7 +114,10 @@ export default function PlatformHome({
                     </h1>
                     <p className="text-brand-muted mt-6 max-w-xl text-lg">
                         Run your own branded private-sale service. Sellers get a free price estimate, an AI-written listing and real buyer matches.
-                        You set the prices, keep the fees and publish to <ListedOn prefix="" /> in one click.
+                        You set the prices and keep the fees.
+                    </p>
+                    <p className="mt-4 max-w-xl text-lg">
+                        <strong>Auto-publish to socialrealestate.ai</strong>, plus realestate.com.au and Domain through your own accounts or ours.
                     </p>
                     <div className="mt-7 flex flex-wrap gap-3">
                         <Link
@@ -154,6 +157,12 @@ export default function PlatformHome({
                         </div>
                         <ul className="space-y-2 text-sm">
                             <li className="flex justify-between gap-3">
+                                <span>
+                                    12 Ocean Pde · <strong>socialrealestate.ai</strong>
+                                </span>
+                                <span className="text-brand-green font-semibold">Live</span>
+                            </li>
+                            <li className="flex justify-between gap-3">
                                 <span>12 Ocean Pde · realestate.com.au</span>
                                 <span className="text-brand-green font-semibold">Live</span>
                             </li>
@@ -178,7 +187,9 @@ export default function PlatformHome({
                     <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                         {why.map((w) => (
                             <div key={w.title} className="border-brand-line rounded-2xl border p-6">
-                                <h3 className="text-lg font-semibold">{w.title}</h3>
+                                <h3 className="text-lg font-semibold">
+                                    <Rich text={w.title} />
+                                </h3>
                                 <p className="text-brand-muted mt-1.5 leading-relaxed">{w.body}</p>
                             </div>
                         ))}

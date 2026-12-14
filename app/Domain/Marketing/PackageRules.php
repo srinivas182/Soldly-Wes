@@ -14,10 +14,10 @@ use Illuminate\Validation\ValidationException;
 class PackageRules
 {
     public const CHANNELS = [
-        'website' => 'Our website',
+        'sre' => 'socialrealestate.ai', // first, and ticked on new packages (Sprint 38.1)
         'rea' => 'realestate.com.au',
         'domain' => 'Domain',
-        'sre' => 'socialrealestate.ai',
+        'website' => 'Our website',
     ];
 
     /** Channels that make a package subject to the minimum price. */

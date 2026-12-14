@@ -18,7 +18,7 @@ class AgentPricing
     /** slug => [per-agent monthly cents, max offices, summary, card features, tools off by default] */
     public const PLANS = [
         'starter' => [9900, 1, 'Everything to list, sell and run a small agency.', [
-            'Listed on socialrealestate.ai, realestate.com.au and Domain',
+            'Auto-publish to socialrealestate.ai, plus realestate.com.au and Domain',
             'A website for the agency and every agent, on a sub-domain',
             'Contacts, pipeline and who to call today',
             'AI listing studio and online listing authority',

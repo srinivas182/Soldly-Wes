@@ -1,3 +1,4 @@
+import { useForm } from '@inertiajs/react';
 import { FilePen, Home, MessageSquare, Send, Users } from 'lucide-react';
 
 import {
@@ -37,6 +38,7 @@ interface AgencyHomeProps {
     waiting?: WaitingBuyer[];
     today?: TodayGroup[];
     week?: WeekNumbers;
+    sreOffer?: { plan: string } | null;
 }
 
 export default function AgencyHome({
@@ -49,11 +51,13 @@ export default function AgencyHome({
     waiting = [],
     today = [],
     week,
+    sreOffer = null,
 }: AgencyHomeProps) {
     return (
         <BackOfficeShell area="agency" title="Agency dashboard">
             <PageHeader title={agencyName} description="Your agency at a glance." />
             <NoticeBanner notice={notice} />
+            {sreOffer && <SreAutoPublishCard />}
             <SetupChecklist checklist={checklist} />
             <TodayActions actions={actions} />
             <div className="mb-5 grid gap-5 xl:grid-cols-2">
@@ -123,5 +127,32 @@ export default function AgencyHome({
                 )}
             </SectionCard>
         </BackOfficeShell>
+    );
+}
+
+/** One click to auto-publish every listing to socialrealestate.ai (Sprint 38.1). Never switched on without it. */
+function SreAutoPublishCard() {
+    const form = useForm({ sre_feed: true });
+    return (
+        <section
+            aria-labelledby="sre-offer"
+            className="mb-5 rounded-lg border border-emerald-300 bg-emerald-50 p-4 text-sm dark:border-emerald-800 dark:bg-emerald-950"
+        >
+            <h2 id="sre-offer" className="text-base font-semibold">
+                Auto-publish to <strong>socialrealestate.ai</strong>
+            </h2>
+            <p className="mt-1">
+                Send every listing to socialrealestate.ai automatically, alongside realestate.com.au and Domain. It is free on your plan and you can
+                switch it off any time in Billing.
+            </p>
+            <button
+                type="button"
+                disabled={form.processing}
+                onClick={() => form.put('/agency/billing/sre-feed', { preserveScroll: true })}
+                className="mt-3 rounded-md bg-emerald-700 px-4 py-2 font-medium text-white hover:bg-emerald-800 disabled:opacity-60"
+            >
+                {form.processing ? 'Switching on…' : 'Switch on auto-publish'}
+            </button>
+        </section>
     );
 }

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Platform;
 use App\Domain\Agency\Enums\BillingInterval;
 use App\Domain\Agency\Onboarding\AbnLookup;
 use App\Domain\Agency\Onboarding\AgencySignUp;
+use App\Domain\Agency\Subscriptions\AgencyBilling;
 use App\Domain\Geo\Models\Suburb;
 use App\Domain\Marketing\Analytics\Funnel;
 use App\Domain\Marketing\Models\AgencyPlan;
@@ -66,6 +67,7 @@ class JoinController extends Controller
         $guest = $request->user() === null;
         $data = $request->validate([
             'plan' => ['required', Rule::exists('agency_plans', 'slug')->where(fn ($q) => $q->where('active', true)->where('price_on_application', false))],
+            'sre_feed' => ['sometimes', 'boolean'], // Sprint 38.1
             'interval' => ['required', Rule::enum(BillingInterval::class)],
             'agency_name' => ['required', 'string', 'max:120'],
             'abn' => ['required', new ValidAbn],
@@ -113,6 +115,13 @@ class JoinController extends Controller
             'licence_number' => $data['licence_number'],
             'licence_state' => $data['licence_state'],
         ], AgencyPlan::query()->where('slug', $data['plan'])->firstOrFail(), BillingInterval::from($data['interval']), $details);
+
+        // Auto-publish to socialrealestate.ai (Sprint 38.1): ticked by default, and only switched on
+        // here while the feed is free on the plan, so sign-up never adds a charge.
+        $plan = AgencyPlan::query()->where('slug', $data['plan'])->firstOrFail();
+        if ($request->boolean('sre_feed', true) && $plan->sre_feed_monthly_cents === 0 && $plan->sre_feed_yearly_cents === 0) {
+            app(AgencyBilling::class)->setSreFeed($agency, true, $user);
+        }
 
         $request->session()->put(SetCurrentAgency::SESSION_KEY, $agency->id);
         $funnel->record($request, 'agency_trial_started');
