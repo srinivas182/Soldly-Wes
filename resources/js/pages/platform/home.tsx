@@ -1,9 +1,9 @@
 import { Link } from '@inertiajs/react';
-import { BarChart3, Check, DollarSign, Globe, MapPin, Send, Sparkles, Users, X } from 'lucide-react';
-import { type ReactNode } from 'react';
+import { Check, MapPin, X } from 'lucide-react';
 
 import { type FaqItem, FaqList } from '@/components/soldly/faq';
-import { BookCallLink } from '@/components/soldly/price-cards';
+import { BookCallLink, PackageCards, type SellerPackageData } from '@/components/soldly/price-cards';
+import { AreaHighlights, RecentlyAdded, type ShowcaseAreas } from '@/components/soldly/showcase';
 import PlatformLayout from '@/layouts/platform-layout';
 import { formatCents } from '@/lib/money';
 import { priceUnit } from '@/lib/plan-pricing';
@@ -27,39 +27,27 @@ interface PlatformHomeProps {
     plans: AgencyPlan[];
     faqs: FaqItem[];
     srePercent?: number;
+    areas?: ShowcaseAreas;
+    featureCount?: number;
+    recent?: { id: number; title: string; body: string; date: string | null }[];
+    packages?: SellerPackageData[];
+    houseUrl?: string;
+    trialDays?: number;
+    fromCents?: number | null;
 }
 
-const features: { icon: ReactNode; title: string; body: string }[] = [
+/** Why choose SoldSolo, in four points (Sprint 36.2). */
+const why: { title: string; body: string }[] = [
     {
-        icon: <Globe className="size-5" />,
-        title: 'Your branded storefront',
-        body: 'A private-sale site in your colours, on our address or your own domain. Sellers sign up, pay you and start in minutes.',
+        title: 'Everything in one place',
+        body: 'Your site, listings, portals, CRM, agent websites, campaigns and AI on one login, instead of five subscriptions.',
     },
     {
-        icon: <DollarSign className="size-5" />,
-        title: 'Your prices, paid to you',
-        body: 'Set your own packages and add-ons. Sellers pay by card and the money goes straight to your Stripe account.',
+        title: 'Win the sellers who won’t pay commission',
+        body: 'Offer private-sale packages under your own brand. Sellers pay you, and you still meet every one of them.',
     },
-    {
-        icon: <Send className="size-5" />,
-        title: 'Publish to every portal',
-        body: 'realestate.com.au, Domain and more, with live status for each and plain-English fixes when a portal rejects something.',
-    },
-    {
-        icon: <BarChart3 className="size-5" />,
-        title: 'Free price estimate',
-        body: 'Owners see a value range on your storefront before they pay. More owners start, and you get the lead.',
-    },
-    {
-        icon: <Users className="size-5" />,
-        title: 'Buyer matching',
-        body: 'Sellers see how many buyers are already looking. Matched buyers are alerted the moment a listing goes live.',
-    },
-    {
-        icon: <Sparkles className="size-5" />,
-        title: 'AI Listing Studio',
-        body: "Agent-quality headline, description and photo tips from the seller's phone photos. You approve before it goes live.",
-    },
+    { title: 'Move in free', body: 'Bring your contacts, listings and history from any system. We check every record before anything goes live.' },
+    { title: 'Prices on the page', body: 'No demo needed to see what it costs. A free trial, no lock-in, and prices that include GST.' },
 ];
 
 /** [feature, typical private-sale software, SoldSolo]; true and false show a tick or a cross. */
@@ -70,7 +58,9 @@ const comparison: [string, string | boolean, string | boolean][] = [
     ['Matched buyers shown to sellers', false, true],
     ['Seller dashboard with clear next steps', 'Basic', true],
     ['Partners can pull your listings or get changes instantly', 'Limited', true],
-    ['Switch in a day with an import tool', false, true],
+    ['Move in free from any system, checked before it goes live', 'A paid project', true],
+    ['CRM, agent websites and AI in the same system', 'Separate products', true],
+    ['Prices shown on the website', 'Book a demo', true],
 ];
 
 function Cell({ value }: { value: string | boolean }) {
@@ -95,12 +85,23 @@ function Cell({ value }: { value: string | boolean }) {
 }
 
 /** SoldSolo for agencies: landing page on the platform domain (mockup 08). */
-export default function PlatformHome({ plans, faqs, srePercent = 0 }: PlatformHomeProps) {
+export default function PlatformHome({
+    plans,
+    faqs,
+    srePercent = 0,
+    areas = {},
+    featureCount = 0,
+    recent = [],
+    packages = [],
+    houseUrl = '',
+    trialDays = 14,
+    fromCents = null,
+}: PlatformHomeProps) {
     return (
         <PlatformLayout
             audience="agents"
             title="Private-sale software for Australian agencies"
-            description="Run your own branded private-sale service. Free price estimates, buyer matching and one-click publishing to realestate.com.au and Domain. Unlimited sellers from $149 a month."
+            description={`Private-sale and agency software for Australia: your branded site, packages paid to you, realestate.com.au and Domain, CRM, agent websites and AI, in one place.${fromCents ? ` Plans from ${formatCents(fromCents)} a month.` : ''}`}
         >
             <section className="mx-auto grid max-w-6xl items-center gap-12 px-4 pt-6 pb-16 sm:px-6 md:pt-10 lg:grid-cols-[1.05fr_.95fr]">
                 <div>
@@ -119,7 +120,7 @@ export default function PlatformHome({ plans, faqs, srePercent = 0 }: PlatformHo
                             href="/agencies/join"
                             className="bg-brand-ink inline-flex min-h-12 items-center rounded-full px-6 font-semibold text-white"
                         >
-                            Start 14-day free trial
+                            Start {trialDays}-day free trial
                         </Link>
                         <Link href="/demo" className="border-brand-ink inline-flex min-h-12 items-center rounded-full border px-6 font-semibold">
                             Book a demo
@@ -168,26 +169,41 @@ export default function PlatformHome({ plans, faqs, srePercent = 0 }: PlatformHo
                 </figure>
             </section>
 
-            <section id="features" aria-labelledby="features-title" className="scroll-mt-6 bg-white py-16">
+            <section aria-labelledby="why-title" className="bg-white py-16">
                 <div className="mx-auto max-w-6xl px-4 sm:px-6">
-                    <h2 id="features-title" className="text-3xl font-bold tracking-tight sm:text-4xl">
-                        Everything your private-sale service needs
+                    <h2 id="why-title" className="text-3xl font-bold tracking-tight sm:text-4xl">
+                        Why SoldSolo
                     </h2>
-                    <p className="text-brand-muted mt-3 text-lg">One subscription. Your brand on every page, email and brochure.</p>
-                    <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                        {features.map((feature) => (
-                            <div key={feature.title} className="border-brand-line rounded-2xl border p-6">
-                                <span
-                                    className="bg-brand-mint text-brand-green inline-flex size-10 items-center justify-center rounded-xl"
-                                    aria-hidden="true"
-                                >
-                                    {feature.icon}
-                                </span>
-                                <h3 className="mt-3 text-lg font-semibold">{feature.title}</h3>
-                                <p className="text-brand-muted mt-1.5 leading-relaxed">{feature.body}</p>
+                    <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                        {why.map((w) => (
+                            <div key={w.title} className="border-brand-line rounded-2xl border p-6">
+                                <h3 className="text-lg font-semibold">{w.title}</h3>
+                                <p className="text-brand-muted mt-1.5 leading-relaxed">{w.body}</p>
                             </div>
                         ))}
                     </div>
+                </div>
+            </section>
+
+            <section id="features" aria-labelledby="features-title" className="bg-brand-cream scroll-mt-6 py-16">
+                <div className="mx-auto max-w-6xl px-4 sm:px-6">
+                    <h2 id="features-title" className="text-3xl font-bold tracking-tight sm:text-4xl">
+                        Everything in one place
+                    </h2>
+                    <p className="text-brand-muted mt-3 text-lg">For agencies, agents and private sellers, on the same system.</p>
+                    <div className="mt-8 grid gap-6 md:grid-cols-2">
+                        {Object.entries(areas).map(([id, area]) => (
+                            <AreaHighlights key={id} id={id} area={area} />
+                        ))}
+                    </div>
+                    {featureCount > 0 && (
+                        <a
+                            href="/features"
+                            className="bg-brand-ink mt-8 inline-flex min-h-11 items-center rounded-full px-6 font-semibold text-white"
+                        >
+                            See all {featureCount} features
+                        </a>
+                    )}
                 </div>
             </section>
 
@@ -231,13 +247,35 @@ export default function PlatformHome({ plans, faqs, srePercent = 0 }: PlatformHo
                 </div>
             </section>
 
+            <RecentlyAdded items={recent} />
+
+            {packages.length > 0 && (
+                <section id="packages" aria-labelledby="packages-title" className="scroll-mt-6 bg-white py-16">
+                    <div className="mx-auto max-w-6xl px-4 sm:px-6">
+                        <h2 id="packages-title" className="text-3xl font-bold tracking-tight sm:text-4xl">
+                            Packages for private sellers
+                        </h2>
+                        <p className="text-brand-muted mt-3 text-lg">
+                            One fixed price for the property, instead of commission. Agencies on SoldSolo sell their own packages at their own prices.
+                        </p>
+                        <div className="mt-8">
+                            <PackageCards
+                                packages={packages}
+                                startUrl={`${houseUrl}/estimate`}
+                                buyUrl={(p) => (p.price_cents > 0 ? `/packages/buy?package=${encodeURIComponent(p.slug)}` : null)}
+                            />
+                        </div>
+                    </div>
+                </section>
+            )}
+
             <section id="pricing" aria-labelledby="pricing-title" className="bg-brand-ink scroll-mt-6 py-16 text-white">
                 <div className="mx-auto max-w-6xl px-4 sm:px-6">
                     <h2 id="pricing-title" className="text-3xl font-bold tracking-tight sm:text-4xl">
-                        Simple plans. Unlimited sellers.
+                        Plans for agencies and agents
                     </h2>
                     <p className="mt-3 text-lg text-white/75">
-                        Prices include GST. {plans[0]?.trial_days ?? 14}-day free trial, no lock-in. Pay yearly and get 12 months for the price of 10.
+                        Prices include GST. {trialDays}-day free trial, no lock-in. Pay yearly and get 12 months for the price of 10.
                     </p>
                     <div className="text-brand-ink mt-8 grid gap-4 md:grid-cols-3">
                         {plans.map((plan) => (

@@ -7,7 +7,15 @@ import BackOfficeShell from '@/layouts/back-office-shell';
 import { type SharedData } from '@/types';
 
 export interface ReleasesProps {
-    releases: { id: number; title: string; body: string; audience: string; published_at: string | null; ideas: { id: number; title: string }[] }[];
+    releases: {
+        id: number;
+        title: string;
+        body: string;
+        audience: string;
+        published_at: string | null;
+        show_on_site?: boolean;
+        ideas: { id: number; title: string }[];
+    }[];
     audiences: Record<string, string>;
     linkable: { id: number; title: string; status: string; votes: number }[];
 }
@@ -18,7 +26,8 @@ const field = 'border-brand-line mt-1 block w-full rounded-lg border bg-white px
 /** HQ: What's new. Publishing ships the linked ideas and tells everyone who asked (Sprint 35.1). */
 export default function Releases({ releases, audiences, linkable }: ReleasesProps) {
     const { flash } = usePage<SharedData & { flash: { status?: string | null } }>().props;
-    const form = useForm<{ title: string; body: string; audience: string; ideas: number[] }>({
+    const form = useForm<{ title: string; body: string; audience: string; ideas: number[]; show_on_site: boolean }>({
+        show_on_site: true,
         title: '',
         body: '',
         audience: 'everyone',
@@ -68,6 +77,15 @@ export default function Releases({ releases, audiences, linkable }: ReleasesProp
                                 </option>
                             ))}
                         </select>
+                    </label>
+                    <label className="flex items-center gap-2">
+                        <input
+                            type="checkbox"
+                            className="size-4"
+                            checked={form.data.show_on_site}
+                            onChange={(e) => form.setData('show_on_site', e.target.checked)}
+                        />
+                        Show under “Recently added” on soldsolo.com.au once published
                     </label>
                     {linkable.length > 0 && (
                         <fieldset>
@@ -121,6 +139,17 @@ export default function Releases({ releases, audiences, linkable }: ReleasesProp
                                 {r.ideas.length > 0 && (
                                     <p className="text-brand-muted mt-1">Ideas: {r.ideas.map((i) => `#${i.id} ${i.title}`).join(', ')}</p>
                                 )}
+                                <label className="mt-2 flex items-center gap-2">
+                                    <input
+                                        type="checkbox"
+                                        className="size-4"
+                                        checked={r.show_on_site ?? true}
+                                        onChange={(e) =>
+                                            router.put(`/admin/releases/${r.id}/site`, { show_on_site: e.target.checked }, { preserveScroll: true })
+                                        }
+                                    />
+                                    On soldsolo.com.au<span className="sr-only">: {r.title}</span>
+                                </label>
                                 {!r.published_at && (
                                     <div className="mt-2 flex gap-2">
                                         <button

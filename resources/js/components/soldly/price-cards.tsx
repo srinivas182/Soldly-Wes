@@ -69,7 +69,7 @@ export function PackageCards({
     buyUrl?: (p: SellerPackageData) => string | null;
 }) {
     return (
-        <div className="grid gap-6 md:grid-cols-3">
+        <div className={`grid gap-6 md:grid-cols-2 ${packages.length === 4 ? 'lg:grid-cols-4' : 'lg:grid-cols-3'}`}>
             {packages.map((p) => (
                 <article
                     key={p.slug}

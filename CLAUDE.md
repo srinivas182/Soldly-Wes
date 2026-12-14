@@ -13,6 +13,10 @@ Services (MCS) for the client Wes. The market leader we benchmark against is Man
 3. Propose parity plus additions that fix those weaknesses; get the owner's approval.
 4. Build every agreed item fully, then verify each item against code and tests before calling
    the sprint complete.
+5. Keep the website current (Sprint 36.2): add what the sprint built to
+   `app/Domain/Marketing/Showcase/FeatureCatalogue.php` (home page, /features, /agencies, /agents),
+   or list the sprint in `NOTHING_TO_SHOW` with the reason. `FeatureCatalogueTest` fails otherwise.
+   Every line must be true of the code; prices come from Admin → Pricing.
 
 ## Delivery
 

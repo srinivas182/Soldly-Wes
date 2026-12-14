@@ -5,11 +5,11 @@ namespace App\Http\Controllers\Platform;
 use App\Domain\Marketing\Models\AgencyPlan;
 use App\Domain\Marketing\Models\SellerPackage;
 use App\Domain\Marketing\Seo\Seo;
+use App\Domain\Marketing\Showcase\FeatureCatalogue;
+use App\Domain\Marketing\Showcase\HouseOffer;
 use App\Domain\Storefront\Models\Storefront;
 use App\Http\Controllers\Controller;
 use App\Support\Brand;
-use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Support\Collection;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -125,6 +125,18 @@ class SellPagesController extends Controller
         ]);
     }
 
+    /** Every feature, for agencies, agents and private sellers, from FeatureCatalogue (Sprint 36.2). */
+    public function features(): Response
+    {
+        $this->seo->set([
+            'title' => 'Features',
+            'description' => 'Everything SoldSolo does for agencies, agents and private sellers: branded sites, packages, portals, CRM, agent websites, AI and free moving in.',
+            'indexable' => true, 'canonical' => '/features',
+        ]);
+
+        return Inertia::render('platform/features', ['areas' => FeatureCatalogue::areas(), 'count' => FeatureCatalogue::count()]);
+    }
+
     /** "I want to…": sends each person to the right sign-up. */
     public function join(): Response
     {
@@ -135,39 +147,23 @@ class SellPagesController extends Controller
 
     private function house(): ?Storefront
     {
-        return Storefront::query()->where('is_house', true)->first();
+        return app(HouseOffer::class)->house();
     }
 
     private function houseUrl(): string
     {
-        return rtrim($this->house()?->url() ?? (string) config('app.url'), '/');
-    }
-
-    /**
-     * Soldly's own private-seller packages (SoldSolo Homes), as set in the admin area.
-     *
-     * @return Collection<int, SellerPackage>
-     */
-    private function packageModels(): Collection
-    {
-        $house = $this->house();
-
-        return SellerPackage::query()->active()->packages()->ordered()
-            ->where(fn (Builder $q) => $house !== null ? $q->whereNull('storefront_id')->orWhere('storefront_id', $house->id) : $q->whereNull('storefront_id'))
-            ->get();
+        return app(HouseOffer::class)->url();
     }
 
     /** @return list<array<string, mixed>> */
     private function packages(): array
     {
-        return array_values($this->packageModels()->map->toPublicArray()->all());
+        return app(HouseOffer::class)->packages();
     }
 
     private function cheapest(): ?int
     {
-        $cents = $this->packageModels()->where('price_cents', '>', 0)->min('price_cents');
-
-        return is_numeric($cents) ? intdiv((int) $cents, 100) : null;
+        return app(HouseOffer::class)->cheapest();
     }
 
     /** @return list<array<string, mixed>> */

@@ -42,7 +42,7 @@ calculator for agents going independent.
 - Buy, Rent, Sold and Find an agent move to the footer. Their pages and addresses are unchanged.
 - A home page published in Admin → Website (the builder) still replaces "/", as before.
 
-## 36.2 The home page covers what has been built (for approval)
+## 36.2 The home page covers what has been built (approved 14 December 2026)
 
 Every line is checked against the code before it ships, and prices come from Admin → Pricing.
 
@@ -64,9 +64,19 @@ Every line is checked against the code before it ships, and prices come from Adm
 9. You shape it: ideas board and What's new.
 10. Plans and packages (live), questions, and a closing call to action.
 
-## 36.3 New pages (for approval)
+- **Built (36.2):** `FeatureCatalogue` holds every feature by audience (agencies, agents,
+  private sellers, connections), each with the sprint that built it; the home page shows the
+  highlights, /features shows all of them. "Why SoldSolo" (four points), the comparison table
+  (now with moving in free, everything in one system and prices on the page), "Recently added"
+  (the latest published releases, unless HQ unticks "On soldsolo.com.au" in Admin → Releases),
+  private-seller packages and agency plans, all from the admin. The trial length and "from" price
+  come from the plans. Keeping it current: `FeatureCatalogueTest` fails when a sprint document
+  is neither in the catalogue nor in `NOTHING_TO_SHOW`, and CLAUDE.md makes this part of every
+  sprint.
 
-- /features: everything, grouped by area, each with a line on what it does.
+## 36.3 New pages (approved 14 December 2026)
+
+- /features: built in 36.2.
 - /agencies and /agents: one page each for the two audiences (agents includes independents).
 - /move: moving from MRI Eagle, VaultRE, Rex, AgentBox, Mantis or anything else, free.
 
@@ -76,7 +86,8 @@ Owner (14 December 2026): "Agency design will always be a sub-domain or their ow
 Already true since Sprint 18.8: each agency's site is `<agency>.soldsolo.com.au` or its own domain;
 soldsolo.com.au never shows an agency's design. Open question for the owner: the main site's
 directory pages from Sprint 29.3 (soldsolo.com.au/agencies/<agency> and /agent/<agent>, with the
-35.6 services and fees) could instead redirect to the agency's own site.
+35.6 services and fees) stay as short directory pages, with a "Visit agency website" button to the
+agency's sub-domain or own domain (owner, 14 December 2026; built in 36.3).
 
 - **Built (36.1):** "/" serves the software page (canonical "/"); /for-agents redirects (301);
   one header on every main-site page (Features, Private sellers, Websites, Pricing, Go

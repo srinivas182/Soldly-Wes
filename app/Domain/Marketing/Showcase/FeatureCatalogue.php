@@ -1,0 +1,155 @@
+<?php
+
+namespace App\Domain\Marketing\Showcase;
+
+/**
+ * Everything SoldSolo does, in one place (Sprint 36.2). The main site's home page, /features,
+ * /agencies and /agents all read from this list, so a feature is described once.
+ *
+ * Keeping it up to date is part of finishing a sprint (CLAUDE.md): add what the sprint built
+ * here, with the sprint that built it, or list the sprint in NOTHING_TO_SHOW with the reason.
+ * FeatureCatalogueTest fails when a sprint document has neither.
+ *
+ * Every line must be true of the code today. No prices here: prices come from Admin → Pricing.
+ */
+final class FeatureCatalogue
+{
+    /**
+     * Audience → groups → features. `top` marks the few shown on the home page.
+     *
+     * @var array<string, array{title: string, intro: string, groups: list<array{name: string, items: list<array{title: string, body: string, sprint: string, top?: bool}>}>}>
+     */
+    public const AREAS = [
+        'agencies' => [
+            'title' => 'For agencies',
+            'intro' => 'Run a private-sale service under your own brand, and the rest of the agency on the same system.',
+            'groups' => [
+                ['name' => 'Your private-sale service', 'items' => [
+                    ['title' => 'Your own branded site', 'body' => 'Your own sub-domain or your own domain, your colours and logo, built with the website builder.', 'sprint' => '4', 'top' => true],
+                    ['title' => 'Packages paid to you', 'body' => 'Set your own private-sale packages and prices. Sellers pay you directly through Stripe.', 'sprint' => '4', 'top' => true],
+                    ['title' => 'Free price estimate', 'body' => 'Sellers get an instant price estimate on your site, which brings them to you.', 'sprint' => '3'],
+                    ['title' => 'AI listing studio', 'body' => 'AI writes the headline and description from facts the seller confirms, and checks the photos.', 'sprint' => '3'],
+                    ['title' => 'realestate.com.au and Domain', 'body' => 'Publish in one click, through your accounts or ours, with each portal\'s status shown live.', 'sprint' => '31', 'top' => true],
+                    ['title' => 'Buyer matching', 'body' => 'Buyers set what they want once and hear first when a home matches.', 'sprint' => '9'],
+                    ['title' => 'Enquiries, inspections and offers', 'body' => 'Buyer questions, open homes, private inspections and offers handled online.', 'sprint' => '7'],
+                    ['title' => 'Contract before listing', 'body' => 'The contract of sale is ready before the home goes live, so a buyer can sign quickly.', 'sprint' => '17'],
+                    ['title' => 'Rentals', 'body' => 'Lease homes and help private landlords rent out their place.', 'sprint' => '30'],
+                ]],
+                ['name' => 'Running the agency', 'items' => [
+                    ['title' => 'Team, offices and lead routing', 'body' => 'Every enquiry goes to the right agent, with roles and permissions for each person.', 'sprint' => '11', 'top' => true],
+                    ['title' => 'Pipeline and appraisals', 'body' => 'Every seller from first contact to sold, with appraisals, proposals and an online listing authority.', 'sprint' => '11'],
+                    ['title' => 'Vendor reports', 'body' => 'Sellers see views, enquiries and inspections for their home without ringing you.', 'sprint' => '11'],
+                    ['title' => 'Brand kits and campaigns', 'body' => 'Templates, brochures and social posts in your brand, sent as campaigns.', 'sprint' => '12'],
+                    ['title' => 'Website builder with AI', 'body' => 'Build and edit your pages on the page itself, with an AI first draft and an AI review.', 'sprint' => '30', 'top' => true],
+                    ['title' => 'Agency and HQ controls', 'body' => 'Decide which tools your agents use, and see how each one is doing.', 'sprint' => '33'],
+                    ['title' => 'Networks and referrals', 'body' => 'Groups of agencies share project stock and referrals, with the revenue split recorded.', 'sprint' => '18'],
+                ]],
+            ],
+        ],
+        'agents' => [
+            'title' => 'For agents',
+            'intro' => 'Everything an agent needs in one back office, whether part of an agency or on their own.',
+            'groups' => [
+                ['name' => 'Win more listings', 'items' => [
+                    ['title' => 'Your own website', 'body' => 'A website for every agent, with their listings, sold results, verified reviews and a booking button.', 'sprint' => '33', 'top' => true],
+                    ['title' => 'Contacts and who to call today', 'body' => 'Your own contact list, with the people worth calling today at the top.', 'sprint' => '33', 'top' => true],
+                    ['title' => 'Book a call or appraisal', 'body' => 'Sellers book a phone call, video call or appraisal straight into your calendar.', 'sprint' => '33'],
+                    ['title' => 'Follow-up plans', 'body' => 'Set a plan once and the emails and reminders go out on time.', 'sprint' => '33'],
+                    ['title' => 'Newsletters and market updates', 'body' => 'Regular updates to your contacts, filled with your sales and your suburb.', 'sprint' => '33'],
+                    ['title' => 'Paid ads', 'body' => 'Promote a listing or yourself on Meta and Google from your back office.', 'sprint' => '33'],
+                    ['title' => 'Services and fees for verified sellers', 'body' => 'Sellers confirm their mobile to see your fees, and you get the lead.', 'sprint' => '35', 'top' => true],
+                ]],
+                ['name' => 'Work faster', 'items' => [
+                    ['title' => 'My day', 'body' => 'Today\'s inspections, calls and next steps on one screen.', 'sprint' => '14'],
+                    ['title' => 'Mailbox and number', 'body' => 'Your email and text conversations with each contact in one place.', 'sprint' => '33'],
+                    ['title' => 'AI copilot', 'body' => 'Ask for a listing, an email or a summary and get a draft to check.', 'sprint' => '14', 'top' => true],
+                    ['title' => 'AI phone line', 'body' => 'Each listing can have its own number, answered by an AI voice, so the seller\'s number stays private.', 'sprint' => '16'],
+                    ['title' => 'Goals and AI lead briefs', 'body' => 'Track your goals, and read a short brief on each lead before you call.', 'sprint' => '33'],
+                ]],
+                ['name' => 'Going independent', 'items' => [
+                    ['title' => 'Plans for independent agents', 'body' => 'Run your own business on SoldSolo, billed to you.', 'sprint' => '18', 'top' => true],
+                    ['title' => 'What you would keep', 'body' => 'A calculator that compares what you keep today with running your own business.', 'sprint' => '35'],
+                ]],
+            ],
+        ],
+        'sellers' => [
+            'title' => 'For private sellers',
+            'intro' => 'Sell your own home with the same tools agents use, and pay a package fee instead of commission.',
+            'groups' => [
+                ['name' => 'Selling privately', 'items' => [
+                    ['title' => 'Packages instead of commission', 'body' => 'Choose a package and pay once. Nothing is taken from your sale price.', 'sprint' => '2', 'top' => true],
+                    ['title' => 'Listed on the big portals', 'body' => 'Your home on realestate.com.au and Domain.', 'sprint' => '5', 'top' => true],
+                    ['title' => 'Help when you want it', 'body' => 'Book a local agent or professional for one job, such as photos or an open home.', 'sprint' => '10', 'top' => true],
+                    ['title' => 'Coach for price and speed', 'body' => 'Advice on your price and what to change if the home isn\'t moving.', 'sprint' => '16'],
+                    ['title' => 'Protection from scams', 'body' => 'Fake buyers and suspicious messages are flagged before they reach you.', 'sprint' => '17'],
+                ]],
+            ],
+        ],
+        'connect' => [
+            'title' => 'Connects to what you use',
+            'intro' => 'Bring your data in free, keep your other systems in step, and reach buyers wherever they look.',
+            'groups' => [
+                ['name' => 'Moving and integrations', 'items' => [
+                    ['title' => 'Move in free', 'body' => 'Bring contacts, listings and history from MRI Eagle, VaultRE, Rex, AgentBox, Mantis or any export, checked before anything goes live.', 'sprint' => '34', 'top' => true],
+                    ['title' => 'Two-way CRM sync', 'body' => 'Keep VaultRE, Rex, AgentBox or MRI Eagle in step while you switch.', 'sprint' => '14', 'top' => true],
+                    ['title' => 'socialrealestate.ai', 'body' => 'Packages and syndication through socialrealestate.ai, with costs on the seller\'s invoice.', 'sprint' => '31'],
+                    ['title' => 'More places to list', 'body' => 'Listing Loop and Juwai, for buyers in Australia and overseas.', 'sprint' => '13'],
+                    ['title' => 'ChatGPT and Claude', 'body' => 'Buyers can find your listings from inside ChatGPT and Claude.', 'sprint' => '16', 'top' => true],
+                    ['title' => 'API, feed and website widget', 'body' => 'A listings API, a scheduled XML feed, and a widget and WordPress plugin for any site.', 'sprint' => '13'],
+                ]],
+                ['name' => 'Trust', 'items' => [
+                    ['title' => 'Verified results', 'body' => 'Sales results checked before they are published, so buyers and sellers can rely on them.', 'sprint' => '17'],
+                    ['title' => 'Australian hosting', 'body' => 'Data kept in Sydney, with security and accessibility built in.', 'sprint' => '22'],
+                    ['title' => 'You shape what comes next', 'body' => 'Send an idea or a problem, vote on others, and see what shipped in What\'s new.', 'sprint' => '35'],
+                ]],
+            ],
+        ],
+    ];
+
+    /** Sprint documents with nothing new to show on the website, and why. */
+    public const NOTHING_TO_SHOW = [
+        '0' => 'Foundations, architecture and the design system.',
+        '0.2' => 'Architecture.', '0.3' => 'Data model.', '0.4' => 'Design system.', '0.5' => 'Event backbone.',
+        '1' => 'The first public site, since replaced.',
+        '6' => 'Enquiries and inspections, shown under sprint 7.',
+        '8' => 'Compliance and settlement, part of the sale flow under sprint 17.',
+        '12' => 'Covered by brand kits and campaigns.',
+        '14x' => 'Demo readiness.',
+        '18.7' => 'Docker deployment.', '18.8' => 'Agency sites on the main domain.',
+        '19' => 'Look and feel.', '20' => 'Fixes.', '21' => 'Menu items.', '23' => 'Fixes.', '24' => 'Fixes.', '25' => 'Fixes.', '26' => 'Fixes.', '27' => 'Beta set-up.',
+        '28' => 'Integrations page for HQ.', '29' => 'The listings home, since replaced by sprint 36.',
+        '30-32' => 'A plan, not a build.', '32' => 'Statements and the move, for HQ.',
+        '36' => 'This website.',
+    ];
+
+    /** @return list<string> every sprint the catalogue describes */
+    public static function sprints(): array
+    {
+        $out = [];
+        foreach (self::AREAS as $area) {
+            foreach ($area['groups'] as $group) {
+                foreach ($group['items'] as $item) {
+                    $out[] = $item['sprint'];
+                }
+            }
+        }
+
+        return array_values(array_unique($out));
+    }
+
+    /**
+     * For the pages: every area, or one.
+     *
+     * @return array<string, array{title: string, intro: string, groups: list<array{name: string, items: list<array{title: string, body: string, sprint: string, top?: bool}>}>}>
+     */
+    public static function areas(?string $only = null): array
+    {
+        return $only === null ? self::AREAS : array_intersect_key(self::AREAS, [$only => true]);
+    }
+
+    /** @return int how many features in all */
+    public static function count(): int
+    {
+        return array_sum(array_map(fn (array $a) => array_sum(array_map(fn (array $g) => count($g['items']), $a['groups'])), self::AREAS));
+    }
+}
