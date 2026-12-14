@@ -38,6 +38,7 @@ use App\Http\Controllers\AdsController;
 use App\Http\Controllers\Agency\AgentNumbersController;
 use App\Http\Controllers\Agency\AgentToolsController;
 use App\Http\Controllers\Agency\AgentWebsitesController as AgencyAgentWebsitesController;
+use App\Http\Controllers\Agency\AiCreditsController;
 use App\Http\Controllers\Agency\ApiPartnersController;
 use App\Http\Controllers\Agency\ApprovalController as AgencyApprovalController;
 use App\Http\Controllers\Agency\BillingController;
@@ -841,8 +842,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::delete('import/{import}', [ListingImportController::class, 'cancel'])->name('import.cancel');
             Route::post('import/{import}/undo', [ListingImportController::class, 'undo'])->middleware('throttle:5,1')->name('import.undo');
             // Earnings and splits (Sprint 14.4)
-            Route::get('copilot-usage', [CopilotController::class, 'usagePage'])->name('copilot.usage');
-            Route::post('copilot-usage/top-up', [CopilotController::class, 'topUp'])->middleware('throttle:5,1')->name('copilot.top-up');
+            AiCreditsController::routes(); // Soldly AI credits (Sprint 39.1); replaces the copilot's own page and top-ups
             Route::get('earnings', [EarningsController::class, 'index'])->name('earnings.index');
             Route::get('earnings/export', [EarningsController::class, 'export'])->middleware('throttle:10,1')->name('earnings.export');
             Route::put('earnings/{user}/split', [EarningsController::class, 'split'])->whereNumber('user')->name('earnings.split');
@@ -1023,6 +1023,7 @@ Route::middleware(['site:platform', 'auth', 'verified', 'platform'])->prefix('ad
     Route::put('pricing/packages/{package}', [PricingController::class, 'updatePackage'])->name('pricing.packages.update');
     Route::put('pricing/savings', [PricingController::class, 'updateSavings'])->name('pricing.savings.update');
     Route::put('pricing/gst', [PricingController::class, 'updateGst'])->name('pricing.gst.update'); // Sprint 38.4
+    Route::put('pricing/ai-credits', [PricingController::class, 'updateAiCredits'])->name('pricing.ai-credits.update'); // Sprint 39.1
     Route::post('pricing/gst/move', [PricingController::class, 'moveToGst'])->middleware('throttle:5,1')->name('pricing.gst.move'); // Sprint 38.4
     Route::put('pricing/agency-packages', [PricingController::class, 'updateAgencyPackages'])->name('pricing.agency-packages.update'); // Sprint 30.2
     Route::put('pricing/portal-launches', [PricingController::class, 'updatePortalLaunches'])->name('pricing.portal-launches.update'); // Sprint 31.1

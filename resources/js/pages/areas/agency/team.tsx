@@ -57,9 +57,9 @@ export default function Team({ members, invitations, roles, limit, used, canMana
                         </a>
                         <a
                             className="border-brand-line inline-flex min-h-11 items-center rounded-full border px-4 text-sm font-medium"
-                            href="/agency/copilot-usage"
+                            href="/agency/ai-credits"
                         >
-                            Copilot use
+                            AI credits
                         </a>
                     </span>
                 }

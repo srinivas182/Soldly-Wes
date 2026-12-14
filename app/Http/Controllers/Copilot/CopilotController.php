@@ -3,13 +3,11 @@
 namespace App\Http\Controllers\Copilot;
 
 use App\Domain\Agency\Enums\AgencyRole;
-use App\Domain\Agency\Models\Agency;
 use App\Domain\Copilot\Copilot;
 use App\Domain\Copilot\CopilotUsage;
 use App\Domain\Copilot\Jobs\CheckVoiceNote;
 use App\Domain\Copilot\Models\CopilotRequest;
 use App\Domain\Copilot\Models\CopilotSavedSearch;
-use App\Domain\Copilot\Models\CopilotTopup;
 use App\Domain\Copilot\Searches;
 use App\Domain\Copilot\Transcribe\TranscribeFailed;
 use App\Domain\Copilot\Transcribe\Transcriber;
@@ -21,15 +19,12 @@ use App\Domain\Shared\Tenancy\CurrentAgency;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
-use Inertia\Inertia;
-use Inertia\Response;
 
 /**
  * The AI agent copilot (Sprint 14.5). JSON endpoints for the panel and the buttons on the inbox,
@@ -209,47 +204,6 @@ class CopilotController extends Controller
         $this->search($request, $search)->delete();
 
         return response()->json(['ok' => true]);
-    }
-
-    // ---- Principal: usage page and top-ups -------------------------------------------------------
-
-    public function usagePage(Request $request): Response
-    {
-        $agencyId = $this->agencyId();
-        [$from] = $this->usage->bounds();
-        $rows = CopilotRequest::query()->where('agency_id', $agencyId)->where('created_at', '>=', $from)
-            ->selectRaw('user_id, feature, count(*) as n, sum(case when counted then 1 else 0 end) as counted')->groupBy('user_id', 'feature')->get();
-        $outcomes = CopilotRequest::query()->where('agency_id', $agencyId)->where('created_at', '>=', $from)->whereNotNull('outcome')
-            ->selectRaw('outcome, count(*) as n')->groupBy('outcome')->pluck('n', 'outcome');
-        $agents = User::query()->whereIn('id', $rows->pluck('user_id')->unique())->get(['id', 'name'])->keyBy('id');
-        $people = [];
-        foreach ($rows->groupBy('user_id') as $userId => $features) {
-            $people[] = ['name' => ($agents->get($userId)->name ?? 'Former staff'), 'used' => (int) $features->sum('counted'),
-                'features' => $features->mapWithKeys(fn ($f) => [CopilotRequest::FEATURES[$f->getAttribute('feature')] ?? $f->getAttribute('feature') => (int) $f->getAttribute('n')])->all()];
-        }
-
-        return Inertia::render('areas/agency/copilot', [
-            'available' => $this->copilot->available(),
-            'voice' => app(Transcriber::class)->available(),
-            'allowance' => $this->usage->allowance($agencyId),
-            'topupLeft' => $this->usage->topupLeft($agencyId),
-            'topup' => ['requests' => (int) config('copilot.topup.requests'), 'price' => '$'.number_format(((int) config('copilot.topup.price_cents')) / 100, 2)],
-            'topups' => CopilotTopup::query()->where('agency_id', $agencyId)->latest('id')->limit(12)->get()->map(fn (CopilotTopup $t) => [
-                'id' => $t->id, 'requests' => $t->requests, 'price' => '$'.number_format($t->price_cents / 100, 2), 'period' => $t->period, 'at' => $t->created_at?->toIso8601String()]),
-            'people' => $people,
-            'outcomes' => ['used' => (int) ($outcomes['used'] ?? 0), 'edited' => (int) ($outcomes['edited'] ?? 0), 'discarded' => (int) ($outcomes['discarded'] ?? 0)],
-            'canBuy' => $this->current->role() === AgencyRole::Principal,
-        ]);
-    }
-
-    public function topUp(Request $request): RedirectResponse
-    {
-        abort_unless($this->current->role() === AgencyRole::Principal, 403);
-        $agency = $this->current->get();
-        abort_unless($agency instanceof Agency, 404);
-        $this->usage->topUp($agency, $this->user($request));
-
-        return back()->with('status', 'Top-up added. It’s on your next invoice.');
     }
 
     // ---- Helpers ------------------------------------------------------------------------------

@@ -22,7 +22,7 @@ interface SearchRow {
 interface Status {
     available: boolean;
     voice: boolean;
-    usage: { allowance: number; used: number; left: number; topup_left: number };
+    usage: { allowance: number; used: number; left: number; topup_left: number; mine?: number };
     searches: { id: number; name: string }[];
     examples: string[];
 }
@@ -752,9 +752,9 @@ export function CopilotPanel({ area }: { area: CopilotArea }) {
                 )}
                 {status && (
                     <p className="text-brand-muted mt-6 text-xs">
-                        {status.usage.used} of {status.usage.allowance} copilot requests used this month
-                        {status.usage.topup_left > 0 ? `, plus ${status.usage.topup_left} from your agency’s top-up` : ''}. Searches and your morning
-                        brief don’t count.
+                        Your agency has {status.usage.left} AI credits left this month
+                        {status.usage.mine !== undefined ? ` (you’ve used ${status.usage.mine})` : ''}. Each copilot request uses one; searches and
+                        your morning brief are free.
                     </p>
                 )}
             </SheetContent>

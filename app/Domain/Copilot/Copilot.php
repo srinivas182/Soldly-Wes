@@ -413,7 +413,10 @@ class Copilot
             $meta['figures_replaced'] = $replaced;
         }
 
-        return $this->record($user, $agencyId, $feature, $text, $sources, $prompt, counted: true, meta: $meta, result: $result, existing: $existing);
+        $request = $this->record($user, $agencyId, $feature, $text, $sources, $prompt, counted: true, meta: $meta, result: $result, existing: $existing);
+        $this->usage->spend($agencyId, $user->id, $request->id); // one AI credit (Sprint 39.1)
+
+        return $request;
     }
 
     /**

@@ -11,7 +11,6 @@ use App\Domain\Ai\FakeAiClient;
 use App\Domain\Ai\NoAiClient;
 use App\Domain\Contact\Models\Contact;
 use App\Domain\Copilot\Models\CopilotRequest;
-use App\Domain\Copilot\Models\CopilotTopup;
 use App\Domain\Copilot\Notifications\MorningBrief;
 use App\Domain\Copilot\Transcribe\Transcriber;
 use App\Domain\Inbox\Models\Conversation;
@@ -25,10 +24,12 @@ use App\Domain\Listing\Models\Inspection;
 use App\Domain\Listing\Models\Listing;
 use App\Domain\Offer\Models\Offer;
 use App\Domain\Offer\Models\OfferVersion;
+use App\Domain\Shared\Settings\Settings;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
@@ -127,7 +128,7 @@ class CopilotTest extends TestCase
 
     public function test_the_monthly_allowance_stops_counted_requests_but_not_searches_or_the_brief(): void
     {
-        config(['copilot.allowance.starter' => 2]);
+        app(Settings::class)->set('ai_credits.included', ['starter' => 2]); // the agency's AI credits (Sprint 39.1)
         $listing = $this->listing();
         $conversation = $this->conversation($listing, $this->contact('Bella Buyer', 'bella@example.test'), 'Is there parking?');
         $this->ai->push('Yes, two car spaces.')->push('Yes, two car spaces.');
@@ -139,15 +140,15 @@ class CopilotTest extends TestCase
         $this->actingAs($this->agent)->getJson('/agent/copilot/brief')->assertOk();
         $this->actingAs($this->agent)->getJson('/agent/copilot')->assertOk()->assertJsonPath('usage.used', 2)->assertJsonPath('usage.left', 0);
 
-        // A top-up lifts the whole agency for the rest of the month.
+        // A top-up of AI credits lifts the whole agency, and the credits don't expire.
         $this->agency->forceFill(['stripe_customer_id' => 'cus_harbour'])->save();
         config(['services.stripe.secret' => 'sk_test']);
         Http::fake(['api.stripe.com/v1/invoiceitems' => Http::response(['id' => 'ii_123'])]);
-        $this->actingAs($this->principal)->post('/agency/copilot-usage/top-up')->assertRedirect();
-        $this->assertSame('ii_123', CopilotTopup::query()->value('stripe_invoice_item'));
+        $this->actingAs($this->principal)->post('/agency/ai-credits/top-up')->assertRedirect();
+        $this->assertSame('ii_123', DB::table('agency_ai_credits')->where('kind', 'topup')->value('stripe_invoice_item'));
         $this->ai->push('Yes, two car spaces.');
         $this->actingAs($this->agent)->postJson("/agent/copilot/draft/{$conversation->id}")->assertOk();
-        $this->actingAs($this->agent)->post('/agency/copilot-usage/top-up')->assertForbidden();
+        $this->actingAs($this->agent)->post('/agency/ai-credits/top-up')->assertForbidden();
     }
 
     public function test_plain_language_searches_run_inside_the_agents_own_listings(): void
@@ -290,8 +291,9 @@ class CopilotTest extends TestCase
         $id = $this->actingAs($this->agent)->postJson("/agent/copilot/draft/{$conversation->id}")->json('request.id');
         $this->actingAs($this->agent)->postJson("/agent/copilot/requests/{$id}/outcome", ['outcome' => 'used']);
 
-        $this->actingAs($this->principal)->get('/agency/copilot-usage')->assertOk()->assertInertia(fn ($page) => $page->component('areas/agency/copilot')
-            ->where('allowance', 100)->where('people.0.name', 'Amy Agent')->where('people.0.used', 1)->where('outcomes.used', 1)->where('canBuy', true));
-        $this->actingAs($this->agent)->get('/agency/copilot-usage')->assertForbidden();
+        $this->actingAs($this->principal)->get('/agency/copilot-usage')->assertRedirect('/agency/ai-credits');
+        $this->actingAs($this->principal)->get('/agency/ai-credits')->assertOk()->assertInertia(fn ($page) => $page->component('areas/agency/ai-credits')
+            ->where('summary.included', 300)->where('summary.used', 1)->where('byPerson.0.name', 'Amy Agent')->where('byPerson.0.used', 1)->where('outcomes.used', 1));
+        $this->actingAs($this->agent)->get('/agency/ai-credits')->assertForbidden();
     }
 }

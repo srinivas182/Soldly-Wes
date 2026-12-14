@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Domain\Agency\Models\Agency;
 use App\Domain\Agency\Models\AgencySubscription;
 use App\Domain\Agency\Subscriptions\AgencyBilling;
+use App\Domain\Ai\Credits\AiCredits;
 use App\Domain\Billing\Gst;
 use App\Domain\Billing\Models\Order;
 use App\Domain\Compliance\Contracts\ContractBundles;
@@ -99,6 +100,8 @@ class PricingController extends Controller
             ],
             'channels' => PackageRules::CHANNELS,
             'templates' => SiteTemplate::query()->ordered()->get(['key', 'name'])->map(fn (SiteTemplate $t) => ['key' => $t->key, 'name' => $t->name])->values(),
+            // Sprint 39.1: Soldly AI credits each plan includes, and the top-up pack.
+            'aiCredits' => ['included' => app(AiCredits::class)->includedByPlan(), 'pack' => app(AiCredits::class)->pack()],
             // Sprint 38.4: GST on top of Soldly's prices, and subscriptions still on older prices.
             'gst' => [
                 'percent' => Gst::percent(),
@@ -264,6 +267,20 @@ class PricingController extends Controller
         }
 
         return back()->with('status', 'agency-packages-saved');
+    }
+
+    /** Credits each plan includes a month, and the top-up pack (Sprint 39.1). */
+    public function updateAiCredits(Request $request, Settings $settings): RedirectResponse
+    {
+        $data = $request->validate([
+            'included' => ['required', 'array'], 'included.*' => ['required', 'integer', 'min:0', 'max:1000000'],
+            'pack_credits' => ['required', 'integer', 'min:1', 'max:1000000'], 'pack_price' => ['required', 'numeric', 'min:0', 'max:100000'],
+        ]);
+        $plans = AgencyPlan::query()->pluck('slug')->all();
+        $settings->set('ai_credits.included', array_map('intval', array_intersect_key($data['included'], array_flip($plans))));
+        $settings->set('ai_credits.pack', ['credits' => (int) $data['pack_credits'], 'price_cents' => $this->cents($data['pack_price'])]);
+
+        return back()->with('status', 'ai-credits-saved');
     }
 
     /** The GST rate added to Soldly's own prices (Sprint 38.4). Existing subscriptions move only when HQ says. */

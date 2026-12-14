@@ -132,6 +132,7 @@ interface PricingProps {
     plans: PlanRow[];
     packages: PackageRow[];
     savings: { commission_rate: number; compare_package: string };
+    aiCredits?: { included: Record<string, number>; pack: { credits: number; price_cents: number } };
     gst?: { percent: number; registered: boolean; old_prices: { agency: string; plan: string; next_bill: string | null }[] };
     agencyPackages?: AgencyPackageRules;
     portalLaunches?: PortalLaunchRules;
@@ -158,6 +159,7 @@ const statusText: Record<string, string> = {
     'plan-saved': 'Agency plan saved.',
     'package-saved': 'Seller package saved.',
     'savings-saved': 'Savings calculator saved.',
+    'ai-credits-saved': 'AI credits saved. Agencies see the new amounts straight away.',
     'gst-saved': 'GST rate saved. New sign-ups pay it now; move existing subscriptions when you are ready.',
     'gst-moved': 'Subscriptions moved to the new prices from their next bill. Their principals have been emailed.',
     'agency-packages-saved': "Minimum price for agencies' packages saved.",
@@ -654,6 +656,67 @@ function AgencyPackagesEditor({ rules }: { rules: AgencyPackageRules }) {
                     </ul>
                 </div>
             )}
+        </form>
+    );
+}
+
+/** Credits each plan includes a month, and the top-up pack (Sprint 39.1). */
+function AiCreditsEditor({ aiCredits, plans }: { aiCredits: NonNullable<PricingProps['aiCredits']>; plans: { slug: string; name: string }[] }) {
+    const { data, setData, put, processing, errors } = useForm({
+        included: Object.fromEntries(plans.map((p) => [p.slug, String(aiCredits.included[p.slug] ?? 0)])) as Record<string, string>,
+        pack_credits: String(aiCredits.pack.credits),
+        pack_price: String(aiCredits.pack.price_cents / 100),
+    });
+    const submit: FormEventHandler = (e) => {
+        e.preventDefault();
+        put('/admin/pricing/ai-credits', { preserveScroll: true });
+    };
+
+    return (
+        <form onSubmit={submit} className="space-y-3 text-sm">
+            <p className="text-brand-muted">
+                One website bot conversation or one copilot request uses one credit. Included credits renew each month; bought credits never expire.
+            </p>
+            <div className="grid gap-3 sm:grid-cols-3">
+                {plans.map((p) => (
+                    <Field key={p.slug} id={`credits-${p.slug}`} label={`${p.name}: credits a month`} error={undefined}>
+                        <input
+                            id={`credits-${p.slug}`}
+                            inputMode="numeric"
+                            className={input}
+                            value={data.included[p.slug] ?? ''}
+                            onChange={(e) => setData('included', { ...data.included, [p.slug]: e.target.value })}
+                        />
+                    </Field>
+                ))}
+            </div>
+            <div className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+                <Field id="pack-credits" label="Top-up pack: credits" error={errors.pack_credits}>
+                    <input
+                        id="pack-credits"
+                        inputMode="numeric"
+                        className={input}
+                        value={data.pack_credits}
+                        onChange={(e) => setData('pack_credits', e.target.value)}
+                    />
+                </Field>
+                <Field id="pack-price" label="Top-up pack: price ($, before GST)" error={errors.pack_price}>
+                    <input
+                        id="pack-price"
+                        inputMode="decimal"
+                        className={input}
+                        value={data.pack_price}
+                        onChange={(e) => setData('pack_price', e.target.value)}
+                    />
+                </Field>
+                <button
+                    type="submit"
+                    disabled={processing}
+                    className="bg-brand-ink min-h-10 rounded-full px-5 text-sm font-semibold text-white disabled:opacity-60"
+                >
+                    Save AI credits
+                </button>
+            </div>
         </form>
     );
 }
@@ -1186,6 +1249,7 @@ export default function Pricing({
     plans,
     packages,
     savings,
+    aiCredits,
     gst,
     agencyPackages,
     portalLaunches,
@@ -1212,6 +1276,11 @@ export default function Pricing({
                 {gst && (
                     <SectionCard title="GST">
                         <GstEditor gst={gst} />
+                    </SectionCard>
+                )}
+                {aiCredits && (
+                    <SectionCard title="AI credits">
+                        <AiCreditsEditor aiCredits={aiCredits} plans={plans.map((p) => ({ slug: p.slug, name: p.name }))} />
                     </SectionCard>
                 )}
                 <SectionCard title="Agency plans (before GST)">
