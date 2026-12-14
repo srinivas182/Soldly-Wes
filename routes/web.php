@@ -70,6 +70,7 @@ use App\Http\Controllers\Agent\MailboxController;
 use App\Http\Controllers\Agent\NetworkMembershipController;
 use App\Http\Controllers\Agent\ReferralsController as AgentReferralsController;
 use App\Http\Controllers\Agent\ScorecardController as AgentScorecardController;
+use App\Http\Controllers\Agent\ServicesController;
 use App\Http\Controllers\Agent\StudioController as AgentStudioController;
 use App\Http\Controllers\Agent\TasksController;
 use App\Http\Controllers\AlertClickController;
@@ -143,6 +144,7 @@ use App\Http\Controllers\OfferRoomController;
 use App\Http\Controllers\OffersController;
 use App\Http\Controllers\PlansController;
 use App\Http\Controllers\PlanUnsubscribeController;
+use App\Http\Controllers\Platform\AgentServicesController;
 use App\Http\Controllers\Platform\AppraisalRequestController as MainAppraisalController;
 use App\Http\Controllers\Platform\EnquiryController as PlatformEnquiryController;
 use App\Http\Controllers\Platform\FindAgentController;
@@ -332,6 +334,7 @@ Route::middleware('site:platform')->group(function () {
     // Find an agent and ask for appraisals (Sprint 29.3).
     Route::get('agents', [FindAgentController::class, 'index'])->name('main.agents');
     Route::get('agent/{slug}', [FindAgentController::class, 'show'])->where('slug', '[0-9]+(-[a-z0-9-]*)?')->name('main.agents.show');
+    AgentServicesController::routes(); // services and fees behind a verified mobile (Sprint 35.6)
     Route::get('agencies/{slug}', [FindAgentController::class, 'agency'])->where('slug', '(?!join$|abn$)[a-z0-9-]+')->name('main.agencies.show');
     Route::get('appraisal', [MainAppraisalController::class, 'create'])->name('main.appraisal');
     Route::post('appraisal', [MainAppraisalController::class, 'store'])->middleware('throttle:public-forms')->name('main.appraisal.store');
@@ -604,6 +607,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         RentalApplicationsController::routes('agent'); // Sprint 17.3 // Sprint 16.2
         NetworkMembershipController::routes(); // my network membership (Sprint 18.1)
         AgentWebsiteController::routes(); // my website (Sprint 18.2)
+        ServicesController::routes(); // services and fees for verified sellers (Sprint 35.6)
         AgentReferralsController::routes(); // referrals and earnings (Sprint 18.3)
         AgentProjectsController::routes(); // project stock (Sprint 18.4)
         AgencyHelpJobsController::routes('agent', 'jobs');

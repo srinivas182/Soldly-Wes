@@ -71,6 +71,35 @@ class SellerLeads
         return $deal->refresh();
     }
 
+    /**
+     * A seller confirmed their mobile to see an agent's services and fees (Sprint 35.6): a verified
+     * seller lead for that agent. A repeat from the same mobile within 30 days updates the same lead.
+     *
+     * @param  array{name: string, email: string, phone: string, place: string, suburb_id?: int|null}  $data
+     */
+    public function servicesView(Agency $agency, int $agentUserId, array $data): PipelineDeal
+    {
+        $existing = PipelineDeal::query()->where('agency_id', $agency->id)->where('source', 'services_view')->where('phone', $data['phone'])
+            ->where('created_at', '>=', now()->subDays(30))->first();
+        if ($existing !== null) {
+            $existing->forceFill(['phone_verified_at' => now()])->save();
+
+            return $existing;
+        }
+        $deal = PipelineDeal::query()->create([
+            'agency_id' => $agency->id, 'name' => trim($data['name']), 'email' => mb_strtolower(trim($data['email'])), 'phone' => $data['phone'],
+            'address' => trim($data['place']), 'suburb_id' => $data['suburb_id'] ?? null, 'source' => 'services_view', 'stage' => 'new',
+            'message' => 'Confirmed their mobile and looked at your services and fees.',
+        ]);
+        $deal->forceFill(['stage_changed_at' => now(), 'phone_verified_at' => now()])->save();
+        $this->audit->log('deal.created', $deal, [], ['source' => 'services_view', 'from' => 'main_site'], null);
+        $suburb = $deal->suburb_id !== null ? Suburb::query()->find($deal->suburb_id) : null;
+        $context = new LeadContext('services_view', $deal->suburb_id, null, null, null, null, strtoupper((string) ($suburb->state ?? 'NSW')), $agentUserId);
+        $this->router->assign($agency, 'deal', $deal->id, $context);
+
+        return $deal->refresh();
+    }
+
     public function fullService(FullServiceMove $move): PipelineDeal
     {
         $listing = $move->listing;

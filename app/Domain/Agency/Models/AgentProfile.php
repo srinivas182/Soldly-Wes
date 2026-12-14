@@ -33,6 +33,9 @@ use Illuminate\Support\Carbon;
  * @property string|null $rea_agent_id
  * @property string|null $domain_agent_id
  * @property bool $show_on_storefront
+ * @property list<array{name: string, price: string, includes: list<string>}>|null $services shown to verified sellers (Sprint 35.6)
+ * @property string|null $services_note
+ * @property Carbon|null $services_updated_at
  * @property bool $marketplace does Get Help tasks (Sprint 10)
  * @property int $position
  */
@@ -43,7 +46,7 @@ class AgentProfile extends Model
     protected $fillable = [
         'agency_id', 'user_id', 'office_id', 'slug', 'title', 'bio', 'phone', 'photo_path',
         'licence_number', 'licence_state', 'licence_expires_at', 'rea_agent_id', 'domain_agent_id',
-        'show_on_storefront', 'position', 'marketplace',
+        'show_on_storefront', 'position', 'marketplace', 'services', 'services_note', 'services_updated_at',
     ];
 
     protected static function booted(): void
@@ -63,7 +66,7 @@ class AgentProfile extends Model
 
     protected function casts(): array
     {
-        return ['licence_expires_at' => 'date', 'photo_approved_at' => 'datetime', 'show_on_storefront' => 'boolean', 'position' => 'integer', 'marketplace' => 'boolean'];
+        return ['licence_expires_at' => 'date', 'photo_approved_at' => 'datetime', 'show_on_storefront' => 'boolean', 'position' => 'integer', 'marketplace' => 'boolean', 'services' => 'array', 'services_updated_at' => 'datetime'];
     }
 
     /**

@@ -18,10 +18,12 @@ final class LeadContext
         'inspection_feedback' => 'Inspection feedback',
         'voice' => 'Phone call',
         'assistant_chat' => 'Chat on the website',
+        // Sprint 35.6: a seller confirmed their mobile to see an agent's services and fees.
+        'services_view' => 'Viewed your services and fees',
     ];
 
     /** Where seller prospects come from; the rest above are buyer conversations only (Sprint 24.1). */
-    public const DEAL_SOURCES = ['portal', 'storefront', 'appraisal_request', 'full_service', 'manual'];
+    public const DEAL_SOURCES = ['portal', 'storefront', 'appraisal_request', 'full_service', 'manual', 'services_view'];
 
     /** @return array<string, string> */
     public static function dealSources(): array
