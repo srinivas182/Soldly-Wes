@@ -133,7 +133,7 @@ class CourseEditor
             foreach ($questions as $i => $q) {
                 $lesson->questions()->create([
                     'question' => $q['question'],
-                    'options' => array_values(array_map('strval', $q['options'])),
+                    'options' => array_map('strval', $q['options']),
                     'answer' => (int) $q['answer'],
                     'explanation' => $q['explanation'] ?? null,
                     'position' => $i,
@@ -159,10 +159,14 @@ class CourseEditor
     /** Move a lesson one place up (-1) or down (+1). */
     public function moveLesson(Lesson $lesson, int $direction): void
     {
-        $ids = $lesson->course->lessons()->pluck('id')->all();
+        /** @var list<int> $ids */
+        $ids = $lesson->course->lessons()->pluck('id')->map(fn ($id) => (int) $id)->values()->all();
         $at = array_search($lesson->id, $ids, true);
-        $to = $at === false ? false : $at + ($direction < 0 ? -1 : 1);
-        if ($to === false || ! isset($ids[$to])) {
+        if ($at === false) {
+            return;
+        }
+        $to = $at + ($direction < 0 ? -1 : 1);
+        if (! isset($ids[$to])) {
             return;
         }
         [$ids[$at], $ids[$to]] = [$ids[$to], $ids[$at]];

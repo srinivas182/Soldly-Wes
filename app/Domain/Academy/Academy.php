@@ -33,9 +33,12 @@ class Academy
     {
         $courses = Course::query()->visibleTo($agencyId)->withCount('lessons')->with('lessons:id,course_id,minutes')
             ->orderByRaw('agency_id is not null')->orderBy('position')->orderBy('id')->get();
-        $done = $this->completedLessonIds($user, $courses->flatMap(fn (Course $c) => $c->lessons->pluck('id'))->all());
+        /** @var list<int> $all */
+        $all = $courses->flatMap(fn (Course $c) => $c->lessons->pluck('id'))->map(fn ($id) => (int) $id)->values()->all();
+        $done = $this->completedLessonIds($user, $all);
 
-        return $courses->map(function (Course $c) use ($done): array {
+        /** @var Collection<int, array<string, mixed>> $list */
+        $list = $courses->map(function (Course $c) use ($done): array {
             $ids = $c->lessons->pluck('id');
             $finished = $ids->filter(fn (int $id) => isset($done[$id]))->count();
 
@@ -47,6 +50,8 @@ class Academy
                 'percent' => $ids->count() > 0 ? (int) round($finished / $ids->count() * 100) : 0,
             ];
         })->values();
+
+        return $list;
     }
 
     /** @return array<string, mixed> */
@@ -89,8 +94,12 @@ class Academy
             return [];
         }
 
-        return LessonProgress::query()->where('user_id', $user->id)->whereIn('lesson_id', $lessonIds)->whereNotNull('completed_at')
-            ->pluck('lesson_id')->mapWithKeys(fn (int $id) => [$id => true])->all();
+        $done = [];
+        foreach (LessonProgress::query()->where('user_id', $user->id)->whereIn('lesson_id', $lessonIds)->whereNotNull('completed_at')->pluck('lesson_id') as $id) {
+            $done[(int) $id] = true;
+        }
+
+        return $done;
     }
 
     /**

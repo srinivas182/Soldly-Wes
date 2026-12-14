@@ -44,7 +44,8 @@ class AcademyController extends Controller
     public function course(Request $request, string $course): Response
     {
         $model = $this->findCourse($course);
-        $ids = $model->lessons->pluck('id')->all();
+        /** @var list<int> $ids */
+        $ids = $model->lessons->pluck('id')->map(fn ($id) => (int) $id)->values()->all();
         $progress = $this->academy->progressFor($this->user($request), $ids);
 
         return Inertia::render('academy/course', [
