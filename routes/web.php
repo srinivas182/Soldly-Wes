@@ -12,6 +12,7 @@ use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\DevelopersController as AdminDevelopersController;
 use App\Http\Controllers\Admin\EnquiryController as AdminEnquiryController;
 use App\Http\Controllers\Admin\FunnelController;
+use App\Http\Controllers\Admin\IdeasController as AdminIdeasController;
 use App\Http\Controllers\Admin\IntegrationsController as AdminIntegrationsController;
 use App\Http\Controllers\Admin\LetterboxPartnersController;
 use App\Http\Controllers\Admin\ListingsController as AdminListingsController;
@@ -111,6 +112,7 @@ use App\Http\Controllers\GoalsController;
 use App\Http\Controllers\HealthController;
 use App\Http\Controllers\Help\FullServiceController;
 use App\Http\Controllers\Help\SellerHelpController;
+use App\Http\Controllers\IdeasController;
 use App\Http\Controllers\InboxController;
 use App\Http\Controllers\InspectionPublicController;
 use App\Http\Controllers\InspectionsController;
@@ -449,6 +451,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('orders/{order}', [SellerCheckoutController::class, 'order'])->name('order');
         Route::get('receipts', [SellerCheckoutController::class, 'receipts'])->name('receipts');
         Route::get('inbox', [InboxController::class, 'index'])->defaults('area', 'seller')->name('inbox.index');
+        IdeasController::routes('seller'); // ideas, problems and What's new (Sprint 35.1)
         Route::get('inspections', [InspectionsController::class, 'index'])->defaults('area', 'seller')->name('inspections.index');
         Route::get('listings/{listing}/inspection-report', [InspectionsController::class, 'report'])->defaults('area', 'seller')->where('listing', '[0-9a-z]{26}')->name('inspections.report');
         Route::post('listings/{listing}/inspection-report/share', [InspectionsController::class, 'shareReport'])->defaults('area', 'seller')->where('listing', '[0-9a-z]{26}')->middleware('throttle:10,1')->name('inspections.report.share');
@@ -614,6 +617,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         CampaignController::routes('agent');
         Route::post('brand', [AgentBrandController::class, 'update'])->middleware('throttle:20,1')->name('brand.update');
         Route::get('inbox', [InboxController::class, 'index'])->defaults('area', 'agent')->name('inbox.index');
+        IdeasController::routes('agent'); // ideas, problems and What's new (Sprint 35.1)
         Route::get('inspections', [InspectionsController::class, 'index'])->defaults('area', 'agent')->name('inspections.index');
         Route::get('listings/{listing}/inspection-report', [InspectionsController::class, 'report'])->defaults('area', 'agent')->where('listing', '[0-9a-z]{26}')->name('inspections.report');
         Route::post('listings/{listing}/inspection-report/share', [InspectionsController::class, 'shareReport'])->defaults('area', 'agent')->where('listing', '[0-9a-z]{26}')->middleware('throttle:10,1')->name('inspections.report.share');
@@ -668,6 +672,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         NewRentalController::routes('agency'); // Sprint 16.2
         Route::get('setup', [SetupController::class, 'show'])->name('setup');
         Route::get('inbox', [InboxController::class, 'index'])->defaults('area', 'agency')->name('inbox.index');
+        IdeasController::routes('agency'); // ideas, problems and What's new (Sprint 35.1)
         Route::get('inspections', [InspectionsController::class, 'index'])->defaults('area', 'agency')->name('inspections.index');
         Route::get('listings/{listing}/inspection-report', [InspectionsController::class, 'report'])->defaults('area', 'agency')->where('listing', '[0-9a-z]{26}')->name('inspections.report');
         Route::post('listings/{listing}/inspection-report/share', [InspectionsController::class, 'shareReport'])->defaults('area', 'agency')->where('listing', '[0-9a-z]{26}')->middleware('throttle:10,1')->name('inspections.report.share');
@@ -916,6 +921,9 @@ Route::middleware('throttle:120,1')->group(function () {
     Route::delete('mcp', [McpController::class, 'delete'])->name('mcp.delete');
 });
 
+// /ideas and /whats-new from emails go to the person's own area (Sprint 35.1).
+Route::middleware(['site:platform', 'auth'])->group(fn () => IdeasController::shortcuts());
+
 // Soldly support leaving an agency's back office (Sprint 34.5).
 Route::middleware(['site:platform', 'auth', 'platform'])->post('support/leave', [AssistedMovesController::class, 'leave'])->name('support.leave');
 
@@ -1014,6 +1022,7 @@ Route::middleware(['site:platform', 'auth', 'verified', 'platform'])->prefix('ad
     Route::post('moves/{grant}/enter', [AssistedMovesController::class, 'enter'])->whereNumber('grant')->name('moves.enter');
     Route::post('moves/{grant}/more-time', [AssistedMovesController::class, 'moreTime'])->whereNumber('grant')->name('moves.more-time');
     Route::post('agencies/{agency}/licence', [AdminAgencyController::class, 'verifyLicence'])->name('agencies.licence.verify');
+    AdminIdeasController::routes(); // Sprint 35.1
     Route::post('agencies/{agency}/trial', [AdminAgencyController::class, 'extendTrial'])->name('agencies.trial.extend'); // Sprint 34.4
     Route::delete('agencies/{agency}/licence', [AdminAgencyController::class, 'unverifyLicence'])->name('agencies.licence.unverify');
     Route::get('listings', [AdminListingsController::class, 'index'])->name('listings.index'); // Sprint 21.1

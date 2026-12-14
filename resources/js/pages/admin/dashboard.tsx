@@ -40,7 +40,26 @@ export const percent = (value: number | null) => (value === null ? 'No data yet'
 export default function AdminDashboard({ stats, billing }: AdminDashboardProps) {
     return (
         <BackOfficeShell area="admin" title="Platform overview">
-            <PageHeader title="Platform overview" description="All agencies, all states. Amounts include GST." />
+            <PageHeader
+                title="Platform overview"
+                description="All agencies, all states. Amounts include GST."
+                actions={
+                    <>
+                        <Link
+                            href="/admin/ideas"
+                            className="border-brand-line inline-flex min-h-10 items-center rounded-full border bg-white px-4 text-sm font-medium"
+                        >
+                            Ideas and problems
+                        </Link>
+                        <Link
+                            href="/admin/releases"
+                            className="border-brand-line inline-flex min-h-10 items-center rounded-full border bg-white px-4 text-sm font-medium"
+                        >
+                            What’s new
+                        </Link>
+                    </>
+                }
+            />
             <div className="grid grid-cols-2 gap-3 md:gap-4 xl:grid-cols-4">
                 <KpiTile
                     label="Monthly recurring revenue"

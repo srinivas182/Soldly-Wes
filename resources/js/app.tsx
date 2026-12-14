@@ -1,6 +1,8 @@
 import '../css/app.css';
 
 import { createInertiaApp, router } from '@inertiajs/react';
+
+import { watchErrors } from '@/lib/last-error';
 import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers';
 import { createRoot } from 'react-dom/client';
 import { type Config, route as routeFn } from 'ziggy-js';
@@ -14,6 +16,8 @@ declare global {
 }
 
 const appName = 'SoldSolo'; // the brand plugin (vite.brand.js) gives each deployment its name
+
+watchErrors(); // for "Report a problem" (Sprint 35.1)
 
 createInertiaApp({
     title: (title) => pageTitle(title, appName),
