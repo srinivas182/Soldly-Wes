@@ -178,6 +178,7 @@ class CourseEditor
     private function slug(?int $agencyId, string $title): string
     {
         $base = Str::limit(Str::slug($title), 120, '') ?: 'course';
+        $base = $base === 'practice' ? 'practice-course' : $base; // /academy/practice is the simulator
         $slug = $base;
         $n = 2;
         while (Course::query()->where('agency_id', $agencyId)->where('slug', $slug)->exists()) {

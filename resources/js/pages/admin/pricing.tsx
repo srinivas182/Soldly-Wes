@@ -684,7 +684,13 @@ function AiCreditsEditor({ aiCredits, plans }: { aiCredits: NonNullable<PricingP
     };
 
     const r = aiCredits.report;
-    const SOURCE_LABELS: Record<string, string> = { copilot: 'Copilot', website_bot: 'Website bot', phone: 'Phone line' };
+    const SOURCE_LABELS: Record<string, string> = {
+        copilot: 'Copilot',
+        website_bot: 'Website bot',
+        phone: 'Phone line',
+        academy_simulator: 'Academy practice',
+        academy_builder: 'Academy course builder',
+    };
 
     return (
         <form onSubmit={submit} className="space-y-3 text-sm">

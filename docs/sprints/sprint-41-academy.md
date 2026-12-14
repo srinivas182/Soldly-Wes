@@ -84,3 +84,16 @@ Additions that fix the gaps:
   can't be used, and the person sees a plain error.
 - The course is saved as a draft marked "AI draft". Editing it clears the mark; only a person can publish it.
 - HQ's use isn't charged to any agency. Agencies get the same builder in 41.4 at 1 AI credit per draft.
+
+## 41.3 delivered: AI simulator
+
+- Academy → "Practise with AI" (agents and principals): six scenarios (listing appraisal, fee objection, price
+  conversation, buyer negotiation, marketing and styling, job interview) at easy, realistic or tough.
+- The AI plays the vendor, buyer or principal using an anonymised listing: the agency's own active, under-offer or
+  sold homes first, then any live listing, then a typical home. Only suburb, state, type, rooms and price guide are
+  used. Contact details are removed from AI lines.
+- 1 AI credit is taken at the start and given back if the AI doesn't answer. No credits: a plain message and no
+  session. Up to 12 messages; the session is scored automatically at the limit or when the agent finishes.
+- The score is five areas out of 20 (rapport, questions and listening, showing value, handling concerns, next
+  step), with what went well, three things to do better and a better line to try. Sessions are private to the
+  person (principals see team results in 41.4). Credit use shows as "Academy practice".
