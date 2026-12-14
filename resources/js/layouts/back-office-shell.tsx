@@ -335,6 +335,18 @@ function PinnedLinks({ area, path, onNavigate }: { area: 'agency' | 'agent' | 's
 
     return (
         <ul className="mt-2 flex flex-col gap-0.5 border-t border-[#23443a] pt-2" aria-label="Help us build">
+            {area !== 'seller' && (
+                <li>
+                    <Link
+                        href={`/${area}/partner`}
+                        onClick={onNavigate}
+                        aria-current={path.startsWith(`/${area}/partner`) ? 'page' : undefined}
+                        className={link}
+                    >
+                        Refer and earn
+                    </Link>
+                </li>
+            )}
             <li>
                 <Link
                     href={`/${area}/ideas`}

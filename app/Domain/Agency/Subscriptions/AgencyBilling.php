@@ -16,6 +16,7 @@ use App\Domain\Billing\Models\Order;
 use App\Domain\Billing\Payments;
 use App\Domain\Billing\Stripe\StripeClient;
 use App\Domain\Marketing\Models\AgencyPlan;
+use App\Domain\Partners\Partners;
 use App\Domain\Shared\Audit\AuditLogger;
 use App\Domain\Sre\SreDiscounts;
 use App\Models\User;
@@ -402,6 +403,7 @@ class AgencyBilling
         }
         if ($status === SubscriptionStatus::Cancelled) {
             $attributes['ended_at'] = $subscription->ended_at ?? now();
+            app(Partners::class)->cancelled($agency->id); // no longer an active referral (Sprint 40.1)
         }
 
         if (in_array($status, [SubscriptionStatus::Active, SubscriptionStatus::Trialing], true)) {
@@ -432,6 +434,8 @@ class AgencyBilling
         if ($agency === null || $amount <= 0 || ! is_string($invoice['id'] ?? null)) {
             return;
         }
+
+        app(Partners::class)->converted($agency->id); // a referred agency's first payment (Sprint 40.1)
 
         $order = DB::transaction(function () use ($invoice, $agency, $amount): ?Order {
             if (Order::query()->where('stripe_invoice_id', $invoice['id'])->lockForUpdate()->exists()) {
