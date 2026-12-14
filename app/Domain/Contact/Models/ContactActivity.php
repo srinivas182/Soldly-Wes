@@ -49,13 +49,13 @@ class ContactActivity extends Model
         return ['happened_at' => 'datetime'];
     }
 
-    /** @return BelongsTo<User, $this> */
     /** @return BelongsTo<Contact, $this> */
     public function contact(): BelongsTo
     {
         return $this->belongsTo(Contact::class);
     }
 
+    /** @return BelongsTo<User, $this> */
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
