@@ -9,6 +9,7 @@ use App\Domain\Ai\FakeAiClient;
 use App\Domain\Mcs\McsCard;
 use App\Domain\Mcs\McsPartner;
 use App\Models\User;
+use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Routing\Middleware\ThrottleRequests;
@@ -29,6 +30,7 @@ class McsPartnerTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        $this->travelTo(Carbon::parse('2027-03-10 11:00:00', 'Australia/Sydney')); // a Wednesday
         config(['inertia.ssr.enabled' => false]);
         Storage::fake('public');
         $this->withoutMiddleware(ThrottleRequests::class);
@@ -40,7 +42,7 @@ class McsPartnerTest extends TestCase
         $mcs->saveCard(null, ['headline' => 'Need a technology partner?', 'body' => 'AI and automation for any business.']);
     }
 
-    private function card(string $path = '/agency/ideas'): mixed
+    private function card(string $path = '/agency'): mixed
     {
         $props = $this->actingAs($this->principal)->get($path)->assertOk()->viewData('page')['props'] ?? [];
 
@@ -54,11 +56,11 @@ class McsPartnerTest extends TestCase
         $this->actingAs($this->principal)->postJson('/agency/mcs/events', ['event' => 'shown', 'card_id' => $first['id']])->assertOk();
         $this->assertNull($this->card()); // not again this period
 
-        $this->travel(22)->days();
+        $this->travel(21)->days(); // a Wednesday again
         $this->assertSame('Need a technology partner?', $this->card()['headline'] ?? null); // the one not seen yet
 
         $this->actingAs($this->principal)->postJson('/agency/mcs/events', ['event' => 'never'])->assertOk();
-        $this->travel(60)->days();
+        $this->travel(63)->days();
         $this->assertNull($this->card());
         $this->actingAs($this->principal)->postJson('/agency/mcs/events', ['event' => 'show_again'])->assertOk();
         $this->assertNotNull($this->card());
@@ -68,7 +70,11 @@ class McsPartnerTest extends TestCase
     {
         $this->actingAs($this->principal)->get('/agency/billing')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page->where('auth.mcsCard', null));
         $new = User::factory()->memberOf(Agency::factory()->create(), AgencyRole::Principal)->create();
-        $this->actingAs($new)->get('/agency/ideas')->assertInertia(fn (AssertableInertia $page) => $page->where('auth.mcsCard', null));
+        $this->actingAs($new)->get('/agency')->assertInertia(fn (AssertableInertia $page) => $page->where('auth.mcsCard', null));
+        $this->assertNull($this->card('/agency/ideas')); // only on the dashboard
+        $this->travel(3)->days(); // Saturday
+        $this->assertNull($this->card());
+        $this->travel(2)->days();
         app(McsPartner::class)->save(['enabled' => false], $this->admin);
         $this->assertNull($this->card());
     }

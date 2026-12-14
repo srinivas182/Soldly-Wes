@@ -132,6 +132,10 @@ class McsPartner
         if (! (bool) $s['enabled'] || $user->mcs_opted_out_at !== null || $user->isPlatformStaff()) {
             return null;
         }
+        // Timing (Sprint 35.4): only on their dashboard (the page also waits until they're idle), never at weekends.
+        if (! in_array(rtrim($path, '/'), ['/agency', '/agent'], true) || McsResearch::isWeekend()) {
+            return null;
+        }
         foreach (self::NEVER_ON as $prefix) {
             if (str_starts_with($path, $prefix)) {
                 return null;
@@ -143,6 +147,10 @@ class McsPartner
         $last = DB::table('mcs_events')->where('user_id', $user->id)->whereIn('event', ['shown', 'later'])->max('created_at');
         if ($last !== null && Carbon::parse((string) $last)->gt(now()->subDays((int) $s['cadence_days']))) {
             return null;
+        }
+        $tailored = app(McsResearch::class)->cardFor($user);
+        if ($tailored !== null) {
+            return [...$this->presentText($tailored['headline'], $tailored['body'], 'Book a free call', $s), 'id' => null, 'profile_id' => $tailored['profile_id'], 'angle' => $tailored['angle']];
         }
         $card = $this->nextCard($user);
 
@@ -165,15 +173,27 @@ class McsPartner
      */
     public function present(McsCard $card, array $s): array
     {
-        return ['id' => $card->id, 'headline' => $card->headline, 'body' => $card->body, 'cta' => $card->cta, 'promise' => $s['promise'], 'website' => $s['website'],
+        return [...$this->presentText($card->headline, $card->body, $card->cta, $s), 'id' => $card->id, 'profile_id' => null, 'angle' => $card->angle];
+    }
+
+    /**
+     * @param  array<string, mixed>  $s
+     * @return array<string, mixed>
+     */
+    private function presentText(string $headline, string $body, string $cta, array $s): array
+    {
+        return ['headline' => $headline, 'body' => $body, 'cta' => $cta, 'promise' => $s['promise'], 'website' => $s['website'],
             'logo' => is_string($s['logo']) && $s['logo'] !== '' ? $s['logo'] : null, 'logo_dark' => is_string($s['logo_dark']) && $s['logo_dark'] !== '' ? $s['logo_dark'] : null];
     }
 
     /** @param  array<string, mixed>  $meta */
-    public function record(User $user, ?int $agencyId, string $event, ?int $cardId = null, array $meta = []): void
+    public function record(User $user, ?int $agencyId, string $event, ?int $cardId = null, array $meta = [], ?int $profileId = null): void
     {
+        $angle = $profileId !== null ? DB::table('mcs_profiles')->where('id', $profileId)->where('user_id', $user->id)->value('angle')
+            : ($cardId !== null ? DB::table('mcs_cards')->where('id', $cardId)->value('angle') : null);
         DB::table('mcs_events')->insert(['user_id' => $user->id, 'agency_id' => $agencyId, 'card_id' => $cardId, 'event' => $event,
-            'meta' => $meta === [] ? null : json_encode($meta), 'created_at' => now()]);
+            'meta' => $meta === [] ? null : json_encode($meta), 'created_at' => now(), 'angle' => is_string($angle) ? $angle : null,
+            'profile_id' => $profileId !== null && is_string($angle) ? $profileId : null]);
         if ($event === 'never') {
             $user->forceFill(['mcs_opted_out_at' => now()])->save();
         }

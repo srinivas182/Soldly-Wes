@@ -28,26 +28,29 @@ describe('MCS card', () => {
     });
     afterEach(() => vi.useRealTimers());
 
-    it('slides in after a few seconds, never blocking, and records that it was shown', () => {
+    it('waits for the first minute and for them to be idle, never blocks, and records that it was shown', () => {
+        window.sessionStorage.clear();
         render(<McsCardSlot area="agency" />);
+        act(() => vi.advanceTimersByTime(30_000));
         expect(screen.queryByText('Got a business idea?')).not.toBeInTheDocument();
-        act(() => vi.advanceTimersByTime(6000));
+        act(() => vi.advanceTimersByTime(60_000));
         expect(screen.getByRole('complementary', { name: 'Got a business idea?' })).toBeInTheDocument();
         expect(fetchMock).toHaveBeenCalledWith(
             '/agency/mcs/events',
-            expect.objectContaining({ body: JSON.stringify({ event: 'shown', card_id: 3 }) }),
+            expect.objectContaining({ body: JSON.stringify({ event: 'shown', card_id: 3, profile_id: null }) }),
         );
     });
 
     it('closes with Esc as "Not now", and "Don’t show me MCS again" is there', () => {
+        window.sessionStorage.clear();
         render(<McsCardSlot area="agent" />);
-        act(() => vi.advanceTimersByTime(6000));
+        act(() => vi.advanceTimersByTime(60_000));
         expect(screen.getByRole('button', { name: 'Don’t show me MCS again' })).toBeInTheDocument();
         fireEvent.keyDown(window, { key: 'Escape' });
         expect(screen.queryByText('Got a business idea?')).not.toBeInTheDocument();
         expect(fetchMock).toHaveBeenLastCalledWith(
             '/agent/mcs/events',
-            expect.objectContaining({ body: JSON.stringify({ event: 'later', card_id: 3 }) }),
+            expect.objectContaining({ body: JSON.stringify({ event: 'later', card_id: 3, profile_id: null }) }),
         );
     });
 });

@@ -60,7 +60,8 @@ class McsController extends Controller
     /** The card was shown, put off, turned off, or "Book" was pressed (which returns the booking link). */
     public function event(Request $request, string $area): JsonResponse
     {
-        $data = $request->validate(['event' => ['required', Rule::in(['shown', 'later', 'never', 'book_clicked', 'show_again'])], 'card_id' => ['nullable', 'integer'], 'share' => ['boolean']]);
+        $data = $request->validate(['event' => ['required', Rule::in(['shown', 'later', 'never', 'book_clicked', 'show_again'])], 'card_id' => ['nullable', 'integer'],
+            'profile_id' => ['nullable', 'integer'], 'share' => ['boolean']]);
         $user = $this->authUser($request);
         if ($data['event'] === 'show_again') {
             $user->forceFill(['mcs_opted_out_at' => null])->save();
@@ -68,7 +69,8 @@ class McsController extends Controller
             return response()->json(['ok' => true]);
         }
         $cardId = isset($data['card_id']) && DB::table('mcs_cards')->where('id', $data['card_id'])->exists() ? (int) $data['card_id'] : null;
-        $this->mcs->record($user, $this->current->get()?->id, (string) $data['event'], $cardId, $data['event'] === 'book_clicked' ? ['shared' => (bool) ($data['share'] ?? false)] : []);
+        $this->mcs->record($user, $this->current->get()?->id, (string) $data['event'], $cardId, $data['event'] === 'book_clicked' ? ['shared' => (bool) ($data['share'] ?? false)] : [],
+            isset($data['profile_id']) ? (int) $data['profile_id'] : null);
 
         return response()->json([
             'ok' => true,
