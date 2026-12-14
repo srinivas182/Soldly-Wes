@@ -6,7 +6,7 @@ use App\Domain\Api\V2\OpenApiV2;
 use Illuminate\Console\Command;
 use Symfony\Component\Yaml\Yaml;
 
-/** Writes (or with --check, compares) public/developers/openapi-v2.yaml (Sprint 13.2). */
+/** Writes (or with --check, compares) resources/api/openapi-v2.yaml (Sprint 13.2; served with the brand from Sprint 38.3). */
 class WriteOpenApi extends Command
 {
     protected $signature = 'soldly:openapi {--check : Fail if the file is out of date}';
@@ -21,7 +21,7 @@ class WriteOpenApi extends Command
 
     public function handle(): int
     {
-        $file = public_path('developers/openapi-v2.yaml');
+        $file = resource_path('api/openapi-v2.yaml');
         if ($this->option('check')) {
             if (! is_file($file) || file_get_contents($file) !== self::yaml()) {
                 $this->error('openapi-v2.yaml is out of date. Run php artisan soldly:openapi and commit the result.');

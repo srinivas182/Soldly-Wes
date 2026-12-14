@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Domain\Billing\Partners\PartnerStatementReady;
+use App\Domain\Developer\ApiReference;
 use App\Domain\Marketing\Showcase\FeatureCatalogue;
 use App\Domain\Marketplace\Models\HelpTask;
 use App\Domain\Mcs\McsPartner;
@@ -52,5 +53,17 @@ class BrandFromEnvTest extends TestCase
         } catch (ValidationException $e) {
             $this->assertStringContainsString('what Acme Homes sells', (string) json_encode($e->errors()));
         }
+    }
+
+    public function test_the_api_reference_files_follow_the_brand(): void
+    {
+        foreach (['v1', 'v2'] as $v) {
+            $yaml = (string) $this->get("/developers/openapi-{$v}.yaml")->assertOk()->assertHeader('Content-Type', 'application/yaml; charset=UTF-8')->getContent();
+            $this->assertStringContainsString('Acme Homes Listings API', $yaml);
+            $this->assertStringContainsString("https://acme.com.au/api/{$v}", $yaml);
+            $this->assertStringNotContainsString('SoldSolo', $yaml);
+        }
+        $this->assertSame('Acme Homes Listings API', app(ApiReference::class)->load('v2')['title'] ?? null);
+        $this->get('/developers/openapi-v3.yaml')->assertNotFound();
     }
 }
