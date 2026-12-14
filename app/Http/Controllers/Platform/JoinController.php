@@ -32,7 +32,7 @@ class JoinController extends Controller
 {
     public function create(Request $request, AbnLookup $abn): Response
     {
-        $plans = AgencyPlan::query()->active()->ordered()->get();
+        $plans = AgencyPlan::query()->purchasable()->ordered()->get();
         $selected = $plans->firstWhere('slug', $request->query('plan')) ?? $plans->firstWhere('highlighted', true) ?? $plans->first();
 
         return Inertia::render('platform/join', [
@@ -65,7 +65,7 @@ class JoinController extends Controller
 
         $guest = $request->user() === null;
         $data = $request->validate([
-            'plan' => ['required', Rule::exists('agency_plans', 'slug')->where('active', true)],
+            'plan' => ['required', Rule::exists('agency_plans', 'slug')->where(fn ($q) => $q->where('active', true)->where('price_on_application', false))],
             'interval' => ['required', Rule::enum(BillingInterval::class)],
             'agency_name' => ['required', 'string', 'max:120'],
             'abn' => ['required', new ValidAbn],

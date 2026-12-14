@@ -35,7 +35,7 @@ class HomeController extends Controller
             'applicationCategory' => 'BusinessApplication',
             'operatingSystem' => 'Web',
             'description' => 'Private-sale portal software for Australian real estate agencies.',
-            'offers' => $plans->map(fn (AgencyPlan $p) => [
+            'offers' => $plans->reject(fn (AgencyPlan $p) => $p->price_on_application)->map(fn (AgencyPlan $p) => [
                 '@type' => 'Offer',
                 'name' => $p->name,
                 'price' => number_format($p->monthly_price_cents / 100, 2, '.', ''),

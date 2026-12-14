@@ -105,6 +105,26 @@ class SellPagesController extends Controller
         return Inertia::render('platform/pricing', ['packages' => $this->packages(), 'plans' => $this->plans(), 'houseUrl' => $this->houseUrl()]);
     }
 
+    /**
+     * For agents thinking of going independent (Sprint 35.7): what they keep today against what
+     * they would keep on a SoldSolo plan. Indicative, worked out from their own figures and our
+     * plan prices; the figures are in the address so the result can be shared.
+     */
+    public function independent(): Response
+    {
+        $this->seo->set([
+            'title' => 'Going independent? See what you would keep',
+            'description' => 'Compare what you keep today with what you would keep running your own business on SoldSolo. Your figures, our prices, no sign-up.',
+            'indexable' => true, 'canonical' => '/go-independent',
+        ]);
+        $plans = AgencyPlan::query()->active()->ordered()->get();
+
+        return Inertia::render('platform/independent', [
+            'plans' => $plans->where('price_on_application', false)->map(fn (AgencyPlan $p) => ['slug' => $p->slug, 'name' => $p->name, 'monthly_price_cents' => $p->monthly_price_cents])->values(),
+            'bespoke' => $plans->firstWhere('price_on_application', true)?->toPublicArray(),
+        ]);
+    }
+
     /** "I want to…": sends each person to the right sign-up. */
     public function join(): Response
     {

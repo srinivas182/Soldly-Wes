@@ -3,6 +3,7 @@ import { BarChart3, Check, DollarSign, Globe, MapPin, Send, Sparkles, Users, X }
 import { type ReactNode } from 'react';
 
 import { type FaqItem, FaqList } from '@/components/soldly/faq';
+import { BookCallLink } from '@/components/soldly/price-cards';
 import PlatformLayout from '@/layouts/platform-layout';
 import { formatCents } from '@/lib/money';
 import { priceUnit } from '@/lib/plan-pricing';
@@ -18,6 +19,8 @@ export interface AgencyPlan {
     max_members: number | null;
     features: string[];
     highlighted: boolean;
+    price_on_application?: boolean;
+    book_url?: string | null;
 }
 
 interface PlatformHomeProps {
@@ -251,12 +254,18 @@ export default function PlatformHome({ plans, faqs, srePercent = 0 }: PlatformHo
                                     )}
                                 </div>
                                 <p className="text-brand-muted mt-1">{plan.summary}</p>
-                                <p className="mt-5">
-                                    <span className="text-4xl font-extrabold tracking-tight">{formatCents(plan.monthly_price_cents)}</span>
-                                    <span className="text-brand-muted"> {priceUnit(plan, 'month', formatCents)}</span>
-                                </p>
-                                <p className="text-brand-muted text-sm">or {formatCents(plan.yearly_price_cents)} a year</p>
-                                {srePercent > 0 && plan.monthly_price_cents > 0 && (
+                                {plan.price_on_application ? (
+                                    <p className="mt-5 text-3xl font-extrabold tracking-tight">Price on application</p>
+                                ) : (
+                                    <>
+                                        <p className="mt-5">
+                                            <span className="text-4xl font-extrabold tracking-tight">{formatCents(plan.monthly_price_cents)}</span>
+                                            <span className="text-brand-muted"> {priceUnit(plan, 'month', formatCents)}</span>
+                                        </p>
+                                        <p className="text-brand-muted text-sm">or {formatCents(plan.yearly_price_cents)} a year</p>
+                                    </>
+                                )}
+                                {srePercent > 0 && plan.monthly_price_cents > 0 && !plan.price_on_application && (
                                     <p className="text-brand-green mt-1 text-sm font-medium">
                                         {formatCents(Math.round((plan.monthly_price_cents * (100 - srePercent)) / 100))}/month for socialrealestate.ai
                                         members
@@ -270,13 +279,20 @@ export default function PlatformHome({ plans, faqs, srePercent = 0 }: PlatformHo
                                         </li>
                                     ))}
                                 </ul>
-                                <Link
-                                    href={`/agencies/join?plan=${plan.slug}`}
-                                    aria-label={`Start free trial of ${plan.name}`}
-                                    className={`mt-6 inline-flex min-h-11 items-center justify-center rounded-full px-5 font-semibold ${plan.highlighted ? 'bg-brand-ink text-white' : 'border-brand-ink border'}`}
-                                >
-                                    Start free trial
-                                </Link>
+                                {plan.price_on_application ? (
+                                    <BookCallLink
+                                        plan={plan}
+                                        className="border-brand-ink mt-6 inline-flex min-h-11 items-center justify-center rounded-full border px-5 font-semibold"
+                                    />
+                                ) : (
+                                    <Link
+                                        href={`/agencies/join?plan=${plan.slug}`}
+                                        aria-label={`Start free trial of ${plan.name}`}
+                                        className={`mt-6 inline-flex min-h-11 items-center justify-center rounded-full px-5 font-semibold ${plan.highlighted ? 'bg-brand-ink text-white' : 'border-brand-ink border'}`}
+                                    >
+                                        Start free trial
+                                    </Link>
+                                )}
                             </div>
                         ))}
                     </div>

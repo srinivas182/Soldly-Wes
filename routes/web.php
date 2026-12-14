@@ -329,6 +329,7 @@ Route::middleware('site:platform')->group(function () {
     Route::get('rent-out-privately', [SellPagesController::class, 'rentPrivately'])->name('main.rent.privately');
     Route::get('websites', [SellPagesController::class, 'websites'])->name('main.websites');
     Route::get('pricing', [SellPagesController::class, 'pricing'])->name('main.pricing');
+    Route::get('go-independent', [SellPagesController::class, 'independent'])->name('main.independent'); // savings calculator (Sprint 35.7)
     Route::get('join', [SellPagesController::class, 'join'])->name('main.join');
 
     // Find an agent and ask for appraisals (Sprint 29.3).

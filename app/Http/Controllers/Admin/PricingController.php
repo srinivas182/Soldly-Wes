@@ -117,6 +117,7 @@ class PricingController extends Controller
             'features.*' => ['required', 'string', 'max:120'],
             'highlighted' => ['boolean'],
             'active' => ['boolean'],
+            'price_on_application' => ['boolean'], // Sprint 35.7
             // Website tiers (Sprint 30.1).
             'pricing_model' => ['nullable', Rule::in(AgencyPlan::MODELS)],
             'included_agents' => ['nullable', 'required_if:pricing_model,per_agency', 'integer', 'min:1', 'max:9999'],
@@ -171,6 +172,7 @@ class PricingController extends Controller
             'features' => array_values($data['features']),
             'highlighted' => $request->boolean('highlighted'),
             'active' => $request->boolean('active'),
+            'price_on_application' => $request->boolean('price_on_application'),
         ]);
 
         return back()->with('status', 'plan-saved');

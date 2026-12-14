@@ -25,6 +25,23 @@ export interface AgencyPlanData extends TierPricing {
     yearly_price_cents: number;
     features: string[];
     highlighted: boolean;
+    /** Priced on application: "Book a call" instead of a price (Sprint 35.7). */
+    price_on_application?: boolean;
+    book_url?: string | null;
+}
+
+/** "Book a call" for a plan priced on application; the link opens the booking page HQ set. */
+export function BookCallLink({ plan, className }: { plan: { name: string; book_url?: string | null }; className: string }) {
+    return (
+        <a
+            href={plan.book_url ?? '/contact'}
+            className={className}
+            target={plan.book_url ? '_blank' : undefined}
+            rel={plan.book_url ? 'noreferrer' : undefined}
+        >
+            Book a call<span className="sr-only"> about {plan.name}</span>
+        </a>
+    );
 }
 
 function Features({ items }: { items: string[] }) {
@@ -88,26 +105,39 @@ export function PlanCards({ plans }: { plans: AgencyPlanData[] }) {
                 >
                     <h3 className="text-xl font-bold">{p.name}</h3>
                     <p className="text-brand-muted mt-1 text-sm">{p.summary}</p>
-                    <p className="mt-4">
-                        <span className="text-3xl font-extrabold tracking-tight">{formatCents(p.monthly_price_cents)}</span>
-                        <span className="text-brand-muted text-sm"> {priceUnit(p, 'month', formatCents)}</span>
-                    </p>
-                    <p className="text-brand-muted text-xs">
-                        or {formatCents(p.yearly_price_cents)} {p.pricing_model === 'per_agent' ? 'per agent a year' : 'a year'}
-                    </p>
-                    {(p.sre_feed_monthly_cents ?? 0) > 0 && (
+                    {p.price_on_application ? (
+                        <p className="mt-4 text-2xl font-extrabold tracking-tight">Price on application</p>
+                    ) : (
+                        <>
+                            <p className="mt-4">
+                                <span className="text-3xl font-extrabold tracking-tight">{formatCents(p.monthly_price_cents)}</span>
+                                <span className="text-brand-muted text-sm"> {priceUnit(p, 'month', formatCents)}</span>
+                            </p>
+                            <p className="text-brand-muted text-xs">
+                                or {formatCents(p.yearly_price_cents)} {p.pricing_model === 'per_agent' ? 'per agent a year' : 'a year'}
+                            </p>
+                        </>
+                    )}
+                    {!p.price_on_application && (p.sre_feed_monthly_cents ?? 0) > 0 && (
                         <p className="text-brand-muted text-xs">
                             socialrealestate.ai feed: +{formatCents(p.sre_feed_monthly_cents ?? 0)}{' '}
                             {p.pricing_model === 'per_agent' ? 'per agent a month' : 'a month'}
                         </p>
                     )}
                     <Features items={p.features} />
-                    <a
-                        href="/agencies/join"
-                        className="bg-brand-ink mt-6 inline-flex min-h-11 items-center justify-center rounded-full px-5 text-sm font-semibold text-white"
-                    >
-                        Start a free trial
-                    </a>
+                    {p.price_on_application ? (
+                        <BookCallLink
+                            plan={p}
+                            className="border-brand-ink mt-6 inline-flex min-h-11 items-center justify-center rounded-full border px-5 text-sm font-semibold"
+                        />
+                    ) : (
+                        <a
+                            href={`/agencies/join?plan=${p.slug}`}
+                            className="bg-brand-ink mt-6 inline-flex min-h-11 items-center justify-center rounded-full px-5 text-sm font-semibold text-white"
+                        >
+                            Start a free trial
+                        </a>
+                    )}
                 </article>
             ))}
         </div>
