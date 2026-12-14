@@ -50,21 +50,25 @@ loop back to the person who asked is optional, and in-app promotion is generic, 
 
 ## 35.2 Rewards: AI credits and shout-outs
 
-- **AI-credit balance** for each agency and agent: a ledger (granted, used, expiring), shown in
-  the back office. Credits are spent on AI actions beyond the plan's included use (listing
-  writing, briefs, campaign copy, research), using the AI usage already recorded. HQ sets what
-  one credit buys.
-- **Reward rules (Admin → Rewards):** HQ sets credits for an idea that ships, a confirmed problem,
-  a confirmed security problem, and a referral that becomes a paying agency. Paid only when the
-  outcome happens, so it can't be gamed; a monthly cap per account.
+- **AI-credit balance** for each person (agency staff, agents, sellers): a ledger (earned,
+  given, spent, expired), shown on the ideas page. One credit pays for one AI use beyond the
+  monthly allowance. **Built (35.2):** website-page AI (draft, rewrite, review) is the AI with a
+  monthly allowance today, so credits pay for website AI beyond it; other AI features join as
+  HQ gives them allowances.
+- **Reward rules (Admin → Rewards):** HQ sets credits for an idea that ships (50 to start), a
+  confirmed problem (10), a confirmed security problem (100), a monthly cap per person (300), how
+  long credits last (12 months) and the founding badge date (31 December 2027). Paid once, only
+  when the outcome happens, so it can't be gamed. **Referrals:** Soldly doesn't track one agency
+  referring another yet, so HQ gives referral credits by hand ("Give credits", with a reason the
+  person sees) until it does.
 - **Shout-out:** when an idea ships, the contributor is asked "Can we thank you publicly?" with
-  the exact post shown. Only with a yes does HQ get a ready-made post (Soldly and SRE social
-  accounts, through the existing social connection), and the contributor is tagged.
+  the exact post shown. Only with a yes does HQ get the ready-made post in Admin → Rewards, to
+  copy to Soldly's social accounts and mark as posted.
 - **Contributors wall:** top contributors this quarter (with consent), in What's new.
 - (added) Credits expire 12 months after they are given; the history shows each one earned and
   spent.
-- (added) **Founding contributor** badge for contributors in the first year, shown on the
-  agent's profile with consent.
+- (added) **Founding contributor** badge for anyone whose idea ships or problem is confirmed
+  before the founding date, shown with their credits.
 
 ## 35.3 The MCS partner card
 

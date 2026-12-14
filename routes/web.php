@@ -23,6 +23,7 @@ use App\Http\Controllers\Admin\PortalLinksController;
 use App\Http\Controllers\Admin\PricingController;
 use App\Http\Controllers\Admin\PrivacyRequestController as AdminPrivacyRequestController;
 use App\Http\Controllers\Admin\PromoCodeController as AdminPromoCodeController;
+use App\Http\Controllers\Admin\RewardsController as AdminRewardsController;
 use App\Http\Controllers\Admin\SreStatementController;
 use App\Http\Controllers\Admin\StudioController as AdminStudioController;
 use App\Http\Controllers\Admin\SuburbsController as AdminSuburbsController;
@@ -1023,6 +1024,7 @@ Route::middleware(['site:platform', 'auth', 'verified', 'platform'])->prefix('ad
     Route::post('moves/{grant}/more-time', [AssistedMovesController::class, 'moreTime'])->whereNumber('grant')->name('moves.more-time');
     Route::post('agencies/{agency}/licence', [AdminAgencyController::class, 'verifyLicence'])->name('agencies.licence.verify');
     AdminIdeasController::routes(); // Sprint 35.1
+    AdminRewardsController::routes(); // Sprint 35.2
     Route::post('agencies/{agency}/trial', [AdminAgencyController::class, 'extendTrial'])->name('agencies.trial.extend'); // Sprint 34.4
     Route::delete('agencies/{agency}/licence', [AdminAgencyController::class, 'unverifyLicence'])->name('agencies.licence.unverify');
     Route::get('listings', [AdminListingsController::class, 'index'])->name('listings.index'); // Sprint 21.1

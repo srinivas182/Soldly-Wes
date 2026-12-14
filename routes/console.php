@@ -145,3 +145,6 @@ Schedule::command('soldly:projects:holds')->everyFiveMinutes()->withoutOverlappi
 
 // Assisted moves (Sprint 34.5): access ends when its time is up.
 Schedule::command('soldly:support:expire')->hourly()->onOneServer();
+
+// AI credits (Sprint 35.2): credits past their 12 months expire.
+Schedule::command('soldly:credits:expire')->dailyAt('02:10')->onOneServer();

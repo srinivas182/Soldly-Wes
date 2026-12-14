@@ -22,7 +22,7 @@ class Ideas
 {
     public const DISK = 'local';
 
-    public function __construct(private readonly AuditLogger $audit) {}
+    public function __construct(private readonly AuditLogger $audit, private readonly Rewards $rewards) {}
 
     public static function audience(string $area): string
     {
@@ -123,6 +123,7 @@ class Ideas
         if ($from !== $status && $status !== 'new' && ! ($status === 'shipped' && $idea->releases()->whereNotNull('published_at')->exists())) {
             Notification::send($idea->followers()->get(), new IdeaStatusChanged($idea));
         }
+        $this->rewards->earned($idea); // credits for the sender when it ships or is confirmed (Sprint 35.2)
     }
 
     /** Two ideas that are the same: votes and followers move to one, and the other points to it. */
@@ -191,6 +192,7 @@ class Ideas
             if ($idea->kind === 'idea' && $idea->status !== 'shipped') {
                 $idea->forceFill(['status' => 'shipped', 'shipped_at' => now()])->save();
             }
+            $this->rewards->earned($idea);
             $people = $people->merge($idea->followers()->get())->merge($idea->voters()->get());
         }
         Notification::send($people->unique('id')->values(), new IdeaShipped($release));

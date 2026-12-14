@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Domain\Ideas\Idea;
 use App\Domain\Ideas\Ideas;
 use App\Domain\Ideas\Release;
+use App\Domain\Ideas\Rewards;
 use App\Domain\Identity\Area;
 use App\Domain\Identity\AreaResolver;
 use App\Domain\Shared\Tenancy\CurrentAgency;
@@ -23,7 +24,7 @@ use Inertia\Response;
 /** Share an idea or report a problem, the board, What we're building, and What's new (Sprint 35.1). */
 class IdeasController extends Controller
 {
-    public function __construct(private readonly Ideas $ideas, private readonly CurrentAgency $current) {}
+    public function __construct(private readonly Ideas $ideas, private readonly CurrentAgency $current, private readonly Rewards $rewards) {}
 
     /** Inside each area's group (agency, agent, seller). */
     public static function routes(string $area): void
@@ -34,6 +35,7 @@ class IdeasController extends Controller
         Route::post('ideas/{idea}/vote', [self::class, 'vote'])->defaults('area', $area)->whereNumber('idea')->name('ideas.vote');
         Route::post('ideas/{idea}/follow', [self::class, 'follow'])->defaults('area', $area)->whereNumber('idea')->name('ideas.follow');
         Route::get('whats-new', [self::class, 'whatsNew'])->defaults('area', $area)->name('whats-new');
+        Route::post('ideas/{idea}/shoutout', [self::class, 'shoutout'])->defaults('area', $area)->whereNumber('idea')->name('ideas.shoutout'); // Sprint 35.2
     }
 
     /** /ideas and /whats-new from emails: to the person's own area. */
@@ -85,7 +87,9 @@ class IdeasController extends Controller
                 ->orderByRaw("case when status = 'building' then 0 else 1 end")->orderByDesc('votes_count')->limit(50)->get()
                 ->map(fn (Idea $i) => $this->row($i, $mine, $following, $user))->values(),
             'mine' => Idea::query()->where('user_id', $user->id)->latest('id')->limit(50)->get()
-                ->map(fn (Idea $i) => $this->row($i, $mine, $following, $user))->values(),
+                ->map(fn (Idea $i) => [...$this->row($i, $mine, $following, $user), 'shoutout' => $i->shoutout, 'shoutout_post' => $i->shoutout === 'asked' ? $i->shoutout_post : null])->values(),
+            // Rewards (Sprint 35.2)
+            'credits' => ['balance' => $this->rewards->balance($user), 'history' => $this->rewards->history($user), 'founding' => $user->founding_contributor_at !== null],
         ]);
     }
 
@@ -137,6 +141,14 @@ class IdeasController extends Controller
         return back();
     }
 
+    /** "Can we thank you publicly?" (Sprint 35.2). */
+    public function shoutout(Request $request, int $idea, string $area): RedirectResponse
+    {
+        $this->rewards->answerShoutout(Idea::query()->findOrFail($idea), $this->authUser($request), $request->boolean('yes'));
+
+        return back()->with('status', $request->boolean('yes') ? 'Thank you. We\'ll share it soon.' : 'No problem. We won\'t post anything.');
+    }
+
     public function whatsNew(Request $request, string $area): Response
     {
         $user = $this->authUser($request);
@@ -147,6 +159,7 @@ class IdeasController extends Controller
 
         return Inertia::render('ideas/whats-new', [
             'area' => $area,
+            'wall' => $this->rewards->wall(Ideas::audience($area)), // contributors this quarter, with their yes (Sprint 35.2)
             'releases' => $releases->map(fn (Release $r) => [
                 'id' => $r->id, 'title' => $r->title, 'body' => $r->body, 'published_at' => $r->published_at?->toIso8601String(),
                 'new' => $lastRead === null || ($r->published_at !== null && $r->published_at->gt($lastRead)),

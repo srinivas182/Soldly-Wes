@@ -81,7 +81,7 @@ class PageAiTest extends TestCase
         $this->actingAs($this->principal)->postJson($this->url('/ai/rewrite'), ['text' => 'Another sentence here.', 'how' => 'friendlier', 'max' => 120])->assertOk();
         $this->actingAs($this->principal)->postJson($this->url('/ai/rewrite'), ['text' => 'And a third one here.', 'how' => 'plainer', 'max' => 120])->assertOk();
         $this->actingAs($this->principal)->postJson($this->url('/ai/rewrite'), ['text' => 'One too many requests.', 'how' => 'plainer', 'max' => 120])
-            ->assertStatus(422)->assertJsonPath('errors.ai.0', "You have used this month's AI allowance for your website. It resets on the 1st.");
+            ->assertStatus(422)->assertJsonPath('errors.ai.0', "You have used this month's AI allowance for your website. It resets on the 1st, or AI credits can pay for more.");
         $this->assertCount(3, $this->ai->calls);
     }
 

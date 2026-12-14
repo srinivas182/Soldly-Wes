@@ -4,14 +4,26 @@ import BackOfficeShell from '@/layouts/back-office-shell';
 
 export interface WhatsNewProps {
     area: 'agency' | 'agent' | 'seller';
+    wall?: { name: string; ideas: number }[];
     releases: { id: number; title: string; body: string; published_at: string | null; new: boolean; ideas: { id: number; title: string }[] }[];
 }
 
 /** What's new: every update, for everyone (Sprint 35.1). */
-export default function WhatsNew({ area, releases }: WhatsNewProps) {
+export default function WhatsNew({ area, releases, wall = [] }: WhatsNewProps) {
     return (
         <BackOfficeShell area={area} title="What’s new">
             <PageHeader title="What’s new" description="Everything we add goes to everyone. Ideas from people like you are marked." />
+            {wall.length > 0 && (
+                <SectionCard title="Thank you, this quarter’s contributors" className="mb-5">
+                    <ul className="flex flex-wrap gap-2 text-sm">
+                        {wall.map((w) => (
+                            <li key={w.name} className="bg-brand-cream rounded-full px-3 py-1">
+                                {w.name} · {w.ideas} {w.ideas === 1 ? 'idea' : 'ideas'} shipped
+                            </li>
+                        ))}
+                    </ul>
+                </SectionCard>
+            )}
             {releases.length === 0 ? (
                 <p className="text-brand-muted text-sm">Nothing yet. The first update will show here.</p>
             ) : (
