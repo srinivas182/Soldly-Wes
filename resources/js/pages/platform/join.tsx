@@ -36,13 +36,14 @@ interface JoinProps {
     states: string[];
     abnLookup: boolean;
     signedIn: boolean;
+    refCode?: string | null;
 }
 
 const field =
     'border-brand-line focus-visible:ring-brand-green mt-1.5 block w-full rounded-xl border bg-white px-4 py-3 outline-none focus-visible:ring-2';
 
 /** Agency self sign-up: choose a plan, tell us about the agency, start a card-free trial. */
-export default function Join({ plans, selectedPlan, interval, states, abnLookup, signedIn }: JoinProps) {
+export default function Join({ plans, selectedPlan, interval, states, abnLookup, signedIn, refCode = null }: JoinProps) {
     const gstPercent = usePage<{ gstPercent?: number }>().props.gstPercent ?? 0;
     const { data, setData, post, processing, errors } = useForm({
         plan: selectedPlan ?? plans[0]?.slug ?? '',
@@ -60,6 +61,7 @@ export default function Join({ plans, selectedPlan, interval, states, abnLookup,
         password_confirmation: '',
         terms: false as boolean,
         sre_feed: true as boolean, // auto-publish to socialrealestate.ai, on unless they untick it (Sprint 38.1)
+        ref: refCode ?? '', // the partner who referred them (Sprint 40.1)
         website: '',
         'cf-turnstile-response': '',
     });
@@ -389,6 +391,16 @@ export default function Join({ plans, selectedPlan, interval, states, abnLookup,
                         </span>
                     </label>
                     <InputError message={errors.terms} />
+                    <label htmlFor="ref" className="block text-sm">
+                        <span className="font-medium">Referral code (optional)</span>
+                        <input
+                            id="ref"
+                            className="border-brand-line mt-1 block min-h-11 w-full max-w-xs rounded-xl border px-3 uppercase"
+                            maxLength={16}
+                            value={data.ref}
+                            onChange={(e) => setData('ref', e.target.value)}
+                        />
+                    </label>
                     <label htmlFor="sre_feed" className="flex items-start gap-2 text-sm">
                         <input
                             id="sre_feed"

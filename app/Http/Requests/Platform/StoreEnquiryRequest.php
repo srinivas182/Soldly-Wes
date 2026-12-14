@@ -22,7 +22,7 @@ class StoreEnquiryRequest extends FormRequest
         $partner = $this->input('type') === EnquiryType::Partner->value;
 
         return [
-            'type' => ['required', Rule::enum(EnquiryType::class)],
+            'type' => ['required', Rule::enum(EnquiryType::class)->only([EnquiryType::Partner, EnquiryType::General])], // chats and feedback have their own forms
             'name' => ['required', 'string', 'max:120'],
             'email' => ['required', 'string', 'email:rfc', 'max:190'],
             'phone' => [$partner ? 'required' : 'nullable', 'string', 'max:30', 'regex:/^[0-9 +()\-]{8,30}$/'],

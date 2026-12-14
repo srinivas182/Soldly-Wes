@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Bot;
 use App\Domain\Ai\Bot\AskSoldly;
 use App\Domain\Ai\Bot\DemoCalendar;
 use App\Domain\Ai\Bot\Models\BotConversation;
+use App\Domain\Partners\Partners;
 use App\Http\Controllers\Controller;
 use App\Rules\HumanVerified;
 use Illuminate\Http\JsonResponse;
@@ -60,7 +61,9 @@ class AskSoldlyController extends Controller
     {
         $this->mine($request, $conversation);
         $data = $request->validate([...$this->personRules(), 'starts_at' => ['required', 'date']]);
-        $this->bot->bookDemo($conversation, Carbon::parse((string) $data['starts_at']), $this->person($data));
+        $person = $this->person($data);
+        $this->bot->bookDemo($conversation, Carbon::parse((string) $data['starts_at']), $person);
+        $this->partnerLead($request, 'demo', $person);
         $messages = $conversation->refresh()->messages;
 
         return response()->json(['reply' => end($messages)['text'] ?? 'Booked.']);
@@ -69,7 +72,9 @@ class AskSoldlyController extends Controller
     public function details(Request $request, BotConversation $conversation): JsonResponse
     {
         $this->mine($request, $conversation);
-        $this->bot->leaveDetails($conversation, $this->person($request->validate($this->personRules())));
+        $person = $this->person($request->validate($this->personRules()));
+        $this->bot->leaveDetails($conversation, $person);
+        $this->partnerLead($request, 'chat', $person);
 
         return response()->json(['reply' => 'Thanks, we’ve got your details. A person from our team will get back to you within one business day.']);
     }
@@ -83,6 +88,15 @@ class AskSoldlyController extends Controller
         $optional = fn (string $k): ?string => isset($data[$k]) && is_string($data[$k]) && trim($data[$k]) !== '' ? trim($data[$k]) : null;
 
         return ['name' => trim((string) $data['name']), 'email' => trim((string) $data['email']), 'phone' => $optional('phone'), 'agency_name' => $optional('agency_name')];
+    }
+
+    /** @param  array{name: string, email: string}  $person */
+    private function partnerLead(Request $request, string $source, array $person): void
+    {
+        $partner = app(Partners::class)->fromRequest($request); // Sprint 40.1
+        if ($partner !== null) {
+            app(Partners::class)->lead($partner, $source, $person['name'], $person['email']);
+        }
     }
 
     /** @return array<string, list<mixed>> */

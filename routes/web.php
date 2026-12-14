@@ -147,6 +147,8 @@ use App\Http\Controllers\NotificationsController;
 use App\Http\Controllers\OfferPublicController;
 use App\Http\Controllers\OfferRoomController;
 use App\Http\Controllers\OffersController;
+use App\Http\Controllers\Partners\PartnerDashboardController;
+use App\Http\Controllers\Partners\ReferralLinkController;
 use App\Http\Controllers\PlansController;
 use App\Http\Controllers\PlanUnsubscribeController;
 use App\Http\Controllers\Platform\AgentServicesController;
@@ -313,6 +315,7 @@ Route::middleware('site:platform')->group(function () {
     });
     Route::get('demo', [PlatformEnquiryController::class, 'demo'])->name('demo');
     AskSoldlyController::routes(); // Ask Soldly on the main site (Sprint 39.2)
+    Route::get('r/{code}', ReferralLinkController::class)->where('code', '[A-Za-z0-9]{4,16}')->middleware('throttle:60,1')->name('partner.link'); // Sprint 40.1
 
     // The software page is "/" again (Sprint 36.1); one page each for agencies and agents, and moving in (Sprint 36.3).
     Route::get('for-agencies', [SellPagesController::class, 'forAgencies'])->name('for-agencies');
@@ -615,6 +618,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::middleware('tool:ads')->group(fn () => AdsController::routes('agent')); // paid ads (Sprint 33.8); switchable (Sprint 33.9)
         TasksController::routes('agent'); // Sprint 14.4
         CopilotController::routes('agent'); // Sprint 14.5
+        PartnerDashboardController::routes('agent'); // refer and earn (Sprint 40)
         CoachController::routes('agent'); // Sprint 16.1
         PhoneLineController::routes('agent');
         RentalApplicationsController::routes('agent'); // Sprint 17.3 // Sprint 16.2
@@ -688,6 +692,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         AgentToolsController::routes(); // switches, limits, approvals, oversight, leavers (Sprint 33.9)
         TasksController::routes('agency'); // Sprint 14.4
         CopilotController::routes('agency'); // Sprint 14.5
+        PartnerDashboardController::routes('agency'); // refer and earn (Sprint 40)
         CoachController::routes('agency'); // Sprint 16.1
         PhoneLineController::routes('agency');
         RentalApplicationsController::routes('agency'); // Sprint 17.3

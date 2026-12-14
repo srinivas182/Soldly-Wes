@@ -9,6 +9,7 @@ use App\Domain\Agency\Subscriptions\AgencyBilling;
 use App\Domain\Geo\Models\Suburb;
 use App\Domain\Marketing\Analytics\Funnel;
 use App\Domain\Marketing\Models\AgencyPlan;
+use App\Domain\Partners\Partners;
 use App\Http\Controllers\Controller;
 use App\Http\Middleware\SetCurrentAgency;
 use App\Models\User;
@@ -43,6 +44,7 @@ class JoinController extends Controller
             'states' => Suburb::STATES,
             'abnLookup' => $abn->configured(),
             'signedIn' => $request->user() !== null,
+            'refCode' => is_string($request->cookie(Partners::COOKIE)) ? $request->cookie(Partners::COOKIE) : null, // Sprint 40.1
         ]);
     }
 
@@ -68,6 +70,7 @@ class JoinController extends Controller
         $data = $request->validate([
             'plan' => ['required', Rule::exists('agency_plans', 'slug')->where(fn ($q) => $q->where('active', true)->where('price_on_application', false))],
             'sre_feed' => ['sometimes', 'boolean'], // Sprint 38.1
+            'ref' => ['nullable', 'string', 'max:16'], // a partner's code (Sprint 40.1)
             'interval' => ['required', Rule::enum(BillingInterval::class)],
             'agency_name' => ['required', 'string', 'max:120'],
             'abn' => ['required', new ValidAbn],
@@ -122,6 +125,10 @@ class JoinController extends Controller
         if ($request->boolean('sre_feed', true) && $plan->sre_feed_monthly_cents === 0 && $plan->sre_feed_yearly_cents === 0) {
             app(AgencyBilling::class)->setSreFeed($agency, true, $user);
         }
+
+        // The partner who brought them (Sprint 40.1): an earlier lead, the code they typed, or the link they came from.
+        $partners = app(Partners::class);
+        $partners->agencySignedUp($agency, $partners->fromRequest($request, is_string($data['ref'] ?? null) ? $data['ref'] : null), $user->email);
 
         $request->session()->put(SetCurrentAgency::SESSION_KEY, $agency->id);
         $funnel->record($request, 'agency_trial_started');
