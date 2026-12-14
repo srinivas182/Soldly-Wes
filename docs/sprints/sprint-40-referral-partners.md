@@ -64,3 +64,15 @@ statements that work as tax invoices; HQ funnel and leaderboard by agency; SRE c
   available, paid, reversed), available date, payout.
 - `partner_payouts`: partner, period, amount, method, status (ready, approved, paid, failed),
   statement number.
+
+## 40.4 delivered: dashboards, HQ management, outside partners
+
+- Admin → Partners now shows the funnel (clicks, leads, free trials, converted, active, earned, paid) for this
+  month, the last 90 days or all time; the top-10 leaderboard; and every partner with filters by agency, kind and
+  search. HQ can set a partner's own rate (applies to new referrals only) or pause them (paused links stop
+  attributing). Changes are audited.
+- Principals see their own agents' board on the agency partner page; agents see it only when HQ turns on
+  "agent leaderboard". There is no public leaderboard.
+- /partners is the public "Become a partner" page (with the SRE cross-promotion). Anyone can sign up; signed-in
+  users can join with one click. Outside partners get their own "Referral partner" area at /partner with the same
+  dashboard, payout details and statements.

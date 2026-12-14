@@ -49,6 +49,8 @@ export interface PartnerPageProps {
         error: string | null;
     }[];
     canManage?: boolean;
+    /** This month's agents at the agency (Sprint 40.4): for the principal, and agents if HQ allows. */
+    leaderboard?: { name: string; clicks: number; leads: number; converted: number; earned_cents: number }[];
     referrals: { id: number; name: string; stage: 'lead' | 'trial' | 'active' | 'cancelled'; source: string; rate: number; since: string }[];
     children?: React.ReactNode;
 }
@@ -67,6 +69,7 @@ export default function PartnerDashboard({
     payout,
     payouts = [],
     canManage = true,
+    leaderboard,
     referrals,
     children,
 }: PartnerPageProps) {
@@ -162,6 +165,37 @@ export default function PartnerDashboard({
                     </dl>
                 </SectionCard>
             )}
+            {leaderboard && leaderboard.length > 0 && (
+                <SectionCard title="This month’s leaderboard" className="mb-5">
+                    <ol className="divide-brand-line divide-y text-sm">
+                        {leaderboard.map((r, i) => (
+                            <li key={r.name} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                                <span>
+                                    <strong>{i + 1}.</strong> {r.name}
+                                </span>
+                                <span className="text-brand-muted">
+                                    {r.clicks} clicks · {r.leads} leads · {r.converted} converted · {formatPrice(r.earned_cents)}
+                                </span>
+                            </li>
+                        ))}
+                    </ol>
+                </SectionCard>
+            )}
+            <SectionCard title="socialrealestate.ai" className="mb-5">
+                <p className="text-sm">
+                    {brand} and <strong>socialrealestate.ai</strong> feed each other. Share your link with socialrealestate.ai members who run an
+                    agency or sell property, and every agency that joins earns you commission.{' '}
+                    {area === 'agency' ? (
+                        <Link href="/agency/socialrealestate/join" className="underline">
+                            Not on socialrealestate.ai yet? Join the network
+                        </Link>
+                    ) : (
+                        <a href="https://socialrealestate.ai" target="_blank" rel="noreferrer" className="underline">
+                            Not on socialrealestate.ai yet? Join the network
+                        </a>
+                    )}
+                </p>
+            </SectionCard>
             {payout && <PayoutSection area={area} payout={payout} payouts={payouts} canManage={canManage} />}
             {children}
             <SectionCard title="Your referrals">
@@ -183,6 +217,9 @@ export default function PartnerDashboard({
         </BackOfficeShell>
     );
 }
+
+/** Where the partner pages live: /partner for outside partners, /{area}/partner otherwise. */
+const base = (area: AreaKey) => (area === 'partner' ? '/partner' : `/${area}/partner`);
 
 const PAYOUT_STATUS: Record<string, string> = {
     ready: 'Waiting for approval',
@@ -229,7 +266,7 @@ function PayoutSection({
                     className="mt-4 grid gap-3 text-sm sm:grid-cols-2"
                     onSubmit={(e) => {
                         e.preventDefault();
-                        form.put(`/${area}/partner/payout-details`, { preserveScroll: true });
+                        form.put(`${base(area)}/payout-details`, { preserveScroll: true });
                     }}
                 >
                     <label className="font-medium">
@@ -297,7 +334,7 @@ function PayoutSection({
                     ) : (
                         <button
                             type="button"
-                            onClick={() => router.post(`/${area}/partner/payout-account`)}
+                            onClick={() => router.post(`${base(area)}/payout-account`)}
                             className="border-brand-ink min-h-10 rounded-full border px-4 font-semibold"
                         >
                             {payout.has_account ? 'Finish setting up payouts with Stripe' : 'Set up payouts with Stripe'}
@@ -313,7 +350,7 @@ function PayoutSection({
                                 {p.period} · <strong>{formatPrice(p.amount_cents)}</strong> · {PAYOUT_STATUS[p.status] ?? p.status}
                                 {p.error ? ` (${p.error})` : ''}
                             </span>
-                            <Link href={`/${area}/partner/statements/${p.id}`} className="underline">
+                            <Link href={`${base(area)}/statements/${p.id}`} className="underline">
                                 Statement {p.statement}
                             </Link>
                         </li>
