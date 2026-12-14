@@ -349,7 +349,8 @@ function PortalCard({ portal, base, area, feeCents = 0 }: { portal: PortalConnec
 
 /** Portals: connect each portal, choose the defaults, and see how sending is going. */
 export default function Portals({ area, agency, portals, groups, sre = null, launches = null, srePackages = null, sreInvite = false }: PortalsProps) {
-    const { flash } = usePage<SharedData>().props;
+    const { flash, auth } = usePage<SharedData>().props;
+    const off: string[] = Array.isArray(auth.toolsOff) ? auth.toolsOff : []; // features the plan leaves out (Sprint 38.2)
     const base = area === 'agency' ? '/agency/portals' : '/admin/storefront/portals';
     const request = useForm({ name: '', website: '' });
     const grouped = Object.entries(groups)
@@ -364,18 +365,27 @@ export default function Portals({ area, agency, portals, groups, sre = null, lau
             />
             {area === 'agency' && (
                 <p className="mb-4 text-sm">
-                    Another website or app wants your listings?{' '}
-                    <a href="/agency/api" className="text-brand-green font-semibold underline">
-                        Approve partners on Partners and API
-                    </a>
-                    {' · '}Your website needs a file of listings?{' '}
+                    {!off.includes('api') && (
+                        <>
+                            Another website or app wants your listings?{' '}
+                            <a href="/agency/api" className="text-brand-green font-semibold underline">
+                                Approve partners on Partners and API
+                            </a>
+                            {' · '}
+                        </>
+                    )}
+                    Your website needs a file of listings?{' '}
                     <a href="/agency/feeds" className="text-brand-green font-semibold underline">
                         Scheduled feeds
                     </a>
-                    {' · '}Keep Rex, VaultRE, AgentBox or Eagle in step?{' '}
-                    <a href="/agency/crm" className="text-brand-green font-semibold underline">
-                        Your CRM
-                    </a>
+                    {!off.includes('crm') && (
+                        <>
+                            {' · '}Keep Rex, VaultRE, AgentBox or Eagle in step?{' '}
+                            <a href="/agency/crm" className="text-brand-green font-semibold underline">
+                                Your CRM
+                            </a>
+                        </>
+                    )}
                     {' · '}Moving from another CRM?{' '}
                     <a href="/agency/import" className="text-brand-green font-semibold underline">
                         Switch to SoldSolo

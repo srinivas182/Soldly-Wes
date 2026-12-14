@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Domain\Agency\Models\Agency;
+use App\Domain\AgentTools\AgentTools;
 use App\Domain\Crm\Connectors\CrmConnectors;
 use App\Domain\Crm\Jobs\RunCrmSync;
 use App\Domain\Crm\Models\CrmChange;
@@ -27,6 +28,9 @@ class RunCrmSyncs extends Command
     {
         $queued = 0;
         foreach (CrmConnection::query()->whereIn('status', ['syncing', 'active', 'failing'])->get() as $c) {
+            if (! app(AgentTools::class)->planDefault($c->agency_id, 'crm')) {
+                continue; // CRM sync isn't on this agency's plan (Sprint 38.2); it picks up again if it comes back
+            }
             if ($c->status === 'syncing') {
                 RunCrmSync::dispatch($c->id, 'first');
                 $queued++;

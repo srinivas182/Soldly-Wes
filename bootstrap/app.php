@@ -8,6 +8,7 @@ use App\Http\Middleware\DemoHeaders;
 use App\Http\Middleware\EnsureAgencyRole;
 use App\Http\Middleware\EnsureArea;
 use App\Http\Middleware\EnsureDeveloper;
+use App\Http\Middleware\EnsurePlanFeature;
 use App\Http\Middleware\EnsurePlatformStaff;
 use App\Http\Middleware\EnsureToolEnabled;
 use App\Http\Middleware\HandleInertiaRequests;
@@ -61,6 +62,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'platform' => EnsurePlatformStaff::class,
             'site' => RequireSite::class,
             'tool' => EnsureToolEnabled::class, // Sprint 33.9
+            'plan.feature' => EnsurePlanFeature::class, // Sprint 38.2
             'developer' => EnsureDeveloper::class,
             'widget' => WidgetAccess::class,
             'api.etag' => ApiEtag::class,

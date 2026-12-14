@@ -125,38 +125,49 @@ export default function AgentTools({ tools, everyone, defaults, team, controls, 
                                     <th scope="row" className="py-2 pr-3 font-medium">
                                         {label}
                                     </th>
-                                    <td className="py-2 pr-3">
-                                        <label className="sr-only" htmlFor={`all-${tool}`}>
-                                            {label} for everyone
-                                        </label>
-                                        <select
-                                            id={`all-${tool}`}
-                                            className="border-brand-line rounded-lg border bg-white px-2 py-1"
-                                            value={everyone[tool] === null ? 'default' : everyone[tool] ? 'on' : 'off'}
-                                            onChange={(e) => set(tool, null, e.target.value)}
-                                        >
-                                            <option value="default">{defaults[tool] ? 'On (plan)' : 'Off (plan)'}</option>
-                                            <option value="on">On</option>
-                                            <option value="off">Off</option>
-                                        </select>
-                                    </td>
-                                    {team.map((m) => (
-                                        <td key={m.id} className="py-2 pr-3">
-                                            <label className="sr-only" htmlFor={`t-${tool}-${m.id}`}>
-                                                {label} for {m.name}
-                                            </label>
-                                            <select
-                                                id={`t-${tool}-${m.id}`}
-                                                className="border-brand-line rounded-lg border bg-white px-2 py-1"
-                                                value={tool in m.overrides ? (m.overrides[tool] ? 'on' : 'off') : 'default'}
-                                                onChange={(e) => set(tool, m.id, e.target.value)}
-                                            >
-                                                <option value="default">As everyone ({m.effective[tool] ? 'on' : 'off'})</option>
-                                                <option value="on">On</option>
-                                                <option value="off">Off</option>
-                                            </select>
+                                    {!defaults[tool] ? (
+                                        <td colSpan={team.length + 1} className="text-brand-muted py-2 pr-3">
+                                            Not on your plan.{' '}
+                                            <Link href="/agency/billing" className="text-brand-green font-semibold underline">
+                                                Change plan
+                                            </Link>
                                         </td>
-                                    ))}
+                                    ) : (
+                                        <>
+                                            <td className="py-2 pr-3">
+                                                <label className="sr-only" htmlFor={`all-${tool}`}>
+                                                    {label} for everyone
+                                                </label>
+                                                <select
+                                                    id={`all-${tool}`}
+                                                    className="border-brand-line rounded-lg border bg-white px-2 py-1"
+                                                    value={everyone[tool] === null ? 'default' : everyone[tool] ? 'on' : 'off'}
+                                                    onChange={(e) => set(tool, null, e.target.value)}
+                                                >
+                                                    <option value="default">On (plan)</option>
+                                                    <option value="on">On</option>
+                                                    <option value="off">Off</option>
+                                                </select>
+                                            </td>
+                                            {team.map((m) => (
+                                                <td key={m.id} className="py-2 pr-3">
+                                                    <label className="sr-only" htmlFor={`t-${tool}-${m.id}`}>
+                                                        {label} for {m.name}
+                                                    </label>
+                                                    <select
+                                                        id={`t-${tool}-${m.id}`}
+                                                        className="border-brand-line rounded-lg border bg-white px-2 py-1"
+                                                        value={tool in m.overrides ? (m.overrides[tool] ? 'on' : 'off') : 'default'}
+                                                        onChange={(e) => set(tool, m.id, e.target.value)}
+                                                    >
+                                                        <option value="default">As everyone ({m.effective[tool] ? 'on' : 'off'})</option>
+                                                        <option value="on">On</option>
+                                                        <option value="off">Off</option>
+                                                    </select>
+                                                </td>
+                                            ))}
+                                        </>
+                                    )}
                                 </tr>
                             ))}
                         </tbody>

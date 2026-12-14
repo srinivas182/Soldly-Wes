@@ -32,11 +32,26 @@ class AgentTools
         'ads' => 'Paid ads',
     ];
 
+    /**
+     * Agency features HQ switches per plan only (Sprint 38.2). The principal can't switch these;
+     * they follow the plan.
+     */
+    public const PLAN_FEATURES = [
+        'copilot' => 'AI copilot',
+        'crm' => 'CRM sync',
+        'projects' => 'Project stock',
+        'api' => 'API and webhooks',
+    ];
+
     public function __construct(private readonly Settings $settings, private readonly AuditLogger $audit) {}
 
     public function enabled(int $agencyId, ?int $userId, string $tool): bool
     {
         if ($this->suspended($agencyId, $userId) !== null) {
+            return false;
+        }
+        // What the plan leaves out stays out: the agency can switch a tool off, never past its plan (Sprint 38.2).
+        if (! $this->planDefault($agencyId, $tool)) {
             return false;
         }
         $rows = DB::table('agent_tool_settings')->where('agency_id', $agencyId)->where('tool', $tool)
@@ -48,7 +63,15 @@ class AgentTools
             return (bool) $rows[''];
         }
 
-        return $this->planDefault($agencyId, $tool);
+        return true;
+    }
+
+    /** Stops the request when the agency's plan leaves this feature out ("plan.feature" middleware, Sprint 38.2). */
+    public function ensurePlanFeature(int $agencyId, string $feature): void
+    {
+        if (! $this->planDefault($agencyId, $feature)) {
+            abort(403, (self::PLAN_FEATURES[$feature] ?? 'This feature').' is not on your plan. Change plan in Billing to use it.');
+        }
     }
 
     /** @return array<string, bool> */

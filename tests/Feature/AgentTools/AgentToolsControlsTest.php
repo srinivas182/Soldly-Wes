@@ -112,12 +112,12 @@ class AgentToolsControlsTest extends TestCase
         $tools->set($this->agency, $this->sam, 'booking', false, $this->principal);
         $this->get(self::SITE.'/agents/sam-agent/book')->assertNotFound();
 
-        // HQ: ads off by default on agencies with no plan; an agency's own setting still wins.
+        // HQ: ads off on agencies with no plan; the agency can't switch on what the plan leaves out (Sprint 38.2).
         app(Settings::class)->set('agent_tools.off_by_plan', ['none' => ['ads']]);
         $this->assertFalse($tools->enabled($this->agency->id, $this->jo->id, 'ads'));
         $this->actingAs($this->jo)->get('/agent/ads')->assertForbidden();
         $tools->set($this->agency, null, 'ads', true, $this->principal);
-        $this->assertTrue($tools->enabled($this->agency->id, $this->jo->id, 'ads'));
+        $this->assertFalse($tools->enabled($this->agency->id, $this->jo->id, 'ads'));
         $this->actingAs($this->principal)->get('/agency/agent-tools')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
             ->component('areas/agency/agent-tools')->where('everyone.plans', false)->where('team.1.name', 'Jo Agent')->where('team.1.overrides.plans', true)->where('defaults.ads', false));
     }

@@ -24,11 +24,13 @@ class AgentProjectsController extends Controller
 
     public static function routes(): void
     {
-        Route::get('projects', [self::class, 'index'])->name('projects.index');
-        Route::get('projects/{project}', [self::class, 'show'])->whereNumber('project')->name('projects.show');
-        Route::post('projects/{project}/lots/{lot}/hold', [self::class, 'hold'])->whereNumber(['project', 'lot'])->middleware('throttle:30,1')->name('projects.hold');
-        Route::post('projects/{project}/lots/{lot}/release', [self::class, 'release'])->whereNumber(['project', 'lot'])->name('projects.release');
-        Route::post('projects/{project}/lots/{lot}/reserve', [self::class, 'reserve'])->whereNumber(['project', 'lot'])->middleware('throttle:20,1')->name('projects.reserve');
+        Route::middleware('plan.feature:projects')->group(function (): void { // Sprint 38.2
+            Route::get('projects', [self::class, 'index'])->name('projects.index');
+            Route::get('projects/{project}', [self::class, 'show'])->whereNumber('project')->name('projects.show');
+            Route::post('projects/{project}/lots/{lot}/hold', [self::class, 'hold'])->whereNumber(['project', 'lot'])->middleware('throttle:30,1')->name('projects.hold');
+            Route::post('projects/{project}/lots/{lot}/release', [self::class, 'release'])->whereNumber(['project', 'lot'])->name('projects.release');
+            Route::post('projects/{project}/lots/{lot}/reserve', [self::class, 'reserve'])->whereNumber(['project', 'lot'])->middleware('throttle:20,1')->name('projects.reserve');
+        });
     }
 
     public function index(Request $request): Response

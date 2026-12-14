@@ -87,7 +87,11 @@ class HandleInertiaRequests extends Middleware
                 // The MCS partner card (Sprint 35.3): agency and agent back offices only, when it's due.
                 'mcsCard' => fn () => $request->user() instanceof User && in_array($request->segment(1), ['agency', 'agent'], true) && $request->attributes->get('support_grant') === null
                     ? app(McsPartner::class)->cardFor($request->user(), '/'.$request->path()) : null,
-                'toolsOff' => fn () => $user instanceof User && $currentAgency->has() ? array_keys(array_filter(app(AgentTools::class)->forUser((int) $currentAgency->id(), $user->id), fn (bool $on) => ! $on)) : [],
+                'toolsOff' => fn () => $user instanceof User && $currentAgency->has() ? [
+                    ...array_keys(array_filter(app(AgentTools::class)->forUser((int) $currentAgency->id(), $user->id), fn (bool $on) => ! $on)),
+                    // and the features the agency's plan leaves out (Sprint 38.2)
+                    ...array_values(array_filter(array_keys(AgentTools::PLAN_FEATURES), fn (string $f) => ! app(AgentTools::class)->planDefault((int) $currentAgency->id(), $f))),
+                ] : [],
             ],
             'currentAgency' => fn () => $currentAgency->has() ? [
                 'id' => $currentAgency->id(),

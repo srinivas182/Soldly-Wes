@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Domain\AgentTools\AgentTools;
 use App\Domain\Api\Models\ApiClient;
 use App\Domain\Api\V2\Problem;
 use App\Domain\Api\V2\RateLimits;
@@ -69,6 +70,10 @@ class AuthenticateApiClient
      */
     private function pass(Request $request, Closure $next, ApiClient $client, array $granted, array $needed, string $key, int $limit): Response
     {
+        // An agency's own API keys work only while its plan includes the API (Sprint 38.2).
+        if ($client->agency_id !== null && ! app(AgentTools::class)->planDefault($client->agency_id, 'api')) {
+            return $this->error(403, 'plan_feature_off', 'The API is not on this agency\'s plan. The agency can change plan in Billing.');
+        }
         foreach ($needed as $scope) {
             if (! in_array($scope, $granted, true)) {
                 return $this->error(403, 'insufficient_scope', "This call needs the {$scope} scope. The agency can add it on its Partners and API page.");

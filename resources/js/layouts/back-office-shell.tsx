@@ -228,6 +228,7 @@ export default function BackOfficeShell({ area, title, children }: BackOfficeShe
     const path = page.url;
     const [open, setOpen] = useState(false);
     const helpUrl = `${page.props.brand?.platformUrl ?? ''}/help`;
+    const copilotOff = Array.isArray(page.props.auth.toolsOff) && page.props.auth.toolsOff.includes('copilot'); // not on the plan (Sprint 38.2)
 
     return (
         <>
@@ -298,7 +299,7 @@ export default function BackOfficeShell({ area, title, children }: BackOfficeShe
                             autoStart={path.split('?')[0] === `/${area}`}
                         />
                     )}
-                    {(area === 'agent' || area === 'agency') && <CopilotPanel area={area} />}
+                    {(area === 'agent' || area === 'agency') && !copilotOff && <CopilotPanel area={area} />}
                 </div>
             </div>
         </>

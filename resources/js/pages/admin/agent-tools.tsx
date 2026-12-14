@@ -160,7 +160,11 @@ export default function AdminAgentTools({ tools, plans, off_by_plan, library, pr
             </SectionCard>
 
             <div className="grid gap-5 xl:grid-cols-2">
-                <SectionCard title="Defaults for each plan">
+                <SectionCard title="What each plan includes">
+                    <p className="text-brand-muted mb-2 text-sm">
+                        Untick to leave a tool or feature out of a plan. Agencies can switch tools off for their team, but never turn on what their
+                        plan leaves out. The pricing page shows the same list.
+                    </p>
                     <div className="overflow-x-auto">
                         <table className="w-full text-left text-sm">
                             <thead>

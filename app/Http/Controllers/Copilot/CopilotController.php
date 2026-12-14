@@ -46,7 +46,7 @@ class CopilotController extends Controller
 
     public static function routes(string $area): void
     {
-        Route::prefix('copilot')->name('copilot.')->middleware('throttle:copilot')->group(function () use ($area) {
+        Route::prefix('copilot')->name('copilot.')->middleware(['throttle:copilot', 'plan.feature:copilot'])->group(function () use ($area) {
             Route::get('/', [self::class, 'status'])->defaults('area', $area)->name('status');
             Route::post('ask', [self::class, 'ask'])->defaults('area', $area)->name('ask');
             Route::post('draft/{conversation}', [self::class, 'draft'])->defaults('area', $area)->whereNumber('conversation')->name('draft');
