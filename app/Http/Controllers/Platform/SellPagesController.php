@@ -7,7 +7,6 @@ use App\Domain\Marketing\Models\SellerPackage;
 use App\Domain\Marketing\Seo\Seo;
 use App\Domain\Marketing\Showcase\FeatureCatalogue;
 use App\Domain\Marketing\Showcase\HouseOffer;
-use App\Domain\Storefront\Models\Storefront;
 use App\Http\Controllers\Controller;
 use App\Support\Brand;
 use Inertia\Inertia;
@@ -143,11 +142,6 @@ class SellPagesController extends Controller
         $this->seo->set(['title' => 'Join', 'description' => 'Sell your home, buy or rent, or join as an agent or agency.', 'indexable' => true, 'canonical' => '/join']);
 
         return Inertia::render('platform/start', ['houseUrl' => $this->houseUrl()]);
-    }
-
-    private function house(): ?Storefront
-    {
-        return app(HouseOffer::class)->house();
     }
 
     private function houseUrl(): string
