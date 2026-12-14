@@ -42,14 +42,64 @@ export interface AdminPartnersProps {
     filter: string | null;
     totals: { ready: number; approved_bank: number; paid: number };
     /** Sprint 40.4: partners, funnel and leaderboard. */
+    list?: Row[];
+    funnel?: {
+        clicks: number;
+        leads: number;
+        trials: number;
+        converted: number;
+        active: number;
+        earned_cents: number;
+        paid_cents: number;
+        partners_with_referrals: number;
+    };
+    leaderboard?: Row[];
+    filters?: { period: string; agency: number | null; kind: string | null; q: string | null };
+    agencies?: { id: number; name: string }[];
     children?: ReactNode;
 }
+
+interface Row {
+    id: number;
+    name: string;
+    kind: 'agency' | 'agent' | 'partner';
+    agency: string | null;
+    code: string;
+    status: string;
+    rate: number | null;
+    clicks: number;
+    leads: number;
+    trials: number;
+    converted: number;
+    active: number;
+    earned_cents: number;
+    paid_cents: number;
+}
+
+const KIND: Record<string, string> = { agency: 'Agency', agent: 'Agent', partner: 'Outside partner' };
+const PERIODS: [string, string][] = [
+    ['month', 'This month'],
+    ['90', 'Last 90 days'],
+    ['all', 'All time'],
+];
 
 const field = 'border-brand-line mt-1 block w-full rounded-lg border bg-white px-2 py-1.5 text-sm';
 const STATUSES = ['ready', 'approved', 'paid', 'failed', 'cancelled'];
 
 /** HQ: the referral programme's settings and payouts (Sprint 40.3). */
-export default function AdminPartners({ settings, bank, payouts, filter, totals, children }: AdminPartnersProps) {
+export default function AdminPartners({
+    settings,
+    bank,
+    payouts,
+    filter,
+    totals,
+    list = [],
+    funnel,
+    leaderboard = [],
+    filters,
+    agencies = [],
+    children,
+}: AdminPartnersProps) {
     return (
         <BackOfficeShell area="admin" title="Referral partners">
             <PageHeader
@@ -57,6 +107,9 @@ export default function AdminPartners({ settings, bank, payouts, filter, totals,
                 description="Every agency and agent is a partner. Set the rates and payouts, and approve payouts here."
             />
             <FlashStatus />
+            {funnel && filters && (
+                <Overview funnel={funnel} leaderboard={leaderboard} list={list} filters={filters} agencies={agencies} defaults={settings.rates} />
+            )}
             {children}
             <SectionCard title="Programme settings" className="mb-5">
                 <SettingsForm settings={settings} />
@@ -368,5 +421,201 @@ function BankForm({ bank }: { bank: Record<string, string> }) {
                 </button>
             </div>
         </form>
+    );
+}
+
+/** HQ's view (Sprint 40.4): the funnel, the leaderboard, and every partner with filters. */
+function Overview({
+    funnel,
+    leaderboard,
+    list,
+    filters,
+    agencies,
+    defaults,
+}: {
+    funnel: NonNullable<AdminPartnersProps['funnel']>;
+    leaderboard: Row[];
+    list: Row[];
+    filters: NonNullable<AdminPartnersProps['filters']>;
+    agencies: { id: number; name: string }[];
+    defaults: Settings['rates'];
+}) {
+    const go = (next: Partial<NonNullable<AdminPartnersProps['filters']>>) => {
+        const f = { ...filters, ...next };
+        router.get('/admin/partners', Object.fromEntries(Object.entries(f).filter(([, v]) => v !== null && v !== '')), {
+            preserveScroll: true,
+            preserveState: true,
+        });
+    };
+    const steps: [string, number][] = [
+        ['Clicks', funnel.clicks],
+        ['Leads', funnel.leads],
+        ['Free trials', funnel.trials],
+        ['Converted', funnel.converted],
+        ['Active', funnel.active],
+    ];
+
+    return (
+        <>
+            <nav aria-label="Period" className="mb-3 flex flex-wrap gap-2 text-sm">
+                {PERIODS.map(([k, label]) => (
+                    <button
+                        key={k}
+                        type="button"
+                        onClick={() => go({ period: k })}
+                        className={`rounded-full border px-3 py-1 ${filters.period === k ? 'bg-brand-ink text-white' : 'bg-white'}`}
+                    >
+                        {label}
+                    </button>
+                ))}
+            </nav>
+            <dl className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-4 xl:grid-cols-7">
+                {steps.map(([label, n], i) => (
+                    <div key={label} className="border-brand-line rounded-2xl border bg-white p-4">
+                        <dt className="text-brand-muted text-sm">{label}</dt>
+                        <dd className="mt-1 text-2xl font-bold">{n.toLocaleString('en-AU')}</dd>
+                        {i > 0 && steps[i - 1][1] > 0 && (
+                            <dd className="text-brand-muted text-xs">{Math.round((n / steps[i - 1][1]) * 100)}% of the step before</dd>
+                        )}
+                    </div>
+                ))}
+                <div className="border-brand-line rounded-2xl border bg-white p-4">
+                    <dt className="text-brand-muted text-sm">Commission earned</dt>
+                    <dd className="mt-1 text-2xl font-bold">{formatPrice(funnel.earned_cents)}</dd>
+                </div>
+                <div className="border-brand-line rounded-2xl border bg-white p-4">
+                    <dt className="text-brand-muted text-sm">Paid out</dt>
+                    <dd className="mt-1 text-2xl font-bold">{formatPrice(funnel.paid_cents)}</dd>
+                    <dd className="text-brand-muted text-xs">{funnel.partners_with_referrals} partners with referrals</dd>
+                </div>
+            </dl>
+            <SectionCard title="Leaderboard" className="mb-5">
+                {leaderboard.length === 0 ? (
+                    <p className="text-sm">No referrals in this period yet.</p>
+                ) : (
+                    <ol className="divide-brand-line divide-y text-sm">
+                        {leaderboard.map((r, i) => (
+                            <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                                <span>
+                                    <strong>{i + 1}.</strong> {r.name} <span className="text-brand-muted">({KIND[r.kind]})</span>
+                                </span>
+                                <span className="text-brand-muted">
+                                    {r.clicks} clicks · {r.leads} leads · {r.converted} converted · {r.active} active ·{' '}
+                                    <strong className="text-brand-ink">{formatPrice(r.earned_cents)}</strong>
+                                </span>
+                            </li>
+                        ))}
+                    </ol>
+                )}
+            </SectionCard>
+            <SectionCard title="Partners" className="mb-5">
+                <div className="mb-3 grid gap-2 text-sm sm:grid-cols-3">
+                    <select
+                        aria-label="Agency"
+                        className={field}
+                        value={filters.agency ?? ''}
+                        onChange={(e) => go({ agency: e.target.value === '' ? null : Number(e.target.value) })}
+                    >
+                        <option value="">All agencies</option>
+                        {agencies.map((a) => (
+                            <option key={a.id} value={a.id}>
+                                {a.name}
+                            </option>
+                        ))}
+                    </select>
+                    <select aria-label="Kind" className={field} value={filters.kind ?? ''} onChange={(e) => go({ kind: e.target.value || null })}>
+                        <option value="">Agencies, agents and outside partners</option>
+                        <option value="agency">Agencies</option>
+                        <option value="agent">Agents</option>
+                        <option value="partner">Outside partners</option>
+                    </select>
+                    <input
+                        aria-label="Search by name, email or code"
+                        placeholder="Search by name, email or code"
+                        className={field}
+                        defaultValue={filters.q ?? ''}
+                        onKeyDown={(e) => {
+                            if (e.key === 'Enter') {
+                                go({ q: (e.target as HTMLInputElement).value });
+                            }
+                        }}
+                    />
+                </div>
+                <div className="overflow-x-auto">
+                    <table className="w-full text-left text-sm">
+                        <thead className="text-brand-muted">
+                            <tr>
+                                <th className="py-2 pr-3">Partner</th>
+                                <th className="py-2 pr-3 text-right">Clicks</th>
+                                <th className="py-2 pr-3 text-right">Leads</th>
+                                <th className="py-2 pr-3 text-right">Trials</th>
+                                <th className="py-2 pr-3 text-right">Converted</th>
+                                <th className="py-2 pr-3 text-right">Active</th>
+                                <th className="py-2 pr-3 text-right">Earned</th>
+                                <th className="py-2">Rate and status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {list.map((r) => (
+                                <PartnerRow key={r.id} row={r} fallback={defaults[r.kind]} />
+                            ))}
+                        </tbody>
+                    </table>
+                    {list.length === 0 && <p className="py-3 text-sm">No partners match.</p>}
+                </div>
+            </SectionCard>
+        </>
+    );
+}
+
+function PartnerRow({ row, fallback }: { row: Row; fallback: number }) {
+    const form = useForm({ rate_percent: row.rate === null ? '' : String(row.rate), status: row.status });
+
+    return (
+        <tr className="border-brand-line border-t align-top">
+            <td className="py-2 pr-3">
+                {row.name}
+                <span className="text-brand-muted block text-xs">
+                    {KIND[row.kind]} · {row.code}
+                </span>
+            </td>
+            <td className="py-2 pr-3 text-right">{row.clicks}</td>
+            <td className="py-2 pr-3 text-right">{row.leads}</td>
+            <td className="py-2 pr-3 text-right">{row.trials}</td>
+            <td className="py-2 pr-3 text-right">{row.converted}</td>
+            <td className="py-2 pr-3 text-right">{row.active}</td>
+            <td className="py-2 pr-3 text-right font-semibold">{formatPrice(row.earned_cents)}</td>
+            <td className="py-2">
+                <form
+                    className="flex flex-wrap items-center gap-1"
+                    onSubmit={(e) => {
+                        e.preventDefault();
+                        form.transform((d) => ({ ...d, rate_percent: d.rate_percent === '' ? null : Number(d.rate_percent) }));
+                        form.put(`/admin/partners/${row.id}`, { preserveScroll: true });
+                    }}
+                >
+                    <input
+                        aria-label={`Rate for ${row.name}`}
+                        className="border-brand-line w-16 rounded-lg border px-2 py-1"
+                        placeholder={`${fallback}`}
+                        value={form.data.rate_percent}
+                        onChange={(e) => form.setData('rate_percent', e.target.value)}
+                    />
+                    %
+                    <select
+                        aria-label={`Status of ${row.name}`}
+                        className="border-brand-line rounded-lg border px-1 py-1"
+                        value={form.data.status}
+                        onChange={(e) => form.setData('status', e.target.value)}
+                    >
+                        <option value="active">Active</option>
+                        <option value="paused">Paused</option>
+                    </select>
+                    <button type="submit" disabled={form.processing} className="underline">
+                        Save
+                    </button>
+                </form>
+            </td>
+        </tr>
     );
 }

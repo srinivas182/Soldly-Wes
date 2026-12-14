@@ -2,9 +2,13 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Domain\Agency\Models\Agency;
+use App\Domain\Partners\Models\Partner;
 use App\Domain\Partners\Models\PartnerPayout;
 use App\Domain\Partners\PartnerPayouts;
 use App\Domain\Partners\PartnerSettings;
+use App\Domain\Partners\PartnerStats;
+use App\Domain\Shared\Audit\AuditLogger;
 use App\Domain\Shared\Settings\Settings;
 use App\Http\Controllers\Controller;
 use App\Models\User;
@@ -32,6 +36,7 @@ class PartnersController extends Controller
         Route::post('partners/payouts/{payout}/cancel', [self::class, 'cancel'])->whereNumber('payout')->name('partners.payouts.cancel');
         Route::post('partners/payouts/{payout}/paid', [self::class, 'paid'])->whereNumber('payout')->name('partners.payouts.paid');
         Route::get('partners/payouts/bank-file', [self::class, 'bankFile'])->name('partners.payouts.bank-file');
+        Route::put('partners/{partner}', [self::class, 'update'])->whereNumber('partner')->name('partners.update'); // Sprint 40.4
     }
 
     public function index(Request $request, Settings $store): Response
@@ -39,7 +44,24 @@ class PartnersController extends Controller
         $status = $request->query('status');
         $bank = (array) $store->get('partners.bank', []);
 
+        // Sprint 40.4: partners with their funnel, filters, and the leaderboard.
+        $period = in_array($request->query('period'), ['month', '90', 'all'], true) ? (string) $request->query('period') : 'month';
+        $from = match ($period) {
+            'month' => now('Australia/Sydney')->startOfMonth()->utc(),
+            '90' => now()->subDays(90),
+            default => null,
+        };
+        $agencyId = is_numeric($request->query('agency')) ? (int) $request->query('agency') : null;
+        $kind = in_array($request->query('kind'), ['agency', 'agent', 'partner'], true) ? (string) $request->query('kind') : null;
+        $search = is_string($request->query('q')) ? mb_substr($request->query('q'), 0, 80) : null;
+        $stats = app(PartnerStats::class);
+
         return Inertia::render('admin/partners', [
+            'list' => $stats->rows(['agency_id' => $agencyId, 'kind' => $kind, 'search' => $search, 'from' => $from], 100),
+            'funnel' => $stats->totals($from),
+            'leaderboard' => $stats->rows(['from' => $from], 10)->filter(fn (array $r) => $r['leads'] + $r['converted'] + $r['earned_cents'] > 0)->values(),
+            'filters' => ['period' => $period, 'agency' => $agencyId, 'kind' => $kind, 'q' => $search],
+            'agencies' => Agency::query()->whereIn('id', Partner::query()->whereNotNull('agency_id')->select('agency_id'))->orderBy('name')->get(['id', 'name'])->map(fn (Agency $a) => ['id' => $a->id, 'name' => $a->name])->values(),
             'settings' => $this->settings->all(),
             'bank' => ['bank' => $bank['bank'] ?? '', 'user_name' => $bank['user_name'] ?? '', 'user_id' => $bank['user_id'] ?? '', 'bsb' => $bank['bsb'] ?? '', 'account' => $bank['account'] ?? '', 'account_name' => $bank['account_name'] ?? ''],
             'payouts' => PartnerPayout::query()->with(['partner.agency', 'partner.user'])
@@ -120,6 +142,18 @@ class PartnersController extends Controller
         $this->payouts->markPaid(PartnerPayout::query()->findOrFail($payout), $this->me($request));
 
         return back()->with('status', 'Marked as paid; the partner has been told.');
+    }
+
+    /** HQ sets one partner's own rate (for new referrals) or pauses them. */
+    public function update(Request $request, int $partner): RedirectResponse
+    {
+        $model = Partner::query()->findOrFail($partner);
+        $data = $request->validate(['rate_percent' => ['nullable', 'numeric', 'min:0', 'max:100'], 'status' => ['required', Rule::in(['active', 'paused'])]]);
+        $old = ['rate_percent' => $model->rate_percent, 'status' => $model->status];
+        $model->forceFill(['rate_percent' => $data['rate_percent'] ?? null, 'status' => $data['status']])->save();
+        app(AuditLogger::class)->log('partners.partner_changed', $model, $old, $data, $this->me($request));
+
+        return back()->with('status', 'Partner saved.');
     }
 
     public function bankFile(): SymfonyResponse

@@ -12,6 +12,7 @@ use App\Domain\Partners\PartnerPayouts;
 use App\Domain\Partners\Partners;
 use App\Domain\Partners\PartnerSettings;
 use App\Domain\Partners\PartnerStatement;
+use App\Domain\Partners\PartnerStats;
 use App\Domain\Shared\Tenancy\CurrentAgency;
 use App\Http\Controllers\Controller;
 use App\Models\User;
@@ -30,12 +31,14 @@ class PartnerDashboardController extends Controller
 
     public static function routes(string $area): void
     {
-        Route::get('partner', [self::class, 'show'])->defaults('area', $area)->name('partner.show');
+        // In the agency and agent areas it is /{area}/partner; outside partners have their own area at /partner (Sprint 40.4).
+        $b = $area === 'partner' ? '' : 'partner/';
+        Route::get($area === 'partner' ? '/' : 'partner', [self::class, 'show'])->defaults('area', $area)->name('partner.show');
         // Payout details and statements (Sprint 40.3)
-        Route::put('partner/payout-details', [self::class, 'details'])->defaults('area', $area)->name('partner.details');
-        Route::post('partner/payout-account', [self::class, 'payoutAccount'])->defaults('area', $area)->middleware('throttle:10,1')->name('partner.payout-account');
-        Route::get('partner/payout-account/return', [self::class, 'payoutReturn'])->defaults('area', $area)->name('partner.payout-return');
-        Route::get('partner/statements/{payout}', [self::class, 'statement'])->defaults('area', $area)->whereNumber('payout')->name('partner.statement');
+        Route::put($b.'payout-details', [self::class, 'details'])->defaults('area', $area)->name('partner.details');
+        Route::post($b.'payout-account', [self::class, 'payoutAccount'])->defaults('area', $area)->middleware('throttle:10,1')->name('partner.payout-account');
+        Route::get($b.'payout-account/return', [self::class, 'payoutReturn'])->defaults('area', $area)->name('partner.payout-return');
+        Route::get($b.'statements/{payout}', [self::class, 'statement'])->defaults('area', $area)->whereNumber('payout')->name('partner.statement');
     }
 
     /** The partner for this page; payout details for an agency only by its principal. */
@@ -44,6 +47,9 @@ class PartnerDashboardController extends Controller
         $user = $request->user();
         abort_unless($user instanceof User, 403);
         $area = (string) $request->route('area');
+        if ($area === 'partner') {
+            return $this->partners->forOutsider($user);
+        }
         $agencyId = (int) $this->current->id();
         if ($area === 'agency') {
             abort_if($manage && $this->current->role() !== AgencyRole::Principal, 403);
@@ -102,13 +108,16 @@ class PartnerDashboardController extends Controller
 
     public function show(Request $request): Response
     {
-        $user = $request->user();
-        abort_unless($user instanceof User, 403);
         $area = (string) $request->route('area');
-        $agencyId = (int) $this->current->id();
-        $partner = $area === 'agency' ? $this->partners->forPerson($user, $agencyId, $this->current->role()) : $this->partners->forAgent($user, $agencyId);
+        $partner = $this->partnerFor($request);
+        $page = $this->page($partner, $area);
+        // Leaderboards (Sprint 40.4): a principal sees their agents; agents only if HQ allows it.
+        if ($partner->agency_id !== null && ($partner->kind === 'agency' || $this->settings->all()['agent_leaderboard'])) {
+            $page['leaderboard'] = app(PartnerStats::class)->rows(['agency_id' => $partner->agency_id, 'kind' => 'agent', 'from' => now('Australia/Sydney')->startOfMonth()->utc()], 20)
+                ->map(fn (array $r) => ['name' => $r['name'], 'clicks' => $r['clicks'], 'leads' => $r['leads'], 'converted' => $r['converted'], 'earned_cents' => $r['earned_cents']])->values();
+        }
 
-        return Inertia::render('partners/dashboard', $this->page($partner, $area));
+        return Inertia::render('partners/dashboard', $page);
     }
 
     /** @return array<string, mixed> */

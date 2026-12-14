@@ -39,7 +39,7 @@ import {
     type LucideIcon,
 } from 'lucide-react';
 
-export type AreaKey = 'admin' | 'agency' | 'agent' | 'seller' | 'buyer' | 'designer';
+export type AreaKey = 'admin' | 'agency' | 'agent' | 'seller' | 'buyer' | 'designer' | 'partner';
 
 export interface ShellNavItem {
     title: string;
@@ -65,6 +65,7 @@ export const areaBadge: Record<AreaKey, string | null> = {
     seller: null,
     buyer: null,
     designer: 'Designer',
+    partner: 'Partner',
 };
 
 export const navigation: Record<AreaKey, ShellNavGroup[]> = {
@@ -173,6 +174,16 @@ export const navigation: Record<AreaKey, ShellNavGroup[]> = {
     designer: [
         {
             items: [{ title: 'My templates', href: '/designer', icon: Layers }],
+        },
+        {
+            title: 'Me',
+            items: [{ title: 'Settings', href: '/settings/profile', icon: Settings }],
+        },
+    ],
+    // Outside referral partners (Sprint 40.4).
+    partner: [
+        {
+            items: [{ title: 'Refer and earn', href: '/partner', icon: Layers }],
         },
         {
             title: 'Me',

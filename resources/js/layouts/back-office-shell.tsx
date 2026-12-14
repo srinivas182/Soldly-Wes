@@ -162,6 +162,7 @@ const areaNames: Record<AreaKey, string> = {
     seller: 'My sale',
     buyer: 'My home search',
     designer: 'Designer',
+    partner: 'Referral partner',
 };
 
 /** Where you are: the area and, for agency staff, which agency. */

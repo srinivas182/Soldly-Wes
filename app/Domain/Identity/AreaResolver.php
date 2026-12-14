@@ -5,6 +5,7 @@ namespace App\Domain\Identity;
 use App\Domain\Listing\Models\Listing;
 use App\Domain\Marketing\Models\TemplateDesigner;
 use App\Domain\Marketplace\Models\FullServiceMove;
+use App\Domain\Partners\Models\Partner;
 use App\Domain\Seller\Credits\PackageCredit;
 use App\Domain\Shared\Tenancy\CurrentAgency;
 use App\Models\User;
@@ -48,6 +49,11 @@ class AreaResolver
         // Template designers (Sprint 12.3), after the buyer area so it never becomes the home.
         if (TemplateDesigner::query()->where('user_id', $user->id)->exists()) {
             $areas[] = Area::Designer;
+        }
+
+        // Outside referral partners (Sprint 40.4); agencies and agents use Refer and earn in their own area.
+        if (Partner::query()->where('kind', 'partner')->where('user_id', $user->id)->exists()) {
+            $areas[] = Area::Partner;
         }
 
         return $areas;

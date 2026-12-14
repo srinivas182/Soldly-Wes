@@ -149,6 +149,7 @@ use App\Http\Controllers\OfferPublicController;
 use App\Http\Controllers\OfferRoomController;
 use App\Http\Controllers\OffersController;
 use App\Http\Controllers\Partners\PartnerDashboardController;
+use App\Http\Controllers\Partners\PublicPartnersController;
 use App\Http\Controllers\Partners\ReferralLinkController;
 use App\Http\Controllers\PlansController;
 use App\Http\Controllers\PlanUnsubscribeController;
@@ -316,6 +317,8 @@ Route::middleware('site:platform')->group(function () {
     });
     Route::get('demo', [PlatformEnquiryController::class, 'demo'])->name('demo');
     AskSoldlyController::routes(); // Ask Soldly on the main site (Sprint 39.2)
+    Route::get('partners', [PublicPartnersController::class, 'show'])->name('partners.landing'); // Sprint 40.4
+    Route::post('partners/sign-up', [PublicPartnersController::class, 'signUp'])->middleware(['guest', 'throttle:5,1'])->name('partners.sign-up');
     Route::get('r/{code}', ReferralLinkController::class)->where('code', '[A-Za-z0-9]{4,16}')->middleware('throttle:60,1')->name('partner.link'); // Sprint 40.1
 
     // The software page is "/" again (Sprint 36.1); one page each for agencies and agents, and moving in (Sprint 36.3).
@@ -592,6 +595,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('ready/resume-emails', 'resumeEmails')->name('ready.resume-emails');
         Route::get('ready/my-data.json', 'export')->middleware('throttle:5,1')->name('ready.export');
         Route::delete('account', 'destroy')->middleware('throttle:5,1')->name('account.destroy');
+    });
+    // Outside referral partners (Sprint 40.4): anyone signed in can join; the area opens once they have.
+    Route::post('partners/join', [PublicPartnersController::class, 'join'])->middleware('throttle:5,1')->name('partners.join.signed-in');
+    Route::middleware('area:partner')->prefix('partner')->name('partner-area.')->group(function () {
+        PartnerDashboardController::routes('partner');
     });
     // Template designers (Sprint 12.3): anyone signed in can apply; the area opens once they have.
     Route::get('designer/apply', [DesignerController::class, 'apply'])->name('designer.apply');
