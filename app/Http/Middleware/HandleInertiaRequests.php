@@ -5,6 +5,7 @@ namespace App\Http\Middleware;
 use App\Domain\Agency\Models\Agency;
 use App\Domain\Agency\Move\Assist\SupportGrant;
 use App\Domain\AgentTools\AgentTools;
+use App\Domain\Billing\Gst;
 use App\Domain\Ideas\Ideas;
 use App\Domain\Identity\Area;
 use App\Domain\Identity\AreaResolver;
@@ -61,6 +62,8 @@ class HandleInertiaRequests extends Middleware
             'name' => config('soldly.brand.name', Brand::name()),
             // The site footer and brand details (Sprint 19.2).
             'brand' => fn () => self::brand(),
+            // GST Soldly adds to its own prices, as a percentage (0 when it doesn't charge GST; Sprint 38.4).
+            'gstPercent' => fn () => Gst::charged() ? Gst::percent() : 0,
             // Website builder theme and menu for this site, once published (Sprint 19.4).
             'siteTheme' => function () use ($request) {
                 $site = app(SitePages::class)->siteFor($request);

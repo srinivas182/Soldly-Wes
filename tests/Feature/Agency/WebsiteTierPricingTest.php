@@ -111,11 +111,11 @@ class WebsiteTierPricingTest extends BillingTestCase
         $pricing = app(PlanPricing::class);
         $flat = AgencyPlan::query()->where('slug', 'network')->firstOrFail();
 
-        $this->assertSame($flat->monthly_price_cents, $pricing->quote($flat, BillingInterval::Month, 12, false)['total_cents']);
-        $this->assertSame(4900, $pricing->quote($this->perAgent, BillingInterval::Month, 0, false)['total_cents']);
-        $this->assertSame(4900 * 4 + 1000 * 4, $pricing->quote($this->perAgent, BillingInterval::Month, 4, true)['total_cents']);
-        $this->assertSame(19900, $pricing->quote($this->team, BillingInterval::Month, 2, false)['total_cents']);
-        $this->assertSame(199000 + 29000 * 3 + 50000, $pricing->quote($this->team, BillingInterval::Year, 5, true)['total_cents']);
+        $this->assertSame($flat->monthly_price_cents, $pricing->quote($flat, BillingInterval::Month, 12, false)['subtotal_cents']);
+        $this->assertSame(4900, $pricing->quote($this->perAgent, BillingInterval::Month, 0, false)['subtotal_cents']);
+        $this->assertSame(4900 * 4 + 1000 * 4, $pricing->quote($this->perAgent, BillingInterval::Month, 4, true)['subtotal_cents']);
+        $this->assertSame(19900, $pricing->quote($this->team, BillingInterval::Month, 2, false)['subtotal_cents']);
+        $this->assertSame(199000 + 29000 * 3 + 50000, $pricing->quote($this->team, BillingInterval::Year, 5, true)['subtotal_cents']);
         $this->assertSame(['base' => 1, 'extra_agent' => 3, 'sre_feed' => 0], $pricing->quantities($this->team, 5, false));
     }
 
@@ -136,7 +136,7 @@ class WebsiteTierPricingTest extends BillingTestCase
             && $r['line_items'][0] === ['price' => $team->stripe_monthly_price_id, 'quantity' => 1]
             && $r['line_items'][1] === ['price' => $team->stripe_component_prices['extra_agent_month']['id'], 'quantity' => 1]
             && $r['line_items'][2] === ['price' => $team->stripe_component_prices['sre_feed_month']['id'], 'quantity' => 1]);
-        Http::assertSent(fn (HttpRequest $r) => str_ends_with($r->url(), '/prices') && ($r['metadata']['component'] ?? null) === 'extra_agent' && $r['unit_amount'] === 2900);
+        Http::assertSent(fn (HttpRequest $r) => str_ends_with($r->url(), '/prices') && ($r['metadata']['component'] ?? null) === 'extra_agent' && $r['unit_amount'] === 2900 + 290); // plus GST (Sprint 38.4)
     }
 
     public function test_a_flat_plan_checks_out_exactly_as_before(): void

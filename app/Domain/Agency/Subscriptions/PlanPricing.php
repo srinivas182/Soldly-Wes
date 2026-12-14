@@ -7,6 +7,7 @@ use App\Domain\Agency\Enums\BillingInterval;
 use App\Domain\Agency\Enums\MembershipStatus;
 use App\Domain\Agency\Models\Agency;
 use App\Domain\Agency\Models\AgencyMembership;
+use App\Domain\Billing\Gst;
 use App\Domain\Marketing\Models\AgencyPlan;
 use App\Domain\Network\Models\AgentSite;
 
@@ -49,7 +50,9 @@ class PlanPricing
     /**
      * Each part of the price, and the total, for one billing period.
      *
-     * @return array{lines: list<array{component: string, label: string, quantity: int, unit_cents: int, total_cents: int}>, total_cents: int, agents: int}
+     * Prices are without GST; GST at HQ's rate is added on each line, as Stripe charges it (Sprint 38.4).
+     *
+     * @return array{lines: list<array{component: string, label: string, quantity: int, unit_cents: int, total_cents: int}>, subtotal_cents: int, gst_cents: int, gst_percent: float, total_cents: int, agents: int}
      */
     public function quote(AgencyPlan $plan, BillingInterval $interval, int $agents, bool $sreFeed): array
     {
@@ -82,9 +85,15 @@ class PlanPricing
                 : $this->line(self::SRE_FEED, 'socialrealestate.ai feed', 1, $sre);
         }
 
+        $subtotal = array_sum(array_column($lines, 'total_cents'));
+        $gst = array_sum(array_map(fn (array $l) => Gst::on($l['unit_cents']) * $l['quantity'], $lines));
+
         return [
             'lines' => $lines,
-            'total_cents' => array_sum(array_column($lines, 'total_cents')),
+            'subtotal_cents' => $subtotal,
+            'gst_cents' => $gst,
+            'gst_percent' => Gst::charged() ? Gst::percent() : 0.0,
+            'total_cents' => $subtotal + $gst,
             'agents' => $agents,
         ];
     }

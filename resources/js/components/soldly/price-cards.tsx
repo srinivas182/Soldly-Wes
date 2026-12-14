@@ -2,8 +2,9 @@ import { Check } from 'lucide-react';
 
 import { Rich } from '@/components/soldly/listed-on';
 import { PackageChannels } from '@/components/soldly/package-channels';
+import { useGstPercent } from '@/hooks/use-gst-percent';
 import { formatCents } from '@/lib/money';
-import { type TierPricing, priceUnit } from '@/lib/plan-pricing';
+import { type TierPricing, plusGst, priceUnit } from '@/lib/plan-pricing';
 
 export interface SellerPackageData {
     slug: string;
@@ -99,6 +100,8 @@ export function PackageCards({
 
 /** Agency plans, as set in the admin area (Sprint 29.7). */
 export function PlanCards({ plans }: { plans: AgencyPlanData[] }) {
+    const gst = plusGst(useGstPercent());
+
     return (
         <div className="grid gap-6 md:grid-cols-3">
             {plans.map((p) => (
@@ -114,17 +117,19 @@ export function PlanCards({ plans }: { plans: AgencyPlanData[] }) {
                         <>
                             <p className="mt-4">
                                 <span className="text-3xl font-extrabold tracking-tight">{formatCents(p.monthly_price_cents)}</span>
+                                <span className="text-sm font-semibold">{gst}</span>
                                 <span className="text-brand-muted text-sm"> {priceUnit(p, 'month', formatCents)}</span>
                             </p>
                             <p className="text-brand-muted text-xs">
-                                or {formatCents(p.yearly_price_cents)} {priceUnit(p, 'year', formatCents)}
+                                or {formatCents(p.yearly_price_cents)}
+                                {gst} {priceUnit(p, 'year', formatCents)}
                             </p>
                         </>
                     )}
                     {!p.price_on_application && (p.sre_feed_monthly_cents ?? 0) > 0 && (
                         <p className="text-brand-muted text-xs">
-                            socialrealestate.ai feed: +{formatCents(p.sre_feed_monthly_cents ?? 0)}{' '}
-                            {p.pricing_model === 'per_agent' ? 'per agent a month' : 'a month'}
+                            socialrealestate.ai feed: +{formatCents(p.sre_feed_monthly_cents ?? 0)}
+                            {gst} {p.pricing_model === 'per_agent' ? 'per agent a month' : 'a month'}
                         </p>
                     )}
                     <Features items={p.features} />

@@ -54,6 +54,7 @@ class BillingController extends Controller
                 'plan_name' => $subscription->plan->name,
                 'interval' => $subscription->interval->value,
                 'price_cents' => $subscription->priceCents(),
+                'old_prices' => $subscription->onOldPrices(), // Sprint 38.4: still paying the old price, GST inside it
                 'status' => $subscription->status->value,
                 'status_label' => $subscription->status->label(),
                 'trial_ends_at' => $subscription->trial_ends_at?->toIso8601String(),

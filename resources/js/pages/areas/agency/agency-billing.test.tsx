@@ -89,6 +89,8 @@ describe('Agency billing', () => {
                     price_cents: 22800,
                     quote: {
                         agents: 3,
+                        subtotal_cents: 22800,
+                        gst_cents: 0,
                         total_cents: 22800,
                         lines: [
                             { component: 'base', label: 'Pro website, 2 agents included', quantity: 1, unit_cents: 19900, total_cents: 19900 },

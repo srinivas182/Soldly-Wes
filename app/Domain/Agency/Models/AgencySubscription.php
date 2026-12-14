@@ -33,6 +33,8 @@ use Illuminate\Support\Carbon;
  * @property int|null $billed_agents agents billed on a per-agent or per-agency plan (Sprint 30.1)
  * @property array<string, array{id: string, quantity: int}>|null $stripe_items
  * @property Carbon|null $converted_at first paid after the trial
+ * @property float|null $gst_percent the GST its Stripe prices add; null while on the prices from before Sprint 38.4
+ * @property Carbon|null $gst_moved_at when HQ moved it to the prices plus GST
  * @property-read Agency $agency
  * @property-read AgencyPlan $plan
  */
@@ -43,7 +45,7 @@ class AgencySubscription extends Model
     protected $fillable = [
         'agency_id', 'agency_plan_id', 'interval', 'status', 'trial_ends_at', 'current_period_ends_at',
         'cancel_at_period_end', 'stripe_subscription_id', 'stripe_item_id', 'grace_ends_at', 'paused_at',
-        'trial_reminders_sent', 'ended_at', 'converted_at', 'billed_agents', 'stripe_items',
+        'trial_reminders_sent', 'ended_at', 'converted_at', 'billed_agents', 'stripe_items', 'gst_percent', 'gst_moved_at',
     ];
 
     protected function casts(): array
@@ -62,6 +64,8 @@ class AgencySubscription extends Model
             'trial_extensions' => 'array',
             'ended_at' => 'datetime',
             'converted_at' => 'datetime',
+            'gst_percent' => 'float',
+            'gst_moved_at' => 'datetime',
         ];
     }
 
@@ -109,9 +113,15 @@ class AgencySubscription extends Model
         return $this->interval === BillingInterval::Year ? (int) round($cents / 12) : $cents;
     }
 
-    /** What the agency pays each period: the plan, extra agents and the SRE feed (Sprint 30.1). */
+    /** Whether Stripe still charges it the prices from before plans became "+ GST" (Sprint 38.4). */
+    public function onOldPrices(): bool
+    {
+        return $this->gst_percent === null && $this->hasCard() && $this->stripe_item_id !== null;
+    }
+
+    /** The agency's price each period, without GST: the plan, agents and the SRE feed (Sprint 30.1; ex GST from 38.4). */
     public function priceCents(): int
     {
-        return app(PlanPricing::class)->quote($this->plan, $this->interval, $this->billed_agents ?? 1, $this->agency->sre_feed)['total_cents'];
+        return app(PlanPricing::class)->quote($this->plan, $this->interval, $this->billed_agents ?? 1, $this->agency->sre_feed)['subtotal_cents'];
     }
 }

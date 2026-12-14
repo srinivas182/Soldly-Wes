@@ -132,6 +132,7 @@ interface PricingProps {
     plans: PlanRow[];
     packages: PackageRow[];
     savings: { commission_rate: number; compare_package: string };
+    gst?: { percent: number; registered: boolean; old_prices: { agency: string; plan: string; next_bill: string | null }[] };
     agencyPackages?: AgencyPackageRules;
     portalLaunches?: PortalLaunchRules;
     srePackagesEnabled?: boolean;
@@ -157,6 +158,8 @@ const statusText: Record<string, string> = {
     'plan-saved': 'Agency plan saved.',
     'package-saved': 'Seller package saved.',
     'savings-saved': 'Savings calculator saved.',
+    'gst-saved': 'GST rate saved. New sign-ups pay it now; move existing subscriptions when you are ready.',
+    'gst-moved': 'Subscriptions moved to the new prices from their next bill. Their principals have been emailed.',
     'agency-packages-saved': "Minimum price for agencies' packages saved.",
     'messaging-saved': 'SMS and WhatsApp allowances and prices saved.',
     'id-checks-saved': 'Buyer ID check allowances and price saved.',
@@ -312,7 +315,7 @@ function PlanEditor({ plan, templates = [] }: { plan: PlanRow; templates?: { key
                 ) : (
                     <div />
                 )}
-                <Field id={`${id}-m`} label={`Monthly price${unit} ($, incl. GST)`} error={errors.monthly_price}>
+                <Field id={`${id}-m`} label={`Monthly price${unit} ($, before GST)`} error={errors.monthly_price}>
                     <input
                         id={`${id}-m`}
                         inputMode="decimal"
@@ -321,7 +324,7 @@ function PlanEditor({ plan, templates = [] }: { plan: PlanRow; templates?: { key
                         onChange={(e) => setData('monthly_price', e.target.value)}
                     />
                 </Field>
-                <Field id={`${id}-y`} label={`Yearly price${unit} ($, incl. GST)`} error={errors.yearly_price}>
+                <Field id={`${id}-y`} label={`Yearly price${unit} ($, before GST)`} error={errors.yearly_price}>
                     <input
                         id={`${id}-y`}
                         inputMode="decimal"
@@ -652,6 +655,78 @@ function AgencyPackagesEditor({ rules }: { rules: AgencyPackageRules }) {
                 </div>
             )}
         </form>
+    );
+}
+
+/** GST added to Soldly's prices, and moving subscriptions still on older prices (Sprint 38.4). */
+function GstEditor({ gst }: { gst: NonNullable<PricingProps['gst']> }) {
+    const { data, setData, put, processing, errors } = useForm({ gst_percent: String(gst.percent) });
+    const submit: FormEventHandler = (e) => {
+        e.preventDefault();
+        put('/admin/pricing/gst', { preserveScroll: true });
+    };
+    const count = gst.old_prices.length;
+
+    return (
+        <div className="space-y-4 text-sm">
+            <p className="text-brand-muted">
+                Plan prices are shown before GST, and GST at this rate is added when agencies pay.
+                {!gst.registered && ' The business is set as not registered for GST, so none is added.'}
+            </p>
+            <form onSubmit={submit} className="flex flex-wrap items-end gap-3">
+                <Field id="gst-percent" label="GST rate (%)" error={errors.gst_percent}>
+                    <input
+                        id="gst-percent"
+                        inputMode="decimal"
+                        className={input}
+                        value={data.gst_percent}
+                        onChange={(e) => setData('gst_percent', e.target.value)}
+                    />
+                </Field>
+                <button
+                    type="submit"
+                    disabled={processing}
+                    className="bg-brand-ink min-h-10 rounded-full px-5 text-sm font-semibold text-white disabled:opacity-60"
+                >
+                    Save GST rate
+                </button>
+            </form>
+            <div>
+                <h3 className="font-semibold">Subscriptions on older prices: {count}</h3>
+                {count === 0 ? (
+                    <p className="text-brand-muted">Every paying agency is on the current prices.</p>
+                ) : (
+                    <>
+                        <p className="text-brand-muted">
+                            These agencies still pay their old price, with GST inside it. Moving them changes nothing today: their next bill is the
+                            current price plus GST, and each principal gets an email first.
+                        </p>
+                        <ul className="mt-2 max-h-48 list-disc overflow-y-auto pl-5">
+                            {gst.old_prices.map((o, i) => (
+                                <li key={i}>
+                                    {o.agency} ({o.plan}){o.next_bill ? `, next bill ${new Date(o.next_bill).toLocaleDateString('en-AU')}` : ''}
+                                </li>
+                            ))}
+                        </ul>
+                        <button
+                            type="button"
+                            className="border-brand-ink mt-3 min-h-10 rounded-full border px-5 font-semibold"
+                            onClick={() => {
+                                if (
+                                    window.confirm(
+                                        `Move ${count} subscription${count === 1 ? '' : 's'} to the current prices plus GST from their next bill?`,
+                                    )
+                                ) {
+                                    router.post('/admin/pricing/gst/move', {}, { preserveScroll: true });
+                                }
+                            }}
+                        >
+                            Move existing subscriptions
+                        </button>
+                    </>
+                )}
+            </div>
+        </div>
     );
 }
 
@@ -1111,6 +1186,7 @@ export default function Pricing({
     plans,
     packages,
     savings,
+    gst,
     agencyPackages,
     portalLaunches,
     srePackagesEnabled = false,
@@ -1133,7 +1209,12 @@ export default function Pricing({
                 </p>
             )}
             <div className="space-y-5">
-                <SectionCard title="Agency plans (soldsolo.com.au)">
+                {gst && (
+                    <SectionCard title="GST">
+                        <GstEditor gst={gst} />
+                    </SectionCard>
+                )}
+                <SectionCard title="Agency plans (before GST)">
                     <div className="grid gap-4 xl:grid-cols-3">
                         {plans.map((plan) => (
                             <PlanEditor key={plan.id} plan={plan} templates={templates} />

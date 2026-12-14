@@ -94,6 +94,8 @@ export interface SharedData {
     areas: { key: 'admin' | 'agency' | 'agent' | 'seller' | 'buyer'; label: string; path: string }[];
     storefront: StorefrontInfo | null;
     brand?: BrandInfo;
+    /** GST added to Soldly's own prices, as a percentage; 0 when none (Sprint 38.4). */
+    gstPercent?: number;
     siteTheme?: SiteTheme | null;
     siteMenu?: { label: string; href: string }[];
     turnstileSiteKey: string | null;

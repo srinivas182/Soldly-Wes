@@ -7,6 +7,7 @@ use App\Domain\Agency\Enums\SubscriptionStatus;
 use App\Domain\Agency\Models\Agency;
 use App\Domain\Agency\Models\AgencySubscription;
 use App\Domain\Agency\Notifications\PaymentFailed;
+use App\Domain\Agency\Notifications\PricesNowPlusGst;
 use App\Domain\Agency\Notifications\SreFeedEnding;
 use App\Domain\Agency\Notifications\SubscriptionPaused;
 use App\Domain\Billing\Enums\OrderKind;
@@ -20,6 +21,7 @@ use App\Domain\Sre\SreDiscounts;
 use App\Models\User;
 use App\Support\Brand;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Validation\ValidationException;
@@ -251,6 +253,51 @@ class AgencyBilling
         return $items;
     }
 
+    /**
+     * Subscriptions Stripe still charges at older prices: from before plans became "+ GST", or at
+     * a GST rate HQ has since changed (Sprint 38.4).
+     *
+     * @return Collection<int, AgencySubscription>
+     */
+    public function onOldPrices(): Collection
+    {
+        $rate = Gst::charged() ? Gst::percent() : 0.0;
+
+        return AgencySubscription::query()->with(['plan', 'agency'])->whereNotNull('stripe_item_id')->where('status', '!=', SubscriptionStatus::Cancelled->value)
+            ->where(fn ($q) => $q->whereNull('gst_percent')->orWhere('gst_percent', '!=', $rate))->get()
+            ->filter(fn (AgencySubscription $s) => $this->live($s))->values();
+    }
+
+    /**
+     * Moves a subscription to the current prices plus GST from its next billing date (no charge
+     * now), and emails the principals what they will pay (Sprint 38.4).
+     */
+    public function moveToCurrentPrices(AgencySubscription $subscription, User $by): void
+    {
+        if (! $this->live($subscription)) {
+            return;
+        }
+        $plan = $subscription->plan;
+        $items = [['id' => (string) $subscription->stripe_item_id, 'price' => $this->plans->price($plan, $subscription->interval)]];
+        foreach ([PlanPricing::EXTRA_AGENT, PlanPricing::SRE_FEED] as $component) {
+            $have = $subscription->stripe_items[$component] ?? null;
+            if ($have !== null) {
+                $items[] = ['id' => $have['id'], 'price' => $this->plans->componentPrice($plan, $component, $subscription->interval)];
+            }
+        }
+        $this->stripe->post('/v1/subscriptions/'.$subscription->stripe_subscription_id, [
+            'items' => $items,
+            'proration_behavior' => 'none', // nothing now: the next bill is at the new prices
+        ], idempotencyKey: 'soldly-gst-move-'.$subscription->id.'-'.Gst::percent());
+
+        $old = ['gst_percent' => $subscription->gst_percent];
+        $subscription->forceFill(['gst_percent' => Gst::charged() ? Gst::percent() : 0.0, 'gst_moved_at' => now()])->save();
+        $this->audit->log('subscription.gst_moved', $subscription, $old, ['gst_percent' => $subscription->gst_percent], $by);
+
+        $quote = $this->pricing->quote($plan, $subscription->interval, $subscription->billed_agents ?? 1, $subscription->agency->sre_feed);
+        Notification::send($subscription->agency->principals(), new PricesNowPlusGst($subscription, $quote));
+    }
+
     /** Whether Stripe bills this subscription now (a card is on file and it hasn't ended). */
     private function live(AgencySubscription $subscription): bool
     {
@@ -311,14 +358,14 @@ class AgencyBilling
             if (! is_string($priceId) || ! isset($candidate['id'])) {
                 continue;
             }
-            $plan = $this->plans->fromPrice($priceId);
+            $plan = $this->plans->fromPrice($priceId, is_array($candidate['price']) ? $candidate['price'] : null);
             if ($plan !== null && $found === null) {
                 $found = $plan;
                 $item = $candidate;
 
                 continue;
             }
-            $component = $this->plans->componentFromPrice($priceId);
+            $component = $this->plans->componentFromPrice($priceId, is_array($candidate['price']) ? $candidate['price'] : null);
             if ($component !== null) {
                 $components[$component] = ['id' => (string) $candidate['id'], 'quantity' => (int) ($candidate['quantity'] ?? 1)];
             }
@@ -338,6 +385,11 @@ class AgencyBilling
 
         if (isset($item['id'])) {
             $attributes['stripe_items'] = [PlanPricing::BASE => ['id' => (string) $item['id'], 'quantity' => (int) ($item['quantity'] ?? 1)], ...$components];
+        }
+        // The GST its plan price adds, from the price's metadata (Sprint 38.4); older prices have none.
+        $gst = $item['price']['metadata']['gst_percent'] ?? null;
+        if (is_numeric($gst)) {
+            $attributes['gst_percent'] = (float) $gst;
         }
 
         if ($found !== null) {
