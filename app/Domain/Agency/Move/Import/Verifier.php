@@ -131,7 +131,7 @@ final class Verifier
     public function notes(MoveImport $import): array
     {
         return [
-            'expected' => (int) ($import->summary['notes'] ?? 0),
+            'expected' => (int) ($import->summary['notes'] ?? 0) + (int) ($import->summary['history']['open_homes'] ?? 0) + (int) ($import->summary['history']['enquiries'] ?? 0),
             'found' => ContactActivity::query()->where('move_import_id', $import->id)->count(),
         ];
     }

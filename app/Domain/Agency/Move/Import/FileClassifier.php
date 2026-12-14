@@ -85,11 +85,20 @@ final class FileClassifier
             && ! $has('contacts', 'marketing') && ! $has('contacts', 'tags');
         $contacts = $has('contacts', 'email') || $has('contacts', 'mobile');
 
+        $person = $has('open_homes', 'email') || $has('open_homes', 'mobile') || $has('open_homes', 'name') || $has('open_homes', 'first_name');
+        $home = $has('open_homes', 'address');
+        $attendance = $person && $home && ($has('open_homes', 'interest') || array_filter($keys, fn ($k) => preg_match('/attend|inspection|open home|check/', $k) === 1) !== []);
+        $enquiry = $person && $home && $has('enquiries', 'message') && ! $has('listings', 'bedrooms');
+
         return match (true) {
+            preg_match('/open.?home|inspection|attend|\bofi\b/', $file) === 1 && $person && $home => 'open_homes',
+            preg_match('/enquir|inquir|\bleads?\b/', $file) === 1 && $person && $home => 'enquiries',
             preg_match('/note|activit|histor|diary|timeline|interaction/', $file) === 1 && $has('notes', 'note') => 'notes',
             preg_match('/listing|propert|stock|sold|sales/', $file) === 1 && ($has('listings', 'suburb') || $has('listings', 'address')) => 'listings',
             preg_match('/contact|people|client|buyer|database|vendor/', $file) === 1 && $contacts => 'contacts',
             $listings => 'listings',
+            $attendance => 'open_homes',
+            $enquiry => 'enquiries',
             $notes => 'notes',
             $contacts => 'contacts',
             default => 'unknown',

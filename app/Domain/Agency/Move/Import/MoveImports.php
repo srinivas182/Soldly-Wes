@@ -269,6 +269,13 @@ class MoveImports
                     $map[(string) $key] = $choice === 'none' ? null : ($choice === 'invite' ? 'invite' : (int) $choice);
                 }
                 $summary['invite_problems'] = $this->listings->start($listingImport, $map, $by);
+                $listingImport->refresh();
+            }
+            // History links to listings, so it comes in once they are in (now, or when the listings job ends).
+            if ($listingImport === null || ! in_array($listingImport->status, ['preview', 'importing'], true)) {
+                $summary['history'] = $this->importHistory($import, $agency);
+            } else {
+                $summary['history_pending'] = true;
             }
             foreach ($import->files as $file) {
                 if (in_array($file['kind'], Fields::KINDS, true) && is_array($file['map'] ?? null)) {
@@ -295,6 +302,12 @@ class MoveImports
             return false;
         }
         $summary = $import->summary ?? [];
+        if (($summary['history_pending'] ?? false) === true) {
+            $agency = Agency::query()->findOrFail($import->agency_id);
+            $summary['history'] = $this->importHistory($import, $agency);
+            unset($summary['history_pending']);
+            $import->forceFill(['summary' => $summary])->save();
+        }
         $summary['verified'] = [
             'contacts' => $this->verifier->contacts($import),
             'listings' => $listings,
@@ -393,8 +406,8 @@ class MoveImports
                 $rows[] = ['Listings', '', (string) $row['address'], (string) $row['reason']];
             }
         }
-        foreach ($this->notes($import, $agency)['unmatched'] as $note) {
-            $rows[] = [$note['file'], (string) $note['row'], $note['who'], 'No contact matches exactly'];
+        foreach ($this->records($import, $agency, ['notes', ...Fields::HISTORY])['unmatched'] as $note) {
+            $rows[] = [$note['file'], (string) $note['row'], $note['who'], $note['why']];
         }
 
         return Csv::write(['File', 'Row', 'Record', 'Why it was left out'], $rows);
@@ -560,6 +573,30 @@ class MoveImports
                 $sheets[] = ['headers' => $headers, 'rows' => $cleanRows, 'map' => $map];
             } elseif ($file['kind'] === 'notes' && ! in_array('note', $map, true)) {
                 $check[] = ['type' => 'columns', 'file' => $index, 'message' => 'Which column in '.$file['name'].' holds the note?'];
+            } elseif (in_array($file['kind'], Fields::HISTORY, true)) {
+                $missing = array_filter([
+                    in_array('address', $map, true) ? null : 'the home',
+                    in_array('date', $map, true) ? null : 'the date',
+                    array_intersect(['email', 'mobile', 'name', 'first_name'], $map) !== [] ? null : 'the person',
+                ]);
+                if ($missing !== []) {
+                    $check[] = ['type' => 'columns', 'file' => $index, 'message' => 'Which columns in '.$file['name'].' hold '.implode(' and ', $missing).'?'];
+                }
+            }
+        }
+
+        // People at open homes or who enquired, not in the contacts: new contacts, with no marketing consent (Sprint 34.3).
+        $import->forceFill(['contact_import_ids' => $contactIds])->save();
+        $people = $this->newPeople($import, $agency);
+        $newPeople = 0;
+        if ($people !== []) {
+            try {
+                $peopleImport = $this->contacts->preview($agency, Csv::write(['name', 'email', 'mobile'], $people), 'People from open homes and enquiries', $by);
+                $contactIds[] = $peopleImport->id;
+                $newPeople = (int) ($peopleImport->preview['counts']['new'] ?? 0);
+                $import->forceFill(['contact_import_ids' => $contactIds])->save();
+            } catch (ValidationException) {
+                // nobody with an email or mobile: their rows are listed as left out
             }
         }
 
@@ -595,8 +632,18 @@ class MoveImports
         }
 
         $import->forceFill(['contact_import_ids' => $contactIds, 'listing_import_id' => $listingImportId])->save();
-        $notes = $this->notes($import, $agency);
+        $notes = $this->records($import, $agency, ['notes']);
+        $homes = $this->homes($import, $agency);
+        $history = [];
+        foreach (Fields::HISTORY as $kind) {
+            $r = $this->records($import, $agency, [$kind], false, $homes);
+            if ($r['total'] > 0) {
+                $history[$kind] = ['rows' => $r['total'], 'matched' => count($r['matched']), 'unmatched' => count($r['unmatched']), 'linked' => $r['linked'],
+                    'sample' => array_slice($r['matched'], 0, 5), 'unmatched_sample' => array_slice($r['unmatched'], 0, 10)];
+            }
+        }
         $preview = [
+            'history' => $history === [] ? null : [...$history, 'new_people' => $newPeople],
             'contacts' => $contacts['rows'] > 0 ? $contacts : null,
             'listings' => $listings,
             'notes' => $notes['total'] > 0 ? ['rows' => $notes['total'], 'matched' => count($notes['matched']), 'unmatched' => count($notes['unmatched']),
@@ -618,7 +665,7 @@ class MoveImports
      */
     private function ready(array $files, array $preview): bool
     {
-        $something = ($preview['contacts'] ?? null) !== null || ($preview['listings'] ?? null) !== null || ($preview['notes'] ?? null) !== null;
+        $something = ($preview['contacts'] ?? null) !== null || ($preview['listings'] ?? null) !== null || ($preview['notes'] ?? null) !== null || ($preview['history'] ?? null) !== null;
 
         return $something && (array) ($preview['check'] ?? []) === [];
     }
@@ -635,42 +682,118 @@ class MoveImports
     }
 
     /**
-     * The notes, each matched to exactly one contact (by email, mobile, or a name only one person
-     * has), or listed as unmatched; never attached to a guess.
+     * Notes, open homes and enquiries, each matched to exactly one contact (by email, mobile, or a
+     * name only one person has), or listed as unmatched with the reason; never attached to a guess.
+     * People in open-home and enquiry files with an email or mobile become contacts if they aren't
+     * already (Sprint 34.3).
      *
-     * @return array{total: int, matched: list<array{who: string, date: string|null, note: string}>, unmatched: list<array{file: string, row: int, who: string}>, rows: list<array{contact: Contact|null, note: array<string, mixed>}>}
+     * @param  list<string>  $kinds
+     * @return array{total: int, linked: int, matched: list<array{who: string, date: string|null, note: string}>, unmatched: list<array{file: string, row: int, who: string, why: string}>, rows: list<array{contact: Contact|null, note: array<string, mixed>, listing_id: int|null}>}
      */
-    private function notes(MoveImport $import, Agency $agency, bool $resolve = false): array
+    private function records(MoveImport $import, Agency $agency, array $kinds, bool $resolve = false, ?HomeMatcher $homes = null): array
     {
-        $out = ['total' => 0, 'matched' => [], 'unmatched' => [], 'rows' => []];
+        $out = ['total' => 0, 'linked' => 0, 'matched' => [], 'unmatched' => [], 'rows' => []];
         [$emails, $mobiles, $names] = $this->incomingContacts($import);
         foreach ($import->files as $file) {
-            if ($file['kind'] !== 'notes' || $file['problem'] !== null || ! in_array('note', (array) $file['map'], true)) {
+            $kind = (string) $file['kind'];
+            if (! in_array($kind, $kinds, true) || $file['problem'] !== null || ! $this->usable($file)) {
                 continue;
             }
             [$headers, $rows] = $this->rows($file);
             $order = in_array($file['date_order'], ['dmy', 'mdy'], true) ? (string) $file['date_order'] : 'dmy';
             foreach ($rows as $r => $row) {
-                $note = $this->cleaner->noteRow($headers, $row, (array) $file['map'], $order);
+                $note = $kind === 'notes' ? $this->cleaner->noteRow($headers, $row, (array) $file['map'], $order) + ['address' => null]
+                    : $this->cleaner->historyRow($kind, $headers, $row, (array) $file['map'], $order);
+                $who = $note['name'] ?? $note['email'] ?? (string) Phone::display($note['mobile']);
                 if ($note['note'] === null) {
+                    if ($kind !== 'notes') {
+                        $out['total']++;
+                        $out['unmatched'][] = ['file' => $file['name'], 'row' => $r + 2, 'who' => $who !== '' ? $who : '(no name)', 'why' => $note['address'] === null ? 'No home given' : 'No date we can read'];
+                    }
+
                     continue;
                 }
                 $out['total']++;
-                $who = $note['name'] ?? $note['email'] ?? (string) Phone::display($note['mobile']);
+                $person = $kind !== 'notes' && ($note['email'] !== null || $note['mobile'] !== null);
                 $contact = $resolve ? $this->findContact($agency, $note) : null;
-                $found = $resolve ? $contact !== null : $this->wouldMatch($agency, $note, $emails, $mobiles, $names);
-                if ($found) {
-                    $out['matched'][] = ['who' => $who, 'date' => $note['date']?->toDateString(), 'note' => Str::limit($note['note'], 120)];
-                    if ($resolve) {
-                        $out['rows'][] = ['contact' => $contact, 'note' => $note];
-                    }
-                } else {
-                    $out['unmatched'][] = ['file' => $file['name'], 'row' => $r + 2, 'who' => $who];
+                $found = $resolve ? $contact !== null : ($person || $this->wouldMatch($agency, $note, $emails, $mobiles, $names));
+                if (! $found) {
+                    $out['unmatched'][] = ['file' => $file['name'], 'row' => $r + 2, 'who' => $who !== '' ? $who : '(no name)', 'why' => 'No contact matches exactly'];
+
+                    continue;
+                }
+                $listingId = $homes?->find($note['address']);
+                $out['linked'] += $listingId !== null ? 1 : 0;
+                $out['matched'][] = ['who' => $who, 'date' => $note['date']?->toDateString(), 'note' => Str::limit($note['note'], 120)];
+                if ($resolve) {
+                    $out['rows'][] = ['contact' => $contact, 'note' => $note, 'listing_id' => $listingId !== null && $listingId > 0 ? $listingId : null];
                 }
             }
         }
 
         return $out;
+    }
+
+    /**
+     * Whether a notes or history file has the columns it needs.
+     *
+     * @param  array<string, mixed>  $file
+     */
+    private function usable(array $file): bool
+    {
+        $map = (array) ($file['map'] ?? []);
+
+        return match ($file['kind']) {
+            'notes' => in_array('note', $map, true),
+            'open_homes', 'enquiries' => in_array('address', $map, true) && in_array('date', $map, true) && array_intersect(['email', 'mobile', 'name', 'first_name'], $map) !== [],
+            default => false,
+        };
+    }
+
+    /**
+     * People in open-home and enquiry files with an email or mobile who aren't contacts yet and
+     * aren't in the contacts files, once each.
+     *
+     * @return list<list<string>>
+     */
+    private function newPeople(MoveImport $import, Agency $agency): array
+    {
+        [$emails, $mobiles] = $this->incomingContacts($import);
+        $people = [];
+        foreach ($import->files as $file) {
+            if (! in_array($file['kind'], Fields::HISTORY, true) || $file['problem'] !== null || ! $this->usable($file)) {
+                continue;
+            }
+            [$headers, $rows] = $this->rows($file);
+            foreach ($rows as $row) {
+                $p = $this->cleaner->historyRow((string) $file['kind'], $headers, $row, (array) $file['map'], 'dmy');
+                if ($p['email'] === null && $p['mobile'] === null) {
+                    continue;
+                }
+                $key = $p['email'] ?? (string) $p['mobile'];
+                if (isset($people[$key]) || ($p['email'] !== null && isset($emails[$p['email']])) || ($p['mobile'] !== null && isset($mobiles[$p['mobile']]))
+                    || $this->findContact($agency, $p) !== null) {
+                    continue;
+                }
+                $people[$key] = [(string) $p['name'], (string) $p['email'], (string) $p['mobile']];
+            }
+        }
+
+        return array_values($people);
+    }
+
+    /** The agency's listings, and the ones this import will bring in, by address. */
+    private function homes(MoveImport $import, Agency $agency): HomeMatcher
+    {
+        $homes = new HomeMatcher($agency->id);
+        $listingImport = $import->listing_import_id !== null ? ListingImport::query()->find($import->listing_import_id) : null;
+        foreach ((array) ($listingImport?->preview['rows'] ?? []) as $row) {
+            if (in_array($row['action'] ?? '', ['new', 'history'], true)) {
+                $homes->expect((string) $row['address']);
+            }
+        }
+
+        return $homes;
     }
 
     /**
@@ -760,7 +883,7 @@ class MoveImports
             $team[mb_strtolower(trim((string) $user->name))] = $user->id;
         }
         $added = 0;
-        foreach ($this->notes($import, $agency, true)['rows'] as ['contact' => $contact, 'note' => $note]) {
+        foreach ($this->records($import, $agency, ['notes'], true)['rows'] as ['contact' => $contact, 'note' => $note]) {
             if ($contact === null) {
                 continue;
             }
@@ -777,6 +900,35 @@ class MoveImports
         }
 
         return $added;
+    }
+
+    /**
+     * Open homes and enquiries onto each contact's timeline, linked to the listing when the address
+     * is exactly one listing's. Silent: no conversation, no alert, no report counts (Sprint 34.3).
+     *
+     * @return array{open_homes: int, enquiries: int, linked: int}
+     */
+    private function importHistory(MoveImport $import, Agency $agency): array
+    {
+        $counts = ['open_homes' => 0, 'enquiries' => 0, 'linked' => 0];
+        $homes = new HomeMatcher($agency->id);
+        foreach ($this->records($import, $agency, Fields::HISTORY, true, $homes)['rows'] as ['contact' => $contact, 'note' => $note, 'listing_id' => $listingId]) {
+            if ($contact === null || $note['date'] === null) {
+                continue;
+            }
+            $exists = ContactActivity::query()->where('contact_id', $contact->id)->where('kind', $note['type'])->where('happened_at', $note['date'])->where('body', $note['note'])->exists();
+            if ($exists) {
+                continue;
+            }
+            ContactActivity::query()->forceCreate([
+                'agency_id' => $agency->id, 'contact_id' => $contact->id, 'user_id' => null, 'kind' => $note['type'], 'outcome' => null,
+                'body' => $note['note'], 'happened_at' => $note['date'], 'move_import_id' => $import->id, 'listing_id' => $listingId,
+            ]);
+            $counts[$note['type'] === 'open_home' ? 'open_homes' : 'enquiries']++;
+            $counts['linked'] += $listingId !== null ? 1 : 0;
+        }
+
+        return $counts;
     }
 
     /**

@@ -84,7 +84,9 @@ class CallList
         $busy = DB::query()->fromSub(
             DB::table('inspection_attendances')->join('listings', 'listings.id', '=', 'inspection_attendances.listing_id')->where('listings.agency_id', $agency->id)
                 ->where('checked_in_at', '>=', $since)->select('inspection_attendances.contact_id', 'inspection_attendances.listing_id')
-                ->union(DB::table('conversations')->where('agency_id', $agency->id)->whereNotNull('listing_id')->where('created_at', '>=', $since)->select('contact_id', 'listing_id')),
+                ->union(DB::table('conversations')->where('agency_id', $agency->id)->whereNotNull('listing_id')->where('created_at', '>=', $since)->select('contact_id', 'listing_id'))
+                ->union(DB::table('contact_activities')->where('agency_id', $agency->id)->whereIn('kind', ['open_home', 'enquiry'])->whereNotNull('listing_id') // history from the old system (Sprint 34.3)
+                    ->where('happened_at', '>=', $since)->select('contact_id', 'listing_id')),
             'seen')->selectRaw('contact_id, count(distinct listing_id) as homes')->groupBy('contact_id')->havingRaw('count(distinct listing_id) >= 3')->get();
         foreach ($busy as $b) {
             $hit((int) $b->contact_id, 70, "Looked at {$b->homes} homes this month", true);

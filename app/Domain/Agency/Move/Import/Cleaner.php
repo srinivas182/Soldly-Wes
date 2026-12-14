@@ -181,4 +181,68 @@ final class Cleaner
             'agent' => isset($v['agent']) ? mb_strtolower($v['agent']) : null,
         ];
     }
+
+    /**
+     * One open-home or enquiry row, cleaned, in the same shape as a note so the same exact matching
+     * applies (Sprint 34.3). The home stays as written, for linking to a listing.
+     *
+     * @param  list<string>  $headers
+     * @param  list<string>  $row
+     * @param  array<string, string|null>  $map
+     * @return array{note: string|null, email: string|null, mobile: string|null, name: string|null, date: Carbon|null, type: string, agent: string|null, address: string|null, interest: string|null}
+     */
+    public function historyRow(string $kind, array $headers, array $row, array $map, string $order): array
+    {
+        $v = [];
+        $kept = [];
+        foreach ($headers as $i => $header) {
+            $field = $map[$header] ?? null;
+            $value = trim((string) ($row[$i] ?? ''));
+            if ($value === '' || $field === null) {
+                continue;
+            }
+            if ($field === ColumnMatcher::KEEP) {
+                $kept[] = $header.': '.$value;
+            } elseif (! isset($v[$field])) {
+                $v[$field] = $value;
+            }
+        }
+        $email = isset($v['email']) && filter_var($v['email'], FILTER_VALIDATE_EMAIL) !== false ? mb_strtolower($v['email']) : null;
+        $name = $v['name'] ?? (trim(($v['first_name'] ?? '').' '.($v['last_name'] ?? '')) ?: null);
+        $date = Values::date($v['date'] ?? null, $order);
+        $address = isset($v['address']) ? mb_substr($v['address'], 0, 200) : null;
+        $interest = strtolower($v['interest'] ?? '');
+        $interest = match (true) {
+            preg_match('/\bhot\b|high|very/', $interest) === 1 => 'hot',
+            preg_match('/\bwarm\b|medium|some/', $interest) === 1 => 'warm',
+            preg_match('/\bcold\b|low|none|not/', $interest) === 1 => 'cold',
+            default => null,
+        };
+        if (isset($v['interest']) && $interest === null) {
+            $kept[] = 'Interest as written: '.$v['interest'];
+        }
+        if ($kind === 'open_homes') {
+            $text = 'Came to the open home at '.($address ?? 'a home').'.'
+                .($interest !== null ? ' Interest: '.$interest.'.' : '')
+                .(isset($v['notes']) ? "\n".$v['notes'] : '');
+        } else {
+            $text = 'Enquired about '.($address ?? 'a home').(isset($v['source']) ? ' (via '.$v['source'].')' : '').'.'
+                .(isset($v['message']) ? "\n“".$v['message'].'”' : '');
+        }
+        if ($kept !== []) {
+            $text .= "\n".implode("\n", $kept);
+        }
+
+        return [
+            'note' => $address !== null && $date !== null ? mb_substr($text, 0, 5000) : null,
+            'email' => $email,
+            'mobile' => Phone::normalise($v['mobile'] ?? null),
+            'name' => $name !== null ? mb_substr($name, 0, 160) : null,
+            'date' => $date,
+            'type' => $kind === 'open_homes' ? 'open_home' : 'enquiry',
+            'agent' => null,
+            'address' => $address,
+            'interest' => $interest,
+        ];
+    }
 }

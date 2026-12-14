@@ -15,16 +15,22 @@ use Illuminate\Support\Carbon;
  * @property int $contact_id
  * @property int|null $user_id
  * @property string $kind
+ * @property int|null $listing_id
+ * @property int|null $move_import_id
  * @property string|null $outcome
  * @property string|null $body
  * @property Carbon $happened_at
  * @property Carbon $created_at
  * @property Carbon $updated_at
  * @property-read User|null $user
+ * @property-read Contact|null $contact
  */
 class ContactActivity extends Model
 {
     public const KINDS = ['call' => 'Call', 'sms' => 'Text', 'email' => 'Email', 'meeting' => 'Meeting', 'note' => 'Note'];
+
+    /** History brought from an old system (Sprint 34.3): shown and used, never logged by hand. */
+    public const HISTORY_KINDS = ['open_home' => 'Came to an open home (from your old system)', 'enquiry' => 'Enquired (from your old system)'];
 
     public const OUTCOMES = [
         'answered' => 'Spoke to them',
@@ -44,6 +50,12 @@ class ContactActivity extends Model
     }
 
     /** @return BelongsTo<User, $this> */
+    /** @return BelongsTo<Contact, $this> */
+    public function contact(): BelongsTo
+    {
+        return $this->belongsTo(Contact::class);
+    }
+
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);

@@ -12,10 +12,11 @@ interface ReportProps {
     listing: string;
     report: InspectionReportData;
     canShare: boolean;
+    pastInterest?: { kind: 'open_home' | 'enquiry'; date: string; who: string; contact_id: number; body: string | null }[];
 }
 
 /** The vendor report in the back office, with sharing for agencies. */
-export default function Report({ area, listing, report, canShare }: ReportProps) {
+export default function Report({ area, listing, report, canShare, pastInterest = [] }: ReportProps) {
     const { flash } = usePage<SharedData>().props;
     const form = useForm({ email: '' });
 
@@ -60,6 +61,25 @@ export default function Report({ area, listing, report, canShare }: ReportProps)
                 </SectionCard>
             )}
             <InspectionReportView report={report} />
+            {pastInterest.length > 0 && (
+                <SectionCard title="Earlier interest, from your old system" className="mt-5">
+                    <p className="text-brand-muted text-sm">Only you and your team see this. It isn’t in the vendor report.</p>
+                    <ul className="mt-2 space-y-2 text-sm">
+                        {pastInterest.map((p, i) => (
+                            <li key={i}>
+                                <a className="font-medium underline" href={`/${area}/contacts/${p.contact_id}`}>
+                                    {p.who}
+                                </a>{' '}
+                                {p.kind === 'open_home' ? 'came to an open home' : 'enquired'} on{' '}
+                                {new Date(p.date).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' })}
+                                {p.body !== null && p.body.includes('\n') && (
+                                    <span className="text-brand-muted block">{p.body.split('\n').slice(1).join(' ')}</span>
+                                )}
+                            </li>
+                        ))}
+                    </ul>
+                </SectionCard>
+            )}
         </BackOfficeShell>
     );
 }

@@ -7,7 +7,7 @@ import { SectionCard } from '@/components/soldly/section-card';
 import BackOfficeShell from '@/layouts/back-office-shell';
 import { type SharedData } from '@/types';
 
-type Kind = 'contacts' | 'listings' | 'notes' | 'unknown' | 'unreadable' | 'skip';
+type Kind = 'contacts' | 'listings' | 'notes' | 'open_homes' | 'enquiries' | 'unknown' | 'unreadable' | 'skip';
 type ColumnStatus = 'certain' | 'confirm' | 'kept' | 'unmatched' | 'left_out' | 'empty';
 
 interface ImportFile {
@@ -30,6 +30,14 @@ interface Check {
     file?: number;
     key?: string;
     rows?: { row: number; address: string; street: string; suburb: string }[];
+}
+
+interface HistoryBlock {
+    rows: number;
+    matched: number;
+    unmatched: number;
+    linked: number;
+    sample: { who: string; date: string | null; note: string }[];
 }
 
 interface Differences {
@@ -72,6 +80,11 @@ export interface MoveImportProps {
                 sample: { who: string; date: string | null; note: string }[];
                 unmatched_sample: { file: string; row: number; who: string }[];
             } | null;
+            history?: {
+                open_homes?: HistoryBlock;
+                enquiries?: HistoryBlock;
+                new_people: number;
+            } | null;
             agents: { key: string; name: string; email: string | null; match: number | null }[];
             agent_map: Record<string, string>;
             check: Check[];
@@ -85,6 +98,8 @@ export interface MoveImportProps {
             consents: number;
             notes: number;
             invite_problems: string[];
+            history?: { open_homes: number; enquiries: number; linked: number };
+            history_pending?: boolean;
             verified?: { contacts: Differences; listings: Differences; notes: { expected: number; found: number }; at: string };
         } | null;
         listings: { status: string; summary: Record<string, number> | null } | null;
@@ -99,7 +114,13 @@ const button = 'bg-brand-ink inline-flex min-h-10 items-center rounded-full px-4
 const ghost = 'border-brand-line inline-flex min-h-10 items-center rounded-full border bg-white px-4 text-sm font-medium disabled:opacity-60';
 const field =
     'border-brand-line focus-visible:ring-brand-green block w-full rounded-lg border bg-white px-2 py-1.5 text-sm outline-none focus-visible:ring-2';
-const KIND_LABELS: Record<string, string> = { contacts: 'Contacts', listings: 'Listings', notes: 'Notes and history' };
+const KIND_LABELS: Record<string, string> = {
+    contacts: 'Contacts',
+    listings: 'Listings',
+    notes: 'Notes',
+    open_homes: 'Open-home attendees',
+    enquiries: 'Past enquiries',
+};
 
 const n = (value: number) => value.toLocaleString('en-AU');
 
@@ -349,7 +370,7 @@ function CheckItem({
             <div className="mt-2 space-y-2">
                 {check.type === 'kind' && check.file !== undefined && (
                     <div className="flex flex-wrap gap-2">
-                        {(['contacts', 'listings', 'notes'] as const).map((k) => (
+                        {(['contacts', 'listings', 'notes', 'open_homes', 'enquiries'] as const).map((k) => (
                             <button key={k} type="button" className={ghost} onClick={() => put(`/files/${check.file}/kind`, { kind: k })}>
                                 {KIND_LABELS[k]}
                             </button>
@@ -437,7 +458,7 @@ function CheckItem({
 }
 
 function Preview({ data, team, keep }: { data: NonNullable<MoveImportProps['import']>; team: MoveImportProps['team']; keep: string }) {
-    const { contacts, listings, notes, check } = data.preview;
+    const { contacts, listings, notes, history, check } = data.preview;
 
     return (
         <>
@@ -485,6 +506,25 @@ function Preview({ data, team, keep }: { data: NonNullable<MoveImportProps['impo
                     </div>
                 )}
             </div>
+
+            {history && (history.open_homes || history.enquiries) && (
+                <div className="bg-brand-cream rounded-xl p-3">
+                    <p className="text-lg font-semibold">Open-home and enquiry history</p>
+                    {(['open_homes', 'enquiries'] as const).map((k) => {
+                        const h = history[k];
+                        return h ? (
+                            <p key={k}>
+                                {KIND_LABELS[k]}: {n(h.rows)} rows: {n(h.matched)} go on a contact’s timeline ({n(h.linked)} linked to a listing),{' '}
+                                {n(h.unmatched)} left out.
+                            </p>
+                        ) : null;
+                    })}
+                    {history.new_people > 0 && (
+                        <p>{n(history.new_people)} people aren’t contacts yet and will be added, with no marketing consent.</p>
+                    )}
+                    <p className="text-brand-muted">History is only a record: it sends nothing and doesn’t count as new enquiries.</p>
+                </div>
+            )}
 
             {check.length > 0 && (
                 <div>
@@ -589,7 +629,7 @@ function Verification({ data }: { data: NonNullable<MoveImportProps['import']> }
                         verified.notes.found === verified.notes.expected ? 'text-tone-green-fg font-semibold' : 'text-tone-red-fg font-semibold'
                     }
                 >
-                    {n(verified.notes.found)} of {n(verified.notes.expected)} notes are on their contacts.
+                    {n(verified.notes.found)} of {n(verified.notes.expected)} notes and history records are on their contacts.
                 </p>
             )}
             {differences.length > 0 && (
