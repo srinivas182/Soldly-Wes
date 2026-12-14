@@ -100,7 +100,7 @@ class McsPartner
         $text = ' '.mb_strtolower($text).' ';
         $hits = [];
         foreach ([...self::BANNED, ...$extra] as $word) {
-            if ($word !== '' && str_contains($text, $word)) {
+            if (str_contains($text, $word)) {
                 $hits[] = $word;
             }
         }
@@ -137,7 +137,7 @@ class McsPartner
                 return null;
             }
         }
-        if ($user->created_at->gt(now()->subDays((int) $s['quiet_days']))) {
+        if ($user->created_at === null || $user->created_at->gt(now()->subDays((int) $s['quiet_days']))) {
             return null;
         }
         $last = DB::table('mcs_events')->where('user_id', $user->id)->whereIn('event', ['shown', 'later'])->max('created_at');
