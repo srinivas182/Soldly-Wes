@@ -278,8 +278,10 @@ class PricingController extends Controller
     /** Moves every subscription on older prices to the current prices plus GST, from its next bill (Sprint 38.4). */
     public function moveToGst(Request $request, AgencyBilling $billing): RedirectResponse
     {
+        $by = $request->user();
+        abort_unless($by instanceof User, 403);
         foreach ($billing->onOldPrices() as $subscription) {
-            $billing->moveToCurrentPrices($subscription, $request->user());
+            $billing->moveToCurrentPrices($subscription, $by);
         }
 
         return back()->with('status', 'gst-moved');
