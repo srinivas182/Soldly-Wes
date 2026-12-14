@@ -3,6 +3,7 @@
 namespace App\Domain\Agency\Subscriptions;
 
 use App\Domain\Agency\Enums\BillingInterval;
+use App\Domain\Billing\Gst;
 use App\Domain\Billing\Stripe\StripeClient;
 use App\Domain\Marketing\Models\AgencyPlan;
 use App\Support\Brand;
@@ -10,7 +11,8 @@ use App\Support\Brand;
 /**
  * Keeps a Stripe product and a monthly and yearly price for each agency plan. Stripe prices
  * cannot be edited, so when the admin changes a plan's price a new Stripe price is made and
- * the old one archived. Existing subscribers stay on their price until they change plan.
+ * the old one archived. Existing subscribers stay on their price until they change plan, or HQ
+ * moves them to the current prices (Sprint 38.4). Prices sent to Stripe include GST at HQ's rate.
  */
 class StripePlanSync
 {
@@ -42,6 +44,7 @@ class StripePlanSync
             PlanPricing::SRE_FEED => $interval === BillingInterval::Year ? $plan->sre_feed_yearly_cents : $plan->sre_feed_monthly_cents,
             default => throw new \InvalidArgumentException("Unknown plan component {$component}."),
         };
+        $cents = Gst::add($cents); // Stripe charges the price plus GST (Sprint 38.4)
         $key = $component.'_'.$interval->value;
         $prices = $plan->stripe_component_prices ?? [];
         $current = $prices[$key] ?? null;
@@ -61,7 +64,7 @@ class StripePlanSync
             'tax_behavior' => 'inclusive',
             'recurring' => ['interval' => $interval->value],
             'nickname' => $component === PlanPricing::EXTRA_AGENT ? 'Extra agent' : 'socialrealestate.ai feed',
-            'metadata' => ['plan' => $plan->slug, 'component' => $component],
+            'metadata' => ['plan' => $plan->slug, 'component' => $component, 'gst_percent' => (string) Gst::percent()],
         ], idempotencyKey: "soldly-plan-component-{$plan->id}-{$key}-{$cents}");
 
         if ($current !== null) {
@@ -74,9 +77,18 @@ class StripePlanSync
         return (string) $price['id'];
     }
 
-    /** Which extra part of a plan a Stripe price is for, if any. */
-    public function componentFromPrice(string $priceId): ?string
+    /**
+     * Which extra part of a plan a Stripe price is for, by id or, for an archived price, by the
+     * metadata we gave it (Sprint 38.4: subscribers not yet moved are still on old prices).
+     *
+     * @param  array<string, mixed>|null  $price  the price object from Stripe, when there is one
+     */
+    public function componentFromPrice(string $priceId, ?array $price = null): ?string
     {
+        $component = $price['metadata']['component'] ?? null;
+        if (in_array($component, [PlanPricing::EXTRA_AGENT, PlanPricing::SRE_FEED], true)) {
+            return $component;
+        }
         foreach (AgencyPlan::query()->whereNotNull('stripe_component_prices')->get() as $plan) {
             foreach ($plan->stripe_component_prices ?? [] as $key => $price) {
                 if ($price['id'] === $priceId) {
@@ -92,7 +104,7 @@ class StripePlanSync
     public function price(AgencyPlan $plan, BillingInterval $interval): string
     {
         $prefix = $interval === BillingInterval::Year ? 'stripe_yearly_price' : 'stripe_monthly_price';
-        $cents = $interval === BillingInterval::Year ? $plan->yearly_price_cents : $plan->monthly_price_cents;
+        $cents = Gst::add($interval === BillingInterval::Year ? $plan->yearly_price_cents : $plan->monthly_price_cents); // plus GST (Sprint 38.4)
         $current = $plan->getAttribute($prefix.'_id');
 
         if (is_string($current) && (int) $plan->getAttribute($prefix.'_cents') === $cents) {
@@ -111,7 +123,7 @@ class StripePlanSync
             'unit_amount' => $cents,
             'tax_behavior' => 'inclusive',
             'recurring' => ['interval' => $interval->value],
-            'metadata' => ['plan' => $plan->slug],
+            'metadata' => ['plan' => $plan->slug, 'gst_percent' => (string) Gst::percent()],
         ], idempotencyKey: "soldly-plan-price-{$plan->id}-{$interval->value}-{$cents}");
 
         if (is_string($current)) {
@@ -126,16 +138,28 @@ class StripePlanSync
     /**
      * Find a plan and interval from a Stripe price id.
      *
+     * @param  array<string, mixed>|null  $price  the price object from Stripe, when there is one
      * @return array{0: AgencyPlan, 1: BillingInterval}|null
      */
-    public function fromPrice(string $priceId): ?array
+    public function fromPrice(string $priceId, ?array $price = null): ?array
     {
         $plan = AgencyPlan::query()->where('stripe_monthly_price_id', $priceId)->first();
         if ($plan !== null) {
             return [$plan, BillingInterval::Month];
         }
         $plan = AgencyPlan::query()->where('stripe_yearly_price_id', $priceId)->first();
+        if ($plan !== null) {
+            return [$plan, BillingInterval::Year];
+        }
 
-        return $plan !== null ? [$plan, BillingInterval::Year] : null;
+        // An archived plan price, known by its metadata (Sprint 38.4).
+        $slug = $price['metadata']['plan'] ?? null;
+        $interval = BillingInterval::tryFrom((string) ($price['recurring']['interval'] ?? ''));
+        if (! is_string($slug) || isset($price['metadata']['component']) || $interval === null) {
+            return null;
+        }
+        $plan = AgencyPlan::query()->where('slug', $slug)->first();
+
+        return $plan !== null ? [$plan, $interval] : null;
     }
 }

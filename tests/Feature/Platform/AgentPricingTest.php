@@ -36,7 +36,7 @@ class AgentPricingTest extends TestCase
         $this->assertSame('Auto-publish to socialrealestate.ai, plus realestate.com.au and Domain', AgencyPlan::query()->where('slug', 'starter')->firstOrFail()->features[0]);
 
         // An agency with 4 agents on Pro: $50 + 4 × $149 a month.
-        $this->assertSame(5000 + 4 * 14900, app(PlanPricing::class)->quote($pro, BillingInterval::Month, 4, false)['total_cents']);
+        $this->assertSame(5000 + 4 * 14900, app(PlanPricing::class)->quote($pro, BillingInterval::Month, 4, false)['subtotal_cents']);
     }
 
     public function test_starter_switches_off_the_pro_tools_unless_hq_already_chose(): void

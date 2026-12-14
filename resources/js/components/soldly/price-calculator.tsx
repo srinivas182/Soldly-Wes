@@ -1,6 +1,7 @@
 import { useId, useState } from 'react';
 
-import { formatCents } from '@/lib/money';
+import { useGstPercent } from '@/hooks/use-gst-percent';
+import { formatCents, formatPrice } from '@/lib/money';
 import { type TierPricing, quote } from '@/lib/plan-pricing';
 
 /**
@@ -17,6 +18,7 @@ export function PriceCalculator({
     showSre?: boolean;
 }) {
     const id = useId();
+    const gstPercent = useGstPercent(); // GST on top (Sprint 38.4)
     const [slug, setSlug] = useState(plans.find((p) => p.pricing_model && p.pricing_model !== 'flat')?.slug ?? plans[0]?.slug ?? '');
     const [agents, setAgents] = useState(Math.max(1, startAgents));
     const [sre, setSre] = useState(false);
@@ -25,7 +27,7 @@ export function PriceCalculator({
     if (!plan) {
         return null;
     }
-    const q = quote(plan, interval, agents, sre);
+    const q = quote(plan, interval, agents, sre, gstPercent);
     const hasSre = showSre && ((interval === 'year' ? plan.sre_feed_yearly_cents : plan.sre_feed_monthly_cents) ?? 0) > 0;
 
     return (
@@ -91,12 +93,29 @@ export function PriceCalculator({
                     ))}
                 </tbody>
                 <tfoot>
+                    {gstPercent > 0 && (
+                        <>
+                            <tr>
+                                <th scope="row" className="pt-3 text-left font-normal">
+                                    Subtotal
+                                </th>
+                                <td className="pt-3 text-right">{formatCents(q.subtotal_cents)}</td>
+                            </tr>
+                            <tr>
+                                <th scope="row" className="pt-1 text-left font-normal">
+                                    GST ({gstPercent}%)
+                                </th>
+                                <td className="pt-1 text-right">{formatPrice(q.gst_cents)}</td>
+                            </tr>
+                        </>
+                    )}
                     <tr>
                         <th scope="row" className="pt-3 text-left">
-                            Total {interval === 'year' ? 'a year' : 'a month'}, including GST
+                            Total {interval === 'year' ? 'a year' : 'a month'}
+                            {gstPercent > 0 ? ', including GST' : ''}
                         </th>
                         <td className="pt-3 text-right text-lg font-extrabold" aria-live="polite">
-                            {formatCents(q.total_cents)}
+                            {formatPrice(q.total_cents)}
                         </td>
                     </tr>
                 </tfoot>

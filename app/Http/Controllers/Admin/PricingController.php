@@ -3,6 +3,9 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Domain\Agency\Models\Agency;
+use App\Domain\Agency\Models\AgencySubscription;
+use App\Domain\Agency\Subscriptions\AgencyBilling;
+use App\Domain\Billing\Gst;
 use App\Domain\Billing\Models\Order;
 use App\Domain\Compliance\Contracts\ContractBundles;
 use App\Domain\Compliance\Contracts\ContractOrder;
@@ -96,6 +99,14 @@ class PricingController extends Controller
             ],
             'channels' => PackageRules::CHANNELS,
             'templates' => SiteTemplate::query()->ordered()->get(['key', 'name'])->map(fn (SiteTemplate $t) => ['key' => $t->key, 'name' => $t->name])->values(),
+            // Sprint 38.4: GST on top of Soldly's prices, and subscriptions still on older prices.
+            'gst' => [
+                'percent' => Gst::percent(),
+                'registered' => (bool) config('soldly.legal.gst_registered', true),
+                'old_prices' => app(AgencyBilling::class)->onOldPrices()->map(fn (AgencySubscription $s) => [
+                    'agency' => $s->agency->name, 'plan' => $s->plan->name, 'next_bill' => $s->current_period_ends_at?->toIso8601String(),
+                ])->values(),
+            ],
             'savings' => [
                 'commission_rate' => $settings->float('savings.commission_rate'),
                 'compare_package' => $settings->string('savings.compare_package'),
@@ -253,6 +264,25 @@ class PricingController extends Controller
         }
 
         return back()->with('status', 'agency-packages-saved');
+    }
+
+    /** The GST rate added to Soldly's own prices (Sprint 38.4). Existing subscriptions move only when HQ says. */
+    public function updateGst(Request $request, Settings $settings): RedirectResponse
+    {
+        $data = $request->validate(['gst_percent' => ['required', 'numeric', 'min:0', 'max:50']]);
+        $settings->set(Gst::SETTING, round((float) $data['gst_percent'], 2));
+
+        return back()->with('status', 'gst-saved');
+    }
+
+    /** Moves every subscription on older prices to the current prices plus GST, from its next bill (Sprint 38.4). */
+    public function moveToGst(Request $request, AgencyBilling $billing): RedirectResponse
+    {
+        foreach ($billing->onOldPrices() as $subscription) {
+            $billing->moveToCurrentPrices($subscription, $request->user());
+        }
+
+        return back()->with('status', 'gst-moved');
     }
 
     public function updateSavings(Request $request, Settings $settings): RedirectResponse

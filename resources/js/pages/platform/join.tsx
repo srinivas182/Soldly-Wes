@@ -1,4 +1,4 @@
-import { Link, useForm } from '@inertiajs/react';
+import { Link, useForm, usePage } from '@inertiajs/react';
 import { Check, LoaderCircle } from 'lucide-react';
 import { type FormEventHandler, useCallback, useEffect, useState } from 'react';
 
@@ -7,7 +7,7 @@ import { Turnstile } from '@/components/soldly/turnstile';
 import { PasswordInput } from '@/components/ui/password-input';
 import PlatformLayout from '@/layouts/platform-layout';
 import { formatCents } from '@/lib/money';
-import { type TierPricing, priceUnit } from '@/lib/plan-pricing';
+import { type TierPricing, plusGst, priceUnit } from '@/lib/plan-pricing';
 
 interface Plan extends TierPricing {
     slug: string;
@@ -43,6 +43,7 @@ const field =
 
 /** Agency self sign-up: choose a plan, tell us about the agency, start a card-free trial. */
 export default function Join({ plans, selectedPlan, interval, states, abnLookup, signedIn }: JoinProps) {
+    const gstPercent = usePage<{ gstPercent?: number }>().props.gstPercent ?? 0;
     const { data, setData, post, processing, errors } = useForm({
         plan: selectedPlan ?? plans[0]?.slug ?? '',
         interval,
@@ -145,7 +146,8 @@ export default function Join({ plans, selectedPlan, interval, states, abnLookup,
                                                 </span>
                                                 <span className="text-brand-muted text-sm">
                                                     {' '}
-                                                    {priceUnit(p, data.interval === 'year' ? 'year' : 'month', formatCents)} inc GST
+                                                    {priceUnit(p, data.interval === 'year' ? 'year' : 'month', formatCents)}
+                                                    {plusGst(gstPercent)}
                                                 </span>
                                             </span>
                                         </span>

@@ -102,7 +102,7 @@ class AgencySubscriptionTest extends BillingTestCase
         $pro = $this->plan('pro')->refresh();
         $this->assertSame('prod_1', $pro->stripe_product_id);
         $this->assertNotNull($pro->stripe_monthly_price_id);
-        Http::assertSent(fn (HttpRequest $r) => str_ends_with($r->url(), '/prices') && $r['unit_amount'] === 22900 && $r['recurring']['interval'] === 'month' && $r['tax_behavior'] === 'inclusive');
+        Http::assertSent(fn (HttpRequest $r) => str_ends_with($r->url(), '/prices') && $r['unit_amount'] === 22900 + 2290 && $r['recurring']['interval'] === 'month' && $r['tax_behavior'] === 'inclusive');
         Http::assertSent(fn (HttpRequest $r) => str_ends_with($r->url(), '/checkout/sessions')
             && $r['mode'] === 'subscription'
             && $r['customer'] === 'cus_1'

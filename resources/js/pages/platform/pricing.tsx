@@ -1,9 +1,11 @@
+import { usePage } from '@inertiajs/react';
 import { Check, Minus } from 'lucide-react';
 
 import { ListedOn } from '@/components/soldly/listed-on';
 import { PriceCalculator } from '@/components/soldly/price-calculator';
 import { type AgencyPlanData, PlanCards } from '@/components/soldly/price-cards';
 import PlatformLayout from '@/layouts/platform-layout';
+import { gstSentence } from '@/lib/plan-pricing';
 
 interface ComparisonRow {
     area: string;
@@ -19,6 +21,7 @@ export interface PricingProps {
 
 /** Pricing for agencies and agents (Sprint 37.2): plans, a calculator and what each plan includes. */
 export default function Pricing({ plans, comparison }: PricingProps) {
+    const gstPercent = usePage<{ gstPercent?: number }>().props.gstPercent ?? 0;
     const priced = plans.filter((p) => !p.price_on_application);
     const areas = [...new Set(comparison.map((r) => r.area))];
 
@@ -35,8 +38,8 @@ export default function Pricing({ plans, comparison }: PricingProps) {
                 </nav>
                 <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Pricing for agencies and agents</h1>
                 <p className="text-brand-muted mt-2 max-w-2xl">
-                    A flat fee for the agency, plus a price for each agent. Every plan publishes to <ListedOn prefix="" />. Prices include GST, with a
-                    free trial and no lock-in.
+                    A flat fee for the agency, plus a price for each agent. Every plan publishes to <ListedOn prefix="" />. {gstSentence(gstPercent)}{' '}
+                    A free trial and no lock-in.
                 </p>
 
                 <div className="mt-8">

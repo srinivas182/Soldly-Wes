@@ -1,4 +1,4 @@
-import { Link } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
 import { Check, MapPin, X } from 'lucide-react';
 
 import { type FaqItem, FaqList } from '@/components/soldly/faq';
@@ -7,7 +7,7 @@ import { BookCallLink, PackageCards, type SellerPackageData } from '@/components
 import { AreaHighlights, RecentlyAdded, type ShowcaseAreas } from '@/components/soldly/showcase';
 import PlatformLayout from '@/layouts/platform-layout';
 import { formatCents } from '@/lib/money';
-import { priceUnit } from '@/lib/plan-pricing';
+import { gstSentence, plusGst, priceUnit } from '@/lib/plan-pricing';
 
 export interface AgencyPlan {
     slug: string;
@@ -48,7 +48,7 @@ const why: { title: string; body: string }[] = [
         body: 'Offer private-sale packages under your own brand. Sellers pay you, and you still meet every one of them.',
     },
     { title: 'Move in free', body: 'Bring your contacts, listings and history from any system. We check every record before anything goes live.' },
-    { title: 'Prices on the page', body: 'No demo needed to see what it costs. A free trial, no lock-in, and prices that include GST.' },
+    { title: 'Prices on the page', body: 'No demo needed to see what it costs. A free trial and no lock-in.' },
 ];
 
 /** [feature, typical private-sale software, SoldSolo]; true and false show a tick or a cross. */
@@ -98,6 +98,8 @@ export default function PlatformHome({
     trialDays = 14,
     fromCents = null,
 }: PlatformHomeProps) {
+    const gstPercent = usePage<{ gstPercent?: number }>().props.gstPercent ?? 0; // plan prices are before GST (Sprint 38.4)
+
     return (
         <PlatformLayout
             audience="agents"
@@ -267,7 +269,7 @@ export default function PlatformHome({
                         Plans for agencies and agents
                     </h2>
                     <p className="mt-3 text-lg text-white/75">
-                        Prices include GST. {trialDays}-day free trial, no lock-in. Pay yearly and get 12 months for the price of 10.
+                        {gstSentence(gstPercent)} {trialDays}-day free trial, no lock-in. Pay yearly and get 12 months for the price of 10.
                     </p>
                     <div className="text-brand-ink mt-8 grid gap-4 md:grid-cols-3">
                         {plans.map((plan) => (
@@ -290,9 +292,13 @@ export default function PlatformHome({
                                     <>
                                         <p className="mt-5">
                                             <span className="text-4xl font-extrabold tracking-tight">{formatCents(plan.monthly_price_cents)}</span>
+                                            <span className="font-semibold">{plusGst(gstPercent)}</span>
                                             <span className="text-brand-muted"> {priceUnit(plan, 'month', formatCents)}</span>
                                         </p>
-                                        <p className="text-brand-muted text-sm">or {formatCents(plan.yearly_price_cents)} a year</p>
+                                        <p className="text-brand-muted text-sm">
+                                            or {formatCents(plan.yearly_price_cents)}
+                                            {plusGst(gstPercent)} a year
+                                        </p>
                                     </>
                                 )}
                                 {srePercent > 0 && plan.monthly_price_cents > 0 && !plan.price_on_application && (

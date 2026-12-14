@@ -8,8 +8,8 @@ import { PageHeader } from '@/components/soldly/page-header';
 import { SectionCard } from '@/components/soldly/section-card';
 import { type Tone, StatusBadge } from '@/components/soldly/status-badge';
 import BackOfficeShell from '@/layouts/back-office-shell';
-import { formatCents, formatCentsExact } from '@/lib/money';
-import { type Quote, type TierPricing, priceUnit, quote } from '@/lib/plan-pricing';
+import { formatCents, formatCentsExact, formatPrice } from '@/lib/money';
+import { type Quote, type TierPricing, plusGst, priceUnit, quote } from '@/lib/plan-pricing';
 import { type SharedData } from '@/types';
 
 interface Plan extends TierPricing {
@@ -27,6 +27,7 @@ interface Subscription {
     plan_name: string;
     interval: 'month' | 'year';
     price_cents: number;
+    old_prices?: boolean;
     status: string;
     status_label: string;
     trial_ends_at: string | null;
@@ -71,7 +72,7 @@ export default function Billing({
     id_checks,
     returned,
 }: BillingProps) {
-    const { errors, flash } = usePage<SharedData & { errors: Record<string, string> }>().props;
+    const { errors, flash, gstPercent = 0 } = usePage<SharedData & { errors: Record<string, string> }>().props;
     const [interval, setInterval] = useState<'month' | 'year'>(s?.interval ?? 'month');
     const [busy, setBusy] = useState(false);
     const post = (url: string) => router.post(url, {}, { preserveScroll: true, onStart: () => setBusy(true), onFinish: () => setBusy(false) });
@@ -89,7 +90,7 @@ export default function Billing({
 
     return (
         <BackOfficeShell area="agency" title="Billing">
-            <PageHeader title="Billing" description="Your SoldSolo plan, card and invoices. Prices include GST." />
+            <PageHeader title="Billing" description="Your SoldSolo plan, card and invoices." />
             {returned === 'done' && (
                 <p role="status" className="bg-tone-green-bg text-tone-green-fg mb-5 rounded-2xl px-5 py-4 font-medium">
                     Thanks, your card is saved. It can take a minute for your plan to update here.
@@ -108,7 +109,17 @@ export default function Billing({
                         <StatusBadge tone={statusTone[s.status]}>{s.status_label}</StatusBadge>
                     </div>
                     <p className="mt-1">
-                        {formatCents(s.price_cents)} a {s.interval === 'year' ? 'year' : 'month'}
+                        {s.old_prices || !s.quote || s.quote.gst_cents === 0 ? (
+                            <>
+                                {formatCents(s.price_cents)} a {s.interval === 'year' ? 'year' : 'month'}
+                                {s.old_prices ? ', including GST' : ''}
+                            </>
+                        ) : (
+                            <>
+                                {formatPrice(s.quote.subtotal_cents)} + GST {formatPrice(s.quote.gst_cents)} ={' '}
+                                <strong>{formatPrice(s.quote.total_cents)}</strong> a {s.interval === 'year' ? 'year' : 'month'}
+                            </>
+                        )}
                     </p>
                     {s.quote && s.quote.lines.length > 1 && (
                         <ul aria-label="What your price is made of" className="text-brand-muted mt-2 space-y-1 text-sm">
@@ -216,13 +227,16 @@ export default function Billing({
                                     <span>
                                         <span className="block font-semibold">
                                             {p.name} · {formatCents(interval === 'year' ? p.yearly_price_cents : p.monthly_price_cents)}
-                                            <span className="text-brand-muted text-sm font-normal"> {priceUnit(p, interval, formatCents)}</span>
+                                            <span className="text-brand-muted text-sm font-normal">
+                                                {plusGst(gstPercent)} {priceUnit(p, interval, formatCents)}
+                                            </span>
                                         </span>
                                         {(p.pricing_model ?? 'flat') !== 'flat' && (
                                             <span className="block text-sm">
                                                 With your {agents} agent{agents === 1 ? '' : 's'}:{' '}
-                                                <strong>{formatCents(quote(p, interval, agents, sre_feed).total_cents)}</strong> a{' '}
+                                                <strong>{formatPrice(quote(p, interval, agents, sre_feed, gstPercent).total_cents)}</strong> a{' '}
                                                 {interval === 'year' ? 'year' : 'month'}
+                                                {gstPercent > 0 ? ', including GST' : ''}
                                             </span>
                                         )}
                                         <span className="text-brand-muted text-sm">

@@ -100,7 +100,7 @@ class SellPagesController extends Controller
     {
         $this->seo->set([
             'title' => 'Pricing for agencies and agents',
-            'description' => 'A flat fee for the agency plus a price per agent, with what each plan includes. Listed on socialrealestate.ai, realestate.com.au and Domain. Prices include GST.',
+            'description' => 'A flat fee for the agency plus a price per agent, with what each plan includes. Listed on socialrealestate.ai, realestate.com.au and Domain. Prices are before GST.',
             'indexable' => true, 'canonical' => '/pricing',
         ]);
         $plans = $this->plans();

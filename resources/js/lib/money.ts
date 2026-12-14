@@ -11,3 +11,8 @@ export function formatCents(cents: number): string {
 export function formatCentsExact(cents: number): string {
     return new Intl.NumberFormat('en-AU', { style: 'currency', currency: 'AUD', minimumFractionDigits: 2 }).format(cents / 100);
 }
+
+/** Whole dollars as "$149", anything else with its cents, "$163.90" (Sprint 38.4: GST adds cents). */
+export function formatPrice(cents: number): string {
+    return cents % 100 === 0 ? formatCents(cents) : formatCentsExact(cents);
+}

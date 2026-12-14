@@ -26,13 +26,20 @@ export interface QuoteLine {
 
 export interface Quote {
     lines: QuoteLine[];
+    /** Before GST. */
+    subtotal_cents: number;
+    gst_cents: number;
+    /** What is charged: the subtotal plus GST. */
     total_cents: number;
     agents: number;
 }
 
+/** The GST added to one price (Sprint 38.4): per line, as Stripe charges it. */
+export const gstOn = (cents: number, gstPercent: number): number => Math.round((cents * gstPercent) / 100);
+
 const agentsLabel = (n: number) => (n === 1 ? '1 agent' : `${n} agents`);
 
-export function quote(plan: TierPricing, interval: 'month' | 'year', agents: number, sreFeed: boolean): Quote {
+export function quote(plan: TierPricing, interval: 'month' | 'year', agents: number, sreFeed: boolean, gstPercent = 0): Quote {
     const n = Math.max(0, Math.floor(agents));
     const year = interval === 'year';
     const model = plan.pricing_model ?? 'flat';
@@ -71,7 +78,10 @@ export function quote(plan: TierPricing, interval: 'month' | 'year', agents: num
         );
     }
 
-    return { lines, total_cents: lines.reduce((sum, l) => sum + l.total_cents, 0), agents: n };
+    const subtotal = lines.reduce((sum, l) => sum + l.total_cents, 0);
+    const gst = lines.reduce((sum, l) => sum + gstOn(l.unit_cents, gstPercent) * l.quantity, 0);
+
+    return { lines, subtotal_cents: subtotal, gst_cents: gst, total_cents: subtotal + gst, agents: n };
 }
 
 /** A short line under a price: how the tier is charged. */
@@ -90,3 +100,10 @@ export function priceUnit(plan: TierPricing, interval: 'month' | 'year', format:
     }
     return period;
 }
+
+/** " + GST" after a plan price, when Soldly adds GST on top (Sprint 38.4). */
+export const plusGst = (gstPercent: number): string => (gstPercent > 0 ? ' + GST' : '');
+
+/** One line for the pricing pages: whether prices include GST, and the rate added. */
+export const gstSentence = (gstPercent: number): string =>
+    gstPercent > 0 ? `Prices are before GST; GST of ${gstPercent}% is added when you pay.` : 'No GST is added.';

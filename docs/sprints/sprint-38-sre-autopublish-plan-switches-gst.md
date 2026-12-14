@@ -14,7 +14,8 @@ Owner instructions (14 Dec 2026):
 | 38.1 | `sprint-38.1-sre-autopublish` | SRE auto-publish first and bold on the website; on for new agencies; one-click card for existing ones |
 | 38.2 | `sprint-38.2-plan-switches` | Per-plan switches for copilot, CRM sync, project stock and API, enforced and shown in the plan table |
 | 38.3 | `sprint-38.3-api-docs-brand` | OpenAPI v1 and v2 files use the brand from `.env` |
-| 38.4 | `sprint-38.4-prices-plus-gst` | Soldly prices ex-GST; HQ sets the GST rate; GST added at checkout, on Stripe and on invoices |
+| 38.4 | `sprint-38.4-plans-plus-gst` | Agency plans before GST; HQ sets the GST rate; Stripe adds GST; HQ moves existing subscribers |
+| 38.5 | `sprint-38.5-oneoffs-plus-gst` | Soldly's one-off prices (its own seller packages, templates, website requests, letterbox, credits, launches) before GST |
 
 ## Market check
 
@@ -60,16 +61,33 @@ click, and its consent is recorded (the 31.3 rule: never switch it on without as
 - `public/developers/openapi-v1.yaml` and `openapi-v2.yaml` are served through the app with the
   brand name and domain from `.env`. Header names (`Soldly-Signature` and so on) stay unchanged.
 
-## 38.4 Prices plus GST
+## 38.4 Agency plans plus GST
 
-- Admin → Pricing has a GST rate (default 10%). It applies only while the business is registered for
-  GST.
-- The prices of Soldly's own products are stored and shown without GST, as "$50 + GST": agency plans,
-  per-agent prices, the SRE feed, Soldly's own seller packages, templates, website add-ons and
-  letterbox drops. Checkout, the price calculator, Stripe (exclusive tax) and invoices show the
-  subtotal, the GST and the total.
-- Existing subscribers move over at their next billing date, after an email. Prices that agencies
-  set on their own seller packages are theirs and are not changed.
+Market check: Rex, VaultRE, AgentBox and Mantis all quote subscriptions before GST ("+ GST"), the
+norm for Australian business software. Soldly matches that and adds what they don't do: the
+calculator shows subtotal, GST and total, and HQ changes the rate in one place.
+
+- `Gst` reads the rate from Admin → Pricing → GST (setting `billing.gst_percent`, default 10%). No
+  GST is added while `SOLDLY_GST_REGISTERED` is false. `Gst::add` and `Gst::on` add GST to a price,
+  and `Gst::includedIn` works the GST out of an amount paid, at any rate.
+- Plan, per-agent and SRE feed prices are stored before GST. `StripePlanSync` sends Stripe the price
+  plus GST (still "inclusive" on Stripe, so each invoice line is exact), records `gst_percent` in
+  the price metadata, and makes new prices when the rate changes. Archived prices are still
+  recognised from their metadata, so webhooks for subscribers not yet moved keep their items.
+- `PlanPricing::quote` returns the subtotal, GST and total. The calculator, plan cards, home, join,
+  pricing and billing pages show "+ GST" and the GST line. MRR in Admin stays before GST.
+- Existing subscribers: `agency_subscriptions.gst_percent` (null for the old prices). Admin →
+  Pricing lists them, and "Move existing subscriptions" swaps each Stripe item to the current
+  price with `proration_behavior: none`, so nothing is charged now and the next bill is the new
+  price. The principals are emailed the new amount (`PricesNowPlusGst`), and the move is audited.
+  Until then their billing page shows their current price, including GST.
+
+## 38.5 One-off prices plus GST
+
+- Soldly's own seller packages ("Sell it yourself"), templates, website requests, letterbox drops,
+  listing credits and portal launch fees are shown before GST, and GST is added to the order.
+- Prices agencies set on their own packages, proposals, authorities and services are theirs, and
+  are not changed.
 
 ## Verification
 

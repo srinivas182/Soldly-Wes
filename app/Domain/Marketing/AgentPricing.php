@@ -8,7 +8,7 @@ use App\Domain\Shared\Settings\Settings;
 /**
  * Pricing by agency and agent (Sprint 37.2, owner 14 December 2026): every plan is $50 a month
  * for the agency plus a price for each agent (Starter $99, Pro $149, Network $249), in AUD
- * including GST. Uses the "per agency" model with no agents included; Admin → Pricing keeps every
+ * before GST (Sprint 38.4: GST at HQ's rate is added when agencies pay). Uses the "per agency" model with no agents included; Admin → Pricing keeps every
  * number editable. Features differ by plan through the per-plan tool switches (Admin → Agent tools).
  */
 class AgentPricing
