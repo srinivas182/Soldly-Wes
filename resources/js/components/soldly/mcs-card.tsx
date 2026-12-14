@@ -5,7 +5,9 @@ import { postJson } from '@/lib/post-json';
 import { type SharedData } from '@/types';
 
 export interface McsCardData {
-    id: number;
+    id: number | null;
+    profile_id?: number | null;
+    angle?: string | null;
     headline: string;
     body: string;
     cta: string;
@@ -27,15 +29,42 @@ export function McsCardSlot({ area }: { area: 'agency' | 'agent' }) {
     const shown = useRef<number | null>(null);
     const heading = useRef<HTMLParagraphElement>(null);
 
+    const key = card ? (card.id ?? -(card.profile_id ?? 0)) : null;
+
+    // Timing (Sprint 35.4): never in the first minute of a visit, and only once they've been idle for 15 seconds.
     useEffect(() => {
-        if (!card || shown.current === card.id) return;
-        const timer = window.setTimeout(() => {
-            setOpen(true);
-            shown.current = card.id;
-            void postJson(`/${area}/mcs/events`, { event: 'shown', card_id: card.id }).catch(() => undefined);
-        }, 6000);
-        return () => window.clearTimeout(timer);
-    }, [area, card]);
+        if (!card || key === null || shown.current === key) return;
+        let started = Number(window.sessionStorage?.getItem('soldly.visitStart') ?? 0);
+        if (!started) {
+            started = Date.now();
+            try {
+                window.sessionStorage.setItem('soldly.visitStart', String(started));
+            } catch {
+                /* private mode: count from now */
+            }
+        }
+        let timer = 0;
+        const arm = () => {
+            window.clearTimeout(timer);
+            timer = window.setTimeout(
+                () => {
+                    setOpen(true);
+                    shown.current = key;
+                    void postJson(`/${area}/mcs/events`, { event: 'shown', card_id: card.id, profile_id: card.profile_id ?? null }).catch(
+                        () => undefined,
+                    );
+                },
+                Math.max(15_000, started + 60_000 - Date.now()),
+            );
+        };
+        const events = ['keydown', 'pointerdown', 'scroll', 'input'] as const;
+        events.forEach((e) => window.addEventListener(e, arm, { passive: true }));
+        arm();
+        return () => {
+            window.clearTimeout(timer);
+            events.forEach((e) => window.removeEventListener(e, arm));
+        };
+    }, [area, card, key]);
 
     useEffect(() => {
         if (!open) return;
@@ -50,7 +79,7 @@ export function McsCardSlot({ area }: { area: 'agency' | 'agent' }) {
 
     function close(event: 'later' | 'never') {
         setOpen(false);
-        void postJson(`/${area}/mcs/events`, { event, card_id: card?.id }).catch(() => undefined);
+        void postJson(`/${area}/mcs/events`, { event, card_id: card?.id ?? null, profile_id: card?.profile_id ?? null }).catch(() => undefined);
     }
 
     async function book() {

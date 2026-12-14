@@ -133,6 +133,16 @@ loop back to the person who asked is optional, and in-app promotion is generic, 
   too. Nothing is shared with MCS unless the person ticks to share it or books. (A lawyer reviews
   the privacy-policy wording, as with Sprint 32.)
 
+- **Built (35.4):** `McsResearch` (monthly on the 1st at 03:20, milestones weekly Monday 03:40 via
+  `soldly:mcs:research`) sends Claude counts, places and features used only (no contacts, names or
+  amounts) and stores one profile and card per person. Every card is checked: an approved theme,
+  nothing SoldSolo sells, no amounts or 3+ digit numbers, length limits; failures are blocked and
+  logged. Themes start in "HQ reviews every card"; HQ can switch a theme to automatic or pause it,
+  add themes (checked against the banned list), and approve, edit or block each card. Tailored
+  cards last 45 days, then the general rotating cards return. Cards show only on the agency and
+  agent dashboards, never at weekends (Sydney time), never in the first minute of a visit, and only
+  after 15 seconds idle. Events record the theme and tailored card for 35.5's results.
+
 ## 35.5 Results for HQ (Admin → MCS partner → Results)
 
 - For each angle, card and kind of account (agency or agent, size, region): **shown, opened,

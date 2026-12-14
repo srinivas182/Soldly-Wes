@@ -148,3 +148,7 @@ Schedule::command('soldly:support:expire')->hourly()->onOneServer();
 
 // AI credits (Sprint 35.2): credits past their 12 months expire.
 Schedule::command('soldly:credits:expire')->dailyAt('02:10')->onOneServer();
+
+// Tailored MCS cards (Sprint 35.4): monthly research, weekly milestones.
+Schedule::command('soldly:mcs:research')->monthlyOn(1, '03:20')->onOneServer();
+Schedule::command('soldly:mcs:research --milestones')->weeklyOn(1, '03:40')->onOneServer();
