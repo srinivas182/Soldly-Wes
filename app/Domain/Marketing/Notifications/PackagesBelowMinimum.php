@@ -34,7 +34,7 @@ class PackagesBelowMinimum extends Notification implements ShouldQueue
 
         return (new MailMessage)
             ->subject('Some of your packages are below the new minimum price')
-            ->line("Packages that publish to realestate.com.au, Domain or socialrealestate.ai now start at {$min}.")
+            ->line("Packages that publish to socialrealestate.ai, realestate.com.au or Domain now start at {$min}.")
             ->line('These packages are below that: '.implode(', ', $this->packages).'.')
             ->line('We have not changed them. Please raise their price, or make them website-only, before your next sale.')
             ->action('Review my packages', rtrim((string) config('app.url'), '/').'/agency/packages');

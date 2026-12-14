@@ -1,5 +1,6 @@
 import { Handshake, KeyRound, UserRound } from 'lucide-react';
 
+import { Rich } from '@/components/soldly/listed-on';
 import PlatformLayout from '@/layouts/platform-layout';
 
 interface SellProps {
@@ -62,7 +63,9 @@ export default function Sell({ privateFrom }: SellProps) {
                                 {rows.map((r) => (
                                     <div key={r.key}>
                                         <dt className="font-semibold">{r.label}</dt>
-                                        <dd className="text-brand-muted">{w[r.key]}</dd>
+                                        <dd className="text-brand-muted">
+                                            <Rich text={w[r.key]} />
+                                        </dd>
                                     </div>
                                 ))}
                             </dl>

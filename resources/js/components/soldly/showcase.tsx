@@ -1,5 +1,7 @@
 import { Check } from 'lucide-react';
 
+import { Rich } from '@/components/soldly/listed-on';
+
 /** One feature, as described in FeatureCatalogue (Sprint 36.2). */
 export interface ShowcaseItem {
     title: string;
@@ -32,7 +34,10 @@ export function AreaHighlights({ id, area }: { id: string; area: ShowcaseArea })
                     <li key={i.title} className="flex gap-2.5">
                         <Check className="text-brand-green mt-0.5 size-5 shrink-0" aria-hidden="true" />
                         <span>
-                            <span className="font-semibold">{i.title}.</span> <span className="text-brand-muted">{i.body}</span>
+                            <span className="font-semibold">{i.title}.</span>{' '}
+                            <span className="text-brand-muted">
+                                <Rich text={i.body} />
+                            </span>
                         </span>
                     </li>
                 ))}
@@ -62,7 +67,9 @@ export function AreaFull({ id, area }: { id: string; area: ShowcaseArea }) {
                         {g.items.map((i) => (
                             <li key={i.title} className="border-brand-line rounded-2xl border bg-white p-5">
                                 <p className="font-semibold">{i.title}</p>
-                                <p className="text-brand-muted mt-1 text-sm leading-relaxed">{i.body}</p>
+                                <p className="text-brand-muted mt-1 text-sm leading-relaxed">
+                                    <Rich text={i.body} />
+                                </p>
                             </li>
                         ))}
                     </ul>

@@ -3,6 +3,7 @@ import { CircleCheck, ShieldCheck } from 'lucide-react';
 import { type CSSProperties, type ReactNode } from 'react';
 
 import { BrandMark } from '@/components/soldly/brand-mark';
+import { Rich } from '@/components/soldly/listed-on';
 import { Logo } from '@/components/soldly/logo';
 import { SiteFooter } from '@/components/soldly/site-footer';
 import { readableTextOn } from '@/lib/brand';
@@ -80,7 +81,9 @@ export default function AuthBrandLayout({ children, title, description, panel = 
                             {copy.points.map((point) => (
                                 <li key={point} className="flex items-center gap-3">
                                     <CircleCheck className="size-5 shrink-0 text-[#e3c677]" aria-hidden="true" />
-                                    <span>{point}</span>
+                                    <span>
+                                        <Rich text={point} />
+                                    </span>
                                 </li>
                             ))}
                         </ul>

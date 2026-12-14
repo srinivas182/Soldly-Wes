@@ -1,3 +1,4 @@
+import { ListedOn } from '@/components/soldly/listed-on';
 import { PackageCards, type SellerPackageData } from '@/components/soldly/price-cards';
 import PlatformLayout from '@/layouts/platform-layout';
 
@@ -8,6 +9,8 @@ export interface SellItYourselfProps {
 
 /** Pricing for private sellers (Sprint 37.2): "Sell it yourself". */
 export default function SellItYourself({ packages, houseUrl }: SellItYourselfProps) {
+    // Only the places the packages really list on (Sprint 37.3), socialrealestate.ai first.
+    const places = [...new Set(packages.flatMap((p) => p.channels ?? []))];
     return (
         <PlatformLayout title="Sell it yourself">
             <section className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
@@ -21,9 +24,14 @@ export default function SellItYourself({ packages, houseUrl }: SellItYourselfPro
                 </nav>
                 <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Sell it yourself</h1>
                 <p className="text-brand-muted mt-2 max-w-2xl">
-                    One fixed price for your property instead of commission. Listed on <strong className="text-brand-ink">socialrealestate.ai</strong>
-                    , <strong className="text-brand-ink">realestate.com.au</strong> and <strong className="text-brand-ink">Domain</strong>. List it
-                    yourself, or give the package to an agent to list for you. Prices include GST.
+                    One fixed price for your property instead of commission.
+                    {places.length > 0 && (
+                        <>
+                            {' '}
+                            <ListedOn channels={places} />, depending on the package.
+                        </>
+                    )}{' '}
+                    List it yourself, or give the package to an agent to list for you. Prices include GST.
                 </p>
                 <div className="mt-8">
                     <PackageCards

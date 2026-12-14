@@ -2,6 +2,7 @@ import { Link } from '@inertiajs/react';
 import { Check, MapPin, X } from 'lucide-react';
 
 import { type FaqItem, FaqList } from '@/components/soldly/faq';
+import { ListedOn, Rich } from '@/components/soldly/listed-on';
 import { BookCallLink, PackageCards, type SellerPackageData } from '@/components/soldly/price-cards';
 import { AreaHighlights, RecentlyAdded, type ShowcaseAreas } from '@/components/soldly/showcase';
 import PlatformLayout from '@/layouts/platform-layout';
@@ -53,7 +54,7 @@ const why: { title: string; body: string }[] = [
 /** [feature, typical private-sale software, SoldSolo]; true and false show a tick or a cross. */
 const comparison: [string, string | boolean, string | boolean][] = [
     ['Branded seller sign-up and your own prices', true, true],
-    ['Publish to realestate.com.au and Domain', 'On a schedule', 'In real time, with live status'],
+    ['Publish to socialrealestate.ai, realestate.com.au and Domain', 'On a schedule', 'In real time, with live status'],
     ['Free price estimate for owners before they pay', false, true],
     ['Matched buyers shown to sellers', false, true],
     ['Seller dashboard with clear next steps', 'Basic', true],
@@ -101,7 +102,7 @@ export default function PlatformHome({
         <PlatformLayout
             audience="agents"
             title="Private-sale software for Australian agencies"
-            description={`Private-sale and agency software for Australia: your branded site, packages paid to you, realestate.com.au and Domain, CRM, agent websites and AI, in one place.${fromCents ? ` Plans from ${formatCents(fromCents)} a month.` : ''}`}
+            description={`Private-sale and agency software for Australia: your branded site, packages paid to you, socialrealestate.ai, realestate.com.au and Domain, CRM, agent websites and AI, in one place.${fromCents ? ` Plans from ${formatCents(fromCents)} a month.` : ''}`}
         >
             <section className="mx-auto grid max-w-6xl items-center gap-12 px-4 pt-6 pb-16 sm:px-6 md:pt-10 lg:grid-cols-[1.05fr_.95fr]">
                 <div>
@@ -113,7 +114,7 @@ export default function PlatformHome({
                     </h1>
                     <p className="text-brand-muted mt-6 max-w-xl text-lg">
                         Run your own branded private-sale service. Sellers get a free price estimate, an AI-written listing and real buyer matches.
-                        You set the prices, keep the fees and publish to realestate.com.au and Domain in one click.
+                        You set the prices, keep the fees and publish to <ListedOn prefix="" /> in one click.
                     </p>
                     <div className="mt-7 flex flex-wrap gap-3">
                         <Link
@@ -232,7 +233,7 @@ export default function PlatformHome({
                             {comparison.map(([label, typical, soldly]) => (
                                 <tr key={label} className="border-brand-line border-t">
                                     <th scope="row" className="px-5 py-3.5 font-normal">
-                                        {label}
+                                        <Rich text={label} />
                                     </th>
                                     <td className="px-5 py-3.5">
                                         <Cell value={typical} />

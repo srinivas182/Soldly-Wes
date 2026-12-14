@@ -71,7 +71,7 @@ class PrivateSellingSwitchTest extends BillingTestCase
     public function test_portal_packages_cannot_be_priced_below_the_minimum(): void
     {
         $this->actingAs($this->principal)->post('/agency/packages', $this->package(['channels' => ['website', 'rea']]))
-            ->assertSessionHasErrors(['price' => 'Packages that publish to realestate.com.au, Domain or socialrealestate.ai start at $695. Lower the price only for a website-only package.']);
+            ->assertSessionHasErrors(['price' => 'Packages that publish to socialrealestate.ai, realestate.com.au or Domain start at $695. Lower the price only for a website-only package.']);
 
         $this->actingAs($this->principal)->post('/agency/packages', $this->package(['channels' => ['website', 'sre'], 'price' => '695']))->assertSessionHasNoErrors();
         $this->assertSame(['website', 'sre'], $this->storefront->ownPackages()->where('name', 'Portal Basic')->sole()->channels);
