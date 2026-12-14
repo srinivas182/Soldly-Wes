@@ -95,8 +95,14 @@ that page.
 
 ## 39.4 Credits on the website
 
-- Plan cards, the pricing table and the feature list show each plan's AI credits from the settings.
-- HQ report: credits used per agency and source, top-ups sold.
+- Plan cards (home, pricing, join, billing), the pricing table ("AI credits a month" row) and the
+  feature list show each plan's AI credits, read from the settings, so they change when HQ changes
+  them.
+- HQ report in Admin → Pricing → AI credits: credits used this month by source, the ten agencies
+  using most and what they have left, packs sold and their revenue before GST, and how many agencies
+  ran out.
+- Owner decision 4 applied to the pricing page: a "price on application" plan's "Book a call" now
+  goes to Soldly's own demo booking (/demo), not the MCS calendar, which stays in the back office.
 
 ## Verification
 

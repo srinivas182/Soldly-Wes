@@ -160,6 +160,30 @@ class AiCredits
         return $pack['credits'];
     }
 
+    /**
+     * HQ's view this month (Sprint 39.4): credits used by source, the agencies using most, packs sold.
+     *
+     * @return array{period: string, by_source: array<string, int>, top: list<array{agency: string, used: int, left: int}>, packs: int, pack_revenue_cents: int, out: int}
+     */
+    public function report(): array
+    {
+        $period = self::period();
+        $uses = DB::table('agency_ai_credits')->where('kind', 'use')->where('period', $period);
+        $bySource = (clone $uses)->selectRaw('source, sum(credits) as n')->groupBy('source')->pluck('n', 'source');
+        $top = (clone $uses)->selectRaw('agency_id, sum(credits) as n')->groupBy('agency_id')->orderByDesc('n')->limit(10)->pluck('n', 'agency_id');
+        $names = Agency::query()->whereIn('id', $top->keys())->pluck('name', 'id');
+        $packs = DB::table('agency_ai_credits')->where('kind', 'topup')->where('period', $period)->whereNotNull('price_cents');
+
+        return [
+            'period' => $period,
+            'by_source' => collect(self::SOURCES)->map(fn (string $label, string $key) => (int) ($bySource[$key] ?? 0))->all(),
+            'top' => array_values($top->map(fn ($n, $id) => ['agency' => (string) ($names[$id] ?? 'Closed agency'), 'used' => (int) $n, 'left' => $this->left((int) $id)])->all()),
+            'packs' => (clone $packs)->count(),
+            'pack_revenue_cents' => (int) (clone $packs)->sum('price_cents'),
+            'out' => DB::table('agency_ai_credits')->where('kind', 'alert')->where('source', '100')->where('period', $period)->count(),
+        ];
+    }
+
     /** Emails the principals once a month at 80% used, and again when none are left. */
     private function alertIfLow(int $agencyId): void
     {

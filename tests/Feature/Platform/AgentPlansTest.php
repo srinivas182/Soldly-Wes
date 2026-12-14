@@ -51,7 +51,7 @@ class AgentPlansTest extends TestCase
         $this->turnOn('essentials', 'bespoke');
         $this->get('/pricing')->assertInertia(fn (AssertableInertia $page) => $page
             ->where('plans', fn ($plans) => ($b = collect($plans)->firstWhere('slug', 'bespoke')) !== null && $b['price_on_application'] === true
-                && str_starts_with((string) $b['book_url'], 'https://calendly.com/mcs/free-call?utm_source=soldsolo')));
+                && $b['book_url'] === '/demo?plan=bespoke')); // Soldly's own demo booking (Sprint 39.4)
         $this->get('/agencies/join')->assertInertia(fn (AssertableInertia $page) => $page
             ->where('plans', fn ($plans) => collect($plans)->contains('slug', 'essentials') && ! collect($plans)->contains('slug', 'bespoke')));
         $this->post('/agencies/join', ['plan' => 'bespoke', 'interval' => 'month'])->assertSessionHasErrors('plan');

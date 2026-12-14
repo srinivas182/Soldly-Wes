@@ -72,6 +72,21 @@ export default function Pricing({ plans, comparison }: PricingProps) {
                                         ))}
                                     </tr>
                                 </thead>
+                                <tbody>
+                                    <tr className="border-brand-line border-t">
+                                        <th scope="row" className="px-3 py-2.5 font-semibold sm:px-4">
+                                            AI credits a month
+                                            <span className="text-brand-muted block text-xs font-normal">
+                                                A website bot chat or a copilot request uses one
+                                            </span>
+                                        </th>
+                                        {priced.map((p) => (
+                                            <td key={p.slug} className="px-1 py-2.5 text-center font-semibold sm:px-4">
+                                                {(p.ai_credits ?? 0).toLocaleString('en-AU')}
+                                            </td>
+                                        ))}
+                                    </tr>
+                                </tbody>
                                 {areas.map((area) => (
                                     <tbody key={area}>
                                         <tr>

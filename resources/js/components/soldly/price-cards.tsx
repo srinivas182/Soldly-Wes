@@ -39,17 +39,14 @@ export interface AgencyPlanData extends TierPricing {
     /** Priced on application: "Book a call" instead of a price (Sprint 35.7). */
     price_on_application?: boolean;
     book_url?: string | null;
+    /** AI credits included each month (Sprint 39.4). */
+    ai_credits?: number;
 }
 
 /** "Book a call" for a plan priced on application; the link opens the booking page HQ set. */
 export function BookCallLink({ plan, className }: { plan: { name: string; book_url?: string | null }; className: string }) {
     return (
-        <a
-            href={plan.book_url ?? '/contact'}
-            className={className}
-            target={plan.book_url ? '_blank' : undefined}
-            rel={plan.book_url ? 'noreferrer' : undefined}
-        >
+        <a href={plan.book_url ?? '/contact'} className={className}>
             Book a call<span className="sr-only"> about {plan.name}</span>
         </a>
     );
@@ -142,6 +139,11 @@ export function PlanCards({ plans }: { plans: AgencyPlanData[] }) {
                         <p className="text-brand-muted text-xs">
                             socialrealestate.ai feed: +{formatCents(p.sre_feed_monthly_cents ?? 0)}
                             {gst} {p.pricing_model === 'per_agent' ? 'per agent a month' : 'a month'}
+                        </p>
+                    )}
+                    {(p.ai_credits ?? 0) > 0 && (
+                        <p className="text-brand-green mt-2 text-sm font-semibold">
+                            {(p.ai_credits ?? 0).toLocaleString('en-AU')} AI credits a month
                         </p>
                     )}
                     <Features items={p.features} />
