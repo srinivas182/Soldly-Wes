@@ -7,12 +7,13 @@ import { type AreaKey } from '@/lib/navigation';
 
 interface Props {
     area: AreaKey;
+    certificate?: boolean;
     course: { slug: string; title: string; summary: string | null; topic_label: string; level: string };
     lessons: { id: number; title: string; minutes: number; video: boolean; quiz: number; done: boolean; score: number | null }[];
 }
 
 /** One course: its lessons in order, with what the person has finished (Sprint 41.1). */
-export default function AcademyCourse({ area, course, lessons }: Props) {
+export default function AcademyCourse({ area, course, lessons, certificate = false }: Props) {
     const next = lessons.find((l) => !l.done) ?? lessons[0];
     const finished = lessons.filter((l) => l.done).length;
 
@@ -28,13 +29,22 @@ export default function AcademyCourse({ area, course, lessons }: Props) {
                 title={course.title}
                 description={course.summary ?? undefined}
                 actions={
-                    next && (
+                    certificate ? (
                         <Link
-                            href={`/${area}/academy/${course.slug}/lessons/${next.id}`}
+                            href={`/${area}/academy/${course.slug}/certificate`}
                             className="bg-brand-ink inline-flex min-h-10 items-center rounded-full px-4 text-sm font-semibold text-white"
                         >
-                            {finished === 0 ? 'Start the course' : finished === lessons.length ? 'Review' : 'Carry on'}
+                            Your certificate
                         </Link>
+                    ) : (
+                        next && (
+                            <Link
+                                href={`/${area}/academy/${course.slug}/lessons/${next.id}`}
+                                className="bg-brand-ink inline-flex min-h-10 items-center rounded-full px-4 text-sm font-semibold text-white"
+                            >
+                                {finished === 0 ? 'Start the course' : finished === lessons.length ? 'Review' : 'Carry on'}
+                            </Link>
+                        )
                     )
                 }
             />

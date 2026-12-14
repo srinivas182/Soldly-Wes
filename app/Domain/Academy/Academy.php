@@ -5,8 +5,11 @@ namespace App\Domain\Academy;
 use App\Domain\Academy\Models\Course;
 use App\Domain\Academy\Models\Lesson;
 use App\Domain\Academy\Models\LessonProgress;
+use App\Domain\Academy\Models\SimSession;
+use App\Domain\Agency\Models\Agency;
 use App\Domain\Shared\Settings\Settings;
 use App\Models\User;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
 /**
@@ -138,5 +141,71 @@ class Academy
         $row->save();
 
         return ['score' => $score, 'passed' => $passed, 'results' => $results];
+    }
+
+    /**
+     * A course is finished when every lesson in it is (Sprint 41.4 certificates).
+     */
+    public function finished(User $user, Course $course): ?Carbon
+    {
+        /** @var list<int> $ids */
+        $ids = $course->lessons()->pluck('id')->map(fn ($id) => (int) $id)->values()->all();
+        if ($ids === []) {
+            return null;
+        }
+        $rows = LessonProgress::query()->where('user_id', $user->id)->whereIn('lesson_id', $ids)->whereNotNull('completed_at')->get();
+
+        return $rows->count() === count($ids) ? $rows->max('completed_at') : null;
+    }
+
+    /**
+     * Team progress for a principal (Sprint 41.4): per active member, lessons and courses finished, average quiz
+     * score, practice sessions and average practice score, and when they last learnt.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function team(Agency $agency): array
+    {
+        $courses = Course::query()->visibleTo($agency->id)->with('lessons:id,course_id')->get();
+        $lessonIds = $courses->flatMap(fn (Course $c) => $c->lessons->pluck('id'))->map(fn ($id) => (int) $id)->values()->all();
+        $members = $agency->members()->orderBy('name')->get();
+        $userIds = $members->pluck('id')->all();
+        $progress = LessonProgress::query()->whereIn('user_id', $userIds)->whereIn('lesson_id', $lessonIds)->get()->groupBy('user_id');
+        $practice = SimSession::query()->where('agency_id', $agency->id)->whereIn('user_id', $userIds)->where('status', 'finished')
+            ->selectRaw('user_id, count(*) as n, avg(score) as avg_score, max(finished_at) as last_at')->groupBy('user_id')->get()->keyBy('user_id');
+
+        $rows = [];
+        foreach ($members as $u) {
+            $rows[] = $this->memberRow($u, $progress->get($u->id, collect()), $practice->get($u->id), $courses, count($lessonIds));
+        }
+
+        return $rows;
+    }
+
+    /**
+     * @param  Collection<int, LessonProgress>  $rows
+     * @param  \Illuminate\Database\Eloquent\Collection<int, Course>  $courses
+     * @return array<string, mixed>
+     */
+    private function memberRow(User $u, Collection $rows, ?SimSession $p, \Illuminate\Database\Eloquent\Collection $courses, int $lessonsTotal): array
+    {
+        $done = $rows->whereNotNull('completed_at')->pluck('lesson_id')->map(fn ($id) => (int) $id)->flip();
+        $finishedCourses = $courses->filter(fn (Course $c) => $c->lessons->isNotEmpty() && $c->lessons->every(fn ($l) => $done->has($l->id)))->count();
+        $scores = $rows->whereNotNull('quiz_score')->pluck('quiz_score');
+        $last = collect([$rows->max('updated_at'), $p?->getAttribute('last_at')])->filter()->map(fn ($d) => Carbon::parse($d))->max();
+
+        return [
+            'id' => $u->id,
+            'name' => $u->name,
+            'role' => $u->getRelationValue('pivot')?->getAttribute('role'),
+            'lessons' => $done->count(),
+            'lessons_total' => $lessonsTotal,
+            'courses' => $finishedCourses,
+            'courses_total' => $courses->count(),
+            'quiz' => $scores->isEmpty() ? null : (int) round((float) $scores->avg()),
+            'practice' => (int) ($p?->getAttribute('n') ?? 0),
+            'practice_score' => $p === null ? null : (int) round((float) $p->getAttribute('avg_score')),
+            'last' => $last?->timezone('Australia/Sydney')->format('j M Y'),
+        ];
     }
 }
