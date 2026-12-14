@@ -207,6 +207,14 @@ one agent, confirms their mobile, sees that agent's fees at once, and only that 
   starts from an example the agent changes, says where each figure comes from, is labelled
   indicative and not financial advice, notes the licence needed, and has a "Copy a link" share
   address. Linked from Pricing.
+- **Built (35.8):** Admin → Pricing → Partner revenue statement (super admins). For a month
+  (Sydney time): SoldSolo's own revenue by kind (agency plans, private-seller packages, website
+  work; agency storefront sales excluded), platform fees from agency sales and Stripe's fees (from
+  Stripe), refunds, GST (less GST in refunds) and the amount to share, split by HQ's percentage
+  (50/50 to start) between the two named partners. Checked against Stripe: charges in Stripe
+  against orders in SoldSolo (a difference is flagged) and payouts that reached the bank. Kept per
+  month, downloadable as CSV, and worked out and emailed (CSV attached) to both partners on the
+  2nd at 06:37. If Stripe can't be reached, the statement says so rather than guessing.
 - Hosting is already in Sydney (DigitalOcean SYD1); nothing to change.
 
 ## Rules this follows

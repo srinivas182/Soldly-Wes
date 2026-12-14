@@ -4,6 +4,7 @@ use App\Domain\Ads\Ads;
 use App\Domain\Agency\Move\AgencyMoves;
 use App\Domain\Agency\Subscriptions\AgencyBilling;
 use App\Domain\AgentTools\HqControls;
+use App\Domain\Billing\Partners\PartnerStatements;
 use App\Domain\Booking\Bookings;
 use App\Domain\Mailbox\Mailboxes;
 use App\Domain\Newsletter\Engagement;
@@ -156,3 +157,6 @@ Schedule::command('soldly:mcs:research --milestones')->weeklyOn(1, '03:40')->onO
 // MCS results (Sprint 35.5): A/B decisions daily, HQ summary on Monday mornings.
 Schedule::command('soldly:mcs:results')->dailyAt('05:13')->timezone('Australia/Sydney')->onOneServer();
 Schedule::command('soldly:mcs:results --email')->weeklyOn(1, '07:52')->timezone('Australia/Sydney')->onOneServer();
+
+// Partner revenue statement (Sprint 35.8): last month's, worked out and emailed on the 2nd.
+Schedule::call(fn () => app(PartnerStatements::class)->monthly())->monthlyOn(2, '06:37')->timezone('Australia/Sydney')->name('partner-statement')->onOneServer();
