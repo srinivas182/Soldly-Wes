@@ -1,5 +1,5 @@
 import { plural } from '@/lib/plural';
-import { Link, router } from '@inertiajs/react';
+import { Link, router, useForm } from '@inertiajs/react';
 import { Inbox } from 'lucide-react';
 
 import { EmptyState } from '@/components/soldly/empty-state';
@@ -8,7 +8,7 @@ import BackOfficeShell from '@/layouts/back-office-shell';
 
 interface Enquiry {
     id: number;
-    type: 'partner' | 'general';
+    type: 'partner' | 'general' | 'feedback' | 'ask_bot';
     type_label: string;
     status: string;
     name: string;
@@ -32,24 +32,152 @@ interface EnquiriesProps {
     filters: { status: string | null; type: string | null };
     counts: { new: number };
     statuses: { value: string; label: string }[];
+    demos?: { id: number; name: string; email: string; phone: string | null; agency_name: string | null; at: string }[];
+    demoCalendar?: { minutes: number; notice_hours: number; days_ahead: number; hours: Record<string, [string, string]>; email: string };
+}
+
+const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+
+/** Soldly's own demo calendar (Sprint 39.2): upcoming demos booked by Ask Soldly, and its hours. */
+function DemoCalendarCard({
+    demos,
+    calendar,
+}: {
+    demos: NonNullable<EnquiriesProps['demos']>;
+    calendar: NonNullable<EnquiriesProps['demoCalendar']>;
+}) {
+    const form = useForm({
+        minutes: String(calendar.minutes),
+        notice_hours: String(calendar.notice_hours),
+        days_ahead: String(calendar.days_ahead),
+        email: calendar.email,
+        hours: Object.fromEntries(DAYS.map((_, i) => [String(i + 1), calendar.hours[String(i + 1)] ?? ['', '']])) as Record<string, [string, string]>,
+    });
+    const input = 'border-brand-line block w-full rounded-lg border bg-white px-2 py-1.5 text-sm';
+
+    return (
+        <section aria-labelledby="demos-title" className="border-brand-line mb-6 rounded-2xl border bg-white p-5">
+            <h2 id="demos-title" className="text-lg font-semibold">
+                Demos (Sydney time)
+            </h2>
+            {demos.length === 0 ? (
+                <p className="text-brand-muted mt-1 text-sm">No demos booked yet. Ask Soldly books them here from the website.</p>
+            ) : (
+                <ul className="mt-2 space-y-1 text-sm">
+                    {demos.map((d) => (
+                        <li key={d.id}>
+                            <strong>{d.at}</strong> · {d.name}
+                            {d.agency_name ? ` (${d.agency_name})` : ''} ·{' '}
+                            <a href={`mailto:${d.email}`} className="underline">
+                                {d.email}
+                            </a>
+                            {d.phone ? ` · ${d.phone}` : ''}
+                        </li>
+                    ))}
+                </ul>
+            )}
+            <details className="mt-4">
+                <summary className="cursor-pointer text-sm font-medium">Demo hours and settings</summary>
+                <form
+                    className="mt-3 space-y-3"
+                    onSubmit={(e) => {
+                        e.preventDefault();
+                        form.put('/admin/enquiries/demo-calendar', { preserveScroll: true });
+                    }}
+                >
+                    <div className="grid gap-3 sm:grid-cols-4">
+                        <label className="text-sm">
+                            Minutes each
+                            <input
+                                className={input}
+                                inputMode="numeric"
+                                value={form.data.minutes}
+                                onChange={(e) => form.setData('minutes', e.target.value)}
+                            />
+                        </label>
+                        <label className="text-sm">
+                            Notice (hours)
+                            <input
+                                className={input}
+                                inputMode="numeric"
+                                value={form.data.notice_hours}
+                                onChange={(e) => form.setData('notice_hours', e.target.value)}
+                            />
+                        </label>
+                        <label className="text-sm">
+                            Days ahead
+                            <input
+                                className={input}
+                                inputMode="numeric"
+                                value={form.data.days_ahead}
+                                onChange={(e) => form.setData('days_ahead', e.target.value)}
+                            />
+                        </label>
+                        <label className="text-sm">
+                            Tell this email
+                            <input className={input} type="email" value={form.data.email} onChange={(e) => form.setData('email', e.target.value)} />
+                        </label>
+                    </div>
+                    <div className="grid gap-2 sm:grid-cols-7">
+                        {DAYS.map((d, i) => {
+                            const key = String(i + 1);
+                            const [from, to] = form.data.hours[key] ?? ['', ''];
+                            return (
+                                <fieldset key={key} className="text-sm">
+                                    <legend className="font-medium">{d}</legend>
+                                    <input
+                                        aria-label={`${d} from`}
+                                        type="time"
+                                        className={input}
+                                        value={from}
+                                        onChange={(e) => form.setData('hours', { ...form.data.hours, [key]: [e.target.value, to] })}
+                                    />
+                                    <input
+                                        aria-label={`${d} to`}
+                                        type="time"
+                                        className={`${input} mt-1`}
+                                        value={to}
+                                        onChange={(e) => form.setData('hours', { ...form.data.hours, [key]: [from, e.target.value] })}
+                                    />
+                                </fieldset>
+                            );
+                        })}
+                    </div>
+                    <p className="text-brand-muted text-xs">Leave a day empty to take no demos that day.</p>
+                    {Object.values(form.errors)[0] && <p className="text-sm text-red-700">{Object.values(form.errors)[0]}</p>}
+                    <button
+                        type="submit"
+                        disabled={form.processing}
+                        className="bg-brand-ink min-h-10 rounded-full px-5 text-sm font-semibold text-white"
+                    >
+                        Save demo hours
+                    </button>
+                </form>
+            </details>
+        </section>
+    );
 }
 
 const filterClass = (on: boolean) =>
     `inline-flex min-h-9 items-center rounded-full border px-4 text-sm font-medium ${on ? 'bg-brand-ink border-brand-ink text-white' : 'border-brand-line bg-white'}`;
 
 /** Super admin inbox: demo and trial requests from agencies, and contact-page questions. */
-export default function Enquiries({ enquiries, filters, counts, statuses }: EnquiriesProps) {
+export default function Enquiries({ enquiries, filters, counts, statuses, demos, demoCalendar }: EnquiriesProps) {
     const setStatus = (id: number, status: string) => router.patch(`/admin/enquiries/${id}`, { status }, { preserveScroll: true });
 
     return (
         <BackOfficeShell area="admin" title="Enquiries">
             <PageHeader title="Enquiries" description={`${counts.new} new · ${enquiries.total} shown`} />
+            {demos && demoCalendar && <DemoCalendarCard demos={demos} calendar={demoCalendar} />}
             <nav aria-label="Filter enquiries" className="mb-5 flex flex-wrap gap-2">
                 <Link href="/admin/enquiries" className={filterClass(!filters.status && !filters.type)}>
                     All
                 </Link>
                 <Link href="/admin/enquiries?type=partner" className={filterClass(filters.type === 'partner')}>
                     Agencies
+                </Link>
+                <Link href="/admin/enquiries?type=ask_bot" className={filterClass(filters.type === 'ask_bot')}>
+                    Website chat
                 </Link>
                 <Link href="/admin/enquiries?type=feedback" className={filterClass(filters.type === 'feedback')}>
                     Beta feedback

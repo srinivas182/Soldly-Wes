@@ -160,3 +160,6 @@ Schedule::command('soldly:mcs:results --email')->weeklyOn(1, '07:52')->timezone(
 
 // Partner revenue statement (Sprint 35.8): last month's, worked out and emailed on the 2nd.
 Schedule::call(fn () => app(PartnerStatements::class)->monthly())->monthlyOn(2, '06:37')->timezone('Australia/Sydney')->name('partner-statement')->onOneServer();
+
+// Website bot chats without consent go after 90 days (Sprint 39.2).
+Schedule::command('soldly:bots:prune')->dailyAt('03:40')->timezone('Australia/Sydney')->onOneServer();

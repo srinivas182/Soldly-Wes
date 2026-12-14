@@ -2,6 +2,7 @@ import { Head, Link, usePage } from '@inertiajs/react';
 import { Menu } from 'lucide-react';
 import { type CSSProperties, type ReactNode, useState } from 'react';
 
+import { BotWidget } from '@/components/soldly/bot-widget';
 import { BrandFontFaces } from '@/components/soldly/brand-fonts';
 import { Logo } from '@/components/soldly/logo';
 import { SiteFooter } from '@/components/soldly/site-footer';
@@ -142,6 +143,8 @@ export default function PlatformLayout({ title, audience = 'main', children }: P
                 </main>
                 <SiteFooter />
             </div>
+            {/* Ask Soldly answers questions and books demos (Sprint 39.2). */}
+            <BotWidget base="/ask" name={`Ask ${brand?.name ?? 'Soldly'}`} askAgency />
         </>
     );
 }

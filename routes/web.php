@@ -84,6 +84,7 @@ use App\Http\Controllers\Areas\HomeController;
 use App\Http\Controllers\Areas\SellerDocumentsController;
 use App\Http\Controllers\Areas\SellerHomeController;
 use App\Http\Controllers\BookingManageController;
+use App\Http\Controllers\Bot\AskSoldlyController;
 use App\Http\Controllers\Brand\AgentBrandController;
 use App\Http\Controllers\Brand\BrandFontController;
 use App\Http\Controllers\Brand\BrandKitController;
@@ -308,6 +309,7 @@ Route::middleware('site:platform')->group(function () {
         Route::get('contact', 'contact')->name('contact');
     });
     Route::get('demo', [PlatformEnquiryController::class, 'demo'])->name('demo');
+    AskSoldlyController::routes(); // Ask Soldly on the main site (Sprint 39.2)
 
     // The software page is "/" again (Sprint 36.1); one page each for agencies and agents, and moving in (Sprint 36.3).
     Route::get('for-agencies', [SellPagesController::class, 'forAgencies'])->name('for-agencies');
@@ -1036,6 +1038,7 @@ Route::middleware(['site:platform', 'auth', 'verified', 'platform'])->prefix('ad
     Route::put('pricing/contracts', [PricingController::class, 'updateContracts'])->name('pricing.contracts.update'); // Sprint 17.1
     Route::post('contracts/{contract}/resend', [PricingController::class, 'resendContract'])->whereNumber('contract')->middleware('throttle:10,1')->name('contracts.resend');
     Route::get('enquiries', [AdminEnquiryController::class, 'index'])->name('enquiries.index');
+    Route::put('enquiries/demo-calendar', [AdminEnquiryController::class, 'demoCalendar'])->name('enquiries.demo-calendar'); // Sprint 39.2
     Route::get('privacy', [AdminPrivacyRequestController::class, 'index'])->name('privacy.index');
     Route::post('privacy/export', [AdminPrivacyRequestController::class, 'export'])->middleware('throttle:10,1')->name('privacy.export');
     Route::delete('privacy', [AdminPrivacyRequestController::class, 'destroy'])->middleware('throttle:10,1')->name('privacy.destroy');
