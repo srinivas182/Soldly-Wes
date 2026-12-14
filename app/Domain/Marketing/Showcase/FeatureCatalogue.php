@@ -122,6 +122,7 @@ final class FeatureCatalogue
         '28' => 'Integrations page for HQ.', '29' => 'The listings home, since replaced by sprint 36.',
         '30-32' => 'A plan, not a build.', '32' => 'Statements and the move, for HQ.',
         '36' => 'This website.',
+        '37' => 'The brand setting; the pricing pages show plans from the admin.',
     ];
 
     /** @return list<string> every sprint the catalogue describes */
