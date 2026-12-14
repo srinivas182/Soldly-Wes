@@ -9,6 +9,7 @@ use App\Domain\Agency\Move\Assist\SupportGrant;
 use App\Domain\Agency\Move\Assist\SupportMoreTimeRequested;
 use App\Domain\Storefront\Models\Storefront;
 use App\Models\User;
+use App\Support\Brand;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Routing\Middleware\ThrottleRequests;
@@ -86,7 +87,7 @@ class AssistedMoveTest extends TestCase
         $this->actingAs($this->staff)->post("/agency/move/assist/{$grant->id}/renew")->assertForbidden();
 
         // The agency sees what was done, by whom.
-        $this->actingAs($this->principal)->get('/agency/move')->assertInertia(fn (AssertableInertia $page) => $page->where('assist.grant.activity.0.who', 'Soldly support (Jade)')
+        $this->actingAs($this->principal)->get('/agency/move')->assertInertia(fn (AssertableInertia $page) => $page->where('assist.grant.activity.0.who', Brand::name().' support (Jade)')
             ->where('assist.grant.activity.0.did', 'read your files'));
 
         $this->actingAs($this->staff)->post('/support/leave')->assertRedirect('/admin/moves');
@@ -102,7 +103,7 @@ class AssistedMoveTest extends TestCase
         $this->actingAs($this->principal)->post("/agency/move/assist/{$grant->id}/end")->assertRedirect();
         $this->assertSame('ended', $grant->refresh()->status);
         Notification::assertSentTo($this->principal, SupportAccessEnded::class, fn (SupportAccessEnded $n) => $n->activity !== []
-            && str_contains(implode(' ', $n->toMail($this->principal)->introLines), 'Soldly support (Jade) read your files'));
+            && str_contains(implode(' ', $n->toMail($this->principal)->introLines), Brand::name().' support (Jade) read your files'));
 
         $this->actingAs($this->staff)->get('/agency/move')->assertForbidden(); // the session ends with the access
         $this->actingAs($this->staff)->post("/admin/moves/{$grant->id}/enter")->assertSessionHasErrors('grant');

@@ -45,6 +45,35 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # The brand people read comes from the server's .env (Sprint 37.1): SOLDLY_BRAND_NAME and
+      # SOLDLY_BRAND_DOMAIN, so pages, emails and PDFs all follow one setting. Repository
+      # variables are the fallback when the server can't be reached (and for test builds).
+      - name: Read the brand from the server's .env
+        id: brand
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+        run: |
+          name='${{ vars.SOLDLY_BRAND_NAME || 'Soldly' }}'
+          domain='${{ vars.SOLDLY_BRAND_DOMAIN || 'soldsolo.com.au' }}'
+          if [ "${{ github.event_name }}" != 'pull_request' ] && [ -n "$DEPLOY_HOST" ] && [ -n "$DEPLOY_USER" ] && [ -n "$DEPLOY_SSH_KEY" ]; then
+            install -d -m 700 ~/.ssh
+            printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/brand_key && chmod 600 ~/.ssh/brand_key
+            ssh-keyscan -T 15 -H "$DEPLOY_HOST" >> ~/.ssh/known_hosts 2>/dev/null
+            env_file="$(ssh -i ~/.ssh/brand_key -o IdentitiesOnly=yes -o ConnectTimeout=15 "$DEPLOY_USER@$DEPLOY_HOST" \
+              "grep -E '^SOLDLY_BRAND_(NAME|DOMAIN)=' /opt/soldly/.env" 2>/dev/null || true)"
+            rm -f ~/.ssh/brand_key
+            from_env() { printf '%s\n' "$env_file" | grep -E "^$1=" | tail -1 | cut -d= -f2- | tr -d '"'"'"; }
+            [ -n "$(from_env SOLDLY_BRAND_NAME)" ] && name="$(from_env SOLDLY_BRAND_NAME)"
+            [ -n "$(from_env SOLDLY_BRAND_DOMAIN)" ] && domain="$(from_env SOLDLY_BRAND_DOMAIN)"
+          fi
+          # Only letters, digits, spaces, dots and hyphens reach the build.
+          printf '%s' "$name" | grep -Eq '^[A-Za-z0-9 .-]{1,40}$' || name='Soldly'
+          printf '%s' "$domain" | grep -Eq '^[a-z0-9.-]{3,100}$' || domain='soldsolo.com.au'
+          echo "Brand for this build: $name ($domain)"
+          { echo "name=$name"; echo "domain=$domain"; } >> "$GITHUB_OUTPUT"
+
       - uses: docker/setup-buildx-action@v3
 
       - uses: docker/login-action@v3
@@ -58,11 +87,11 @@ jobs:
         with:
           context: .
           push: ${{ github.event_name != 'pull_request' }}
-          # The brand people read (Sprint 32.3): repository variables, SoldSolo until the move to soldly.com.au.
+          # The brand people read (Sprint 32.3; from the server's .env since Sprint 37.1).
           build-args: |
             SOLDLY_VERSION=${{ github.sha }}
-            VITE_BRAND_NAME=${{ vars.SOLDLY_BRAND_NAME || 'SoldSolo' }}
-            VITE_BRAND_DOMAIN=${{ vars.SOLDLY_BRAND_DOMAIN || 'soldsolo.com.au' }}
+            VITE_BRAND_NAME=${{ steps.brand.outputs.name }}
+            VITE_BRAND_DOMAIN=${{ steps.brand.outputs.domain }}
           tags: |
             ${{ env.IMAGE }}:${{ github.sha }}
             ${{ env.IMAGE }}:latest

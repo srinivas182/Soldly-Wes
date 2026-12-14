@@ -7,6 +7,7 @@ use App\Domain\Agency\Models\AgencySubscription;
 use App\Domain\Billing\Stripe\StripeClient;
 use App\Domain\Listing\Models\Listing;
 use App\Domain\Shared\Settings\Settings;
+use App\Support\Brand;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -97,7 +98,7 @@ class PortalLaunches
                 'customer' => $agency->stripe_customer_id,
                 'amount' => $launch->amount_cents,
                 'currency' => 'aud',
-                'description' => 'Portal launch through Soldly: '.($listing?->displayAddress() ?? 'listing '.$launch->listing_id),
+                'description' => ('Portal launch through '.Brand::name().': ').($listing?->displayAddress() ?? 'listing '.$launch->listing_id),
             ], idempotencyKey: 'soldly-launch-'.$launch->listing_id);
         } catch (Throwable $e) {
             Log::warning('Portal launch fee not billed yet', ['launch' => $launch->id, 'error' => $e->getMessage()]);

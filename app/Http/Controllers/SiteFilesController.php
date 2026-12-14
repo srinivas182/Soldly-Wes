@@ -21,6 +21,21 @@ class SiteFilesController extends Controller
 
     private const PRIVATE_PATHS = ['/admin', '/agency', '/agent', '/seller', '/buyer', '/dashboard', '/settings', '/login', '/register', '/estimate/', '/track/', '/buyer-alerts/', '/address-suggestions', '/suburb-suggestions', '/email/'];
 
+    /** The installable-app manifest, named from .env (Sprint 37.1; was a fixed file). */
+    public function manifest(): Response
+    {
+        $manifest = ['name' => Brand::name(), 'short_name' => Brand::name(), 'description' => 'Buy and sell homes privately, with instant alerts for new homes.',
+            'start_url' => '/buyer', 'scope' => '/', 'display' => 'standalone', 'background_color' => '#f7f4ee', 'theme_color' => '#1f5c4a',
+            'icons' => [
+                ['src' => '/icon-192.png', 'sizes' => '192x192', 'type' => 'image/png', 'purpose' => 'any'],
+                ['src' => '/icon-512.png', 'sizes' => '512x512', 'type' => 'image/png', 'purpose' => 'any'],
+                ['src' => '/icon-maskable-512.png', 'sizes' => '512x512', 'type' => 'image/png', 'purpose' => 'maskable'],
+                ['src' => '/favicon.svg', 'sizes' => 'any', 'type' => 'image/svg+xml', 'purpose' => 'any'],
+            ]];
+
+        return response((string) json_encode($manifest, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES), 200, ['Content-Type' => 'application/manifest+json', 'Cache-Control' => 'public, max-age=3600']);
+    }
+
     public function robots(Request $request): Response
     {
         if (Demo::enabled()) { // the demo site stays out of search engines (Sprint 14.6)

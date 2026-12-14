@@ -369,6 +369,7 @@ Route::get('internal/tls/allow', TlsAllowController::class)->middleware('throttl
 Route::get('brand-fonts/{file}', BrandFontController::class)->where('file', '[a-z\-]+-(Regular|Bold)\.ttf')->name('brand-fonts.show');
 DemoController::routes(); // the demo site's own pages (Sprint 14.6); 404 unless demo mode is on
 Route::get('robots.txt', [SiteFilesController::class, 'robots'])->name('robots');
+Route::get('manifest.webmanifest', [SiteFilesController::class, 'manifest'])->name('manifest'); // named from .env (Sprint 37.1)
 Route::get('sitemap.xml', [SiteFilesController::class, 'sitemap'])->name('sitemap');
 Route::get('llms.txt', [SiteFilesController::class, 'llms'])->name('llms');
 Route::get('feeds/{token}.{ext}', [ScheduledFeedsController::class, 'pull'])->where(['token' => '[A-Za-z0-9]{48}', 'ext' => 'xml|json'])->middleware(['site:platform', 'throttle:60,1'])->name('feeds.scheduled');

@@ -10,6 +10,7 @@ use App\Domain\Billing\Stripe\StripeClient;
 use App\Domain\Shared\Audit\AuditLogger;
 use App\Domain\Shared\Settings\Settings;
 use App\Models\User;
+use App\Support\Brand;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -234,7 +235,7 @@ class PartnerStatements
         $rows[] = [];
         $rows[] = ['Check against Stripe', $rec['stripe_available'] ? '' : 'Stripe figures not available', ''];
         $rows[] = ['Charges in Stripe', $money($rec['stripe_charges_cents']), ''];
-        $rows[] = ['Orders in SoldSolo', $money($rec['soldsolo_orders_cents']), ''];
+        $rows[] = ['Orders in '.Brand::name(), $money($rec['soldsolo_orders_cents']), ''];
         $rows[] = ['Difference', $rec['difference_cents'] === null ? '' : $money($rec['difference_cents']), ''];
         $rows[] = ['Payouts to the bank', $money($rec['payouts_cents']), $rec['payouts']];
         $rows[] = [];

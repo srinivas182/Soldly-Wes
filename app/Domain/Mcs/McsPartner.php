@@ -6,6 +6,7 @@ use App\Domain\Ai\AiClient;
 use App\Domain\Shared\Audit\AuditLogger;
 use App\Domain\Shared\Settings\Settings;
 use App\Models\User;
+use App\Support\Brand;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -36,7 +37,7 @@ class McsPartner
         'website' => 'https://www.mayuraconsultancy.com',
         'booking_url' => '',
         'promise' => 'Free first call. Fixed quote before you commit. Pay only for stages you approve.',
-        'about' => 'Mayura Consultancy Services (MCS) is the technology team that built SoldSolo. We design and build apps, SaaS platforms, AI and automation for businesses in any industry.',
+        'about' => 'Mayura Consultancy Services (MCS) is the technology team that built {brand}. We design and build apps, SaaS platforms, AI and automation for businesses in any industry.',
         'case_studies' => '',
         'cadence_days' => 21,
         'quiet_days' => 7,
@@ -53,7 +54,7 @@ class McsPartner
     {
         $out = [];
         foreach (self::DEFAULTS as $key => $default) {
-            $out[$key] = $this->settings->get('mcs.'.$key, $default);
+            $out[$key] = $this->settings->get('mcs.'.$key, is_string($default) ? Brand::text($default) : $default);
         }
         $out['logo'] = $this->settings->get('mcs.logo');
         $out['logo_dark'] = $this->settings->get('mcs.logo_dark');
@@ -114,7 +115,7 @@ class McsPartner
     {
         $hits = $this->banned($data['headline'].' '.$data['body'].' '.($data['cta'] ?? ''));
         if ($hits !== []) {
-            throw ValidationException::withMessages(['body' => 'MCS cards can\'t offer what SoldSolo sells. Remove: '.implode(', ', $hits).'.']);
+            throw ValidationException::withMessages(['body' => 'MCS cards can\'t offer what '.Brand::name().' sells. Remove: '.implode(', ', $hits).'.']);
         }
         $card ??= new McsCard;
         $card->fill(['headline' => $data['headline'], 'body' => $data['body'], 'cta' => $data['cta'] ?? 'Book a free call', 'angle' => $data['angle'] ?? 'general', 'active' => $data['active'] ?? true]);
@@ -291,7 +292,7 @@ class McsPartner
         if ($hits !== []) {
             DB::table('mcs_idea_checks')->insert(['user_id' => $user->id, 'idea' => $idea, 'result' => null, 'status' => 'blocked', 'created_at' => now(), 'updated_at' => now()]);
 
-            return ['status' => 'blocked', 'result' => null, 'message' => 'For anything to do with real estate, SoldSolo already has you covered. Idea check is for ideas in other areas of your life or business.'];
+            return ['status' => 'blocked', 'result' => null, 'message' => 'For anything to do with real estate, '.Brand::name().' already has you covered. Idea check is for ideas in other areas of your life or business.'];
         }
         if (DB::table('mcs_idea_checks')->where('user_id', $user->id)->where('created_at', '>=', now()->subDay())->count() >= 5) {
             throw ValidationException::withMessages(['idea' => 'You\'ve done 5 idea checks today. Try again tomorrow, or book a free call.']);

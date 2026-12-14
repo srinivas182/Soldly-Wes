@@ -71,7 +71,7 @@ class MoveController extends Controller
             ],
             'progress' => $this->moves->progress($agency, $move),
             'sources' => collect(AgencyMoves::SOURCES)->map(fn (array $s, string $key) => ['key' => $key, 'label' => $s['label'], 'api' => $s['crm'] !== null])->values(),
-            'checklist' => collect(AgencyMoves::CHECKLIST)->map(fn (string $label, string $key) => ['key' => $key, 'label' => $label])->values(),
+            'checklist' => collect(AgencyMoves::CHECKLIST)->map(fn (string $label, string $key) => ['key' => $key, 'label' => Brand::text($label)])->values(),
             'waiting' => $waiting->take(50)->map(fn ($l) => ['id' => $l->id, 'address' => $l->displayAddress()])->values(),
             'request_email' => $move === null ? null : $this->requestEmail($move, $agency->name),
         ]);

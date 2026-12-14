@@ -51,7 +51,7 @@ class Sitemap
                 '/agents' => 'Find a real estate agent', '/sell' => 'Three ways to sell your home',
                 '/sell/privately' => 'Sell your home yourself', '/sell/agent-assisted' => 'Sell with an agent\'s help',
                 '/sell/with-an-agent' => 'Sell with a local agent', '/websites' => 'Websites for agents and agencies',
-                '/pricing' => 'Prices', '/join' => 'Join', '/go-independent' => 'Going independent? See what you would keep', '/features' => 'Features', '/for-agencies' => 'For agencies', '/for-agents' => 'For agents', '/move' => 'Move to SoldSolo free',
+                '/pricing' => 'Prices', '/join' => 'Join', '/go-independent' => 'Going independent? See what you would keep', '/features' => 'Features', '/for-agencies' => 'For agencies', '/for-agents' => 'For agents', '/move' => ('Move to '.Brand::name().' free'),
             ] as $path => $title) {
                 $add($path, $title, $today);
             }

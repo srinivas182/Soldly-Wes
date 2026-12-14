@@ -14,6 +14,7 @@ use App\Domain\Syndication\Models\Portal;
 use App\Domain\Syndication\Notifications\SoldlyLinkDecided;
 use App\Domain\Syndication\Notifications\SoldlyLinkRequested;
 use App\Models\User;
+use App\Support\Brand;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Validation\ValidationException;
@@ -102,7 +103,7 @@ class SoldlyRoute
             return $this->move($agency, $portal, true, $by);
         }
         if ($state === self::SUSPENDED) {
-            throw ValidationException::withMessages(['via' => "Listing on {$portal->name} through Soldly is paused for your agency. Please contact us."]);
+            throw ValidationException::withMessages(['via' => "Listing on {$portal->name} through ".Brand::name().' is paused for your agency. Please contact us.']);
         }
         if ($state === self::REQUESTED) {
             return $account;
@@ -217,10 +218,10 @@ class SoldlyRoute
         }
         $house = self::houseAgencyId();
         if ($agency->id === $house) {
-            throw ValidationException::withMessages(['via' => 'This is Soldly\'s own account.']);
+            throw ValidationException::withMessages(['via' => ('This is '.Brand::name().'\'s own account.')]);
         }
         if ($soldly && ($house === null || AgencyPortalAccount::query()->withoutGlobalScopes()->where('agency_id', $house)->where('portal_id', $portal->id)->where('status', 'connected')->doesntExist())) {
-            throw ValidationException::withMessages(['via' => "Listing on {$portal->name} through Soldly isn't available yet. Please use your own account for now."]);
+            throw ValidationException::withMessages(['via' => "Listing on {$portal->name} through ".Brand::name()." isn't available yet. Please use your own account for now."]);
         }
     }
 
@@ -285,6 +286,6 @@ class SoldlyRoute
         $profile = $agent !== null ? AgentProfile::query()->withoutGlobalScopes()->where('agency_id', $agency->id)->where('user_id', $agent->id)->first() : null;
         $phone = $profile->phone ?? $agency->phone;
 
-        return 'Listed by '.$who.($licence !== '' ? ", licence {$licence}" : '').($phone ? ", {$phone}" : '').', through Soldly.';
+        return 'Listed by '.$who.($licence !== '' ? ", licence {$licence}" : '').($phone ? ", {$phone}" : '').(', through '.Brand::name().'.');
     }
 }

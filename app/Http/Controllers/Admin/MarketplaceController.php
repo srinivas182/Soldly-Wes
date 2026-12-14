@@ -12,6 +12,7 @@ use App\Domain\Marketplace\Reviews;
 use App\Domain\Shared\Audit\AuditLogger;
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Support\Brand;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -33,7 +34,7 @@ class MarketplaceController extends Controller
 
         return Inertia::render('admin/marketplace', [
             'by_state' => HelpTask::query()->where('created_at', '>=', now()->subDays(90))->toBase()->selectRaw('state, status, count(*) as n')->groupBy('state', 'status')->get()
-                ->groupBy('state')->map(fn ($rows, $state) => ['state' => $state, 'total' => (int) $rows->sum('n'), 'statuses' => $rows->mapWithKeys(fn ($r) => [HelpTask::STATUSES[$r->status] ?? $r->status => (int) $r->n])])->values(),
+                ->groupBy('state')->map(fn ($rows, $state) => ['state' => $state, 'total' => (int) $rows->sum('n'), 'statuses' => $rows->mapWithKeys(fn ($r) => [Brand::text(HelpTask::STATUSES[$r->status] ?? $r->status) => (int) $r->n])])->values(),
             'unanswered' => [
                 'waiting' => HelpTaskOffer::query()->where('response', 'waiting')->whereNotNull('offered_at')->count(),
                 'missed' => HelpTaskOffer::query()->where('response', 'missed')->where('offered_at', '>=', now()->subDays(30))->count(),

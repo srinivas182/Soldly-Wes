@@ -48,8 +48,8 @@ class AgencyMoves
 
     /** The switch-over checklist, in order. */
     public const CHECKLIST = [
-        'portals' => 'realestate.com.au, Domain and the other portals now get your listings from Soldly',
-        'website' => 'Your website shows listings from Soldly (or links to your Soldly site)',
+        'portals' => 'realestate.com.au, Domain and the other portals now get your listings from {brand}',
+        'website' => 'Your website shows listings from {brand} (or links to your {brand} site)',
         'forwarding' => 'Enquiry emails and phone numbers go to the right people',
         'team' => 'Everyone has signed in and knows where things are',
         'final_export' => 'A final export from the old system is saved somewhere safe',

@@ -19,7 +19,7 @@ final class LandlordPackages
             'summary' => 'Your rental on the big portals, with applications in one place.',
             'price_cents' => 19900,
             'billing_note' => 'Until leased',
-            'features' => ['Listed on realestate.com.au, Domain and SoldSolo', 'Online rental applications', 'Inspection booking for renters', 'Choose your tenant in one place'],
+            'features' => ['Listed on realestate.com.au, Domain and {brand}', 'Online rental applications', 'Inspection booking for renters', 'Choose your tenant in one place'],
             'highlighted' => false,
             'sort_order' => 60,
             'channels' => ['website', 'rea', 'domain'],

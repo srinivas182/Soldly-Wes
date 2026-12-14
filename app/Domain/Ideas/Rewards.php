@@ -5,6 +5,7 @@ namespace App\Domain\Ideas;
 use App\Domain\Shared\Audit\AuditLogger;
 use App\Domain\Shared\Settings\Settings;
 use App\Models\User;
+use App\Support\Brand;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -180,7 +181,7 @@ class Rewards
         $first = (string) strtok((string) $idea->user?->name, ' ');
         $agency = $idea->agency_id !== null ? (string) DB::table('agencies')->where('id', $idea->agency_id)->value('name') : null;
 
-        return "Thank you, {$first}".($agency ? " from {$agency}" : '').", for the idea behind \"{$idea->title}\", now live for everyone on SoldSolo. "
+        return "Thank you, {$first}".($agency ? " from {$agency}" : '').", for the idea behind \"{$idea->title}\", now live for everyone on ".Brand::name().'. '
             .'Everything we build goes to everyone, and many of the best ideas come from the people using it.';
     }
 }

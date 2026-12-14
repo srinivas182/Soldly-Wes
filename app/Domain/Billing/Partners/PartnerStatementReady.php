@@ -2,6 +2,7 @@
 
 namespace App\Domain\Billing\Partners;
 
+use App\Support\Brand;
 use Illuminate\Bus\Queueable;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
@@ -25,7 +26,7 @@ class PartnerStatementReady extends Notification
         $s = $this->statement;
         $money = fn (int $cents) => ($cents < 0 ? '-$' : '$').number_format(abs($cents) / 100, 2);
         $period = (string) $s['period'];
-        $mail = (new MailMessage)->subject("SoldSolo partner statement for {$period}")
+        $mail = (new MailMessage)->subject(Brand::name()." partner statement for {$period}")
             ->line('Revenue (incl. GST): '.$money((int) $s['gross_cents']).'. Platform fees from agency sales: '.$money((int) $s['application_fees_cents']).'.')
             ->line('Refunds: '.$money((int) $s['refunds_cents']).'. GST: '.$money((int) $s['gst_cents']).'. Stripe fees: '.$money((int) $s['stripe_fees_cents']).'.')
             ->line('Amount to share: '.$money((int) $s['net_cents']).'.');
@@ -34,7 +35,7 @@ class PartnerStatementReady extends Notification
         }
         $rec = (array) $s['reconciliation'];
         if ((bool) $rec['stripe_available'] && (int) $rec['difference_cents'] !== 0) {
-            $mail->line('Stripe and SoldSolo differ by '.$money((int) $rec['difference_cents']).' this month: worth a look before you rely on these figures.');
+            $mail->line('Stripe and '.Brand::name().' differ by '.$money((int) $rec['difference_cents']).' this month: worth a look before you rely on these figures.');
         }
 
         return $mail->line('The full statement is attached. Your accountant confirms the final figures.')

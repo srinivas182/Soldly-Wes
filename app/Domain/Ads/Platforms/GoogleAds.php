@@ -3,6 +3,7 @@
 namespace App\Domain\Ads\Platforms;
 
 use App\Domain\Ads\AdCampaign;
+use App\Support\Brand;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
 use Throwable;
@@ -32,7 +33,7 @@ class GoogleAds implements AdPlatform
     public function launch(AdCampaign $ad, array $account, array $extra): array
     {
         $token = $this->access($account);
-        $name = 'Soldly '.$ad->token;
+        $name = (Brand::name().' ').$ad->token;
         $budget = $this->mutate($account, $token, 'campaignBudgets', ['create' => ['name' => $name, 'amountMicros' => (string) ($ad->dailyCents() * 10000), 'deliveryMethod' => 'STANDARD', 'explicitlyShared' => false]]);
         $campaign = $this->mutate($account, $token, 'campaigns', ['create' => ['name' => $name, 'status' => 'ENABLED', 'advertisingChannelType' => 'DISPLAY', 'campaignBudget' => $budget,
             'startDate' => $ad->starts_on->format('Y-m-d'), 'endDate' => $ad->ends_on->format('Y-m-d'), 'targetSpend' => (object) [], 'containsEuPoliticalAdvertising' => 'DOES_NOT_CONTAIN_EU_POLITICAL_ADVERTISING']]);
@@ -47,7 +48,7 @@ class GoogleAds implements AdPlatform
         $wide = $this->mutate($account, $token, 'assets', ['create' => ['name' => $name.' wide', 'imageAsset' => ['data' => $extra['images']['link'] ?? $extra['images']['square'] ?? '']]]);
         $adRes = $this->mutate($account, $token, 'adGroupAds', ['create' => ['adGroup' => $group, 'status' => 'ENABLED', 'ad' => ['finalUrls' => [$extra['landing']], 'responsiveDisplayAd' => [
             'headlines' => [['text' => mb_substr((string) ($ad->creative['headline'] ?? ''), 0, 30)]], 'longHeadline' => ['text' => mb_substr((string) ($ad->creative['long_headline'] ?? $ad->creative['headline'] ?? ''), 0, 90)],
-            'descriptions' => [['text' => mb_substr((string) ($ad->creative['description'] ?? ''), 0, 90)]], 'businessName' => mb_substr((string) ($account['business_name'] ?? 'Soldly'), 0, 25),
+            'descriptions' => [['text' => mb_substr((string) ($ad->creative['description'] ?? ''), 0, 90)]], 'businessName' => mb_substr((string) ($account['business_name'] ?? (Brand::name())), 0, 25),
             'marketingImages' => [['asset' => $wide]], 'squareMarketingImages' => [['asset' => $square]],
         ]]]]);
 

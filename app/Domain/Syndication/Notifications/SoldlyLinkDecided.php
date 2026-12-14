@@ -2,6 +2,7 @@
 
 namespace App\Domain\Syndication\Notifications;
 
+use App\Support\Brand;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -25,14 +26,14 @@ class SoldlyLinkDecided extends Notification implements ShouldQueue
         $mail = (new MailMessage)->action('Open Portals', url('/agency/portals'));
 
         return match ($this->decision) {
-            'approved' => $mail->subject("You can list on {$this->portal} through Soldly")
-                ->line("Your listings now go to {$this->portal} through Soldly's account, with your agents' details on each ad."),
-            'declined' => $mail->subject("Listing on {$this->portal} through Soldly")
-                ->line("We can't list your agency on {$this->portal} through Soldly's account yet.")
+            'approved' => $mail->subject("You can list on {$this->portal} through ".Brand::name().'')
+                ->line("Your listings now go to {$this->portal} through ".Brand::name()."'s account, with your agents' details on each ad."),
+            'declined' => $mail->subject("Listing on {$this->portal} through ".Brand::name().'')
+                ->line("We can't list your agency on {$this->portal} through ".Brand::name()."'s account yet.")
                 ->line('Why: '.$this->reason)
                 ->line('Your listings keep going through your own account.'),
-            default => $mail->subject("Listing on {$this->portal} through Soldly is paused")
-                ->line("We've paused your listings going to {$this->portal} through Soldly's account.")
+            default => $mail->subject("Listing on {$this->portal} through ".Brand::name().' is paused')
+                ->line("We've paused your listings going to {$this->portal} through ".Brand::name()."'s account.")
                 ->line('Why: '.$this->reason)
                 ->line('Listings move back to your own account if it is connected; otherwise they wait until this is sorted. Please contact us.'),
         };

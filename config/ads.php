@@ -19,7 +19,7 @@ return [
         'client_id' => env('GOOGLE_ADS_CLIENT_ID', ''),
         'client_secret' => env('GOOGLE_ADS_CLIENT_SECRET', ''),
         'refresh_token' => env('GOOGLE_ADS_REFRESH_TOKEN', ''),
-        'business_name' => env('GOOGLE_ADS_BUSINESS_NAME', 'Soldly'),
+        'business_name' => env('GOOGLE_ADS_BUSINESS_NAME', (env('SOLDLY_BRAND_NAME', 'Soldly'))),
     ],
     // Soldly's margin on spend through its accounts, unless set in admin (owner decision 2).
     'margin_percent' => 15,

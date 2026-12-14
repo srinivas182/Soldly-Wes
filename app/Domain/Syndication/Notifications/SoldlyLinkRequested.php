@@ -2,6 +2,7 @@
 
 namespace App\Domain\Syndication\Notifications;
 
+use App\Support\Brand;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -23,8 +24,8 @@ class SoldlyLinkRequested extends Notification implements ShouldQueue
     public function toMail(object $notifiable): MailMessage
     {
         return (new MailMessage)
-            ->subject("{$this->agency} asks to list on {$this->portal} through Soldly")
-            ->line("{$this->agency} would like its listings to go to {$this->portal} through Soldly's account.")
+            ->subject("{$this->agency} asks to list on {$this->portal} through ".Brand::name().'')
+            ->line("{$this->agency} would like its listings to go to {$this->portal} through ".Brand::name()."'s account.")
             ->line('Check the agency\'s licence, add its agents\' IDs if you have them, then approve or decline.')
             ->action('Open portal links', url('/admin/portal-links'));
     }

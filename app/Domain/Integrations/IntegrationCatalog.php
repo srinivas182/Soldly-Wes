@@ -177,7 +177,7 @@ final class IntegrationCatalog
                     'If the test says SRE has no access to '.Brand::name().'\'s listings yet, run php artisan soldly:sre:install once on the server and give SRE the secrets it prints (shown once).',
                 ],
                 'tips' => [
-                    'Soldly and socialrealestate.ai are separate businesses; this only connects the two systems.',
+                    (Brand::name().' and socialrealestate.ai are separate businesses; this only connects the two systems.'),
                     'Super admins are emailed (at most once a day) if listing updates to SRE keep failing.',
                     'In demo mode '.Brand::name().' does not contact socialrealestate.ai.',
                 ],

@@ -31,7 +31,7 @@ class PdfDocument
     /** @var array{0: TrueTypeFont|null, 1: TrueTypeFont|null} regular and bold; null is Helvetica */
     private array $fonts = [null, null];
 
-    public function __construct(private readonly string $title = 'SoldSolo') {}
+    public function __construct(private readonly string $title = '') {}
 
     /** Use a brand's fonts (embedded) instead of Helvetica. Null keeps Helvetica for that weight. */
     public function useFonts(?TrueTypeFont $regular, ?TrueTypeFont $bold): self

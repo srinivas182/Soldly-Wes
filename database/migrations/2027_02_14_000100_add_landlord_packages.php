@@ -1,6 +1,7 @@
 <?php
 
 use App\Domain\Marketing\LandlordPackages;
+use App\Support\Brand;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
@@ -21,7 +22,7 @@ return new class extends Migration
         if (! DB::table('seller_packages')->whereNull('storefront_id')->exists()) {
             return; // a fresh database: the seeder adds them
         }
-        foreach (LandlordPackages::DEFAULTS as $p) {
+        foreach (Brand::deep(LandlordPackages::DEFAULTS) as $p) {
             if (DB::table('seller_packages')->where('slug', $p['slug'])->exists()) {
                 continue;
             }

@@ -2,6 +2,8 @@
 
 namespace App\Domain\Marketing\Showcase;
 
+use App\Support\Brand;
+
 /**
  * Everything SoldSolo does, in one place (Sprint 36.2). The main site's home page, /features,
  * /agencies and /agents all read from this list, so a feature is described once.
@@ -67,7 +69,7 @@ final class FeatureCatalogue
                     ['title' => 'Goals and AI lead briefs', 'body' => 'Track your goals, and read a short brief on each lead before you call.', 'sprint' => '33'],
                 ]],
                 ['name' => 'Going independent', 'items' => [
-                    ['title' => 'Plans for independent agents', 'body' => 'Run your own business on SoldSolo, billed to you.', 'sprint' => '18', 'top' => true],
+                    ['title' => 'Plans for independent agents', 'body' => 'Run your own business on {brand}, billed to you.', 'sprint' => '18', 'top' => true],
                     ['title' => 'What you would keep', 'body' => 'A calculator that compares what you keep today with running your own business.', 'sprint' => '35'],
                 ]],
             ],
@@ -120,6 +122,7 @@ final class FeatureCatalogue
         '28' => 'Integrations page for HQ.', '29' => 'The listings home, since replaced by sprint 36.',
         '30-32' => 'A plan, not a build.', '32' => 'Statements and the move, for HQ.',
         '36' => 'This website.',
+        '37' => 'The brand setting; the pricing pages show plans from the admin.',
     ];
 
     /** @return list<string> every sprint the catalogue describes */
@@ -144,7 +147,7 @@ final class FeatureCatalogue
      */
     public static function areas(?string $only = null): array
     {
-        return $only === null ? self::AREAS : array_intersect_key(self::AREAS, [$only => true]);
+        return Brand::deep($only === null ? self::AREAS : array_intersect_key(self::AREAS, [$only => true])); // Sprint 37.1: the brand from .env
     }
 
     /** @return int how many features in all */

@@ -37,7 +37,7 @@ return [
     | ACMA SMS Sender ID Register; until then, the SoldSolo number sends them so they are not
     | marked "Unverified".
     */
-    'sender_id' => env('SOLDLY_SMS_SENDER_ID', 'SoldSolo'),
+    'sender_id' => env('SOLDLY_SMS_SENDER_ID', (env('SOLDLY_BRAND_NAME', 'Soldly'))),
     'sender_id_registered' => (bool) env('SOLDLY_SMS_SENDER_ID_REGISTERED', false),
 
     /* No automated (non-reply) messages outside these hours, in the buyer's time (Sydney by default). */

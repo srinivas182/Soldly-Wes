@@ -6,6 +6,7 @@ use App\Domain\Agency\Move\Assist\SupportAccess;
 use App\Domain\Agency\Move\Assist\SupportGrant;
 use App\Domain\Shared\Tenancy\CurrentAgency;
 use App\Http\Controllers\Controller;
+use App\Support\Brand;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -29,17 +30,17 @@ class SupportAccessController extends Controller
         $agency = $this->current->get();
         abort_if($agency === null || $request->attributes->get('support_grant') !== null, 403);
         $data = $request->validate(['notes' => ['nullable', 'string', 'max:2000'], 'scope' => ['required', 'array', 'min:1'], 'scope.*' => [Rule::in(array_keys(SupportAccess::SCOPE))],
-            'agree' => ['accepted']], ['agree.accepted' => 'Tick the box to give Soldly access.']);
+            'agree' => ['accepted']], ['agree.accepted' => ('Tick the box to give '.Brand::name().' access.')]);
         $this->access->request($agency, $this->authUser($request), (string) ($data['notes'] ?? ''), array_values($data['scope']));
 
-        return back()->with('status', 'Thanks. Soldly\'s team has access for 7 days and will start shortly. You\'ll see everything they do here.');
+        return back()->with('status', ('Thanks. '.Brand::name().'\'s team has access for 7 days and will start shortly. You\'ll see everything they do here.'));
     }
 
     public function renew(Request $request, int $grant): RedirectResponse
     {
         $this->access->renew($this->find($grant), $this->authUser($request));
 
-        return back()->with('status', 'Soldly\'s team has 7 more days.');
+        return back()->with('status', (Brand::name().'\'s team has 7 more days.'));
     }
 
     public function end(Request $request, int $grant): RedirectResponse

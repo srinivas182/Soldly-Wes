@@ -27,6 +27,7 @@ use App\Domain\Syndication\PortalStatus;
 use App\Domain\Syndication\Reaxml\PortalChecks;
 use App\Domain\Syndication\SoldlyRoute;
 use App\Models\User;
+use App\Support\Brand;
 use Database\Seeders\AgencyPlanSeeder;
 use Database\Seeders\PortalSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -119,7 +120,7 @@ class SoldlyPortalRouteTest extends TestCase
         Http::assertSent(fn (HttpRequest $r) => str_ends_with($r->url(), '/listing/v1/upload')
             && str_contains($r->body(), '<agentID>SOLD01</agentID>')
             && str_contains($r->body(), 'Listed by Pat Principal of Harbour Realty, licence 10012345 NSW')
-            && str_contains($r->body(), 'through Soldly.'));
+            && str_contains($r->body(), 'through '.Brand::name().'.'));
 
         $this->actingAs($this->principal)->get('/agency/portals')->assertInertia(fn (AssertableInertia $page) => $page
             ->where('portals', fn ($rows) => collect($rows)->firstWhere('key', 'rea')['via'] === 'soldly' && collect($rows)->firstWhere('key', 'domain')['soldly_route'] === true)

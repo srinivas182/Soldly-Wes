@@ -15,6 +15,7 @@ use App\Domain\Sre\SreMembership;
 use App\Domain\Sre\SreMemberships;
 use App\Domain\Storefront\Models\Storefront;
 use App\Models\User;
+use App\Support\Brand;
 use Database\Seeders\PortalSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request as HttpRequest;
@@ -115,7 +116,7 @@ class SreAgentAccountsTest extends TestCase
         ]);
         $this->actingAs($this->agent)->post('/agent/socialrealestate/account', ['agree' => true])->assertSessionHasNoErrors();
         Http::assertSent(fn (HttpRequest $r) => $r->method() === 'POST' && str_ends_with($r->url(), '/api/partner/v1/accounts')
-            && $r['label'] === 'Soldly agent' && $r['email'] === 'alex@harbour.test' && $r['licence'] === '20012345 NSW');
+            && $r['label'] === Brand::name().' agent' && $r['email'] === 'alex@harbour.test' && $r['licence'] === '20012345 NSW');
 
         AgentProfile::query()->withoutGlobalScopes()->where('user_id', $this->agent->id)->firstOrFail()->update(['phone' => '0499 000 111']);
         Http::assertSent(fn (HttpRequest $r) => $r->method() === 'PATCH' && str_ends_with($r->url(), '/accounts/acc_9') && $r['phone'] === '0499 000 111');

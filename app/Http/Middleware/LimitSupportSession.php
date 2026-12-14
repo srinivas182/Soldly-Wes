@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Domain\Agency\Move\Assist\SupportAccess;
+use App\Support\Brand;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -19,7 +20,7 @@ class LimitSupportSession
         if ($request->attributes->get('support_grant') !== null) {
             $name = (string) $request->route()?->getName();
             $staffPage = str_starts_with($name, 'admin.') || str_starts_with($name, 'support.');
-            abort_unless($staffPage || in_array($name, SupportAccess::ALLOWED_ROUTES, true), 403, 'Soldly support can only do the move steps. The principal can do this.');
+            abort_unless($staffPage || in_array($name, SupportAccess::ALLOWED_ROUTES, true), 403, (Brand::name().' support can only do the move steps. The principal can do this.'));
         }
 
         return $next($request);
