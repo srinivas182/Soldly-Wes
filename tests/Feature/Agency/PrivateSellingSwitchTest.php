@@ -74,7 +74,7 @@ class PrivateSellingSwitchTest extends BillingTestCase
             ->assertSessionHasErrors(['price' => 'Packages that publish to socialrealestate.ai, realestate.com.au or Domain start at $695. Lower the price only for a website-only package.']);
 
         $this->actingAs($this->principal)->post('/agency/packages', $this->package(['channels' => ['website', 'sre'], 'price' => '695']))->assertSessionHasNoErrors();
-        $this->assertSame(['website', 'sre'], $this->storefront->ownPackages()->where('name', 'Portal Basic')->sole()->channels);
+        $this->assertSame(['sre', 'website'], $this->storefront->ownPackages()->where('name', 'Portal Basic')->sole()->channels);
     }
 
     public function test_website_only_packages_and_add_ons_can_be_any_price(): void
@@ -136,6 +136,6 @@ class PrivateSellingSwitchTest extends BillingTestCase
             'highlighted' => true, 'active' => true, 'channels' => ['sre', 'website', 'rea', 'domain'],
         ])->assertSessionHas('status', 'package-saved');
 
-        $this->assertSame(['website', 'rea', 'domain', 'sre'], $plus->refresh()->channels);
+        $this->assertSame(['sre', 'rea', 'domain', 'website'], $plus->refresh()->channels);
     }
 }
