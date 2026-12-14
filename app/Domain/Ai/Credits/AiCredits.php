@@ -177,7 +177,7 @@ class AiCredits
         return [
             'period' => $period,
             'by_source' => collect(self::SOURCES)->map(fn (string $label, string $key) => (int) ($bySource[$key] ?? 0))->all(),
-            'top' => $top->map(fn ($n, $id) => ['agency' => (string) ($names[$id] ?? 'Closed agency'), 'used' => (int) $n, 'left' => $this->left((int) $id)])->values()->all(),
+            'top' => array_values($top->map(fn ($n, $id) => ['agency' => (string) ($names[$id] ?? 'Closed agency'), 'used' => (int) $n, 'left' => $this->left((int) $id)])->all()),
             'packs' => (clone $packs)->count(),
             'pack_revenue_cents' => (int) (clone $packs)->sum('price_cents'),
             'out' => DB::table('agency_ai_credits')->where('kind', 'alert')->where('source', '100')->where('period', $period)->count(),
