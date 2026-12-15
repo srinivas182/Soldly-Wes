@@ -40,7 +40,7 @@ class AgentToolsController extends Controller
         $period = is_string($request->query('month')) && preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $request->query('month')) === 1 ? $request->query('month') : now('Australia/Sydney')->format('Y-m');
 
         return Inertia::render('admin/agent-tools', [
-            'tools' => [...AgentTools::TOOLS, ...AgentTools::PLAN_FEATURES], // plan-only features too (Sprint 38.2)
+            'tools' => array_map(fn (string $label) => Brand::text($label), [...AgentTools::TOOLS, ...AgentTools::PLAN_FEATURES]), // plan-only features too (Sprint 38.2)
             'plans' => [...AgencyPlan::query()->orderBy('id')->get(['slug', 'name'])->map(fn ($p) => ['slug' => (string) $p->slug, 'name' => (string) $p->name])->all(), ['slug' => 'none', 'name' => 'No plan (set up by hand)']],
             'off_by_plan' => (array) $this->settings->get('agent_tools.off_by_plan', []),
             'library' => ['plans' => array_map(fn ($p) => $p['name'], PlanLibrary::plans()), 'plans_off' => (array) $this->settings->get('plans.library_off', []),

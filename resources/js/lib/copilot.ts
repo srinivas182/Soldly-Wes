@@ -43,7 +43,7 @@ export async function copilot<T = Record<string, unknown>>(
             body: options.body ? (isForm ? (options.body as FormData) : JSON.stringify(options.body)) : undefined,
         });
     } catch {
-        throw new Error('Couldn’t reach the copilot. Check your connection and try again.');
+        throw new Error('Couldn’t reach the AI assistant. Check your connection and try again.');
     }
     const json = await response.json().catch(() => ({}));
     if (!response.ok) {

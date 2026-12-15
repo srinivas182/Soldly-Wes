@@ -78,6 +78,56 @@ const firstError = (json: Record<string, unknown>): string => {
 const field =
     'border-brand-line focus-visible:ring-brand-green block w-full rounded-xl border bg-white px-3 py-2 text-sm outline-none focus-visible:ring-2';
 
+/** Tappable first questions on the main site (Ask, Sprint 42 follow-up). */
+const STARTERS = ['What does it cost?', 'How much could I save?', 'How does private sale work?', 'What do agents get?'];
+
+/**
+ * A bot reply with the little formatting the bot may use: **bold** and lines starting "- " as a list.
+ * Rendered as text nodes, never as HTML.
+ */
+export function BotText({ text }: { text: string }) {
+    const inline = (line: string) =>
+        line
+            .split(/(\*\*[^*]+\*\*)/g)
+            .map((part, i) =>
+                part.startsWith('**') && part.endsWith('**') && part.length > 4 ? (
+                    <strong key={i}>{part.slice(2, -2)}</strong>
+                ) : (
+                    <span key={i}>{part.replace(/\*\*/g, '')}</span>
+                ),
+            );
+    const blocks = text.replace(/\r\n/g, '\n').split(/\n{2,}/);
+
+    return (
+        <div className="space-y-2">
+            {blocks.map((block, b) => {
+                const lines = block.split('\n').filter((l) => l.trim() !== '');
+                const items = lines.filter((l) => /^\s*[-•*]\s+/.test(l));
+                if (items.length > 0 && items.length === lines.length) {
+                    return (
+                        <ul key={b} className="list-disc space-y-1 pl-5">
+                            {items.map((l, i) => (
+                                <li key={i}>{inline(l.replace(/^\s*[-•*]\s+/, ''))}</li>
+                            ))}
+                        </ul>
+                    );
+                }
+
+                return (
+                    <p key={b}>
+                        {lines.map((l, i) => (
+                            <span key={i}>
+                                {i > 0 && <br />}
+                                {/^\s*[-•*]\s+/.test(l) ? `• ${l.replace(/^\s*[-•*]\s+/, '')}` : inline(l.replace(/^#+\s*/, ''))}
+                            </span>
+                        ))}
+                    </p>
+                );
+            })}
+        </div>
+    );
+}
+
 export function BotWidget({
     base,
     name,
@@ -122,9 +172,9 @@ export function BotWidget({
         return r.json.id as string;
     };
 
-    const send = async (e: FormEvent) => {
-        e.preventDefault();
-        const question = text.trim();
+    const send = async (e: FormEvent | null, preset?: string) => {
+        e?.preventDefault();
+        const question = (preset ?? text).trim();
         if (!question || busy) {
             return;
         }
@@ -243,14 +293,26 @@ export function BotWidget({
                                 Hi, I’m {name}, an AI assistant. Ask me anything{askAgency ? ', or book a demo' : ''}.
                             </p>
                         )}
+                        {messages.length === 0 && askAgency && (
+                            <div className="flex flex-wrap gap-2" aria-label="Suggested questions">
+                                {STARTERS.map((q) => (
+                                    <button
+                                        key={q}
+                                        type="button"
+                                        disabled={busy}
+                                        onClick={() => void send(null, q)}
+                                        className="border-brand-line rounded-full border bg-white px-3 py-1.5 text-left text-xs hover:bg-gray-50"
+                                    >
+                                        {q}
+                                    </button>
+                                ))}
+                            </div>
+                        )}
                         {messages.map((m, i) => (
-                            <p
-                                key={i}
-                                className={`rounded-2xl p-3 whitespace-pre-line ${m.role === 'visitor' ? 'bg-brand-mint ml-8' : 'bg-brand-cream mr-8'}`}
-                            >
+                            <div key={i} className={`rounded-2xl p-3 ${m.role === 'visitor' ? 'bg-brand-mint ml-8' : 'bg-brand-cream mr-8'}`}>
                                 <span className="sr-only">{m.role === 'visitor' ? 'You: ' : `${name}: `}</span>
-                                {m.text}
-                            </p>
+                                {m.role === 'visitor' ? <p className="whitespace-pre-line">{m.text}</p> : <BotText text={m.text} />}
+                            </div>
                         ))}
                         {busy && !form && <p className="text-brand-muted text-xs">{name} is writing…</p>}
                         {(actions.length > 0 || messages.length <= 1) && !form && (

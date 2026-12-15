@@ -92,7 +92,7 @@ class PlanFeaturesTest extends TestCase
 
         $this->assertSame(['starter' => ['copilot', 'api']], app(Settings::class)->get('agent_tools.off_by_plan'));
         $rows = collect(FeatureCatalogue::comparison(['starter', 'pro'], ['starter' => ['copilot', 'api']]))->keyBy('title');
-        $this->assertSame(['starter' => false, 'pro' => true], $rows['AI copilot']['plans']);
+        $this->assertSame(['starter' => false, 'pro' => true], $rows['Ask SoldSolo']['plans']);
         $this->assertSame(['starter' => false, 'pro' => true], $rows['API and webhooks']['plans']);
         $this->assertSame(['starter' => true, 'pro' => true], $rows['Two-way CRM sync']['plans']);
     }

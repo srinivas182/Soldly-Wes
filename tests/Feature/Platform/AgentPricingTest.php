@@ -57,7 +57,7 @@ class AgentPricingTest extends TestCase
         $this->get('/pricing')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page->component('platform/pricing')->has('plans', 3)
             ->where('comparison', fn ($rows) => ($ads = collect($rows)->firstWhere('title', 'Paid ads')) !== null
                 && $ads['plans'] === ['starter' => false, 'pro' => true, 'network' => true]
-                && collect($rows)->firstWhere('title', 'AI copilot')['ai'] === true
+                && collect($rows)->firstWhere('title', 'Ask SoldSolo')['ai'] === true
                 && collect($rows)->firstWhere('title', 'Your own website')['plans']['starter'] === true
                 && collect($rows)->firstWhere('title', 'AI phone line')['plans'] === ['starter' => false, 'pro' => true, 'network' => true]
                 && collect($rows)->firstWhere('title', 'Networks and referrals')['plans'] === ['starter' => false, 'pro' => false, 'network' => true]));

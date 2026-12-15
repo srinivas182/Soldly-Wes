@@ -37,7 +37,7 @@ class AgentTools
      * they follow the plan.
      */
     public const PLAN_FEATURES = [
-        'copilot' => 'AI copilot',
+        'copilot' => 'Ask {brand} (AI assistant)', // {brand} filled in where shown
         'crm' => 'CRM sync',
         'projects' => 'Project stock',
         'api' => 'API and webhooks',
@@ -70,7 +70,7 @@ class AgentTools
     public function ensurePlanFeature(int $agencyId, string $feature): void
     {
         if (! $this->planDefault($agencyId, $feature)) {
-            abort(403, (self::PLAN_FEATURES[$feature] ?? 'This feature').' is not on your plan. Change plan in Billing to use it.');
+            abort(403, Brand::text(self::PLAN_FEATURES[$feature] ?? 'This feature').' is not on your plan. Change plan in Billing to use it.');
         }
     }
 

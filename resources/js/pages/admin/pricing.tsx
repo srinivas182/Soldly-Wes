@@ -685,7 +685,7 @@ function AiCreditsEditor({ aiCredits, plans }: { aiCredits: NonNullable<PricingP
 
     const r = aiCredits.report;
     const SOURCE_LABELS: Record<string, string> = {
-        copilot: 'Copilot',
+        copilot: 'Ask (back office)',
         website_bot: 'Website bot',
         phone: 'Phone line',
         academy_simulator: 'Academy practice',
@@ -717,7 +717,8 @@ function AiCreditsEditor({ aiCredits, plans }: { aiCredits: NonNullable<PricingP
                 </div>
             )}
             <p className="text-brand-muted">
-                One website bot conversation or one copilot request uses one credit. Included credits renew each month; bought credits never expire.
+                One website bot conversation or one back-office AI assistant request uses one credit. Included credits renew each month; bought
+                credits never expire.
             </p>
             <div className="grid gap-3 sm:grid-cols-3">
                 {plans.map((p) => (

@@ -11,6 +11,7 @@ use App\Domain\Copilot\Models\CopilotRequest;
 use App\Domain\Shared\Tenancy\CurrentAgency;
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Support\Brand;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -45,7 +46,7 @@ class AiCreditsController extends Controller
 
         return Inertia::render('areas/agency/ai-credits', [
             'summary' => $this->credits->summary($agencyId),
-            'bySource' => collect(AiCredits::SOURCES)->map(fn (string $label, string $key) => ['label' => $label, 'used' => (int) ($bySource[$key] ?? 0)])->values(),
+            'bySource' => collect(AiCredits::SOURCES)->map(fn (string $label, string $key) => ['label' => Brand::text($label), 'used' => (int) ($bySource[$key] ?? 0)])->values(),
             'byPerson' => $byPerson->map(fn ($n, $id) => ['name' => $names[$id] ?? 'Former staff', 'used' => (int) $n])->values(),
             'pack' => ['credits' => $pack['credits'], 'price_cents' => $pack['price_cents'], 'gst_cents' => Gst::on($pack['price_cents'])],
             'topups' => DB::table('agency_ai_credits')->where('agency_id', $agencyId)->where('kind', 'topup')->latest('id')->limit(12)->get()

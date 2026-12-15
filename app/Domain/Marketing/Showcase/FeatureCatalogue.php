@@ -50,7 +50,7 @@ final class FeatureCatalogue
                     ['title' => 'Team training progress', 'body' => 'See what each person has finished in the Academy, their quiz scores and their AI practice. Agents get a certificate for each course they finish. HQ can also let your agency add its own courses.', 'sprint' => '41'],
                     ['title' => '{brand} Academy', 'body' => 'Short courses for your team on selling, negotiation, buyers, upselling, market conditions and interviews, with videos, quizzes and progress. Included in every package.', 'sprint' => '41'],
                     ['title' => 'Refer and earn', 'body' => 'Every agency and agent has a link, a code and a QR code. When an agency joins through it, you earn a share of every monthly fee it pays.', 'sprint' => '40'],
-                    ['title' => '{brand} AI credits', 'body' => 'One balance for the copilot, your website bot and the AI phone line. Credits come with every plan each month; top-ups never expire.', 'sprint' => '39'],
+                    ['title' => '{brand} AI credits', 'body' => 'One balance for Ask {brand}, your website bot and the AI phone line. Credits come with every plan each month; top-ups never expire.', 'sprint' => '39'],
                     ['title' => 'Networks and referrals', 'body' => 'Groups of agencies share project stock and referrals, with the revenue split recorded.', 'plans' => ['network'], 'sprint' => '18'],
                 ]],
             ],
@@ -75,7 +75,7 @@ final class FeatureCatalogue
                 ['name' => 'Work faster', 'items' => [
                     ['title' => 'My day', 'body' => 'Today\'s inspections, calls and next steps on one screen.', 'sprint' => '14'],
                     ['title' => 'Mailbox and number', 'body' => 'Your email and text conversations with each contact in one place.', 'tool' => 'mailbox', 'sprint' => '33'],
-                    ['title' => 'AI copilot', 'body' => 'Ask for a listing, an email or a summary and get a draft to check.', 'tool' => 'copilot', 'sprint' => '14', 'top' => true],
+                    ['title' => 'Ask {brand}', 'body' => 'Your AI assistant on every page: ask for a listing, an email or a summary, or search your own records, and get a draft to check.', 'tool' => 'copilot', 'sprint' => '14', 'top' => true],
                     ['title' => 'Project stock', 'body' => 'Off-the-plan projects with live lot availability. Hold or reserve a lot for a buyer.', 'tool' => 'projects', 'sprint' => '18'],
                     ['title' => 'AI phone line', 'body' => 'Each listing can have its own number, answered by an AI voice, so the seller\'s number stays private.', 'plans' => ['pro', 'network'], 'sprint' => '16'],
                     ['title' => 'Goals and AI lead briefs', 'body' => 'Track your goals, and read a short brief on each lead before you call.', 'tool' => 'briefs', 'sprint' => '33'],

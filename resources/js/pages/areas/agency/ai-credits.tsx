@@ -1,3 +1,4 @@
+import { useAskName } from '@/lib/ask-name';
 import { router, usePage } from '@inertiajs/react';
 
 import { FlashStatus } from '@/components/soldly/flash-status';
@@ -21,6 +22,7 @@ interface Props {
  * Included credits renew on the 1st; bought credits never expire.
  */
 export default function AiCredits({ summary, bySource, byPerson, pack, topups, outcomes, copilotOn }: Props) {
+    const askName = useAskName();
     const { errors } = usePage<{ errors: Record<string, string> }>().props;
     const drafts = outcomes.used + outcomes.edited + outcomes.discarded;
     const useful = drafts === 0 ? null : Math.round(((outcomes.used + outcomes.edited) / drafts) * 100);
@@ -30,7 +32,7 @@ export default function AiCredits({ summary, bySource, byPerson, pack, topups, o
         <BackOfficeShell area="agency" title="AI credits">
             <PageHeader
                 title="AI credits"
-                description="One balance for the copilot, your website bot and the AI phone line. A website bot conversation or a copilot request uses one credit."
+                description={`One balance for ${askName}, your website bot and the AI phone line. A website bot conversation or an ${askName} request uses one credit.`}
                 actions={
                     <a
                         href="/agency/website-bot"
@@ -79,7 +81,7 @@ export default function AiCredits({ summary, bySource, byPerson, pack, topups, o
                     </ul>
                     <h3 className="mt-5 text-sm font-semibold">By person</h3>
                     {byPerson.length === 0 ? (
-                        <p className="text-brand-muted mt-2 text-sm">Nobody on the team has used the copilot this month.</p>
+                        <p className="text-brand-muted mt-2 text-sm">Nobody on the team has used {askName} this month.</p>
                     ) : (
                         <ul className="mt-2 space-y-1 text-sm">
                             {byPerson.map((p) => (
@@ -92,10 +94,10 @@ export default function AiCredits({ summary, bySource, byPerson, pack, topups, o
                     )}
                     <p className="text-brand-muted mt-4 text-sm">
                         {useful === null
-                            ? 'Once agents use copilot drafts, you’ll see how often they were useful.'
-                            : `${useful}% of copilot drafts were used or edited (${outcomes.used} used as written, ${outcomes.edited} edited, ${outcomes.discarded} thrown away).`}
+                            ? `Once agents use ${askName} drafts, you’ll see how often they were useful.`
+                            : `${useful}% of ${askName} drafts were used or edited (${outcomes.used} used as written, ${outcomes.edited} edited, ${outcomes.discarded} thrown away).`}
                     </p>
-                    {!copilotOn && <p className="text-brand-muted mt-2 text-sm">The copilot isn’t switched on yet. Searches still work.</p>}
+                    {!copilotOn && <p className="text-brand-muted mt-2 text-sm">{askName} isn’t switched on yet. Searches still work.</p>}
                     <p className="text-brand-muted mt-2 text-sm">
                         Searches and the morning brief are free. Prompts and answers are deleted after 30 days.
                     </p>

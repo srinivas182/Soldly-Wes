@@ -1,6 +1,7 @@
 import { CopilotPanel } from '@/components/soldly/copilot';
 import { GlobalSearch, type SearchArea } from '@/components/soldly/global-search';
 import { GuidedTour, replayTour, type TourKey } from '@/components/soldly/guided-tour';
+import { HqAskPanel } from '@/components/soldly/hq-ask';
 import { NotificationBell } from '@/components/soldly/notification-bell';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { CircleHelp, LifeBuoy, LogOut, Menu } from 'lucide-react';
@@ -301,6 +302,7 @@ export default function BackOfficeShell({ area, title, children }: BackOfficeShe
                         />
                     )}
                     {(area === 'agent' || area === 'agency') && !copilotOff && <CopilotPanel area={area} />}
+                    {area === 'admin' && page.props.auth?.isSuperAdmin && <HqAskPanel />}
                 </div>
             </div>
         </>
