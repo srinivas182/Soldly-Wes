@@ -150,6 +150,8 @@ class Inspections
 
             return $booking;
         });
+        // Every booking is a lead on the listing, credited to the agent hosting it (Sprint 47.2).
+        $this->inspectionEnquiry($listing, $contact, $inspection, 'booked', $listing->agency_id !== null ? $inspection->host_user_id : null);
         $when = InspectionTimes::label($inspection);
         $conversation->messages()->create(['direction' => 'in', 'channel' => 'web', 'sender_kind' => 'system', 'status' => 'received',
             'body' => "Booked into the inspection on {$when}".($people > 1 ? " ({$people} people)" : '').'.']);
@@ -190,6 +192,7 @@ class Inspections
             'preferred_times' => mb_substr($data['preferred_times'], 0, 500), 'mobile_verified_at' => now(),
         ]);
         $this->inbox->receive($conversation, "Asked for a private inspection. Times that suit: {$request->preferred_times}", 'web', 'contact', ['source' => 'Private inspection request']);
+        $this->inspectionEnquiry($listing, $contact, null, 'requested', null); // Sprint 47.2
 
         return $request;
     }
@@ -279,27 +282,64 @@ class Inspections
      */
     private function attendeeEnquiry(InspectionAttendance $attendance, Inspection $inspection, Listing $listing, Contact $contact): void
     {
-        $source = $inspection->type === InspectionType::Private ? EnquirySource::PrivateInspection : EnquirySource::OpenInspection;
-        $agent = $attendance->registered_by ?? $listing->lead_agent_id;
-        $enquiry = $attendance->enquiry_id !== null ? Enquiry::query()->find($attendance->enquiry_id) : null;
-        $enquiry ??= Enquiry::query()->where('listing_id', $listing->id)->whereIn('source', [EnquirySource::OpenInspection->value, EnquirySource::PrivateInspection->value])
-            ->whereJsonContains('meta->contact_id', $contact->id)->first();
-        $visits = InspectionAttendance::query()->where('listing_id', $listing->id)->where('contact_id', $contact->id)->count();
-        if ($enquiry === null) {
-            $enquiry = Enquiry::query()->create([
-                'listing_id' => $listing->id, 'agency_id' => $listing->agency_id, 'assigned_to' => $agent, 'source' => $source, 'status' => EnquiryStatus::Replied,
-                'name' => $contact->displayName(), 'email' => $contact->email, 'phone' => $contact->mobile,
-                'message' => ($source === EnquirySource::PrivateInspection ? 'Came to a private inspection' : 'Came to an open home').' ('.InspectionTimes::label($inspection).').',
-                'meta' => ['contact_id' => $contact->id, 'visits' => $visits, 'registered_by' => $attendance->registered_by],
-                'received_at' => $attendance->checked_in_at, 'first_replied_at' => $attendance->checked_in_at,
-            ]);
-        } else {
-            $enquiry->forceFill(['meta' => [...($enquiry->meta ?? []), 'visits' => $visits, 'last_visit' => now()->toIso8601String()],
-                'assigned_to' => $enquiry->assigned_to ?? $agent])->save();
-        }
+        $enquiry = $this->inspectionEnquiry($listing, $contact, $inspection, 'attended', $attendance->registered_by, $attendance->checked_in_at,
+            $attendance->enquiry_id !== null ? Enquiry::query()->find($attendance->enquiry_id) : null);
         if ($attendance->enquiry_id !== $enquiry->id) {
             $attendance->forceFill(['enquiry_id' => $enquiry->id])->save();
         }
+    }
+
+    /**
+     * One inspection enquiry per buyer per listing (Sprint 45.2, extended in 47.2): made when they book
+     * an open home or private time, ask for a private inspection, or check in, and moved on as they go
+     * (requested → booked → attended). The agent who registered or hosts them is kept, never removed.
+     */
+    public function inspectionEnquiry(Listing $listing, Contact $contact, ?Inspection $inspection, string $stage, ?int $agent, ?Carbon $at = null, ?Enquiry $known = null): Enquiry
+    {
+        $at ??= now();
+        $registeredBy = $stage === 'attended' ? $agent : null; // who signed them in, if anyone (Sprint 45.2)
+        $private = $inspection === null || $inspection->type === InspectionType::Private;
+        $source = $private ? EnquirySource::PrivateInspection : EnquirySource::OpenInspection;
+        $agent ??= $listing->lead_agent_id;
+        $when = $inspection !== null ? ' ('.InspectionTimes::label($inspection).')' : '';
+        $message = match ($stage) {
+            'requested' => 'Asked for a private inspection.',
+            'booked' => ($private ? 'Booked a private inspection' : 'Booked a place at an open home').$when.'.',
+            default => ($private ? 'Came to a private inspection' : 'Came to an open home').$when.'.',
+        };
+        $enquiry = $known ?? Enquiry::query()->where('listing_id', $listing->id)->whereIn('source', [EnquirySource::OpenInspection->value, EnquirySource::PrivateInspection->value])
+            ->whereJsonContains('meta->contact_id', $contact->id)->first();
+        $visits = InspectionAttendance::query()->where('listing_id', $listing->id)->where('contact_id', $contact->id)->count();
+        $order = ['requested' => 1, 'booked' => 2, 'attended' => 3];
+        if ($enquiry === null) {
+            return Enquiry::query()->create([
+                'listing_id' => $listing->id, 'agency_id' => $listing->agency_id, 'assigned_to' => $agent, 'source' => $source,
+                // A request needs an answer; a booking or a visit has had one.
+                'status' => $stage === 'requested' ? EnquiryStatus::New : EnquiryStatus::Replied,
+                'name' => $contact->displayName(), 'email' => $contact->email, 'phone' => $contact->mobile, 'message' => $message,
+                'meta' => ['contact_id' => $contact->id, 'visits' => $visits, 'stage' => $stage, 'registered_by' => $registeredBy],
+                'received_at' => $at, 'first_replied_at' => $stage === 'requested' ? null : $at,
+            ]);
+        }
+        $meta = $enquiry->meta ?? [];
+        // Only a step forward (requested → booked → attended) renames it; a repeat visit keeps the first name.
+        $higher = ($order[$stage] ?? 0) > ($order[$meta['stage'] ?? 'attended'] ?? 3);
+        $fill = ['meta' => [...$meta, 'visits' => $visits, 'stage' => $higher ? $stage : ($meta['stage'] ?? $stage)], 'assigned_to' => $enquiry->assigned_to ?? $agent];
+        if ($stage === 'attended') {
+            $fill['meta']['last_visit'] = $at->toIso8601String();
+            $fill['meta']['registered_by'] ??= $registeredBy;
+        }
+        if ($higher) {
+            $fill['message'] = $message;
+            $fill['source'] = $source;
+            if ($enquiry->status === EnquiryStatus::New) {
+                $fill['status'] = EnquiryStatus::Replied; // a request answered with a time
+                $fill['first_replied_at'] = $enquiry->first_replied_at ?? $at;
+            }
+        }
+        $enquiry->forceFill($fill)->save();
+
+        return $enquiry;
     }
 
     /** A signed code for one agent's own sign-in link at this listing's inspections (Sprint 45.2). */

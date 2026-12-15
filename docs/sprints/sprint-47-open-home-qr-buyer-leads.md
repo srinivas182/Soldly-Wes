@@ -6,7 +6,9 @@ Owner also asked (16 Dec) that the website's features, modules and packages upda
 added as 47.0.
 47.0 built and merged. 47.1 built: seller-managed times (agency default and per listing, from the vendor's private
 page, agent emailed every change); private windows cut into bookable one-buyer slots with gaps, clashes skipped, locked
-on booking (row lock), freed on cancel, free ones withdrawable; open homes unchanged (unlimited unless capped).
+on booking (row lock), freed on cancel, free ones withdrawable; open homes unchanged (unlimited unless capped). 47.2 built: bookings and private requests are inspection enquiries
+too (one per buyer per listing, stage requested → booked → attended, a request is "New" until a time is given), the
+hosting or signing-in agent kept; Agent activity page for principals and admins (linked from Inspections).
 
 Sub-sprints: 47.0 packages show what is built · 47.1 inspection times (who manages them, private and group slots) · 47.2 every attendee is a lead,
 credited to an agent · 47.3 likelihood score · 47.4 buyer leads dashboard and per-listing report · 47.5 checks and the

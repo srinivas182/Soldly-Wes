@@ -79,24 +79,26 @@ class RetentionAndPrivacyTest extends TestCase
 
         $this->actingAs($principal)->get('/admin/privacy?q=bea@buyer.test')->assertForbidden();
         $this->actingAs($admin)->get('/admin/privacy?q=bea@buyer.test')->assertInertia(fn (AssertableInertia $p) => $p
-            ->component('admin/privacy')->has('results.contacts', 2)->where('results.enquiries', 1));
+            ->component('admin/privacy')->has('results.contacts', 2)->where('results.enquiries', 2)); // the booking is an enquiry too (Sprint 47.2)
         $this->actingAs($admin)->get('/admin/privacy?q=0412 345 678')->assertInertia(fn (AssertableInertia $p) => $p->has('results.contacts', 2));
 
         $export = $this->actingAs($admin)->postJson('/admin/privacy/export', ['q' => 'bea@buyer.test'])->assertOk();
         $this->assertStringContainsString('attachment;', (string) $export->headers->get('Content-Disposition'));
-        $export->assertJsonCount(2, 'contacts')->assertJsonCount(2, 'conversations')->assertJsonCount(1, 'inspection_bookings')->assertJsonCount(1, 'enquiries');
+        $export->assertJsonCount(2, 'contacts')->assertJsonCount(2, 'conversations')->assertJsonCount(1, 'inspection_bookings')->assertJsonCount(2, 'enquiries');
         $this->assertSame('I would like the contract', $export->json('conversations.0.messages.0.body'));
 
         $this->actingAs($admin)->delete('/admin/privacy', ['q' => 'bea@buyer.test', 'confirm' => 'yes'])->assertSessionHasErrors('confirm');
-        $this->actingAs($admin)->delete('/admin/privacy', ['q' => 'bea@buyer.test', 'confirm' => 'DELETE'])->assertSessionHas('status', 'Deleted 2 contact records and cleared 1 older enquiries.');
+        $this->actingAs($admin)->delete('/admin/privacy', ['q' => 'bea@buyer.test', 'confirm' => 'DELETE'])->assertSessionHas('status', 'Deleted 2 contact records and cleared 2 older enquiries.');
 
         $this->assertSame(['someone@else.test'], Contact::withTrashed()->pluck('email')->all());
         $this->assertSame(1, Conversation::query()->count());
         $this->assertSame(0, InspectionBooking::query()->count());
         $this->assertSame(0, Message::query()->where('body', 'like', '%contract%')->count());
-        $enquiry = Enquiry::acrossAgencies()->sole();
-        $this->assertNull($enquiry->email);
-        $this->assertSame('Deleted on request', $enquiry->name);
+        $this->assertSame(2, Enquiry::acrossAgencies()->count());
+        foreach (Enquiry::acrossAgencies()->get() as $enquiry) {
+            $this->assertNull($enquiry->email);
+            $this->assertSame('Deleted on request', $enquiry->name);
+        }
     }
 
     public function test_inspection_bookings_changes_and_check_ins_are_written_to_the_outbox(): void
