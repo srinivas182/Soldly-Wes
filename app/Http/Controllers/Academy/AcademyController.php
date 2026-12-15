@@ -44,7 +44,7 @@ class AcademyController extends Controller
             'enabled' => $this->academy->enabled(),
             'courses' => $courses,
             'home' => $this->academy->enabled() ? $this->academy->home($user, $this->agencyId(), $courses) : null,
-            'firstName' => explode(' ', trim($user->name))[0] ?? '',
+            'firstName' => explode(' ', trim($user->name))[0],
             'topics' => Course::TOPICS,
             // Sprint 41.4: principals and admins see team progress, and their own courses when HQ allows.
             'canManage' => $this->area($request) === 'agency' && $this->current->role()?->canManageTeam() === true,

@@ -287,7 +287,7 @@ class Academy
         }
         $course ??= $open->first();
         $lessons = Lesson::query()->where('course_id', $course['id'])->orderBy('position')->orderBy('id')->get(['id', 'title', 'minutes']);
-        $done = $this->completedLessonIds($user, $lessons->pluck('id')->map(fn ($id) => (int) $id)->values()->all());
+        $done = $this->completedLessonIds($user, array_values($lessons->pluck('id')->map(fn ($id) => (int) $id)->all()));
         $next = $lessons->first(fn (Lesson $l) => ! isset($done[$l->id])) ?? $lessons->first();
         if ($next === null) {
             return null;
