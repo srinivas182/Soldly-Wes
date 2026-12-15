@@ -64,6 +64,12 @@ class Course extends Model
         return $this->belongsTo(Agency::class);
     }
 
+    /** @return HasMany<CourseScenario, $this> */
+    public function scenarios(): HasMany
+    {
+        return $this->hasMany(CourseScenario::class)->orderBy('position');
+    }
+
     /** @return HasMany<Lesson, $this> */
     public function lessons(): HasMany
     {

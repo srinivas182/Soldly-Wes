@@ -7,6 +7,7 @@ use App\Domain\Integrations\Tests\AddressTest;
 use App\Domain\Integrations\Tests\AiTest;
 use App\Domain\Integrations\Tests\DomainApiTest;
 use App\Domain\Integrations\Tests\EmailTest;
+use App\Domain\Integrations\Tests\HeyGenTest;
 use App\Domain\Integrations\Tests\MetaTest;
 use App\Domain\Integrations\Tests\SmsTest;
 use App\Domain\Integrations\Tests\SpacesTest;
@@ -324,6 +325,7 @@ final class IntegrationCatalog
                     ['name' => 'region', 'label' => 'Region', 'config' => 'listing.spaces.region', 'help' => 'syd1.', 'showWhen' => ['store' => ['spaces']]],
                     ['name' => 'key', 'label' => 'Spaces key', 'config' => 'listing.spaces.key', 'showWhen' => ['store' => ['spaces']]],
                     ['name' => 'secret', 'label' => 'Spaces secret', 'config' => 'listing.spaces.secret', 'secret' => true, 'showWhen' => ['store' => ['spaces']]],
+                    ['name' => 'cdn', 'label' => 'CDN address (Academy videos)', 'config' => 'listing.spaces.cdn', 'help' => 'Turn on the CDN for the bucket in DigitalOcean, then paste its address, for example https://soldly-media.syd1.cdn.digitaloceanspaces.com. Leave empty to use the bucket\'s standard CDN address.', 'showWhen' => ['store' => ['spaces']]],
                 ],
                 'required' => ['spaces' => ['bucket', 'key', 'secret'], 'local' => []],
                 'switch' => 'store',
@@ -348,6 +350,29 @@ final class IntegrationCatalog
                 'required' => ['*' => ['bucket']],
                 'switch' => null,
                 'test' => null,
+                'test_input' => null,
+            ],
+            [
+                'key' => 'heygen',
+                'name' => 'HeyGen: Academy presenter videos',
+                'group' => 'ai',
+                'summary' => 'Turns Academy lesson scripts into presenter videos. Videos are copied into your own storage in Sydney and played from there.',
+                'link' => 'https://app.heygen.com/settings?nav=API',
+                'steps' => [
+                    'Sign in to HeyGen and open Settings › API. Buy API credits (pay as you go).',
+                    'Create an API key and paste it below, then save and test.',
+                    'Then open Admin › Academy › Presenter to choose the presenter and voice for every lesson video.',
+                ],
+                'tips' => [
+                    'Each minute of video costs HeyGen credits, so the Academy shows the estimated minutes and cost before making videos.',
+                    'Keep the key only here. Never send it by chat or email.',
+                ],
+                'fields' => [
+                    ['name' => 'heygen_key', 'label' => 'HeyGen API key', 'config' => 'academy.heygen.key', 'secret' => true],
+                ],
+                'required' => ['*' => ['heygen_key']],
+                'switch' => null,
+                'test' => HeyGenTest::class,
                 'test_input' => null,
             ],
             [

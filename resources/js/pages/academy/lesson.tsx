@@ -24,7 +24,16 @@ interface Result {
 interface Props {
     area: AreaKey;
     course: { slug: string; title: string };
-    lesson: { id: number; title: string; body: string | null; minutes: number; embed: string | null; number: number; of: number };
+    lesson: {
+        id: number;
+        title: string;
+        body: string | null;
+        minutes: number;
+        embed: string | null;
+        player?: { kind: string; src: string; poster: string | null } | null;
+        number: number;
+        of: number;
+    };
     questions: { id: number; question: string; options: string[]; level?: string }[];
     hasQuiz?: boolean;
     mastered?: boolean;
@@ -76,18 +85,32 @@ export default function AcademyLesson({
             <p className="text-brand-muted mb-4 text-sm">
                 Lesson {lesson.number} of {lesson.of} · {lesson.minutes} min{progress.done ? ' · Finished' : ''}
             </p>
-            {lesson.embed && (
+            {lesson.player?.kind === 'file' ? (
                 <div className="mb-5 aspect-video w-full max-w-3xl overflow-hidden rounded-2xl bg-black">
-                    <iframe
-                        src={lesson.embed}
-                        title={`Video: ${lesson.title}`}
+                    <video
+                        src={lesson.player.src}
+                        poster={lesson.player.poster ?? undefined}
+                        controls
+                        playsInline
+                        preload="metadata"
                         className="size-full"
-                        allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen"
-                        allowFullScreen
-                        loading="lazy"
-                        referrerPolicy="strict-origin-when-cross-origin"
+                        aria-label={`Video: ${lesson.title}`}
                     />
                 </div>
+            ) : (
+                lesson.embed && (
+                    <div className="mb-5 aspect-video w-full max-w-3xl overflow-hidden rounded-2xl bg-black">
+                        <iframe
+                            src={lesson.embed}
+                            title={`Video: ${lesson.title}`}
+                            className="size-full"
+                            allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen"
+                            allowFullScreen
+                            loading="lazy"
+                            referrerPolicy="strict-origin-when-cross-origin"
+                        />
+                    </div>
+                )
             )}
             <div className="mb-6 max-w-3xl">
                 <LessonText body={lesson.body} />

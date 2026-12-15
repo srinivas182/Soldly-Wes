@@ -89,3 +89,33 @@ personas · 42.4 one-click builder with HeyGen · 42.5 the video library · 42.6
 - **Conversations handled**: a running count of finished practice sessions on the practice page and Academy home,
   and in team progress.
 - The course page's "Practise what you learn" opens that course's scenarios.
+
+## 42.4 One-click course builder with HeyGen videos
+
+### What the leaders do
+
+| Who | Strength | Weakness for our agents |
+| --- | --- | --- |
+| Synthesia, HeyGen (on their own) | Lifelike presenters from a script | A separate tool: export, upload, link; no quizzes, practice or progress |
+| Coursebox, Mindsmith and other AI course tools | Draft courses and quizzes from a prompt | Generic; no video presenter; no practice; another login |
+| Agency training libraries | Real trainers on video | Expensive to film; out of date fast; can't be changed |
+
+### What we build
+
+- **HeyGen under Admin → Integrations**: paste the API key (never in chat), test it. Then **Admin → Academy →
+  Presenter** shows HeyGen's presenters with their preview pictures and voices with audio samples (filter to
+  Australian voices), as in Julo. HQ picks one presenter and voice for every Academy video.
+- **Scripts**: every lesson gets a video script. "Write script with AI" drafts a spoken script from the lesson
+  (about 140 words a minute, Australian, no headings); HQ edits it in the lesson form.
+- **Make video**: per lesson, or "Make all videos" for a course. HeyGen renders in the background; the lesson shows
+  Queued, Rendering, Ready or Failed (with the reason). The estimated minutes and cost are shown before starting.
+- **Stored in Australia, delivered fast**: finished videos and thumbnails are copied from HeyGen into our
+  DigitalOcean Spaces bucket in Sydney and played from the Spaces CDN (a "CDN address" field is added to the
+  Spaces integration). On the droplet store they're served locally. Agents watch in our own player, with the
+  thumbnail as the poster.
+- **One click**: the AI course builder now also writes each lesson's script, its quiz bank at three levels
+  (2 easy, 2 medium, 2 hard) and three practice scenarios for the course, in the background, and can make all the
+  videos straight away if HQ ticks "Make the videos too". The course stays a draft until HQ publishes it.
+- **Course scenarios**: courses can carry their own practice scenarios (shown on the practice page with the
+  course), so new courses get practice too. Agencies' AI builder gets scripts, questions and scenarios; videos stay
+  HQ-only for now because each one costs real money.

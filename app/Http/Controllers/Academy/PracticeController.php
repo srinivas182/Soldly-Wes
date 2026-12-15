@@ -39,12 +39,15 @@ class PracticeController extends Controller
         $bests = SimSession::query()->where('user_id', $user->id)->where('status', 'finished')->groupBy('scenario')->selectRaw('scenario, max(score) as best')->pluck('best', 'scenario');
         /** @var array<string, string> $courses */
         $courses = Course::query()->whereNull('agency_id')->whereNotNull('starter_key')->pluck('title', 'starter_key')->all();
+        foreach (Course::query()->visibleTo($agencyId)->whereNull('starter_key')->whereHas('scenarios')->get(['id', 'title']) as $c) {
+            $courses['course-'.$c->id] = $c->title; // Sprint 42.4: courses with their own scenarios
+        }
 
         return Inertia::render('academy/practice', [
             'area' => (string) $request->route('area'),
             'available' => $this->simulator->available(),
             // Sprint 42.3: three scenarios per course, with the levels this person has unlocked and their best score.
-            'scenarios' => collect(Simulator::SCENARIOS)->map(fn (array $s, string $key) => [
+            'scenarios' => collect(Simulator::catalogue($agencyId))->map(fn (array $s, string $key) => [
                 'key' => $key, 'label' => $s['label'], 'blurb' => $s['blurb'], 'course' => $s['course'], 'role' => $s['role'],
                 'unlocked' => $this->simulator->unlocked($user, $key),
                 'best' => ($best = $bests->get($key)) === null ? null : (int) $best,
@@ -56,14 +59,14 @@ class PracticeController extends Controller
             'handled' => $this->simulator->handled($user),
             'credits' => $this->credits->left($agencyId),
             'recent' => SimSession::query()->where('agency_id', $agencyId)->where('user_id', $user->id)->where('status', '!=', 'failed')->latest('id')->limit(10)->get()
-                ->map(fn (SimSession $s) => ['id' => $s->id, 'scenario' => Simulator::SCENARIOS[$s->scenario]['label'] ?? $s->scenario, 'difficulty' => $s->difficulty,
+                ->map(fn (SimSession $s) => ['id' => $s->id, 'scenario' => Simulator::scenario($s->scenario, null, false)['label'] ?? $s->scenario, 'difficulty' => $s->difficulty,
                     'status' => $s->status, 'score' => $s->score, 'date' => $s->created_at->timezone('Australia/Sydney')->format('j M Y')])->values(),
         ]);
     }
 
     public function start(Request $request): RedirectResponse
     {
-        $data = $request->validate(['scenario' => ['required', Rule::in(array_keys(Simulator::SCENARIOS))], 'difficulty' => ['required', Rule::in(Simulator::LEVELS)]]);
+        $data = $request->validate(['scenario' => ['required', 'string', 'max:20', Rule::in(array_keys(Simulator::catalogue($this->agencyId())))], 'difficulty' => ['required', Rule::in(Simulator::LEVELS)]]);
         $session = $this->simulator->start($this->user($request), $this->agencyId(), (string) $data['scenario'], (string) $data['difficulty']);
 
         return redirect('/'.$request->route('area').'/academy/practice/'.$session->id);
@@ -72,7 +75,7 @@ class PracticeController extends Controller
     public function show(Request $request, int $session): Response
     {
         $model = $this->own($request, $session);
-        $s = Simulator::SCENARIOS[$model->scenario];
+        $s = Simulator::scenario($model->scenario, null, false) ?? ['label' => 'Practice', 'blurb' => ''];
 
         return Inertia::render('academy/practice-session', [
             'area' => (string) $request->route('area'),

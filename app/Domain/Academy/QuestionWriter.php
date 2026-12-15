@@ -44,8 +44,9 @@ TXT;
      * Ask for new questions at the given levels. Returns how many were saved for review.
      *
      * @param  array<int, int>  $perLevel  level => how many
+     * @param  string  $status  "review" normally; "live" only inside a draft course that a person reviews before publishing
      */
-    public function write(Lesson $lesson, array $perLevel = [1 => 2, 2 => 2, 3 => 2]): int
+    public function write(Lesson $lesson, array $perLevel = [1 => 2, 2 => 2, 3 => 2], string $status = 'review'): int
     {
         $perLevel = array_filter(array_map(fn ($n) => max(0, min(5, (int) $n)), $perLevel));
         if ($perLevel === [] || ! $this->ai->available()) {
@@ -75,7 +76,7 @@ TXT;
             }
             $perLevel[$row['level']]--;
             $known[mb_strtolower($row['question'])] = true;
-            $lesson->questions()->create([...$row, 'status' => 'review', 'source' => 'ai', 'position' => $position++]);
+            $lesson->questions()->create([...$row, 'status' => $status, 'source' => 'ai', 'position' => $position++]);
             $saved++;
         }
 

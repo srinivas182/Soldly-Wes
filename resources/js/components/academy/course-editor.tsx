@@ -2,6 +2,7 @@ import { router, useForm } from '@inertiajs/react';
 import { useState } from 'react';
 
 import { SectionCard } from '@/components/soldly/section-card';
+import { postJson } from '@/lib/post-json';
 
 export type EditorQuestion = {
     id?: number;
@@ -13,6 +14,7 @@ export type EditorQuestion = {
 };
 
 type LessonData = {
+    script: string;
     title: string;
     body: string;
     video_url: string;
@@ -27,7 +29,22 @@ export interface EditorLesson {
     minutes: number;
     video_url: string | null;
     questions: EditorQuestion[];
+    script?: string | null;
+    video_status?: string | null;
+    video_error?: string | null;
+    player?: { kind: string; src: string; poster: string | null } | null;
 }
+
+/** HQ's presenter videos (Sprint 42.4). */
+export interface EditorVideos {
+    ready: boolean;
+    connected: boolean;
+    presenter: { avatar_name: string; voice_name: string; image: string | null } | null;
+    estimate: { lessons: number; minutes: number; cost: number };
+    scriptAi: boolean;
+}
+
+const VIDEO_STATUS: Record<string, string> = { queued: 'Video queued', rendering: 'Video being made', ready: 'Video ready', failed: 'Video failed' };
 
 export interface EditorCourse {
     id: number;
@@ -54,6 +71,9 @@ export function CourseEditor({
     levels,
     aiAvailable = false,
     reviewCount = 0,
+    videos,
+    building = null,
+    scenarios,
 }: {
     base: string;
     course: EditorCourse;
@@ -62,6 +82,9 @@ export function CourseEditor({
     levels: Record<string, string>;
     aiAvailable?: boolean;
     reviewCount?: number;
+    videos?: EditorVideos;
+    building?: { done: number; total: number } | null;
+    scenarios?: { id: number; label: string; role: string; blurb: string }[];
 }) {
     const meta = useForm({ title: course.title, summary: course.summary ?? '', topic: course.topic, level: course.level });
     const [adding, setAdding] = useState(lessons.length === 0);
@@ -165,6 +188,14 @@ export function CourseEditor({
                 </form>
             </SectionCard>
 
+            {building && (
+                <p role="status" className="mb-4 rounded-xl bg-sky-50 p-3 text-sm">
+                    The AI is writing scripts, quiz questions and practice scenarios: {building.done} of {building.total} done. Refresh in a minute to
+                    see them.
+                </p>
+            )}
+            {videos && <VideoPanel base={base} courseId={course.id} videos={videos} />}
+            {scenarios && <ScenarioPanel base={base} courseId={course.id} scenarios={scenarios} ai={aiAvailable} />}
             <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
                 <h2 className="text-lg font-semibold">Lessons</h2>
                 {reviewCount > 0 && (
@@ -208,6 +239,7 @@ function LessonForm({
     last,
     onDone,
     aiAvailable = false,
+    videos,
 }: {
     base: string;
     courseId: number;
@@ -217,10 +249,14 @@ function LessonForm({
     last: boolean;
     onDone?: () => void;
     aiAvailable?: boolean;
+    videos?: EditorVideos;
 }) {
+    const [scriptBusy, setScriptBusy] = useState(false);
+    const [scriptError, setScriptError] = useState<string | null>(null);
     const [open, setOpen] = useState(lesson === null);
     const form = useForm<LessonData>({
         title: lesson?.title ?? '',
+        script: lesson?.script ?? '',
         body: lesson?.body ?? '',
         video_url: lesson?.video_url ?? '',
         minutes: lesson?.minutes ?? 5,
@@ -239,13 +275,30 @@ function LessonForm({
                 <span className="flex-1 font-medium">
                     {number}. {lesson.title}
                     <span className="text-brand-muted block text-xs font-normal">
-                        {lesson.minutes} min{lesson.video_url ? ' · video' : ''} · {lesson.questions.length} questions (
+                        {lesson.minutes} min{lesson.video_url ? ' · video link' : ''} · {lesson.questions.length} questions (
                         {levelCounts(lesson.questions)})
+                        {lesson.video_status && (
+                            <span
+                                className={`ml-2 rounded-full px-2 py-0.5 ${lesson.video_status === 'ready' ? 'bg-emerald-50 text-emerald-800' : lesson.video_status === 'failed' ? 'bg-red-50 text-red-800' : 'bg-amber-50'}`}
+                            >
+                                {VIDEO_STATUS[lesson.video_status] ?? lesson.video_status}
+                            </span>
+                        )}
+                        {lesson.video_status === 'failed' && lesson.video_error && <span className="block text-red-700">{lesson.video_error}</span>}
                     </span>
                 </span>
                 <button type="button" className={pill} onClick={() => setOpen(true)}>
                     Edit
                 </button>
+                {videos?.ready && lesson.script && !['queued', 'rendering'].includes(lesson.video_status ?? '') && (
+                    <button
+                        type="button"
+                        className={pill}
+                        onClick={() => router.post(`${base}/lessons/${lesson.id}/video`, {}, { preserveScroll: true })}
+                    >
+                        {lesson.video_status === 'ready' ? 'Make the video again' : 'Make video'}
+                    </button>
+                )}
                 {aiAvailable && (
                     <button
                         type="button"
@@ -323,6 +376,49 @@ function LessonForm({
                     />
                 </label>
             </div>
+            {videos && lesson && (
+                <div className="rounded-xl bg-gray-50 p-3">
+                    <label className="text-sm" htmlFor={`script-${lesson.id}`}>
+                        Video script (what the presenter says)
+                    </label>
+                    <textarea
+                        id={`script-${lesson.id}`}
+                        className={field}
+                        rows={7}
+                        value={form.data.script}
+                        onChange={(e) => form.setData('script', e.target.value)}
+                        maxLength={9000}
+                    />
+                    <div className="mt-1 flex flex-wrap items-center gap-2 text-xs">
+                        <span className="text-brand-muted">
+                            About {Math.max(0, Math.round((form.data.script.split(/\s+/).filter(Boolean).length / 140) * 10) / 10)} minutes spoken.
+                        </span>
+                        {videos.scriptAi && (
+                            <button
+                                type="button"
+                                className="underline"
+                                disabled={scriptBusy}
+                                onClick={async () => {
+                                    setScriptBusy(true);
+                                    setScriptError(null);
+                                    try {
+                                        const res = await postJson<{ script: string }>(`${base}/lessons/${lesson.id}/script`, {});
+                                        form.setData('script', res.script);
+                                    } catch (e) {
+                                        setScriptError(e instanceof Error ? e.message : 'Something went wrong.');
+                                    } finally {
+                                        setScriptBusy(false);
+                                    }
+                                }}
+                            >
+                                {scriptBusy ? 'Writing the script…' : form.data.script ? 'Rewrite with AI' : 'Write script with AI'}
+                            </button>
+                        )}
+                        <span className="text-brand-muted">Save the lesson, then select "Make video".</span>
+                    </div>
+                    {scriptError && <p className="mt-1 text-xs text-red-700">{scriptError}</p>}
+                </div>
+            )}
             <label className="text-sm">
                 Lesson text
                 <textarea className={field} rows={8} value={form.data.body} onChange={(e) => form.setData('body', e.target.value)} />
@@ -467,4 +563,108 @@ function levelCounts(questions: EditorQuestion[]): string {
     const n = (lv: number) => questions.filter((q) => (q.level ?? 1) === lv).length;
 
     return `${n(1)} easy, ${n(2)} medium, ${n(3)} hard`;
+}
+
+/** Presenter, cost estimate and "Make all videos" for a course (Sprint 42.4). */
+function VideoPanel({ base, courseId, videos }: { base: string; courseId: number; videos: EditorVideos }) {
+    return (
+        <SectionCard title="Presenter videos" className="mb-5 max-w-3xl">
+            {!videos.connected ? (
+                <p className="text-sm">
+                    Connect HeyGen in{' '}
+                    <a href="/admin/integrations/heygen" className="underline">
+                        Integrations
+                    </a>{' '}
+                    to make presenter videos from each lesson's script.
+                </p>
+            ) : !videos.presenter ? (
+                <p className="text-sm">
+                    <a href={`${base}/presenter`} className="underline">
+                        Choose a presenter and voice
+                    </a>{' '}
+                    first.
+                </p>
+            ) : (
+                <div className="flex flex-wrap items-center gap-3 text-sm">
+                    {videos.presenter.image && <img src={videos.presenter.image} alt="" className="size-12 rounded-full object-cover" />}
+                    <span className="flex-1">
+                        {videos.presenter.avatar_name} with the voice {videos.presenter.voice_name}.{' '}
+                        <a href={`${base}/presenter`} className="underline">
+                            Change
+                        </a>
+                        <span className="text-brand-muted block text-xs">
+                            {videos.estimate.lessons === 0
+                                ? 'No lessons are waiting for a video. Write a script for a lesson to make one.'
+                                : `${videos.estimate.lessons} lessons with scripts need a video: about ${videos.estimate.minutes} minutes, roughly US$${videos.estimate.cost.toFixed(2)} in HeyGen credits.`}
+                        </span>
+                    </span>
+                    {videos.estimate.lessons > 0 && (
+                        <button
+                            type="button"
+                            className="bg-brand-ink min-h-10 rounded-full px-4 font-semibold text-white"
+                            onClick={() => {
+                                if (window.confirm(`Make ${videos.estimate.lessons} videos for about US$${videos.estimate.cost.toFixed(2)}?`)) {
+                                    router.post(`${base}/courses/${courseId}/videos`, {}, { preserveScroll: true });
+                                }
+                            }}
+                        >
+                            Make all videos
+                        </button>
+                    )}
+                </div>
+            )}
+        </SectionCard>
+    );
+}
+
+/** The course's own practice scenarios (Sprint 42.4). */
+function ScenarioPanel({
+    base,
+    courseId,
+    scenarios,
+    ai,
+}: {
+    base: string;
+    courseId: number;
+    scenarios: { id: number; label: string; role: string; blurb: string }[];
+    ai: boolean;
+}) {
+    return (
+        <SectionCard title="Practice scenarios" className="mb-5 max-w-3xl">
+            {scenarios.length === 0 ? (
+                <p className="text-sm">This course has no practice scenarios of its own yet.</p>
+            ) : (
+                <ul className="divide-brand-line mb-3 divide-y text-sm">
+                    {scenarios.map((s) => (
+                        <li key={s.id} className="flex items-start justify-between gap-3 py-2">
+                            <span>
+                                <strong>{s.label}</strong> <span className="text-brand-muted">(the AI plays the {s.role})</span>
+                                <span className="text-brand-muted block">{s.blurb}</span>
+                            </span>
+                            <button
+                                type="button"
+                                className="text-sm text-red-700 underline"
+                                onClick={() => {
+                                    if (window.confirm(`Remove "${s.label}"?`)) {
+                                        router.delete(`${base}/scenarios/${s.id}`, { preserveScroll: true });
+                                    }
+                                }}
+                            >
+                                Remove
+                            </button>
+                        </li>
+                    ))}
+                </ul>
+            )}
+            {ai && (
+                <button
+                    type="button"
+                    className={pill}
+                    onClick={() => router.post(`${base}/courses/${courseId}/scenarios`, {}, { preserveScroll: true })}
+                >
+                    Write 3 scenarios with AI
+                </button>
+            )}
+        </SectionCard>
+    );
 }

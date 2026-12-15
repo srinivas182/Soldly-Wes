@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Academy;
 use App\Domain\Academy\Academy;
 use App\Domain\Academy\CourseBuilder;
 use App\Domain\Academy\CourseEditor;
+use App\Domain\Academy\Jobs\BuildCourseExtras;
 use App\Domain\Academy\Models\Course;
 use App\Domain\Academy\Models\Lesson;
 use App\Domain\Academy\Models\QuizQuestion;
@@ -109,6 +110,7 @@ class AgencyAcademyController extends Controller
             $this->credits->giveBack($agency->id, $reference);
             throw $e;
         }
+        BuildCourseExtras::dispatch($course->id); // scripts, questions and practice scenarios (Sprint 42.4); videos stay HQ-only
 
         return redirect(self::BASE.'/courses/'.$course->id)->with('status', 'The AI has drafted the course. Read and fix every lesson, then publish.');
     }
