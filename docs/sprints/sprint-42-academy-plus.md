@@ -151,3 +151,33 @@ personas · 42.4 one-click builder with HeyGen · 42.5 the video library · 42.6
   videos) for starter courses stay locked until the course is signed off; changing a course's content clears the
   sign-off so it's checked again. Every sign-off is in the audit log.
 - Videos are then made with the presenter chosen in 42.4 and stored in Sydney (Spaces CDN).
+
+## 42.6 The daily coach
+
+### What the leaders do
+
+| Who | Strength | Weakness for our agents |
+| --- | --- | --- |
+| Mantis | Clean vendor and listing tools | No coaching or daily nudges for agents at all |
+| Rex / VaultRE / AgentBox | Task lists and reminders | Reminders are chores, not coaching; nothing personal, nothing celebrates a win |
+| Coaching apps (Tom Panos, Real Estate Gym) | Motivating daily content | Generic: not built from the agent's own day; a separate app to open |
+| Habit apps (Duolingo, Strava) | A small daily prompt and visible streaks | Not real estate; we borrow the habit loop |
+
+### What we build
+
+- **Tip of the day in the back office** (agents and agency staff): a pop-up on the first visit each day, or a card
+  at the top of the page, or off; chosen per person (the pop-up offers "Show as a card instead"). On the first
+  visit, when the guided tour is still to run, the tip waits as a card so the two never clash.
+- **Personalised but safe**: the tip is written once a day from the person's own day (open homes today,
+  enquiries not yet replied to, quiet listings, the next Academy lesson and streak) on top of a curated library of
+  34 Australian tips. No buyer or vendor names are sent to the AI. If the AI is off, fails, gives contact details or
+  runs long, the library tip is used: there is always a tip.
+- **Morning tip on the phone**: web push at the person's chosen time (default 7:30) in their own state's time zone,
+  once a day; weekends off by default.
+- **Evening well done** (default 6:30 pm): only when the day had a real win (a listing went live, an offer
+  accepted, a sale, an Academy lesson, a practice session or a best practice score). Nothing is invented: no win,
+  no message.
+- **Switches**: HQ (Admin → Academy), the agency principal (for the team) and each person (Daily coach settings),
+  all on by default.
+- **Phones**: "Turn on notifications on this device", with Add to Home Screen steps on iPhone.
+- Scheduler: `soldly:coach:send` every 15 minutes.

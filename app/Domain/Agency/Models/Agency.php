@@ -53,6 +53,7 @@ use Illuminate\Support\Carbon;
  * @property string $contact_sharing
  * @property string $agent_site_lock
  * @property bool $agent_site_approval
+ * @property bool $coach_on the daily coach for the team (Sprint 42.6)
  * @property bool $academy_own_courses HQ lets the agency add its own Academy courses (Sprint 41.4)
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
@@ -85,6 +86,7 @@ class Agency extends Model
             'assistant_enabled' => 'boolean',
             'agent_site_approval' => 'boolean',
             'academy_own_courses' => 'boolean',
+            'coach_on' => 'boolean',
             'sre_feed' => 'boolean',
             'sre_feed_off_at' => 'datetime',
             'private_selling_enabled' => 'boolean',
