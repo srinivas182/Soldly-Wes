@@ -175,7 +175,7 @@ class IntegrationSettings
         abort_if($definition === null, 404);
         $row = IntegrationSetting::query()->firstOrNew(['key' => $integration]);
         try {
-            $values = (array) ($row->values ?? []);
+            $values = (array) ($row->getAttribute('values') ?? []); // decrypts: throws if saved with an old key
         } catch (Throwable) {
             // Saved with an old key and unreadable: start a fresh row with what's entered now.
             IntegrationSetting::query()->where('key', $integration)->delete();
@@ -218,7 +218,7 @@ class IntegrationSettings
     {
         $row = IntegrationSetting::query()->firstOrNew(['key' => $integration]);
         try {
-            $values = $row->values ?? [];
+            $values = (array) ($row->getAttribute('values') ?? []);
         } catch (Throwable) {
             IntegrationSetting::query()->where('key', $integration)->delete();
             $row = new IntegrationSetting(['key' => $integration]);
