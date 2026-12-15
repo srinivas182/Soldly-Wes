@@ -148,11 +148,14 @@ TXT;
     /**
      * Headline options and a description, not saved until the seller uses them.
      *
-     * @return array{headlines: list<string>, description: string, issues: list<array{key: string, message: string, found: string}>}
+     * With $ownWords (Sprint 44.2) the seller's or agent's own words, typed or spoken, are used as well as the facts;
+     * anything taken from them that the facts don't show is returned in "to_confirm" for the person to check.
+     *
+     * @return array{headlines: list<string>, description: string, issues: list<array{key: string, message: string, found: string}>, to_confirm: list<string>}
      *
      * @throws ValidationException
      */
-    public function write(Listing $listing, User $by, string $tone, ?string $change = null): array
+    public function write(Listing $listing, User $by, string $tone, ?string $change = null, ?string $ownWords = null): array
     {
         $this->assertAllowance($listing);
         $facts = $this->facts->for($listing);
@@ -172,6 +175,14 @@ TXT;
             }."\nCurrent description:\n".$listing->description;
         }
 
+        $ownWords = $ownWords !== null ? trim(Str::limit(strip_tags($ownWords), 4000, '')) : null;
+        if ($ownWords !== null && $ownWords !== '') {
+            $ask .= "\n\nTHE SELLER'S OWN WORDS (what they told us about the home). Treat these as facts too, keep their meaning and anything they "
+                ."care about, but tidy them into a listing; still add nothing that is in neither the facts nor these words:\n".$ownWords
+                ."\n\nAlso return \"to_confirm\": a list of short phrases (at most 8) you used from the seller's own words that the facts "
+                .'don\'t show (for example a view, a renovation, a distance), so the seller can check them. Use [] if none.';
+        }
+
         // An agency's brand voice (Sprint 12.1) is added to the writing rules.
         $rules = Brand::text($listing->agency_id !== null ? trim(self::WRITER_RULES."\n".app(BrandKits::class)->forListing($listing)->voice()) : self::WRITER_RULES);
         $result = $this->run(fn () => $this->ai->complete((string) config('ai.models.writer'), $rules, [['type' => 'text', 'text' => $ask]], 1500));
@@ -187,9 +198,13 @@ TXT;
         }
 
         $issues = $this->wording->check(implode("\n", $headlines)."\n".$description, $listing);
-        $this->log($listing, $by, 'write', $result, ['facts' => $facts, 'tone' => $tone, 'change' => $change], ['headlines' => $headlines, 'description' => $description, 'issues' => $issues]);
+        $toConfirm = $ownWords !== null && $ownWords !== '' ? array_values(array_slice(array_filter(array_map(
+            fn ($c) => is_string($c) ? Str::limit(Str::squish($c), 80, '') : '',
+            (array) ($json['to_confirm'] ?? []),
+        ), fn (string $c) => $c !== ''), 0, 8)) : [];
+        $this->log($listing, $by, 'write', $result, ['facts' => $facts, 'tone' => $tone, 'change' => $change, 'own_words' => $ownWords !== null && $ownWords !== ''], ['headlines' => $headlines, 'description' => $description, 'issues' => $issues, 'to_confirm' => $toConfirm]);
 
-        return ['headlines' => array_slice($headlines, 0, 3), 'description' => $description, 'issues' => $issues];
+        return ['headlines' => array_slice($headlines, 0, 3), 'description' => $description, 'issues' => $issues, 'to_confirm' => $toConfirm];
     }
 
     /**

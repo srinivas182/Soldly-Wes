@@ -1,5 +1,5 @@
-import { Check, Sparkles, X } from 'lucide-react';
-import { useState } from 'react';
+import { Check, Mic, Sparkles, Square, X } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 
 export interface AiState {
     available: boolean;
@@ -9,12 +9,15 @@ export interface AiState {
     assisted: Record<string, 'ai' | 'edited'>;
     tones: Record<string, string>;
     changes: Record<string, string>;
+    /** Speaking the listing is switched on (Sprint 44.2). */
+    voice?: boolean;
 }
 
 interface Draft {
     headlines: string[];
     description: string;
     issues: { key: string; message: string; found: string }[];
+    to_confirm?: string[];
 }
 
 interface AiWriterProps {
@@ -43,6 +46,8 @@ export function AiWriter({ base, ai, photos, hasDescription, disabled, onListing
     const [busy, setBusy] = useState<string | null>(null);
     const [error, setError] = useState<string | null>(null);
     const [draft, setDraft] = useState<Draft | null>(null);
+    const [words, setWords] = useState('');
+    const [usedWords, setUsedWords] = useState<string | null>(null);
 
     const post = async (path: string, body: object, label: string) => {
         setBusy(label);
@@ -74,9 +79,11 @@ export function AiWriter({ base, ai, photos, hasDescription, disabled, onListing
     };
 
     const write = async (change?: string) => {
-        const json = await post('write', { tone, change: change ?? null }, change ? 'Rewriting…' : 'Writing your listing…');
+        const own = change ? null : words.trim() || null;
+        const json = await post('write', { tone, change: change ?? null, own_words: own }, change ? 'Rewriting…' : 'Writing your listing…');
         if (json) {
             setDraft(json.draft as Draft);
+            setUsedWords(own);
         }
     };
 
@@ -149,6 +156,8 @@ export function AiWriter({ base, ai, photos, hasDescription, disabled, onListing
                 </fieldset>
             )}
 
+            <OwnWords base={base} value={words} onChange={setWords} voice={ai.voice ?? false} disabled={disabled} />
+
             <div className="flex flex-wrap items-end gap-3">
                 <label className="text-sm font-medium">
                     Tone
@@ -219,8 +228,39 @@ export function AiWriter({ base, ai, photos, hasDescription, disabled, onListing
                             ))}
                         </ul>
                     </div>
+                    {usedWords && (
+                        <div className="grid gap-3 sm:grid-cols-2">
+                            <div className="bg-brand-mint/30 rounded-lg p-3">
+                                <p className="mb-1 text-sm font-semibold">Your words</p>
+                                <p className="text-sm whitespace-pre-line">{usedWords}</p>
+                                <button
+                                    type="button"
+                                    className={`${button} mt-3`}
+                                    disabled={disabled}
+                                    onClick={() => onUse('description', usedWords)}
+                                >
+                                    Use my words
+                                </button>
+                            </div>
+                            <div className="rounded-lg border p-3">
+                                <p className="mb-1 text-sm font-semibold">AI version</p>
+                                <p className="text-sm whitespace-pre-line">{draft.description}</p>
+                            </div>
+                        </div>
+                    )}
+                    {(draft.to_confirm ?? []).length > 0 && (
+                        <div className="bg-tone-orange-bg rounded-lg p-3 text-sm">
+                            <p className="font-semibold">Check these are true before you use it</p>
+                            <ul className="mt-1 list-disc pl-5">
+                                {(draft.to_confirm ?? []).map((c) => (
+                                    <li key={c}>{c}</li>
+                                ))}
+                            </ul>
+                            <p className="mt-1">Buyers rely on every claim. Remove anything that isn’t right.</p>
+                        </div>
+                    )}
                     <div>
-                        <p className="mb-2 text-sm font-semibold">Description</p>
+                        <p className="mb-2 text-sm font-semibold">{usedWords ? 'AI version' : 'Description'}</p>
                         <p className="text-sm whitespace-pre-line">{draft.description}</p>
                         <button
                             type="button"
@@ -243,5 +283,126 @@ export function AiWriter({ base, ai, photos, hasDescription, disabled, onListing
                 </div>
             )}
         </section>
+    );
+}
+
+const MAX_SECONDS = 180;
+
+/** Tell us about the home: type it, or press and talk for up to 3 minutes (Sprint 44.2). */
+function OwnWords({
+    base,
+    value,
+    onChange,
+    voice,
+    disabled,
+}: {
+    base: string;
+    value: string;
+    onChange: (v: string) => void;
+    voice: boolean;
+    disabled: boolean;
+}) {
+    const [recording, setRecording] = useState(false);
+    const [seconds, setSeconds] = useState(0);
+    const [status, setStatus] = useState<string | null>(null);
+    const recorder = useRef<MediaRecorder | null>(null);
+    const chunks = useRef<Blob[]>([]);
+
+    useEffect(() => {
+        if (!recording) return;
+        const t = setInterval(() => setSeconds((s) => s + 1), 1000);
+        return () => clearInterval(t);
+    }, [recording]);
+
+    useEffect(() => {
+        if (recording && seconds >= MAX_SECONDS) recorder.current?.stop();
+    }, [recording, seconds]);
+
+    const upload = async (blob: Blob) => {
+        setStatus('Typing out what you said…');
+        try {
+            const form = new FormData();
+            form.append('audio', blob, 'listing.webm');
+            const res = await fetch(`${base}/ai/voice`, {
+                method: 'POST',
+                headers: { Accept: 'application/json', 'X-XSRF-TOKEN': csrf(), 'X-Requested-With': 'XMLHttpRequest' },
+                body: form,
+            });
+            const json = await res.json();
+            if (!res.ok) throw new Error(json.errors?.audio?.[0] ?? json.message ?? 'Something went wrong.');
+            for (let i = 0; i < 60; i++) {
+                await new Promise((r) => setTimeout(r, 3000));
+                const poll = await fetch(`${base}/ai/voice/${encodeURIComponent(json.job)}`, { headers: { Accept: 'application/json' } });
+                const p = await poll.json();
+                if (p.status === 'done') {
+                    onChange([value.trim(), p.text].filter(Boolean).join('\n\n'));
+                    setStatus('Added. Check it reads right, then press “Write it for me”.');
+                    return;
+                }
+                if (p.status === 'failed') throw new Error(p.message);
+            }
+            throw new Error('That took too long. Please try again or type instead.');
+        } catch (e) {
+            setStatus(e instanceof Error ? e.message : 'Something went wrong.');
+        }
+    };
+
+    const start = async () => {
+        setStatus(null);
+        try {
+            const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+            const rec = new MediaRecorder(stream);
+            chunks.current = [];
+            rec.ondataavailable = (e) => chunks.current.push(e.data);
+            rec.onstop = () => {
+                stream.getTracks().forEach((t) => t.stop());
+                setRecording(false);
+                void upload(new Blob(chunks.current, { type: rec.mimeType || 'audio/webm' }));
+            };
+            recorder.current = rec;
+            setSeconds(0);
+            rec.start();
+            setRecording(true);
+        } catch {
+            setStatus('We couldn’t use your microphone. Allow it in your browser, or type instead.');
+        }
+    };
+
+    return (
+        <div className="space-y-2">
+            <label className="block text-sm font-medium" htmlFor="own-words">
+                Tell us about your home in your own words (optional)
+            </label>
+            <textarea
+                id="own-words"
+                rows={4}
+                maxLength={4000}
+                className="border-brand-line w-full rounded-lg border bg-white px-3 py-2 text-sm"
+                placeholder="What do you love about it? What will buyers notice first? Anything recently done?"
+                value={value}
+                disabled={disabled}
+                onChange={(e) => onChange(e.target.value)}
+            />
+            {voice && (
+                <div className="flex flex-wrap items-center gap-2 text-sm">
+                    {recording ? (
+                        <button type="button" className={button} onClick={() => recorder.current?.stop()}>
+                            <Square className="size-4" aria-hidden="true" /> Stop ({Math.floor((MAX_SECONDS - seconds) / 60)}:
+                            {String((MAX_SECONDS - seconds) % 60).padStart(2, '0')} left)
+                        </button>
+                    ) : (
+                        <button type="button" className={button} disabled={disabled} onClick={() => void start()}>
+                            <Mic className="size-4" aria-hidden="true" /> Speak instead
+                        </button>
+                    )}
+                    <span className="text-brand-muted">Up to 3 minutes. Typed out in Australia; the recording is then deleted.</span>
+                </div>
+            )}
+            {status && (
+                <p role="status" className="text-sm">
+                    {status}
+                </p>
+            )}
+        </div>
     );
 }
