@@ -70,7 +70,7 @@ class DailyCoachController extends Controller
             'prefs' => CoachPref::for($user->id)->only(['show', 'push_morning', 'push_evening', 'morning_at', 'evening_at', 'weekends', 'timezone']),
             'timezones' => CoachPref::TIMEZONES,
             'on' => $this->coach->on($agency?->id), 'hqOn' => $this->coach->hqOn(),
-            'teamOn' => (bool) ($agency?->coach_on ?? true),
+            'teamOn' => $agency === null || $agency->coach_on,
             'canManage' => $this->current->role()?->canManageTeam() === true,
             'push' => ['configured' => $push->configured(), 'publicKey' => $push->configured() ? $push->publicKey() : null,
                 'devices' => PushSubscription::query()->where('user_id', $user->id)->count()],
