@@ -62,3 +62,30 @@ personas · 42.4 one-click builder with HeyGen · 42.5 the video library · 42.6
   HQ can also ask for more questions for any lesson and level in one click. Agency courses work the same way for
   the agency's own reviewer.
 - Each answer is stored (person, question, right or wrong, when) for mastery, team progress and 42.6's daily tips.
+
+## 42.3 Practice levels, course scenarios and real variety
+
+### What the leaders do
+
+| Who | Strength | Weakness for our agents |
+| --- | --- | --- |
+| Second Nature, Hyperbound | AI role-play with scoring, custom personas | US sales scripts; personas repeat; priced per seat |
+| Yoodli | Speaking practice with feedback | General communication, not real estate situations |
+| Real estate coaching (role-play in the office) | Realistic, local | Depends on a coach's time; rarely varied or measured |
+
+### What we build
+
+- **21 scenarios, 3 for each course**, so practice follows what was just learnt: appraisal, fee objection,
+  competing agents; campaign update, price conversation, settlement delay; buyer's low offer, passed in at
+  auction, several offers; qualifying a buyer, a nervous first-home buyer, an investor; marketing and styling,
+  styling objection, premium portal listing; market questions, a buyer worried about rates, a vendor quoting city
+  clearance rates; job interview, 90-day review, and the principal interviewing a candidate.
+- **Levels you unlock**: easy is open; realistic unlocks after two sessions in a row scoring 75 or more on easy,
+  and tough after two in a row on realistic. Each scenario shows its best score and a lock until it's earned.
+- **Never the same conversation**: each session mixes a different anonymised real listing, a different kind of
+  person (first-home buyer couple, investor, downsizer, separating couple, executor of an estate, busy
+  professional, retiree, sceptical engineer, owner living overseas) and a different first name, avoiding the
+  person type used last time on that scenario.
+- **Conversations handled**: a running count of finished practice sessions on the practice page and Academy home,
+  and in team progress.
+- The course page's "Practise what you learn" opens that course's scenarios.

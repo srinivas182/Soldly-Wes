@@ -44,17 +44,17 @@ class PracticeTest extends TestCase
     {
         Listing::factory()->create(['agency_id' => $this->agency->id, 'suburb_name' => 'Busselton', 'state' => 'WA', 'bedrooms' => 4, 'price_min' => 850000, 'price_max' => 900000, 'status' => ListingStatus::Active]);
         $this->actingAs($this->agent)->get('/agent/academy/practice')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
-            ->component('academy/practice')->where('available', true)->has('scenarios', 6)->where('credits', 300));
+            ->component('academy/practice')->where('available', true)->has('scenarios', 21)->where('credits', 300));
 
         $this->ai->push('Vendor: Hi, come in. I\'m Sue. Call me on 0412 345 678.');
-        $this->actingAs($this->agent)->post('/agent/academy/practice', ['scenario' => 'appraisal', 'difficulty' => 'tough'])->assertRedirect();
+        $this->actingAs($this->agent)->post('/agent/academy/practice', ['scenario' => 'appraisal', 'difficulty' => 'easy'])->assertRedirect();
         $session = SimSession::query()->sole();
         $this->assertSame('vendor', $session->persona['role']);
         $this->assertSame('Busselton', $session->persona['example']['suburb']);
         $this->assertArrayNotHasKey('address', $session->persona['example']);
         $this->assertSame('Hi, come in. I\'m Sue. Call me on .', $session->turns[0]['text']); // no contact details
         $this->assertStringContainsString('$850,000 to $900,000', $this->ai->calls[0]['system']);
-        $this->assertStringContainsString('sceptical', $this->ai->calls[0]['system']);
+        $this->assertStringContainsString('friendly and open', $this->ai->calls[0]['system']);
         $this->assertSame(299, app(AiCredits::class)->left($this->agency->id));
 
         $this->ai->push('Why should I choose you?');
@@ -90,7 +90,7 @@ class PracticeTest extends TestCase
     public function test_people_only_see_their_own_sessions_and_the_turn_limit_ends_it(): void
     {
         $this->ai->push('Hello.');
-        $this->actingAs($this->agent)->post('/agent/academy/practice', ['scenario' => 'interview', 'difficulty' => 'realistic']);
+        $this->actingAs($this->agent)->post('/agent/academy/practice', ['scenario' => 'interview', 'difficulty' => 'easy']);
         $session = SimSession::query()->sole();
         $colleague = User::factory()->memberOf($this->agency, AgencyRole::Agent)->create();
         $this->actingAs($colleague)->get("/agent/academy/practice/{$session->id}")->assertNotFound();
