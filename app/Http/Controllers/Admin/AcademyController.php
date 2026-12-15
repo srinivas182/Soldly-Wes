@@ -82,6 +82,7 @@ class AcademyController extends Controller
         return Inertia::render('admin/academy', [
             'enabled' => (bool) $this->settings->get('academy.enabled', true),
             'coachOn' => (bool) $this->settings->get('coach.enabled', true),
+            'recognitionOn' => (bool) $this->settings->get('recognition.enabled', true),
             'courses' => $courses->map(fn (Course $c) => [
                 'id' => $c->id, 'title' => $c->title, 'topic' => Course::TOPICS[$c->topic] ?? $c->topic, 'level' => Course::LEVELS[$c->level] ?? $c->level,
                 'status' => $c->status, 'ai_draft' => $c->ai_draft, 'lessons' => $c->lessons_count, 'learners' => (int) ($learners[$c->id] ?? 0),
@@ -100,7 +101,12 @@ class AcademyController extends Controller
 
     public function settings(Request $request): RedirectResponse
     {
-        $data = $request->validate(['enabled' => ['sometimes', 'boolean'], 'coach' => ['sometimes', 'boolean']]);
+        $data = $request->validate(['enabled' => ['sometimes', 'boolean'], 'coach' => ['sometimes', 'boolean'], 'recognition' => ['sometimes', 'boolean']]);
+        if (array_key_exists('recognition', $data)) { // fortnightly recognition for everyone (Sprint 42.7)
+            $this->settings->set('recognition.enabled', (bool) $data['recognition']);
+
+            return back()->with('status', $data['recognition'] ? 'Fortnightly recognition is on for every agency.' : 'Fortnightly recognition is off for everyone.');
+        }
         if (array_key_exists('coach', $data)) { // the daily coach for everyone (Sprint 42.6)
             $this->settings->set('coach.enabled', (bool) $data['coach']);
 

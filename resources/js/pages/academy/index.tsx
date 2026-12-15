@@ -92,6 +92,11 @@ export default function AcademyIndex({ area, enabled, courses, topics, home = nu
                                     Team progress
                                 </Link>
                             )}
+                            {canManage && (
+                                <Link href="/agency/recognition" className={pill}>
+                                    Recognition
+                                </Link>
+                            )}
                             {canManage && ownCourses && (
                                 <Link href="/agency/academy/manage" className={pill}>
                                     Your agency's courses

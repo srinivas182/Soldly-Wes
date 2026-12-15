@@ -173,3 +173,4 @@ Schedule::call(fn () => app(PartnerCommissions::class)->release())->name('partne
 Schedule::call(fn () => app(PartnerPayouts::class)->due())->name('partners-payouts')->dailyAt('06:20')->timezone('Australia/Sydney')->onOneServer();
 Schedule::command('soldly:academy:videos')->everyTwoMinutes()->withoutOverlapping()->onOneServer(); // Academy presenter videos (Sprint 42.4)
 Schedule::command('soldly:coach:send')->everyFifteenMinutes()->withoutOverlapping()->onOneServer(); // daily coach (Sprint 42.6)
+Schedule::command('soldly:recognition:prepare')->dailyAt('06:10')->timezone('Australia/Sydney')->withoutOverlapping()->onOneServer(); // 15-day recognition (Sprint 42.7)

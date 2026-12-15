@@ -181,3 +181,27 @@ personas · 42.4 one-click builder with HeyGen · 42.5 the video library · 42.6
   all on by default.
 - **Phones**: "Turn on notifications on this device", with Add to Home Screen steps on iPhone.
 - Scheduler: `soldly:coach:send` every 15 minutes.
+
+## 42.7 Fortnightly recognition
+
+### What the leaders do
+
+| Who | Strength | Weakness for our agents |
+| --- | --- | --- |
+| Mantis, Rex, VaultRE, AgentBox | Sales and KPI reports for principals | Reports, not recognition: nothing reaches the agent, nothing personal |
+| Leaderboard tools (Rank, Ascent) | Public rankings | Rankings motivate the top few and discourage everyone else |
+| Franchise groups | Awards nights and emails | Once or twice a year, generic, and slow |
+
+### What we build
+
+- **Periods**: the 1st–15th and the 16th–end of each month (Sydney). `soldly:recognition:prepare` runs daily at 6:10 am
+  and writes notes only on the 1st and the 16th; running it twice changes nothing.
+- **From {brand} HQ to the agency**: team totals for the fortnight (new listings and sales counted once per listing,
+  offers accepted, open homes, enquiries answered, lessons, AI practice) and how many people had wins. Shown as a
+  pop-up to principals and admins the next time they open the back office.
+- **From the principal to each agent**: a draft for each agent with real wins, from their own numbers. The principal
+  adds an optional personal line (300 characters) and sends it, signed with their name (Agency → Academy →
+  Recognition). The agent sees it as a pop-up once. Every send is in the audit log.
+- **No rankings and no empty praise**: people with no wins get no note; nothing is compared across people.
+- **Switches**: HQ (Admin → Academy) and agency, both on by default.
+- The pop-up never clashes with the first-visit guided tour, and today's coach tip stays a card when a recognition shows.
