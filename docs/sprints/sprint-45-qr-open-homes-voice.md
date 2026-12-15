@@ -38,6 +38,9 @@ Sydney (Ask Soldly).
 - **Credit to the agent who met them**: each agent at an open has their own sign-in link and QR for that open, or uses
   the kiosk or types the person in; several agents can register people at the same open. Which agent is always kept.
 - The existing consent, CRM contact, same-day follow-up and feedback stay as they are.
+- Attendee enquiries count as already answered (the agent met them), so they don't sit in "not replied".
+- Agents helping at an open that isn't their listing see it under "Helping at today's opens" (the agency's opens
+  that day, and any they host) to get their own QR, and can add notes to the people they signed in.
 
 ## 45.3 Voice notes at open homes
 

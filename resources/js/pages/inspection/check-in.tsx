@@ -7,19 +7,21 @@ import { type SharedData } from '@/types';
 
 interface CheckInProps {
     token: string | null;
-    postUrl?: string;
+    postUrl?: string | null;
     exitUrl?: string;
     address: string | null;
     inspection: string | null;
     privateSeller: boolean;
     kiosk: boolean;
+    /** The agent whose sign-in link this is (Sprint 45.2). */
+    agent?: string | null;
 }
 
 const field =
     'border-brand-line focus-visible:ring-brand-green mt-1 block w-full rounded-xl border bg-white px-4 py-3 text-base outline-none focus-visible:ring-2';
 
 /** Open-home check-in: by QR code on the buyer's phone, or on the host's locked kiosk. */
-export default function CheckIn({ token, postUrl, exitUrl, address, inspection, privateSeller, kiosk }: CheckInProps) {
+export default function CheckIn({ token, postUrl, exitUrl, address, inspection, privateSeller, kiosk, agent = null }: CheckInProps) {
     const { flash, errors } = usePage<SharedData & { errors: Record<string, string> }>().props;
     const form = useForm({ name: '', email: '', phone: '', share_with_seller: false as boolean, marketing: false as boolean });
     const [pin, setPin] = useState('');
@@ -35,7 +37,10 @@ export default function CheckIn({ token, postUrl, exitUrl, address, inspection, 
         <SimplePage title="Check in">
             <h1 className="text-2xl font-bold">Welcome to {address}</h1>
             {inspection ? (
-                <p className="text-brand-muted mt-1">Inspection {inspection}</p>
+                <p className="text-brand-muted mt-1">
+                    Inspection {inspection}
+                    {agent ? ` · with ${agent}` : ''}
+                </p>
             ) : (
                 <p className="mt-4 rounded-xl bg-white p-4">
                     There is no inspection on right now. You can still ask about the property from its listing page.
