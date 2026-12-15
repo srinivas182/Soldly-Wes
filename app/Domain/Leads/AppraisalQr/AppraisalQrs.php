@@ -26,7 +26,11 @@ class AppraisalQrs
 
     public function __construct(private readonly QrCode $qr) {}
 
-    /** The agent's (or agency's) codes; the first one is made automatically. @return Collection<int, AppraisalQrCode> */
+    /**
+     * The agent's (or agency's) codes; the first one is made automatically.
+     *
+     * @return Collection<int, AppraisalQrCode>
+     */
     public function for(Agency $agency, ?User $agent): Collection
     {
         $q = AppraisalQrCode::query()->where('agency_id', $agency->id)->whereNull('archived_at')
@@ -106,7 +110,7 @@ class AppraisalQrs
     {
         $m = $this->qr->matrix($this->url($qr));
         $n = (count($m) + 8) * $scale;
-        $img = imagecreatetruecolor($n, $n);
+        $img = imagecreatetruecolor(max(1, $n), max(1, $n));
         imagefill($img, 0, 0, (int) imagecolorallocate($img, 255, 255, 255));
         $black = (int) imagecolorallocate($img, 0, 0, 0);
         foreach ($m as $y => $row) {
@@ -125,7 +129,7 @@ class AppraisalQrs
     /** An A6 card ready to print: the QR, "Free appraisal" and who it is from. */
     public function pdf(AppraisalQrCode $qr): string
     {
-        $who = $qr->user?->name ?? $qr->agency->name;
+        $who = $qr->user !== null ? $qr->user->name : $qr->agency->name;
         $pdf = (new PdfDocument('Appraisal QR'))->addPage(105, 148);
         $pdf->text(52.5, 18, 'Thinking of selling?', 13, true, '#111111', 'center')
             ->text(52.5, 27, 'Scan for a free price estimate', 10, false, '#333333', 'center')

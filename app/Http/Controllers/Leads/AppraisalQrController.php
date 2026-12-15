@@ -39,7 +39,7 @@ class AppraisalQrController extends Controller
 
         return Inertia::render('leads/appraisal-qr', [
             'area' => $area,
-            'owner' => $agent?->name ?? $agency->name,
+            'owner' => $agent !== null ? $agent->name : $agency->name,
             'codes' => $this->qrs->for($agency, $agent)->map(fn (AppraisalQrCode $q) => ['id' => $q->id, 'label' => $q->label, 'url' => $this->qrs->url($q), ...$this->qrs->results($q)])->values(),
         ]);
     }
