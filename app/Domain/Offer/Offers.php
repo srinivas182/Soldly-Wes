@@ -5,6 +5,7 @@ namespace App\Domain\Offer;
 use App\Domain\Contact\Contacts;
 use App\Domain\Inbox\Inbox;
 use App\Domain\Inspection\BuyerMessages;
+use App\Domain\Leads\BuyerScores;
 use App\Domain\Listing\Enums\ListingStatus;
 use App\Domain\Listing\Enums\ListingType;
 use App\Domain\Listing\Enums\SaleMethod;
@@ -105,6 +106,7 @@ class Offers
             return $offer;
         });
         app(TrustSignals::class)->offer($offer); // offers on homes far apart (Sprint 17.5)
+        app(BuyerScores::class)->rescoreContact($listing->id, $contact->id); // an offer sets the score to 100 (Sprint 47.3)
 
         if ($held) {
             $this->messages->email($contact, new OfferSentToBuyer($offer, 'verify_needed', 'The seller asks buyers to verify their ID before an offer is sent. Verify with your bank from this link, and your offer goes to the seller straight away.'));

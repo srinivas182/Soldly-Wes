@@ -8,7 +8,9 @@ added as 47.0.
 page, agent emailed every change); private windows cut into bookable one-buyer slots with gaps, clashes skipped, locked
 on booking (row lock), freed on cancel, free ones withdrawable; open homes unchanged (unlimited unless capped). 47.2 built: bookings and private requests are inspection enquiries
 too (one per buyer per listing, stage requested → booked → attended, a request is "New" until a time is given), the
-hosting or signing-in agent kept; Agent activity page for principals and admins (linked from Inspections).
+hosting or signing-in agent kept; Agent activity page for principals and admins (linked from Inspections). 47.3 built:
+score on every listing enquiry with its reasons (rescored on each booking, visit, note, feedback and offer, and daily),
+shown on attendees and as each agent's average.
 
 Sub-sprints: 47.0 packages show what is built · 47.1 inspection times (who manages them, private and group slots) · 47.2 every attendee is a lead,
 credited to an agent · 47.3 likelihood score · 47.4 buyer leads dashboard and per-listing report · 47.5 checks and the
@@ -93,14 +95,15 @@ open-home QR) never show unless someone types them.
 - Each buyer gets a **score from 0 to 100 for each listing**, with a band: **Hot** (70+), **Warm** (40–69),
   **Cold** (below 40). Always shown with **the reasons** (like Mantis), never as a black box.
 - Built from signals we already hold, with plain weights the agency can see:
-  - attended (+15), came back a second time (+20), booked a private inspection (+15), "Wants a second look" tag (+10);
+  - enquired (+10), asked for a private inspection (+5) or booked (+10), until they come;
+  - attended (+15), came back a second time (+20), had a private inspection (+15), "Wants a second look" tag (+10);
   - their feedback: "Loved it" (+15), "Liked it" (+8), "Not for me" (−15); price "About right" or "Good value" (+10),
-    "Seems too high" (−5);
-  - the agent's hot / warm / cold mark (+15 / +5 / −10);
+    "Seems too high" (−5); asked for the contract (+15);
+  - the agent's hot / warm / cold mark (+15 / +5 / −10), not counted again when it is only what their feedback set;
   - new **buying position** tags (added in this sprint, also suggested from voice notes): pre-approved finance (+15),
     cash buyer (+10), needs to sell first (−10), just looking (−15);
   - made an offer on the listing (score 100);
-  - recent activity counts more; nothing for 21 days takes off up to 20 points.
+  - after 21 quiet days, one point off a day, at most 20.
 - The score is a guide for the agent. AI only suggests tags from voice notes (Sprint 45); it does not set the score.
 - Buyers never see their score. The seller never sees scores tied to names.
 

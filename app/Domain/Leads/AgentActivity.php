@@ -19,7 +19,7 @@ use Illuminate\Support\Carbon;
 class AgentActivity
 {
     /**
-     * @return list<array{id: int, name: string, opens: int, privates: int, signed_in: int, enquiries: int, answered: int, offers: int}>
+     * @return list<array{id: int, name: string, opens: int, privates: int, signed_in: int, enquiries: int, answered: int, offers: int, avg_score: int|null}>
      */
     public function for(Agency $agency, Carbon $from, Carbon $to): array
     {
@@ -38,6 +38,8 @@ class AgentActivity
                     ->whereHas('listing', fn ($q) => $q->where('agency_id', $agency->id))->count(),
                 'enquiries' => (clone $enquiries)->count(),
                 'answered' => (clone $enquiries)->whereNotNull('first_replied_at')->count(),
+                // The average likelihood score of their buyers (Sprint 47.3).
+                'avg_score' => ($avg = (clone $enquiries)->whereNotNull('score')->avg('score')) !== null ? (int) round((float) $avg) : null,
                 'offers' => Offer::query()->visible()->whereBetween('created_at', [$from, $to])
                     ->whereHas('listing', fn ($q) => $q->where('agency_id', $agency->id)->where('lead_agent_id', $agent->id))->count(),
             ];

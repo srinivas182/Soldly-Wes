@@ -255,3 +255,24 @@ describe('Inspections', () => {
         expect(screen.getByRole('link', { name: 'Collection notice' })).toHaveAttribute('href', '/collection-notice');
     });
 });
+
+describe('Likelihood score on attendees (Sprint 47.3)', () => {
+    it('shows the score, band and each reason with its points', async () => {
+        const { ScoreLine } = await import('./show');
+        render(
+            <ScoreLine
+                score={{
+                    score: 75,
+                    score_band: 'hot',
+                    score_reasons: [
+                        { key: 'attended', label: 'Came to an inspection', points: 15 },
+                        { key: 'needs_to_sell', label: 'Needs to sell first', points: -10 },
+                    ],
+                }}
+            />,
+        );
+        expect(screen.getByText('Likelihood 75/100 · Hot')).toBeInTheDocument();
+        expect(screen.getByText('Came to an inspection (+15)')).toBeInTheDocument();
+        expect(screen.getByText('Needs to sell first (-10)')).toBeInTheDocument();
+    });
+});

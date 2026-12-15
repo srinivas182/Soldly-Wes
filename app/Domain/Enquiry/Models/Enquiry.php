@@ -32,6 +32,10 @@ use Illuminate\Support\Carbon;
  * @property array<string, mixed>|null $meta
  * @property Carbon $received_at
  * @property Carbon|null $first_replied_at
+ * @property int|null $score likelihood to buy, 0–100 (Sprint 47.3)
+ * @property string|null $score_band hot, warm or cold
+ * @property list<array{key: string, label: string, points: int}>|null $score_reasons
+ * @property Carbon|null $scored_at
  */
 class Enquiry extends Model
 {
@@ -51,6 +55,9 @@ class Enquiry extends Model
             'meta' => 'array',
             'received_at' => 'datetime',
             'first_replied_at' => 'datetime',
+            'score' => 'integer',
+            'score_reasons' => 'array',
+            'scored_at' => 'datetime',
         ];
     }
 

@@ -92,7 +92,8 @@ class BuyerLeadsFromInspectionsTest extends TestCase
             ->where('agents', fn ($rows) => collect($rows)->firstWhere('name', 'Wes Agent')['opens'] === 1
                 && collect($rows)->firstWhere('name', 'Amani Agent')['signed_in'] === 1
                 && collect($rows)->firstWhere('name', 'Wes Agent')['enquiries'] === 1 // Cat, signed in with no agent: the listing agent
-                && collect($rows)->firstWhere('name', 'Amani Agent')['enquiries'] === 1));
+                && collect($rows)->firstWhere('name', 'Amani Agent')['enquiries'] === 1
+                && collect($rows)->firstWhere('name', 'Amani Agent')['avg_score'] === 15)); // came once: 15 (Sprint 47.3)
         $this->get('/agency/agent-activity?days=12')->assertInertia(fn (AssertableInertia $p) => $p->where('days', 30)); // unknown period: 30 days
         $this->actingAs($this->wes)->get('/agency/agent-activity')->assertForbidden();
     }
