@@ -41,8 +41,33 @@ class InspectionAccess
         });
     }
 
-    public function inspection(User $user, string $area, int $id): Inspection
+    /** $helping: also an agency open the agent helps at today or hosts (Sprint 45.2), for its page and signing people in. */
+    public function inspection(User $user, string $area, int $id, bool $helping = false): Inspection
     {
-        return Inspection::query()->with('listing')->whereIn('listing_id', $this->listings($user, $area, 'inspections')->select('id'))->findOrFail($id);
+        $own = Inspection::query()->with('listing')->whereIn('listing_id', $this->listings($user, $area, 'inspections')->select('id'))->find($id);
+        if ($own !== null) {
+            return $own;
+        }
+        abort_unless($helping && $area === 'agent', 404);
+
+        return $this->helping($user)->findOrFail($id);
+    }
+
+    /**
+     * Inspections an agent helps at though the listing isn't theirs (Sprint 45.2): ones they host, and every open of
+     * their agency today, so each agent at the door has their own sign-in QR.
+     *
+     * @return Builder<Inspection>
+     */
+    public function helping(User $user): Builder
+    {
+        $agencyId = $this->current->id();
+        abort_if($agencyId === null, 404);
+        $today = now('Australia/Sydney');
+
+        return Inspection::query()->with('listing')->whereNull('cancelled_at')
+            ->whereIn('listing_id', Listing::acrossAgencies()->where('agency_id', $agencyId)->whereNull('seller_id')->select('id'))
+            ->where(fn (Builder $q) => $q->where('host_user_id', $user->id)
+                ->orWhereBetween('starts_at', [$today->copy()->startOfDay()->utc(), $today->copy()->endOfDay()->utc()]));
     }
 }

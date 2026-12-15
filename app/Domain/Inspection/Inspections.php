@@ -5,6 +5,9 @@ namespace App\Domain\Inspection;
 use App\Domain\Agent\Calendar\CalendarSync;
 use App\Domain\Contact\Contacts;
 use App\Domain\Contact\Models\Contact;
+use App\Domain\Enquiry\Enums\EnquirySource;
+use App\Domain\Enquiry\Enums\EnquiryStatus;
+use App\Domain\Enquiry\Models\Enquiry;
 use App\Domain\Inbox\Inbox;
 use App\Domain\Inbox\InboxAccess;
 use App\Domain\Inbox\Models\Conversation;
@@ -219,9 +222,11 @@ class Inspections
     /**
      * Someone checks in (QR code on their phone, the host's kiosk, or the host typing it in).
      *
+     * Every attendee becomes an enquiry on the listing, credited to the agent who signed them in (Sprint 45.2).
+     *
      * @param  array{name: string, email?: string|null, phone?: string|null, share_with_seller?: bool, marketing?: bool}  $data
      */
-    public function checkIn(Inspection $inspection, array $data, string $method): InspectionAttendance
+    public function checkIn(Inspection $inspection, array $data, string $method, ?int $registeredBy = null): InspectionAttendance
     {
         $listing = $inspection->listing;
         if ($listing === null) {
@@ -243,14 +248,65 @@ class Inspections
             [
                 'listing_id' => $listing->id, 'booking_id' => $booking?->id, 'method' => $method,
                 'share_with_seller' => $listing->seller_id === null || ($data['share_with_seller'] ?? false),
-                'feedback_token' => Str::random(40), 'checked_in_at' => now(),
+                'feedback_token' => Str::random(40), 'checked_in_at' => now(), 'registered_by' => $registeredBy,
             ],
         );
+        if ($attendance->registered_by === null && $registeredBy !== null) {
+            $attendance->forceFill(['registered_by' => $registeredBy])->save();
+        }
+        $this->attendeeEnquiry($attendance, $inspection, $listing, $contact);
         if ($attendance->wasRecentlyCreated) {
             $this->outbox->record('inspection', $inspection->id, 'inspection.checked_in', ['listing_id' => $listing->id, 'attendance_id' => $attendance->id, 'method' => $method], $listing->agency_id);
         }
 
         return $attendance;
+    }
+
+    /**
+     * The attendee's enquiry on the listing (Sprint 45.2): "Open inspection attendee" or "Private inspection attendee",
+     * one per person per listing (a repeat visit updates it), credited to the agent who met them. They were met in
+     * person, so it doesn't wait in "not replied".
+     */
+    private function attendeeEnquiry(InspectionAttendance $attendance, Inspection $inspection, Listing $listing, Contact $contact): void
+    {
+        $source = $inspection->type === InspectionType::Private ? EnquirySource::PrivateInspection : EnquirySource::OpenInspection;
+        $agent = $attendance->registered_by ?? $listing->lead_agent_id;
+        $enquiry = $attendance->enquiry_id !== null ? Enquiry::query()->find($attendance->enquiry_id) : null;
+        $enquiry ??= Enquiry::query()->where('listing_id', $listing->id)->whereIn('source', [EnquirySource::OpenInspection->value, EnquirySource::PrivateInspection->value])
+            ->whereJsonContains('meta->contact_id', $contact->id)->first();
+        $visits = InspectionAttendance::query()->where('listing_id', $listing->id)->where('contact_id', $contact->id)->count();
+        if ($enquiry === null) {
+            $enquiry = Enquiry::query()->create([
+                'listing_id' => $listing->id, 'agency_id' => $listing->agency_id, 'assigned_to' => $agent, 'source' => $source, 'status' => EnquiryStatus::Replied,
+                'name' => $contact->displayName(), 'email' => $contact->email, 'phone' => $contact->mobile,
+                'message' => ($source === EnquirySource::PrivateInspection ? 'Came to a private inspection' : 'Came to an open home').' ('.InspectionTimes::label($inspection).').',
+                'meta' => ['contact_id' => $contact->id, 'visits' => $visits, 'registered_by' => $attendance->registered_by],
+                'received_at' => $attendance->checked_in_at, 'first_replied_at' => $attendance->checked_in_at,
+            ]);
+        } else {
+            $enquiry->forceFill(['meta' => [...($enquiry->meta ?? []), 'visits' => $visits, 'last_visit' => now()->toIso8601String()],
+                'assigned_to' => $enquiry->assigned_to ?? $agent])->save();
+        }
+        if ($attendance->enquiry_id !== $enquiry->id) {
+            $attendance->forceFill(['enquiry_id' => $enquiry->id])->save();
+        }
+    }
+
+    /** A signed code for one agent's own sign-in link at this listing's inspections (Sprint 45.2). */
+    public static function agentCode(Listing $listing, int $userId): string
+    {
+        return $userId.'-'.substr(hash_hmac('sha256', $listing->id.'|'.$userId, (string) config('app.key')), 0, 12);
+    }
+
+    /** The agent from a sign-in link's code, if it is genuine and they are in the listing's agency. */
+    public static function agentFromCode(Listing $listing, ?string $code): ?int
+    {
+        if ($code === null || preg_match('/^(\d+)-[0-9a-f]{12}$/', $code, $m) !== 1 || ! hash_equals(self::agentCode($listing, (int) $m[1]), $code) || $listing->agency_id === null) {
+            return null;
+        }
+        $member = DB::table('agency_user')->where('agency_id', $listing->agency_id)->where('user_id', (int) $m[1])->where('status', 'active')->exists();
+
+        return $member ? (int) $m[1] : null;
     }
 
     /**

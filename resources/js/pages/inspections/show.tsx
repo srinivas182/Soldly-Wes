@@ -19,6 +19,8 @@ export interface Attendee {
     visits: number;
     interest: string | null;
     notes: string | null;
+    /** Who signed them in (Sprint 45.2). */
+    agent?: string | null;
     method: string;
     feedback: string[];
     at: string;
@@ -114,6 +116,7 @@ export default function InspectionShow({ area, inspection, checkinUrl, shareUrl,
                                                 )}
                                             </p>
                                             <p className="text-brand-muted">{a.contact}</p>
+                                            {a.agent && <p className="text-brand-muted text-xs">Signed in by {a.agent}</p>}
                                             {a.feedback.length > 0 && <p className="mt-1">Feedback: {a.feedback.join(' · ')}</p>}
                                         </div>
                                         <div className="flex flex-wrap items-start gap-2">
@@ -224,6 +227,11 @@ export default function InspectionShow({ area, inspection, checkinUrl, shareUrl,
                     <SectionCard title="Check-in at the door">
                         <div className="mx-auto w-48" aria-label="QR code for check-in" role="img" dangerouslySetInnerHTML={{ __html: qr }} />
                         <p className="mt-2 text-center text-xs break-all">{checkinUrl}</p>
+                        {area !== 'seller' && (
+                            <p className="mt-1 text-center text-xs">
+                                Your own sign-in QR: people who scan it are credited to you. Each agent at the open sees their own.
+                            </p>
+                        )}
                         <div className="mt-3 flex flex-wrap justify-center gap-2">
                             <button type="button" className={ghost} onClick={() => window.print()}>
                                 <Printer className="mr-1.5 size-4" aria-hidden /> Print door sign

@@ -10,6 +10,7 @@ use App\Domain\Inspection\Models\InspectionAttendance;
 use App\Domain\Inspection\Models\InspectionBooking;
 use App\Domain\Listing\Models\Inspection;
 use App\Domain\Listing\Models\Listing;
+use App\Models\User;
 use App\Support\Brand;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -26,10 +27,11 @@ class InspectionPublicController extends Controller
 {
     public function __construct(private readonly Inspections $inspections) {}
 
-    public function checkIn(string $token): Response
+    public function checkIn(Request $request, string $token): Response
     {
         $listing = $this->listing($token);
         $inspection = $this->inspections->current($listing);
+        $agent = Inspections::agentFromCode($listing, is_string($request->query('a')) ? $request->query('a') : null); // Sprint 45.2
 
         return Inertia::render('inspection/check-in', [
             'token' => $token,
@@ -37,6 +39,8 @@ class InspectionPublicController extends Controller
             'inspection' => $inspection !== null ? InspectionTimes::label($inspection) : null,
             'privateSeller' => $listing->seller_id !== null,
             'kiosk' => false,
+            'agent' => $agent !== null ? User::query()->whereKey($agent)->value('name') : null,
+            'postUrl' => $agent !== null ? '/check-in/'.$token.'?a='.rawurlencode((string) $request->query('a')) : null,
         ]);
     }
 
@@ -45,7 +49,8 @@ class InspectionPublicController extends Controller
         $listing = $this->listing($token);
         $inspection = $this->inspections->current($listing);
         abort_if($inspection === null, 422, 'There is no inspection on now.');
-        $this->inspections->checkIn($inspection, self::validated($request), 'qr');
+        $agent = Inspections::agentFromCode($listing, is_string($request->query('a')) ? $request->query('a') : null);
+        $this->inspections->checkIn($inspection, self::validated($request), 'qr', $agent);
 
         return back()->with('status', 'Thanks, you are checked in. Enjoy the inspection.');
     }

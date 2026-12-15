@@ -35,6 +35,8 @@ interface IndexProps {
     listings: { id: string; address: string }[];
     inspections: InspectionRow[];
     requests: RequestRow[];
+    /** The agency's opens today and ones the agent hosts, for their own sign-in QR (Sprint 45.2). */
+    helping?: { id: number; label: string; address: string | null }[];
 }
 
 const field =
@@ -43,7 +45,7 @@ const button = 'bg-brand-ink inline-flex min-h-10 items-center rounded-full px-4
 const ghost = 'border-brand-line inline-flex min-h-10 items-center rounded-full border bg-white px-4 text-sm font-medium';
 
 /** Open homes and private inspections: add times, answer requests, open each register. */
-export default function InspectionsIndex({ area, listings, inspections, requests }: IndexProps) {
+export default function InspectionsIndex({ area, listings, inspections, requests, helping = [] }: IndexProps) {
     const { flash } = usePage<SharedData>().props;
     const form = useForm({
         listing: listings[0]?.id ?? '',
@@ -80,6 +82,23 @@ export default function InspectionsIndex({ area, listings, inspections, requests
                             <ul className="divide-brand-line divide-y">
                                 {requests.map((r) => (
                                     <RequestItem key={r.id} request={r} base={base} />
+                                ))}
+                            </ul>
+                        </SectionCard>
+                    )}
+                    {helping.length > 0 && (
+                        <SectionCard title="Helping at today’s opens">
+                            <p className="text-brand-muted mb-2 text-sm">Open one for your own sign-in QR. People you sign in are credited to you.</p>
+                            <ul className="divide-brand-line divide-y text-sm">
+                                {helping.map((h) => (
+                                    <li key={h.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                                        <span>
+                                            <span className="font-medium">{h.address}</span> · {h.label}
+                                        </span>
+                                        <a className={ghost} href={`/${area}/inspections/${h.id}`}>
+                                            My sign-in QR
+                                        </a>
+                                    </li>
                                 ))}
                             </ul>
                         </SectionCard>

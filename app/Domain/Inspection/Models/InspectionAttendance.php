@@ -5,6 +5,7 @@ namespace App\Domain\Inspection\Models;
 use App\Domain\Contact\Models\Contact;
 use App\Domain\Listing\Models\Inspection;
 use App\Domain\Listing\Models\Listing;
+use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
@@ -19,6 +20,8 @@ use Illuminate\Support\Carbon;
  * @property int|null $booking_id
  * @property string $method qr, kiosk or host
  * @property bool $share_with_seller
+ * @property int|null $registered_by the agent who signed them in (Sprint 45.2)
+ * @property int|null $enquiry_id the attendee's enquiry on the listing (Sprint 45.2)
  * @property string|null $interest hot, warm or cold
  * @property string|null $notes
  * @property string $feedback_token
@@ -34,7 +37,7 @@ class InspectionAttendance extends Model
 {
     public const INTEREST = ['hot' => 'Hot', 'warm' => 'Warm', 'cold' => 'Cold'];
 
-    protected $fillable = ['listing_id', 'inspection_id', 'contact_id', 'booking_id', 'method', 'share_with_seller', 'interest', 'notes', 'feedback_token', 'feedback', 'feedback_at', 'followed_up_at', 'checked_in_at'];
+    protected $fillable = ['listing_id', 'inspection_id', 'contact_id', 'booking_id', 'method', 'share_with_seller', 'interest', 'notes', 'feedback_token', 'feedback', 'feedback_at', 'followed_up_at', 'checked_in_at', 'registered_by', 'enquiry_id'];
 
     protected function casts(): array
     {
@@ -47,6 +50,12 @@ class InspectionAttendance extends Model
     public function listing(): BelongsTo
     {
         return $this->belongsTo(Listing::class)->withoutGlobalScopes();
+    }
+
+    /** @return BelongsTo<User, $this> the agent who signed them in */
+    public function registrar(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'registered_by');
     }
 
     /**

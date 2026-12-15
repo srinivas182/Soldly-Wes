@@ -47,8 +47,12 @@ class InspectionsController extends Controller
             ->selectRaw('inspection_id, sum(people) as total')->groupBy('inspection_id')->pluck('total', 'inspection_id');
         $attended = InspectionAttendance::query()->whereIn('inspection_id', $inspections->pluck('id'))->selectRaw('inspection_id, count(*) as total')->groupBy('inspection_id')->pluck('total', 'inspection_id');
 
+        // Agents also see the agency's opens today and ones they host, to get their own sign-in QR (Sprint 45.2).
+        $helping = $area === 'agent' ? $this->access->helping($user)->whereNotIn('listing_id', $ids)->orderBy('starts_at')->limit(20)->get() : collect();
+
         return Inertia::render('inspections/index', [
             'area' => $area,
+            'helping' => $helping->map(fn (Inspection $i) => ['id' => $i->id, 'label' => InspectionTimes::label($i), 'address' => $i->listing?->displayAddress()])->values(),
             'listings' => $listings->map(fn (Listing $l) => ['id' => $l->public_id, 'address' => $l->displayAddress()])->values(),
             'inspections' => $inspections->map(fn (Inspection $i) => [
                 'id' => $i->id,
@@ -90,12 +94,12 @@ class InspectionsController extends Controller
     public function show(Request $request, int $inspection): Response
     {
         $area = $this->area($request);
-        $model = $this->access->inspection($this->authUser($request), $area, $inspection);
+        $model = $this->access->inspection($this->authUser($request), $area, $inspection, helping: true);
         $listing = $model->listing;
         abort_if($listing === null, 404);
         $private = $listing->seller_id !== null;
         $visits = InspectionAttendance::query()->where('listing_id', $listing->id)->selectRaw('contact_id, count(*) as visits')->groupBy('contact_id')->pluck('visits', 'contact_id');
-        $attendances = InspectionAttendance::query()->with('contact')->where('inspection_id', $model->id)->orderBy('checked_in_at')->get();
+        $attendances = InspectionAttendance::query()->with(['contact', 'registrar:id,name'])->where('inspection_id', $model->id)->orderBy('checked_in_at')->get();
         $n = 0;
 
         return Inertia::render('inspections/show', [
@@ -107,7 +111,8 @@ class InspectionsController extends Controller
                 'start' => InspectionTimes::local($model->starts_at, $listing)->format('H:i'),
                 'end' => InspectionTimes::local($model->ends_at, $listing)->format('H:i'),
             ],
-            'checkinUrl' => url('/check-in/'.$this->inspections->ensureCheckinToken($listing)),
+            // Each agent's own sign-in link, so people they sign in are credited to them (Sprint 45.2).
+            'checkinUrl' => url('/check-in/'.$this->inspections->ensureCheckinToken($listing)).($listing->agency_id !== null ? '?a='.Inspections::agentCode($listing, $this->authUser($request)->id) : ''),
             'shareUrl' => $model->safety_token !== null ? url('/inspection-share/'.$model->safety_token) : null,
             'bookings' => $model->bookings()->with('contact')->orderBy('created_at')->get()->map(fn (InspectionBooking $b) => [
                 'id' => $b->id, 'name' => $b->contact?->displayName(), 'mobile' => Phone::display($b->contact?->mobile), 'email' => $b->contact?->email, 'people' => $b->people, 'status' => $b->status,
@@ -125,6 +130,7 @@ class InspectionsController extends Controller
                     'interest' => $a->interest,
                     'notes' => $a->notes,
                     'method' => $a->method,
+                    'agent' => $a->registrar?->name, // who signed them in (Sprint 45.2)
                     'feedback' => $a->feedback !== null ? array_filter([
                         Feedback::OPINIONS[$a->feedback['opinion'] ?? ''] ?? null,
                         isset($a->feedback['price']) ? Feedback::PRICES[$a->feedback['price']] ?? null : null,
@@ -167,9 +173,9 @@ class InspectionsController extends Controller
     public function checkIn(Request $request, int $inspection): RedirectResponse
     {
         $area = $this->area($request);
-        $model = $this->access->inspection($this->authUser($request), $area, $inspection);
+        $model = $this->access->inspection($this->authUser($request), $area, $inspection, helping: true);
         $kiosk = $request->session()->get('kiosk') === $model->id;
-        $this->inspections->checkIn($model, InspectionPublicController::validated($request), $kiosk ? 'kiosk' : 'host');
+        $this->inspections->checkIn($model, InspectionPublicController::validated($request), $kiosk ? 'kiosk' : 'host', $this->authUser($request)->id); // the agent at the open (Sprint 45.2)
 
         return back()->with('status', $kiosk ? 'Thanks, you are checked in. Enjoy the inspection.' : 'Checked in.');
     }
@@ -177,7 +183,9 @@ class InspectionsController extends Controller
     public function attendance(Request $request, int $attendance): RedirectResponse
     {
         $area = $this->area($request);
-        $model = InspectionAttendance::query()->whereIn('listing_id', $this->access->listings($this->authUser($request), $area, 'inspections')->select('id'))->findOrFail($attendance);
+        $user = $this->authUser($request);
+        $model = InspectionAttendance::query()->where(fn ($q) => $q->whereIn('listing_id', $this->access->listings($user, $area, 'inspections')->select('id'))
+            ->orWhere('registered_by', $user->id))->findOrFail($attendance); // agents can note people they signed in (Sprint 45.2)
         $data = $request->validate(['interest' => ['nullable', Rule::in(array_keys(InspectionAttendance::INTEREST))], 'notes' => ['nullable', 'string', 'max:2000']]);
         $model->forceFill($data)->save();
 
