@@ -197,6 +197,7 @@ use App\Http\Controllers\SreConnectController;
 use App\Http\Controllers\Storefront\AddressController;
 use App\Http\Controllers\Storefront\AgentBookingController;
 use App\Http\Controllers\Storefront\AgentSiteController;
+use App\Http\Controllers\Storefront\AppraisalQrScanController;
 use App\Http\Controllers\Storefront\AppraisalRequestController;
 use App\Http\Controllers\Storefront\AssistantChatController;
 use App\Http\Controllers\Storefront\BuyerAlertController;
@@ -245,6 +246,7 @@ Route::controller(PageController::class)->group(function () {
 Route::middleware('site:storefront')->group(function () {
     AdPublicController::storefrontRoutes(); // an ad's landing link (Sprint 33.8)
     Route::get('address-suggestions', AddressController::class)->middleware('throttle:address-lookup')->name('address.suggest');
+    Route::get('q/{code}', AppraisalQrScanController::class)->where('code', '[a-zA-Z0-9]{8}')->middleware('throttle:60,1')->name('appraisal-qr.scan'); // Sprint 45.1
     Route::get('estimate', [EstimateController::class, 'create'])->name('estimate.create');
     Route::post('estimate', [EstimateController::class, 'store'])->middleware('throttle:estimates')->name('estimate.store');
     Route::get('estimate/{estimate}', [EstimateController::class, 'show'])->name('estimate.show');

@@ -8,6 +8,7 @@ export const marketingTabs = [
     { label: 'Newsletters', href: '/agency/newsletters' }, // Sprint 33.5
     { label: 'Ads', href: '/agency/ads' }, // Sprint 33.8
     { label: 'Social accounts', href: '/agency/marketing/social' },
+    { label: 'Appraisal QR', href: '/agency/appraisal-qr' }, // Sprint 45.1
 ];
 
 /** "Brand and marketing" for the agency: one menu item, a tab for each part (Sprint 12). */

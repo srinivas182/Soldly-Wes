@@ -10,6 +10,7 @@ use App\Domain\Academy\QuizEngine;
 use App\Domain\Shared\Tenancy\CurrentAgency;
 use App\Http\Controllers\Coach\DailyCoachController;
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Leads\AppraisalQrController;
 use App\Http\Controllers\Recognition\RecognitionController;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
@@ -30,6 +31,7 @@ class AcademyController extends Controller
         PracticeController::routes($area); // before {course}: "practice" is not a course (Sprint 41.3)
         DailyCoachController::routes($area); // the daily coach (Sprint 42.6)
         RecognitionController::routes($area); // 15-day recognition (Sprint 42.7)
+        AppraisalQrController::routes($area); // Appraisal QR (Sprint 45.1)
         if ($area === 'agency') {
             AgencyAcademyController::routes(); // team progress and the agency's own courses (Sprint 41.4)
         }
