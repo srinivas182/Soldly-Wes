@@ -1,3 +1,4 @@
+import { SrePartnerBadge } from '@/components/soldly/sre-partner-badge';
 import { Link, usePage } from '@inertiajs/react';
 import { Check, MapPin, X } from 'lucide-react';
 
@@ -122,6 +123,7 @@ export default function PlatformHome({
                     <p className="mt-4 max-w-xl text-lg">
                         <strong>Auto-publish to socialrealestate.ai</strong>, plus realestate.com.au and Domain through your own accounts or ours.
                     </p>
+                    <SrePartnerBadge className="mt-3" />
                     <div className="mt-7 flex flex-wrap gap-3">
                         <Link
                             href="/agencies/join"

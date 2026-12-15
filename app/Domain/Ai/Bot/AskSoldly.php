@@ -12,6 +12,7 @@ use App\Domain\Marketing\Models\PartnerEnquiry;
 use App\Domain\Marketing\Models\SellerPackage;
 use App\Domain\Marketing\Notifications\NewEnquiryReceived;
 use App\Domain\Marketing\Showcase\FeatureCatalogue;
+use App\Domain\Sre\SrePartner;
 use App\Support\Brand;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Notification;
@@ -88,6 +89,7 @@ class AskSoldly
         foreach ((array) config('content.faqs.agency') as $f) {
             $lines[] = '- Q: '.($f['question'] ?? '').' A: '.($f['answer'] ?? '');
         }
+        $lines[] = "\nSOCIALREALESTATE.AI: ".SrePartner::disclosure().' {brand} publishes listings there automatically, but it is not part of {brand}. '.SrePartner::supportLine();
         $lines[] = "\nA demo is a ".$this->calendar->config()['minutes'].'-minute call, booked with the [[BOOK_DEMO]] button. The free trial starts with [[START_TRIAL]].';
 
         return Brand::text(implode("\n", $lines));

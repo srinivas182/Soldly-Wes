@@ -1,4 +1,5 @@
 import { type LegalInfo, LegalPage } from '@/components/soldly/legal-page';
+import { useSrePartner } from '@/lib/sre-partner';
 
 interface Props {
     legal: LegalInfo;
@@ -6,6 +7,8 @@ interface Props {
 }
 
 export default function Privacy({ legal, contact }: Props) {
+    const sre = useSrePartner();
+
     return (
         <LegalPage title="Privacy policy" description="How SoldSolo collects, uses, stores and shares personal information." legal={legal}>
             <p>
@@ -104,9 +107,11 @@ export default function Privacy({ legal, contact }: Props) {
                 <li>The agency that runs the storefront you use, or that you ask for help.</li>
                 <li>Property portals, when a listing is published to them, and partners the agency approves to receive its listings.</li>
                 <li>
-                    socialrealestate.ai, a separate business and our marketing and listing partner: the listing details and photos, and the listing
-                    agent's public profile, when the agency's or seller's package sends the listing there. Buyers' enquiries made on
-                    socialrealestate.ai come back to the agency or seller through SoldSolo.
+                    {sre.name}
+                    {sre.legalName ? ` (run by ${sre.legalName}${sre.abn ? `, ABN ${sre.abn}` : ''})` : ''}, a separate business; we are its marketing
+                    and listing partner. We share the listing details and photos, and the listing agent's public profile, when the agency's or
+                    seller's package sends the listing there. Buyers' enquiries made on socialrealestate.ai come back to the agency or seller through
+                    SoldSolo.
                 </li>
                 <li>Buyers see listing details sellers choose to publish; sellers never see buyers' details unless the buyer contacts them.</li>
                 <li>Service providers who help us run SoldSolo (hosting, email, SMS, payments, bot protection), under contract.</li>

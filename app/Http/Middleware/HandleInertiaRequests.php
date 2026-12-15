@@ -16,6 +16,7 @@ use App\Domain\Shared\Tenancy\CurrentAgency;
 use App\Domain\Site\MainSiteNav;
 use App\Domain\Site\SiteBuilder;
 use App\Domain\Site\SitePages;
+use App\Domain\Sre\SrePartner;
 use App\Domain\Storefront\CurrentStorefront;
 use App\Http\Controllers\Demo\DemoController;
 use App\Models\User;
@@ -62,6 +63,8 @@ class HandleInertiaRequests extends Middleware
             'name' => config('soldly.brand.name', Brand::name()),
             // The site footer and brand details (Sprint 19.2).
             'brand' => fn () => self::brand(),
+            // socialrealestate.ai as a separate partner business (Sprint 43.1).
+            'srePartner' => fn () => SrePartner::info() + ['disclosure' => SrePartner::disclosure()],
             // GST Soldly adds to its own prices, as a percentage (0 when it doesn't charge GST; Sprint 38.4).
             'gstPercent' => fn () => Gst::charged() ? Gst::percent() : 0,
             // Website builder theme and menu for this site, once published (Sprint 19.4).

@@ -30,7 +30,7 @@ function socialIcon(url: string) {
  * legal links, ABN and social accounts. Used on the platform site and the sign-in pages.
  */
 export function SiteFooter({ notes }: { notes?: ReactNode }) {
-    const { brand, storefront, siteTheme } = usePage<SharedData>().props;
+    const { brand, storefront, siteTheme, srePartner } = usePage<SharedData>().props;
     const name = brand?.name ?? 'SoldSolo';
     // On SoldSolo's own storefront (homes.) seller links stay on the site and agency links go to the platform.
     const onHouse = storefront?.is_house === true;
@@ -150,7 +150,9 @@ export function SiteFooter({ notes }: { notes?: ReactNode }) {
                     <span>
                         © {new Date().getFullYear()} {name}
                         {brand?.abn ? ` · ABN ${brand.abn}` : ''} · Your data stays in Australia
-                        <span className="mt-1 block">{name} is a marketing and listing partner of socialrealestate.ai.</span>
+                        <span className="mt-1 block">
+                            {srePartner?.disclosure ?? `socialrealestate.ai is a separate business. ${name} is its marketing and listing partner.`}
+                        </span>
                     </span>
                     {social.length > 0 && (
                         <ul className="flex items-center gap-3" aria-label="Social media">

@@ -52,7 +52,7 @@ describe('Site footer', () => {
         expect(screen.getByRole('link', { name: 'Free price estimate' })).toHaveAttribute('href', 'https://homes.soldsolo.com.au/estimate');
         expect(screen.getByRole('link', { name: 'Plans and pricing' })).toHaveAttribute('href', '/#pricing');
         expect(screen.getByRole('link', { name: 'Buy' })).toHaveAttribute('href', '/buy');
-        expect(screen.getByText('SoldSolo is a marketing and listing partner of socialrealestate.ai.')).toBeInTheDocument();
+        expect(screen.getByText('socialrealestate.ai is a separate business. SoldSolo is its marketing and listing partner.')).toBeInTheDocument();
         expect(screen.getByRole('link', { name: 'Privacy policy' })).toHaveAttribute('href', '/privacy');
         expect(screen.getByRole('link', { name: /Facebook/ })).toHaveAttribute('href', 'https://www.facebook.com/soldsolo');
         expect(screen.queryByRole('link', { name: /unknown/ })).not.toBeInTheDocument();

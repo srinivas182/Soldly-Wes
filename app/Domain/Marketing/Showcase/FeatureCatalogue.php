@@ -138,6 +138,7 @@ final class FeatureCatalogue
         '30-32' => 'A plan, not a build.', '32' => 'Statements and the move, for HQ.',
         '36' => 'This website.',
         '37' => 'The brand setting; the pricing pages show plans from the admin.',
+        '43' => 'Presentation of socialrealestate.ai as a separate partner; the referral features are added when built (43.2).',
     ];
 
     /** @return list<string> every sprint the catalogue describes */

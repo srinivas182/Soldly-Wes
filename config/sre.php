@@ -32,6 +32,18 @@ return [
     /* Where the monthly SRE statement goes when it is closed (Sprint 32.1). */
     'statements_email' => env('SRE_STATEMENTS_EMAIL'),
 
+    /*
+    | SRE as a separate partner business (Sprint 43.1): shown in the footer, on SRE panels, in the
+    | privacy notice and by Ask Soldly. HQ sets these on the Integrations page.
+    */
+    'partner' => [
+        'website' => env('SRE_WEBSITE', 'https://socialrealestate.ai'),
+        'legal_name' => env('SRE_LEGAL_NAME'),
+        'abn' => env('SRE_ABN'),
+        'support_email' => env('SRE_SUPPORT_EMAIL'),
+        'logo_url' => env('SRE_LOGO_URL'),
+    ],
+
     /* Members keep the discount this many days after their SRE plan lapses. */
     'grace_days' => 7,
 ];
