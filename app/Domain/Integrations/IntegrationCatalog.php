@@ -467,10 +467,8 @@ final class IntegrationCatalog
         $out = [];
         foreach ($items as $item) {
             $fields = [];
-            foreach ((array) $item['fields'] as $f) {
-                if (is_array($f)) {
-                    $fields[] = self::field($f);
-                }
+            foreach ($item['fields'] as $f) {
+                $fields[] = self::field($f);
             }
             $item['fields'] = $fields;
             $out[$item['key']] = $item;

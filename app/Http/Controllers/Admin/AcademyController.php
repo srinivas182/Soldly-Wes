@@ -127,7 +127,7 @@ class AcademyController extends Controller
     /** The AI drafts a whole course; HQ reviews it before publishing (Sprint 41.2). HQ's own use is not charged. */
     public function build(Request $request): RedirectResponse
     {
-        /** @var array{topic: string, subject: string, audience: string, level: string, lessons: int|string, notes?: string|null} $brief */
+        /** @var array{topic: string, subject: string, audience: string, level: string, lessons: int|string, notes?: string|null, make_videos?: bool|null} $brief */
         $brief = $request->validate([...CourseBuilder::rules(), 'make_videos' => ['nullable', 'boolean']]);
         $course = $this->builder->build(null, $brief, $this->me($request));
         // Sprint 42.4: scripts, question banks, practice scenarios (and videos if asked) in the background.
