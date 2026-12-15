@@ -21,6 +21,42 @@ export interface SellerPackageData {
     plus_gst?: boolean;
     /** What the seller pays, GST included. */
     charge_cents?: number;
+    /** Lines written from the package's own settings (Sprint 47.0). */
+    included?: string[];
+}
+
+/**
+ * A package's lines: those written from its settings first, then the typed ones without repeats
+ * (Sprint 47.0), so cards always show what the package really includes.
+ */
+export function packageLines(p: { features: string[]; included?: string[] }): string[] {
+    const included = p.included ?? [];
+    const seen = new Set(included.map((l) => l.trim().toLowerCase()));
+    return [...included, ...p.features.filter((f) => !seen.has(f.trim().toLowerCase()))];
+}
+
+/** "Every package includes": tools every private seller has (Sprint 47.0). */
+export function EveryPackage({ items, className = '' }: { items: { title: string; body: string }[]; className?: string }) {
+    if (items.length === 0) {
+        return null;
+    }
+    return (
+        <section className={`border-brand-line rounded-2xl border bg-white p-6 ${className}`} aria-labelledby="every-package">
+            <h3 id="every-package" className="text-lg font-bold">
+                Every package includes
+            </h3>
+            <ul className="mt-3 grid gap-3 text-sm sm:grid-cols-2">
+                {items.map((i) => (
+                    <li key={i.title} className="flex gap-2">
+                        <Check className="text-brand-green mt-0.5 size-4 shrink-0" aria-hidden="true" />
+                        <span>
+                            <span className="font-semibold">{i.title}.</span> {i.body}
+                        </span>
+                    </li>
+                ))}
+            </ul>
+        </section>
+    );
 }
 
 /** " + GST" after a price that is before GST (Sprint 38.6). */
@@ -94,7 +130,7 @@ export function PackageCards({
                     </p>
                     {p.billing_note && <p className="text-brand-muted text-xs">{p.billing_note}</p>}
                     <PackageChannels channels={p.channels} className="mt-3" />
-                    <Features items={p.features} />
+                    <Features items={packageLines(p)} />
                     <a
                         href={buyUrl?.(p) ?? startUrl}
                         className="bg-brand-ink mt-6 inline-flex min-h-11 items-center justify-center rounded-full px-5 text-sm font-semibold text-white"

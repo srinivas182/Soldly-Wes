@@ -121,7 +121,7 @@ class SellPagesController extends Controller
             'indexable' => true, 'canonical' => '/pricing/sell-it-yourself',
         ]);
 
-        return Inertia::render('platform/sell-it-yourself', ['packages' => $this->packages(), 'houseUrl' => $this->houseUrl()]);
+        return Inertia::render('platform/sell-it-yourself', ['packages' => $this->packages(), 'houseUrl' => $this->houseUrl(), 'everyPackage' => FeatureCatalogue::everyPackage()]);
     }
 
     /**

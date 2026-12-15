@@ -3,6 +3,7 @@
 namespace App\Domain\Marketing\Models;
 
 use App\Domain\Billing\Gst;
+use App\Domain\Marketing\Showcase\PackageIncludes;
 use App\Domain\Shared\Audit\Auditable;
 use App\Domain\Storefront\Models\Storefront;
 use Illuminate\Database\Eloquent\Builder;
@@ -143,6 +144,8 @@ class SellerPackage extends Model
             'audience' => $this->audience ?? 'sale',
             'plus_gst' => $this->addsGst(), // Sprint 38.6: shown as "$X + GST"
             'charge_cents' => $this->chargeCents(), // what the seller pays
+            // Lines written from the package's own settings (Sprint 47.0), shown above the typed ones.
+            'included' => PackageIncludes::lines($this),
         ];
     }
 }

@@ -5,12 +5,13 @@ import { type FormEventHandler } from 'react';
 import InputError from '@/components/input-error';
 import { AddressCombobox, type AddressOption } from '@/components/soldly/address-combobox';
 import { PackageChannels } from '@/components/soldly/package-channels';
-import { PlusGst } from '@/components/soldly/price-cards';
+import { EveryPackage, PlusGst, packageLines } from '@/components/soldly/price-cards';
 import { SuburbInput } from '@/components/soldly/suburb-input';
 import PlatformLayout from '@/layouts/platform-layout';
 import { formatCents, formatPrice } from '@/lib/money';
 
 interface PackageOption {
+    included?: string[];
     slug: string;
     name: string;
     summary: string;
@@ -31,6 +32,8 @@ interface PackageBuyProps {
     rent?: boolean;
     agencies: { id: number; name: string }[];
     cancelled: boolean;
+    /** Tools every private seller has (Sprint 47.0). */
+    everyPackage?: { title: string; body: string }[];
 }
 
 const field =
@@ -49,7 +52,7 @@ async function fetchMainAddresses(query: string): Promise<AddressOption[]> {
  * Buy a package for your property (Sprint 30.3): the address first, then the package. Use it to list
  * the property yourself, or give it to any agent.
  */
-export default function PackageBuy({ packages, chosen, rent = false, agencies, cancelled }: PackageBuyProps) {
+export default function PackageBuy({ packages, chosen, rent = false, agencies, cancelled, everyPackage = [] }: PackageBuyProps) {
     const form = useForm({
         package: packages.some((p) => p.slug === chosen) ? chosen : (packages.find((p) => p.highlighted)?.slug ?? packages[0]?.slug ?? ''),
         street_address: '',
@@ -149,7 +152,7 @@ export default function PackageBuy({ packages, chosen, rent = false, agencies, c
                                     <PackageChannels channels={p.channels} className="mt-2" />
                                     {p.includes_sre && <span className="text-brand-green mt-1 text-sm font-medium">Includes SRE FlexSale</span>}
                                     <ul className="mt-3 space-y-1 text-sm">
-                                        {p.features.map((f) => (
+                                        {packageLines(p).map((f) => (
                                             <li key={f} className="flex gap-1.5">
                                                 <Check className="text-brand-green mt-0.5 size-4 shrink-0" aria-hidden="true" />
                                                 {f}
@@ -161,6 +164,7 @@ export default function PackageBuy({ packages, chosen, rent = false, agencies, c
                         </div>
                         <InputError message={errors.package} className="mt-2" />
                     </fieldset>
+                    <EveryPackage items={everyPackage} />
 
                     {agencies.length > 0 && (
                         <label className="block text-sm font-medium">

@@ -6,7 +6,7 @@ import { type FormEventHandler, useState } from 'react';
 
 import { type FaqItem, FaqList } from '@/components/soldly/faq';
 import { ListedOn } from '@/components/soldly/listed-on';
-import { PlusGst } from '@/components/soldly/price-cards';
+import { PlusGst, packageLines } from '@/components/soldly/price-cards';
 import { PropertyCard, type PropertyCardData } from '@/components/soldly/property-card';
 import { SavingsCalculator } from '@/components/soldly/savings-calculator';
 import { TeamGrid, type TeamMember } from '@/components/soldly/team-grid';
@@ -15,6 +15,7 @@ import { formatCents } from '@/lib/money';
 import { type SharedData } from '@/types';
 
 export interface SellerPackage {
+    included?: string[];
     slug: string;
     name: string;
     summary: string;
@@ -330,7 +331,7 @@ export default function StorefrontHome({
                                     <p className="mt-3">{pkg.summary}</p>
                                     <PackageChannels channels={pkg.channels} className="mt-2" />
                                     <ul className="mt-4 flex-1 space-y-2 text-sm">
-                                        {pkg.features.map((f) => (
+                                        {packageLines(pkg).map((f) => (
                                             <li key={f} className="flex gap-2">
                                                 <Check className="text-brand-green mt-0.5 size-4 shrink-0" aria-hidden="true" />
                                                 {f}
