@@ -87,10 +87,10 @@ class PhotoEnhancer
                 throw ValidationException::withMessages(['enhance' => 'Not enough AI credits. Each photo uses '.$this->creditsPerPhoto().'. Top up on the AI credits page.']);
             }
         } else {
-            $allow = $this->allowance($listing);
-            if ($allow['left'] < 1) {
-                throw ValidationException::withMessages(['enhance' => $allow['included'] === 0
-                    ? 'Your package doesn’t include photo enhancement.' : 'You’ve used all '.$allow['included'].' enhanced photos in your package.']);
+            $included = (int) ($listing->package->photo_enhancements ?? 0);
+            if ($included - $this->used($listing) < 1) {
+                throw ValidationException::withMessages(['enhance' => $included === 0
+                    ? 'Your package doesn’t include photo enhancement.' : 'You’ve used all '.$included.' enhanced photos in your package.']);
             }
         }
         if ($listing->agency_id === null) {
@@ -143,7 +143,7 @@ class PhotoEnhancer
             return $this->giveUpIfLate($media);
         }
         if ($result['state'] === 'failed') {
-            $this->fail($media, $result['reason'] ?? 'Autoenhance could not enhance this photo.');
+            $this->fail($media, $result['reason']);
 
             return true;
         }
