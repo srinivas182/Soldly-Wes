@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Domain\Agency\Models\Agency;
+use App\Domain\Partners\Partners;
 use App\Domain\Shared\Tenancy\CurrentAgency;
 use App\Domain\Sre\SreClient;
 use App\Domain\Sre\SreMemberships;
@@ -80,7 +81,9 @@ class SreConnectController extends Controller
         $user = $this->authUser($request);
         $name = $owner instanceof Agency ? $owner->name : $user->name;
 
-        return redirect()->away($this->client->joinUrl($user->email, $name, url($this->back($area))));
+        $referrer = $owner instanceof Agency ? app(Partners::class)->forAgency($owner)->code : null;
+
+        return redirect()->away($this->client->joinUrl($user->email, $name, url($this->back($area)), null, $referrer));
     }
 
     private function owner(Request $request, string $area): Agency|User

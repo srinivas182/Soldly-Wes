@@ -151,18 +151,22 @@ class SreStatements
     }
 
     /**
-     * @return array{lines: int, owed_cents: int, referral_cents: int, net_cents: int, sre_figures: bool, unexplained: int}
+     * @return array{lines: int, owed_cents: int, membership_cents: int, memberships: int, referral_cents: int, net_cents: int, sre_figures: bool, unexplained: int}
      */
     public function totals(string $period): array
     {
         $owed = (int) collect($this->lines($period))->sum('cents');
-        $referral = (int) round($owed * $this->referralPercent() / 100);
+        // Memberships SRE sold to people Soldly referred (Sprint 43.3) earn Soldly the same referral fee.
+        $memberships = (int) DB::table('sre_membership_referrals')->where('period', $period)->sum('amount_cents');
+        $referral = (int) round(($owed + $memberships) * $this->referralPercent() / 100);
         $rows = $this->reconcile($period);
         $sre = DB::table('sre_partner_figures')->where('period', $period)->exists();
 
         return [
             'lines' => count($this->lines($period)),
             'owed_cents' => $owed,
+            'membership_cents' => $memberships,
+            'memberships' => (int) DB::table('sre_membership_referrals')->where('period', $period)->where('amount_cents', '>', 0)->distinct()->count('account_id'),
             'referral_cents' => $referral,
             'net_cents' => $owed - $referral,
             'sre_figures' => $sre,

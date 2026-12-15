@@ -79,10 +79,11 @@ class SreClient
     }
 
     /** Sign-up for a paid plan, pre-filled, returning to SoldSolo afterwards. */
-    public function joinUrl(string $email, string $name, string $returnTo, ?string $plan = null): string
+    public function joinUrl(string $email, string $name, string $returnTo, ?string $plan = null, ?string $referrer = null): string
     {
+        // "partner=soldly" credits Soldly with the referral; "referrer" is the agency's own partner code (Sprint 43.3).
         return config('sre.base_url').'/join?'.http_build_query(array_filter([
-            'plan' => $plan, 'partner' => 'soldly', 'email' => $email, 'name' => $name, 'return_to' => $returnTo,
+            'plan' => $plan, 'partner' => 'soldly', 'referrer' => $referrer, 'email' => $email, 'name' => $name, 'return_to' => $returnTo,
         ]));
     }
 
