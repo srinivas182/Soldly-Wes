@@ -31,7 +31,8 @@ class InspectionPublicController extends Controller
     {
         $listing = $this->listing($token);
         $inspection = $this->inspections->current($listing);
-        $agent = Inspections::agentFromCode($listing, is_string($request->query('a')) ? $request->query('a') : null); // Sprint 45.2
+        $code = is_string($request->query('a')) ? $request->query('a') : null;
+        $agent = Inspections::agentFromCode($listing, $code); // Sprint 45.2
 
         return Inertia::render('inspection/check-in', [
             'token' => $token,
@@ -40,7 +41,7 @@ class InspectionPublicController extends Controller
             'privateSeller' => $listing->seller_id !== null,
             'kiosk' => false,
             'agent' => $agent !== null ? User::query()->whereKey($agent)->value('name') : null,
-            'postUrl' => $agent !== null ? '/check-in/'.$token.'?a='.rawurlencode((string) $request->query('a')) : null,
+            'postUrl' => $agent !== null && $code !== null ? '/check-in/'.$token.'?a='.rawurlencode($code) : null,
         ]);
     }
 
