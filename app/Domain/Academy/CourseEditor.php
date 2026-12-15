@@ -219,7 +219,7 @@ class CourseEditor
                 }
             }
             if (isset($edits['options'])) {
-                $fields['options'] = array_values(array_map('strval', $edits['options']));
+                $fields['options'] = array_map('strval', $edits['options']);
             }
             if (isset($edits['answer'])) {
                 $fields['answer'] = (int) $edits['answer'];

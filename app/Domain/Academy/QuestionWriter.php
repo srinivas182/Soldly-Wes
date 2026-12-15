@@ -61,7 +61,11 @@ TXT;
             return 0;
         }
 
-        $known = $lesson->questions()->pluck('question')->map(fn ($q) => mb_strtolower(trim((string) $q)))->flip();
+        /** @var array<string, true> $known */
+        $known = [];
+        foreach ($lesson->questions()->pluck('question') as $q) {
+            $known[mb_strtolower(trim((string) $q))] = true;
+        }
         $saved = 0;
         $position = (int) $lesson->questions()->max('position') + 1;
         foreach (is_array($json['questions'] ?? null) ? array_slice($json['questions'], 0, 15) : [] as $q) {
