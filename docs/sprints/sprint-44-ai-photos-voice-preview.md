@@ -50,7 +50,8 @@ images (NSW penalties for undisclosed alterations), and REA's rule against misle
 - **Preview** button in the Studio and a final preview step before "Submit for review" or "Publish": the real public
   page on a phone frame and a desktop frame, plus how the card looks in search results and on socialrealestate.ai.
 - A short checklist next to it from the existing listing checks (missing photos, no cover, wording flags, altered
-  photos labelled, price rules) with "Fix" links.
+  photos labelled, price rules) with "Fix" links. Draft photos are shown through short-lived private links (the public
+  photo addresses only serve live listings). Buttons on the preview page don't send anything.
 - **Share preview**: a private link (expires in 7 days, not indexed) so an agent can send it to the vendor, or a
   seller to a family member, before it goes live. For agency listings the vendor can approve from the link, using the
   existing approval flow.
