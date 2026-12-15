@@ -1,0 +1,88 @@
+<?php
+
+namespace Tests\Feature\Listing;
+
+use App\Domain\Agency\Enums\AgencyRole;
+use App\Domain\Agency\Models\Agency;
+use App\Domain\Listing\Enums\PropertyCategory;
+use App\Domain\Listing\Models\Listing;
+use App\Domain\Listing\Models\ListingMedia;
+use App\Domain\Listing\Preview\PreviewLink;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Routing\Middleware\ThrottleRequests;
+use Inertia\Testing\AssertableInertia;
+use Tests\TestCase;
+
+/** Sprint 44.3: see the listing as buyers will before it goes live, share it privately, and let vendors approve. */
+class ListingPreviewTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private User $seller;
+
+    private Listing $listing;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        config(['inertia.ssr.enabled' => false]);
+        $this->withoutMiddleware(ThrottleRequests::class);
+        $this->seller = User::factory()->create();
+        $this->listing = Listing::factory()->create(['agency_id' => null, 'seller_id' => $this->seller->id, 'category' => PropertyCategory::Residential, 'headline' => 'Sunny home', 'bedrooms' => 3]);
+        ListingMedia::query()->create(['listing_id' => $this->listing->id, 'type' => 'photo', 'disk' => 'local', 'path' => 'p/original.jpg', 'position' => 1, 'is_digitally_altered' => true,
+            'variant_paths' => ['original' => 'p/original.jpg', 'thumb' => 'p/thumb.jpg', 'medium' => 'p/medium.jpg', 'large' => 'p/large.jpg']]);
+    }
+
+    public function test_the_seller_sees_the_draft_as_buyers_will_with_the_checks_and_a_private_noindex_page(): void
+    {
+        $this->actingAs($this->seller)->get("/seller/listings/{$this->listing->public_id}/preview")->assertOk()
+            ->assertInertia(fn (AssertableInertia $p) => $p->component('storefront/property')
+                ->where('listing.headline', 'Sunny home')
+                ->where('listing.photos.0.altered', true)
+                ->where('listing.photos.0.src', fn (string $src) => ! str_starts_with($src, '/listing-photos/')) // short-lived links, as the draft isn't public
+                ->where('preview.mode', 'studio')
+                ->where('preview.vendorCanApprove', false)
+                ->has('preview.checks')
+                ->where('preview.checks', fn ($checks) => collect($checks)->contains(fn ($c) => $c['key'] === 'altered')));
+
+        $other = User::factory()->create();
+        $this->actingAs($other)->get("/seller/listings/{$this->listing->public_id}/preview")->assertForbidden();
+    }
+
+    public function test_a_shared_link_works_for_seven_days_and_sellers_links_cannot_approve(): void
+    {
+        $res = $this->actingAs($this->seller)->postJson("/seller/listings/{$this->listing->public_id}/preview-link")->assertOk()->assertJsonPath('can_approve', false);
+        $path = parse_url((string) $res->json('url'), PHP_URL_PATH);
+        auth()->logout();
+
+        $this->get((string) $path)->assertOk()->assertInertia(fn (AssertableInertia $p) => $p->where('preview.mode', 'shared')->where('preview.canApprove', false));
+        $this->post($path.'/approve', ['name' => 'Someone', 'confirm' => '1'])->assertForbidden();
+
+        $this->travel(8)->days();
+        $this->get((string) $path)->assertNotFound();
+    }
+
+    public function test_the_vendor_approves_an_agency_listing_from_the_link_once(): void
+    {
+        $agency = Agency::factory()->create();
+        $agent = User::factory()->memberOf($agency, AgencyRole::Principal)->create();
+        $listing = Listing::factory()->create(['agency_id' => $agency->id, 'lead_agent_id' => $agent->id, 'headline' => 'Agency home']);
+        $url = (string) $this->actingAs($agent)->postJson("/agency/listings/{$listing->public_id}/preview-link")->assertOk()->assertJsonPath('can_approve', true)->json('url');
+        $path = (string) parse_url($url, PHP_URL_PATH);
+        auth()->logout();
+
+        $this->post($path.'/approve', ['name' => 'Sunil Vendor'])->assertSessionHasErrors('confirm');
+        $this->post($path.'/approve', ['name' => 'Sunil Vendor', 'confirm' => '1'])->assertSessionHasNoErrors();
+        $this->post($path.'/approve', ['name' => 'Someone Else', 'confirm' => '1']);
+        $this->assertSame('Sunil Vendor', PreviewLink::query()->sole()->approved_name);
+
+        $this->actingAs($agent)->get("/agency/listings/{$listing->public_id}/preview")->assertOk()
+            ->assertInertia(fn (AssertableInertia $p) => $p->where('preview.approval.name', 'Sunil Vendor')->where('preview.vendorCanApprove', true));
+    }
+
+    public function test_unknown_links_are_not_found(): void
+    {
+        $this->get('/preview/'.str_repeat('a', 40))->assertNotFound();
+    }
+}

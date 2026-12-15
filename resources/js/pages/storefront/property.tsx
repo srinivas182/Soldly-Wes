@@ -6,6 +6,7 @@ import InputError from '@/components/input-error';
 import { InspectionBooking, type PublicInspection } from '@/components/soldly/inspection-booking';
 import { ListingChat } from '@/components/soldly/listing-chat';
 import { ListingMediaExtras, type ListingReel, type TourEmbed, type VideoPlayer } from '@/components/soldly/listing-media-extras';
+import { ListingPreviewBar, type ListingPreviewInfo } from '@/components/soldly/listing-preview-bar';
 import { CurrencyPrice, LanguageLinks, type Money } from '@/components/soldly/overseas-buyer';
 import { KeyFacts, type PropertyCardData } from '@/components/soldly/property-card';
 import { ReportButton } from '@/components/soldly/report-button';
@@ -233,6 +234,7 @@ export default function Property({
     languages = {},
     lang = null,
     money = null,
+    preview = null,
 }: {
     listing: PropertyPageData;
     saved?: boolean | null;
@@ -240,6 +242,8 @@ export default function Property({
     languages?: Record<string, { name: string; native: string }>;
     lang?: string | null;
     money?: Money | null;
+    /** Buyer-view preview before going live (Sprint 44.3). */
+    preview?: ListingPreviewInfo | null;
 }) {
     const translated = lang !== null ? translations[lang] : undefined;
     const headline = translated?.headline ?? listing.headline;
@@ -270,6 +274,7 @@ export default function Property({
 
     return (
         <StorefrontLayout title={listing.address} bot={false}>
+            {preview && <ListingPreviewBar preview={preview} />}
             <div className="mx-auto max-w-6xl sm:px-6 sm:py-6">
                 <nav aria-label="Breadcrumb" className="text-brand-muted px-4 pt-4 text-sm sm:px-0 sm:pt-0">
                     <a href="/properties" className="underline">

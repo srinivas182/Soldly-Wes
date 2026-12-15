@@ -371,7 +371,17 @@ export default function Studio({
                             ? 'Your listing. Changes save as you go.'
                             : 'Editing as the approver. Changes save as you go.'
                 }
-                actions={<StatusBadge tone={listingStatusTone[listing.status]}>{listing.status_label}</StatusBadge>}
+                actions={
+                    <div className="flex flex-wrap items-center gap-2">
+                        <a
+                            href={`${base}/preview`}
+                            className="border-brand-line inline-flex min-h-10 items-center rounded-full border bg-white px-4 text-sm font-medium"
+                        >
+                            Preview as buyers see it
+                        </a>
+                        <StatusBadge tone={listingStatusTone[listing.status]}>{listing.status_label}</StatusBadge>
+                    </div>
+                }
             />
             {!canEdit && lockReason && (
                 <p role="status" className="bg-tone-blue-bg text-tone-blue-fg mb-5 flex items-start gap-2 rounded-2xl px-5 py-4">
@@ -606,14 +616,22 @@ export default function Studio({
                             {area === 'seller' &&
                                 (listing.status === 'draft' || listing.status === 'withdrawn') &&
                                 (listing.has_package ? (
-                                    <button
-                                        type="button"
-                                        disabled={!canEdit}
-                                        onClick={() => router.post(`/seller/listings/${listing.id}/submit`)}
-                                        className="bg-brand-ink inline-flex min-h-12 items-center rounded-full px-6 font-semibold text-white disabled:opacity-60"
-                                    >
-                                        Submit for approval
-                                    </button>
+                                    <div className="flex flex-wrap items-center gap-3">
+                                        <a
+                                            href={`${base}/preview`}
+                                            className="border-brand-line inline-flex min-h-12 items-center rounded-full border bg-white px-6 font-medium"
+                                        >
+                                            Preview first
+                                        </a>
+                                        <button
+                                            type="button"
+                                            disabled={!canEdit}
+                                            onClick={() => router.post(`/seller/listings/${listing.id}/submit`)}
+                                            className="bg-brand-ink inline-flex min-h-12 items-center rounded-full px-6 font-semibold text-white disabled:opacity-60"
+                                        >
+                                            Submit for approval
+                                        </button>
+                                    </div>
                                 ) : (
                                     <Link
                                         href={`/seller/listings/${listing.id}/package`}

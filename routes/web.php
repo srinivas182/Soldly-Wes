@@ -140,6 +140,7 @@ use App\Http\Controllers\Leads\RoutingController;
 use App\Http\Controllers\Leads\VendorReportsController;
 use App\Http\Controllers\LegalController;
 use App\Http\Controllers\ListingBuyersController;
+use App\Http\Controllers\ListingPreviewController;
 use App\Http\Controllers\Mcp\McpController;
 use App\Http\Controllers\McsController;
 use App\Http\Controllers\MediaController;
@@ -418,6 +419,8 @@ Route::post('reviews/{token}', [WriteReviewController::class, 'store'])->where('
 SigningController::routes();
 HomeForYouController::routes();
 Route::get('alerts/go/{token}', AlertClickController::class)->where('token', '[A-Za-z0-9]{32}')->middleware('throttle:60,1')->name('alerts.go');
+Route::get('preview/{token}', [ListingPreviewController::class, 'show'])->where('token', '[A-Za-z0-9]{40}')->middleware('throttle:60,1')->name('listing.preview.shared'); // Sprint 44.3
+Route::post('preview/{token}/approve', [ListingPreviewController::class, 'approve'])->where('token', '[A-Za-z0-9]{40}')->middleware('throttle:10,1')->name('listing.preview.approve');
 Route::get('vendor/{token}', [VendorPageController::class, 'show'])->where('token', '[A-Za-z0-9]{40}')->middleware('throttle:60,1')->name('vendor.page');
 Route::get('vendor/{token}/documents/{document}', [VendorPageController::class, 'document'])->where('token', '[A-Za-z0-9]{40}')->whereNumber('document')->middleware('throttle:30,1')->name('vendor.page.document');
 Route::get('proposals/{token}', [ProposalPublicController::class, 'show'])->where('token', '[A-Za-z0-9]{40}')->middleware('throttle:60,1')->name('proposals.public.show');
@@ -540,6 +543,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('listings/{listing}/ai/photos', [SellerStudioController::class, 'aiPhotos'])->middleware('throttle:checkout')->name('listings.ai.photos');
         Route::post('listings/{listing}/ai/suggestions/{suggestion}', [SellerStudioController::class, 'aiAnswer'])->middleware('throttle:studio')->name('listings.ai.answer');
         Route::post('listings/{listing}/ai/write', [SellerStudioController::class, 'aiWrite'])->middleware('throttle:checkout')->name('listings.ai.write');
+        Route::get('listings/{listing}/preview', [SellerStudioController::class, 'preview'])->name('listings.preview'); // Sprint 44.3
+        Route::post('listings/{listing}/preview-link', [SellerStudioController::class, 'previewLink'])->middleware('throttle:20,60')->name('listings.preview-link');
         Route::post('listings/{listing}/ai/voice', [SellerStudioController::class, 'aiVoice'])->middleware('throttle:10,1')->name('listings.ai.voice'); // Sprint 44.2
         Route::get('listings/{listing}/ai/voice/{job}', [SellerStudioController::class, 'aiVoiceResult'])->where('job', '[A-Za-z0-9_-]{1,120}')->middleware('throttle:60,1')->name('listings.ai.voice.result');
         Route::patch('listings/{listing}', [SellerStudioController::class, 'update'])->middleware('throttle:studio')->name('listings.update');
@@ -1108,6 +1113,8 @@ Route::middleware(['site:platform', 'auth', 'verified', 'platform'])->prefix('ad
     Route::post('listings/{listing}/ai/photos', [AdminStudioController::class, 'aiPhotos'])->middleware('throttle:checkout')->name('listings.ai.photos');
     Route::post('listings/{listing}/ai/suggestions/{suggestion}', [AdminStudioController::class, 'aiAnswer'])->middleware('throttle:studio')->name('listings.ai.answer');
     Route::post('listings/{listing}/ai/write', [AdminStudioController::class, 'aiWrite'])->middleware('throttle:checkout')->name('listings.ai.write');
+    Route::get('listings/{listing}/preview', [AdminStudioController::class, 'preview'])->name('listings.preview'); // Sprint 44.3
+    Route::post('listings/{listing}/preview-link', [AdminStudioController::class, 'previewLink'])->middleware('throttle:20,60')->name('listings.preview-link');
     Route::post('listings/{listing}/ai/voice', [AdminStudioController::class, 'aiVoice'])->middleware('throttle:10,1')->name('listings.ai.voice'); // Sprint 44.2
     Route::get('listings/{listing}/ai/voice/{job}', [AdminStudioController::class, 'aiVoiceResult'])->where('job', '[A-Za-z0-9_-]{1,120}')->middleware('throttle:60,1')->name('listings.ai.voice.result');
     Route::patch('listings/{listing}', [AdminStudioController::class, 'update'])->middleware('throttle:studio')->name('listings.update');

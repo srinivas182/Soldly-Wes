@@ -16,6 +16,7 @@ use App\Domain\Listing\Media\Enhance\PhotoEnhancer;
 use App\Domain\Listing\Media\MediaLibrary;
 use App\Domain\Listing\Media\PhotoCoach;
 use App\Domain\Listing\Models\Listing;
+use App\Domain\Listing\Preview\ListingPreview;
 use App\Domain\Listing\Public\ListingStatusChanges;
 use App\Domain\Listing\Public\PublicListings;
 use App\Domain\Listing\Reels\ListingReel;
@@ -27,6 +28,7 @@ use App\Domain\Listing\Studio\ListingStudio;
 use App\Domain\Listing\Translations\ListingTranslation;
 use App\Domain\Listing\Translations\ListingTranslations;
 use App\Domain\Marketing\Models\MarketingTemplate;
+use App\Domain\Marketing\Seo\Seo;
 use App\Domain\Marketing\Templates\Layout;
 use App\Domain\Marketing\Templates\MarketingAssets;
 use App\Domain\Marketing\Templates\MarketingData;
@@ -208,6 +210,8 @@ trait EditsListings
         Route::post('listings/{listing}/ai/photos', [$controller, 'aiPhotos'])->middleware('throttle:checkout')->name('listings.ai.photos');
         Route::post('listings/{listing}/ai/suggestions/{suggestion}', [$controller, 'aiAnswer'])->middleware('throttle:studio')->name('listings.ai.answer');
         Route::post('listings/{listing}/ai/write', [$controller, 'aiWrite'])->middleware('throttle:checkout')->name('listings.ai.write');
+        Route::get('listings/{listing}/preview', [$controller, 'preview'])->name('listings.preview'); // Sprint 44.3
+        Route::post('listings/{listing}/preview-link', [$controller, 'previewLink'])->middleware('throttle:20,60')->name('listings.preview-link');
         Route::post('listings/{listing}/ai/voice', [$controller, 'aiVoice'])->middleware('throttle:10,1')->name('listings.ai.voice'); // Sprint 44.2
         Route::get('listings/{listing}/ai/voice/{job}', [$controller, 'aiVoiceResult'])->where('job', '[A-Za-z0-9_-]{1,120}')->middleware('throttle:60,1')->name('listings.ai.voice.result');
         Route::patch('listings/{listing}', [$controller, 'update'])->middleware('throttle:studio')->name('listings.update');
@@ -374,6 +378,31 @@ trait EditsListings
         $draft = $writer->write($model, $this->editor($request), $data['tone'], $data['change'] ?? null, $data['own_words'] ?? null);
 
         return response()->json(['draft' => $draft, 'listing' => $studio->state($model->refresh())]);
+    }
+
+    /** See it as buyers will (Sprint 44.3): the real public page with the checks beside it. */
+    public function preview(Request $request, string $listing, ListingPreview $preview, ListingAccess $access, Seo $seo): Response
+    {
+        $model = $this->find($request, $listing);
+        abort_unless($access->canView($this->editor($request), $model, $this->area()), 403);
+        $seo->set(['title' => 'Preview', 'indexable' => false]);
+
+        return Inertia::render('storefront/property', [
+            'listing' => $preview->page($model),
+            'preview' => [
+                'mode' => 'studio', 'back' => "/{$this->area()}/listings/{$model->public_id}/edit", 'shareUrl' => "/{$this->area()}/listings/{$model->public_id}/preview-link",
+                'card' => $preview->card($model), 'checks' => $preview->checklist($model), 'approval' => $preview->approval($model),
+                'vendorCanApprove' => $model->agency_id !== null, 'live' => in_array($model->status, PublicListings::VISIBLE, true),
+            ],
+        ]);
+    }
+
+    public function previewLink(Request $request, string $listing, ListingPreview $preview, ListingAccess $access): JsonResponse
+    {
+        $model = $this->editable($request, $listing, $access);
+        $made = $preview->share($model, $this->editor($request));
+
+        return response()->json(['url' => $made['url'], 'expires' => $made['link']->expires_at->copy()->setTimezone('Australia/Sydney')->format('j M Y'), 'can_approve' => $made['link']->can_approve]);
     }
 
     /** Speak the listing (Sprint 44.2): up to 3 minutes of audio, typed out in Sydney; the audio is then deleted. */
