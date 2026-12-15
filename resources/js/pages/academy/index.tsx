@@ -84,6 +84,9 @@ export default function AcademyIndex({ area, enabled, courses, topics, home = nu
                             >
                                 Practise with AI
                             </Link>
+                            <Link href={`/${area}/coach`} className={pill}>
+                                Daily coach
+                            </Link>
                             {canManage && (
                                 <Link href="/agency/academy/team" className={pill}>
                                     Team progress

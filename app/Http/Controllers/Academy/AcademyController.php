@@ -8,6 +8,7 @@ use App\Domain\Academy\Models\Lesson;
 use App\Domain\Academy\Models\QuizQuestion;
 use App\Domain\Academy\QuizEngine;
 use App\Domain\Shared\Tenancy\CurrentAgency;
+use App\Http\Controllers\Coach\DailyCoachController;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
@@ -26,6 +27,7 @@ class AcademyController extends Controller
         Route::get('academy', [self::class, 'index'])->defaults('area', $area)->name('academy.index');
         Route::put('academy/goal', [self::class, 'goal'])->defaults('area', $area)->name('academy.goal'); // Sprint 42.1
         PracticeController::routes($area); // before {course}: "practice" is not a course (Sprint 41.3)
+        DailyCoachController::routes($area); // the daily coach (Sprint 42.6)
         if ($area === 'agency') {
             AgencyAcademyController::routes(); // team progress and the agency's own courses (Sprint 41.4)
         }

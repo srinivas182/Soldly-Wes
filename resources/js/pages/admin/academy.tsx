@@ -8,6 +8,7 @@ import BackOfficeShell from '@/layouts/back-office-shell';
 
 interface Props {
     enabled: boolean;
+    coachOn: boolean;
     courses: { id: number; title: string; topic: string; level: string; status: string; ai_draft: boolean; lessons: number; learners: number }[];
     agencyCourses: number;
     aiAvailable?: boolean;
@@ -24,6 +25,7 @@ const field = 'border-brand-line mt-1 block w-full rounded-lg border bg-white px
 /** HQ's Academy (Sprint 41.1): common courses every agency sees, and the on/off switch. */
 export default function AdminAcademy({
     enabled,
+    coachOn,
     courses,
     agencyCourses,
     aiAvailable = false,
@@ -61,6 +63,13 @@ export default function AdminAcademy({
                             className="border-brand-line inline-flex min-h-10 items-center rounded-full border bg-white px-4 text-sm font-medium"
                         >
                             {enabled ? 'Switch the Academy off' : 'Switch the Academy on'}
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => router.put('/admin/academy/settings', { coach: !coachOn }, { preserveScroll: true })}
+                            className="border-brand-line inline-flex min-h-10 items-center rounded-full border bg-white px-4 text-sm font-medium"
+                        >
+                            {coachOn ? 'Switch the daily coach off' : 'Switch the daily coach on'}
                         </button>
                     </>
                 }

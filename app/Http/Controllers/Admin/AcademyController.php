@@ -81,6 +81,7 @@ class AcademyController extends Controller
 
         return Inertia::render('admin/academy', [
             'enabled' => (bool) $this->settings->get('academy.enabled', true),
+            'coachOn' => (bool) $this->settings->get('coach.enabled', true),
             'courses' => $courses->map(fn (Course $c) => [
                 'id' => $c->id, 'title' => $c->title, 'topic' => Course::TOPICS[$c->topic] ?? $c->topic, 'level' => Course::LEVELS[$c->level] ?? $c->level,
                 'status' => $c->status, 'ai_draft' => $c->ai_draft, 'lessons' => $c->lessons_count, 'learners' => (int) ($learners[$c->id] ?? 0),
@@ -99,7 +100,13 @@ class AcademyController extends Controller
 
     public function settings(Request $request): RedirectResponse
     {
-        $data = $request->validate(['enabled' => ['required', 'boolean']]);
+        $data = $request->validate(['enabled' => ['sometimes', 'boolean'], 'coach' => ['sometimes', 'boolean']]);
+        if (array_key_exists('coach', $data)) { // the daily coach for everyone (Sprint 42.6)
+            $this->settings->set('coach.enabled', (bool) $data['coach']);
+
+            return back()->with('status', $data['coach'] ? 'The daily coach is on for every agency.' : 'The daily coach is off for everyone.');
+        }
+        abort_unless(array_key_exists('enabled', $data), 422);
         $this->settings->set('academy.enabled', (bool) $data['enabled']);
 
         return back()->with('status', $data['enabled'] ? 'The Academy is on for every agency.' : 'The Academy is off.');

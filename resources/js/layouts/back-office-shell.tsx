@@ -1,3 +1,4 @@
+import { CoachTip } from '@/components/soldly/coach-tip';
 import { CopilotPanel } from '@/components/soldly/copilot';
 import { GlobalSearch, type SearchArea } from '@/components/soldly/global-search';
 import { GuidedTour, replayTour, type TourKey } from '@/components/soldly/guided-tour';
@@ -290,6 +291,14 @@ export default function BackOfficeShell({ area, title, children }: BackOfficeShe
                     <SupportBanner />
                     {(area === 'agency' || area === 'agent') && <McsCardSlot area={area} />}
                     <main id="main" tabIndex={-1} data-tour="page" className="mx-auto w-full max-w-[1400px] flex-1 px-4 pt-6 pb-24 md:px-8">
+                        {(area === 'agent' || area === 'agency') && (
+                            <CoachTip
+                                area={area}
+                                tourPending={
+                                    path.split('?')[0] === `/${area}` && !((page.props.toursSeen as string[] | undefined) ?? []).includes(area)
+                                }
+                            />
+                        )}
                         {children}
                     </main>
                     <BackOfficeFooter helpUrl={helpUrl} />
