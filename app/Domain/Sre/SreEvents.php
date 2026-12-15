@@ -19,7 +19,7 @@ use Illuminate\Validation\ValidationException;
  */
 class SreEvents
 {
-    public const TYPES = ['account.plan_changed', 'enquiry.created', 'listing.stats', 'listing.updated'];
+    public const TYPES = ['account.plan_changed', 'enquiry.created', 'listing.stats', 'listing.updated', 'referral.paid'];
 
     /** Statuses SRE may set on a listing (Sprint 31.5). */
     public const STATUSES = ['active', 'under_offer', 'sold', 'withdrawn'];
@@ -61,6 +61,7 @@ class SreEvents
             'account.plan_changed' => $this->planChanged($data),
             'enquiry.created' => $this->enquiry($data, $eventId),
             'listing.updated' => $this->listingUpdated($data),
+            'referral.paid' => $this->referralPaid($data, $eventId),
             default => $this->stats($data),
         };
         DB::table('partner_inbound_events')->insertOrIgnore(['partner' => 'sre', 'event_id' => $eventId, 'type' => $type, 'created_at' => now()]);
@@ -80,6 +81,30 @@ class SreEvents
         $this->memberships->applyPlan($membership, $data);
 
         return 'updated';
+    }
+
+    /**
+     * A member Soldly referred paid SRE (Sprint 43.3): counted on the monthly statement for Soldly's referral fee.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    private function referralPaid(array $data, string $eventId): string
+    {
+        $valid = Validator::make($data, [
+            'account_id' => ['required', 'string', 'max:80'],
+            'referrer' => ['nullable', 'string', 'max:16'],
+            'plan' => ['nullable', 'string', 'max:80'],
+            'amount_cents' => ['required', 'integer', 'between:-10000000,10000000'],
+            'paid_at' => ['required', 'date'],
+        ])->validate();
+        $paid = Carbon::parse((string) $valid['paid_at']);
+        DB::table('sre_membership_referrals')->insertOrIgnore([
+            'event_id' => $eventId, 'account_id' => $valid['account_id'], 'referrer' => $valid['referrer'] ?? null, 'plan' => $valid['plan'] ?? null,
+            'amount_cents' => (int) $valid['amount_cents'], 'paid_at' => $paid->copy()->utc(), 'period' => $paid->copy()->setTimezone('Australia/Sydney')->format('Y-m'),
+            'created_at' => now(), 'updated_at' => now(),
+        ]);
+
+        return 'recorded';
     }
 
     /**

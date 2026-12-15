@@ -197,3 +197,17 @@ trial on, the agency's business name), `commission.earned` (`amount_cents`, `ava
 Rules: SRE members earn the outside-partner rate HQ sets; commission for the life of the subscription unless HQ sets
 a term; first link or code used wins; refunds reverse commission; an ABN is needed before payouts; Soldly pays SRE
 members directly (SRE never handles Soldly commission). HQ can pause every SRE member's link at once.
+
+## 11. People Soldly refers to SRE (Sprint 43.3)
+
+Soldly's "Join socialrealestate.ai" button opens `{SRE}/join?partner=soldly&referrer=<agency partner code>&email=…&name=…&return_to=…`
+(`referrer` only for agencies). SRE credits Soldly with the referral and sends one event per payment a referred member
+makes (refunds as negative amounts) to `POST /api/v1/partners/sre/events`:
+
+```json
+{"type": "referral.paid", "data": {"account_id": "sre_123", "referrer": "ABCD234", "plan": "Agency Pro", "amount_cents": 20000, "paid_at": "2027-03-10T01:00:00Z"}}
+```
+
+`amount_cents` is before GST. Each event id is recorded once. The monthly statement adds these payments (by Sydney
+month) to what Soldly's referral fee is worked out on, at the same percentage HQ sets. How SRE rewards the member or
+the referring agency is SRE's own decision.

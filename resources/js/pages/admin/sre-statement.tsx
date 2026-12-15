@@ -30,7 +30,16 @@ interface Statement {
     lines: Line[];
     reconciliation: Reconciled[];
     agency_orders: { date: string; agency: string; listing: string; package: string; cents: number }[];
-    totals: { lines: number; owed_cents: number; referral_cents: number; net_cents: number; sre_figures: boolean; unexplained: number };
+    totals: {
+        lines: number;
+        owed_cents: number;
+        membership_cents?: number;
+        memberships?: number;
+        referral_cents: number;
+        net_cents: number;
+        sre_figures: boolean;
+        unexplained: number;
+    };
     referral_percent: number;
 }
 
@@ -104,6 +113,14 @@ export default function SreStatementPage({ statement, months }: { statement: Sta
                             <dt className="text-brand-muted">Owed to socialrealestate.ai</dt>
                             <dd className="text-xl font-bold">{money(s.totals.owed_cents)}</dd>
                         </div>
+                        {(s.totals.membership_cents ?? 0) !== 0 && (
+                            <div>
+                                <dt className="text-brand-muted">
+                                    socialrealestate.ai memberships from {s.totals.memberships ?? 0} people we referred
+                                </dt>
+                                <dd className="text-xl font-bold">{money(s.totals.membership_cents ?? 0)}</dd>
+                            </div>
+                        )}
                         {s.totals.referral_cents > 0 && (
                             <>
                                 <div>

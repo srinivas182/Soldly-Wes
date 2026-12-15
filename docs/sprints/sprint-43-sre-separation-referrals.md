@@ -66,9 +66,10 @@ SRE members never need a Soldly login.
 
 - Agencies and agents on Soldly who are not SRE members see "Join socialrealestate.ai" (on the SRE panel and the
   Integrations card) with a link that carries Soldly's referral reference.
-- SRE reports sign-ups and paid plans back through the existing plan events with the referral reference. Soldly
-  shows them on the monthly SRE statement as referral fees owed to Soldly, at the rate HQ already sets
-  ("Referral fee from SRE").
+- SRE reports each payment a referred member makes as a `referral.paid` event (account, referrer code, plan, amount
+  before GST, paid time; refunds negative). Each event is recorded once. The monthly SRE statement shows
+  "socialrealestate.ai memberships from people we referred" and adds them to what Soldly's referral fee is worked
+  out on, at the rate HQ already sets ("Referral fee from SRE").
 - How SRE rewards the people who joined through Soldly is SRE's own decision; Soldly does not track or pay it.
 
 ## 43.4 Checks and the website
