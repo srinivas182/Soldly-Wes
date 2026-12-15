@@ -8,6 +8,7 @@ use App\Domain\Campaigns\Models\SocialAccount;
 use App\Domain\Listing\Enums\MediaType;
 use App\Domain\Listing\Media\MediaStore;
 use App\Domain\Listing\Models\Listing;
+use App\Domain\Listing\Reels\ListingReels;
 use App\Domain\Marketing\Templates\MarketingData;
 use Illuminate\Support\Facades\DB;
 
@@ -26,6 +27,9 @@ class PostPreviews
     public const LIMITS = ['facebook' => 63206, 'instagram' => 2200, 'linkedin' => 3000];
 
     public const NAMES = ['facebook' => 'Facebook', 'instagram' => 'Instagram', 'linkedin' => 'LinkedIn'];
+
+    /** Instagram's longest Reel posted from the app, in seconds. */
+    public const REELS_MAX_SECONDS = 90;
 
     public function __construct(
         private readonly MediaStore $store,
@@ -54,6 +58,10 @@ class PostPreviews
                 'left_out' => $item->status === 'skipped' && $item->error === Campaigns::LEFT_OUT,
             ];
         }
+        $reels = $this->reels($listing, $this->channels->captionWithLink($campaign, $listing, 'instagram'));
+        if ($reels !== null && $items->contains('channel', 'instagram')) {
+            $all[] = $reels;
+        }
 
         return $all;
     }
@@ -74,6 +82,10 @@ class PostPreviews
                 $text .= "\n".$link;
             }
             $all[] = $this->one($listing, $channel, $text, $moment, $link, null, false);
+        }
+        $reels = $this->reels($listing, is_string($captions['instagram'] ?? null) ? $captions['instagram'] : '');
+        if ($reels !== null) {
+            $all[] = $reels;
         }
 
         return $all;
@@ -115,6 +127,37 @@ class PostPreviews
             'link' => $channel === 'linkedin' ? ['url' => $link, 'title' => $listing->headline ?: $listing->displayAddress()] : null,
             'checks' => $checks,
             'ready' => collect($checks)->every(fn ($c) => $c['ok']),
+        ];
+    }
+
+    /**
+     * The listing's vertical video as an Instagram Reel, when it is ready. Reels are posted from the
+     * Instagram app (download the video), so this preview has no account to post from.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function reels(Listing $listing, string $text): ?array
+    {
+        $reel = app(ListingReels::class)->present($listing);
+        if ($reel === null || ($reel['video'] ?? null) === null) {
+            return null;
+        }
+        [$chars, $lines] = self::MORE_AT['instagram'];
+        $shown = $this->cut($text, $chars, $lines);
+        $issues = $this->captions->issues($listing, ['instagram' => $text])['instagram'] ?? [];
+        $seconds = (float) ($reel['seconds'] ?? 0);
+        $checks = [
+            ['key' => 'words', 'label' => 'Words and price rules', 'ok' => $issues === [],
+                'detail' => $issues === [] ? 'No claims, contact details or hidden prices found.' : implode(' ', array_map(fn ($i) => "“{$i['found']}”: {$i['message']}", $issues))],
+            ['key' => 'length', 'label' => 'Video length', 'ok' => $seconds > 0 && $seconds <= self::REELS_MAX_SECONDS,
+                'detail' => round($seconds).' seconds, vertical 1080 × 1920 (Reels allow up to '.self::REELS_MAX_SECONDS.').'],
+            ['key' => 'account', 'label' => 'Posting', 'ok' => true, 'detail' => 'Download the video and post it from the Instagram app with these words.'],
+        ];
+
+        return [
+            'channel' => 'instagram_reels', 'name' => 'Instagram Reels', 'account' => null, 'text' => $text, 'shown' => $shown, 'more' => $shown !== $text,
+            'image' => $reel['poster'] ?? null, 'video' => $reel['video'], 'download' => $reel['download'] ?? null, 'link' => null,
+            'checks' => $checks, 'ready' => collect($checks)->every(fn ($c) => $c['ok']),
         ];
     }
 

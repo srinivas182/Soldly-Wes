@@ -1,6 +1,6 @@
 # Sprint 46: AI social captions, slideshow videos and a preview before anything is posted
 
-Status: approved by the owner (15 Dec 2026), with these decisions: music is allowed but off by default (HQ uploads
+Status: complete (16 Dec 2026). Approved by the owner (15 Dec 2026), with these decisions: music is allowed but off by default (HQ uploads
 royalty-free tracks only); hashtags go on Instagram only; the Appraisal QR goes on the video end card.
 46.1 built (per-platform captions, tones, alt text, checks, seller copy panel). 46.2 built: vertical, square and
 landscape videos; photo choice and order; 15/30/60 seconds; "Digitally altered" in the video; agent and Appraisal QR on
@@ -61,11 +61,33 @@ Pages, Instagram and LinkedIn, plus email and SMS; social images from the brand 
   end card (fake renderer); previews and checklist; approvals.
 - FeatureCatalogue: captions per platform, videos in every shape, preview before posting.
 
-## Decisions needed from the owner
+## Decisions (owner, 15 Dec 2026)
 
-1. Music: allowed (HQ uploads royalty-free tracks, off by default), or no music at all?
-2. Hashtags on Instagram only (recommended), or on Facebook too?
-3. Should the agent's Appraisal QR appear on the video end card (recommended)?
+1. Music: allowed, from tracks HQ uploads with a licence note; off by default.
+2. Hashtags: Instagram only.
+3. The agent's Appraisal QR goes on the video end card (agency listings; the agent can turn it off).
+
+## Verification (46.4)
+
+| Item | Code | Tests |
+| --- | --- | --- |
+| Caption per platform, SMS, alt text; tones; rewrite; edit | `SocialCaptions`, `Campaigns::rewrite/update`, `campaigns/show.tsx` | `SocialCaptionsTest`, `show.test.tsx` |
+| Facts only, wording and price checks, fallback without AI | `SocialCaptions::write/issues/plain` | `SocialCaptionsTest` |
+| Up to 5 local hashtags, Instagram only | `SocialCaptions::cleanHashtags/plain` | `SocialCaptionsTest` |
+| Private sellers copy the posts | `marketingCaptions`, `social-captions.tsx` | `SocialCaptionsTest`, `social-captions.test.tsx` |
+| Vertical, square and landscape videos | `ListingReels::make`, `FfmpegReelRenderer` | `ListingReelTest` (fake and real ffmpeg) |
+| Photos, order, 15/30/60 seconds | `ListingReels::choose/photos`, `reel-settings.tsx` | `ListingReelTest`, `reel-settings.test.tsx` |
+| Facts on screen; "Digitally altered" in the video | `FfmpegReelRenderer::render` | `ListingReelTest` |
+| Music from HQ's library, off by default | `ReelMusicController`, `reel-music.tsx` | `ListingReelTest`, `reel-music.test.tsx` |
+| End card with agent, Appraisal QR and brand | `FfmpegReelRenderer::endCard`, `ListingReels::qrCode` | `ListingReelTest` |
+| Previews: Facebook, Instagram feed and Reels, LinkedIn, cut at "…more" | `PostPreviews`, `post-preview.tsx` | `CampaignsTest`, `SocialCaptionsTest`, `post-preview.test.tsx` |
+| Checklist: words and price, length, image, altered labels, account | `PostPreviews::one/reels/accountCheck` | `CampaignsTest`, `SocialCaptionsTest` |
+| Approve all; leave one out; change the time | `Campaigns::include/update`, `CampaignController::include` | `CampaignsTest`, `show.test.tsx` |
+| Private sellers: previews and downloads | `forCaptions`, `social-captions.tsx` | `SocialCaptionsTest` |
+| Website | `FeatureCatalogue` (three sprint 46 items) | `FeatureCatalogueTest` |
+
+Not in this sprint: posting videos to Reels automatically (owners download and post from the app); the agency's
+connected accounts post the square image as before.
 
 No changes to sending or connected accounts during 18–19 Dec (Real Estate Geelong go-live): 46.1 and 46.3 only add
 captions and previews before approval; 46.2 makes extra files.

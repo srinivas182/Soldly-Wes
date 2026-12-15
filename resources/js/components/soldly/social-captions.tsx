@@ -123,7 +123,7 @@ export function SocialCaptions({ base, video }: { base: string; video?: string |
                                             <Download className="size-3.5" aria-hidden="true" /> Download the image
                                         </a>
                                     )}
-                                    {video && p.channel !== 'linkedin' && (
+                                    {video && (p.channel === 'facebook' || p.channel === 'instagram') && (
                                         <a href={video} className="inline-flex items-center gap-1 font-medium underline">
                                             <Download className="size-3.5" aria-hidden="true" /> Download the video
                                         </a>
