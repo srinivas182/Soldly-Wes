@@ -19,7 +19,17 @@ export interface MediaItem {
     room?: string | null;
     room_guessed?: boolean;
     coached?: boolean;
+    /** AI enhancement (Sprint 44.1). */
+    enhance?: {
+        status: 'queued' | 'processing' | 'done' | 'failed';
+        mode: 'touch' | 'change' | null;
+        error: string | null;
+        original: string | null;
+    } | null;
 }
+
+/** What enhancing costs for this listing (null when it isn't switched on). */
+export type EnhanceAllowance = { kind: 'credits'; per_photo: number; left: number } | { kind: 'package'; included: number; left: number } | null;
 
 /** Photo coaching from the server (PhotoCoach::summary). */
 export interface PhotoCoachSummary {
@@ -40,6 +50,7 @@ interface MediaManagerProps {
     state: string;
     disabled: boolean;
     coach?: PhotoCoachSummary;
+    enhance?: EnhanceAllowance;
     onChange: (media: MediaItem[], listing: unknown) => void;
 }
 
@@ -51,7 +62,8 @@ function csrf(): string {
 }
 
 /** Photos, floor plans, video, virtual tour and documents for a listing. */
-export function MediaManager({ base, media, limits, docKinds, state, disabled, coach, onChange }: MediaManagerProps) {
+export function MediaManager({ base, media, limits, docKinds, state, disabled, coach, enhance = null, onChange }: MediaManagerProps) {
+    const [showOriginal, setShowOriginal] = useState<number | null>(null);
     const [busy, setBusy] = useState<string | null>(null);
     const [error, setError] = useState<string | null>(null);
     const [docKind, setDocKind] = useState('building_report');
@@ -87,9 +99,10 @@ export function MediaManager({ base, media, limits, docKinds, state, disabled, c
 
     // While new photos are being coached, check back a few times for the room labels.
     const polls = useRef(0);
-    const pending = coach?.pending ?? false;
+    const enhancing = media.some((m) => m.enhance?.status === 'queued' || m.enhance?.status === 'processing');
+    const pending = (coach?.pending ?? false) || enhancing;
     useEffect(() => {
-        if (!pending || polls.current >= 10) {
+        if (!pending || polls.current >= (enhancing ? 90 : 10)) {
             return;
         }
         const timer = setTimeout(() => {
@@ -225,7 +238,21 @@ export function MediaManager({ base, media, limits, docKinds, state, disabled, c
                     {photos.map((p, i) => (
                         <li key={p.id} className="border-brand-line overflow-hidden rounded-xl border bg-white">
                             <div className="relative">
-                                {p.thumb && <img src={p.thumb} alt={p.caption ?? `Photo ${i + 1}`} className="aspect-[4/3] w-full object-cover" />}
+                                {p.thumb && (
+                                    <img
+                                        src={showOriginal === p.id && p.enhance?.original ? p.enhance.original : p.thumb}
+                                        alt={p.caption ?? `Photo ${i + 1}`}
+                                        className="aspect-[4/3] w-full object-cover"
+                                    />
+                                )}
+                                {(p.enhance?.status === 'queued' || p.enhance?.status === 'processing') && (
+                                    <span
+                                        className="absolute inset-x-2 bottom-2 rounded-full bg-white/90 px-2 py-0.5 text-center text-xs font-semibold"
+                                        role="status"
+                                    >
+                                        Enhancing…
+                                    </span>
+                                )}
                                 {p.is_hero && (
                                     <span className="bg-brand-ink absolute top-2 left-2 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold text-white">
                                         <Star className="size-3" aria-hidden="true" /> Cover
@@ -282,11 +309,23 @@ export function MediaManager({ base, media, limits, docKinds, state, disabled, c
                                         }}
                                     />
                                 </label>
+                                {enhance && (
+                                    <EnhanceControls
+                                        item={p}
+                                        index={i}
+                                        allowance={enhance}
+                                        disabled={disabled || busy !== null}
+                                        showingOriginal={showOriginal === p.id}
+                                        onCompare={() => setShowOriginal(showOriginal === p.id ? null : p.id)}
+                                        onEnhance={(mode) => void run('Starting…', () => send(`/${p.id}/enhance`, 'POST', { mode }))}
+                                        onOriginal={() => void run('Saving…', () => send(`/${p.id}/original`, 'POST'))}
+                                    />
+                                )}
                                 <label className="flex items-center gap-2 text-xs">
                                     <input
                                         type="checkbox"
                                         className="size-4"
-                                        disabled={disabled}
+                                        disabled={disabled || (p.enhance?.status === 'done' && p.enhance.mode === 'change')}
                                         checked={p.is_digitally_altered}
                                         onChange={(e) =>
                                             void run('Saving…', () => send(`/${p.id}`, 'PATCH', { is_digitally_altered: e.target.checked }))
@@ -481,5 +520,92 @@ export function MediaManager({ base, media, limits, docKinds, state, disabled, c
                 </ul>
             </section>
         </div>
+    );
+}
+
+/** Enhance one photo: touch-ups (no label) or a clear sky (labelled), compare, and go back to the original (Sprint 44.1). */
+function EnhanceControls({
+    item,
+    index,
+    allowance,
+    disabled,
+    showingOriginal,
+    onCompare,
+    onEnhance,
+    onOriginal,
+}: {
+    item: MediaItem;
+    index: number;
+    allowance: NonNullable<EnhanceAllowance>;
+    disabled: boolean;
+    showingOriginal: boolean;
+    onCompare: () => void;
+    onEnhance: (mode: 'touch' | 'change') => void;
+    onOriginal: () => void;
+}) {
+    const working = item.enhance?.status === 'queued' || item.enhance?.status === 'processing';
+    const done = item.enhance?.status === 'done';
+    const cost =
+        allowance.kind === 'credits' ? `${allowance.per_photo} AI credits` : `${allowance.left} of ${allowance.included} left in your package`;
+    const none = allowance.left < (allowance.kind === 'credits' ? allowance.per_photo : 1);
+
+    if (done) {
+        return (
+            <div className="space-y-1.5 text-xs">
+                <p className="text-tone-green-fg flex items-center gap-1">
+                    <Sparkles className="size-3.5" aria-hidden="true" />
+                    {item.enhance?.mode === 'change' ? 'Enhanced with a clear sky (labelled)' : 'Enhanced (light, colour, straight lines)'}
+                </p>
+                <div className="flex flex-wrap gap-1.5">
+                    {item.enhance?.original && (
+                        <button type="button" className={button} onClick={onCompare} aria-pressed={showingOriginal}>
+                            {showingOriginal ? 'Show enhanced' : 'Compare with original'}
+                        </button>
+                    )}
+                    <button type="button" className={button} disabled={disabled} onClick={onOriginal}>
+                        Use original
+                    </button>
+                </div>
+            </div>
+        );
+    }
+
+    return (
+        <details className="text-xs">
+            <summary className="cursor-pointer font-medium">
+                <Sparkles className="mr-1 inline size-3.5" aria-hidden="true" />
+                Enhance with AI {working ? '(working…)' : ''}
+            </summary>
+            {item.enhance?.status === 'failed' && (
+                <p className="text-tone-orange-fg mt-1">{item.enhance.error ?? 'Enhancement failed.'} Nothing was changed.</p>
+            )}
+            <p className="text-brand-muted mt-1">Uses {cost}. The original is always kept.</p>
+            <div className="mt-1.5 flex flex-wrap gap-1.5">
+                <button
+                    type="button"
+                    className={button}
+                    disabled={disabled || working || none}
+                    onClick={() => onEnhance('touch')}
+                    aria-label={`Touch up photo ${index + 1}: light, colour and straight lines`}
+                >
+                    Touch up
+                </button>
+                <button
+                    type="button"
+                    className={button}
+                    disabled={disabled || working || none}
+                    onClick={() => onEnhance('change')}
+                    aria-label={`Touch up photo ${index + 1} and add a clear sky (labelled Digitally altered)`}
+                >
+                    Touch up + clear sky
+                </button>
+            </div>
+            <p className="text-brand-muted mt-1">A new sky changes what buyers see, so the photo is labelled “Digitally altered”.</p>
+            {none && (
+                <p className="text-tone-orange-fg mt-1">
+                    {allowance.kind === 'credits' ? 'Not enough AI credits left.' : 'No enhanced photos left in your package.'}
+                </p>
+            )}
+        </details>
     );
 }

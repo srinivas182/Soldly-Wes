@@ -93,6 +93,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $withdrawn_at
  * @property string $source
  * @property int|null $seller_package_id
+ * @property int $photo_enhancements_used enhanced photos counted against the seller's package (Sprint 44.1)
  * @property string|null $price_mode exact | range | offers_over | hidden
  * @property string|null $zoning
  * @property array<string, mixed>|null $lease_details

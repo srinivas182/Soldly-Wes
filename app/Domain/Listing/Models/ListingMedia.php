@@ -37,6 +37,14 @@ use Illuminate\Support\Facades\Storage;
  * @property int|null $room_confidence
  * @property string|null $phash
  * @property Carbon|null $coached_at
+ * @property array<string, string>|null $original_paths the photo as uploaded, while an enhanced version is used (Sprint 44.1)
+ * @property string|null $enhance_status queued, processing, done or failed
+ * @property string|null $enhance_mode touch or change
+ * @property string|null $enhance_image_id
+ * @property string|null $enhance_reference
+ * @property string|null $enhance_error
+ * @property int $enhance_checks
+ * @property Carbon|null $enhanced_at
  */
 class ListingMedia extends Model
 {
@@ -56,6 +64,8 @@ class ListingMedia extends Model
             'type' => MediaType::class,
             'is_hero' => 'boolean',
             'is_digitally_altered' => 'boolean',
+            'original_paths' => 'array',
+            'enhanced_at' => 'datetime',
             'variant_paths' => 'array',
             'checks' => 'array',
             'room_confidence' => 'integer',

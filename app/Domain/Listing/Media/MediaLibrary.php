@@ -152,7 +152,7 @@ class MediaLibrary
     public function remove(ListingMedia $media, User $by): void
     {
         $listing = $media->listing;
-        foreach (array_unique(array_values($media->variant_paths ?? [])) as $path) {
+        foreach (array_unique([...array_values($media->variant_paths ?? []), ...array_values($media->original_paths ?? [])]) as $path) {
             $this->store->delete($path);
         }
         $wasHero = $media->is_hero;
@@ -189,6 +189,9 @@ class MediaLibrary
             'room' => $m->room,
             'room_guessed' => $m->room !== null && $m->room_confidence !== null,
             'coached' => $m->coached_at !== null,
+            // AI enhancement (Sprint 44.1)
+            'enhance' => $m->enhance_status === null ? null : ['status' => $m->enhance_status, 'mode' => $m->enhance_mode, 'error' => $m->enhance_error,
+                'original' => $m->enhance_status === 'done' && isset($m->original_paths['thumb']) ? $this->store->url($m->original_paths['thumb'], 60) : null],
         ])->all());
     }
 

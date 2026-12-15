@@ -69,6 +69,13 @@ return [
         'cdn' => env('SPACES_CDN', ''),
     ],
 
+    /* AI photo enhancement (Sprint 44.1): Autoenhance, set on the Integrations page. */
+    'autoenhance' => [
+        'key' => env('AUTOENHANCE_KEY'),
+        'base' => env('AUTOENHANCE_BASE', 'https://api.autoenhance.ai'),
+        'credits_per_photo' => 4, // AI credits an agency uses per enhanced photo (Autoenhance charges about $0.32)
+    ],
+
     'media' => [
         'max_photos' => (int) env('SOLDLY_MAX_PHOTOS', 50),
         'max_floor_plans' => (int) env('SOLDLY_MAX_FLOOR_PLANS', 5),

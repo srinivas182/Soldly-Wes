@@ -6,6 +6,7 @@ use App\Domain\Ai\ListingWriter;
 use App\Domain\Ai\WordingChecks;
 use App\Domain\Listing\Enums\ListingType;
 use App\Domain\Listing\Enums\MediaType;
+use App\Domain\Listing\Media\Enhance\PhotoEnhancer;
 use App\Domain\Listing\Media\PhotoCoach;
 use App\Domain\Listing\Models\Listing;
 use App\Domain\Listing\Public\ListingStatusChanges;
@@ -143,6 +144,7 @@ class ListingStudio
             'missing' => $missing !== null && ! $missing['passed'] ? $missing['detail'] : null,
             'photos' => $listing->media()->where('type', MediaType::Photo->value)->count(),
             'photoCoach' => $this->coach->summary($listing),
+            'enhance' => ($e = app(PhotoEnhancer::class))->available() ? $e->allowance($listing) : null, // Sprint 44.1
             'publicUrl' => in_array($listing->status, PublicListings::VISIBLE, true) ? $this->public->path($listing) : null,
             'statusOptions' => $this->statuses->options($listing),
             'portals' => $this->portals->for($listing),

@@ -7,7 +7,7 @@ import { type Demand, DemandSummary } from '@/components/soldly/demand-summary';
 import { ListingScorePanel, type ScoreResult } from '@/components/soldly/listing-score';
 import { ListingStatusControls } from '@/components/soldly/listing-status';
 import { MarketingPieces } from '@/components/soldly/marketing-pieces';
-import { type MediaItem, MediaManager, type PhotoCoachSummary } from '@/components/soldly/media-manager';
+import { type EnhanceAllowance, type MediaItem, MediaManager, type PhotoCoachSummary } from '@/components/soldly/media-manager';
 import { PageHeader } from '@/components/soldly/page-header';
 import { type PortalRow, PortalStatusPanel } from '@/components/soldly/portal-status';
 import { SreAccountConsent, type SreAccountPanel } from '@/components/soldly/sre-account-consent';
@@ -54,6 +54,7 @@ export interface StudioListing {
     ai?: AiState;
     score?: ScoreResult;
     photoCoach?: PhotoCoachSummary;
+    enhance?: EnhanceAllowance;
     publicUrl?: string | null;
     statusOptions?: Record<string, string>;
     portals?: PortalRow[];
@@ -556,6 +557,7 @@ export default function Studio({
                             state={listing.state}
                             disabled={!canEdit}
                             coach={listing.photoCoach}
+                            enhance={listing.enhance ?? null}
                             onChange={(next, updated) => {
                                 setMedia(next);
                                 setListing(updated as StudioListing);
