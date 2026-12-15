@@ -52,7 +52,7 @@ class Inspections
     /**
      * @param  array{starts_at: Carbon, ends_at: Carbon, type?: InspectionType, capacity?: int|null, registration_required?: bool, notes?: string|null}  $data
      */
-    public function schedule(Listing $listing, array $data, User $by): Inspection
+    public function schedule(Listing $listing, array $data, User $by, bool $bySeller = false): Inspection
     {
         if ($data['starts_at']->isPast()) {
             throw ValidationException::withMessages(['starts_at' => 'Choose a time in the future.']);
@@ -72,8 +72,9 @@ class Inspections
             'host_user_id' => $by->id,
             'notes' => $data['notes'] ?? null,
             'safety_token' => $listing->seller_id !== null ? Str::random(40) : null,
+            'added_by_seller' => $bySeller && $listing->agency_id !== null, // the vendor of an agency listing (Sprint 47.1)
         ]);
-        $this->audit->log('inspection.scheduled', $listing, [], ['inspection' => $inspection->id], $by);
+        $this->audit->log('inspection.scheduled', $listing, [], ['inspection' => $inspection->id, 'by_seller' => $bySeller], $by);
         $this->changed($inspection, 'scheduled');
 
         return $inspection;
@@ -121,7 +122,10 @@ class Inspections
             throw ValidationException::withMessages(['inspection' => 'That inspection is no longer open for booking.']);
         }
         $people = max(1, min(6, (int) ($data['people'] ?? 1)));
-        $left = $inspection->placesLeft();
+        if ($inspection->bookable && $inspection->placesLeft() === 0) {
+            throw ValidationException::withMessages(['inspection' => 'That time has just been taken. Please choose another.']);
+        }
+        $left = $inspection->bookable ? null : $inspection->placesLeft();
         if ($left !== null && $left < $people) {
             throw ValidationException::withMessages(['inspection' => $left === 0 ? 'That inspection is full. Ask for a private inspection instead.' : "Only {$left} places are left."]);
         }
@@ -134,6 +138,12 @@ class Inspections
             return $booking;
         }
         $booking = DB::transaction(function () use ($booking, $inspection, $contact, $conversation, $source, $people, $listing): InspectionBooking {
+            if ($inspection->bookable) {
+                // A private slot: lock it so two buyers can't take the same time (Sprint 47.1).
+                if (Inspection::query()->whereKey($inspection->id)->lockForUpdate()->first()?->placesLeft() === 0) {
+                    throw ValidationException::withMessages(['inspection' => 'That time has just been taken. Please choose another.']);
+                }
+            }
             $booking ??= new InspectionBooking(['inspection_id' => $inspection->id, 'contact_id' => $contact->id, 'token' => Str::random(40)]);
             $booking->fill(['conversation_id' => $conversation->id, 'status' => 'booked', 'source' => $source, 'people' => $people, 'reminded_day_at' => null, 'reminded_soon_at' => null])->save();
             $this->outbox->record('inspection', $inspection->id, 'inspection.booked', ['listing_id' => $listing->id, 'booking_id' => $booking->id, 'source' => $source, 'people' => $people], $listing->agency_id);

@@ -46,7 +46,7 @@ class SellPagesTest extends TestCase
             ->component('platform/pricing')->has('plans', 3)->has('comparison')); // Sprint 37.2: agencies and agents first
         $this->get(self::MAIN.'/pricing/sell-it-yourself')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
             ->component('platform/sell-it-yourself')->has('packages', 2)->where('houseUrl', 'http://homes.soldly.test')
-            ->where('everyPackage', FeatureCatalogue::everyPackage())->has('everyPackage', 4)); // Sprint 47.0
+            ->where('everyPackage', FeatureCatalogue::everyPackage())->has('everyPackage', 5)); // Sprint 47.0
         $this->get(self::MAIN.'/websites')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page->component('platform/websites')->has('plans', 3));
         $this->get(self::MAIN.'/join')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page->component('platform/start'));
         $this->get('http://homes.soldly.test/pricing')->assertNotFound();

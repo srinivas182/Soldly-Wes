@@ -202,7 +202,12 @@ class PublicListings
             'can_enquire' => in_array($listing->status, [ListingStatus::Active, ListingStatus::UnderOffer], true),
             'inspections' => in_array($listing->status, [ListingStatus::Active, ListingStatus::UnderOffer], true)
                 ? array_values(Inspection::query()->with('listing')->where('listing_id', $listing->id)->where('type', InspectionType::OpenHome->value)->upcoming()->limit(6)->get()
-                    ->map(fn (Inspection $i) => ['id' => $i->id, 'label' => InspectionTimes::label($i), 'starts_at' => $i->starts_at->toIso8601String(), 'places_left' => $i->placesLeft(), 'registration_required' => $i->registration_required, 'running_late' => $i->running_late_minutes])->all())
+                    // Sprint 47.1: free private times buyers can book, one buyer each; taken ones are not shown.
+                    ->concat(Inspection::query()->with('listing')->where('listing_id', $listing->id)->where('bookable', true)->upcoming()->orderBy('starts_at')->limit(30)->get()
+                        ->filter(fn (Inspection $i) => $i->placesLeft() !== 0)->take(12))
+                    ->sortBy(fn (Inspection $i) => $i->starts_at->getTimestamp())
+                    ->map(fn (Inspection $i) => ['id' => $i->id, 'label' => InspectionTimes::label($i), 'starts_at' => $i->starts_at->toIso8601String(), 'places_left' => $i->bookable ? null : $i->placesLeft(),
+                        'registration_required' => $i->registration_required, 'running_late' => $i->running_late_minutes, 'private' => $i->bookable])->values()->all())
                 : [],
             'private_seller' => $listing->seller_id !== null,
             'offers_open' => Offers::closedReason($listing) === null,
