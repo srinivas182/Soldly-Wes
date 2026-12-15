@@ -44,6 +44,12 @@ export default function AdminAcademy({
                 actions={
                     <>
                         <Link
+                            href="/admin/academy/library"
+                            className="border-brand-line inline-flex min-h-10 items-center rounded-full border bg-white px-4 text-sm font-medium"
+                        >
+                            Video library
+                        </Link>
+                        <Link
                             href="/admin/academy/presenter"
                             className="border-brand-line inline-flex min-h-10 items-center rounded-full border bg-white px-4 text-sm font-medium"
                         >

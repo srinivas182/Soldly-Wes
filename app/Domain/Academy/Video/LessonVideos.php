@@ -58,6 +58,9 @@ class LessonVideos
         if (! $this->ready()) {
             throw ValidationException::withMessages(['video' => 'Connect HeyGen in Integrations and choose a presenter first.']);
         }
+        if ($lesson->course->needsSignOff()) {
+            throw ValidationException::withMessages(['video' => "Sign off \"{$lesson->course->title}\" in the video library before making its videos."]);
+        }
         if (trim((string) $lesson->script) === '') {
             throw ValidationException::withMessages(['video' => "\"{$lesson->title}\" has no script yet."]);
         }

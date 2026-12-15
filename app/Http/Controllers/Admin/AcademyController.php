@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Domain\Academy\CourseBuilder;
 use App\Domain\Academy\CourseEditor;
 use App\Domain\Academy\Jobs\BuildCourseExtras;
+use App\Domain\Academy\Jobs\WriteLibraryScripts;
 use App\Domain\Academy\Models\Course;
 use App\Domain\Academy\Models\CourseScenario;
 use App\Domain\Academy\Models\Lesson;
@@ -58,6 +59,10 @@ class AcademyController extends Controller
         Route::put('academy/presenter', [self::class, 'savePresenter'])->name('academy.presenter.save');
         Route::post('academy/lessons/{lesson}/script', [self::class, 'script'])->whereNumber('lesson')->middleware('throttle:20,1')->name('academy.lessons.script');
         Route::post('academy/lessons/{lesson}/video', [self::class, 'video'])->whereNumber('lesson')->middleware('throttle:30,1')->name('academy.lessons.video');
+        // Sprint 42.5: the starter video library.
+        Route::get('academy/library', [self::class, 'library'])->name('academy.library');
+        Route::post('academy/library/scripts', [self::class, 'libraryScripts'])->middleware('throttle:3,1')->name('academy.library.scripts');
+        Route::put('academy/courses/{course}/sign-off', [self::class, 'signOff'])->whereNumber('course')->name('academy.courses.sign-off');
         Route::post('academy/courses/{course}/scenarios', [self::class, 'writeScenarios'])->whereNumber('course')->middleware('throttle:10,1')->name('academy.courses.scenarios');
         Route::delete('academy/scenarios/{scenario}', [self::class, 'deleteScenario'])->whereNumber('scenario')->name('academy.scenarios.destroy');
         Route::post('academy/courses/{course}/videos', [self::class, 'courseVideos'])->whereNumber('course')->middleware('throttle:10,1')->name('academy.courses.videos');
@@ -268,6 +273,50 @@ class AcademyController extends Controller
         return back()->with('status', "Making the video for \"{$model->title}\". It usually takes a few minutes.");
     }
 
+    /** The starter library board (Sprint 42.5). */
+    public function library(LessonVideos $videos, ScriptWriter $writer): Response
+    {
+        $courses = Course::query()->whereNull('agency_id')->whereNotNull('starter_key')->with('lessons')->orderBy('position')->get();
+        $rate = (float) config('academy.heygen.cost_per_minute');
+
+        return Inertia::render('admin/academy-library', [
+            'courses' => $courses->map(function (Course $c) use ($rate): array {
+                $minutes = round($c->lessons->sum(fn (Lesson $l) => ScriptWriter::minutes($l->script)), 1);
+
+                return [
+                    'id' => $c->id, 'title' => $c->title, 'lessons' => $c->lessons->count(),
+                    'scripts' => $c->lessons->filter(fn (Lesson $l) => filled($l->script))->count(),
+                    'ready' => $c->lessons->where('video_status', 'ready')->count(),
+                    'making' => $c->lessons->whereIn('video_status', ['queued', 'rendering'])->count(),
+                    'failed' => $c->lessons->where('video_status', 'failed')->count(),
+                    'minutes' => $minutes, 'cost' => round($minutes * $rate, 2),
+                    'reviewed_by' => $c->reviewed_by, 'reviewed_at' => $c->reviewed_at?->timezone('Australia/Sydney')->format('j M Y'),
+                    'checked_on' => $c->checked_on?->format('j M Y'),
+                ];
+            })->values(),
+            'videosReady' => $videos->ready(), 'scriptAi' => $writer->available(),
+            'progress' => Cache::get(WriteLibraryScripts::PROGRESS),
+        ]);
+    }
+
+    public function libraryScripts(): RedirectResponse
+    {
+        WriteLibraryScripts::dispatch();
+
+        return back()->with('status', 'Writing scripts for every starter lesson that has none. Refresh in a few minutes; read and edit them in each course.');
+    }
+
+    /** "Checked by" a person, before videos are made; changing the course clears it. */
+    public function signOff(Request $request, int $course, AuditLogger $audit): RedirectResponse
+    {
+        $model = $this->hqCourse($course);
+        $data = $request->validate(['reviewed_by' => ['required', 'string', 'max:120']]);
+        $model->forceFill(['reviewed_by' => trim((string) $data['reviewed_by']), 'reviewed_at' => now()])->save();
+        $audit->log('academy.course_signed_off', $model, [], ['reviewed_by' => $model->reviewed_by], $this->me($request));
+
+        return back()->with('status', "\"{$model->title}\" signed off. Its videos can be made now.");
+    }
+
     /** The AI writes three practice scenarios for the course. */
     public function writeScenarios(int $course, ScenarioWriter $writer): RedirectResponse
     {
@@ -289,6 +338,9 @@ class AcademyController extends Controller
     public function courseVideos(int $course, LessonVideos $videos): RedirectResponse
     {
         $model = $this->hqCourse($course);
+        if ($model->needsSignOff()) {
+            throw ValidationException::withMessages(['video' => "Sign off \"{$model->title}\" in the video library before making its videos."]);
+        }
         $todo = $model->lessons()->whereNotNull('script')->where(fn ($q) => $q->whereNull('video_status')->orWhereIn('video_status', ['failed']))->get();
         foreach ($todo as $l) {
             $videos->queue($l);

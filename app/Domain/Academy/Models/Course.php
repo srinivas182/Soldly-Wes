@@ -29,6 +29,8 @@ use Illuminate\Support\Carbon;
  * @property bool $hq_edited
  * @property list<string>|null $outcomes
  * @property Carbon|null $checked_on
+ * @property string|null $reviewed_by who signed off the content (Sprint 42.5)
+ * @property Carbon|null $reviewed_at
  * @property Carbon $created_at
  * @property Carbon $updated_at
  * @property-read Agency|null $agency
@@ -55,13 +57,19 @@ class Course extends Model
 
     protected function casts(): array
     {
-        return ['ai_draft' => 'boolean', 'hq_edited' => 'boolean', 'outcomes' => 'array', 'checked_on' => 'date'];
+        return ['ai_draft' => 'boolean', 'hq_edited' => 'boolean', 'outcomes' => 'array', 'checked_on' => 'date', 'reviewed_at' => 'datetime'];
     }
 
     /** @return BelongsTo<Agency, $this> */
     public function agency(): BelongsTo
     {
         return $this->belongsTo(Agency::class);
+    }
+
+    /** Starter courses must be signed off before videos are made (Sprint 42.5). */
+    public function needsSignOff(): bool
+    {
+        return $this->starter_key !== null && $this->agency_id === null && $this->reviewed_at === null;
     }
 
     /** @return HasMany<CourseScenario, $this> */
