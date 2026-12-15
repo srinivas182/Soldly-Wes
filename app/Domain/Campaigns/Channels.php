@@ -78,7 +78,7 @@ class Channels
         }
         $graph = rtrim((string) config('campaigns.meta.graph'), '/');
         $image = $this->image($item, $listing, $campaign->moment);
-        $caption = $campaign->captionFor($item->channel).$this->tagged($campaign, $listing); // per platform (Sprint 46.1)
+        $caption = $this->captionWithLink($campaign, $listing, $item->channel); // per platform (Sprint 46.1)
         if ($item->channel === 'facebook') {
             $response = Http::asForm()->timeout(30)->post("{$graph}/{$account->external_id}/photos", ['url' => $image, 'caption' => $caption, 'access_token' => $account->token]);
             $id = $response->json('post_id') ?? $response->json('id');
@@ -216,12 +216,26 @@ class Channels
         return $base.(str_contains($base, '?') ? '&' : '?').'c='.$campaign->token;
     }
 
-    private function tagged(Campaign $campaign, Listing $listing): string
+    /**
+     * The Facebook or Instagram words as posted: the listing link carries the campaign tag, so visits
+     * and leads are counted. A plain listing link in the words is swapped for the tagged one; words
+     * with no link get it on its own line; a different link the agent typed is left alone.
+     */
+    public function captionWithLink(Campaign $campaign, Listing $listing, string $channel = 'facebook'): string
     {
-        $caption = (string) $campaign->caption;
+        $caption = $campaign->captionFor($channel);
         $link = $this->link($campaign, $listing);
+        if (str_contains($caption, $link)) {
+            return $caption;
+        }
+        $l = $this->data->for($listing)['listing'];
+        foreach (array_unique([(string) $l['url'], (string) $l['estimate_url'], (string) $l['short_url']]) as $plain) {
+            if ($plain !== '' && preg_match('/'.preg_quote($plain, '/').'(?![\w\/?&=.-])/', $caption) === 1) {
+                return (string) preg_replace('/'.preg_quote($plain, '/').'(?![\w\/?&=.-])/', $link, $caption, 1);
+            }
+        }
 
-        return str_contains($caption, 'http') ? '' : "\n".$link;
+        return str_contains($caption, 'http') ? $caption : $caption."\n".$link;
     }
 
     private function assertOk(Response $response, SocialAccount $account): void

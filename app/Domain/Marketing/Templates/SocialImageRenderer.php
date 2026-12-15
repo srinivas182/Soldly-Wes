@@ -71,6 +71,18 @@ class SocialImageRenderer
         } elseif (isset($photos[0])) {
             $this->cover($im, $photos[0], $px, $py, $pw, $ph);
         }
+        if (isset($photos[0]) && (($l['photos_altered'][0] ?? false) === true)) {
+            // The cover photo was digitally altered: say so on the image, as the listing page does (Sprint 46.3).
+            $tag = 'Digitally altered';
+            $ts = 20 * ($landscape ? 0.8 : 0.9);
+            $tb = imagettfbbox($ts, 0, $this->bold, $tag) ?: [0, 0, 0, 0, 0, 0, 0, 0];
+            $tw = $tb[2] - $tb[0] + (int) ($ts * 1.2);
+            $th = (int) ($ts * 2);
+            $tx = $px + $pw - $tw - (int) ($ts * 0.8);
+            $ty = ($options->preset === 'photo' && ! $landscape ? $ph : $py + $ph) - $th - (int) ($ts * 0.8);
+            imagefilledrectangle($im, $tx, $ty, $tx + $tw, $ty + $th, imagecolorallocatealpha($im, 0, 0, 0, 40) ?: $brand);
+            imagettftext($im, $ts, 0, $tx + (int) ($ts * 0.6), $ty + (int) ($th / 2 + $ts / 2), $white, $this->bold, $tag);
+        }
 
         $pad = (int) round($w * ($landscape ? 0.035 : 0.06));
         $x = $landscape ? $pw + $pad : $pad;

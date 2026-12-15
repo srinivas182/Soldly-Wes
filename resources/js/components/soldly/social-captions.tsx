@@ -1,5 +1,6 @@
 /** Social posts for each platform, written from the listing's facts, to copy and post anywhere (Sprint 46.1). */
-import { Copy, Sparkles } from 'lucide-react';
+import { PostPreview, type PostPreviewData } from '@/components/soldly/post-preview';
+import { Copy, Download, Sparkles } from 'lucide-react';
 import { useState } from 'react';
 
 const MOMENTS: Record<string, string> = {
@@ -25,12 +26,16 @@ function csrf(): string {
     return decodeURIComponent(document.cookie.match(/XSRF-TOKEN=([^;]+)/)?.[1] ?? '');
 }
 
-export function SocialCaptions({ base }: { base: string }) {
+/**
+ * Since Sprint 46.3 the panel also shows each post as it will look in the feed, with its checks, and
+ * the image and video to download for posting on your own accounts.
+ */
+export function SocialCaptions({ base, video }: { base: string; video?: string | null }) {
     const [moment, setMoment] = useState('just_listed');
     const [tone, setTone] = useState('warm');
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
-    const [result, setResult] = useState<{ captions: Captions; issues: Issues } | null>(null);
+    const [result, setResult] = useState<{ captions: Captions; issues: Issues; previews?: PostPreviewData[] } | null>(null);
     const [copied, setCopied] = useState<string | null>(null);
 
     const write = async () => {
@@ -105,6 +110,29 @@ export function SocialCaptions({ base }: { base: string }) {
                 <p role="alert" className="mt-2 text-sm text-red-700">
                     {error}
                 </p>
+            )}
+            {result?.previews && result.previews.length > 0 && (
+                <div className="mt-3">
+                    <h4 className="text-sm font-medium">How the posts will look</h4>
+                    <div className="mt-2 flex flex-wrap gap-4">
+                        {result.previews.map((p) => (
+                            <PostPreview key={p.channel} post={p} brand="You">
+                                <div className="flex flex-wrap gap-3 text-xs">
+                                    {p.image && (
+                                        <a href={p.image} download className="inline-flex items-center gap-1 font-medium underline">
+                                            <Download className="size-3.5" aria-hidden="true" /> Download the image
+                                        </a>
+                                    )}
+                                    {video && p.channel !== 'linkedin' && (
+                                        <a href={video} className="inline-flex items-center gap-1 font-medium underline">
+                                            <Download className="size-3.5" aria-hidden="true" /> Download the video
+                                        </a>
+                                    )}
+                                </div>
+                            </PostPreview>
+                        ))}
+                    </div>
+                </div>
             )}
             {result && (
                 <ul className="mt-3 space-y-3">

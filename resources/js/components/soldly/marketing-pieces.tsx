@@ -239,7 +239,7 @@ export function MarketingPieces({ base, hasPhotos }: { base: string; hasPhotos: 
                     )}
                 </div>
             )}
-            {hasPhotos && <SocialCaptions base={base} />}
+            {hasPhotos && <SocialCaptions base={base} video={reel?.shapes?.find((x) => x.shape === 'square')?.download ?? reel?.download ?? null} />}
             {share && (
                 <div className="border-brand-line mt-4 rounded-xl border p-3">
                     <h3 className="text-sm font-semibold">Share your listing</h3>

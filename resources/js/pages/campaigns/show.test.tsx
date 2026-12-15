@@ -95,6 +95,30 @@ describe('campaign page', () => {
         expect(routerPost).toHaveBeenCalledWith('/agent/campaigns/7/cancel');
     });
 
+    it('shows each post before it goes, lets a post be left out, and sets the send time', () => {
+        const preview = {
+            channel: 'facebook' as const,
+            name: 'Facebook',
+            account: 'Harbour Realty',
+            text: 'Sold in Manly.',
+            shown: 'Sold in Manly.',
+            more: false,
+            image: '/i.jpg',
+            link: null,
+            checks: [{ key: 'words', label: 'Words and price rules', ok: true, detail: 'Fine.' }],
+            ready: true,
+            item_id: 11,
+            status: 'pending',
+            left_out: false,
+        };
+        render(<CampaignShow {...props()} previews={[preview]} />);
+        expect(screen.getByText('See it before it posts')).toBeInTheDocument();
+        fireEvent.click(screen.getByRole('button', { name: 'Leave the Facebook post out' }));
+        expect(routerPost).toHaveBeenCalledWith('/agent/campaigns/7/items/11', { include: false }, expect.anything());
+        expect(screen.getByLabelText('Send time')).toHaveValue('');
+        expect(screen.getByText('Leave empty to send at your usual time.')).toBeInTheDocument();
+    });
+
     it('shows results once sent and locks the words', () => {
         render(<CampaignShow {...props({ status: 'sent', sent_at: '2027-02-10 10:00:00' }, false)} />);
         expect(screen.getByText(/1,200 reached on social/)).toBeInTheDocument();

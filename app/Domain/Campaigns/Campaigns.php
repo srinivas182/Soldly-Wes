@@ -30,6 +30,9 @@ use Throwable;
  */
 class Campaigns
 {
+    /** The note on a post the agent left out before sending (Sprint 46.3). */
+    public const LEFT_OUT = 'Left out before sending.';
+
     public function __construct(
         private readonly MarketingData $data,
         private readonly PublicListings $public,
@@ -154,7 +157,7 @@ class Campaigns
     /**
      * The agent checks the words and approves; or saves changes without sending yet.
      *
-     * @param  array{caption?: string|null, captions?: array<string, string|null>, email_subject?: string|null, email_intro?: string|null, sms_text?: string|null, alt_text?: string|null}  $edits
+     * @param  array{caption?: string|null, captions?: array<string, string|null>, email_subject?: string|null, email_intro?: string|null, sms_text?: string|null, alt_text?: string|null, send_at?: string|null}  $edits
      *
      * @throws ValidationException
      */
@@ -186,11 +189,28 @@ class Campaigns
         if (isset($fill['sms_text']) && mb_strlen($fill['sms_text']) > 300) {
             throw ValidationException::withMessages(['sms_text' => 'Keep the text under 300 characters.']);
         }
+        // A send time the agent chose (Sprint 46.3), in the listing's state, between now and 30 days.
+        $at = null;
+        if (isset($edits['send_at']) && $edits['send_at'] !== '') {
+            $tz = (string) config('sale.timezones.'.strtoupper((string) $listing->state), 'Australia/Sydney');
+            try {
+                $at = Carbon::createFromFormat('Y-m-d\TH:i', (string) $edits['send_at'], $tz);
+            } catch (Throwable) {
+                $at = null;
+            }
+            if (! $at instanceof Carbon || $at->lte(now()) || $at->gt(now()->addDays(30))) {
+                throw ValidationException::withMessages(['send_at' => 'Choose a time in the next 30 days.']);
+            }
+        }
         $campaign->forceFill($fill)->save();
         if ($approve) {
             $campaign->forceFill(['approved_by' => $by->id, 'approved_at' => now()])->save();
             $agency = Agency::query()->findOrFail($campaign->agency_id);
             $this->schedule($campaign, $this->settings($agency, $campaign->moment)['send_hour']);
+        }
+        if ($at !== null && ($approve || $campaign->status === 'scheduled')) {
+            $campaign->forceFill(['status' => 'scheduled', 'scheduled_at' => $at->utc()])->save();
+            $fill['send_at'] = $at->toIso8601String();
         }
         $this->audit->log($approve ? 'campaign.approved' : 'campaign.edited', $campaign, [], ['fields' => array_keys($fill)], $by);
     }
@@ -208,6 +228,27 @@ class Campaigns
             'tone' => $w['tone'], 'alt_text' => $w['alt_text'],
         ])->save();
         $this->audit->log('campaign.rewritten', $campaign, [], ['tone' => $w['tone']], $by);
+    }
+
+    /**
+     * Leave one post out before sending, or put it back (Sprint 46.3). The rest of the campaign still
+     * goes; email and SMS are left out the same way.
+     *
+     * @throws ValidationException
+     */
+    public function include(Campaign $campaign, CampaignItem $item, bool $include, User $by): void
+    {
+        if (! in_array($campaign->status, ['waiting', 'scheduled'], true) || $item->campaign_id !== $campaign->id) {
+            throw ValidationException::withMessages(['campaign' => 'This campaign has already gone out.']);
+        }
+        if ($include && $item->status === 'skipped' && $item->error === self::LEFT_OUT) {
+            $item->forceFill(['status' => 'pending', 'error' => null])->save();
+        } elseif (! $include && $item->status === 'pending') {
+            $item->forceFill(['status' => 'skipped', 'error' => self::LEFT_OUT])->save();
+        } else {
+            return;
+        }
+        $this->audit->log($include ? 'campaign.item_included' : 'campaign.item_left_out', $campaign, [], ['channel' => $item->channel], $by);
     }
 
     public function cancel(Campaign $campaign, User $by): void

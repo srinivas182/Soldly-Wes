@@ -39,7 +39,7 @@ class MarketingData
     }
 
     /**
-     * @return array{brand: array{name: string, colour: string, text: string, logo: string|null, lines: list<string>, fonts: array{heading: string, body: string}, secondary: string|null, accent: string|null, disclaimer: string|null}, listing: array{headline: string, price: string, address: string, suburb: string, type: string, status: string, facts: list<string>, description: string, features: list<string>, photos: list<string>, plan: string|null, url: string, short_url: string, rental: bool, estimate_url: string, agent: array{name: string, title: string|null, phone: string|null, email: string, photo: string|null}|null}}
+     * @return array{brand: array{name: string, colour: string, text: string, logo: string|null, lines: list<string>, fonts: array{heading: string, body: string}, secondary: string|null, accent: string|null, disclaimer: string|null}, listing: array{headline: string, price: string, address: string, suburb: string, type: string, status: string, facts: list<string>, description: string, features: list<string>, photos: list<string>, photos_altered: list<bool>, plan: string|null, url: string, short_url: string, rental: bool, estimate_url: string, agent: array{name: string, title: string|null, phone: string|null, email: string, photo: string|null}|null}}
      */
     public function for(Listing $listing): array
     {
@@ -64,11 +64,13 @@ class MarketingData
         $logo = $brand->logoBytesOnColour();
 
         $photos = [];
+        $altered = [];
         foreach ($listing->media()->where('type', MediaType::Photo->value)->orderBy('position')->limit(8)->get() as $photo) {
             /** @var ListingMedia $photo */
             $bytes = $this->store->get($photo->variant_paths['large'] ?? (string) $photo->path);
             if ($bytes !== null) {
                 $photos[] = $bytes;
+                $altered[] = (bool) $photo->is_digitally_altered; // labelled on social images (Sprint 46.3)
             }
         }
         $plan = null;
@@ -142,6 +144,7 @@ class MarketingData
                 'description' => (string) $listing->description,
                 'features' => array_slice($features, 0, 18),
                 'photos' => $photos,
+                'photos_altered' => $altered,
                 'plan' => $plan,
                 'url' => $url,
                 'short_url' => (string) preg_replace('#^https?://#', '', $storefront !== null ? $storefront->url('/') : ''),

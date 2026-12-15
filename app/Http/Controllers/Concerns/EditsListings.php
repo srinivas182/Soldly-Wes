@@ -7,6 +7,7 @@ use App\Domain\Ai\ListingWriter;
 use App\Domain\Brand\BrandKits;
 use App\Domain\Buyer\Matching\DemandCounter;
 use App\Domain\Campaigns\Models\Campaign;
+use App\Domain\Campaigns\PostPreviews;
 use App\Domain\Campaigns\SocialCaptions;
 use App\Domain\Compliance\ComplianceChecklist;
 use App\Domain\Copilot\Transcribe\TranscribeFailed;
@@ -474,7 +475,8 @@ trait EditsListings
         $data = $request->validate(['moment' => ['required', Rule::in(array_keys(Campaign::MOMENTS))], 'tone' => ['required', Rule::in(array_keys(SocialCaptions::TONES))]]);
         $written = $captions->write($model, $data['moment'], $data['tone']);
 
-        return response()->json(['captions' => $written, 'issues' => $captions->issues($model, $written)]);
+        return response()->json(['captions' => $written, 'issues' => $captions->issues($model, $written),
+            'previews' => app(PostPreviews::class)->forCaptions($model, $written, $data['moment'])]); // Sprint 46.3
     }
 
     /** Choose the video's photos, order, length, music and end-card QR, then remake it (Sprint 46.2). */
