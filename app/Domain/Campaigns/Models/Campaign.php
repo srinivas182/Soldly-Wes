@@ -18,6 +18,9 @@ use Illuminate\Support\Carbon;
  * @property string $status waiting, scheduled, sending, sent or cancelled
  * @property string $token
  * @property string|null $caption
+ * @property array<string, string>|null $captions one per platform: facebook, instagram, linkedin (Sprint 46.1)
+ * @property string|null $tone
+ * @property string|null $alt_text
  * @property string|null $email_subject
  * @property string|null $email_intro
  * @property string|null $sms_text
@@ -38,7 +41,15 @@ class Campaign extends Model
 
     protected function casts(): array
     {
-        return ['approved_at' => 'datetime', 'scheduled_at' => 'datetime', 'sent_at' => 'datetime', 'visits' => 'integer'];
+        return ['captions' => 'array', 'approved_at' => 'datetime', 'scheduled_at' => 'datetime', 'sent_at' => 'datetime', 'visits' => 'integer'];
+    }
+
+    /** The caption for one platform, falling back to the single caption (Sprint 46.1). */
+    public function captionFor(string $channel): string
+    {
+        $c = $this->captions[$channel] ?? null;
+
+        return is_string($c) && trim($c) !== '' ? $c : (string) $this->caption;
     }
 
     /**

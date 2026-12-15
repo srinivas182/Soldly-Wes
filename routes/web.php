@@ -555,6 +555,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('listings/{listing}/status', [SellerStudioController::class, 'changeStatus'])->middleware('throttle:studio')->name('listings.status');
         Route::get('listings/{listing}/marketing', [SellerStudioController::class, 'marketing'])->name('listings.marketing');
         Route::post('listings/{listing}/marketing', [SellerStudioController::class, 'marketingGenerate'])->middleware('throttle:checkout')->name('listings.marketing.generate');
+        Route::post('listings/{listing}/marketing/captions', [SellerStudioController::class, 'marketingCaptions'])->middleware('throttle:10,60')->name('listings.marketing.captions'); // Sprint 46.1
         Route::post('listings/{listing}/marketing/reel', [SellerStudioController::class, 'marketingReel'])->middleware('throttle:10,60')->name('listings.marketing.reel'); // Sprint 16.4
         SellerStudioController::languageRoutes(SellerStudioController::class); // other languages (Sprint 18.5)
         Route::post('listings/{listing}/submit', SubmitListingController::class)->middleware('throttle:checkout')->name('submit');
@@ -1129,6 +1130,7 @@ Route::middleware(['site:platform', 'auth', 'verified', 'platform'])->prefix('ad
     Route::post('listings/{listing}/status', [AdminStudioController::class, 'changeStatus'])->middleware('throttle:studio')->name('listings.status');
     Route::get('listings/{listing}/marketing', [AdminStudioController::class, 'marketing'])->name('listings.marketing');
     Route::post('listings/{listing}/marketing', [AdminStudioController::class, 'marketingGenerate'])->middleware('throttle:checkout')->name('listings.marketing.generate');
+    Route::post('listings/{listing}/marketing/captions', [AdminStudioController::class, 'marketingCaptions'])->middleware('throttle:10,60')->name('listings.marketing.captions'); // Sprint 46.1
     Route::post('listings/{listing}/marketing/reel', [AdminStudioController::class, 'marketingReel'])->middleware('throttle:10,60')->name('listings.marketing.reel'); // Sprint 16.4
     Route::get('billing', [AdminBillingController::class, 'index'])->name('billing.index');
     Route::post('billing/orders/{order}/refund', [AdminBillingController::class, 'refund'])->name('billing.refund');

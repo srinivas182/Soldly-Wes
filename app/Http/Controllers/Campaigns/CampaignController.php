@@ -10,6 +10,7 @@ use App\Domain\Campaigns\LetterboxOrders;
 use App\Domain\Campaigns\Models\Campaign;
 use App\Domain\Campaigns\Models\CampaignItem;
 use App\Domain\Campaigns\Models\LetterboxOrder;
+use App\Domain\Campaigns\SocialCaptions;
 use App\Domain\Listing\Models\Listing;
 use App\Domain\Shared\Tenancy\CurrentAgency;
 use App\Http\Controllers\Controller;
@@ -37,6 +38,7 @@ class CampaignController extends Controller
         Route::get('campaigns', [self::class, 'index'])->defaults('area', $area)->name('campaigns.index');
         Route::get('campaigns/{campaign}', [self::class, 'show'])->defaults('area', $area)->whereNumber('campaign')->name('campaigns.show');
         Route::put('campaigns/{campaign}', [self::class, 'update'])->defaults('area', $area)->whereNumber('campaign')->middleware('throttle:30,1')->name('campaigns.update');
+        Route::post('campaigns/{campaign}/rewrite', [self::class, 'rewrite'])->defaults('area', $area)->whereNumber('campaign')->middleware('throttle:20,10')->name('campaigns.rewrite'); // Sprint 46.1
         Route::post('campaigns/{campaign}/cancel', [self::class, 'cancel'])->defaults('area', $area)->whereNumber('campaign')->name('campaigns.cancel');
         Route::post('campaigns/{campaign}/consent', [self::class, 'consent'])->defaults('area', $area)->whereNumber('campaign')->name('campaigns.consent');
         Route::post('campaigns/{campaign}/letterbox', [self::class, 'letterbox'])->defaults('area', $area)->whereNumber('campaign')->middleware('throttle:checkout')->name('campaigns.letterbox');
@@ -68,7 +70,12 @@ class CampaignController extends Controller
                 'id' => $c->id, 'moment' => $c->moment, 'label' => $c->label(), 'status' => $c->status, 'caption' => $c->caption, 'email_subject' => $c->email_subject,
                 'email_intro' => $c->email_intro, 'sms_text' => $c->sms_text, 'scheduled_at' => $c->scheduled_at !== null ? Campaigns::localTime($c->scheduled_at, (string) $listing->state) : null,
                 'sent_at' => $c->sent_at?->toDateTimeString(), 'link' => $channels->link($c, $listing),
+                // One caption per platform, the tone and alt text, with any wording problems (Sprint 46.1).
+                'captions' => ['facebook' => $c->captionFor('facebook'), 'instagram' => $c->captionFor('instagram'), 'linkedin' => $c->captionFor('linkedin')],
+                'tone' => $c->tone ?? 'warm', 'alt_text' => $c->alt_text,
+                'issues' => app(SocialCaptions::class)->issues($listing, ['facebook' => $c->captionFor('facebook'), 'instagram' => $c->captionFor('instagram'), 'linkedin' => $c->captionFor('linkedin')]),
             ],
+            'tones' => SocialCaptions::TONES,
             'listing' => ['address' => $listing->displayAddress(), 'status' => $listing->status->value, 'just_sold_consent' => $listing->just_sold_consent, 'public_id' => $listing->public_id],
             'items' => $c->items()->with('account')->get()->map(fn (CampaignItem $i) => ['channel' => $i->channel, 'account' => $i->account?->name, 'status' => $i->status, 'error' => $i->error, 'metrics' => $i->metrics ?? []])->values(),
             'audience' => $c->items()->where('channel', 'email')->exists() ? $channels->audience($c, $listing)->count() : null,
@@ -89,11 +96,22 @@ class CampaignController extends Controller
         $c = $this->find($request, (int) $campaign);
         $data = $request->validate([
             'caption' => ['nullable', 'string', 'max:2000'], 'email_subject' => ['nullable', 'string', 'max:160'],
+            'captions' => ['sometimes', 'array'], 'captions.facebook' => ['nullable', 'string', 'max:2000'], 'captions.instagram' => ['nullable', 'string', 'max:2200'],
+            'captions.linkedin' => ['nullable', 'string', 'max:2000'], 'alt_text' => ['nullable', 'string', 'max:200'],
             'email_intro' => ['nullable', 'string', 'max:1000'], 'sms_text' => ['nullable', 'string', 'max:300'], 'approve' => ['boolean'],
         ]);
         $this->campaigns->update($c, $data, (bool) ($data['approve'] ?? false), $this->user($request));
 
         return back()->with('status', ($data['approve'] ?? false) ? 'Approved. It goes out at the send time shown.' : 'Saved.');
+    }
+
+    public function rewrite(Request $request, string $campaign): RedirectResponse
+    {
+        $c = $this->find($request, (int) $campaign);
+        $data = $request->validate(['tone' => ['required', Rule::in(array_keys(SocialCaptions::TONES))]]);
+        $this->campaigns->rewrite($c, $data['tone'], $this->user($request));
+
+        return back()->with('status', 'Written again. Check the words, then approve.');
     }
 
     public function cancel(Request $request, string $campaign): RedirectResponse
