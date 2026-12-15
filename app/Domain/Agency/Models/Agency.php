@@ -58,6 +58,7 @@ use Illuminate\Support\Carbon;
  * @property bool $academy_own_courses HQ lets the agency add its own Academy courses (Sprint 41.4)
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
+ * @property bool $seller_manages_inspections sellers may manage inspection times on new listings (Sprint 47.1)
  */
 class Agency extends Model
 {
@@ -66,6 +67,7 @@ class Agency extends Model
 
     protected $fillable = [
         'name',
+        'seller_manages_inspections',
         'slug',
         'legal_name',
         'abn',
@@ -85,6 +87,7 @@ class Agency extends Model
             'status' => AgencyStatus::class,
             'gst_registered' => 'boolean',
             'assistant_enabled' => 'boolean',
+            'seller_manages_inspections' => 'boolean',
             'agent_site_approval' => 'boolean',
             'academy_own_courses' => 'boolean',
             'coach_on' => 'boolean',

@@ -4,8 +4,11 @@ namespace App\Http\Controllers;
 
 use App\Domain\Agency\Models\AgentProfile;
 use App\Domain\Brand\BrandKits;
+use App\Domain\Inspection\Inspections;
+use App\Domain\Inspection\InspectionSlots;
 use App\Domain\Inspection\InspectionTimes;
 use App\Domain\Inspection\Models\InspectionAttendance;
+use App\Domain\Inspection\Notifications\SellerChangedTimes;
 use App\Domain\Listing\Models\Inspection;
 use App\Domain\Listing\Models\Listing;
 use App\Domain\Marketplace\Models\SellerReport;
@@ -14,8 +17,14 @@ use App\Domain\Offer\Models\Offer;
 use App\Domain\Shared\Audit\AuditLogger;
 use App\Domain\Vault\Models\Document;
 use App\Domain\Vault\Vault;
+use App\Models\User;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Http\Response as HttpResponse;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -50,8 +59,81 @@ class VendorPageController extends Controller
                 'feedback' => $attendances->whereNotNull('feedback')->sortByDesc('feedback_at')->take(10)->pluck('feedback')->values(),
             ],
             'offers' => ['count' => Offer::query()->visible()->where('listing_id', $listing->id)->count(), 'url' => url('/vendor-offers/'.$token)],
+            // Sprint 47.1: the seller adds and cancels times when the agency allows it. No buyer names here.
+            'times' => $this->times($listing),
             'documents' => $this->documents($listing)->map(fn (Document $d) => ['id' => $d->id, 'title' => $d->title, 'added' => $d->created_at->setTimezone($tz)->format('j M Y')])->values(),
         ]);
+    }
+
+    /** Add an open home or private times from the vendor's page (Sprint 47.1). */
+    public function addTimes(Request $request, string $token, InspectionSlots $slots, Inspections $inspections): RedirectResponse
+    {
+        $listing = $this->listing($token);
+        $host = $this->host($listing, $slots);
+        $data = $request->validate([
+            'kind' => ['required', Rule::in(['open_home', 'private_slots'])],
+            'date' => ['required', 'date_format:Y-m-d'], 'start' => ['required', 'date_format:H:i'], 'end' => ['required', 'date_format:H:i'],
+            'capacity' => ['nullable', 'integer', 'min:1', 'max:500'],
+            'minutes' => ['nullable', 'integer', Rule::in(InspectionSlots::LENGTHS)], 'gap' => ['nullable', 'integer', Rule::in(InspectionSlots::GAPS)],
+        ]);
+        $zone = InspectionTimes::zone($listing);
+        $from = Carbon::parse("{$data['date']} {$data['start']}", $zone)->utc();
+        $to = Carbon::parse("{$data['date']} {$data['end']}", $zone)->utc();
+        if ($data['kind'] === 'private_slots') {
+            $n = count($slots->offer($listing, $from, $to, (int) ($data['minutes'] ?? 30), (int) ($data['gap'] ?? 0), $host, true));
+            $what = "offered {$n} private inspection times on ".$from->copy()->setTimezone($zone)->format('D j M');
+        } else {
+            $i = $inspections->schedule($listing, ['starts_at' => $from, 'ends_at' => $to, 'capacity' => $data['capacity'] ?? null], $host, true);
+            $what = 'added an open home: '.InspectionTimes::label($i);
+        }
+        $this->tellAgent($listing, $host, $what);
+
+        return back()->with('status', 'Added. It shows on the listing page, and your agent has been told.');
+    }
+
+    /** Cancel a time from the vendor's page; anyone booked is told (Sprint 47.1). */
+    public function cancelTime(string $token, int $inspection, InspectionSlots $slots, Inspections $inspections): RedirectResponse
+    {
+        $listing = $this->listing($token);
+        $host = $this->host($listing, $slots);
+        $model = Inspection::query()->where('listing_id', $listing->id)->whereNull('cancelled_at')->where('starts_at', '>', now())->findOrFail($inspection);
+        $inspections->cancel($model, $host);
+        $this->tellAgent($listing, $host, 'cancelled the inspection on '.InspectionTimes::label($model));
+
+        return back()->with('status', 'Cancelled. Anyone booked has been told, and so has your agent.');
+    }
+
+    /** The agent the times belong to; the seller can only act when the agency allows it. */
+    private function host(Listing $listing, InspectionSlots $slots): User
+    {
+        abort_unless($slots->sellerManages($listing), 403);
+        $host = $listing->lead_agent_id !== null ? User::query()->find($listing->lead_agent_id) : null;
+        if ($host === null) {
+            throw ValidationException::withMessages(['date' => 'Your agency needs to choose an agent for your home first. Please ask them.']);
+        }
+
+        return $host;
+    }
+
+    private function tellAgent(Listing $listing, User $agent, string $what): void
+    {
+        app(AuditLogger::class)->log('vendor_page.inspection_times', $listing, [], ['what' => $what]);
+        $agent->notify(new SellerChangedTimes($listing, $what, url('/agent/inspections')));
+    }
+
+    /** @return array{can_manage: bool, upcoming: list<array<string, mixed>>, lengths: list<int>, gaps: list<int>} */
+    private function times(Listing $listing): array
+    {
+        $slots = app(InspectionSlots::class);
+
+        return [
+            'can_manage' => $slots->sellerManages($listing) && $listing->lead_agent_id !== null,
+            'upcoming' => Inspection::query()->where('listing_id', $listing->id)->upcoming()->orderBy('starts_at')->limit(40)->get()
+                ->map(fn (Inspection $i) => ['id' => $i->id, 'label' => InspectionTimes::label($i), 'type' => $i->type->value, 'bookable' => $i->bookable,
+                    'booked' => $i->bookings()->whereIn('status', ['booked', 'attended'])->count()])->values()->all(),
+            'lengths' => InspectionSlots::LENGTHS,
+            'gaps' => InspectionSlots::GAPS,
+        ];
     }
 
     public function document(string $token, int $document, Vault $vault, AuditLogger $audit): HttpResponse

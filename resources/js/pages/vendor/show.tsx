@@ -2,6 +2,7 @@ import { Head } from '@inertiajs/react';
 
 import { type BrandData, BrandFontFaces, brandFontList, brandFontStyle } from '@/components/soldly/brand-fonts';
 import { type ReportFigures, ReportFiguresList } from '@/components/soldly/report-figures';
+import { type VendorTimes, VendorTimesCard } from '@/components/soldly/vendor-times';
 
 interface VendorPageProps {
     token: string;
@@ -12,6 +13,8 @@ interface VendorPageProps {
     inspections: { next: string[]; people: number; interest: { hot: number; warm: number; cold: number }; feedback: string[] };
     offers: { count: number; url: string };
     documents: { id: number; title: string; added: string }[];
+    /** Sprint 47.1: the seller's own times, when the agency allows it. */
+    times?: VendorTimes;
 }
 
 function Card({ title, children }: { title: string; children: React.ReactNode }) {
@@ -24,7 +27,7 @@ function Card({ title, children }: { title: string; children: React.ReactNode })
 }
 
 /** The vendor's page: how the sale is going, all in one place, from a private link. */
-export default function VendorPage({ token, listing, agency, agent, reports, inspections, offers, documents }: VendorPageProps) {
+export default function VendorPage({ token, listing, agency, agent, reports, inspections, offers, documents, times }: VendorPageProps) {
     const latest = reports[0];
 
     return (
@@ -72,6 +75,7 @@ export default function VendorPage({ token, listing, agency, agent, reports, ins
                         </ul>
                     )}
                 </Card>
+                {times && <VendorTimesCard token={token} times={times} />}
                 <Card title="Offers">
                     <p className="text-sm">
                         {offers.count === 0 ? 'No offers yet.' : `${offers.count} ${offers.count === 1 ? 'offer' : 'offers'} so far.`}

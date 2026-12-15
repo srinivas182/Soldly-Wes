@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Domain\Agency\Enums\AgencyRole;
 use App\Domain\Contact\Models\ContactActivity;
 use App\Domain\Contact\Phone;
 use App\Domain\Copilot\Transcribe\TranscribeFailed;
@@ -12,6 +13,7 @@ use App\Domain\Inspection\Feedback;
 use App\Domain\Inspection\InspectionAccess;
 use App\Domain\Inspection\InspectionReport;
 use App\Domain\Inspection\Inspections;
+use App\Domain\Inspection\InspectionSlots;
 use App\Domain\Inspection\InspectionTimes;
 use App\Domain\Inspection\Models\InspectionAttendance;
 use App\Domain\Inspection\Models\InspectionBooking;
@@ -20,6 +22,8 @@ use App\Domain\Inspection\Notifications\VendorReportShared;
 use App\Domain\Listing\Enums\ListingStatus;
 use App\Domain\Listing\Models\Inspection;
 use App\Domain\Listing\Models\Listing;
+use App\Domain\Shared\Audit\AuditLogger;
+use App\Domain\Shared\Tenancy\CurrentAgency;
 use App\Support\Brand;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -56,12 +60,18 @@ class InspectionsController extends Controller
         $attended = InspectionAttendance::query()->whereIn('inspection_id', $inspections->pluck('id'))->selectRaw('inspection_id, count(*) as total')->groupBy('inspection_id')->pluck('total', 'inspection_id');
 
         // Agents also see the agency's opens today and ones they host, to get their own sign-in QR (Sprint 45.2).
+        $slots = app(InspectionSlots::class);
         $helping = $area === 'agent' ? $this->access->helping($user)->whereNotIn('listing_id', $ids)->orderBy('starts_at')->limit(20)->get() : collect();
 
         return Inertia::render('inspections/index', [
             'area' => $area,
             'helping' => $helping->map(fn (Inspection $i) => ['id' => $i->id, 'label' => InspectionTimes::label($i), 'address' => $i->listing?->displayAddress()])->values(),
-            'listings' => $listings->map(fn (Listing $l) => ['id' => $l->public_id, 'address' => $l->displayAddress()])->values(),
+            'listings' => $listings->map(fn (Listing $l) => ['id' => $l->public_id, 'address' => $l->displayAddress(),
+                // Sprint 47.1: who manages the times on agency listings.
+                'seller_manages' => $l->agency_id !== null ? $slots->sellerManages($l) : null])->values(),
+            'sellerDefault' => $area === 'agency' ? (bool) (app(CurrentAgency::class)->get()->seller_manages_inspections ?? true) : null,
+            'slotLengths' => InspectionSlots::LENGTHS,
+            'slotGaps' => InspectionSlots::GAPS,
             'inspections' => $inspections->map(fn (Inspection $i) => [
                 'id' => $i->id,
                 'label' => InspectionTimes::label($i),
@@ -71,6 +81,9 @@ class InspectionsController extends Controller
                 'booked' => (int) ($counts[$i->id] ?? 0),
                 'attended' => (int) ($attended[$i->id] ?? 0),
                 'capacity' => $i->capacity,
+                'bookable' => $i->bookable,
+                'window' => $i->window_key,
+                'by_seller' => $i->added_by_seller,
             ])->values(),
             'requests' => InspectionRequest::query()->with(['contact', 'listing'])->whereIn('listing_id', $ids)->where('status', 'requested')->latest('id')->get()
                 ->map(fn (InspectionRequest $r) => [
@@ -91,12 +104,60 @@ class InspectionsController extends Controller
             'end' => ['required', 'date_format:H:i'],
             'capacity' => ['nullable', 'integer', 'min:1', 'max:500'],
             'registration_required' => ['boolean'],
+            // Sprint 47.1: private times offered as bookable slots.
+            'kind' => ['nullable', Rule::in(['open_home', 'private_slots'])],
+            'minutes' => ['nullable', 'integer', Rule::in(InspectionSlots::LENGTHS)],
+            'gap' => ['nullable', 'integer', Rule::in(InspectionSlots::GAPS)],
         ]);
         $listing = $this->access->listings($user, $area, 'inspections')->where('public_id', $data['listing'])->firstOrFail();
         [$starts, $ends] = $this->times($listing, (string) $data['date'], (string) $data['start'], (string) $data['end']);
+        if (($data['kind'] ?? 'open_home') === 'private_slots') {
+            $made = app(InspectionSlots::class)->offer($listing, $starts, $ends, (int) ($data['minutes'] ?? 30), (int) ($data['gap'] ?? 0), $user);
+
+            return back()->with('status', count($made).' private times added. Buyers can book one each on the listing page.');
+        }
         $this->inspections->schedule($listing, ['starts_at' => $starts, 'ends_at' => $ends, 'capacity' => $data['capacity'] ?? null, 'registration_required' => (bool) ($data['registration_required'] ?? false)], $user);
 
         return back()->with('status', 'Open home added. It shows on the listing page and goes to the portals.');
+    }
+
+    /** Take the free private times of a window off the listing (Sprint 47.1). */
+    public function withdrawWindow(Request $request, string $window): RedirectResponse
+    {
+        $user = $this->authUser($request);
+        $ids = $this->access->listings($user, $this->area($request), 'inspections')->pluck('id');
+        $slot = Inspection::query()->whereIn('listing_id', $ids)->where('window_key', $window)->firstOrFail();
+        $listing = $slot->listing;
+        abort_if($listing === null, 404);
+        $n = app(InspectionSlots::class)->withdraw($listing, $window, $user);
+
+        return back()->with('status', $n === 0 ? 'Every time in that window is booked, so nothing was removed.' : "{$n} free times removed. Booked times stay.");
+    }
+
+    /** Whether the seller of an agency listing may manage its inspection times (Sprint 47.1). */
+    public function sellerTimes(Request $request, string $listing): RedirectResponse
+    {
+        $user = $this->authUser($request);
+        $model = $this->access->listings($user, $this->area($request), 'inspections')->where('public_id', $listing)->whereNotNull('agency_id')->firstOrFail();
+        $data = $request->validate(['seller_manages' => ['required', 'boolean']]);
+        $model->forceFill(['seller_manages_inspections' => (bool) $data['seller_manages']])->save();
+        app(AuditLogger::class)->log('listing.seller_times', $model, [], ['seller_manages' => (bool) $data['seller_manages']], $user);
+
+        return back()->with('status', $data['seller_manages'] ? 'The seller can now add and change inspection times from their page.' : 'Only your team can change inspection times now.');
+    }
+
+    /** The agency's default for new listings (Sprint 47.1). Principals and admins only. */
+    public function sellerTimesDefault(Request $request): RedirectResponse
+    {
+        $user = $this->authUser($request);
+        $current = app(CurrentAgency::class);
+        $agency = $current->get();
+        abort_unless($agency !== null && in_array($current->role(), [AgencyRole::Principal, AgencyRole::Admin], true), 403);
+        $data = $request->validate(['seller_manages' => ['required', 'boolean']]);
+        $agency->forceFill(['seller_manages_inspections' => (bool) $data['seller_manages']])->save();
+        app(AuditLogger::class)->log('agency.seller_times_default', $agency, [], ['seller_manages' => (bool) $data['seller_manages']], $user);
+
+        return back()->with('status', 'Saved. Listings you haven’t set yourself follow this.');
     }
 
     public function show(Request $request, int $inspection): Response

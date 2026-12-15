@@ -29,18 +29,23 @@ use Illuminate\Support\Carbon;
  * @property int|null $running_late_minutes
  * @property Carbon|null $followed_up_at
  * @property string|null $safety_token
+ * @property bool $bookable a private slot buyers book online, taken by the first booking (Sprint 47.1)
+ * @property string|null $window_key slots made together from one window (Sprint 47.1)
+ * @property bool $added_by_seller (Sprint 47.1)
  * @property-read Listing|null $listing
  */
 class Inspection extends Model
 {
     use SavesInTransaction;
 
-    protected $fillable = ['listing_id', 'type', 'starts_at', 'ends_at', 'capacity', 'host_user_id', 'notes', 'cancelled_at', 'registration_required', 'running_late_minutes', 'followed_up_at', 'safety_token'];
+    protected $fillable = ['listing_id', 'type', 'starts_at', 'ends_at', 'capacity', 'host_user_id', 'notes', 'cancelled_at', 'registration_required', 'running_late_minutes', 'followed_up_at', 'safety_token', 'bookable', 'window_key', 'added_by_seller'];
 
     protected function casts(): array
     {
         return [
             'type' => InspectionType::class,
+            'bookable' => 'boolean',
+            'added_by_seller' => 'boolean',
             'starts_at' => 'datetime',
             'ends_at' => 'datetime',
             'cancelled_at' => 'datetime',
@@ -81,6 +86,10 @@ class Inspection extends Model
     {
         if ($this->capacity === null) {
             return null;
+        }
+        if ($this->bookable) {
+            // A private slot is one booking, however many come with the buyer (Sprint 47.1).
+            return max(0, $this->capacity - $this->bookings()->whereIn('status', ['booked', 'attended'])->count());
         }
 
         return max(0, $this->capacity - (int) $this->bookings()->whereIn('status', ['booked', 'attended'])->sum('people'));

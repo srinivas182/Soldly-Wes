@@ -426,6 +426,8 @@ Route::get('preview/{token}', [ListingPreviewController::class, 'show'])->where(
 Route::post('preview/{token}/approve', [ListingPreviewController::class, 'approve'])->where('token', '[A-Za-z0-9]{40}')->middleware('throttle:10,1')->name('listing.preview.approve');
 Route::get('vendor/{token}', [VendorPageController::class, 'show'])->where('token', '[A-Za-z0-9]{40}')->middleware('throttle:60,1')->name('vendor.page');
 Route::get('vendor/{token}/documents/{document}', [VendorPageController::class, 'document'])->where('token', '[A-Za-z0-9]{40}')->whereNumber('document')->middleware('throttle:30,1')->name('vendor.page.document');
+Route::post('vendor/{token}/inspections', [VendorPageController::class, 'addTimes'])->where('token', '[A-Za-z0-9]{40}')->middleware('throttle:20,1')->name('vendor.page.inspections'); // Sprint 47.1
+Route::post('vendor/{token}/inspections/{inspection}/cancel', [VendorPageController::class, 'cancelTime'])->where('token', '[A-Za-z0-9]{40}')->whereNumber('inspection')->middleware('throttle:20,1')->name('vendor.page.inspections.cancel');
 Route::get('proposals/{token}', [ProposalPublicController::class, 'show'])->where('token', '[A-Za-z0-9]{40}')->middleware('throttle:60,1')->name('proposals.public.show');
 Route::post('proposals/{token}/views', [ProposalPublicController::class, 'view'])->where('token', '[A-Za-z0-9]{40}')->middleware('throttle:120,1')->name('proposals.public.view');
 Route::post('proposals/{token}/accept', [ProposalPublicController::class, 'accept'])->where('token', '[A-Za-z0-9]{40}')->middleware('throttle:10,1')->name('proposals.public.accept');
@@ -499,6 +501,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ListingBuyersController::routes('seller');
         Route::get('documents', SellerDocumentsController::class)->name('documents');
         Route::post('inspections', [InspectionsController::class, 'store'])->defaults('area', 'seller')->middleware('throttle:30,1')->name('inspections.store');
+        Route::post('inspections/windows/{window}/withdraw', [InspectionsController::class, 'withdrawWindow'])->defaults('area', 'seller')->where('window', '[a-z0-9]{12}')->name('inspections.windows.withdraw'); // Sprint 47.1
         Route::get('inspections/{inspection}', [InspectionsController::class, 'show'])->defaults('area', 'seller')->whereNumber('inspection')->name('inspections.show');
         Route::patch('inspections/{inspection}', [InspectionsController::class, 'update'])->defaults('area', 'seller')->whereNumber('inspection')->name('inspections.update');
         Route::post('inspections/{inspection}/check-in', [InspectionsController::class, 'checkIn'])->defaults('area', 'seller')->whereNumber('inspection')->middleware('throttle:120,1')->name('inspections.check-in');
@@ -682,6 +685,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         LegalController::routes('agent');
         ListingBuyersController::routes('agent');
         Route::post('inspections', [InspectionsController::class, 'store'])->defaults('area', 'agent')->middleware('throttle:30,1')->name('inspections.store');
+        Route::post('inspections/windows/{window}/withdraw', [InspectionsController::class, 'withdrawWindow'])->defaults('area', 'agent')->where('window', '[a-z0-9]{12}')->name('inspections.windows.withdraw'); // Sprint 47.1
+        Route::put('inspections/listings/{listing}/seller-times', [InspectionsController::class, 'sellerTimes'])->defaults('area', 'agent')->where('listing', '[0-9a-z]{26}')->name('inspections.seller-times'); // Sprint 47.1
         Route::get('inspections/{inspection}', [InspectionsController::class, 'show'])->defaults('area', 'agent')->whereNumber('inspection')->name('inspections.show');
         Route::patch('inspections/{inspection}', [InspectionsController::class, 'update'])->defaults('area', 'agent')->whereNumber('inspection')->name('inspections.update');
         Route::post('inspections/{inspection}/check-in', [InspectionsController::class, 'checkIn'])->defaults('area', 'agent')->whereNumber('inspection')->middleware('throttle:120,1')->name('inspections.check-in');
@@ -744,6 +749,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('demand', AgencyDemandController::class)->name('demand');
         BriefAnswersController::routes('agency');
         Route::post('inspections', [InspectionsController::class, 'store'])->defaults('area', 'agency')->middleware('throttle:30,1')->name('inspections.store');
+        Route::post('inspections/windows/{window}/withdraw', [InspectionsController::class, 'withdrawWindow'])->defaults('area', 'agency')->where('window', '[a-z0-9]{12}')->name('inspections.windows.withdraw'); // Sprint 47.1
+        Route::put('inspections/listings/{listing}/seller-times', [InspectionsController::class, 'sellerTimes'])->defaults('area', 'agency')->where('listing', '[0-9a-z]{26}')->name('inspections.seller-times'); // Sprint 47.1
+        Route::put('inspections/seller-times-default', [InspectionsController::class, 'sellerTimesDefault'])->defaults('area', 'agency')->name('inspections.seller-times-default'); // Sprint 47.1
         Route::get('inspections/{inspection}', [InspectionsController::class, 'show'])->defaults('area', 'agency')->whereNumber('inspection')->name('inspections.show');
         Route::patch('inspections/{inspection}', [InspectionsController::class, 'update'])->defaults('area', 'agency')->whereNumber('inspection')->name('inspections.update');
         Route::post('inspections/{inspection}/check-in', [InspectionsController::class, 'checkIn'])->defaults('area', 'agency')->whereNumber('inspection')->middleware('throttle:120,1')->name('inspections.check-in');

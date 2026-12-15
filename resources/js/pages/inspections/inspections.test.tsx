@@ -3,13 +3,20 @@ import { describe, expect, it, vi } from 'vitest';
 
 const post = vi.fn();
 const patch = vi.fn();
+const put = vi.fn();
 
 vi.mock('@inertiajs/react', async () => {
     const React = await import('react');
     return {
         Head: () => null,
         Link: ({ href, children }: { href: string; children: React.ReactNode }) => <a href={href}>{children}</a>,
-        router: { post: (...a: unknown[]) => post(...a), patch: (...a: unknown[]) => patch(...a), get: vi.fn(), delete: vi.fn() },
+        router: {
+            post: (...a: unknown[]) => post(...a),
+            patch: (...a: unknown[]) => patch(...a),
+            put: (...a: unknown[]) => put(...a),
+            get: vi.fn(),
+            delete: vi.fn(),
+        },
         usePage: () => ({
             url: '/seller/inspections',
             props: { auth: { user: { name: 'Kate', email: 'k@example.com' } }, areas: [], errors: {}, flash: { status: null, code_sent: null } },
@@ -33,8 +40,105 @@ vi.mock('@inertiajs/react', async () => {
 import { InspectionBooking } from '@/components/soldly/inspection-booking';
 import CheckIn from '@/pages/inspection/check-in';
 
+import { VendorTimesCard } from '@/components/soldly/vendor-times';
+
 import InspectionsIndex from './index';
 import InspectionShow from './show';
+
+describe('Inspection times (Sprint 47.1)', () => {
+    it('offers private times one buyer each, removes free ones, and lets the agency choose who manages times', () => {
+        post.mockClear();
+        render(
+            <InspectionsIndex
+                area="agency"
+                listings={[{ id: 'abc', address: '12 Harbour St, Manly', seller_manages: true }]}
+                sellerDefault
+                inspections={[
+                    {
+                        id: 5,
+                        label: 'Sat 12 Dec, 9:00–9:30am',
+                        address: '12 Harbour St',
+                        type: 'private',
+                        past: false,
+                        booked: 0,
+                        attended: 0,
+                        capacity: 1,
+                        bookable: true,
+                        window: 'abcdefghijkl',
+                        by_seller: true,
+                    },
+                ]}
+                requests={[]}
+            />,
+        );
+        expect(screen.getByText(/Private time, booked online/)).toHaveTextContent('added by the seller');
+        expect(screen.getByText('Free')).toBeInTheDocument();
+        fireEvent.click(screen.getByLabelText('Private times (one buyer each)'));
+        fireEvent.change(screen.getByLabelText('Each time lasts'), { target: { value: '20' } });
+        fireEvent.change(screen.getByLabelText('Gap between buyers'), { target: { value: '5' } });
+        expect(screen.queryByLabelText('Most people (optional)')).not.toBeInTheDocument();
+        fireEvent.change(screen.getByLabelText('Date'), { target: { value: '2026-12-12' } });
+        fireEvent.click(screen.getByRole('button', { name: 'Add private times' }));
+        expect(post).toHaveBeenCalledWith(
+            '/agency/inspections',
+            expect.anything(),
+            expect.objectContaining({ kind: 'private_slots', minutes: '20', gap: '5' }),
+        );
+        fireEvent.click(screen.getByRole('button', { name: /Remove free private times/ }));
+        expect(post).toHaveBeenCalledWith('/agency/inspections/windows/abcdefghijkl/withdraw', {}, expect.anything());
+        fireEvent.click(screen.getByLabelText('The seller can manage times at 12 Harbour St, Manly'));
+        expect(put).toHaveBeenCalledWith('/agency/inspections/listings/abc/seller-times', { seller_manages: false }, expect.anything());
+        fireEvent.click(screen.getByLabelText('Sellers can manage times on new listings'));
+        expect(put).toHaveBeenCalledWith('/agency/inspections/seller-times-default', { seller_manages: false }, expect.anything());
+    });
+
+    it('lets the seller add and cancel times on their page only when allowed', () => {
+        post.mockClear();
+        const times = {
+            can_manage: true,
+            upcoming: [{ id: 3, label: 'Sat 12 Dec, 11:00–11:30am', type: 'open_home', bookable: false, booked: 4 }],
+            lengths: [15, 30],
+            gaps: [0, 5],
+        };
+        vi.spyOn(window, 'confirm').mockReturnValue(true);
+        const { unmount } = render(<VendorTimesCard token="tok" times={times} />);
+        expect(screen.getByText('Open home · 4 booked')).toBeInTheDocument();
+        fireEvent.click(screen.getByRole('button', { name: /Cancel/ }));
+        expect(post).toHaveBeenCalledWith('/vendor/tok/inspections/3/cancel', {}, expect.anything());
+        fireEvent.change(screen.getByLabelText('Date'), { target: { value: '2026-12-13' } });
+        fireEvent.click(screen.getByRole('button', { name: 'Add' }));
+        expect(post).toHaveBeenCalledWith(
+            '/vendor/tok/inspections',
+            expect.anything(),
+            expect.objectContaining({ kind: 'open_home', date: '2026-12-13' }),
+        );
+        unmount();
+        render(<VendorTimesCard token="tok" times={{ ...times, can_manage: false }} />);
+        expect(screen.queryByRole('button', { name: /Cancel/ })).not.toBeInTheDocument();
+        expect(screen.getByText(/Your agent sets the inspection times/)).toBeInTheDocument();
+    });
+
+    it('shows free private times on the listing page as one-buyer bookings', () => {
+        render(
+            <InspectionBooking
+                url="/property/x"
+                inspections={[
+                    {
+                        id: 9,
+                        label: 'Sat 12 Dec, 9:00–9:30am',
+                        starts_at: '2026-12-12T09:00:00+11:00',
+                        places_left: null,
+                        registration_required: false,
+                        running_late: null,
+                        private: true,
+                    },
+                ]}
+            />,
+        );
+        expect(screen.getByText('Private inspection, just you')).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Book this time' })).toBeInTheDocument();
+    });
+});
 
 describe('Inspections', () => {
     it('adds an open home and lists requests to answer', () => {

@@ -12,6 +12,8 @@ export interface PublicInspection {
     places_left: number | null;
     registration_required: boolean;
     running_late: number | null;
+    /** A private time for one buyer, taken by the first booking (Sprint 47.1). */
+    private?: boolean;
 }
 
 const field =
@@ -59,7 +61,10 @@ export function InspectionBooking({ url, inspections }: { url: string; inspectio
                     {inspections.map((i) => (
                         <li key={i.id} className="border-brand-line rounded-xl border p-3">
                             <div className="flex flex-wrap items-center justify-between gap-2">
-                                <span className="font-semibold">{i.label}</span>
+                                <span className="font-semibold">
+                                    {i.private && <span className="text-brand-muted block text-xs font-medium">Private inspection, just you</span>}
+                                    {i.label}
+                                </span>
                                 {i.places_left === 0 ? (
                                     <span className="text-brand-muted text-sm">Full</span>
                                 ) : (
@@ -69,7 +74,7 @@ export function InspectionBooking({ url, inspections }: { url: string; inspectio
                                         onClick={() => setBooking(i.id)}
                                         aria-expanded={booking === i.id}
                                     >
-                                        {i.registration_required ? 'Book a place (required)' : 'Book a place'}
+                                        {i.private ? 'Book this time' : i.registration_required ? 'Book a place (required)' : 'Book a place'}
                                     </button>
                                 )}
                             </div>
