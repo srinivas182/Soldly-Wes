@@ -86,7 +86,7 @@ class AiCreditsTest extends TestCase
         $this->actingAs($this->principal)->get('/agency/ai-credits')->assertInertia(fn (AssertableInertia $page) => $page
             ->component('areas/agency/ai-credits')
             ->where('summary.left', 999)
-            ->where('bySource.0.label', 'AI copilot')->where('bySource.0.used', 1)
+            ->where('bySource.0.label', 'Ask SoldSolo')->where('bySource.0.used', 1)
             ->where('pack.credits', 500)->where('pack.price_cents', 4900)->where('pack.gst_cents', 490));
 
         $admin = User::factory()->superAdmin()->withTwoFactor()->create();

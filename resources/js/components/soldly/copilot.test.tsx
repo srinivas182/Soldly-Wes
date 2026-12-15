@@ -49,7 +49,7 @@ describe('copilot', () => {
 
         expect(await screen.findByText(/Written from:/)).toBeInTheDocument();
         expect(screen.getByRole('link', { name: '12 Smith Street, Manly' })).toHaveAttribute('href', '/agent/listings/abc/edit');
-        expect(screen.getByText(/didn’t match SoldSolo’s records/)).toBeInTheDocument();
+        expect(screen.getByText(/didn’t match your records/)).toBeInTheDocument();
         expect(calls[0].url).toBe('/agent/copilot/draft/12');
         expect(onDraft).not.toHaveBeenCalled();
 
@@ -151,7 +151,7 @@ describe('copilot', () => {
         });
         replies.push({ search: { id: 4, name: 'Buyers who inspected but haven’t made an offer' } });
         render(<CopilotPanel area="agent" />);
-        fireEvent.click(screen.getByRole('button', { name: 'Copilot' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Ask' }));
         expect(await screen.findByText(/97 AI credits left this month \(you’ve used 3\)/)).toBeInTheDocument();
 
         await act(async () => {

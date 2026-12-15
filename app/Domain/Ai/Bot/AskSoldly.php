@@ -70,8 +70,9 @@ class AskSoldly
                 .'. '.($credits[$p->slug] ?? 0).' AI credits a month. '.rtrim((string) $p->summary, '.').'. Includes: '.implode('; ', $p->features ?? []).'.';
         }
         $pack = $this->credits->pack();
-        $lines[] = "AI credits: one website bot conversation or one copilot request uses one credit. Top-ups: {$pack['credits']} credits for \$".number_format($pack['price_cents'] / 100).$gst.'; bought credits never expire.';
-        $lines[] = "\nPRIVATE SELLERS (Sell it yourself packages, for owners, not agencies):";
+        $lines[] = "AI credits: one website bot conversation or one Ask {brand} request in the back office uses one credit. Top-ups: {$pack['credits']} credits for \$".number_format($pack['price_cents'] / 100).$gst.'; bought credits never expire.';
+        $lines[] = "\nAGENCIES' OWN PRIVATE-SALE PACKAGES: each agency sets its own private-sale packages and prices in its back office and keeps those fees (sellers pay the agency directly through Stripe). The prices below are only {brand}'s own packages for owners selling themselves; never present them as what an agency charges or earns.";
+        $lines[] = "\nPRIVATE SELLERS ({brand}'s own Sell it yourself packages, for owners, not agencies):";
         foreach (SellerPackage::query()->whereNull('storefront_id')->where('active', true)->where('is_addon', false)->orderBy('price_cents')->get() as $p) {
             $lines[] = "- {$p->name}: \$".number_format($p->price_cents / 100).($p->addsGst() ? $gst : '').'. '.$p->summary;
         }

@@ -49,7 +49,7 @@ final class IntegrationCatalog
         $items = [
             [
                 'key' => 'ai',
-                'name' => 'AI: writer, buyer assistant and copilot',
+                'name' => 'AI: writer, buyer assistant and Ask '.Brand::name(),
                 'group' => 'ai',
                 'summary' => 'Writes listing headlines and descriptions, answers buyers at any hour, checks wording and photos, and powers the copilot. Without it these are switched off (the demo uses sample answers).',
                 'link' => 'https://console.aws.amazon.com/bedrock/home?region=ap-southeast-2',

@@ -24,7 +24,7 @@ use Throwable;
  */
 class AiCredits
 {
-    public const SOURCES = ['copilot' => 'AI copilot', 'website_bot' => 'Website bot', 'phone' => 'AI phone line', 'academy_simulator' => 'Academy practice', 'academy_builder' => 'Academy course builder'];
+    public const SOURCES = ['copilot' => 'Ask {brand}', 'website_bot' => 'Website bot', 'phone' => 'AI phone line', 'academy_simulator' => 'Academy practice', 'academy_builder' => 'Academy course builder'];
 
     /** Owner defaults; HQ changes them in Admin → Pricing → AI credits. */
     public const DEFAULT_INCLUDED = ['starter' => 300, 'pro' => 1000, 'network' => 3000];

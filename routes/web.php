@@ -15,6 +15,7 @@ use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\DevelopersController as AdminDevelopersController;
 use App\Http\Controllers\Admin\EnquiryController as AdminEnquiryController;
 use App\Http\Controllers\Admin\FunnelController;
+use App\Http\Controllers\Admin\HqAskController;
 use App\Http\Controllers\Admin\IdeasController as AdminIdeasController;
 use App\Http\Controllers\Admin\IntegrationsController as AdminIntegrationsController;
 use App\Http\Controllers\Admin\LetterboxPartnersController;
@@ -1065,6 +1066,7 @@ Route::middleware(['site:platform', 'auth', 'verified', 'platform'])->prefix('ad
     Route::get('enquiries', [AdminEnquiryController::class, 'index'])->name('enquiries.index');
     AdminPartnersController::routes(); // the referral programme (Sprint 40.3)
     AdminAcademyController::routes(); // the Academy's common courses (Sprint 41.1)
+    Route::post('ask', HqAskController::class)->middleware(['platform:super_admin', 'throttle:30,1'])->name('ask'); // Ask for HQ
     Route::put('enquiries/demo-calendar', [AdminEnquiryController::class, 'demoCalendar'])->name('enquiries.demo-calendar'); // Sprint 39.2
     Route::get('privacy', [AdminPrivacyRequestController::class, 'index'])->name('privacy.index');
     Route::post('privacy/export', [AdminPrivacyRequestController::class, 'export'])->middleware('throttle:10,1')->name('privacy.export');

@@ -119,3 +119,15 @@ personas · 42.4 one-click builder with HeyGen · 42.5 the video library · 42.6
 - **Course scenarios**: courses can carry their own practice scenarios (shown on the practice page with the
   course), so new courses get practice too. Agencies' AI builder gets scripts, questions and scenarios; videos stay
   HQ-only for now because each one costs real money.
+
+## Between 42.4 and 42.5: "Ask Soldly" everywhere (owner request, 15 Dec 2026)
+
+- One name for the AI assistant: the back-office "Copilot" is now "Ask {brand}" (button, panel, AI credits,
+  pricing, plan switches, feature catalogue, guided tour). The brand comes from .env.
+- Super admins get Ask {brand} in the admin: answers from a live snapshot (agencies, subscriptions and trials,
+  plans, people, listings, enquiries, demos, website chats, referrals and commission, AI credits, Academy) and an
+  admin map for "how do I…". Read-only, not charged to any agency, super admins only.
+- The website bot: leads with an answer; for "how much could I save?" asks for current monthly costs and team size,
+  then compares with real plan prices and shows the working; makes clear agencies set their own private-sale
+  packages (Soldly's own seller prices aren't what an agency charges); buttons only at the end (dangling lead-ins
+  removed); **bold** and "- " lists rendered as formatting (never HTML); tappable starter questions.

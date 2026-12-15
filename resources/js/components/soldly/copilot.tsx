@@ -1,4 +1,5 @@
 import { Sheet, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
+import { useAskName } from '@/lib/ask-name';
 import { copilot, type CopilotArea, type CopilotResult, type CopilotSource, reportOutcome } from '@/lib/copilot';
 import { Link } from '@inertiajs/react';
 import { Bookmark, Loader2, Mic, Sparkles, Square, Trash2 } from 'lucide-react';
@@ -58,10 +59,11 @@ function Problem({ message }: { message: string | null }) {
 }
 
 function Checked({ count }: { count: number }) {
+    const askName = useAskName();
     if (count === 0) return null;
     return (
         <p className="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-900">
-            {count === 1 ? 'A figure' : `${count} figures`} didn’t match SoldSolo’s records, so the copilot left a note to check it.
+            {count === 1 ? 'A figure' : `${count} figures`} didn’t match your records, so {askName} left a note to check it.
         </p>
     );
 }
@@ -556,6 +558,7 @@ export function MorningBriefCard({ area }: { area: CopilotArea }) {
 
 /** The panel on every agent and agency page: ask a question or search your own records. */
 export function CopilotPanel({ area }: { area: CopilotArea }) {
+    const askName = useAskName();
     const [open, setOpen] = useState(false);
     const [status, setStatus] = useState<Status | null>(null);
     const [question, setQuestion] = useState('');
@@ -640,11 +643,11 @@ export function CopilotPanel({ area }: { area: CopilotArea }) {
                     className="bg-brand-ink fixed right-4 bottom-4 z-40 inline-flex min-h-12 items-center gap-2 rounded-full px-5 text-sm font-semibold text-white shadow-lg"
                 >
                     <Sparkles className="size-4" aria-hidden="true" />
-                    Copilot
+                    {askName}
                 </button>
             </SheetTrigger>
             <SheetContent side="right" className="w-full overflow-y-auto p-5 sm:max-w-md">
-                <SheetTitle>Copilot</SheetTitle>
+                <SheetTitle>{askName}</SheetTitle>
                 <SheetDescription>Ask about this page, or search your own buyers, listings and offers. It suggests; you decide.</SheetDescription>
                 {status && !status.available && (
                     <p className="mt-3 rounded-lg bg-amber-50 p-3 text-sm">The copilot isn’t switched on yet. Searches still work.</p>

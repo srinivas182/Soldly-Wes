@@ -34,7 +34,7 @@ export const TOURS: Record<TourKey, Step[]> = {
         },
         {
             targets: ['[data-tour="copilot"]'],
-            title: 'Your copilot',
+            title: 'Ask, your AI assistant',
             body: 'Drafts replies and follow-ups, tidies your notes and answers questions about your buyers. You check everything and send it yourself.',
         },
     ],
@@ -57,7 +57,7 @@ export const TOURS: Record<TourKey, Step[]> = {
         { targets: ['[data-tour="bell"]'], title: 'What’s new', body: 'Offers, CRM alerts and other updates show here as well as in your email.' },
         {
             targets: ['[data-tour="copilot"]'],
-            title: 'The copilot',
+            title: 'Ask, your AI assistant',
             body: 'Ask about any page or search your records in plain words. Your team sends everything themselves.',
         },
     ],

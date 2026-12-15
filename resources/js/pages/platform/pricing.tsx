@@ -77,7 +77,7 @@ export default function Pricing({ plans, comparison }: PricingProps) {
                                         <th scope="row" className="px-3 py-2.5 font-semibold sm:px-4">
                                             AI credits a month
                                             <span className="text-brand-muted block text-xs font-normal">
-                                                A website bot chat or a copilot request uses one
+                                                A website bot chat or an AI assistant request uses one
                                             </span>
                                         </th>
                                         {priced.map((p) => (
