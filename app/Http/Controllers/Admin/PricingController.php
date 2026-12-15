@@ -51,6 +51,7 @@ class PricingController extends Controller
                 'id' => $package->id,
                 'active' => $package->active,
                 ...$package->toPublicArray(),
+                'photo_enhancements' => $package->photo_enhancements, // Sprint 44.1
             ]),
             'sre' => $this->sreReport($settings),
             'messaging' => [
@@ -206,7 +207,11 @@ class PricingController extends Controller
             'channels' => ['sometimes', 'array', 'max:4'],
             'channels.*' => ['string', Rule::in(array_keys(PackageRules::CHANNELS))],
             'includes_sre' => ['sometimes', 'boolean'],
+            'photo_enhancements' => ['sometimes', 'integer', 'min:0', 'max:200'], // Sprint 44.1
         ]);
+        if (array_key_exists('photo_enhancements', $data) && ! $package->is_addon) {
+            $package->photo_enhancements = (int) $data['photo_enhancements'];
+        }
 
         if ($request->has('includes_sre') && ! $package->is_addon) { // SRE FlexSale included (Sprint 30.3)
             $package->includes_sre = $request->boolean('includes_sre');

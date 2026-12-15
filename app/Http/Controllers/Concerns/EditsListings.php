@@ -10,6 +10,7 @@ use App\Domain\Compliance\ComplianceChecklist;
 use App\Domain\Listing\Enums\ListingType;
 use App\Domain\Listing\Enums\MediaType;
 use App\Domain\Listing\Jobs\CoachPhoto;
+use App\Domain\Listing\Media\Enhance\PhotoEnhancer;
 use App\Domain\Listing\Media\MediaLibrary;
 use App\Domain\Listing\Media\PhotoCoach;
 use App\Domain\Listing\Models\Listing;
@@ -198,6 +199,8 @@ trait EditsListings
         Route::post('listings/{listing}/media/recommended-order', [$controller, 'mediaRecommendedOrder'])->middleware('throttle:studio')->name('listings.media.recommended');
         Route::patch('listings/{listing}/media/{media}', [$controller, 'mediaUpdate'])->middleware('throttle:studio')->name('listings.media.update');
         Route::delete('listings/{listing}/media/{media}', [$controller, 'mediaDestroy'])->middleware('throttle:studio')->name('listings.media.destroy');
+        Route::post('listings/{listing}/media/{media}/enhance', [$controller, 'mediaEnhance'])->middleware('throttle:studio')->name('listings.media.enhance'); // Sprint 44.1
+        Route::post('listings/{listing}/media/{media}/original', [$controller, 'mediaOriginal'])->middleware('throttle:studio')->name('listings.media.original');
         Route::post('listings/{listing}/ai/photos', [$controller, 'aiPhotos'])->middleware('throttle:checkout')->name('listings.ai.photos');
         Route::post('listings/{listing}/ai/suggestions/{suggestion}', [$controller, 'aiAnswer'])->middleware('throttle:studio')->name('listings.ai.answer');
         Route::post('listings/{listing}/ai/write', [$controller, 'aiWrite'])->middleware('throttle:checkout')->name('listings.ai.write');
@@ -302,9 +305,30 @@ trait EditsListings
             'doc_kind' => ['sometimes', Rule::in(array_keys(MediaLibrary::DOC_KINDS))],
             'room' => ['sometimes', 'nullable', Rule::in(array_keys(PhotoCoach::ROOMS))],
         ]);
+        if (($data['is_digitally_altered'] ?? null) === false && $item->enhance_status === 'done' && $item->enhance_mode === 'change') {
+            throw ValidationException::withMessages(['is_digitally_altered' => 'This photo was changed by AI (a new sky), so it must say "Digitally altered". Use the original to remove the label.']);
+        }
         $library->update($item, $data, $this->editor($request));
 
         return $this->mediaResponse($model, $library, $studio);
+    }
+
+    /** AI enhancement of one photo (Sprint 44.1): touch-ups, or changes that are labelled. */
+    public function mediaEnhance(Request $request, string $listing, int $media, PhotoEnhancer $enhancer, MediaLibrary $library, ListingAccess $access, ListingStudio $studio): JsonResponse
+    {
+        $model = $this->editable($request, $listing, $access);
+        $data = $request->validate(['mode' => ['required', Rule::in(PhotoEnhancer::MODES)]]);
+        $enhancer->start($model->media()->findOrFail($media), $data['mode'], $this->editor($request));
+
+        return $this->mediaResponse($model->refresh(), $library, $studio);
+    }
+
+    public function mediaOriginal(Request $request, string $listing, int $media, PhotoEnhancer $enhancer, MediaLibrary $library, ListingAccess $access, ListingStudio $studio): JsonResponse
+    {
+        $model = $this->editable($request, $listing, $access);
+        $enhancer->revert($model->media()->findOrFail($media), $this->editor($request));
+
+        return $this->mediaResponse($model->refresh(), $library, $studio);
     }
 
     public function mediaDestroy(Request $request, string $listing, int $media, MediaLibrary $library, ListingAccess $access, ListingStudio $studio): JsonResponse

@@ -105,7 +105,7 @@ class AiCreditsTest extends TestCase
         $this->get('/pricing')->assertInertia(fn (AssertableInertia $page) => $page
             ->where('plans', fn ($plans) => collect($plans)->firstWhere('slug', 'pro')['ai_credits'] === 1000));
         $report = $this->credits->report();
-        $this->assertSame(['copilot' => 1, 'website_bot' => 1, 'phone' => 0, 'academy_simulator' => 0, 'academy_builder' => 0], $report['by_source']);
+        $this->assertSame(['copilot' => 1, 'website_bot' => 1, 'phone' => 0, 'academy_simulator' => 0, 'academy_builder' => 0, 'photo_enhance' => 0], $report['by_source']);
         $this->assertSame([['agency' => $this->agency->name, 'used' => 2, 'left' => 998]], $report['top']);
 
         $admin = User::factory()->superAdmin()->withTwoFactor()->create();

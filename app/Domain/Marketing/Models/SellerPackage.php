@@ -27,6 +27,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property bool $highlighted
  * @property int $sort_order
  * @property bool $active
+ * @property int $photo_enhancements enhanced photos included per listing (Sprint 44.1)
  * @property bool $includes_sre SRE FlexSale is included (Soldly's packages, Sprint 30.3)
  * @property string $audience 'sale' or 'rental' (private landlords, Sprint 30.8)
  * @property list<string>|null $channels where it is published: website, rea, domain, sre (Sprint 30.2)
@@ -35,7 +36,7 @@ class SellerPackage extends Model
 {
     use Auditable;
 
-    protected $fillable = ['storefront_id', 'slug', 'name', 'summary', 'price_cents', 'is_addon', 'billing_note', 'features', 'highlighted', 'sort_order', 'active', 'includes_phone_line', 'channels', 'includes_sre', 'audience'];
+    protected $fillable = ['storefront_id', 'slug', 'name', 'summary', 'price_cents', 'is_addon', 'billing_note', 'features', 'highlighted', 'sort_order', 'active', 'includes_phone_line', 'channels', 'includes_sre', 'audience', 'photo_enhancements'];
 
     protected function casts(): array
     {

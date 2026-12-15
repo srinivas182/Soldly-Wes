@@ -48,6 +48,7 @@ interface PackageRow {
     is_addon?: boolean;
     channels?: string[];
     includes_sre?: boolean;
+    photo_enhancements?: number;
     audience?: string;
 }
 
@@ -547,6 +548,7 @@ function PackageEditor({ pkg }: { pkg: PackageRow }) {
         active: pkg.active,
         channels: pkg.channels ?? [],
         includes_sre: pkg.includes_sre ?? false,
+        photo_enhancements: pkg.photo_enhancements ?? 0,
     });
 
     transform((d) => ({ ...d, features: lines(d.features) }));
@@ -610,6 +612,17 @@ function PackageEditor({ pkg }: { pkg: PackageRow }) {
                             onChange={(e) => setData('includes_sre', e.target.checked)}
                         />
                         Includes SRE FlexSale (counted on the SRE statement)
+                    </label>
+                    <label className="mt-1 flex min-h-10 items-center gap-2 text-sm">
+                        <input
+                            type="number"
+                            min={0}
+                            max={200}
+                            className="border-brand-line w-20 rounded-lg border px-2 py-1"
+                            value={data.photo_enhancements}
+                            onChange={(e) => setData('photo_enhancements', Number(e.target.value))}
+                        />
+                        AI-enhanced photos included per listing
                     </label>
                 </fieldset>
             )}

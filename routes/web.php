@@ -535,6 +535,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('listings/{listing}/media/recommended-order', [SellerStudioController::class, 'mediaRecommendedOrder'])->middleware('throttle:studio')->name('listings.media.recommended');
         Route::patch('listings/{listing}/media/{media}', [SellerStudioController::class, 'mediaUpdate'])->middleware('throttle:studio')->name('listings.media.update');
         Route::delete('listings/{listing}/media/{media}', [SellerStudioController::class, 'mediaDestroy'])->middleware('throttle:studio')->name('listings.media.destroy');
+        Route::post('listings/{listing}/media/{media}/enhance', [SellerStudioController::class, 'mediaEnhance'])->middleware('throttle:studio')->name('listings.media.enhance'); // Sprint 44.1
+        Route::post('listings/{listing}/media/{media}/original', [SellerStudioController::class, 'mediaOriginal'])->middleware('throttle:studio')->name('listings.media.original');
         Route::post('listings/{listing}/ai/photos', [SellerStudioController::class, 'aiPhotos'])->middleware('throttle:checkout')->name('listings.ai.photos');
         Route::post('listings/{listing}/ai/suggestions/{suggestion}', [SellerStudioController::class, 'aiAnswer'])->middleware('throttle:studio')->name('listings.ai.answer');
         Route::post('listings/{listing}/ai/write', [SellerStudioController::class, 'aiWrite'])->middleware('throttle:checkout')->name('listings.ai.write');
@@ -1099,6 +1101,8 @@ Route::middleware(['site:platform', 'auth', 'verified', 'platform'])->prefix('ad
     Route::post('listings/{listing}/media/recommended-order', [AdminStudioController::class, 'mediaRecommendedOrder'])->middleware('throttle:studio')->name('listings.media.recommended');
     Route::patch('listings/{listing}/media/{media}', [AdminStudioController::class, 'mediaUpdate'])->middleware('throttle:studio')->name('listings.media.update');
     Route::delete('listings/{listing}/media/{media}', [AdminStudioController::class, 'mediaDestroy'])->middleware('throttle:studio')->name('listings.media.destroy');
+    Route::post('listings/{listing}/media/{media}/enhance', [AdminStudioController::class, 'mediaEnhance'])->middleware('throttle:studio')->name('listings.media.enhance'); // Sprint 44.1
+    Route::post('listings/{listing}/media/{media}/original', [AdminStudioController::class, 'mediaOriginal'])->middleware('throttle:studio')->name('listings.media.original');
     Route::post('listings/{listing}/ai/photos', [AdminStudioController::class, 'aiPhotos'])->middleware('throttle:checkout')->name('listings.ai.photos');
     Route::post('listings/{listing}/ai/suggestions/{suggestion}', [AdminStudioController::class, 'aiAnswer'])->middleware('throttle:studio')->name('listings.ai.answer');
     Route::post('listings/{listing}/ai/write', [AdminStudioController::class, 'aiWrite'])->middleware('throttle:checkout')->name('listings.ai.write');

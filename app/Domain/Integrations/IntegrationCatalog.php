@@ -5,6 +5,7 @@ namespace App\Domain\Integrations;
 use App\Domain\Integrations\Tests\AbrTest;
 use App\Domain\Integrations\Tests\AddressTest;
 use App\Domain\Integrations\Tests\AiTest;
+use App\Domain\Integrations\Tests\AutoenhanceTest;
 use App\Domain\Integrations\Tests\DomainApiTest;
 use App\Domain\Integrations\Tests\EmailTest;
 use App\Domain\Integrations\Tests\HeyGenTest;
@@ -355,6 +356,30 @@ final class IntegrationCatalog
                 'required' => ['*' => ['bucket']],
                 'switch' => null,
                 'test' => null,
+                'test_input' => null,
+            ],
+            [
+                'key' => 'autoenhance',
+                'name' => 'Autoenhance: AI photo enhancement',
+                'group' => 'ai',
+                'summary' => 'Lets agents and sellers improve listing photos (light, colour, straight walls, privacy blur, clear skies) from the Listing Studio. Photos that change what is really there are labelled "Digitally altered" automatically.',
+                'link' => 'https://app.autoenhance.ai/api-keys',
+                'steps' => [
+                    'Sign in to Autoenhance and open API keys. Add credits to the account (pay as you go).',
+                    'Create an API key and paste it below, then save and test.',
+                    'Then set how many enhanced photos each private-seller package includes in Admin › Pricing.',
+                ],
+                'tips' => [
+                    'Each enhanced photo costs Autoenhance credits; agencies use AI credits for it, sellers use their package allowance.',
+                    'The original photo is always kept, and every enhanced photo can go back to it.',
+                    'Keep the key only here. Never send it by chat or email.',
+                ],
+                'fields' => [
+                    ['name' => 'autoenhance_key', 'label' => 'Autoenhance API key', 'config' => 'listing.autoenhance.key', 'secret' => true],
+                ],
+                'required' => ['*' => ['autoenhance_key']],
+                'switch' => null,
+                'test' => AutoenhanceTest::class,
                 'test_input' => null,
             ],
             [
