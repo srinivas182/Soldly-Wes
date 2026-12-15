@@ -4,6 +4,7 @@ import { GlobalSearch, type SearchArea } from '@/components/soldly/global-search
 import { GuidedTour, replayTour, type TourKey } from '@/components/soldly/guided-tour';
 import { HqAskPanel } from '@/components/soldly/hq-ask';
 import { NotificationBell } from '@/components/soldly/notification-bell';
+import { RecognitionPopup } from '@/components/soldly/recognition-popup';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { CircleHelp, LifeBuoy, LogOut, Menu } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
@@ -230,6 +231,8 @@ export default function BackOfficeShell({ area, title, children }: BackOfficeShe
     const page = usePage<SharedData>();
     const path = page.url;
     const [open, setOpen] = useState(false);
+    const [celebrating, setCelebrating] = useState(false); // a recognition pop-up showed: today's tip stays a card
+    const tourPending = path.split('?')[0] === `/${area}` && !((page.props.toursSeen as string[] | undefined) ?? []).includes(area);
     const helpUrl = `${page.props.brand?.platformUrl ?? ''}/help`;
     const copilotOff = Array.isArray(page.props.auth.toolsOff) && page.props.auth.toolsOff.includes('copilot'); // not on the plan (Sprint 38.2)
 
@@ -292,12 +295,10 @@ export default function BackOfficeShell({ area, title, children }: BackOfficeShe
                     {(area === 'agency' || area === 'agent') && <McsCardSlot area={area} />}
                     <main id="main" tabIndex={-1} data-tour="page" className="mx-auto w-full max-w-[1400px] flex-1 px-4 pt-6 pb-24 md:px-8">
                         {(area === 'agent' || area === 'agency') && (
-                            <CoachTip
-                                area={area}
-                                tourPending={
-                                    path.split('?')[0] === `/${area}` && !((page.props.toursSeen as string[] | undefined) ?? []).includes(area)
-                                }
-                            />
+                            <>
+                                {!tourPending && <RecognitionPopup area={area} onShown={() => setCelebrating(true)} />}
+                                <CoachTip area={area} tourPending={celebrating || tourPending} />
+                            </>
                         )}
                         {children}
                     </main>

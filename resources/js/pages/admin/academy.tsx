@@ -9,6 +9,7 @@ import BackOfficeShell from '@/layouts/back-office-shell';
 interface Props {
     enabled: boolean;
     coachOn: boolean;
+    recognitionOn: boolean;
     courses: { id: number; title: string; topic: string; level: string; status: string; ai_draft: boolean; lessons: number; learners: number }[];
     agencyCourses: number;
     aiAvailable?: boolean;
@@ -26,6 +27,7 @@ const field = 'border-brand-line mt-1 block w-full rounded-lg border bg-white px
 export default function AdminAcademy({
     enabled,
     coachOn,
+    recognitionOn,
     courses,
     agencyCourses,
     aiAvailable = false,
@@ -70,6 +72,13 @@ export default function AdminAcademy({
                             className="border-brand-line inline-flex min-h-10 items-center rounded-full border bg-white px-4 text-sm font-medium"
                         >
                             {coachOn ? 'Switch the daily coach off' : 'Switch the daily coach on'}
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => router.put('/admin/academy/settings', { recognition: !recognitionOn }, { preserveScroll: true })}
+                            className="border-brand-line inline-flex min-h-10 items-center rounded-full border bg-white px-4 text-sm font-medium"
+                        >
+                            {recognitionOn ? 'Switch recognition off' : 'Switch recognition on'}
                         </button>
                     </>
                 }
