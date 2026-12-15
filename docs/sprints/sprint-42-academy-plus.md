@@ -37,3 +37,28 @@ personas · 42.4 one-click builder with HeyGen · 42.5 the video library · 42.6
 - **Safe upgrade of the live courses**: starter courses carry a key and version. The deploy command upgrades a
   starter course in place only if HQ hasn't edited it; lessons keep their IDs (so progress is kept) and the new
   lessons are added. Courses HQ has edited are never overwritten.
+
+## 42.2 Adaptive question bank that never repeats
+
+### What the leaders do
+
+| Who | Strength | Weakness for our agents |
+| --- | --- | --- |
+| Duolingo, Khan Academy | Questions adapt: right answers move you up, mistakes come back later in a new form | Not real estate |
+| Quizlet, Kahoot | Big question banks, quick to play | Same questions again and again; no difficulty path |
+| LMS quizzes (LinkedIn Learning, most RTOs) | Fixed end-of-lesson quiz | Learn the answers, not the skill; repeats on retry |
+
+### What we build
+
+- **Three levels per question**: easy, medium and hard. Every lesson has a bank: the starter library ships at
+  least 5 questions per lesson across the three levels (175 in all), and the bank grows.
+- **Adapts as you answer**: each quiz serves 3 questions at the person's level for that lesson. A right answer
+  moves them up a level; a wrong one moves them down, and the point comes back later as a different question.
+- **Never the same question twice once answered correctly.** Questions answered wrongly can return after others.
+  When someone has answered every question correctly, the lesson shows "Mastered".
+- **The served quiz is remembered on the server**, so marking is only against what was actually asked.
+- **AI keeps the bank fresh**: when a lesson's unseen questions run low, the AI writes new ones at the levels
+  needed from the lesson text. They go into HQ's "Questions to review" list and only go live when HQ approves.
+  HQ can also ask for more questions for any lesson and level in one click. Agency courses work the same way for
+  the agency's own reviewer.
+- Each answer is stored (person, question, right or wrong, when) for mastery, team progress and 42.6's daily tips.

@@ -39,6 +39,16 @@ class Lesson extends Model
         return $this->hasMany(QuizQuestion::class)->orderBy('position')->orderBy('id');
     }
 
+    /**
+     * Questions people can be asked (Sprint 42.2): AI-written ones wait for review first.
+     *
+     * @return HasMany<QuizQuestion, $this>
+     */
+    public function liveQuestions(): HasMany
+    {
+        return $this->questions()->where('status', 'live');
+    }
+
     /** The privacy-friendly embed address, or null when the lesson has no video. */
     public function embedUrl(): ?string
     {

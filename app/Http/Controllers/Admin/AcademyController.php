@@ -9,11 +9,13 @@ use App\Domain\Academy\Models\Lesson;
 use App\Domain\Academy\Models\LessonProgress;
 use App\Domain\Academy\Models\QuizQuestion;
 use App\Domain\Academy\Models\VideoLink;
+use App\Domain\Academy\QuestionWriter;
 use App\Domain\Agency\Models\Agency;
 use App\Domain\Shared\Audit\AuditLogger;
 use App\Domain\Shared\Settings\Settings;
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -41,6 +43,10 @@ class AcademyController extends Controller
         Route::put('academy/lessons/{lesson}', [self::class, 'updateLesson'])->whereNumber('lesson')->name('academy.lessons.update');
         Route::post('academy/lessons/{lesson}/move', [self::class, 'moveLesson'])->whereNumber('lesson')->name('academy.lessons.move');
         Route::delete('academy/lessons/{lesson}', [self::class, 'destroyLesson'])->whereNumber('lesson')->name('academy.lessons.destroy');
+        // Sprint 42.2: the question bank and its review list.
+        Route::get('academy/review', [self::class, 'review'])->name('academy.review');
+        Route::put('academy/questions/{question}', [self::class, 'decide'])->whereNumber('question')->name('academy.questions.decide');
+        Route::post('academy/lessons/{lesson}/more-questions', [self::class, 'moreQuestions'])->whereNumber('lesson')->middleware('throttle:10,1')->name('academy.lessons.more');
     }
 
     public function index(): Response
@@ -58,6 +64,7 @@ class AcademyController extends Controller
             ])->values(),
             'agencyCourses' => Course::query()->whereNotNull('agency_id')->count(),
             'aiAvailable' => $this->builder->available(),
+            'reviewCount' => QuizQuestion::query()->where('status', 'review')->whereHas('lesson.course', fn ($q) => $q->whereNull('agency_id'))->count(),
             'ownCourses' => Agency::query()->where('academy_own_courses', true)->orderBy('name')->get(['id', 'name'])
                 ->map(fn (Agency $a) => ['id' => $a->id, 'name' => $a->name, 'courses' => Course::query()->where('agency_id', $a->id)->count()])->values(),
             'agencies' => Agency::query()->where('academy_own_courses', false)->orderBy('name')->limit(1000)->get(['id', 'name'])->map(fn (Agency $a) => ['id' => $a->id, 'name' => $a->name])->values(),
@@ -111,14 +118,16 @@ class AcademyController extends Controller
     public function edit(int $course): Response
     {
         $model = $this->hqCourse($course);
-        $model->load('lessons.questions');
+        $model->load(['lessons.questions' => fn ($q) => $q->where('status', 'live')]);
 
         return Inertia::render('admin/academy-course', [
+            'aiAvailable' => app(QuestionWriter::class)->available(),
+            'reviewCount' => QuizQuestion::query()->where('status', 'review')->whereIn('lesson_id', $model->lessons->pluck('id'))->count(),
             'course' => [...$model->only(['id', 'title', 'summary', 'topic', 'level', 'status', 'ai_draft', 'slug'])],
             'lessons' => $model->lessons->map(fn (Lesson $l) => [
                 'id' => $l->id, 'title' => $l->title, 'body' => $l->body, 'minutes' => $l->minutes,
                 'video_url' => VideoLink::watch($l->video_provider, $l->video_id),
-                'questions' => $l->questions->map(fn (QuizQuestion $q) => $q->only(['question', 'options', 'answer', 'explanation']))->values(),
+                'questions' => $l->questions->map(fn (QuizQuestion $q) => $q->only(['id', 'question', 'options', 'answer', 'explanation', 'level']))->values(),
             ])->values(),
             'topics' => Course::TOPICS,
             'levels' => Course::LEVELS,
@@ -180,6 +189,60 @@ class AcademyController extends Controller
         $this->editor->deleteLesson($this->hqLesson($lesson), $this->me($request));
 
         return back()->with('status', 'Lesson deleted.');
+    }
+
+    /** AI-written questions waiting for HQ (Sprint 42.2). */
+    public function review(): Response
+    {
+        return Inertia::render('admin/academy-review', [
+            'base' => '/admin/academy',
+            'questions' => self::reviewList(QuizQuestion::query()->where('status', 'review')->whereHas('lesson.course', fn ($q) => $q->whereNull('agency_id'))),
+        ]);
+    }
+
+    public function decide(Request $request, int $question): RedirectResponse
+    {
+        $model = QuizQuestion::query()->with('lesson.course')->findOrFail($question);
+        abort_unless($model->lesson->course->agency_id === null, 404);
+        $data = $request->validate(self::decisionRules());
+        $this->editor->review($model, (string) $data['decision'], $data, $this->me($request));
+
+        return back()->with('status', $data['decision'] === 'approve' ? 'Question approved. It can now be asked.' : 'Question rejected.');
+    }
+
+    public function moreQuestions(Request $request, int $lesson): RedirectResponse
+    {
+        $data = $request->validate(['level' => ['nullable', 'integer', 'min:1', 'max:3']]);
+        $model = $this->hqLesson($lesson);
+        $n = app(QuestionWriter::class)->write($model, isset($data['level']) ? [(int) $data['level'] => 5] : [1 => 2, 2 => 2, 3 => 2]);
+
+        return back()->with('status', $n > 0 ? "The AI wrote {$n} questions. Review them before they go live." : "The AI couldn't write questions just now. Please try again.");
+    }
+
+    /** @return array<string, mixed> */
+    public static function decisionRules(): array
+    {
+        return [
+            'decision' => ['required', Rule::in(['approve', 'reject'])],
+            'question' => ['sometimes', 'string', 'max:300'],
+            'options' => ['sometimes', 'array', 'min:2', 'max:5'],
+            'options.*' => ['required', 'string', 'max:200'],
+            'answer' => ['sometimes', 'integer', 'min:0'],
+            'explanation' => ['sometimes', 'nullable', 'string', 'max:400'],
+            'level' => ['sometimes', 'integer', 'min:1', 'max:3'],
+        ];
+    }
+
+    /**
+     * @param  Builder<QuizQuestion>  $query
+     * @return list<array<string, mixed>>
+     */
+    public static function reviewList(Builder $query): array
+    {
+        return array_values($query->with('lesson.course')->orderBy('id')->limit(200)->get()->map(fn (QuizQuestion $q) => [
+            'id' => $q->id, 'question' => $q->question, 'options' => $q->options, 'answer' => $q->answer, 'explanation' => $q->explanation, 'level' => $q->level,
+            'lesson' => $q->lesson->title, 'course' => $q->lesson->course->title, 'course_id' => $q->lesson->course_id,
+        ])->all());
     }
 
     private function hqCourse(int $id): Course

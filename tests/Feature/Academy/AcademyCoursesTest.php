@@ -90,7 +90,10 @@ class AcademyCoursesTest extends TestCase
             ->assertSessionHas('academy_result', fn (array $r) => $r['score'] === 50 && $r['passed'] === false);
         $this->assertNull(LessonProgress::query()->where('user_id', $agent->id)->sole()->completed_at);
 
-        $this->actingAs($agent)->post("/agent/academy/auction-day/lessons/{$item->id}/complete", ['answers' => [$q[0] => 1, $q[1] => 0]])
+        // Next time only the question answered wrongly comes back (Sprint 42.2: right answers never repeat).
+        $this->actingAs($agent)->get("/agent/academy/auction-day/lessons/{$item->id}")->assertInertia(fn (AssertableInertia $page) => $page
+            ->has('questions', 1)->where('questions.0.id', $q[0]));
+        $this->actingAs($agent)->post("/agent/academy/auction-day/lessons/{$item->id}/complete", ['answers' => [$q[0] => 1]])
             ->assertSessionHas('academy_result', fn (array $r) => $r['score'] === 100 && $r['passed'] === true);
         $row = LessonProgress::query()->where('user_id', $agent->id)->sole();
         $this->assertNotNull($row->completed_at);
