@@ -10,6 +10,7 @@ use App\Domain\Campaigns\LetterboxOrders;
 use App\Domain\Campaigns\Models\Campaign;
 use App\Domain\Campaigns\Models\CampaignItem;
 use App\Domain\Campaigns\Models\LetterboxOrder;
+use App\Domain\Campaigns\PostPreviews;
 use App\Domain\Campaigns\SocialCaptions;
 use App\Domain\Listing\Models\Listing;
 use App\Domain\Shared\Tenancy\CurrentAgency;
@@ -39,6 +40,7 @@ class CampaignController extends Controller
         Route::get('campaigns/{campaign}', [self::class, 'show'])->defaults('area', $area)->whereNumber('campaign')->name('campaigns.show');
         Route::put('campaigns/{campaign}', [self::class, 'update'])->defaults('area', $area)->whereNumber('campaign')->middleware('throttle:30,1')->name('campaigns.update');
         Route::post('campaigns/{campaign}/rewrite', [self::class, 'rewrite'])->defaults('area', $area)->whereNumber('campaign')->middleware('throttle:20,10')->name('campaigns.rewrite'); // Sprint 46.1
+        Route::post('campaigns/{campaign}/items/{item}', [self::class, 'include'])->defaults('area', $area)->whereNumber(['campaign', 'item'])->name('campaigns.items.include'); // Sprint 46.3
         Route::post('campaigns/{campaign}/cancel', [self::class, 'cancel'])->defaults('area', $area)->whereNumber('campaign')->name('campaigns.cancel');
         Route::post('campaigns/{campaign}/consent', [self::class, 'consent'])->defaults('area', $area)->whereNumber('campaign')->name('campaigns.consent');
         Route::post('campaigns/{campaign}/letterbox', [self::class, 'letterbox'])->defaults('area', $area)->whereNumber('campaign')->middleware('throttle:checkout')->name('campaigns.letterbox');
@@ -73,11 +75,14 @@ class CampaignController extends Controller
                 // One caption per platform, the tone and alt text, with any wording problems (Sprint 46.1).
                 'captions' => ['facebook' => $c->captionFor('facebook'), 'instagram' => $c->captionFor('instagram'), 'linkedin' => $c->captionFor('linkedin')],
                 'tone' => $c->tone ?? 'warm', 'alt_text' => $c->alt_text,
+                // The time picker's value, in the listing's state (Sprint 46.3).
+                'send_at' => $c->scheduled_at?->copy()->setTimezone((string) config('sale.timezones.'.strtoupper((string) $listing->state), 'Australia/Sydney'))->format('Y-m-d\TH:i'),
                 'issues' => app(SocialCaptions::class)->issues($listing, ['facebook' => $c->captionFor('facebook'), 'instagram' => $c->captionFor('instagram'), 'linkedin' => $c->captionFor('linkedin')]),
             ],
             'tones' => SocialCaptions::TONES,
             'listing' => ['address' => $listing->displayAddress(), 'status' => $listing->status->value, 'just_sold_consent' => $listing->just_sold_consent, 'public_id' => $listing->public_id],
-            'items' => $c->items()->with('account')->get()->map(fn (CampaignItem $i) => ['channel' => $i->channel, 'account' => $i->account?->name, 'status' => $i->status, 'error' => $i->error, 'metrics' => $i->metrics ?? []])->values(),
+            'previews' => app(PostPreviews::class)->forCampaign($c, $listing), // Sprint 46.3
+            'items' => $c->items()->with('account')->get()->map(fn (CampaignItem $i) => ['id' => $i->id, 'channel' => $i->channel, 'account' => $i->account?->name, 'status' => $i->status, 'error' => $i->error, 'metrics' => $i->metrics ?? []])->values(),
             'audience' => $c->items()->where('channel', 'email')->exists() ? $channels->audience($c, $listing)->count() : null,
             'results' => $this->campaigns->results($c),
             'letterbox' => [
@@ -99,10 +104,11 @@ class CampaignController extends Controller
             'captions' => ['sometimes', 'array'], 'captions.facebook' => ['nullable', 'string', 'max:2000'], 'captions.instagram' => ['nullable', 'string', 'max:2200'],
             'captions.linkedin' => ['nullable', 'string', 'max:2000'], 'alt_text' => ['nullable', 'string', 'max:200'],
             'email_intro' => ['nullable', 'string', 'max:1000'], 'sms_text' => ['nullable', 'string', 'max:300'], 'approve' => ['boolean'],
+            'send_at' => ['nullable', 'string', 'max:20'],
         ]);
         $this->campaigns->update($c, $data, (bool) ($data['approve'] ?? false), $this->user($request));
 
-        return back()->with('status', ($data['approve'] ?? false) ? 'Approved. It goes out at the send time shown.' : 'Saved.');
+        return back()->with('status', ($data['approve'] ?? false) ? 'Approved. It goes out at the send time shown.' : (isset($data['send_at']) ? 'Saved. The send time is updated.' : 'Saved.'));
     }
 
     public function rewrite(Request $request, string $campaign): RedirectResponse
@@ -112,6 +118,16 @@ class CampaignController extends Controller
         $this->campaigns->rewrite($c, $data['tone'], $this->user($request));
 
         return back()->with('status', 'Written again. Check the words, then approve.');
+    }
+
+    /** Leave one post out, or put it back, before the campaign goes (Sprint 46.3). */
+    public function include(Request $request, string $campaign, string $item): RedirectResponse
+    {
+        $c = $this->find($request, (int) $campaign);
+        $data = $request->validate(['include' => ['required', 'boolean']]);
+        $this->campaigns->include($c, CampaignItem::query()->where('campaign_id', $c->id)->findOrFail((int) $item), (bool) $data['include'], $this->user($request));
+
+        return back()->with('status', $data['include'] ? 'Put back. It goes with the rest.' : 'Left out. The rest still goes.');
     }
 
     public function cancel(Request $request, string $campaign): RedirectResponse

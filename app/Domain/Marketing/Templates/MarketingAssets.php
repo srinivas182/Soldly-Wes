@@ -40,8 +40,9 @@ class MarketingAssets
         $listing = Listing::acrossAgencies()->find($listing->id) ?? $listing;
         $storefront = $this->data->storefrontFor($listing);
         $agency = $listing->agency_id !== null ? Agency::query()->find($listing->agency_id) : null;
-        $media = $listing->media()->whereIn('type', [MediaType::Photo->value, MediaType::FloorPlan->value])->orderBy('id')->get(['id', 'position', 'updated_at'])
-            ->map(fn ($m) => $m->id.':'.$m->position.':'.$m->updated_at?->timestamp)->implode(',');
+        $media = $listing->media()->whereIn('type', [MediaType::Photo->value, MediaType::FloorPlan->value])->orderBy('id')->get(['id', 'position', 'updated_at', 'is_digitally_altered'])
+            // Altered photos add a marker so their pieces are remade with the label (Sprint 46.3); others hash as before.
+            ->map(fn ($m) => $m->id.':'.$m->position.':'.$m->updated_at?->timestamp.($m->is_digitally_altered ? ':a' : ''))->implode(',');
 
         return md5((string) json_encode([
             self::RENDER_VERSION,

@@ -10,8 +10,12 @@ use App\Domain\Ai\NoAiClient;
 use App\Domain\Campaigns\Models\Campaign;
 use App\Domain\Campaigns\SocialCaptions;
 use App\Domain\Listing\Enums\ListingStatus;
+use App\Domain\Listing\Enums\MediaType;
 use App\Domain\Listing\Enums\PropertyCategory;
+use App\Domain\Listing\Media\MediaStore;
 use App\Domain\Listing\Models\Listing;
+use App\Domain\Listing\Models\ListingMedia;
+use App\Domain\Marketing\Templates\SocialImageRenderer;
 use App\Domain\Storefront\Models\Storefront;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -124,5 +128,43 @@ class SocialCaptionsTest extends TestCase
         $this->actingAs($seller)->postJson("/seller/listings/{$mine->public_id}/marketing/captions", ['moment' => 'open_home', 'tone' => 'warm'])->assertOk()
             ->assertJsonPath('captions.tone', 'warm')->assertJsonStructure(['captions' => ['facebook', 'instagram', 'linkedin', 'sms', 'alt_text'], 'issues']);
         $this->actingAs(User::factory()->create())->postJson("/seller/listings/{$mine->public_id}/marketing/captions", ['moment' => 'open_home', 'tone' => 'warm'])->assertForbidden();
+    }
+
+    /** Sprint 46.3: private sellers see each post as it will look, with checks, before copying it. */
+    public function test_private_sellers_see_previews_with_checks(): void
+    {
+        $seller = User::factory()->create();
+        $mine = Listing::factory()->create(['agency_id' => null, 'seller_id' => $seller->id, 'status' => ListingStatus::Active, 'suburb_name' => 'Geelong', 'state' => 'VIC']);
+        app(MediaStore::class)->put('m/p1.jpg', 'x', 'image/jpeg');
+        ListingMedia::query()->create(['listing_id' => $mine->id, 'type' => MediaType::Photo, 'path' => 'm/p1.jpg',
+            'variant_paths' => ['large' => 'm/p1.jpg'], 'position' => 1, 'is_hero' => true, 'is_digitally_altered' => true]);
+        $this->aiReply(['facebook' => 'Just listed in Geelong: the best home.']);
+        $previews = collect($this->actingAs($seller)->postJson("/seller/listings/{$mine->public_id}/marketing/captions", ['moment' => 'just_listed', 'tone' => 'warm'])
+            ->assertOk()->json('previews'))->keyBy('channel');
+        $this->assertSame(['facebook', 'instagram', 'linkedin'], $previews->keys()->all());
+        $fb = $previews['facebook'];
+        $this->assertStringContainsString("\n", $fb['text']); // the listing link goes under the words
+        $this->assertFalse(collect($fb['checks'])->firstWhere('key', 'words')['ok']);
+        $this->assertFalse(collect($fb['checks'])->firstWhere('key', 'image')['ok']); // no marketing pieces made yet
+        $this->assertTrue(collect($fb['checks'])->firstWhere('key', 'altered')['ok']);
+        $this->assertStringContainsString('your own account', collect($fb['checks'])->firstWhere('key', 'account')['detail']);
+        $this->assertNotNull($previews['linkedin']['link']);
+    }
+
+    /** Sprint 46.3: an altered cover photo is labelled on the social image too. */
+    public function test_social_images_label_an_altered_cover_photo(): void
+    {
+        $im = imagecreatetruecolor(800, 600);
+        imagefill($im, 0, 0, 0x336699);
+        ob_start();
+        imagejpeg($im);
+        $photo = (string) ob_get_clean();
+        $data = ['brand' => ['name' => 'Harbour', 'colour' => '#0B3D2E', 'text' => '#FFFFFF', 'logo' => null, 'lines' => []],
+            'listing' => ['photos' => [$photo], 'photos_altered' => [false], 'price' => '$1,000,000', 'address' => '1 Beach Rd, Manly', 'facts' => ['3 beds'], 'headline' => 'Sunny', 'rental' => false]];
+        $renderer = app(SocialImageRenderer::class);
+        $plain = $renderer->render($data, 'square', 'just_listed');
+        $data['listing']['photos_altered'] = [true];
+        $labelled = $renderer->render($data, 'square', 'just_listed');
+        $this->assertNotSame(md5($plain), md5($labelled));
     }
 }

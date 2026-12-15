@@ -5,7 +5,11 @@ royalty-free tracks only); hashtags go on Instagram only; the Appraisal QR goes 
 46.1 built (per-platform captions, tones, alt text, checks, seller copy panel). 46.2 built: vertical, square and
 landscape videos; photo choice and order; 15/30/60 seconds; "Digitally altered" in the video; agent and Appraisal QR on
 the end card (agency listings, can be turned off); HQ music library at Admin → Templates → Music for listing videos,
-each track with a licence note, off by default.
+each track with a licence note, off by default. 46.3 built: phone-frame previews per post (Facebook, Instagram,
+LinkedIn link card) cut at "…more", checklist (words and price rules, length and hashtag limits, image, altered cover
+labelled, account connected), leave out or put back one post, choose or move the send time (next 30 days); private
+sellers get the same previews with image and video downloads. Social images now say "Digitally altered" when the cover
+photo was altered, and a plain listing link in a caption is swapped for the tracked campaign link.
 
 Sub-sprints: 46.1 better AI captions, per platform · 46.2 slideshow videos in every shape · 46.3 see it before it
 posts · 46.4 checks and the website.

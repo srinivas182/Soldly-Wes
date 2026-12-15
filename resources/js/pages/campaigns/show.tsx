@@ -2,6 +2,7 @@ import { router, useForm } from '@inertiajs/react';
 
 import { FlashStatus } from '@/components/soldly/flash-status';
 import { PageHeader } from '@/components/soldly/page-header';
+import { PostPreview, type PostPreviewData } from '@/components/soldly/post-preview';
 import { SectionCard } from '@/components/soldly/section-card';
 import BackOfficeShell from '@/layouts/back-office-shell';
 import { type AreaKey } from '@/lib/navigation';
@@ -24,11 +25,13 @@ export type CampaignShowProps = {
         email_intro: string | null;
         sms_text: string | null;
         scheduled_at: string | null;
+        send_at?: string | null;
         sent_at: string | null;
         link: string;
     };
+    previews?: PostPreviewData[];
     listing: { address: string; status: string; just_sold_consent: boolean | null; public_id: string };
-    items: { channel: string; account: string | null; status: string; error: string | null; metrics: Record<string, number> }[];
+    items: { id?: number; channel: string; account: string | null; status: string; error: string | null; metrics: Record<string, number> }[];
     audience: number | null;
     results: CampaignResults;
     letterbox: {
@@ -144,19 +147,21 @@ function LetterboxOrder({ area, id, letterbox }: { area: AreaKey; id: number; le
 }
 
 /** One campaign: words, approval, results and letterbox (Sprint 12.5). */
-export default function CampaignShow({ area, campaign, listing, items, audience, results, letterbox, tones = {} }: CampaignShowProps) {
+export default function CampaignShow({ area, campaign, listing, items, audience, results, letterbox, tones = {}, previews = [] }: CampaignShowProps) {
     const form = useForm({
         captions: campaign.captions ?? { facebook: campaign.caption ?? '', instagram: campaign.caption ?? '', linkedin: campaign.caption ?? '' },
         alt_text: campaign.alt_text ?? '',
         email_subject: campaign.email_subject ?? '',
         email_intro: campaign.email_intro ?? '',
         sms_text: campaign.sms_text ?? '',
+        send_at: campaign.send_at ?? '',
         approve: false,
     });
     const editable = campaign.status === 'waiting' || campaign.status === 'scheduled';
     const has = (c: string) => items.some((i) => i.channel === c);
     const save = (approve: boolean) => {
-        form.transform((d) => ({ ...d, approve }));
+        // Only send the time when it changed, so saving words never trips over a time that just passed.
+        form.transform((d) => ({ ...d, approve, send_at: d.send_at !== (campaign.send_at ?? '') ? d.send_at : '' }));
         form.put(`/${area}/campaigns/${campaign.id}`, { preserveScroll: true });
     };
 
@@ -192,6 +197,41 @@ export default function CampaignShow({ area, campaign, listing, items, audience,
                             />
                             The vendor agreed to show the address and price
                         </label>
+                    )}
+                </SectionCard>
+            )}
+
+            {previews.length > 0 && (
+                <SectionCard title="See it before it posts" className="mb-6">
+                    <p className="text-brand-muted mb-4 text-sm">
+                        How each post will look in the feed, with the words cut where the app shows “…more”. Save changes to update these.
+                        {editable && ' Leave out any post you don’t want; the rest still goes.'}
+                    </p>
+                    <div className="flex flex-wrap gap-4">
+                        {previews.map((p) => (
+                            <PostPreview key={p.item_id ?? p.channel} post={p} brand="Your page">
+                                {editable && p.item_id !== undefined && (p.status === 'pending' || p.left_out) && (
+                                    <button
+                                        type="button"
+                                        className="text-brand-green text-sm font-medium underline"
+                                        onClick={() =>
+                                            router.post(
+                                                `/${area}/campaigns/${campaign.id}/items/${p.item_id}`,
+                                                { include: !!p.left_out },
+                                                { preserveScroll: true },
+                                            )
+                                        }
+                                    >
+                                        {p.left_out ? `Put the ${p.name} post back` : `Leave the ${p.name} post out`}
+                                    </button>
+                                )}
+                            </PostPreview>
+                        ))}
+                    </div>
+                    {previews.some((p) => !p.ready && !p.left_out) && (
+                        <p className="text-tone-orange-fg mt-4 text-sm" role="status">
+                            Some posts need a look. You can still approve; fix the words or reconnect the account first if you can.
+                        </p>
                     )}
                 </SectionCard>
             )}
@@ -312,6 +352,26 @@ export default function CampaignShow({ area, campaign, listing, items, audience,
                         </a>
                         .
                     </p>
+                    {editable && (
+                        <div className="mt-4 max-w-xs text-sm">
+                            <label className="block font-medium">
+                                Send time
+                                <input
+                                    type="datetime-local"
+                                    className={field}
+                                    aria-describedby="send-time-help"
+                                    value={form.data.send_at}
+                                    onChange={(e) => form.setData('send_at', e.target.value)}
+                                />
+                            </label>
+                            <span id="send-time-help" className="text-brand-muted block text-xs">
+                                {campaign.status === 'waiting'
+                                    ? 'Leave empty to send at your usual time.'
+                                    : 'Change it and save. Local time for the listing.'}
+                            </span>
+                            {form.errors.send_at && <span className="text-tone-red-fg block text-xs">{form.errors.send_at}</span>}
+                        </div>
+                    )}
                     {editable && (
                         <div className="mt-4 flex flex-wrap gap-3">
                             {campaign.status === 'waiting' && (

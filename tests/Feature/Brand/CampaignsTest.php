@@ -336,6 +336,59 @@ class CampaignsTest extends TestCase
         $this->assertSame(0, SocialAccount::query()->count());
     }
 
+    /** Sprint 46.3: see each post as it will look, leave one out, choose the time. */
+    public function test_previews_show_each_post_with_checks_and_posts_can_be_left_out_and_timed(): void
+    {
+        $this->social('facebook', 'Harbour Realty');
+        $ig = $this->social('instagram', 'harbourrealty');
+        $listing = $this->listing();
+        app(CampaignsConsumer::class)->handle($this->event($listing, 'listing.status_changed', ['from' => 'draft', 'to' => 'active']));
+        $campaign = Campaign::query()->sole();
+        $long = str_repeat('Sunny rooms and a big garden. ', 10).'#Manly';
+        $campaign->forceFill(['captions' => ['facebook' => 'The best home in Manly.', 'instagram' => $long, 'linkedin' => 'A home']])->save();
+        $ig->forceFill(['status' => 'expired'])->save();
+
+        $previews = collect($this->actingAs($this->sam)->get("/agent/campaigns/{$campaign->id}")->assertOk()
+            ->viewData('page')['props']['previews'])->keyBy('channel');
+        $fb = $previews['facebook'];
+        $this->assertStringContainsString('?c='.$campaign->token, $fb['text']); // the tagged link goes under the words
+        $this->assertFalse(collect($fb['checks'])->firstWhere('key', 'words')['ok']); // "best" is flagged
+        $this->assertTrue(collect($fb['checks'])->firstWhere('key', 'image')['ok']);
+        $this->assertFalse($fb['ready']);
+        $insta = $previews['instagram'];
+        $this->assertTrue($insta['more']);
+        $this->assertLessThanOrEqual(125, mb_strlen($insta['shown']));
+        $this->assertFalse(collect($insta['checks'])->firstWhere('key', 'account')['ok']); // needs connecting again
+        $this->assertStringContainsString('1 of 30 hashtags', collect($insta['checks'])->firstWhere('key', 'length')['detail']);
+
+        // Leave Instagram out; the rest still goes. Put it back; leave it out again.
+        $item = $campaign->items()->where('channel', 'instagram')->sole();
+        $this->post("/agent/campaigns/{$campaign->id}/items/{$item->id}", ['include' => false])->assertSessionHasNoErrors();
+        $this->assertSame(['skipped', Campaigns::LEFT_OUT], [$item->fresh()?->status, $item->fresh()?->error]);
+        $this->post("/agent/campaigns/{$campaign->id}/items/{$item->id}", ['include' => true]);
+        $this->assertSame('pending', $item->fresh()?->status);
+        $this->post("/agent/campaigns/{$campaign->id}/items/{$item->id}", ['include' => false]);
+        $this->assertTrue(collect($this->get("/agent/campaigns/{$campaign->id}")->viewData('page')['props']['previews'])->firstWhere('channel', 'instagram')['left_out']);
+
+        // Approve with a chosen time (Sydney), then move it; times outside the next 30 days are refused.
+        $this->put("/agent/campaigns/{$campaign->id}", ['approve' => true, 'send_at' => '2027-02-11T18:30'])->assertSessionHasNoErrors();
+        $campaign->refresh();
+        $this->assertSame(['scheduled', '2027-02-11 07:30:00'], [$campaign->status, $campaign->scheduled_at?->utc()->toDateTimeString()]);
+        $this->put("/agent/campaigns/{$campaign->id}", ['send_at' => '2027-02-10T09:00'])->assertSessionHasErrors('send_at'); // already past
+        $this->put("/agent/campaigns/{$campaign->id}", ['send_at' => '2027-04-01T09:00'])->assertSessionHasErrors('send_at');
+        $this->put("/agent/campaigns/{$campaign->id}", ['send_at' => '2027-02-12T09:15'])->assertSessionHasNoErrors();
+        $this->assertSame('2027-02-11 22:15:00', $campaign->fresh()?->scheduled_at?->utc()->toDateTimeString());
+
+        // When it goes, the left-out post is not sent.
+        Carbon::setTestNow(Carbon::parse('2027-02-11 22:20:00', 'UTC'));
+        app(Campaigns::class)->tick();
+        $this->assertSame('skipped', $item->fresh()?->status);
+        $this->assertSame('sent', $campaign->items()->where('channel', 'facebook')->value('status'));
+        $this->post("/agent/campaigns/{$campaign->id}/items/{$item->id}", ['include' => true])->assertSessionHasErrors('campaign');
+        // Another agency's item can't be touched through this campaign.
+        $this->post("/agent/campaigns/{$campaign->id}/items/999999", ['include' => false])->assertNotFound();
+    }
+
     public function test_the_marketing_pieces_include_a_share_kit_once_live(): void
     {
         $listing = $this->listing();
