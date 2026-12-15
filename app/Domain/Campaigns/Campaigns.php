@@ -115,10 +115,13 @@ class Campaigns
             return null;
         }
 
-        $campaign = DB::transaction(function () use ($listing, $agency, $moment, $settings): Campaign {
+        $written = app(SocialCaptions::class)->write($listing, $moment); // one caption per platform (Sprint 46.1)
+        $campaign = DB::transaction(function () use ($listing, $agency, $moment, $settings, $written): Campaign {
             $campaign = Campaign::query()->create([
                 'agency_id' => $agency->id, 'listing_id' => $listing->id, 'moment' => $moment, 'token' => Str::lower(Str::random(24)),
-                'caption' => $this->caption($listing, $moment),
+                'caption' => $written['facebook'],
+                'captions' => ['facebook' => $written['facebook'], 'instagram' => $written['instagram'], 'linkedin' => $written['linkedin']],
+                'tone' => $written['tone'], 'alt_text' => $written['alt_text'],
                 'email_subject' => $this->subject($listing, $moment),
                 'email_intro' => null,
                 'sms_text' => in_array('sms', $settings['channels'], true) ? $this->smsText($listing, $moment) : null,
@@ -151,7 +154,7 @@ class Campaigns
     /**
      * The agent checks the words and approves; or saves changes without sending yet.
      *
-     * @param  array{caption?: string|null, email_subject?: string|null, email_intro?: string|null, sms_text?: string|null}  $edits
+     * @param  array{caption?: string|null, captions?: array<string, string|null>, email_subject?: string|null, email_intro?: string|null, sms_text?: string|null, alt_text?: string|null}  $edits
      *
      * @throws ValidationException
      */
@@ -165,7 +168,17 @@ class Campaigns
             throw ValidationException::withMessages(['campaign' => 'A campaign goes out only once the listing is live.']);
         }
         $fill = [];
-        foreach (['caption', 'email_subject', 'email_intro', 'sms_text'] as $field) {
+        if (isset($edits['captions'])) { // per platform (Sprint 46.1)
+            $captions = $campaign->captions ?? [];
+            foreach (array_keys(SocialCaptions::PLATFORMS) as $p) {
+                if (array_key_exists($p, $edits['captions'])) {
+                    $captions[$p] = trim((string) $edits['captions'][$p]);
+                }
+            }
+            $fill['captions'] = array_filter($captions, fn ($c) => $c !== '');
+            $fill['caption'] = $fill['captions']['facebook'] ?? $campaign->caption;
+        }
+        foreach (['caption', 'email_subject', 'email_intro', 'sms_text', 'alt_text'] as $field) {
             if (array_key_exists($field, $edits)) {
                 $fill[$field] = $edits[$field] !== null && trim((string) $edits[$field]) !== '' ? trim((string) $edits[$field]) : null;
             }
@@ -180,6 +193,21 @@ class Campaigns
             $this->schedule($campaign, $this->settings($agency, $campaign->moment)['send_hour']);
         }
         $this->audit->log($approve ? 'campaign.approved' : 'campaign.edited', $campaign, [], ['fields' => array_keys($fill)], $by);
+    }
+
+    /** Write the social captions again in another tone (Sprint 46.1). */
+    public function rewrite(Campaign $campaign, string $tone, User $by): void
+    {
+        if (! in_array($campaign->status, ['waiting', 'scheduled'], true)) {
+            throw ValidationException::withMessages(['campaign' => 'This campaign has already gone out.']);
+        }
+        $listing = Listing::acrossAgencies()->findOrFail($campaign->listing_id);
+        $w = app(SocialCaptions::class)->write($listing, $campaign->moment, $tone);
+        $campaign->forceFill([
+            'caption' => $w['facebook'], 'captions' => ['facebook' => $w['facebook'], 'instagram' => $w['instagram'], 'linkedin' => $w['linkedin']],
+            'tone' => $w['tone'], 'alt_text' => $w['alt_text'],
+        ])->save();
+        $this->audit->log('campaign.rewritten', $campaign, [], ['tone' => $w['tone']], $by);
     }
 
     public function cancel(Campaign $campaign, User $by): void

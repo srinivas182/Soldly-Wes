@@ -1,3 +1,4 @@
+import { SocialCaptions } from '@/components/soldly/social-captions';
 import { Download, FileText, Image as ImageIcon } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
@@ -218,6 +219,7 @@ export function MarketingPieces({ base, hasPhotos }: { base: string; hasPhotos: 
                     )}
                 </div>
             )}
+            {hasPhotos && <SocialCaptions base={base} />}
             {share && (
                 <div className="border-brand-line mt-4 rounded-xl border p-3">
                     <h3 className="text-sm font-semibold">Share your listing</h3>

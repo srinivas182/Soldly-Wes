@@ -78,7 +78,7 @@ describe('campaign page', () => {
     it('lets the agent check the words, approve, record consent and price a letterbox drop', () => {
         render(<CampaignShow {...props()} />);
         expect(screen.getByText(/Nothing goes out until you do/)).toBeInTheDocument();
-        expect(screen.getByLabelText('Social post')).toHaveValue('Sold in Manly.');
+        expect(screen.getByLabelText('Facebook post')).toHaveValue('Sold in Manly.');
         expect(screen.getByText(/Goes to 312 people who agreed/)).toBeInTheDocument();
         expect(screen.getByText(/pieces show only/)).toBeInTheDocument();
         // 500 postcards: 5 lots of $65, plus 10%.
@@ -100,7 +100,7 @@ describe('campaign page', () => {
         expect(screen.getByText(/1,200 reached on social/)).toBeInTheDocument();
         expect(screen.getByText(/2 leads/)).toBeInTheDocument();
         expect(screen.queryByRole('button', { name: 'Approve' })).not.toBeInTheDocument();
-        expect(screen.getByLabelText('Social post')).toBeDisabled();
+        expect(screen.getByLabelText('Facebook post')).toBeDisabled();
         expect(screen.getByText(/no letterbox partner in this state/)).toBeInTheDocument();
     });
 });

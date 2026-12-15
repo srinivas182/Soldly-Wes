@@ -16,6 +16,10 @@ export type CampaignShowProps = {
         label: string;
         status: string;
         caption: string | null;
+        captions?: { facebook: string; instagram: string; linkedin: string };
+        tone?: string;
+        alt_text?: string | null;
+        issues?: Record<string, { key: string; message: string; found: string }[]>;
         email_subject: string | null;
         email_intro: string | null;
         sms_text: string | null;
@@ -33,6 +37,7 @@ export type CampaignShowProps = {
         moment: string;
         available: boolean;
     };
+    tones?: Record<string, string>;
 };
 
 const field = 'border-brand-line mt-1 block w-full rounded-xl border bg-white px-3 py-2 text-sm';
@@ -139,9 +144,10 @@ function LetterboxOrder({ area, id, letterbox }: { area: AreaKey; id: number; le
 }
 
 /** One campaign: words, approval, results and letterbox (Sprint 12.5). */
-export default function CampaignShow({ area, campaign, listing, items, audience, results, letterbox }: CampaignShowProps) {
+export default function CampaignShow({ area, campaign, listing, items, audience, results, letterbox, tones = {} }: CampaignShowProps) {
     const form = useForm({
-        caption: campaign.caption ?? '',
+        captions: campaign.captions ?? { facebook: campaign.caption ?? '', instagram: campaign.caption ?? '', linkedin: campaign.caption ?? '' },
+        alt_text: campaign.alt_text ?? '',
         email_subject: campaign.email_subject ?? '',
         email_intro: campaign.email_intro ?? '',
         sms_text: campaign.sms_text ?? '',
@@ -199,16 +205,61 @@ export default function CampaignShow({ area, campaign, listing, items, audience,
                 <SectionCard title="The words">
                     <fieldset disabled={!editable} className="space-y-4">
                         {(has('facebook') || has('instagram') || has('linkedin')) && (
-                            <label className="block text-sm font-medium">
-                                Social post
-                                <textarea
-                                    className={field}
-                                    rows={5}
-                                    maxLength={2000}
-                                    value={form.data.caption}
-                                    onChange={(e) => form.setData('caption', e.target.value)}
-                                />
-                            </label>
+                            <div className="space-y-3">
+                                {Object.keys(tones).length > 0 && editable && (
+                                    <div
+                                        className="flex flex-wrap items-center gap-2 text-sm"
+                                        role="group"
+                                        aria-label="Write the posts again in a tone"
+                                    >
+                                        <span className="font-medium">Tone:</span>
+                                        {Object.entries(tones).map(([k, v]) => (
+                                            <button
+                                                key={k}
+                                                type="button"
+                                                aria-pressed={campaign.tone === k}
+                                                className={`rounded-full border px-3 py-1 ${campaign.tone === k ? 'border-brand-green bg-brand-mint/50 font-semibold' : 'border-brand-line bg-white'}`}
+                                                onClick={() =>
+                                                    router.post(`/${area}/campaigns/${campaign.id}/rewrite`, { tone: k }, { preserveScroll: true })
+                                                }
+                                            >
+                                                {v}
+                                            </button>
+                                        ))}
+                                        <span className="text-brand-muted text-xs">Choosing a tone writes the posts again.</span>
+                                    </div>
+                                )}
+                                {(['facebook', 'instagram', 'linkedin'] as const)
+                                    .filter((p) => has(p))
+                                    .map((p) => (
+                                        <div key={p}>
+                                            <label className="block text-sm font-medium">
+                                                {channelLabels[p]} post
+                                                <textarea
+                                                    className={field}
+                                                    rows={p === 'instagram' ? 6 : 5}
+                                                    maxLength={p === 'instagram' ? 2200 : 2000}
+                                                    value={form.data.captions[p]}
+                                                    onChange={(e) => form.setData('captions', { ...form.data.captions, [p]: e.target.value })}
+                                                />
+                                            </label>
+                                            {(campaign.issues?.[p] ?? []).map((i) => (
+                                                <span key={i.key + i.found} className="text-tone-orange-fg mt-1 block text-xs font-normal">
+                                                    “{i.found}”: {i.message}
+                                                </span>
+                                            ))}
+                                        </div>
+                                    ))}
+                                <label className="block text-sm font-medium">
+                                    Image description for screen readers
+                                    <input
+                                        className={field}
+                                        maxLength={200}
+                                        value={form.data.alt_text}
+                                        onChange={(e) => form.setData('alt_text', e.target.value)}
+                                    />
+                                </label>
+                            </div>
                         )}
                         {has('email') && (
                             <>

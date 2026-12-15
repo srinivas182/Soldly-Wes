@@ -78,7 +78,7 @@ class Channels
         }
         $graph = rtrim((string) config('campaigns.meta.graph'), '/');
         $image = $this->image($item, $listing, $campaign->moment);
-        $caption = (string) $campaign->caption.$this->tagged($campaign, $listing);
+        $caption = $campaign->captionFor($item->channel).$this->tagged($campaign, $listing); // per platform (Sprint 46.1)
         if ($item->channel === 'facebook') {
             $response = Http::asForm()->timeout(30)->post("{$graph}/{$account->external_id}/photos", ['url' => $image, 'caption' => $caption, 'access_token' => $account->token]);
             $id = $response->json('post_id') ?? $response->json('id');
@@ -107,7 +107,7 @@ class Channels
                 'author' => 'urn:li:organization:'.$account->external_id,
                 'lifecycleState' => 'PUBLISHED',
                 'specificContent' => ['com.linkedin.ugc.ShareContent' => [
-                    'shareCommentary' => ['text' => (string) $campaign->caption],
+                    'shareCommentary' => ['text' => $campaign->captionFor('linkedin')],
                     'shareMediaCategory' => 'ARTICLE',
                     'media' => [['status' => 'READY', 'originalUrl' => $url]],
                 ]],

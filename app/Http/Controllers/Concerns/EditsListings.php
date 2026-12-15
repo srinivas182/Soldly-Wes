@@ -6,6 +6,8 @@ use App\Domain\Agency\Models\Agency;
 use App\Domain\Ai\ListingWriter;
 use App\Domain\Brand\BrandKits;
 use App\Domain\Buyer\Matching\DemandCounter;
+use App\Domain\Campaigns\Models\Campaign;
+use App\Domain\Campaigns\SocialCaptions;
 use App\Domain\Compliance\ComplianceChecklist;
 use App\Domain\Copilot\Transcribe\TranscribeFailed;
 use App\Domain\Copilot\Transcribe\Transcriber;
@@ -218,6 +220,7 @@ trait EditsListings
         Route::post('listings/{listing}/status', [$controller, 'changeStatus'])->middleware('throttle:studio')->name('listings.status');
         Route::get('listings/{listing}/marketing', [$controller, 'marketing'])->name('listings.marketing');
         Route::post('listings/{listing}/marketing', [$controller, 'marketingGenerate'])->middleware('throttle:checkout')->name('listings.marketing.generate');
+        Route::post('listings/{listing}/marketing/captions', [$controller, 'marketingCaptions'])->middleware('throttle:10,60')->name('listings.marketing.captions'); // Sprint 46.1
         Route::post('listings/{listing}/marketing/reel', [$controller, 'marketingReel'])->middleware('throttle:10,60')->name('listings.marketing.reel'); // Sprint 16.4
         self::languageRoutes($controller); // other languages (Sprint 18.5)
         Route::post('listings/{listing}/marketing/templates', [$controller, 'marketingTemplate'])->middleware('throttle:30,1')->name('listings.marketing.templates');
@@ -460,6 +463,17 @@ trait EditsListings
 
         return response()->json(['assets' => $assets->present($model), 'templates' => $this->listingTemplates($model), 'share' => $share,
             'reel' => app(ListingReels::class)->present($model)]); // Sprint 16.4
+    }
+
+    /** Social captions for each platform, to copy and post anywhere (Sprint 46.1). */
+    public function marketingCaptions(Request $request, string $listing, ListingAccess $access, SocialCaptions $captions): JsonResponse
+    {
+        $model = $this->find($request, $listing);
+        abort_unless($access->canView($this->editor($request), $model, $this->area()), 403);
+        $data = $request->validate(['moment' => ['required', Rule::in(array_keys(Campaign::MOMENTS))], 'tone' => ['required', Rule::in(array_keys(SocialCaptions::TONES))]]);
+        $written = $captions->write($model, $data['moment'], $data['tone']);
+
+        return response()->json(['captions' => $written, 'issues' => $captions->issues($model, $written)]);
     }
 
     /** Make the listing's reel now instead of waiting for the hourly run (Sprint 16.4). */
