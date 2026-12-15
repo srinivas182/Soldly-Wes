@@ -140,7 +140,7 @@ class SocialRealEstateTest extends BillingTestCase
         $client = SreMemberships::apiClient();
         $this->assertNotNull($client);
         $this->assertNull($client->agency_id);
-        $this->assertSame(['listings:read', 'listings:changes', 'listings:status', 'webhooks'], $client->scopes);
+        $this->assertSame(['listings:read', 'listings:changes', 'listings:status', 'webhooks', 'referrers'], $client->scopes);
         $this->assertSame('https://sre.test/api/partner/v1/soldly/events', DB::table('webhook_endpoints')->where('api_client_id', $client->id)->value('url'));
     }
 
