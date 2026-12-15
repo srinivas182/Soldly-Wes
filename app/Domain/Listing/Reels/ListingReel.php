@@ -20,15 +20,17 @@ use Illuminate\Support\Carbon;
  * @property int|null $size_bytes
  * @property string|null $error
  * @property Carbon|null $made_at
+ * @property array<string, array{path: string, poster_path: string, size_bytes: int}>|null $files square and landscape (Sprint 46.2)
+ * @property array{photo_ids?: list<int>, length?: int, music?: int|null, qr?: bool}|null $settings the owner's choices (Sprint 46.2)
  * @property-read Listing|null $listing
  */
 class ListingReel extends Model
 {
-    protected $fillable = ['listing_id', 'status', 'path', 'poster_path', 'made_from', 'seconds', 'size_bytes', 'error', 'made_at'];
+    protected $fillable = ['listing_id', 'status', 'path', 'poster_path', 'made_from', 'seconds', 'size_bytes', 'error', 'made_at', 'files', 'settings'];
 
     protected function casts(): array
     {
-        return ['made_at' => 'datetime', 'size_bytes' => 'integer'];
+        return ['made_at' => 'datetime', 'size_bytes' => 'integer', 'files' => 'array', 'settings' => 'array'];
     }
 
     /** @return BelongsTo<Listing, $this> */

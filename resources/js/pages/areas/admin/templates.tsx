@@ -71,9 +71,14 @@ export default function AdminTemplates({ queue, published, designers, sales, sam
                 title="Design system and templates"
                 description="Review designers' templates before agencies see them, and look after designers and template sales."
                 actions={
-                    <a href="/admin/design-system" className="text-brand-green font-medium underline">
-                        Design system
-                    </a>
+                    <span className="flex gap-4">
+                        <a href="/admin/design-system" className="text-brand-green font-medium underline">
+                            Design system
+                        </a>
+                        <a href="/admin/reel-music" className="text-brand-green font-medium underline">
+                            Music for listing videos
+                        </a>
+                    </span>
                 }
             />
             <FlashStatus />
