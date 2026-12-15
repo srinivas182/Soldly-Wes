@@ -1,0 +1,57 @@
+<?php
+
+namespace App\Domain\Marketing\Showcase;
+
+use App\Domain\Marketing\Models\SellerPackage;
+
+/**
+ * What a private-seller package includes, written from the package's own settings (Sprint 47.0), so
+ * package cards never fall behind what is built. Shown above the lines HQ or the agency typed.
+ * Portals and SRE are shown from `channels` and `includes_sre` by the cards themselves.
+ */
+final class PackageIncludes
+{
+    /**
+     * Every package setting, and how it reaches the cards: 'line' (written here), 'card' (shown by
+     * the cards from its own field) or 'not_a_feature'. PackageIncludesTest fails when a new
+     * setting is added to SellerPackage without being listed here.
+     */
+    public const SETTINGS = [
+        'photo_enhancements' => 'line',
+        'includes_phone_line' => 'line',
+        'channels' => 'card',
+        'includes_sre' => 'card',
+        'storefront_id' => 'not_a_feature', 'slug' => 'not_a_feature', 'name' => 'not_a_feature', 'summary' => 'not_a_feature',
+        'price_cents' => 'not_a_feature', 'is_addon' => 'not_a_feature', 'billing_note' => 'not_a_feature', 'features' => 'not_a_feature',
+        'highlighted' => 'not_a_feature', 'sort_order' => 'not_a_feature', 'active' => 'not_a_feature', 'audience' => 'not_a_feature',
+    ];
+
+    /** @return list<string> */
+    public static function lines(SellerPackage $package): array
+    {
+        $lines = [];
+        $n = (int) $package->photo_enhancements;
+        if ($n > 0) {
+            $lines[] = $n === 1 ? '1 AI photo enhancement, honestly labelled' : "{$n} AI photo enhancements, honestly labelled";
+        }
+        if ($package->includes_phone_line) {
+            $lines[] = 'Your own enquiry phone number, so yours stays private';
+        }
+
+        return $lines;
+    }
+
+    /**
+     * The typed lines with anything already generated taken out (same words, any case).
+     *
+     * @param  list<string>  $typed
+     * @param  list<string>  $generated
+     * @return list<string>
+     */
+    public static function withoutRepeats(array $typed, array $generated): array
+    {
+        $seen = array_map(fn (string $l) => mb_strtolower(trim($l)), $generated);
+
+        return array_values(array_filter($typed, fn (string $l) => ! in_array(mb_strtolower(trim($l)), $seen, true)));
+    }
+}

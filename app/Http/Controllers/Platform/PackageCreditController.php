@@ -7,6 +7,7 @@ use App\Domain\Agency\Enums\AgencyRole;
 use App\Domain\Agency\Models\Agency;
 use App\Domain\Billing\Payments;
 use App\Domain\Marketing\Models\SellerPackage;
+use App\Domain\Marketing\Showcase\FeatureCatalogue;
 use App\Domain\Seller\Credits\PackageCredit;
 use App\Domain\Seller\Credits\PackageCredits;
 use App\Http\Controllers\Controller;
@@ -72,6 +73,7 @@ class PackageCreditController extends Controller
             'packages' => $catalog->filter(fn (SellerPackage $p) => $p->forRental() === $rent)->map(fn (SellerPackage $p) => $p->toPublicArray())->values(),
             'chosen' => $chosen,
             'rent' => $rent,
+            'everyPackage' => $rent ? [] : FeatureCatalogue::everyPackage(), // Sprint 47.0
             // An agent can buy for their agency, to launch a listing (Sprint 30.3); landlord packages are for landlords.
             'agencies' => $rent ? [] : $this->agentAgencies($user)->map(fn (Agency $a) => ['id' => $a->id, 'name' => $a->name])->values(),
             'cancelled' => $request->query('checkout') === 'cancelled',

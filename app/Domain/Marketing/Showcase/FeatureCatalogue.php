@@ -20,9 +20,11 @@ final class FeatureCatalogue
      * Audience → groups → features. `top` marks the few shown on the home page; `tool` names the
      * agent tool (AgentTools::TOOLS) that HQ can switch off per plan, which the pricing table
      * follows (Sprint 37.2); `plans` lists the only plans that include it, where the code limits it
-     * by plan. Features with neither are in every plan.
+     * by plan. Features with neither are in every plan. `every_package` (private sellers only) marks
+     * tools every private seller has whatever package they buy, listed as "Every package includes"
+     * next to the packages (Sprint 47.0).
      *
-     * @var array<string, array{title: string, intro: string, groups: list<array{name: string, items: list<array{title: string, body: string, sprint: string, top?: bool, tool?: string, plans?: list<string>}>}>}>
+     * @var array<string, array{title: string, intro: string, groups: list<array{name: string, items: list<array{title: string, body: string, sprint: string, top?: bool, tool?: string, plans?: list<string>, every_package?: bool}>}>}>
      */
     public const AREAS = [
         'agencies' => [
@@ -108,6 +110,11 @@ final class FeatureCatalogue
                     ['title' => 'Help when you want it', 'body' => 'Book a local agent or professional for one job, such as photos or an open home.', 'sprint' => '10', 'top' => true],
                     ['title' => 'Coach for price and speed', 'body' => 'Advice on your price and what to change if the home isn\'t moving.', 'sprint' => '16'],
                     ['title' => 'Protection from scams', 'body' => 'Fake buyers and suspicious messages are flagged before they reach you.', 'sprint' => '17'],
+                    ['title' => 'Speak or type your listing', 'body' => 'Describe your home in your own words, typed or spoken. AI turns them into a listing and shows anything you should check.', 'sprint' => '44', 'every_package' => true],
+                    ['title' => 'Check it before it goes live', 'body' => 'See your listing page as buyers will, with a list of anything to fix first.', 'sprint' => '44', 'every_package' => true],
+                    ['title' => 'Open-home QR check-in', 'body' => 'Visitors sign in by scanning a QR at the door and become enquiries on your listing, so you can follow them up.', 'sprint' => '45', 'every_package' => true],
+                    ['title' => 'Videos and social posts', 'body' => 'A video of your home in vertical, square and landscape, and a post written for Facebook, Instagram and LinkedIn, each shown as it will look before you post it.', 'sprint' => '46', 'every_package' => true],
+                    ['title' => 'Packages that list what they include', 'body' => 'Each package shows what it really includes, taken from the package itself, so nothing is left out or overstated.', 'sprint' => '47'],
                 ]],
             ],
         ],
@@ -168,7 +175,7 @@ final class FeatureCatalogue
     /**
      * For the pages: every area, or one.
      *
-     * @return array<string, array{title: string, intro: string, groups: list<array{name: string, items: list<array{title: string, body: string, sprint: string, top?: bool, tool?: string, plans?: list<string>}>}>}>
+     * @return array<string, array{title: string, intro: string, groups: list<array{name: string, items: list<array{title: string, body: string, sprint: string, top?: bool, tool?: string, plans?: list<string>, every_package?: bool}>}>}>
      */
     public static function areas(?string $only = null): array
     {
@@ -204,6 +211,25 @@ final class FeatureCatalogue
     }
 
     /** @return int how many features in all */
+    /**
+     * What every private seller gets whatever package they buy (Sprint 47.0).
+     *
+     * @return list<array{title: string, body: string}>
+     */
+    public static function everyPackage(): array
+    {
+        $out = [];
+        foreach (self::areas('sellers')['sellers']['groups'] as $group) {
+            foreach ($group['items'] as $item) {
+                if (($item['every_package'] ?? false) === true) {
+                    $out[] = ['title' => $item['title'], 'body' => $item['body']];
+                }
+            }
+        }
+
+        return $out;
+    }
+
     public static function count(): int
     {
         return array_sum(array_map(fn (array $a) => array_sum(array_map(fn (array $g) => count($g['items']), $a['groups'])), self::AREAS));

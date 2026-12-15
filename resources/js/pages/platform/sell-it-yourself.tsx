@@ -1,14 +1,15 @@
 import { ListedOn } from '@/components/soldly/listed-on';
-import { PackageCards, type SellerPackageData } from '@/components/soldly/price-cards';
+import { EveryPackage, PackageCards, type SellerPackageData } from '@/components/soldly/price-cards';
 import PlatformLayout from '@/layouts/platform-layout';
 
 export interface SellItYourselfProps {
     packages: SellerPackageData[];
+    everyPackage?: { title: string; body: string }[];
     houseUrl: string;
 }
 
 /** Pricing for private sellers (Sprint 37.2): "Sell it yourself". */
-export default function SellItYourself({ packages, houseUrl }: SellItYourselfProps) {
+export default function SellItYourself({ packages, houseUrl, everyPackage = [] }: SellItYourselfProps) {
     // Only the places the packages really list on (Sprint 37.3), socialrealestate.ai first.
     const places = [...new Set(packages.flatMap((p) => p.channels ?? []))];
     return (
@@ -40,6 +41,7 @@ export default function SellItYourself({ packages, houseUrl }: SellItYourselfPro
                         buyUrl={(p) => (p.price_cents > 0 ? `/packages/buy?package=${encodeURIComponent(p.slug)}` : null)}
                     />
                 </div>
+                <EveryPackage items={everyPackage} className="mt-8" />
                 <p className="mt-8 text-sm">
                     Not sure what your home is worth?{' '}
                     <a href={`${houseUrl}/estimate`} className="text-brand-green font-semibold underline">

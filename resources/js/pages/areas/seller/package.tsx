@@ -5,12 +5,13 @@ import { useMemo, useState } from 'react';
 import InputError from '@/components/input-error';
 import { PackageChannels } from '@/components/soldly/package-channels';
 import { PageHeader } from '@/components/soldly/page-header';
-import { PlusGst } from '@/components/soldly/price-cards';
+import { PlusGst, packageLines } from '@/components/soldly/price-cards';
 import { SectionCard } from '@/components/soldly/section-card';
 import BackOfficeShell from '@/layouts/back-office-shell';
 import { formatCentsExact } from '@/lib/money';
 
 interface Pkg {
+    included?: string[];
     slug: string;
     name: string;
     summary: string;
@@ -157,7 +158,7 @@ export default function ChoosePackage({
                                     <span className="text-brand-muted mt-2 text-sm">{p.summary}</span>
                                     <PackageChannels channels={p.channels} className="mt-2" />
                                     <ul className="mt-3 space-y-1 text-sm">
-                                        {p.features.map((f) => (
+                                        {packageLines(p).map((f) => (
                                             <li key={f} className="flex gap-1.5">
                                                 <Check className="text-brand-green mt-0.5 size-4 shrink-0" aria-hidden="true" />
                                                 {f}
