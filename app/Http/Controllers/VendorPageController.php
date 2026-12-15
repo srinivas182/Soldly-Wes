@@ -121,7 +121,7 @@ class VendorPageController extends Controller
         $agent->notify(new SellerChangedTimes($listing, $what, url('/agent/inspections')));
     }
 
-    /** @return array{can_manage: bool, upcoming: list<array<string, mixed>>, lengths: list<int>, gaps: list<int>} */
+    /** @return array{can_manage: bool, upcoming: array<int, array<string, mixed>>, lengths: list<int>, gaps: list<int>} */
     private function times(Listing $listing): array
     {
         $slots = app(InspectionSlots::class);
