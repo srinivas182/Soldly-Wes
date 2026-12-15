@@ -20,6 +20,8 @@ interface Props {
         blurb: string;
         role: string;
         difficulty: string;
+        who?: string | null;
+        name?: string | null;
         example: Record<string, string | number | null>;
         turns: { who: 'agent' | 'ai'; text: string }[];
         status: 'active' | 'finished';
@@ -65,7 +67,8 @@ export default function PracticeSession({ area, session }: Props) {
             </p>
             <h1 className="mb-1 text-2xl font-bold">{session.scenario}</h1>
             <p className="text-brand-muted mb-4 max-w-3xl text-sm">
-                {session.blurb} The AI plays the {session.role}
+                {session.blurb} You're talking to {session.name ?? `the ${session.role}`}
+                {session.who ? `, ${session.who}` : ''}
                 {example ? ` (${example})` : ''}. Level: {session.difficulty}.
             </p>
 

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Academy;
 
 use App\Domain\Academy\Academy;
+use App\Domain\Academy\Models\Course;
 use App\Domain\Academy\Models\SimSession;
 use App\Domain\Academy\Simulator;
 use App\Domain\Ai\Credits\AiCredits;
@@ -35,11 +36,24 @@ class PracticeController extends Controller
     {
         $agencyId = $this->agencyId();
         $user = $this->user($request);
+        $bests = SimSession::query()->where('user_id', $user->id)->where('status', 'finished')->groupBy('scenario')->selectRaw('scenario, max(score) as best')->pluck('best', 'scenario');
+        /** @var array<string, string> $courses */
+        $courses = Course::query()->whereNull('agency_id')->whereNotNull('starter_key')->pluck('title', 'starter_key')->all();
 
         return Inertia::render('academy/practice', [
             'area' => (string) $request->route('area'),
             'available' => $this->simulator->available(),
-            'scenarios' => collect(Simulator::SCENARIOS)->map(fn (array $s, string $key) => ['key' => $key, 'label' => $s['label'], 'blurb' => $s['blurb']])->values(),
+            // Sprint 42.3: three scenarios per course, with the levels this person has unlocked and their best score.
+            'scenarios' => collect(Simulator::SCENARIOS)->map(fn (array $s, string $key) => [
+                'key' => $key, 'label' => $s['label'], 'blurb' => $s['blurb'], 'course' => $s['course'], 'role' => $s['role'],
+                'unlocked' => $this->simulator->unlocked($user, $key),
+                'best' => ($best = $bests->get($key)) === null ? null : (int) $best,
+            ])->values(),
+            'courses' => $courses,
+            'focus' => is_string($request->query('course')) && isset($courses[$request->query('course')]) ? $request->query('course') : null,
+            'levels' => Simulator::LEVELS,
+            'unlockScore' => Simulator::UNLOCK_SCORE,
+            'handled' => $this->simulator->handled($user),
             'credits' => $this->credits->left($agencyId),
             'recent' => SimSession::query()->where('agency_id', $agencyId)->where('user_id', $user->id)->where('status', '!=', 'failed')->latest('id')->limit(10)->get()
                 ->map(fn (SimSession $s) => ['id' => $s->id, 'scenario' => Simulator::SCENARIOS[$s->scenario]['label'] ?? $s->scenario, 'difficulty' => $s->difficulty,
@@ -49,7 +63,7 @@ class PracticeController extends Controller
 
     public function start(Request $request): RedirectResponse
     {
-        $data = $request->validate(['scenario' => ['required', Rule::in(array_keys(Simulator::SCENARIOS))], 'difficulty' => ['required', Rule::in(array_keys(Simulator::DIFFICULTIES))]]);
+        $data = $request->validate(['scenario' => ['required', Rule::in(array_keys(Simulator::SCENARIOS))], 'difficulty' => ['required', Rule::in(Simulator::LEVELS)]]);
         $session = $this->simulator->start($this->user($request), $this->agencyId(), (string) $data['scenario'], (string) $data['difficulty']);
 
         return redirect('/'.$request->route('area').'/academy/practice/'.$session->id);
@@ -64,6 +78,7 @@ class PracticeController extends Controller
             'area' => (string) $request->route('area'),
             'session' => [
                 'id' => $model->id, 'scenario' => $s['label'], 'blurb' => $s['blurb'], 'role' => $model->persona['role'] ?? 'vendor', 'difficulty' => $model->difficulty,
+                'who' => $model->persona['who'] ?? null, 'name' => $model->persona['name'] ?? null,
                 'example' => $model->persona['example'] ?? [], 'turns' => $model->turns, 'status' => $model->status, 'score' => $model->score, 'feedback' => $model->feedback,
                 'turnsLeft' => max(0, Simulator::MAX_TURNS - $model->agentTurns()),
             ],

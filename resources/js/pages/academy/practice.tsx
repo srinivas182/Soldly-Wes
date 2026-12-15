@@ -1,109 +1,147 @@
 import { Link, useForm } from '@inertiajs/react';
+import { Lock, MessagesSquare, Trophy } from 'lucide-react';
 
-import { PageHeader } from '@/components/soldly/page-header';
 import { SectionCard } from '@/components/soldly/section-card';
 import BackOfficeShell from '@/layouts/back-office-shell';
 import { type AreaKey } from '@/lib/navigation';
 
+interface Scenario {
+    key: string;
+    label: string;
+    blurb: string;
+    course: string;
+    role: string;
+    unlocked: string[];
+    best: number | null;
+}
+
 interface Props {
     area: AreaKey;
     available: boolean;
-    scenarios: { key: string; label: string; blurb: string }[];
+    scenarios: Scenario[];
+    courses?: Record<string, string>;
+    focus?: string | null;
+    levels?: string[];
+    unlockScore?: number;
+    handled?: number;
     credits: number;
     recent: { id: number; scenario: string; difficulty: string; status: string; score: number | null; date: string }[];
 }
 
-const LEVELS: [string, string][] = [
-    ['easy', 'Easy'],
-    ['realistic', 'Realistic'],
-    ['tough', 'Tough'],
-];
+const LEVEL_LABEL: Record<string, string> = { easy: 'Easy', realistic: 'Realistic', tough: 'Tough' };
 
-/** Choose a practice role-play (Sprint 41.3). Each session uses 1 AI credit. */
-export default function AcademyPractice({ area, available, scenarios, credits, recent }: Props) {
-    const form = useForm({ scenario: scenarios[0]?.key ?? 'appraisal', difficulty: 'realistic' });
+/** Practice with AI (Sprints 41.3 and 42.3): scenarios for each course, levels you unlock, 1 AI credit a session. */
+export default function AcademyPractice({
+    area,
+    available,
+    scenarios,
+    courses = {},
+    focus = null,
+    levels = ['easy', 'realistic', 'tough'],
+    unlockScore = 75,
+    handled = 0,
+    credits,
+    recent,
+}: Props) {
+    const form = useForm({ scenario: scenarios.find((s) => s.course === focus)?.key ?? scenarios[0]?.key ?? 'appraisal', difficulty: 'easy' });
     const errors = form.errors as Record<string, string>;
+    const order = [...new Set(scenarios.map((s) => s.course))].sort((a, b) => (a === focus ? -1 : b === focus ? 1 : 0));
+    const start = (scenario: string, difficulty: string) => {
+        form.transform(() => ({ scenario, difficulty }));
+        form.post(`/${area}/academy/practice`);
+    };
 
     return (
-        <BackOfficeShell area={area} title="Practice">
+        <BackOfficeShell area={area} title="Practise with AI">
             <p className="mb-2 text-sm">
                 <Link href={`/${area}/academy`} className="underline">
                     Academy
                 </Link>
             </p>
-            <PageHeader
-                title="Practice with AI"
-                description="Role-play a real conversation with an AI vendor, buyer or principal, based on a real home in your area (no names or addresses). Then get a score and three things to do better."
-            />
+            <header className="mb-5 flex flex-wrap items-end justify-between gap-3">
+                <div>
+                    <h1 className="text-2xl font-bold">Practise with AI</h1>
+                    <p className="text-brand-muted mt-1 max-w-2xl text-sm">
+                        Real conversations with an AI vendor, buyer or principal, built from a real local home (no names or addresses). Every session
+                        is different. Score {unlockScore} or more twice in a row to unlock the next level.
+                    </p>
+                </div>
+                <div className="border-brand-line flex items-center gap-3 rounded-2xl border bg-white px-4 py-2">
+                    <MessagesSquare className="size-6 text-sky-600" aria-hidden="true" />
+                    <span>
+                        <strong className="block text-xl">{handled}</strong>
+                        <span className="text-brand-muted text-xs">conversations handled</span>
+                    </span>
+                </div>
+            </header>
+
             {!available ? (
                 <p className="rounded-xl bg-amber-50 p-4 text-sm">Practice isn't available right now.</p>
             ) : (
-                <SectionCard title="Start a practice" className="mb-5 max-w-3xl">
-                    <form
-                        onSubmit={(e) => {
-                            e.preventDefault();
-                            form.post(`/${area}/academy/practice`);
-                        }}
-                    >
-                        <fieldset className="mb-4">
-                            <legend className="mb-2 text-sm font-semibold">Scenario</legend>
-                            <div className="grid gap-2 sm:grid-cols-2">
-                                {scenarios.map((s) => (
-                                    <label
-                                        key={s.key}
-                                        className={`flex cursor-pointer gap-2 rounded-xl border p-3 text-sm ${form.data.scenario === s.key ? 'border-brand-ink bg-gray-50' : 'border-brand-line bg-white'}`}
-                                    >
-                                        <input
-                                            type="radio"
-                                            name="scenario"
-                                            className="mt-1"
-                                            checked={form.data.scenario === s.key}
-                                            onChange={() => form.setData('scenario', s.key)}
-                                        />
-                                        <span>
-                                            <span className="block font-semibold">{s.label}</span>
-                                            <span className="text-brand-muted">{s.blurb}</span>
-                                        </span>
-                                    </label>
-                                ))}
-                            </div>
-                        </fieldset>
-                        <fieldset className="mb-4">
-                            <legend className="mb-2 text-sm font-semibold">How hard?</legend>
-                            <div className="flex flex-wrap gap-2">
-                                {LEVELS.map(([k, label]) => (
-                                    <label
-                                        key={k}
-                                        className={`flex min-h-10 cursor-pointer items-center gap-2 rounded-full border px-4 text-sm ${form.data.difficulty === k ? 'border-brand-ink' : 'border-brand-line'}`}
-                                    >
-                                        <input
-                                            type="radio"
-                                            name="difficulty"
-                                            checked={form.data.difficulty === k}
-                                            onChange={() => form.setData('difficulty', k)}
-                                        />
-                                        {label}
-                                    </label>
-                                ))}
-                            </div>
-                        </fieldset>
-                        {(errors.practice || errors.scenario) && (
-                            <p role="alert" className="mb-3 text-sm text-red-700">
-                                {errors.practice ?? errors.scenario}
-                            </p>
-                        )}
-                        <button
-                            type="submit"
-                            disabled={form.processing || credits < 1}
-                            className="bg-brand-ink inline-flex min-h-11 items-center rounded-full px-5 text-sm font-semibold text-white disabled:opacity-50"
-                        >
-                            {form.processing ? 'Starting…' : 'Start practising'}
-                        </button>
-                        <p className="text-brand-muted mt-2 text-xs">
-                            Uses 1 AI credit. Your agency has {credits.toLocaleString('en-AU')} left this month.
+                <>
+                    <p className="text-brand-muted mb-3 text-sm">
+                        Each session uses 1 AI credit. Your agency has {credits.toLocaleString('en-AU')} left this month.
+                    </p>
+                    {(errors.practice || errors.difficulty || errors.scenario) && (
+                        <p role="alert" className="mb-3 rounded-xl bg-red-50 p-3 text-sm text-red-800">
+                            {errors.practice ?? errors.difficulty ?? errors.scenario}
                         </p>
-                    </form>
-                </SectionCard>
+                    )}
+                    {order.map((course) => (
+                        <section key={course} aria-labelledby={`c-${course}`} className="mb-6">
+                            <h2 id={`c-${course}`} className="mb-2 text-lg font-semibold">
+                                {courses[course] ?? course}
+                            </h2>
+                            <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+                                {scenarios
+                                    .filter((s) => s.course === course)
+                                    .map((s) => (
+                                        <li key={s.key} className="border-brand-line flex flex-col rounded-2xl border bg-white p-4">
+                                            <div className="flex items-start justify-between gap-2">
+                                                <h3 className="font-semibold">{s.label}</h3>
+                                                {s.best !== null && (
+                                                    <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-xs font-semibold">
+                                                        <Trophy className="size-3.5 text-amber-500" aria-hidden="true" /> Best {s.best}
+                                                    </span>
+                                                )}
+                                            </div>
+                                            <p className="text-brand-muted mt-1 flex-1 text-sm">{s.blurb}</p>
+                                            <p className="text-brand-muted mt-2 text-xs">The AI plays the {s.role}.</p>
+                                            <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label={`Start ${s.label}`}>
+                                                {levels.map((lv) => {
+                                                    const open = s.unlocked.includes(lv);
+
+                                                    return (
+                                                        <button
+                                                            key={lv}
+                                                            type="button"
+                                                            disabled={!open || form.processing || credits < 1}
+                                                            onClick={() => start(s.key, lv)}
+                                                            title={
+                                                                open
+                                                                    ? `Start at ${LEVEL_LABEL[lv]}`
+                                                                    : `Score ${unlockScore}+ twice in a row on the level before to unlock`
+                                                            }
+                                                            className={`inline-flex min-h-10 items-center gap-1 rounded-full px-4 text-sm font-medium ${open ? 'bg-brand-ink text-white' : 'border-brand-line text-brand-muted border bg-gray-50'} disabled:cursor-not-allowed`}
+                                                        >
+                                                            {!open && <Lock className="size-3.5" aria-hidden="true" />}
+                                                            {LEVEL_LABEL[lv] ?? lv}
+                                                            {!open && <span className="sr-only"> (locked)</span>}
+                                                        </button>
+                                                    );
+                                                })}
+                                            </div>
+                                        </li>
+                                    ))}
+                            </ul>
+                        </section>
+                    ))}
+                    {form.processing && (
+                        <p role="status" className="text-sm">
+                            Setting up your conversation…
+                        </p>
+                    )}
+                </>
             )}
             {recent.length > 0 && (
                 <SectionCard title="Your recent practice" className="max-w-3xl">
@@ -117,7 +155,7 @@ export default function AcademyPractice({ area, available, scenarios, credits, r
                                     <span>
                                         {r.scenario}{' '}
                                         <span className="text-brand-muted">
-                                            · {r.difficulty} · {r.date}
+                                            · {LEVEL_LABEL[r.difficulty] ?? r.difficulty} · {r.date}
                                         </span>
                                     </span>
                                     <span className="font-semibold">{r.status === 'finished' ? `${r.score ?? 0}/100` : 'Carry on'}</span>

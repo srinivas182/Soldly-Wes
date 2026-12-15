@@ -23,20 +23,13 @@ class Simulator
 {
     public const MAX_TURNS = 12; // the agent's messages per session
 
-    public const SCENARIOS = [
-        'appraisal' => ['label' => 'Listing appraisal', 'role' => 'vendor', 'blurb' => 'A homeowner is thinking of selling. Find out what they need and win the listing.',
-            'brief' => 'You are a homeowner thinking of selling this property. You are meeting the agent for an appraisal. You have not chosen an agent yet. You care about the price, the timing of your next move and whether you can trust the agent.'],
-        'commission' => ['label' => 'Fee objection', 'role' => 'vendor', 'blurb' => 'The vendor says another agent will do it for less. Show your value.',
-            'brief' => 'You are selling this property and like this agent, but another agent has quoted a lower commission. You want to know why you should pay more.'],
-        'price_review' => ['label' => 'Price conversation', 'role' => 'vendor', 'blurb' => 'Three weeks in, few enquiries. Talk the vendor through the price guide.',
-            'brief' => 'Your property has been on the market for three weeks with fewer enquiries than you hoped. You believe it is worth more than buyers are saying and you are reluctant to change the price guide.'],
-        'buyer_offer' => ['label' => 'Buyer negotiation', 'role' => 'buyer', 'blurb' => 'A buyer opens low. Negotiate honestly for your vendor.',
-            'brief' => 'You are a buyer who likes this property. You want to pay as little as possible and open with an offer about 8% under the price guide. You have finance pre-approval. You will move up if the agent gives good reasons, but not past the top of the guide.'],
-        'upsell' => ['label' => 'Marketing and styling', 'role' => 'vendor', 'blurb' => 'The vendor isn\'t sure about paying for marketing or styling. Explain the value.',
-            'brief' => 'You have listed this property with the agent. You are unsure about paying extra for a marketing package and styling, and you want to keep costs down.'],
-        'interview' => ['label' => 'Job interview', 'role' => 'principal', 'blurb' => 'A principal interviews you for a sales role. Answer clearly and ask good questions.',
-            'brief' => 'You are the principal of a real estate agency interviewing the user for a sales agent role. Ask about how they win listings, handle rejection, work with buyers and what they want from the job. One question at a time. Recent listings like this one are typical of your agency.'],
-    ];
+    /** Every scenario (Sprint 42.3: three per course). */
+    public const SCENARIOS = SimScenarios::ALL;
+
+    /** Levels in order; each unlocks after two sessions in a row scoring at least UNLOCK_SCORE on the one before. */
+    public const LEVELS = ['easy', 'realistic', 'tough'];
+
+    public const UNLOCK_SCORE = 75;
 
     public const DIFFICULTIES = [
         'easy' => 'Be friendly and open. Raise one mild concern.',
@@ -47,6 +40,7 @@ class Simulator
     private const PLAY_RULES = <<<'TXT'
 You are role-playing with an Australian real estate agent who is practising on {brand}'s Academy. Stay in character as the {role} the whole time.
 
+Who you are: {who}. Your first name is {name}.
 The situation: {brief}
 How to behave: {mood}
 The property: {example}
@@ -84,6 +78,9 @@ TXT;
         if (! isset(self::SCENARIOS[$scenario], self::DIFFICULTIES[$difficulty])) {
             throw ValidationException::withMessages(['scenario' => 'Choose a scenario.']);
         }
+        if (! in_array($difficulty, $this->unlocked($user, $scenario), true)) {
+            throw ValidationException::withMessages(['difficulty' => 'Score '.self::UNLOCK_SCORE.' or more twice in a row on the level before to unlock this one.']);
+        }
         if (! $this->ai->available()) {
             throw ValidationException::withMessages(['practice' => 'Practice isn’t available right now. Please try again later.']);
         }
@@ -91,7 +88,7 @@ TXT;
 
         $session = SimSession::query()->create([
             'agency_id' => $agencyId, 'user_id' => $user->id, 'scenario' => $scenario, 'difficulty' => $difficulty,
-            'persona' => ['role' => self::SCENARIOS[$scenario]['role'], 'example' => $this->example($agencyId)], 'turns' => [],
+            'persona' => ['role' => self::SCENARIOS[$scenario]['role'], 'example' => $this->example($agencyId), ...$this->person($user, $scenario)], 'turns' => [],
         ]);
         if (! $this->credits->spend($agencyId, 'academy_simulator', $user->id, $this->reference($session))) {
             $session->delete();
@@ -188,13 +185,55 @@ TXT;
             'bedrooms' => $listing->bedrooms, 'bathrooms' => $listing->bathrooms, 'car_spaces' => $listing->car_spaces, 'price_guide' => $guide];
     }
 
+    /**
+     * Levels this person may choose for a scenario (Sprint 42.3).
+     *
+     * @return list<string>
+     */
+    public function unlocked(User $user, string $scenario): array
+    {
+        $open = [self::LEVELS[0]];
+        foreach (array_slice(self::LEVELS, 0, -1) as $i => $level) {
+            $last = SimSession::query()->where('user_id', $user->id)->where('scenario', $scenario)->where('difficulty', $level)->where('status', 'finished')
+                ->latest('finished_at')->latest('id')->limit(2)->pluck('score');
+            if ($last->count() < 2 || $last->contains(fn ($score) => (int) $score < self::UNLOCK_SCORE)) {
+                break;
+            }
+            $open[] = self::LEVELS[$i + 1];
+        }
+
+        return $open;
+    }
+
+    /**
+     * Who the AI is this time: a kind of person and a first name, avoiding the kind used last time here.
+     *
+     * @return array{who: string, name: string}
+     */
+    private function person(User $user, string $scenario): array
+    {
+        $role = self::SCENARIOS[$scenario]['role'];
+        $kinds = SimScenarios::PEOPLE[$role] ?? ['a typical person in this situation'];
+        $last = SimSession::query()->where('user_id', $user->id)->where('scenario', $scenario)->latest('id')->first()?->persona['who'] ?? null;
+        $choices = array_values(array_filter($kinds, fn (string $k) => $k !== $last)) ?: $kinds;
+
+        return ['who' => $choices[array_rand($choices)], 'name' => SimScenarios::NAMES[array_rand(SimScenarios::NAMES)]];
+    }
+
+    /** Finished practice sessions: "conversations handled" (Sprint 42.3). */
+    public function handled(User $user): int
+    {
+        return SimSession::query()->where('user_id', $user->id)->where('status', 'finished')->count();
+    }
+
     private function say(SimSession $session, string $instruction): string
     {
         $s = self::SCENARIOS[$session->scenario];
         $e = $session->persona['example'] ?? [];
         $example = collect(['type' => 'Type', 'suburb' => 'Suburb', 'state' => 'State', 'bedrooms' => 'Bedrooms', 'bathrooms' => 'Bathrooms', 'car_spaces' => 'Car spaces', 'price_guide' => 'Price guide'])
             ->filter(fn (string $label, string $key) => isset($e[$key]) && $e[$key] !== '')->map(fn (string $label, string $key) => $label.': '.$e[$key])->implode('; ');
-        $rules = strtr(Brand::text(self::PLAY_RULES), ['{role}' => $s['role'], '{brief}' => $s['brief'], '{mood}' => self::DIFFICULTIES[$session->difficulty] ?? '', '{example}' => $example]);
+        $rules = strtr(Brand::text(self::PLAY_RULES), ['{role}' => $s['role'], '{brief}' => $s['brief'], '{mood}' => self::DIFFICULTIES[$session->difficulty] ?? '', '{example}' => $example,
+            '{who}' => (string) ($session->persona['who'] ?? 'a typical person in this situation'), '{name}' => (string) ($session->persona['name'] ?? 'Sam')]);
         $ask = ($session->turns === [] ? '' : "The conversation so far:\n".$this->transcript($session)."\n\n").$instruction;
         $text = Str::squish($this->ai->complete((string) config('ai.models.checker'), $rules, [['type' => 'text', 'text' => $ask]], 400)->text);
         $text = trim((string) preg_replace('/^(?:vendor|buyer|principal|ai)\s*:\s*/i', '', trim($text, " \"\n")));
