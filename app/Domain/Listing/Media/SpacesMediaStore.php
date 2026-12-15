@@ -39,6 +39,17 @@ class SpacesMediaStore implements MediaStore
         }
     }
 
+    /** Store a file anyone may read (Academy videos, Sprint 42.4), so the Spaces CDN can serve it. */
+    public function putPublic(string $path, string $contents, string $mime): void
+    {
+        $url = $this->objectUrl($path);
+        $headers = $this->signer->headers('PUT', $url, ['content-type' => $mime, 'x-amz-acl' => 'public-read', 'cache-control' => 'public, max-age=31536000, immutable'], $contents);
+        $response = Http::withHeaders($headers)->withBody($contents, $mime)->timeout(300)->put($url);
+        if ($response->failed()) {
+            throw new RuntimeException("Could not store {$path} ({$response->status()}).");
+        }
+    }
+
     public function get(string $path): ?string
     {
         $url = $this->objectUrl($path);

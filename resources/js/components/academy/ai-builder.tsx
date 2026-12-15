@@ -10,13 +10,23 @@ export function AiBuilder({
     levels,
     action,
     note,
+    videosReady = false,
 }: {
     topics: Record<string, string>;
     levels: Record<string, string>;
     action: string;
     note?: string;
+    videosReady?: boolean;
 }) {
-    const form = useForm({ topic: Object.keys(topics)[0] ?? 'selling', subject: '', audience: 'new', level: 'core', lessons: 4, notes: '' });
+    const form = useForm({
+        topic: Object.keys(topics)[0] ?? 'selling',
+        subject: '',
+        audience: 'new',
+        level: 'core',
+        lessons: 4,
+        notes: '',
+        make_videos: false as boolean,
+    });
     const errors = form.errors as Record<string, string>;
 
     return (
@@ -97,6 +107,16 @@ export function AiBuilder({
                         maxLength={1000}
                     />
                 </label>
+                <p className="text-brand-muted text-xs">
+                    The AI also writes each lesson's video script, easy, medium and hard quiz questions, and three practice scenarios, in the
+                    background.
+                </p>
+                {videosReady && (
+                    <label className="flex items-center gap-2 text-sm">
+                        <input type="checkbox" checked={form.data.make_videos} onChange={(e) => form.setData('make_videos', e.target.checked)} />
+                        Make the presenter videos too (uses HeyGen credits)
+                    </label>
+                )}
                 {errors.ai && (
                     <p role="alert" className="text-sm text-red-700">
                         {errors.ai}

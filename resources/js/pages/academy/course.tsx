@@ -18,6 +18,7 @@ interface Props {
         outcomes?: string[];
         checked_on?: string | null;
         starter_key?: string | null;
+        id?: number;
     };
     lessons: { id: number; title: string; minutes: number; video: boolean; quiz: number; done: boolean; score: number | null }[];
 }
@@ -131,7 +132,7 @@ export default function AcademyCourse({ area, course, lessons, certificate = fal
                         <p className="font-semibold">Practise what you learn</p>
                         <p className="text-brand-muted mt-1">Try a real conversation with an AI vendor or buyer, then get a score.</p>
                         <Link
-                            href={`/${area}/academy/practice${course.starter_key ? `?course=${course.starter_key}` : ''}`}
+                            href={`/${area}/academy/practice?course=${course.starter_key ?? `course-${course.id ?? ''}`}`}
                             className="mt-2 inline-block underline"
                         >
                             Practise with AI

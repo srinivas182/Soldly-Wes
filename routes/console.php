@@ -171,3 +171,4 @@ Schedule::call(fn () => app(PartnerCommissions::class)->release())->name('partne
 
 // Referral payouts on HQ's payout day (Sprint 40.3).
 Schedule::call(fn () => app(PartnerPayouts::class)->due())->name('partners-payouts')->dailyAt('06:20')->timezone('Australia/Sydney')->onOneServer();
+Schedule::command('soldly:academy:videos')->everyTwoMinutes()->withoutOverlapping()->onOneServer(); // Academy presenter videos (Sprint 42.4)

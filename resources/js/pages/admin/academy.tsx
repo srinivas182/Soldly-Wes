@@ -12,6 +12,7 @@ interface Props {
     agencyCourses: number;
     aiAvailable?: boolean;
     reviewCount?: number;
+    videosReady?: boolean;
     ownCourses?: { id: number; name: string; courses: number }[];
     agencies?: { id: number; name: string }[];
     topics: Record<string, string>;
@@ -27,6 +28,7 @@ export default function AdminAcademy({
     agencyCourses,
     aiAvailable = false,
     reviewCount = 0,
+    videosReady = false,
     ownCourses = [],
     agencies = [],
     topics,
@@ -40,13 +42,21 @@ export default function AdminAcademy({
                 title="Academy"
                 description="Courses every agency and agent sees. Agencies on any package get the Academy."
                 actions={
-                    <button
-                        type="button"
-                        onClick={() => router.put('/admin/academy/settings', { enabled: !enabled }, { preserveScroll: true })}
-                        className="border-brand-line inline-flex min-h-10 items-center rounded-full border bg-white px-4 text-sm font-medium"
-                    >
-                        {enabled ? 'Switch the Academy off' : 'Switch the Academy on'}
-                    </button>
+                    <>
+                        <Link
+                            href="/admin/academy/presenter"
+                            className="border-brand-line inline-flex min-h-10 items-center rounded-full border bg-white px-4 text-sm font-medium"
+                        >
+                            Presenter
+                        </Link>
+                        <button
+                            type="button"
+                            onClick={() => router.put('/admin/academy/settings', { enabled: !enabled }, { preserveScroll: true })}
+                            className="border-brand-line inline-flex min-h-10 items-center rounded-full border bg-white px-4 text-sm font-medium"
+                        >
+                            {enabled ? 'Switch the Academy off' : 'Switch the Academy on'}
+                        </button>
+                    </>
                 }
             />
             <FlashStatus />
@@ -100,7 +110,7 @@ export default function AdminAcademy({
 
             <AgencyCourses ownCourses={ownCourses} agencies={agencies} />
 
-            {aiAvailable && <AiBuilder topics={topics} levels={levels} action="/admin/academy/build" />}
+            {aiAvailable && <AiBuilder topics={topics} levels={levels} action="/admin/academy/build" videosReady={videosReady} />}
 
             <SectionCard title="New course" className="mb-5 max-w-2xl">
                 <form

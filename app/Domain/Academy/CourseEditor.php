@@ -39,6 +39,7 @@ class CourseEditor
             'title' => ['required', 'string', 'max:120'],
             'body' => ['nullable', 'string', 'max:20000'],
             'video_url' => ['nullable', 'string', 'max:300'],
+            'script' => ['nullable', 'string', 'max:9000'],
             'minutes' => ['required', 'integer', 'min:1', 'max:240'],
             'questions' => ['array', 'max:30'],
             'questions.*.question' => ['required', 'string', 'max:300'],
@@ -105,6 +106,7 @@ class CourseEditor
     {
         $video = null;
         $url = trim((string) ($data['video_url'] ?? ''));
+        $keepHosted = $url === '' && $lesson?->video_provider === 'hosted'; // a presenter video stays unless replaced
         if ($url !== '') {
             $video = VideoLink::parse($url);
             if ($video === null) {
@@ -119,14 +121,17 @@ class CourseEditor
             }
         }
 
-        return DB::transaction(function () use ($course, $lesson, $data, $video, $questions, $by): Lesson {
+        return DB::transaction(function () use ($course, $lesson, $data, $video, $questions, $by, $keepHosted): Lesson {
             $fields = [
                 'title' => (string) $data['title'],
                 'body' => $data['body'] ?? null,
-                'video_provider' => $video['provider'] ?? null,
-                'video_id' => $video['id'] ?? null,
+                'video_provider' => $keepHosted ? 'hosted' : ($video['provider'] ?? null),
+                'video_id' => $keepHosted ? null : ($video['id'] ?? null),
                 'minutes' => (int) $data['minutes'],
             ];
+            if (array_key_exists('script', $data)) {
+                $fields['script'] = filled($data['script']) ? trim((string) $data['script']) : null;
+            }
             if ($lesson === null) {
                 $lesson = $course->lessons()->create([...$fields, 'position' => (int) $course->lessons()->max('position') + 1]);
             } else {

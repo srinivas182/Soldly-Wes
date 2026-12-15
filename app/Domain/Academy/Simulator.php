@@ -2,6 +2,8 @@
 
 namespace App\Domain\Academy;
 
+use App\Domain\Academy\Models\Course;
+use App\Domain\Academy\Models\CourseScenario;
 use App\Domain\Academy\Models\SimSession;
 use App\Domain\Ai\AiClient;
 use App\Domain\Ai\AiException;
@@ -75,7 +77,7 @@ TXT;
     /** @throws ValidationException */
     public function start(User $user, int $agencyId, string $scenario, string $difficulty): SimSession
     {
-        if (! isset(self::SCENARIOS[$scenario], self::DIFFICULTIES[$difficulty])) {
+        if (self::scenario($scenario, $agencyId) === null || ! isset(self::DIFFICULTIES[$difficulty])) {
             throw ValidationException::withMessages(['scenario' => 'Choose a scenario.']);
         }
         if (! in_array($difficulty, $this->unlocked($user, $scenario), true)) {
@@ -88,7 +90,7 @@ TXT;
 
         $session = SimSession::query()->create([
             'agency_id' => $agencyId, 'user_id' => $user->id, 'scenario' => $scenario, 'difficulty' => $difficulty,
-            'persona' => ['role' => self::SCENARIOS[$scenario]['role'], 'example' => $this->example($agencyId), ...$this->person($user, $scenario)], 'turns' => [],
+            'persona' => ['role' => self::scenarioOrFail($scenario)['role'], 'example' => $this->example($agencyId), ...$this->person($user, $scenario)], 'turns' => [],
         ]);
         if (! $this->credits->spend($agencyId, 'academy_simulator', $user->id, $this->reference($session))) {
             $session->delete();
@@ -138,7 +140,7 @@ TXT;
 
             return $session;
         }
-        $s = self::SCENARIOS[$session->scenario];
+        $s = self::scenarioOrFail($session->scenario);
         $rules = strtr(Brand::text(self::SCORE_RULES), ['{label}' => $s['label'], '{role}' => $s['role'], '{brief}' => $s['brief']]);
         try {
             $json = $this->ai->complete((string) config('ai.models.writer'), $rules, [['type' => 'text', 'text' => "The conversation:\n".$this->transcript($session)]], 1200)->json();
@@ -186,6 +188,49 @@ TXT;
     }
 
     /**
+     * Every scenario this agency's people can practise: the starter ones plus those of published courses they can
+     * see (HQ's and their agency's own; Sprint 42.4).
+     *
+     * @return array<string, array{course: string, label: string, role: string, blurb: string, brief: string}>
+     */
+    public static function catalogue(?int $agencyId): array
+    {
+        $out = self::SCENARIOS;
+        foreach (CourseScenario::query()->whereHas('course', fn ($q) => $q->visibleTo($agencyId))->with('course:id,slug,starter_key')->orderBy('course_id')->orderBy('position')->get() as $c) {
+            $out[$c->key()] = ['course' => $c->course->starter_key ?? 'course-'.$c->course_id, 'label' => $c->label, 'role' => $c->role, 'blurb' => $c->blurb, 'brief' => $c->brief];
+        }
+
+        return $out;
+    }
+
+    /**
+     * One scenario by key; a course scenario only when its course is visible to this agency.
+     *
+     * @return array{course: string, label: string, role: string, blurb: string, brief: string}|null
+     */
+    public static function scenario(string $key, ?int $agencyId = null, bool $checkVisible = true): ?array
+    {
+        if (isset(self::SCENARIOS[$key])) {
+            return self::SCENARIOS[$key];
+        }
+        if (preg_match('/^c(\d+)$/', $key, $m) !== 1) {
+            return null;
+        }
+        $c = CourseScenario::query()->with('course')->find((int) $m[1]);
+        if ($c === null || ($checkVisible && ! Course::query()->visibleTo($agencyId)->whereKey($c->course_id)->exists())) {
+            return null;
+        }
+
+        return ['course' => $c->course->starter_key ?? 'course-'.$c->course_id, 'label' => $c->label, 'role' => $c->role, 'blurb' => $c->blurb, 'brief' => $c->brief];
+    }
+
+    /** @return array{course: string, label: string, role: string, blurb: string, brief: string} */
+    private static function scenarioOrFail(string $key): array
+    {
+        return self::scenario($key, null, false) ?? ['course' => '', 'label' => 'Practice', 'role' => 'vendor', 'blurb' => '', 'brief' => 'You are a homeowner talking to a real estate agent.'];
+    }
+
+    /**
      * Levels this person may choose for a scenario (Sprint 42.3).
      *
      * @return list<string>
@@ -212,7 +257,7 @@ TXT;
      */
     private function person(User $user, string $scenario): array
     {
-        $role = self::SCENARIOS[$scenario]['role'];
+        $role = self::scenarioOrFail($scenario)['role'];
         $kinds = SimScenarios::PEOPLE[$role];
         $last = SimSession::query()->where('user_id', $user->id)->where('scenario', $scenario)->latest('id')->first()?->persona['who'] ?? null;
         $choices = array_values(array_filter($kinds, fn (string $k) => $k !== $last)) ?: $kinds;
@@ -228,7 +273,7 @@ TXT;
 
     private function say(SimSession $session, string $instruction): string
     {
-        $s = self::SCENARIOS[$session->scenario];
+        $s = self::scenarioOrFail($session->scenario);
         $e = $session->persona['example'] ?? [];
         $example = collect(['type' => 'Type', 'suburb' => 'Suburb', 'state' => 'State', 'bedrooms' => 'Bedrooms', 'bathrooms' => 'Bathrooms', 'car_spaces' => 'Car spaces', 'price_guide' => 'Price guide'])
             ->filter(fn (string $label, string $key) => isset($e[$key]) && $e[$key] !== '')->map(fn (string $label, string $key) => $label.': '.$e[$key])->implode('; ');

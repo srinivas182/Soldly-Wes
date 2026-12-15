@@ -64,6 +64,9 @@ return [
         'key' => env('SPACES_KEY'),
         'secret' => env('SPACES_SECRET'),
         'endpoint' => env('SPACES_ENDPOINT', ''),
+        // Sprint 42.4: the bucket's CDN address, for public files such as Academy videos
+        // (for example https://soldly-media.syd1.cdn.digitaloceanspaces.com). Empty: worked out from bucket and region.
+        'cdn' => env('SPACES_CDN', ''),
     ],
 
     'media' => [

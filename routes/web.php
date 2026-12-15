@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Academy\AcademyController;
+use App\Http\Controllers\Academy\AcademyMediaController;
 use App\Http\Controllers\Admin\AcademyController as AdminAcademyController;
 use App\Http\Controllers\Admin\AdsController as AdminAdsController;
 use App\Http\Controllers\Admin\AgencyController as AdminAgencyController;
@@ -451,6 +452,8 @@ Route::get('media/{path}', MediaController::class)->where('path', '.*')->middlew
 Route::get('email/unsubscribe/{user}', UnsubscribeController::class)->middleware('signed')->name('email.unsubscribe');
 
 Route::middleware(['auth'])->group(function () {
+    // Academy videos on the droplet store (Sprint 42.4; Spaces serves them from its CDN instead).
+    Route::get('academy-media/{path}', AcademyMediaController::class)->where('path', '[A-Za-z0-9/_.-]+')->name('academy.media');
     Route::middleware('tool:mailbox')->group(fn () => MailboxController::routes()); // the agent's own Gmail or Microsoft 365 (Sprint 33.6); switchable (Sprint 33.9)
     // Agents' own calendars (Sprint 14.4)
     Route::get('calendar/{provider}/connect', [CalendarController::class, 'connect'])->where('provider', 'google|microsoft')->middleware('throttle:10,1')->name('calendar.connect');
