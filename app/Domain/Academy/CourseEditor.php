@@ -72,7 +72,7 @@ class CourseEditor
     public function update(Course $course, array $data, User $by): void
     {
         $old = $course->only(['title', 'summary', 'topic', 'level']);
-        $course->forceFill(['title' => $data['title'], 'summary' => $data['summary'] ?? null, 'topic' => $data['topic'], 'level' => $data['level'], 'ai_draft' => false])->save();
+        $course->forceFill(['title' => $data['title'], 'summary' => $data['summary'] ?? null, 'topic' => $data['topic'], 'level' => $data['level'], 'ai_draft' => false, 'hq_edited' => true])->save();
         $this->audit->log('academy.course_changed', $course, $old, $course->only(['title', 'summary', 'topic', 'level']), $by);
     }
 
@@ -139,7 +139,7 @@ class CourseEditor
                     'position' => $i,
                 ]);
             }
-            $course->forceFill(['ai_draft' => false])->save();
+            $course->forceFill(['ai_draft' => false, 'hq_edited' => true])->save();
             $this->audit->log('academy.lesson_saved', $course, [], ['lesson' => $lesson->title], $by);
 
             return $lesson;
@@ -150,6 +150,7 @@ class CourseEditor
     {
         $course = $lesson->course;
         $lesson->delete();
+        $course->forceFill(['hq_edited' => true])->save();
         if (! $course->lessons()->exists() && $course->status === 'published') {
             $course->forceFill(['status' => 'draft'])->save();
         }
@@ -173,6 +174,7 @@ class CourseEditor
         foreach ($ids as $pos => $id) {
             Lesson::query()->whereKey($id)->update(['position' => $pos]);
         }
+        $lesson->course->forceFill(['hq_edited' => true])->save();
     }
 
     private function slug(?int $agencyId, string $title): string

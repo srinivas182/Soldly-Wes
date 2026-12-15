@@ -24,6 +24,11 @@ use Illuminate\Support\Carbon;
  * @property bool $ai_draft
  * @property int $position
  * @property int|null $created_by
+ * @property string|null $starter_key
+ * @property int $starter_version
+ * @property bool $hq_edited
+ * @property list<string>|null $outcomes
+ * @property Carbon|null $checked_on
  * @property Carbon $created_at
  * @property Carbon $updated_at
  * @property-read Agency|null $agency
@@ -50,7 +55,7 @@ class Course extends Model
 
     protected function casts(): array
     {
-        return ['ai_draft' => 'boolean'];
+        return ['ai_draft' => 'boolean', 'hq_edited' => 'boolean', 'outcomes' => 'array', 'checked_on' => 'date'];
     }
 
     /** @return BelongsTo<Agency, $this> */

@@ -3,6 +3,7 @@
 namespace Tests\Feature\Academy;
 
 use App\Domain\Academy\Models\Course;
+use App\Domain\Academy\Models\Lesson;
 use App\Domain\Academy\Models\LessonProgress;
 use App\Domain\Academy\Models\VideoLink;
 use App\Domain\Academy\StarterCourses;
@@ -45,6 +46,7 @@ class AcademyCoursesTest extends TestCase
     public function test_starter_courses_install_once_and_are_on_for_every_agency(): void
     {
         $this->assertSame(7, app(StarterCourses::class)->install());
+        $this->assertSame(35, Lesson::query()->count());
         $this->assertSame(0, app(StarterCourses::class)->install());
         $this->artisan('soldly:academy:starter')->assertSuccessful();
 

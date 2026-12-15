@@ -11,6 +11,7 @@ use App\Domain\Shared\Settings\Settings;
 use App\Models\User;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 
 /**
  * The Academy (Sprint 41): on for every agency package by default. Members see HQ's published courses
@@ -69,6 +70,7 @@ class Academy
             'topic_label' => Course::TOPICS[$c->topic] ?? ucfirst($c->topic),
             'level' => Course::LEVELS[$c->level] ?? ucfirst($c->level),
             'from_agency' => $c->agency_id !== null,
+            'starter_key' => $c->starter_key,
         ];
     }
 
@@ -207,5 +209,96 @@ class Academy
             'practice_score' => $p === null ? null : (int) round((float) $p->getAttribute('avg_score')),
             'last' => $last?->timezone('Australia/Sydney')->format('j M Y'),
         ];
+    }
+
+    /**
+     * The Academy home (Sprint 42.1): where to carry on, this week against the weekly goal, the learning streak,
+     * practice average and the "First 30 days" path.
+     *
+     * @param  Collection<int, array<string, mixed>>  $catalogue  from catalogue()
+     * @return array<string, mixed>
+     */
+    public function home(User $user, ?int $agencyId, Collection $catalogue): array
+    {
+        $tz = 'Australia/Sydney';
+        $weekStart = now($tz)->startOfWeek()->utc();
+        $lessonDays = LessonProgress::query()->where('user_id', $user->id)->whereNotNull('completed_at')->where('completed_at', '>=', now()->subDays(400))->pluck('completed_at');
+        $practiceDays = SimSession::query()->where('user_id', $user->id)->where('status', 'finished')->where('finished_at', '>=', now()->subDays(400))->pluck('finished_at');
+        $days = collect([...$lessonDays->all(), ...$practiceDays->all()])->filter()
+            ->map(fn ($d) => Carbon::parse($d)->timezone($tz)->toDateString())->unique()->flip();
+
+        $streak = 0;
+        $day = now($tz);
+        if (! $days->has($day->toDateString())) {
+            $day = $day->subDay(); // today doesn't break the streak until it's over
+        }
+        while ($days->has($day->toDateString())) {
+            $streak++;
+            $day = $day->subDay();
+        }
+
+        $practice = SimSession::query()->where('user_id', $user->id)->where('status', 'finished');
+        $path = [];
+        foreach (StarterLibrary::FIRST_30_DAYS as $key) {
+            $c = $catalogue->first(fn (array $row) => ($row['starter_key'] ?? null) === $key && ! $row['from_agency']);
+            if ($c !== null) {
+                $path[] = ['slug' => $c['slug'], 'title' => $c['title'], 'percent' => $c['percent']];
+            }
+        }
+
+        return [
+            'continue' => $this->continueLesson($user, $catalogue, $path),
+            'weekly_goal' => (int) (DB::table('academy_learners')->where('user_id', $user->id)->value('weekly_goal') ?? 3),
+            'this_week' => LessonProgress::query()->where('user_id', $user->id)->where('completed_at', '>=', $weekStart)->count(),
+            'streak' => $streak,
+            'finished' => $catalogue->where('percent', 100)->count(),
+            'practice_count' => (clone $practice)->count(),
+            'practice_average' => ($avg = (clone $practice)->avg('score')) === null ? null : (int) round((float) $avg),
+            'path' => $path,
+        ];
+    }
+
+    /**
+     * The next lesson: in the course touched most recently and not finished, else the first unfinished course
+     * on the path, else the first unfinished course.
+     *
+     * @param  Collection<int, array<string, mixed>>  $catalogue
+     * @param  list<array{slug: string, title: string, percent: int}>  $path
+     * @return array<string, mixed>|null
+     */
+    private function continueLesson(User $user, Collection $catalogue, array $path): ?array
+    {
+        $open = $catalogue->filter(fn (array $c) => $c['percent'] < 100 && $c['lessons'] > 0)->keyBy('id');
+        if ($open->isEmpty()) {
+            return null;
+        }
+        $recent = LessonProgress::query()->where('academy_progress.user_id', $user->id)
+            ->join('academy_lessons', 'academy_lessons.id', '=', 'academy_progress.lesson_id')
+            ->whereIn('academy_lessons.course_id', $open->keys()->all())
+            ->orderByDesc('academy_progress.updated_at')->value('academy_lessons.course_id');
+        $course = $recent !== null ? $open->get((int) $recent) : null;
+        if ($course === null) {
+            foreach ($path as $step) {
+                if ($step['percent'] < 100 && ($found = $open->firstWhere('slug', $step['slug'])) !== null) {
+                    $course = $found;
+                    break;
+                }
+            }
+        }
+        $course ??= $open->first();
+        $lessons = Lesson::query()->where('course_id', $course['id'])->orderBy('position')->orderBy('id')->get(['id', 'title', 'minutes']);
+        $done = $this->completedLessonIds($user, array_values($lessons->pluck('id')->map(fn ($id) => (int) $id)->all()));
+        $next = $lessons->first(fn (Lesson $l) => ! isset($done[$l->id])) ?? $lessons->first();
+        if ($next === null) {
+            return null;
+        }
+
+        return ['course' => $course['title'], 'slug' => $course['slug'], 'topic' => $course['topic'], 'percent' => $course['percent'],
+            'lesson_id' => $next->id, 'lesson' => $next->title, 'minutes' => $next->minutes, 'number' => $lessons->search(fn (Lesson $l) => $l->id === $next->id) + 1, 'of' => $lessons->count()];
+    }
+
+    public function setWeeklyGoal(User $user, int $goal): void
+    {
+        DB::table('academy_learners')->updateOrInsert(['user_id' => $user->id], ['weekly_goal' => max(1, min(14, $goal)), 'updated_at' => now(), 'created_at' => now()]);
     }
 }

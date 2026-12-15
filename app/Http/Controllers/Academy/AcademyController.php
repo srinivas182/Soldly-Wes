@@ -23,6 +23,7 @@ class AcademyController extends Controller
     public static function routes(string $area): void
     {
         Route::get('academy', [self::class, 'index'])->defaults('area', $area)->name('academy.index');
+        Route::put('academy/goal', [self::class, 'goal'])->defaults('area', $area)->name('academy.goal'); // Sprint 42.1
         PracticeController::routes($area); // before {course}: "practice" is not a course (Sprint 41.3)
         if ($area === 'agency') {
             AgencyAcademyController::routes(); // team progress and the agency's own courses (Sprint 41.4)
@@ -42,11 +43,22 @@ class AcademyController extends Controller
             'area' => $this->area($request),
             'enabled' => $this->academy->enabled(),
             'courses' => $courses,
+            'home' => $this->academy->enabled() ? $this->academy->home($user, $this->agencyId(), $courses) : null,
+            'firstName' => explode(' ', trim($user->name))[0],
             'topics' => Course::TOPICS,
             // Sprint 41.4: principals and admins see team progress, and their own courses when HQ allows.
             'canManage' => $this->area($request) === 'agency' && $this->current->role()?->canManageTeam() === true,
             'ownCourses' => (bool) $this->current->get()?->academy_own_courses,
         ]);
+    }
+
+    /** The person's weekly lesson goal (Sprint 42.1). */
+    public function goal(Request $request): RedirectResponse
+    {
+        $data = $request->validate(['weekly_goal' => ['required', 'integer', 'min:1', 'max:14']]);
+        $this->academy->setWeeklyGoal($this->user($request), (int) $data['weekly_goal']);
+
+        return back();
     }
 
     public function course(Request $request, string $course): Response
@@ -59,7 +71,7 @@ class AcademyController extends Controller
         return Inertia::render('academy/course', [
             'area' => $this->area($request),
             'certificate' => $model->lessons->isNotEmpty() && $model->lessons->every(fn (Lesson $l) => isset($progress[$l->id]) && $progress[$l->id]->completed_at !== null),
-            'course' => $this->academy->summary($model),
+            'course' => [...$this->academy->summary($model), 'outcomes' => $model->outcomes ?? [], 'checked_on' => $model->checked_on?->format('j F Y')],
             'lessons' => $model->lessons->map(fn (Lesson $l) => [
                 'id' => $l->id,
                 'title' => $l->title,
