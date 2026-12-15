@@ -22,6 +22,7 @@ use Illuminate\Support\Carbon;
  * @property bool $share_with_seller
  * @property int|null $registered_by the agent who signed them in (Sprint 45.2)
  * @property int|null $enquiry_id the attendee's enquiry on the listing (Sprint 45.2)
+ * @property list<string>|null $tags short topics from the agent's note (Sprint 45.3)
  * @property string|null $interest hot, warm or cold
  * @property string|null $notes
  * @property string $feedback_token
@@ -37,11 +38,11 @@ class InspectionAttendance extends Model
 {
     public const INTEREST = ['hot' => 'Hot', 'warm' => 'Warm', 'cold' => 'Cold'];
 
-    protected $fillable = ['listing_id', 'inspection_id', 'contact_id', 'booking_id', 'method', 'share_with_seller', 'interest', 'notes', 'feedback_token', 'feedback', 'feedback_at', 'followed_up_at', 'checked_in_at', 'registered_by', 'enquiry_id'];
+    protected $fillable = ['listing_id', 'inspection_id', 'contact_id', 'booking_id', 'method', 'share_with_seller', 'interest', 'notes', 'feedback_token', 'feedback', 'feedback_at', 'followed_up_at', 'checked_in_at', 'registered_by', 'enquiry_id', 'tags'];
 
     protected function casts(): array
     {
-        return ['share_with_seller' => 'boolean', 'feedback' => 'array', 'feedback_at' => 'datetime', 'followed_up_at' => 'datetime', 'checked_in_at' => 'datetime'];
+        return ['tags' => 'array', 'share_with_seller' => 'boolean', 'feedback' => 'array', 'feedback_at' => 'datetime', 'followed_up_at' => 'datetime', 'checked_in_at' => 'datetime'];
     }
 
     /**
