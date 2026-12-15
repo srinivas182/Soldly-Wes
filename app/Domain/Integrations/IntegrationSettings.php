@@ -68,6 +68,9 @@ class IntegrationSettings
      */
     private static array $unreadable = [];
 
+    /** Why the saved settings couldn't be read at all this request, if they couldn't. */
+    private static ?string $loadError = null;
+
     /**
      * Each integration is read on its own, so one unreadable row can't hide every other saved setting.
      *
@@ -76,10 +79,15 @@ class IntegrationSettings
     private static function load(): array
     {
         self::$unreadable = [];
+        self::$loadError = null;
         try {
-            $encrypted = Cache::rememberForever(self::CACHE_KEY, fn () => DB::table('integration_settings')->pluck('values', 'key')->all());
-        } catch (Throwable) {
-            return []; // before the table exists (fresh install, migrations) nothing is laid over
+            // Read straight from the database (a handful of rows), so a cache problem can never hide saved settings.
+            $encrypted = DB::table('integration_settings')->pluck('values', 'key')->all();
+        } catch (Throwable $e) {
+            // Before the table exists (fresh install, migrations) nothing is laid over; otherwise say why.
+            self::$loadError = mb_substr($e->getMessage(), 0, 200);
+
+            return [];
         }
         $out = [];
         foreach ((array) $encrypted as $key => $value) {
@@ -95,6 +103,16 @@ class IntegrationSettings
         }
 
         return $out;
+    }
+
+    /**
+     * What's saved for an integration, for diagnosing (field names only, never values).
+     *
+     * @return array{load_error: string|null, unreadable: bool, saved_fields: list<string>}
+     */
+    public function diagnose(string $integration): array
+    {
+        return ['load_error' => self::$loadError, 'unreadable' => $this->unreadable($integration), 'saved_fields' => array_keys(self::$saved[$integration] ?? [])];
     }
 
     /** True when this integration has saved values the server can no longer read. */

@@ -18,8 +18,11 @@ class AiTest implements IntegrationTest
         }
         if (! AiClients::real()) {
             $driver = (string) config('ai.driver');
+            $d = $settings->diagnose('ai');
+            $why = $d['load_error'] !== null ? ' Saved settings could not be read: '.$d['load_error'].'.'
+                : ' Saved on this page: '.($d['saved_fields'] === [] ? 'nothing' : implode(', ', $d['saved_fields'])).'.';
 
-            return ['ok' => false, 'message' => 'The provider in use is "'.($driver === '' ? 'not set' : $driver).'". Choose Amazon Bedrock or the Claude API, enter its key, save, then test again.'];
+            return ['ok' => false, 'message' => 'The provider in use is "'.($driver === '' ? 'not set' : $driver).'". Choose Amazon Bedrock or the Claude API, enter its key, save, then test again.'.$why];
         }
         $needed = config('ai.driver') === 'bedrock' ? ['bedrock_key' => 'AWS access key ID', 'bedrock_secret' => 'AWS secret access key'] : ['anthropic_key' => 'Claude API key'];
         foreach ($needed as $field => $label) {
