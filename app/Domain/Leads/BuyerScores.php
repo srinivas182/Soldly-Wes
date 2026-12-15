@@ -83,7 +83,7 @@ class BuyerScores
             }
         }
         $withFeedback = $attendances->filter(fn (InspectionAttendance $a) => $a->feedback !== null)->sortBy('feedback_at')->last();
-        $feedback = $withFeedback?->feedback ?? [];
+        $feedback = $withFeedback->feedback ?? [];
         if (isset($feedback['opinion']) && in_array($feedback['opinion'], ['love', 'like', 'not_for_me'], true)) {
             $hits[] = $feedback['opinion'];
         }
