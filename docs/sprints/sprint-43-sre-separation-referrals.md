@@ -46,18 +46,19 @@ product without a second login.
 SRE shows each of its members a "Refer Soldly" panel in SRE's own dashboard, powered by Soldly's partner API.
 SRE members never need a Soldly login.
 
-- `POST /api/partner/v1/referrers` (SRE's API client, scope `referrers`): SRE account id, name, email, and the
+- `POST /api/v1/partners/sre/referrers` (SRE's API client, scope `referrers`): SRE account id, name, email, and the
   member's consent (time and wording version). Creates or returns the member's Soldly partner record with their
   link (`/r/{code}`) and code. Same partner rules as Sprint 40: one level, HQ sets the rate for "SRE members"
   (new partner type, next to agency, agent and outside partners), commission for the life of the subscription by
   default, first link or code used wins.
-- `GET /api/partner/v1/referrers/{id}`: clicks, leads, trials, paying agencies, commission earned, pending and paid,
+- `GET /api/v1/partners/sre/referrers/{account_id}`: clicks, leads, trials, paying agencies, commission earned, pending and paid,
   by month.
-- `GET /api/partner/v1/referrers/{id}/payout-setup`: a one-time Stripe link where the member adds their bank
+- `POST /api/v1/partners/sre/referrers/{account_id}/payout-setup`: a one-time Stripe link where the member adds their bank
   details for payouts (Stripe Connect Express, as Soldly partners already use). The member's bank details never pass
   through SRE or Soldly's servers.
 - Webhooks to SRE (existing signed format): `referral.lead`, `referral.trial_started`, `referral.converted`,
-  `commission.earned`, `commission.paid`, so SRE can notify its member.
+  `commission.earned`, `commission.paid`, so SRE can notify its member. They never carry the referred person's name
+  or email. An ABN is needed before a payout (as for every partner).
 - HQ sees SRE-sourced partners as their own group on the Partners page and can pause the whole group.
 - Abuse checks as for all partners: no self-referral, one partner per agency, refunds reverse commission.
 

@@ -24,6 +24,9 @@ final class ApiScopes
         'changes' => 'Read the change feed for every resource above',
     ];
 
+    /** Scopes only HQ's own partner clients get (never offered to agencies or in the public docs): socialrealestate.ai's referral links (Sprint 43.2). */
+    public const INTERNAL = ['referrers'];
+
     /** Scopes that reach personal information. */
     public const PERSONAL = ['inspections:book', 'enquiries:read', 'enquiries:write', 'contacts:consent'];
 

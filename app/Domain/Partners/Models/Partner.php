@@ -7,12 +7,18 @@ use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
 
 /**
  * A referral partner (Sprint 40): an agency, an agent, or anyone else who joined.
  *
  * @property int $id
- * @property string $kind agency, agent or partner
+ * @property string $kind agency, agent, partner or sre (a socialrealestate.ai member, Sprint 43.2)
+ * @property string|null $sre_account_id
+ * @property string|null $name
+ * @property string|null $email
+ * @property Carbon|null $consented_at
+ * @property string|null $consent_version
  * @property int|null $agency_id
  * @property int|null $user_id
  * @property string $code
@@ -34,7 +40,7 @@ class Partner extends Model
 
     protected function casts(): array
     {
-        return ['rate_percent' => 'float', 'payout_account_ready' => 'boolean', 'gst_registered' => 'boolean', 'bank_details' => 'encrypted:array'];
+        return ['consented_at' => 'datetime', 'rate_percent' => 'float', 'payout_account_ready' => 'boolean', 'gst_registered' => 'boolean', 'bank_details' => 'encrypted:array'];
     }
 
     /** @return BelongsTo<Agency, $this> */
@@ -63,6 +69,10 @@ class Partner extends Model
 
     public function displayName(): string
     {
+        if ($this->kind === 'sre') {
+            return ($this->name ?? 'Member').' (socialrealestate.ai)';
+        }
+
         return $this->kind === 'agency' ? ($this->agency->name ?? 'Agency') : ($this->user->name ?? 'Partner').($this->kind === 'agent' && $this->agency !== null ? ' ('.$this->agency->name.')' : '');
     }
 

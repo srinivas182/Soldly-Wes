@@ -7,6 +7,7 @@ use App\Domain\Billing\Gst;
 use App\Domain\Partners\Models\Partner;
 use App\Domain\Partners\Models\PartnerCommission;
 use App\Domain\Partners\Models\PartnerReferral;
+use App\Domain\Sre\SreReferrers;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -34,11 +35,16 @@ class PartnerCommissions
         }
         $base = $amount - Gst::includedIn($amount, (bool) config('soldly.legal.gst_registered', true));
 
-        return PartnerCommission::query()->firstOrCreate(['partner_referral_id' => $referral->id, 'stripe_invoice_id' => $id, 'kind' => 'earned'], [
+        $commission = PartnerCommission::query()->firstOrCreate(['partner_referral_id' => $referral->id, 'stripe_invoice_id' => $id, 'kind' => 'earned'], [
             'partner_id' => $referral->partner_id, 'agency_id' => $agency->id, 'base_cents' => $base, 'rate_percent' => $referral->rate_percent,
             'amount_cents' => (int) round($base * $referral->rate_percent / 100), 'status' => 'pending',
             'available_at' => now()->addDays($this->settings->all()['hold_days']),
         ]);
+        if ($commission->wasRecentlyCreated) {
+            app(SreReferrers::class)->notify($referral->partner, 'commission.earned', ['referral' => $referral->id, 'amount_cents' => $commission->amount_cents, 'currency' => 'AUD', 'available_on' => $commission->available_at->toDateString()]);
+        }
+
+        return $commission;
     }
 
     /** A paid subscription invoice was refunded, in part or in full: the same share of its commission comes back. */
