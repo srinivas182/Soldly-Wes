@@ -41,7 +41,7 @@ class Autoenhance
     }
 
     /**
-     * @return array{state: 'working'|'failed'|'ready', bytes?: string, reason?: string}
+     * @return array{state: 'working'}|array{state: 'failed', reason: string}|array{state: 'ready', bytes: string}
      */
     public function result(string $imageId): array
     {

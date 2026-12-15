@@ -53,13 +53,17 @@ class PhotoEnhancer
         return $mode === 'change' ? [...$touch, 'sky_replacement' => true, 'cloud_type' => 'CLEAR'] : $touch;
     }
 
-    /** What the person sees about cost before enhancing. */
+    /**
+     * What the person sees about cost before enhancing.
+     *
+     * @return array{kind: 'credits', per_photo: int, left: int}|array{kind: 'package', included: int, left: int}
+     */
     public function allowance(Listing $listing): array
     {
         if ($listing->agency_id !== null) {
             return ['kind' => 'credits', 'per_photo' => $this->creditsPerPhoto(), 'left' => $this->credits->left($listing->agency_id)];
         }
-        $included = (int) ($listing->package?->photo_enhancements ?? 0);
+        $included = (int) ($listing->package->photo_enhancements ?? 0);
 
         return ['kind' => 'package', 'included' => $included, 'left' => max(0, $included - $this->used($listing))];
     }
@@ -67,7 +71,7 @@ class PhotoEnhancer
     /** @throws ValidationException */
     public function start(ListingMedia $media, string $mode, User $by): void
     {
-        $listing = $media->listing;
+        $listing = $this->listingOf($media);
         if (! $this->available()) {
             throw ValidationException::withMessages(['enhance' => 'Photo enhancement isn’t switched on yet.']);
         }
@@ -111,7 +115,7 @@ class PhotoEnhancer
             return;
         }
         try {
-            $id = $this->api->submit($media->listing->public_id.'-'.$media->id, $original, self::settings((string) $media->enhance_mode));
+            $id = $this->api->submit($this->listingOf($media)->public_id.'-'.$media->id, $original, self::settings((string) $media->enhance_mode));
         } catch (\Throwable $e) {
             $this->fail($media, 'Enhancement couldn’t start. Please try again later.');
             report($e);
@@ -129,7 +133,7 @@ class PhotoEnhancer
         }
         $media->forceFill(['enhance_checks' => $media->enhance_checks + 1])->save();
         try {
-            $result = $this->api->result($media->enhance_image_id);
+            $result = $this->api->result((string) $media->enhance_image_id);
         } catch (\Throwable $e) {
             report($e);
 
@@ -144,13 +148,13 @@ class PhotoEnhancer
             return true;
         }
         try {
-            $processed = $this->images->process((string) $result['bytes'], false);
+            $processed = $this->images->process($result['bytes'], false);
         } catch (InvalidArgumentException) {
             $this->fail($media, 'The enhanced photo came back unreadable.');
 
             return true;
         }
-        $folder = 'listings/'.$media->listing->public_id.'/'.Str::lower((string) Str::ulid());
+        $folder = 'listings/'.$this->listingOf($media)->public_id.'/'.Str::lower((string) Str::ulid());
         $paths = [];
         foreach ($processed['variants'] as $name => $jpeg) {
             $paths[$name] = "{$folder}/{$name}.jpg";
@@ -166,7 +170,7 @@ class PhotoEnhancer
             ])->save();
         });
         $this->forgetFiles($old, $media);
-        $this->audit->log('listing.photo_enhanced', $media->listing, [], ['media' => $media->id, 'mode' => $media->enhance_mode]);
+        $this->audit->log('listing.photo_enhanced', $this->listingOf($media), [], ['media' => $media->id, 'mode' => $media->enhance_mode]);
 
         return true;
     }
@@ -185,7 +189,7 @@ class PhotoEnhancer
             'is_digitally_altered' => $wasChange ? false : $media->is_digitally_altered,
         ])->save();
         $this->forgetFiles($old, $media);
-        $this->audit->log('listing.photo_enhance_reverted', $media->listing, [], ['media' => $media->id], $by);
+        $this->audit->log('listing.photo_enhance_reverted', $this->listingOf($media), [], ['media' => $media->id], $by);
     }
 
     /** Enhanced photos counted against a seller's package (finished or on the way). */
@@ -208,11 +212,17 @@ class PhotoEnhancer
     private function fail(ListingMedia $media, string $why): void
     {
         $media->forceFill(['enhance_status' => 'failed', 'enhance_error' => mb_substr($why, 0, 300)])->save();
-        if ($media->listing->agency_id !== null && $media->enhance_reference !== null) {
-            $this->credits->giveBack($media->listing->agency_id, $media->enhance_reference);
-        } elseif ($media->listing->agency_id === null) {
+        $listing = $this->listingOf($media);
+        if ($listing->agency_id !== null && $media->enhance_reference !== null) {
+            $this->credits->giveBack($listing->agency_id, $media->enhance_reference);
+        } elseif ($listing->agency_id === null) {
             Listing::query()->whereKey($media->listing_id)->where('photo_enhancements_used', '>', 0)->decrement('photo_enhancements_used');
         }
+    }
+
+    private function listingOf(ListingMedia $media): Listing
+    {
+        return $media->listing ?? Listing::query()->findOrFail($media->listing_id);
     }
 
     /** @param  array<string, string>  $old */
