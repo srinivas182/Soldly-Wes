@@ -260,11 +260,11 @@ class ListingReels
      */
     private function settings(Listing $listing): array
     {
-        $s = $this->for($listing)?->settings ?? [];
+        $s = $this->for($listing)->settings ?? [];
         $length = (int) ($s['length'] ?? self::DEFAULT_LENGTH);
 
         return [
-            'photo_ids' => array_values(array_map('intval', $s['photo_ids'] ?? [])),
+            'photo_ids' => array_map('intval', $s['photo_ids'] ?? []),
             'length' => array_key_exists($length, self::LENGTHS) ? $length : self::DEFAULT_LENGTH,
             'music' => isset($s['music']) ? (int) $s['music'] : null,
             'qr' => (bool) ($s['qr'] ?? true),
