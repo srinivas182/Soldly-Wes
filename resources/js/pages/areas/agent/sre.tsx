@@ -1,3 +1,4 @@
+import { SrePartnerBadge, SreSupportNote } from '@/components/soldly/sre-partner-badge';
 import { usePage } from '@inertiajs/react';
 
 import { PageHeader } from '@/components/soldly/page-header';
@@ -18,7 +19,9 @@ export default function AgentSre({ sre }: { sre: SreAccountPanel }) {
                 </p>
             )}
             <div className="max-w-2xl">
+                <SrePartnerBadge className="mb-4" />
                 <SreAccountConsent sre={sre} action="/agent/socialrealestate/account" disconnect="/agent/socialrealestate/account" />
+                <SreSupportNote className="mt-4" />
             </div>
         </BackOfficeShell>
     );

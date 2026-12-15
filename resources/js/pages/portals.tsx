@@ -349,7 +349,7 @@ function PortalCard({ portal, base, area, feeCents = 0 }: { portal: PortalConnec
 
 /** Portals: connect each portal, choose the defaults, and see how sending is going. */
 export default function Portals({ area, agency, portals, groups, sre = null, launches = null, srePackages = null, sreInvite = false }: PortalsProps) {
-    const { flash, auth } = usePage<SharedData>().props;
+    const { flash, auth, name: brandName } = usePage<SharedData>().props;
     const off: string[] = Array.isArray(auth.toolsOff) ? auth.toolsOff : []; // features the plan leaves out (Sprint 38.2)
     const base = area === 'agency' ? '/agency/portals' : '/admin/storefront/portals';
     const request = useForm({ name: '', website: '' });
@@ -408,8 +408,8 @@ export default function Portals({ area, agency, portals, groups, sre = null, lau
                 {sreInvite && (
                     <SectionCard title="Your agents on socialrealestate.ai">
                         <p className="text-sm">
-                            Agents can have their own socialrealestate.ai account, labelled "Soldly agent", so listings go there under their name.
-                            Each agent sees what would be shared and agrees for themselves.
+                            Agents can have their own socialrealestate.ai account, labelled "{brandName} agent", so listings go there under their
+                            name. Each agent sees what would be shared and agrees for themselves.
                         </p>
                         <button
                             type="button"

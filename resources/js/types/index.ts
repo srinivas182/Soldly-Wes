@@ -85,8 +85,19 @@ export interface SiteTheme {
     footer: { title: string; links: { label: string; href: string }[] }[];
 }
 
+export interface SrePartnerInfo {
+    name: string;
+    website: string;
+    legalName: string | null;
+    abn: string | null;
+    supportEmail: string | null;
+    logo: string | null;
+    disclosure: string;
+}
+
 export interface SharedData {
     name: string;
+    srePartner?: SrePartnerInfo;
     auth: Auth;
     currentAgency: CurrentAgency | null;
     agencies: { id: number; name: string }[];

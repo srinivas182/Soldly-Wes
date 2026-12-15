@@ -1,6 +1,8 @@
-import { router } from '@inertiajs/react';
+import { router, usePage } from '@inertiajs/react';
 
 import { SectionCard } from '@/components/soldly/section-card';
+import { SrePartnerBadge, SreSupportNote } from '@/components/soldly/sre-partner-badge';
+import { type SharedData } from '@/types';
 
 export interface SrePanelData {
     configured: boolean;
@@ -21,11 +23,13 @@ const ghost = 'border-brand-line inline-flex min-h-10 items-center rounded-full 
  * there automatically and they pay less for SoldSolo.
  */
 export function SrePanel({ sre, area }: { sre: SrePanelData; area: 'agency' | 'seller' }) {
+    const brand = usePage<SharedData>().props.name ?? 'Soldly';
     const percent = area === 'agency' ? sre.agency_percent : sre.seller_percent;
-    const saving = area === 'agency' ? `${percent}% off your SoldSolo subscription` : `${percent}% off SoldSolo packages`;
+    const saving = area === 'agency' ? `${percent}% off your ${brand} subscription` : `${percent}% off ${brand} packages`;
 
     return (
         <SectionCard title="socialrealestate.ai">
+            <SrePartnerBadge className="mb-3" />
             {sre.connected ? (
                 <div className="grid gap-2 text-sm">
                     <p>
@@ -78,6 +82,7 @@ export function SrePanel({ sre, area }: { sre: SrePanelData; area: 'agency' | 's
                     )}
                 </div>
             )}
+            <SreSupportNote className="mt-4" />
         </SectionCard>
     );
 }

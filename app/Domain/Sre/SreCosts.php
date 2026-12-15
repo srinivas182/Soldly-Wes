@@ -34,7 +34,7 @@ class SreCosts
 
         return [
             ['description' => $description, 'cents' => $cents - $sre, 'kind' => null],
-            ['description' => ('socialrealestate.ai FlexSale (included, paid to SRE by '.Brand::name().')'), 'cents' => $sre, 'kind' => 'sre'],
+            ['description' => ('Includes publishing to socialrealestate.ai (FlexSale, paid to SRE by '.Brand::name().')'), 'cents' => $sre, 'kind' => 'sre'],
         ];
     }
 }
