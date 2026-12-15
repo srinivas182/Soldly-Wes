@@ -3,6 +3,7 @@
 namespace App\Domain\Integrations\Tests;
 
 use App\Domain\Ai\AiClients;
+use App\Domain\Integrations\IntegrationSettings;
 use App\Models\User;
 use Throwable;
 
@@ -11,8 +12,20 @@ class AiTest implements IntegrationTest
 {
     public function run(array $input, User $by): array
     {
+        $settings = app(IntegrationSettings::class);
+        if ($settings->unreadable('ai')) {
+            return ['ok' => false, 'message' => 'The saved AI settings can no longer be read (the server\'s key changed). Choose the provider, enter the key again and save.'];
+        }
         if (! AiClients::real()) {
-            return ['ok' => false, 'message' => 'Choose Amazon Bedrock or the Claude API first, and save.'];
+            $driver = (string) config('ai.driver');
+
+            return ['ok' => false, 'message' => 'The provider in use is "'.($driver === '' ? 'not set' : $driver).'". Choose Amazon Bedrock or the Claude API, enter its key, save, then test again.'];
+        }
+        $needed = config('ai.driver') === 'bedrock' ? ['bedrock_key' => 'AWS access key ID', 'bedrock_secret' => 'AWS secret access key'] : ['anthropic_key' => 'Claude API key'];
+        foreach ($needed as $field => $label) {
+            if ($settings->current('ai', $field) === null) {
+                return ['ok' => false, 'message' => "The {$label} isn't set. Enter it and save, then test again."];
+            }
         }
         try {
             $result = AiClients::make()->complete((string) config('ai.models.checker'), 'You are testing a connection. Reply in five words or fewer.', [['type' => 'text', 'text' => 'Say that the connection works.']], 30);

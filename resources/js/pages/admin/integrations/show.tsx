@@ -34,6 +34,7 @@ export interface IntegrationDetail {
     switch: string | null;
     test_input: { name: string; label: string; placeholder: string } | null;
     has_test?: boolean;
+    unreadable?: boolean;
     status: IntegrationStatus;
     fields: IntegrationField[];
     updated_at: string | null;
@@ -75,6 +76,12 @@ export default function IntegrationShow({ integration, canEdit }: { integration:
                 <ArrowLeft className="size-4" aria-hidden /> All integrations
             </Link>
             <PageHeader title={integration.name} description={integration.summary} actions={<IntegrationStatusBadge status={integration.status} />} />
+            {integration.unreadable && (
+                <p role="alert" className="mb-4 rounded-xl bg-red-50 p-3 text-sm text-red-800">
+                    The values saved here earlier can no longer be read, so they aren't being used (the server's key changed). Enter them again and
+                    save.
+                </p>
+            )}
             {typeof flash.status === 'string' && (
                 <p role="status" className="bg-tone-green-bg text-tone-green-fg mb-4 rounded-xl p-3 text-sm">
                     {flash.status}

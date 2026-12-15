@@ -49,6 +49,8 @@ class IntegrationsController extends Controller
                 'steps' => $definition['steps'], 'tips' => $definition['tips'], 'switch' => $definition['switch'], 'test_input' => $definition['test_input'],
                 'has_test' => $definition['test'] !== null,
                 'status' => $this->status($integration, $row),
+                // Saved with an old server key: shown so the admin knows to enter the values again.
+                'unreadable' => $this->settings->unreadable($integration),
                 'fields' => array_map(fn (array $f) => [
                     'name' => $f['name'], 'label' => $f['label'], 'type' => $f['type'], 'secret' => $f['secret'], 'help' => $f['help'], 'readonly' => $f['readonly'],
                     'options' => $f['options'], 'show_when' => $f['showWhen'],

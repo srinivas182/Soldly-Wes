@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Throwable;
 
 /**
@@ -60,21 +61,46 @@ class IntegrationSettings
         }
     }
 
-    /** @return array<string, array<string, string>> */
+    /**
+     * Integrations whose saved values can't be read (for example after the server's APP_KEY changed).
+     *
+     * @var list<string>
+     */
+    private static array $unreadable = [];
+
+    /**
+     * Each integration is read on its own, so one unreadable row can't hide every other saved setting.
+     *
+     * @return array<string, array<string, string>>
+     */
     private static function load(): array
     {
+        self::$unreadable = [];
         try {
             $encrypted = Cache::rememberForever(self::CACHE_KEY, fn () => DB::table('integration_settings')->pluck('values', 'key')->all());
-            $out = [];
-            foreach ((array) $encrypted as $key => $value) {
-                $decoded = json_decode(Crypt::decryptString(is_string($value) ? $value : ''), true);
-                $out[(string) $key] = is_array($decoded) ? array_filter($decoded, fn ($v, $k) => is_string($v) && is_string($k), ARRAY_FILTER_USE_BOTH) : [];
-            }
-
-            return $out;
         } catch (Throwable) {
             return []; // before the table exists (fresh install, migrations) nothing is laid over
         }
+        $out = [];
+        foreach ((array) $encrypted as $key => $value) {
+            try {
+                $decoded = json_decode(Crypt::decryptString(is_string($value) ? $value : ''), true);
+            } catch (Throwable) {
+                self::$unreadable[] = (string) $key;
+                Log::warning("Integration settings for {$key} could not be decrypted; they need saving again.");
+
+                continue;
+            }
+            $out[(string) $key] = is_array($decoded) ? array_filter($decoded, fn ($v, $k) => is_string($v) && is_string($k), ARRAY_FILTER_USE_BOTH) : [];
+        }
+
+        return $out;
+    }
+
+    /** True when this integration has saved values the server can no longer read. */
+    public function unreadable(string $integration): bool
+    {
+        return in_array($integration, self::$unreadable, true);
     }
 
     /** Where a field's value comes from: "page", "server" or null (not set). */
@@ -148,7 +174,14 @@ class IntegrationSettings
         $definition = IntegrationCatalog::find($integration);
         abort_if($definition === null, 404);
         $row = IntegrationSetting::query()->firstOrNew(['key' => $integration]);
-        $values = (array) ($row->values ?? []);
+        try {
+            $values = (array) ($row->getAttribute('values') ?? []); // decrypts: throws if saved with an old key
+        } catch (Throwable) {
+            // Saved with an old key and unreadable: start a fresh row with what's entered now.
+            IntegrationSetting::query()->where('key', $integration)->delete();
+            $row = new IntegrationSetting(['key' => $integration]);
+            $values = [];
+        }
         $changed = [];
         foreach ($definition['fields'] as $field) {
             $name = $field['name'];
@@ -184,7 +217,14 @@ class IntegrationSettings
     public function recordTest(string $integration, array $result, User $by): void
     {
         $row = IntegrationSetting::query()->firstOrNew(['key' => $integration]);
-        $row->forceFill(['values' => $row->values ?? [], 'tested_at' => now(), 'test_ok' => $result['ok'], 'test_message' => mb_substr($result['message'], 0, 500)])->save();
+        try {
+            $values = (array) ($row->getAttribute('values') ?? []);
+        } catch (Throwable) {
+            IntegrationSetting::query()->where('key', $integration)->delete();
+            $row = new IntegrationSetting(['key' => $integration]);
+            $values = [];
+        }
+        $row->forceFill(['values' => $values, 'tested_at' => now(), 'test_ok' => $result['ok'], 'test_message' => mb_substr($result['message'], 0, 500)])->save();
         $this->refresh(false);
         app(AuditLogger::class)->log('integration.tested', $row, [], ['integration' => $integration, 'ok' => $result['ok']], $by);
     }
