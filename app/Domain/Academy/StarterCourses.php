@@ -61,7 +61,7 @@ class StarterCourses
                 continue;
             }
             DB::transaction(function () use ($course, $def): void {
-                $course->forceFill($this->fields($def))->save();
+                $course->forceFill([...$this->fields($def), 'reviewed_by' => null, 'reviewed_at' => null])->save(); // new content: check again
                 $this->lessons($course, $def['key'], $def['lessons']);
             });
             $changed++;

@@ -76,7 +76,7 @@ class CourseEditor
     public function update(Course $course, array $data, User $by): void
     {
         $old = $course->only(['title', 'summary', 'topic', 'level']);
-        $course->forceFill(['title' => $data['title'], 'summary' => $data['summary'] ?? null, 'topic' => $data['topic'], 'level' => $data['level'], 'ai_draft' => false, 'hq_edited' => true])->save();
+        $course->forceFill(['title' => $data['title'], 'summary' => $data['summary'] ?? null, 'topic' => $data['topic'], 'level' => $data['level'], 'ai_draft' => false, 'hq_edited' => true, 'reviewed_by' => null, 'reviewed_at' => null])->save();
         $this->audit->log('academy.course_changed', $course, $old, $course->only(['title', 'summary', 'topic', 'level']), $by);
     }
 
@@ -158,7 +158,7 @@ class CourseEditor
                 $keep[] = $row->id;
             }
             $lesson->liveQuestions()->whereNotIn('id', $keep)->delete();
-            $course->forceFill(['ai_draft' => false, 'hq_edited' => true])->save();
+            $course->forceFill(['ai_draft' => false, 'hq_edited' => true, 'reviewed_by' => null, 'reviewed_at' => null])->save(); // changed: check again
             $this->audit->log('academy.lesson_saved', $course, [], ['lesson' => $lesson->title], $by);
 
             return $lesson;
@@ -169,7 +169,7 @@ class CourseEditor
     {
         $course = $lesson->course;
         $lesson->delete();
-        $course->forceFill(['hq_edited' => true])->save();
+        $course->forceFill(['hq_edited' => true, 'reviewed_by' => null, 'reviewed_at' => null])->save();
         if (! $course->lessons()->exists() && $course->status === 'published') {
             $course->forceFill(['status' => 'draft'])->save();
         }

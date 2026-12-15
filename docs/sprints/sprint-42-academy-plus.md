@@ -131,3 +131,23 @@ personas · 42.4 one-click builder with HeyGen · 42.5 the video library · 42.6
   then compares with real plan prices and shows the working; makes clear agencies set their own private-sale
   packages (Soldly's own seller prices aren't what an agency charges); buttons only at the end (dangling lead-ins
   removed); **bold** and "- " lists rendered as formatting (never HTML); tappable starter questions.
+
+## 42.5 The Australian video library
+
+### What the leaders do
+
+| Who | Strength | Weakness for our agents |
+| --- | --- | --- |
+| Training libraries (Real Estate Gym etc.) | Polished filmed videos | Slow and costly to update when rules change; no sign-off trail |
+| AI video tools (Synthesia, HeyGen apps) | Fast production | Nothing stops unchecked legal content being published |
+
+### What we build
+
+- **Library board** (Admin → Academy → Video library): every starter course with lessons, scripts written, videos
+  ready, minutes and estimated HeyGen cost, and its legal sign-off.
+- **Prepare the starter library**: one button; the AI writes presenter scripts for every starter lesson that has
+  none, in the background (never overwriting a script HQ wrote).
+- **Sign-off before filming**: each course records "Checked by <name> on <date>". "Make all videos" (and single
+  videos) for starter courses stay locked until the course is signed off; changing a course's content clears the
+  sign-off so it's checked again. Every sign-off is in the audit log.
+- Videos are then made with the presenter chosen in 42.4 and stored in Sydney (Spaces CDN).
