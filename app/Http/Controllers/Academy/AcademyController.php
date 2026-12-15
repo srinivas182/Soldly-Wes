@@ -10,6 +10,7 @@ use App\Domain\Academy\QuizEngine;
 use App\Domain\Shared\Tenancy\CurrentAgency;
 use App\Http\Controllers\Coach\DailyCoachController;
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Leads\AgentActivityController;
 use App\Http\Controllers\Leads\AppraisalQrController;
 use App\Http\Controllers\Recognition\RecognitionController;
 use App\Models\User;
@@ -34,6 +35,7 @@ class AcademyController extends Controller
         AppraisalQrController::routes($area); // Appraisal QR (Sprint 45.1)
         if ($area === 'agency') {
             AgencyAcademyController::routes(); // team progress and the agency's own courses (Sprint 41.4)
+            AgentActivityController::routes(); // what each agent brings in (Sprint 47.2)
         }
         Route::get('academy/{course}', [self::class, 'course'])->defaults('area', $area)->where('course', '[a-z0-9-]+')->name('academy.course');
         Route::get('academy/{course}/lessons/{lesson}', [self::class, 'lesson'])->defaults('area', $area)->where('course', '[a-z0-9-]+')->whereNumber('lesson')->name('academy.lesson');

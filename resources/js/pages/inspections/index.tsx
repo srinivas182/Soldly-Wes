@@ -90,6 +90,13 @@ export default function InspectionsIndex({
             <PageHeader
                 title="Inspections"
                 description="Open homes show on the listing page and the portals. Buyers book online and get reminders."
+                actions={
+                    sellerDefault !== null ? (
+                        <a href="/agency/agent-activity" className="text-brand-green font-medium underline">
+                            Agent activity
+                        </a>
+                    ) : undefined
+                }
             />
             {typeof flash.status === 'string' && (
                 <p role="status" className="bg-tone-green-bg text-tone-green-fg mb-4 rounded-xl p-3 text-sm">

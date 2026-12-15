@@ -2,6 +2,7 @@
 
 namespace App\Domain\Listing\Models;
 
+use App\Domain\Inspection\Models\InspectionAttendance;
 use App\Domain\Inspection\Models\InspectionBooking;
 use App\Domain\Listing\Enums\InspectionType;
 use App\Domain\Shared\Outbox\Outbox;
@@ -63,6 +64,14 @@ class Inspection extends Model
                 throw new \InvalidArgumentException('An inspection must end after it starts.');
             }
         });
+    }
+
+    /**
+     * @return HasMany<InspectionAttendance, $this>
+     */
+    public function attendances(): HasMany
+    {
+        return $this->hasMany(InspectionAttendance::class);
     }
 
     /**
