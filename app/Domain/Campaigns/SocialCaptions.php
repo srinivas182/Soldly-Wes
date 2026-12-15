@@ -67,14 +67,14 @@ TXT;
     /**
      * Problems in each caption, from the listing wording checks (claims, price rules, contact details).
      *
-     * @param  array<string, string>  $captions
+     * @param  array<string, mixed>  $captions
      * @return array<string, list<array{key: string, message: string, found: string}>>
      */
     public function issues(Listing $listing, array $captions): array
     {
         $out = [];
         foreach (array_keys(self::PLATFORMS) as $p) {
-            $found = $this->wording->check($captions[$p] ?? '', $listing);
+            $found = $this->wording->check(is_string($captions[$p] ?? null) ? $captions[$p] : '', $listing);
             if ($found !== []) {
                 $out[$p] = $found;
             }

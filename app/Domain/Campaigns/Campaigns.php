@@ -168,7 +168,7 @@ class Campaigns
             throw ValidationException::withMessages(['campaign' => 'A campaign goes out only once the listing is live.']);
         }
         $fill = [];
-        if (isset($edits['captions']) && is_array($edits['captions'])) { // per platform (Sprint 46.1)
+        if (isset($edits['captions'])) { // per platform (Sprint 46.1)
             $captions = $campaign->captions ?? [];
             foreach (array_keys(SocialCaptions::PLATFORMS) as $p) {
                 if (array_key_exists($p, $edits['captions'])) {
