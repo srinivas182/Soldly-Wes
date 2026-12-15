@@ -4,6 +4,7 @@ namespace App\Domain\Listing\Studio;
 
 use App\Domain\Ai\ListingWriter;
 use App\Domain\Ai\WordingChecks;
+use App\Domain\Copilot\Transcribe\Transcriber;
 use App\Domain\Listing\Enums\ListingType;
 use App\Domain\Listing\Enums\MediaType;
 use App\Domain\Listing\Media\Enhance\PhotoEnhancer;
@@ -160,6 +161,7 @@ class ListingStudio
                 'assisted' => self::assisted($listing),
                 'tones' => ListingWriter::TONES,
                 'changes' => ListingWriter::CHANGES,
+                'voice' => app(Transcriber::class)->available(), // speak the listing (Sprint 44.2)
             ],
         ];
     }

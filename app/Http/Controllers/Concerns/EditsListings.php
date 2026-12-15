@@ -7,6 +7,8 @@ use App\Domain\Ai\ListingWriter;
 use App\Domain\Brand\BrandKits;
 use App\Domain\Buyer\Matching\DemandCounter;
 use App\Domain\Compliance\ComplianceChecklist;
+use App\Domain\Copilot\Transcribe\TranscribeFailed;
+use App\Domain\Copilot\Transcribe\Transcriber;
 use App\Domain\Listing\Enums\ListingType;
 use App\Domain\Listing\Enums\MediaType;
 use App\Domain\Listing\Jobs\CoachPhoto;
@@ -36,8 +38,10 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -204,6 +208,8 @@ trait EditsListings
         Route::post('listings/{listing}/ai/photos', [$controller, 'aiPhotos'])->middleware('throttle:checkout')->name('listings.ai.photos');
         Route::post('listings/{listing}/ai/suggestions/{suggestion}', [$controller, 'aiAnswer'])->middleware('throttle:studio')->name('listings.ai.answer');
         Route::post('listings/{listing}/ai/write', [$controller, 'aiWrite'])->middleware('throttle:checkout')->name('listings.ai.write');
+        Route::post('listings/{listing}/ai/voice', [$controller, 'aiVoice'])->middleware('throttle:10,1')->name('listings.ai.voice'); // Sprint 44.2
+        Route::get('listings/{listing}/ai/voice/{job}', [$controller, 'aiVoiceResult'])->where('job', '[A-Za-z0-9_-]{1,120}')->middleware('throttle:60,1')->name('listings.ai.voice.result');
         Route::patch('listings/{listing}', [$controller, 'update'])->middleware('throttle:studio')->name('listings.update');
         Route::post('listings/{listing}/status', [$controller, 'changeStatus'])->middleware('throttle:studio')->name('listings.status');
         Route::get('listings/{listing}/marketing', [$controller, 'marketing'])->name('listings.marketing');
@@ -363,10 +369,51 @@ trait EditsListings
         $data = $request->validate([
             'tone' => ['required', Rule::in(array_keys(ListingWriter::TONES))],
             'change' => ['nullable', Rule::in(array_keys(ListingWriter::CHANGES))],
+            'own_words' => ['nullable', 'string', 'max:4000'], // Sprint 44.2
         ]);
-        $draft = $writer->write($model, $this->editor($request), $data['tone'], $data['change'] ?? null);
+        $draft = $writer->write($model, $this->editor($request), $data['tone'], $data['change'] ?? null, $data['own_words'] ?? null);
 
         return response()->json(['draft' => $draft, 'listing' => $studio->state($model->refresh())]);
+    }
+
+    /** Speak the listing (Sprint 44.2): up to 3 minutes of audio, typed out in Sydney; the audio is then deleted. */
+    public function aiVoice(Request $request, string $listing, Transcriber $transcriber, ListingAccess $access): JsonResponse
+    {
+        $model = $this->editable($request, $listing, $access);
+        $request->validate(['audio' => ['required', 'file', 'max:10240', 'mimetypes:audio/webm,audio/ogg,audio/mp4,audio/mpeg,audio/wav,audio/x-wav,audio/x-m4a,video/webm']]);
+        if (! $transcriber->available()) {
+            throw ValidationException::withMessages(['audio' => 'Speaking isn’t switched on yet. Please type instead.']);
+        }
+        $file = $request->file('audio');
+        abort_unless($file instanceof UploadedFile, 422);
+        try {
+            $job = $transcriber->start((string) $file->get(), (string) $file->getMimeType(), 'listing-'.$model->public_id.'-'.Str::lower((string) Str::ulid()));
+        } catch (TranscribeFailed) {
+            throw ValidationException::withMessages(['audio' => 'We couldn’t start typing that out. Please try again or type instead.']);
+        }
+        Cache::put('listing-voice:'.$job, ['listing' => $model->id, 'user' => $this->editor($request)->id], now()->addHour());
+
+        return response()->json(['job' => $job]);
+    }
+
+    public function aiVoiceResult(Request $request, string $listing, string $job, Transcriber $transcriber, ListingAccess $access): JsonResponse
+    {
+        $model = $this->editable($request, $listing, $access);
+        $owner = Cache::get('listing-voice:'.$job);
+        abort_unless(is_array($owner) && $owner['listing'] === $model->id && $owner['user'] === $this->editor($request)->id, 404);
+        try {
+            $text = $transcriber->result($job);
+        } catch (TranscribeFailed) {
+            Cache::forget('listing-voice:'.$job);
+
+            return response()->json(['status' => 'failed', 'message' => 'We couldn’t make out the recording. Please try again or type instead.']);
+        }
+        if ($text === null) {
+            return response()->json(['status' => 'working']);
+        }
+        Cache::forget('listing-voice:'.$job);
+
+        return response()->json(['status' => 'done', 'text' => Str::limit(trim($text), 4000, '')]);
     }
 
     /** Brochures, signboard artwork and social images, with download links. */

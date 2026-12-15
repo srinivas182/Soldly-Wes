@@ -540,6 +540,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('listings/{listing}/ai/photos', [SellerStudioController::class, 'aiPhotos'])->middleware('throttle:checkout')->name('listings.ai.photos');
         Route::post('listings/{listing}/ai/suggestions/{suggestion}', [SellerStudioController::class, 'aiAnswer'])->middleware('throttle:studio')->name('listings.ai.answer');
         Route::post('listings/{listing}/ai/write', [SellerStudioController::class, 'aiWrite'])->middleware('throttle:checkout')->name('listings.ai.write');
+        Route::post('listings/{listing}/ai/voice', [SellerStudioController::class, 'aiVoice'])->middleware('throttle:10,1')->name('listings.ai.voice'); // Sprint 44.2
+        Route::get('listings/{listing}/ai/voice/{job}', [SellerStudioController::class, 'aiVoiceResult'])->where('job', '[A-Za-z0-9_-]{1,120}')->middleware('throttle:60,1')->name('listings.ai.voice.result');
         Route::patch('listings/{listing}', [SellerStudioController::class, 'update'])->middleware('throttle:studio')->name('listings.update');
         Route::post('listings/{listing}/status', [SellerStudioController::class, 'changeStatus'])->middleware('throttle:studio')->name('listings.status');
         Route::get('listings/{listing}/marketing', [SellerStudioController::class, 'marketing'])->name('listings.marketing');
@@ -1106,6 +1108,8 @@ Route::middleware(['site:platform', 'auth', 'verified', 'platform'])->prefix('ad
     Route::post('listings/{listing}/ai/photos', [AdminStudioController::class, 'aiPhotos'])->middleware('throttle:checkout')->name('listings.ai.photos');
     Route::post('listings/{listing}/ai/suggestions/{suggestion}', [AdminStudioController::class, 'aiAnswer'])->middleware('throttle:studio')->name('listings.ai.answer');
     Route::post('listings/{listing}/ai/write', [AdminStudioController::class, 'aiWrite'])->middleware('throttle:checkout')->name('listings.ai.write');
+    Route::post('listings/{listing}/ai/voice', [AdminStudioController::class, 'aiVoice'])->middleware('throttle:10,1')->name('listings.ai.voice'); // Sprint 44.2
+    Route::get('listings/{listing}/ai/voice/{job}', [AdminStudioController::class, 'aiVoiceResult'])->where('job', '[A-Za-z0-9_-]{1,120}')->middleware('throttle:60,1')->name('listings.ai.voice.result');
     Route::patch('listings/{listing}', [AdminStudioController::class, 'update'])->middleware('throttle:studio')->name('listings.update');
     Route::post('listings/{listing}/status', [AdminStudioController::class, 'changeStatus'])->middleware('throttle:studio')->name('listings.status');
     Route::get('listings/{listing}/marketing', [AdminStudioController::class, 'marketing'])->name('listings.marketing');
