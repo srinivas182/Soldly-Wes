@@ -48,7 +48,8 @@ Sydney (Ask Soldly).
   worried about the price"). It is typed out in Sydney and the audio deleted.
 - AI suggests hot / warm / cold and short tags (price, backyard, layout, location, finance) from the note; the agent
   confirms. Notes and tags go on the attendee and their enquiry, credited to the agent.
-- Recorded with no signal? It is kept on the phone and sent when back online.
+- Recorded with no signal? It is kept on the page and sent when the phone is back online (keep the page open).
+- Typed notes and tag buttons work the same way, for people who'd rather not speak.
 - Sellers never see these notes unless the seller privacy switch in Sprint 47 allows it.
 
 ## 45.4 Checks and the website

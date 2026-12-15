@@ -504,6 +504,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::match(['get', 'post'], 'inspections/{inspection}/kiosk', [InspectionsController::class, 'kiosk'])->defaults('area', 'seller')->whereNumber('inspection')->name('inspections.kiosk');
         Route::post('inspections/{inspection}/kiosk/exit', [InspectionsController::class, 'exitKiosk'])->defaults('area', 'seller')->whereNumber('inspection')->middleware('throttle:10,1')->name('inspections.kiosk.exit');
         Route::patch('inspection-attendances/{attendance}', [InspectionsController::class, 'attendance'])->defaults('area', 'seller')->name('inspections.attendance');
+        Route::post('inspection-attendances/{attendance}/voice', [InspectionsController::class, 'attendanceVoice'])->defaults('area', 'seller')->whereNumber('attendance')->middleware('throttle:20,1')->name('inspections.attendance.voice'); // Sprint 45.3
+        Route::get('inspection-attendances/{attendance}/voice/{job}', [InspectionsController::class, 'attendanceVoiceResult'])->defaults('area', 'seller')->whereNumber('attendance')->where('job', '[A-Za-z0-9_-]{1,120}')->middleware('throttle:60,1')->name('inspections.attendance.voice.result');
         Route::patch('inspection-bookings/{booking}', [InspectionsController::class, 'booking'])->defaults('area', 'seller')->name('inspections.booking');
         Route::post('inspection-requests/{inspectionRequest}/accept', [InspectionsController::class, 'acceptRequest'])->defaults('area', 'seller')->name('inspections.request.accept');
         Route::post('inspection-requests/{inspectionRequest}/decline', [InspectionsController::class, 'declineRequest'])->defaults('area', 'seller')->name('inspections.request.decline');
@@ -683,6 +685,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::match(['get', 'post'], 'inspections/{inspection}/kiosk', [InspectionsController::class, 'kiosk'])->defaults('area', 'agent')->whereNumber('inspection')->name('inspections.kiosk');
         Route::post('inspections/{inspection}/kiosk/exit', [InspectionsController::class, 'exitKiosk'])->defaults('area', 'agent')->whereNumber('inspection')->middleware('throttle:10,1')->name('inspections.kiosk.exit');
         Route::patch('inspection-attendances/{attendance}', [InspectionsController::class, 'attendance'])->defaults('area', 'agent')->name('inspections.attendance');
+        Route::post('inspection-attendances/{attendance}/voice', [InspectionsController::class, 'attendanceVoice'])->defaults('area', 'agent')->whereNumber('attendance')->middleware('throttle:20,1')->name('inspections.attendance.voice'); // Sprint 45.3
+        Route::get('inspection-attendances/{attendance}/voice/{job}', [InspectionsController::class, 'attendanceVoiceResult'])->defaults('area', 'agent')->whereNumber('attendance')->where('job', '[A-Za-z0-9_-]{1,120}')->middleware('throttle:60,1')->name('inspections.attendance.voice.result');
         Route::patch('inspection-bookings/{booking}', [InspectionsController::class, 'booking'])->defaults('area', 'agent')->name('inspections.booking');
         Route::post('inspection-requests/{inspectionRequest}/accept', [InspectionsController::class, 'acceptRequest'])->defaults('area', 'agent')->name('inspections.request.accept');
         Route::post('inspection-requests/{inspectionRequest}/decline', [InspectionsController::class, 'declineRequest'])->defaults('area', 'agent')->name('inspections.request.decline');
@@ -743,6 +747,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::match(['get', 'post'], 'inspections/{inspection}/kiosk', [InspectionsController::class, 'kiosk'])->defaults('area', 'agency')->whereNumber('inspection')->name('inspections.kiosk');
         Route::post('inspections/{inspection}/kiosk/exit', [InspectionsController::class, 'exitKiosk'])->defaults('area', 'agency')->whereNumber('inspection')->middleware('throttle:10,1')->name('inspections.kiosk.exit');
         Route::patch('inspection-attendances/{attendance}', [InspectionsController::class, 'attendance'])->defaults('area', 'agency')->name('inspections.attendance');
+        Route::post('inspection-attendances/{attendance}/voice', [InspectionsController::class, 'attendanceVoice'])->defaults('area', 'agency')->whereNumber('attendance')->middleware('throttle:20,1')->name('inspections.attendance.voice'); // Sprint 45.3
+        Route::get('inspection-attendances/{attendance}/voice/{job}', [InspectionsController::class, 'attendanceVoiceResult'])->defaults('area', 'agency')->whereNumber('attendance')->where('job', '[A-Za-z0-9_-]{1,120}')->middleware('throttle:60,1')->name('inspections.attendance.voice.result');
         Route::patch('inspection-bookings/{booking}', [InspectionsController::class, 'booking'])->defaults('area', 'agency')->name('inspections.booking');
         Route::post('inspection-requests/{inspectionRequest}/accept', [InspectionsController::class, 'acceptRequest'])->defaults('area', 'agency')->name('inspections.request.accept');
         Route::post('inspection-requests/{inspectionRequest}/decline', [InspectionsController::class, 'declineRequest'])->defaults('area', 'agency')->name('inspections.request.decline');

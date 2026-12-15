@@ -4,6 +4,7 @@ import { Copy, Printer, Tablet } from 'lucide-react';
 import { type FormEventHandler, useMemo, useState } from 'react';
 
 import InputError from '@/components/input-error';
+import { AttendeeNotes } from '@/components/soldly/attendee-notes';
 import { PageHeader } from '@/components/soldly/page-header';
 import { SectionCard } from '@/components/soldly/section-card';
 import BackOfficeShell from '@/layouts/back-office-shell';
@@ -21,6 +22,8 @@ export interface Attendee {
     notes: string | null;
     /** Who signed them in (Sprint 45.2). */
     agent?: string | null;
+    /** Topics from the agent's note (Sprint 45.3). */
+    tags?: string[];
     method: string;
     feedback: string[];
     at: string;
@@ -57,6 +60,8 @@ interface ShowProps {
     bookings: BookingRow[];
     attendees: Attendee[];
     interest: Record<string, string>;
+    tagOptions?: Record<string, string>;
+    voice?: boolean;
 }
 
 const field =
@@ -66,7 +71,17 @@ const ghost = 'border-brand-line inline-flex min-h-10 items-center rounded-full 
 const statusLabel: Record<string, string> = { booked: 'Booked', attended: 'Came', no_show: "Didn't come", cancelled: 'Cancelled' };
 
 /** One inspection: who booked, who came, check-in, and changes everyone booked is told about. */
-export default function InspectionShow({ area, inspection, checkinUrl, shareUrl, bookings, attendees, interest }: ShowProps) {
+export default function InspectionShow({
+    area,
+    inspection,
+    checkinUrl,
+    shareUrl,
+    bookings,
+    attendees,
+    interest,
+    tagOptions = {},
+    voice = false,
+}: ShowProps) {
     const { flash } = usePage<SharedData>().props;
     const base = `/${area}`;
     const qr = useMemo(() => qrSvg(checkinUrl, 'Scan to check in'), [checkinUrl]);
@@ -142,6 +157,16 @@ export default function InspectionShow({ area, inspection, checkinUrl, shareUrl,
                                                 </select>
                                             </label>
                                         </div>
+                                        <AttendeeNotes
+                                            url={`${base}/inspection-attendances/${a.id}`}
+                                            name={a.name ?? 'this buyer'}
+                                            notes={a.notes}
+                                            interest={a.interest}
+                                            tags={a.tags ?? []}
+                                            tagOptions={tagOptions}
+                                            interestOptions={interest}
+                                            voice={voice}
+                                        />
                                     </li>
                                 ))}
                             </ul>

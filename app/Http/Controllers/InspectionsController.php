@@ -4,7 +4,10 @@ namespace App\Http\Controllers;
 
 use App\Domain\Contact\Models\ContactActivity;
 use App\Domain\Contact\Phone;
+use App\Domain\Copilot\Transcribe\TranscribeFailed;
+use App\Domain\Copilot\Transcribe\Transcriber;
 use App\Domain\Inbox\InboxAccess;
+use App\Domain\Inspection\AttendeeNotes;
 use App\Domain\Inspection\Feedback;
 use App\Domain\Inspection\InspectionAccess;
 use App\Domain\Inspection\InspectionReport;
@@ -18,12 +21,17 @@ use App\Domain\Listing\Enums\ListingStatus;
 use App\Domain\Listing\Models\Inspection;
 use App\Domain\Listing\Models\Listing;
 use App\Support\Brand;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\URL;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -128,6 +136,7 @@ class InspectionsController extends Controller
                     'contact' => $shown ? implode(' · ', array_filter([Phone::display($a->contact?->mobile), $a->contact?->email])) : 'Kept private; reply through '.Brand::name(),
                     'visits' => (int) ($visits[$a->contact_id] ?? 1),
                     'interest' => $a->interest,
+                    'tags' => $a->tags ?? [], // Sprint 45.3
                     'notes' => $a->notes,
                     'method' => $a->method,
                     'agent' => $a->registrar?->name, // who signed them in (Sprint 45.2)
@@ -141,6 +150,8 @@ class InspectionsController extends Controller
                 ];
             })->values(),
             'interest' => InspectionAttendance::INTEREST,
+            'tagOptions' => AttendeeNotes::TAGS, // Sprint 45.3
+            'voice' => app(Transcriber::class)->available(),
         ]);
     }
 
@@ -186,10 +197,65 @@ class InspectionsController extends Controller
         $user = $this->authUser($request);
         $model = InspectionAttendance::query()->where(fn ($q) => $q->whereIn('listing_id', $this->access->listings($user, $area, 'inspections')->select('id'))
             ->orWhere('registered_by', $user->id))->findOrFail($attendance); // agents can note people they signed in (Sprint 45.2)
-        $data = $request->validate(['interest' => ['nullable', Rule::in(array_keys(InspectionAttendance::INTEREST))], 'notes' => ['nullable', 'string', 'max:2000']]);
+        $data = $request->validate([
+            'interest' => ['nullable', Rule::in(array_keys(InspectionAttendance::INTEREST))], 'notes' => ['nullable', 'string', 'max:2000'],
+            'tags' => ['sometimes', 'array', 'max:10'], 'tags.*' => [Rule::in(array_keys(AttendeeNotes::TAGS))], // Sprint 45.3
+        ]);
         $model->forceFill($data)->save();
+        app(AttendeeNotes::class)->sync($model);
 
         return back();
+    }
+
+    /** A voice note about an attendee (Sprint 45.3): up to 60 seconds, typed out in Sydney, the audio then deleted. */
+    public function attendanceVoice(Request $request, int $attendance, Transcriber $transcriber): JsonResponse
+    {
+        $model = $this->attendeeFor($request, $attendance);
+        $request->validate(['audio' => ['required', 'file', 'max:5120', 'mimetypes:audio/webm,audio/ogg,audio/mp4,audio/mpeg,audio/wav,audio/x-wav,audio/x-m4a,video/webm']]);
+        if (! $transcriber->available()) {
+            throw ValidationException::withMessages(['audio' => 'Voice notes aren’t switched on yet. Type the note instead.']);
+        }
+        $file = $request->file('audio');
+        abort_unless($file instanceof UploadedFile, 422);
+        try {
+            $job = $transcriber->start((string) $file->get(), (string) $file->getMimeType(), 'attendee-'.$model->id.'-'.Str::lower((string) Str::ulid()));
+        } catch (TranscribeFailed) {
+            throw ValidationException::withMessages(['audio' => 'We couldn’t start typing that out. Please try again.']);
+        }
+        Cache::put('attendee-voice:'.$job, ['attendance' => $model->id, 'user' => $this->authUser($request)->id], now()->addHour());
+
+        return response()->json(['job' => $job]);
+    }
+
+    public function attendanceVoiceResult(Request $request, int $attendance, string $job, Transcriber $transcriber, AttendeeNotes $notes): JsonResponse
+    {
+        $model = $this->attendeeFor($request, $attendance);
+        $user = $this->authUser($request);
+        $owner = Cache::get('attendee-voice:'.$job);
+        abort_unless(is_array($owner) && $owner['attendance'] === $model->id && $owner['user'] === $user->id, 404);
+        try {
+            $text = $transcriber->result($job);
+        } catch (TranscribeFailed) {
+            Cache::forget('attendee-voice:'.$job);
+
+            return response()->json(['status' => 'failed', 'message' => 'We couldn’t make out the recording. Please type the note instead.']);
+        }
+        if ($text === null) {
+            return response()->json(['status' => 'working']);
+        }
+        Cache::forget('attendee-voice:'.$job);
+        $notes->addNote($model, $text, Str::before($user->name, ' '));
+
+        return response()->json(['status' => 'done', 'text' => $text, 'notes' => $model->refresh()->notes, 'suggest' => $notes->suggest($text)]);
+    }
+
+    private function attendeeFor(Request $request, int $attendance): InspectionAttendance
+    {
+        $user = $this->authUser($request);
+        $area = $this->area($request);
+
+        return InspectionAttendance::query()->where(fn ($q) => $q->whereIn('listing_id', $this->access->listings($user, $area, 'inspections')->select('id'))
+            ->orWhere('registered_by', $user->id))->findOrFail($attendance);
     }
 
     public function booking(Request $request, int $booking): RedirectResponse
