@@ -4,6 +4,7 @@ namespace App\Domain\Leads;
 
 use App\Domain\Agency\Models\Agency;
 use App\Domain\Geo\Models\Suburb;
+use App\Domain\Leads\AppraisalQr\AppraisalQrCode;
 use App\Domain\Leads\Models\LeadContext;
 use App\Domain\Leads\Models\PipelineDeal;
 use App\Domain\Marketplace\Models\FullServiceMove;
@@ -22,7 +23,7 @@ class SellerLeads
     /**
      * @param  array{name: string, email: string, phone?: string|null, message?: string|null}  $data
      */
-    public function appraisalRequest(Agency $agency, PriceEstimate $estimate, array $data, ?User $user): PipelineDeal
+    public function appraisalRequest(Agency $agency, PriceEstimate $estimate, array $data, ?User $user, ?AppraisalQrCode $qr = null): PipelineDeal
     {
         $deal = PipelineDeal::query()->create([
             'agency_id' => $agency->id, 'name' => trim($data['name']), 'email' => mb_strtolower(trim($data['email'])), 'phone' => $data['phone'] ?? null,
@@ -31,8 +32,16 @@ class SellerLeads
             'message' => $data['message'] ?? null,
         ]);
         $deal->forceFill(['stage_changed_at' => now()])->save();
-        $this->audit->log('deal.created', $deal, [], ['source' => 'appraisal_request'], $user);
-        $this->router->deal($deal);
+        $this->audit->log('deal.created', $deal, [], ['source' => 'appraisal_request', 'qr' => $qr?->id], $user);
+        if ($qr !== null) { // from an Appraisal QR (Sprint 45.1): counted against it, and an agent's QR goes to that agent
+            $deal->forceFill(['appraisal_qr_id' => $qr->id])->save();
+        }
+        if ($qr?->user_id !== null) {
+            $suburb = $deal->suburb_id !== null ? Suburb::query()->find($deal->suburb_id) : null;
+            $this->router->assign($agency, 'deal', $deal->id, new LeadContext('appraisal_request', $deal->suburb_id, $deal->property_type, null, null, null, strtoupper((string) ($suburb->state ?? 'NSW')), $qr->user_id));
+        } else {
+            $this->router->deal($deal);
+        }
 
         return $deal->refresh();
     }

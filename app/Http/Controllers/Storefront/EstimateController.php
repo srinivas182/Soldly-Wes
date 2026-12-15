@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Storefront;
 
 use App\Domain\Buyer\Matching\DemandCounter;
 use App\Domain\Geo\Address\AddressLookup;
+use App\Domain\Leads\AppraisalQr\AppraisalQrs;
 use App\Domain\Marketing\Analytics\Funnel;
 use App\Domain\Marketing\Seo\Seo;
 use App\Domain\Seller\SellerStart;
@@ -37,8 +38,11 @@ class EstimateController extends Controller
         $funnel->record($request, 'estimate_started');
 
         $address = $request->query('address');
+        $site = app(CurrentStorefront::class)->get();
+        $qr = $site?->agency_id !== null ? app(AppraisalQrs::class)->fromVisit($request, $site->agency_id) : null; // Sprint 45.1
 
         return Inertia::render('storefront/estimate', [
+            'appraiser' => $qr?->user?->name,
             'initialAddress' => is_string($address) ? mb_substr(trim($address), 0, 120) : '',
             'propertyTypes' => array_map(fn (PropertyType $t) => ['value' => $t->value, 'label' => $t->label()], PropertyType::cases()),
         ]);

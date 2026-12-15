@@ -58,6 +58,14 @@ export default function AppraisalRequests({ requests, places, toClaim }: Props) 
             <PageHeader
                 title="Appraisal requests"
                 description={`Owners near you asking for a free appraisal. The first ${places} agents to accept get the owner's details and the lead in their Pipeline.`}
+                actions={
+                    <a
+                        href="/agent/appraisal-qr"
+                        className="border-brand-line inline-flex min-h-10 items-center rounded-full border bg-white px-4 text-sm font-medium"
+                    >
+                        My Appraisal QR
+                    </a>
+                }
             />
             {status && (
                 <p role="status" className="mb-4 rounded-xl bg-emerald-50 px-4 py-3 text-sm text-emerald-900">

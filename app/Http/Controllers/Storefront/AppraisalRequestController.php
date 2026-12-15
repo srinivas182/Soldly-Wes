@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Storefront;
 
 use App\Domain\Ads\Ads;
 use App\Domain\Campaigns\Models\Campaign;
+use App\Domain\Leads\AppraisalQr\AppraisalQrs;
 use App\Domain\Leads\SellerLeads;
 use App\Domain\Shared\Consent\ConsentRecorder;
 use App\Domain\Storefront\CurrentStorefront;
@@ -33,7 +34,8 @@ class AppraisalRequestController extends Controller
         $consents->record('appraisal_request', 'storefront_estimate', $request, $user?->id, mb_strtolower((string) $data['email']));
         $agency = $current->agency;
         abort_if($agency === null, 404);
-        $deal = $leads->appraisalRequest($agency, $estimate, ['name' => (string) $data['name'], 'email' => (string) $data['email'], 'phone' => $data['phone'] ?? null, 'message' => $data['message'] ?? null], $user);
+        $qr = app(AppraisalQrs::class)->fromVisit($request, $agency->id); // came from an Appraisal QR (Sprint 45.1)
+        $deal = $leads->appraisalRequest($agency, $estimate, ['name' => (string) $data['name'], 'email' => (string) $data['email'], 'phone' => $data['phone'] ?? null, 'message' => $data['message'] ?? null], $user, $qr);
         // From a campaign (Sprint 12.5): the lead is counted in its results.
         Ads::credit((int) $deal->agency_id, 'enquiry'); // Sprint 33.8
         $campaignId = $request->session()->get('campaign_ref');

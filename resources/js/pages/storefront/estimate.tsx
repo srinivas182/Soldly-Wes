@@ -9,6 +9,8 @@ import StorefrontLayout from '@/layouts/storefront-layout';
 interface EstimateProps {
     initialAddress: string;
     propertyTypes: { value: string; label: string }[];
+    /** From an agent's Appraisal QR (Sprint 45.1). */
+    appraiser?: string | null;
 }
 
 const counts = ['', '0', '1', '2', '3', '4', '5', '6'];
@@ -16,7 +18,7 @@ const select =
     'border-brand-line focus-visible:ring-brand-green mt-1.5 block w-full rounded-xl border bg-white px-3 py-3 outline-none focus-visible:ring-2';
 
 /** Free price estimate: choose the address, say what kind of property it is, see the range. */
-export default function Estimate({ initialAddress, propertyTypes }: EstimateProps) {
+export default function Estimate({ initialAddress, propertyTypes, appraiser = null }: EstimateProps) {
     const [chosen, setChosen] = useState<AddressOption | null>(null);
     const { data, setData, post, processing, errors } = useForm({
         address_ref: '',
@@ -38,7 +40,9 @@ export default function Estimate({ initialAddress, propertyTypes }: EstimateProp
         <StorefrontLayout title="Free price estimate" description="Find out what your home could sell for. Free, instant and no email needed.">
             <section className="mx-auto max-w-2xl px-4 py-10 sm:px-6">
                 <h1 className="text-4xl font-bold tracking-tight">What could your home sell for?</h1>
-                <p className="text-brand-muted mt-3 text-lg">Free and instant. No email or card needed.</p>
+                <p className="text-brand-muted mt-3 text-lg">
+                    {appraiser ? `Free and instant. Then get a free appraisal from ${appraiser}.` : 'Free and instant. No email or card needed.'}
+                </p>
                 <form onSubmit={submit} className="border-brand-line mt-8 space-y-6 rounded-3xl border bg-white p-6 sm:p-8" noValidate>
                     <AddressCombobox
                         initialQuery={initialAddress}
