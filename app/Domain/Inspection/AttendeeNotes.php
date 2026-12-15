@@ -6,6 +6,7 @@ use App\Domain\Ai\AiClient;
 use App\Domain\Ai\AiException;
 use App\Domain\Enquiry\Models\Enquiry;
 use App\Domain\Inspection\Models\InspectionAttendance;
+use App\Domain\Leads\BuyerScores;
 use App\Support\Brand;
 use Illuminate\Support\Str;
 
@@ -19,13 +20,16 @@ class AttendeeNotes
     public const TAGS = [
         'price' => 'Price', 'backyard' => 'Backyard', 'kitchen' => 'Kitchen', 'layout' => 'Layout', 'size' => 'Size',
         'location' => 'Location', 'condition' => 'Condition', 'parking' => 'Parking', 'finance' => 'Finance', 'second_look' => 'Wants a second look',
+        // Buying position (Sprint 47.3): these count in the likelihood score.
+        'pre_approved' => 'Pre-approved finance', 'cash_buyer' => 'Cash buyer', 'needs_to_sell' => 'Needs to sell first', 'just_looking' => 'Just looking',
     ];
 
     private const RULES = <<<'TXT'
 You help an Australian real estate agent file a note they made about a buyer at an open home on {brand}.
 From the agent's note only, reply with JSON: {"interest": "hot"|"warm"|"cold"|null, "tags": [...]}.
 "interest": hot = keen (wants the contract, a second look, talks offers), warm = interested with doubts, cold = not interested; null if the note doesn't say.
-"tags": the topics the note mentions, chosen only from: price, backyard, kitchen, layout, size, location, condition, parking, finance, second_look.
+"tags": the topics the note mentions, chosen only from: price, backyard, kitchen, layout, size, location, condition, parking, finance, second_look, pre_approved, cash_buyer, needs_to_sell, just_looking.
+Use pre_approved, cash_buyer, needs_to_sell or just_looking only when the note says so plainly.
 Never guess beyond the note.
 TXT;
 
@@ -69,5 +73,6 @@ TXT;
         }
         $enquiry = Enquiry::query()->find($attendance->enquiry_id);
         $enquiry?->forceFill(['meta' => [...($enquiry->meta ?? []), 'interest' => $attendance->interest, 'tags' => $attendance->tags ?? [], 'notes' => $attendance->notes]])->save();
+        app(BuyerScores::class)->rescoreContact($attendance->listing_id, $attendance->contact_id); // the mark and tags count (Sprint 47.3)
     }
 }

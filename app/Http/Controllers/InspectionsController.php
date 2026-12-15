@@ -7,6 +7,7 @@ use App\Domain\Contact\Models\ContactActivity;
 use App\Domain\Contact\Phone;
 use App\Domain\Copilot\Transcribe\TranscribeFailed;
 use App\Domain\Copilot\Transcribe\Transcriber;
+use App\Domain\Enquiry\Models\Enquiry;
 use App\Domain\Inbox\InboxAccess;
 use App\Domain\Inspection\AttendeeNotes;
 use App\Domain\Inspection\Feedback;
@@ -169,6 +170,7 @@ class InspectionsController extends Controller
         $private = $listing->seller_id !== null;
         $visits = InspectionAttendance::query()->where('listing_id', $listing->id)->selectRaw('contact_id, count(*) as visits')->groupBy('contact_id')->pluck('visits', 'contact_id');
         $attendances = InspectionAttendance::query()->with(['contact', 'registrar:id,name'])->where('inspection_id', $model->id)->orderBy('checked_in_at')->get();
+        $scores = Enquiry::acrossAgencies()->whereIn('id', $attendances->pluck('enquiry_id')->filter()->all())->get(['id', 'score', 'score_band', 'score_reasons'])->keyBy('id'); // Sprint 47.3
         $n = 0;
 
         return Inertia::render('inspections/show', [
@@ -187,7 +189,7 @@ class InspectionsController extends Controller
                 'id' => $b->id, 'name' => $b->contact?->displayName(), 'mobile' => Phone::display($b->contact?->mobile), 'email' => $b->contact?->email, 'people' => $b->people, 'status' => $b->status,
                 'conversation' => $b->conversation_id,
             ])->values(),
-            'attendees' => $attendances->map(function (InspectionAttendance $a) use ($private, $visits, &$n) {
+            'attendees' => $attendances->map(function (InspectionAttendance $a) use ($private, $visits, $scores, &$n) {
                 $n++;
                 $shown = ! $private || $a->share_with_seller;
 
@@ -201,6 +203,8 @@ class InspectionsController extends Controller
                     'notes' => $a->notes,
                     'method' => $a->method,
                     'agent' => $a->registrar?->name, // who signed them in (Sprint 45.2)
+                    // Likelihood score with its reasons (Sprint 47.3); not for private sellers' hidden buyers.
+                    'score' => $shown && $a->enquiry_id !== null ? $scores->get($a->enquiry_id)?->only(['score', 'score_band', 'score_reasons']) : null,
                     'feedback' => $a->feedback !== null ? array_filter([
                         Feedback::OPINIONS[$a->feedback['opinion'] ?? ''] ?? null,
                         isset($a->feedback['price']) ? Feedback::PRICES[$a->feedback['price']] ?? null : null,

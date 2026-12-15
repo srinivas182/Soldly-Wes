@@ -13,6 +13,8 @@ export interface AgentActivityRow {
     enquiries: number;
     answered: number;
     offers: number;
+    /** Average likelihood score of their buyers (Sprint 47.3). */
+    avg_score?: number | null;
 }
 
 /** What each agent brings in (Sprint 47.2): from the agent kept on every attendee and enquiry. */
@@ -21,7 +23,7 @@ export default function AgentActivity({ days, ranges, agents }: { days: number; 
         <BackOfficeShell area="agency" title="Agent activity">
             <PageHeader
                 title="Agent activity"
-                description="Opens run, private inspections held, people each agent signed in, enquiries, how many were answered, and offers on their listings."
+                description="Opens run, private inspections held, people each agent signed in, enquiries, how many were answered, offers on their listings, and the average likelihood score of their buyers."
             />
             <nav aria-label="Period" className="mb-4 flex flex-wrap gap-2 text-sm">
                 {ranges.map((r) => (
@@ -62,8 +64,11 @@ export default function AgentActivity({ days, ranges, agents }: { days: number; 
                                     <th scope="col" className="py-2 pr-3 text-right">
                                         Answered
                                     </th>
-                                    <th scope="col" className="py-2 text-right">
+                                    <th scope="col" className="py-2 pr-3 text-right">
                                         Offers
+                                    </th>
+                                    <th scope="col" className="py-2 text-right">
+                                        Average buyer score
                                     </th>
                                 </tr>
                             </thead>
@@ -80,7 +85,8 @@ export default function AgentActivity({ days, ranges, agents }: { days: number; 
                                         <td className="py-2 pr-3 text-right">
                                             {a.enquiries === 0 ? '–' : `${Math.round((a.answered / a.enquiries) * 100)}%`}
                                         </td>
-                                        <td className="py-2 text-right">{a.offers}</td>
+                                        <td className="py-2 pr-3 text-right">{a.offers}</td>
+                                        <td className="py-2 text-right">{a.avg_score ?? '–'}</td>
                                     </tr>
                                 ))}
                             </tbody>

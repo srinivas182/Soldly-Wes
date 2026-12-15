@@ -22,6 +22,8 @@ export interface Attendee {
     notes: string | null;
     /** Who signed them in (Sprint 45.2). */
     agent?: string | null;
+    /** Likelihood score with its reasons (Sprint 47.3). */
+    score?: { score: number | null; score_band: string | null; score_reasons: { key: string; label: string; points: number }[] | null } | null;
     /** Topics from the agent's note (Sprint 45.3). */
     tags?: string[];
     method: string;
@@ -132,6 +134,7 @@ export default function InspectionShow({
                                             </p>
                                             <p className="text-brand-muted">{a.contact}</p>
                                             {a.agent && <p className="text-brand-muted text-xs">Signed in by {a.agent}</p>}
+                                            {a.score?.score !== null && a.score?.score !== undefined && <ScoreLine score={a.score} />}
                                             {a.feedback.length > 0 && <p className="mt-1">Feedback: {a.feedback.join(' · ')}</p>}
                                         </div>
                                         <div className="flex flex-wrap items-start gap-2">
@@ -376,5 +379,25 @@ export default function InspectionShow({
                 </div>
             )}
         </BackOfficeShell>
+    );
+}
+
+const BANDS: Record<string, string> = { hot: 'Hot', warm: 'Warm', cold: 'Cold' };
+
+/** The buyer's likelihood score and why (Sprint 47.3). */
+export function ScoreLine({ score }: { score: NonNullable<Attendee['score']> }) {
+    return (
+        <details className="text-xs">
+            <summary className="cursor-pointer">
+                Likelihood {score.score}/100 · {BANDS[score.score_band ?? ''] ?? ''}
+            </summary>
+            <ul className="text-brand-muted mt-1 space-y-0.5">
+                {(score.score_reasons ?? []).map((r) => (
+                    <li key={r.key}>
+                        {r.label} ({r.points > 0 ? `+${r.points}` : r.points})
+                    </li>
+                ))}
+            </ul>
+        </details>
     );
 }

@@ -18,6 +18,7 @@ use App\Domain\Inspection\Notifications\AttendeeThanks;
 use App\Domain\Inspection\Notifications\BookingConfirmed;
 use App\Domain\Inspection\Notifications\HostSummary;
 use App\Domain\Inspection\Notifications\InspectionUpdate;
+use App\Domain\Leads\BuyerScores;
 use App\Domain\Listing\Enums\InspectionType;
 use App\Domain\Listing\Models\Inspection;
 use App\Domain\Listing\Models\Listing;
@@ -312,7 +313,7 @@ class Inspections
         $visits = InspectionAttendance::query()->where('listing_id', $listing->id)->where('contact_id', $contact->id)->count();
         $order = ['requested' => 1, 'booked' => 2, 'attended' => 3];
         if ($enquiry === null) {
-            return Enquiry::query()->create([
+            $created = Enquiry::query()->create([
                 'listing_id' => $listing->id, 'agency_id' => $listing->agency_id, 'assigned_to' => $agent, 'source' => $source,
                 // A request needs an answer; a booking or a visit has had one.
                 'status' => $stage === 'requested' ? EnquiryStatus::New : EnquiryStatus::Replied,
@@ -320,6 +321,8 @@ class Inspections
                 'meta' => ['contact_id' => $contact->id, 'visits' => $visits, 'stage' => $stage, 'registered_by' => $registeredBy],
                 'received_at' => $at, 'first_replied_at' => $stage === 'requested' ? null : $at,
             ]);
+
+            return app(BuyerScores::class)->rescore($created); // Sprint 47.3
         }
         $meta = $enquiry->meta ?? [];
         // Only a step forward (requested → booked → attended) renames it; a repeat visit keeps the first name.
@@ -339,7 +342,7 @@ class Inspections
         }
         $enquiry->forceFill($fill)->save();
 
-        return $enquiry;
+        return app(BuyerScores::class)->rescore($enquiry); // Sprint 47.3
     }
 
     /** A signed code for one agent's own sign-in link at this listing's inspections (Sprint 45.2). */
@@ -414,6 +417,7 @@ class Inspections
         if ($listing === null || $contact === null) {
             return;
         }
+        app(BuyerScores::class)->rescoreContact($listing->id, $contact->id); // Sprint 47.3
         $lines = ['Feedback after the inspection: '.(Feedback::OPINIONS[$data['opinion']] ?? $data['opinion']).'.'];
         if (($data['price'] ?? null) !== null) {
             $lines[] = 'Price: '.(Feedback::PRICES[$data['price']] ?? $data['price']).'.';
