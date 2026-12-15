@@ -11,6 +11,7 @@ use App\Domain\Partners\Models\PartnerPayout;
 use App\Domain\Partners\Notifications\PartnerPayoutNotice;
 use App\Domain\Shared\Audit\AuditLogger;
 use App\Domain\Shared\Settings\Settings;
+use App\Domain\Sre\SreReferrers;
 use App\Models\User;
 use App\Support\Brand;
 use Illuminate\Support\Collection;
@@ -65,7 +66,7 @@ class PartnerPayouts
                 if ($amount < max(1, $c['min_payout_cents'])) {
                     return null;
                 }
-                $payout = PartnerPayout::query()->create(['partner_id' => $partner->id, 'period' => $period, 'amount_cents' => $amount, 'method' => $c['method'], 'status' => 'ready']);
+                $payout = PartnerPayout::query()->create(['partner_id' => $partner->id, 'period' => $period, 'amount_cents' => $amount, 'method' => $partner->kind === 'sre' ? 'stripe' : $c['method'], 'status' => 'ready']);
                 $payout->forceFill(['statement_number' => 'RP-'.now('Australia/Sydney')->format('ym').'-'.str_pad((string) $payout->id, 5, '0', STR_PAD_LEFT)])->save();
                 PartnerCommission::query()->whereIn('id', $ids)->update(['partner_payout_id' => $payout->id]);
 
@@ -212,5 +213,8 @@ class PartnerPayouts
             ? ($partner->agency?->members()->wherePivot('role', AgencyRole::Principal->value)->get() ?? collect())
             : collect([$partner->user])->filter();
         Notification::send($to, new PartnerPayoutNotice($payout, $what));
+        if ($what === 'paid') { // socialrealestate.ai tells its own member (Sprint 43.2)
+            app(SreReferrers::class)->notify($partner, 'commission.paid', ['amount_cents' => $payout->amount_cents, 'currency' => 'AUD', 'statement' => $payout->statement_number]);
+        }
     }
 }

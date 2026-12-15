@@ -51,6 +51,7 @@ final class FeatureCatalogue
                     ['title' => 'Team training progress', 'body' => 'See what each person has finished in the Academy, their quiz scores and their AI practice. Agents get a certificate for each course they finish. HQ can also let your agency add its own courses.', 'sprint' => '41'],
                     ['title' => '{brand} Academy', 'body' => 'Short courses for your team on selling, negotiation, buyers, upselling, market conditions and interviews, with videos, quizzes and progress. Included in every package.', 'sprint' => '41'],
                     ['title' => 'Refer and earn', 'body' => 'Every agency and agent has a link, a code and a QR code. When an agency joins through it, you earn a share of every monthly fee it pays.', 'sprint' => '40'],
+                    ['title' => 'Refer and earn from socialrealestate.ai', 'body' => 'socialrealestate.ai members get their own {brand} referral link inside socialrealestate.ai, see their results there, and are paid their commission straight to their bank.', 'sprint' => '43'],
                     ['title' => '{brand} AI credits', 'body' => 'One balance for Ask {brand}, your website bot and the AI phone line. Credits come with every plan each month; top-ups never expire.', 'sprint' => '39'],
                     ['title' => 'Networks and referrals', 'body' => 'Groups of agencies share project stock and referrals, with the revenue split recorded.', 'plans' => ['network'], 'sprint' => '18'],
                 ]],
@@ -138,7 +139,6 @@ final class FeatureCatalogue
         '30-32' => 'A plan, not a build.', '32' => 'Statements and the move, for HQ.',
         '36' => 'This website.',
         '37' => 'The brand setting; the pricing pages show plans from the admin.',
-        '43' => 'Presentation of socialrealestate.ai as a separate partner; the referral features are added when built (43.2).',
     ];
 
     /** @return list<string> every sprint the catalogue describes */

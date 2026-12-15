@@ -35,7 +35,8 @@ class ApiClients
      */
     public function create(?Agency $agency, string $name, array $scopes, ?User $by, ?int $portalId = null): array
     {
-        $scopes = ApiScopes::valid($scopes);
+        // HQ's own portal clients (no agency) may also hold the internal scopes (Sprint 43.2).
+        $scopes = [...ApiScopes::valid($scopes), ...($agency === null && $portalId !== null ? array_values(array_intersect(ApiScopes::INTERNAL, $scopes)) : [])];
         if ($scopes === []) {
             throw ValidationException::withMessages(['scopes' => 'Choose at least one thing the partner can do.']);
         }

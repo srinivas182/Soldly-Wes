@@ -41,6 +41,8 @@ export interface AdminPartnersProps {
     payouts: Payout[];
     filter: string | null;
     totals: { ready: number; approved_bank: number; paid: number };
+    /** Sprint 43.2: socialrealestate.ai members, created through SRE's API. */
+    sreMembers?: { total: number; active: number };
     /** Sprint 40.4: partners, funnel and leaderboard. */
     list?: Row[];
     funnel?: {
@@ -62,7 +64,7 @@ export interface AdminPartnersProps {
 interface Row {
     id: number;
     name: string;
-    kind: 'agency' | 'agent' | 'partner';
+    kind: 'agency' | 'agent' | 'partner' | 'sre';
     agency: string | null;
     code: string;
     status: string;
@@ -76,7 +78,7 @@ interface Row {
     paid_cents: number;
 }
 
-const KIND: Record<string, string> = { agency: 'Agency', agent: 'Agent', partner: 'Outside partner' };
+const KIND: Record<string, string> = { agency: 'Agency', agent: 'Agent', partner: 'Outside partner', sre: 'socialrealestate.ai member' };
 const PERIODS: [string, string][] = [
     ['month', 'This month'],
     ['90', 'Last 90 days'],
@@ -98,6 +100,7 @@ export default function AdminPartners({
     leaderboard = [],
     filters,
     agencies = [],
+    sreMembers,
     children,
 }: AdminPartnersProps) {
     return (
@@ -111,6 +114,24 @@ export default function AdminPartners({
                 <Overview funnel={funnel} leaderboard={leaderboard} list={list} filters={filters} agencies={agencies} defaults={settings.rates} />
             )}
             {children}
+            {sreMembers && sreMembers.total > 0 && (
+                <SectionCard title="socialrealestate.ai members" className="mb-5">
+                    <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
+                        <p>
+                            {sreMembers.total} socialrealestate.ai {sreMembers.total === 1 ? 'member refers' : 'members refer'} through
+                            socialrealestate.ai’s dashboard ({sreMembers.active} active). They earn the outside-partner rate and are paid to their own
+                            bank through Stripe.
+                        </p>
+                        <button
+                            type="button"
+                            className="border-brand-line inline-flex min-h-10 items-center rounded-full border bg-white px-4 text-sm font-medium"
+                            onClick={() => router.put('/admin/partners/sre-members', { active: sreMembers.active === 0 }, { preserveScroll: true })}
+                        >
+                            {sreMembers.active === 0 ? 'Turn their links back on' : 'Pause all their links'}
+                        </button>
+                    </div>
+                </SectionCard>
+            )}
             <SectionCard title="Programme settings" className="mb-5">
                 <SettingsForm settings={settings} />
             </SectionCard>
@@ -528,6 +549,7 @@ function Overview({
                         <option value="agency">Agencies</option>
                         <option value="agent">Agents</option>
                         <option value="partner">Outside partners</option>
+                        <option value="sre">socialrealestate.ai members</option>
                     </select>
                     <input
                         aria-label="Search by name, email or code"
@@ -557,7 +579,7 @@ function Overview({
                         </thead>
                         <tbody>
                             {list.map((r) => (
-                                <PartnerRow key={r.id} row={r} fallback={defaults[r.kind]} />
+                                <PartnerRow key={r.id} row={r} fallback={r.kind === 'sre' ? defaults.partner : defaults[r.kind]} />
                             ))}
                         </tbody>
                     </table>

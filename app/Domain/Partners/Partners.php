@@ -6,6 +6,7 @@ use App\Domain\Agency\Enums\AgencyRole;
 use App\Domain\Agency\Models\Agency;
 use App\Domain\Partners\Models\Partner;
 use App\Domain\Partners\Models\PartnerReferral;
+use App\Domain\Sre\SreReferrers;
 use App\Models\User;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
@@ -55,7 +56,8 @@ class Partners
     /** The rate a new referral of this partner locks in. */
     public function rateFor(Partner $partner): float
     {
-        return $partner->rate_percent ?? $this->settings->all()['rates'][$partner->kind] ?? 0.0;
+        // socialrealestate.ai members earn the same rate as outside partners (owner decision, 15 Dec 2026).
+        return $partner->rate_percent ?? $this->settings->all()['rates'][$partner->kind === 'sre' ? 'partner' : $partner->kind] ?? 0.0;
     }
 
     /** One click per visitor a day. */
@@ -89,8 +91,11 @@ class Partners
             return $existing; // the first partner keeps them
         }
 
-        return PartnerReferral::query()->create(['partner_id' => $partner->id, 'lead_name' => $name, 'lead_email' => $email, 'source' => $source,
+        $referral = PartnerReferral::query()->create(['partner_id' => $partner->id, 'lead_name' => $name, 'lead_email' => $email, 'source' => $source,
             'rate_percent' => $this->rateFor($partner), 'term_months' => $this->settings->all()['term_months'], 'lead_at' => now()]);
+        app(SreReferrers::class)->notify($partner, 'referral.lead', ['referral' => $referral->id]);
+
+        return $referral;
     }
 
     /**
@@ -112,16 +117,22 @@ class Partners
         }
         $values = ['agency_id' => $agency->id, 'trial_at' => now()];
 
-        return $lead !== null
+        $referral = $lead !== null
             ? tap($lead)->update($values)
             : PartnerReferral::query()->create([...$values, 'partner_id' => $partner->id, 'lead_name' => $agency->name, 'lead_email' => $email, 'source' => 'trial',
                 'rate_percent' => $this->rateFor($partner), 'term_months' => $this->settings->all()['term_months'], 'lead_at' => now()]);
+        app(SreReferrers::class)->notify($partner, 'referral.trial_started', ['referral' => $referral->id, 'agency' => $agency->name]);
+
+        return $referral;
     }
 
     /** The referred agency's first payment, and when it stops paying. */
     public function converted(int $agencyId): void
     {
-        PartnerReferral::query()->where('agency_id', $agencyId)->whereNull('converted_at')->update(['converted_at' => now()]);
+        foreach (PartnerReferral::query()->with('partner', 'agency:id,name')->where('agency_id', $agencyId)->whereNull('converted_at')->get() as $r) {
+            $r->forceFill(['converted_at' => now()])->save();
+            app(SreReferrers::class)->notify($r->partner, 'referral.converted', ['referral' => $r->id, 'agency' => $r->agency?->name]);
+        }
         PartnerReferral::query()->where('agency_id', $agencyId)->whereNotNull('cancelled_at')->update(['cancelled_at' => null]); // paying again
     }
 
@@ -163,7 +174,7 @@ class Partners
         throw new \RuntimeException('Could not make a partner code.');
     }
 
-    private function newCode(): string
+    public function newCode(): string
     {
         $alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no 0/O or 1/I
 

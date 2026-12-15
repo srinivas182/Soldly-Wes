@@ -33,7 +33,7 @@ class InstallSre extends Command
             return self::SUCCESS;
         }
 
-        ['client' => $client, 'secret' => $secret] = $clients->create(null, 'socialrealestate.ai', ['listings:read', 'listings:changes', 'listings:status', 'webhooks'], null, $portal->id);
+        ['client' => $client, 'secret' => $secret] = $clients->create(null, 'socialrealestate.ai', ['listings:read', 'listings:changes', 'listings:status', 'webhooks', 'referrers'], null, $portal->id);
         ['secret' => $signing] = $webhooks->create($client, (string) ($this->option('url') ?: config('sre.webhook_url')), Webhooks::EVENTS, null);
 
         $this->table(['For the SRE team', 'Value'], [

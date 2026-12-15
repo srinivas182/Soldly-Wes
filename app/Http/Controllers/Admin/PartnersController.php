@@ -36,6 +36,7 @@ class PartnersController extends Controller
         Route::post('partners/payouts/{payout}/cancel', [self::class, 'cancel'])->whereNumber('payout')->name('partners.payouts.cancel');
         Route::post('partners/payouts/{payout}/paid', [self::class, 'paid'])->whereNumber('payout')->name('partners.payouts.paid');
         Route::get('partners/payouts/bank-file', [self::class, 'bankFile'])->name('partners.payouts.bank-file');
+        Route::put('partners/sre-members', [self::class, 'sreMembers'])->name('partners.sre-members'); // Sprint 43.2
         Route::put('partners/{partner}', [self::class, 'update'])->whereNumber('partner')->name('partners.update'); // Sprint 40.4
     }
 
@@ -52,7 +53,7 @@ class PartnersController extends Controller
             default => null,
         };
         $agencyId = is_numeric($request->query('agency')) ? (int) $request->query('agency') : null;
-        $kind = in_array($request->query('kind'), ['agency', 'agent', 'partner'], true) ? (string) $request->query('kind') : null;
+        $kind = in_array($request->query('kind'), ['agency', 'agent', 'partner', 'sre'], true) ? (string) $request->query('kind') : null;
         $search = is_string($request->query('q')) ? mb_substr($request->query('q'), 0, 80) : null;
         $stats = app(PartnerStats::class);
 
@@ -63,6 +64,7 @@ class PartnersController extends Controller
             'filters' => ['period' => $period, 'agency' => $agencyId, 'kind' => $kind, 'q' => $search],
             'agencies' => Agency::query()->whereIn('id', Partner::query()->whereNotNull('agency_id')->select('agency_id'))->orderBy('name')->get(['id', 'name'])->map(fn (Agency $a) => ['id' => $a->id, 'name' => $a->name])->values(),
             'settings' => $this->settings->all(),
+            'sreMembers' => ['total' => Partner::query()->where('kind', 'sre')->count(), 'active' => Partner::query()->where('kind', 'sre')->where('status', 'active')->count()],
             'bank' => ['bank' => $bank['bank'] ?? '', 'user_name' => $bank['user_name'] ?? '', 'user_id' => $bank['user_id'] ?? '', 'bsb' => $bank['bsb'] ?? '', 'account' => $bank['account'] ?? '', 'account_name' => $bank['account_name'] ?? ''],
             'payouts' => PartnerPayout::query()->with(['partner.agency', 'partner.user'])
                 ->when(is_string($status) && $status !== '', fn ($q) => $q->where('status', $status))
@@ -145,6 +147,16 @@ class PartnersController extends Controller
     }
 
     /** HQ sets one partner's own rate (for new referrals) or pauses them. */
+    /** HQ pauses or resumes every socialrealestate.ai member's link at once (Sprint 43.2). */
+    public function sreMembers(Request $request): RedirectResponse
+    {
+        $data = $request->validate(['active' => ['required', 'boolean']]);
+        $n = Partner::query()->where('kind', 'sre')->update(['status' => $data['active'] ? 'active' : 'paused']);
+        app(AuditLogger::class)->log('partners.sre_members_switched', null, [], ['active' => (bool) $data['active'], 'count' => $n], $this->me($request));
+
+        return back()->with('status', $data['active'] ? 'socialrealestate.ai members\' links are on.' : 'socialrealestate.ai members\' links are paused.');
+    }
+
     public function update(Request $request, int $partner): RedirectResponse
     {
         $model = Partner::query()->findOrFail($partner);

@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\V1\ListingsController;
 use App\Http\Controllers\Api\V1\SreEventsController;
+use App\Http\Controllers\Api\V1\SreReferrersController;
 use App\Http\Controllers\Api\V1\TokenController;
 use App\Http\Controllers\Api\V2\AgencyController as V2Agency;
 use App\Http\Controllers\Api\V2\ChangesController as V2Changes;
@@ -26,6 +27,12 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
     });
     Route::get('changes', [ListingsController::class, 'changes'])->middleware('api.client:listings:changes')->name('changes');
     Route::post('listings/{listing}/portal-status', [ListingsController::class, 'portalStatus'])->middleware('api.client:listings:status')->name('listings.portal-status');
+    // socialrealestate.ai's members as Soldly referral partners (Sprint 43.2).
+    Route::middleware(['api.client:referrers', 'throttle:120,1'])->group(function () {
+        Route::post('partners/sre/referrers', [SreReferrersController::class, 'store'])->name('partners.sre.referrers.store');
+        Route::get('partners/sre/referrers/{account}', [SreReferrersController::class, 'show'])->where('account', '[A-Za-z0-9_-]{1,80}')->name('partners.sre.referrers.show');
+        Route::post('partners/sre/referrers/{account}/payout-setup', [SreReferrersController::class, 'payoutSetup'])->where('account', '[A-Za-z0-9_-]{1,80}')->name('partners.sre.referrers.payout');
+    });
 });
 
 /*

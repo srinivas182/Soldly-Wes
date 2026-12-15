@@ -177,3 +177,23 @@ How Soldly applies membership:
   member price and a promo code don't add up; the seller gets whichever saves more.
 - Enquiries from SRE arrive with source "socialrealestate.ai"; daily statistics are stored per
   listing and day.
+
+## 10. Referral links for SRE members (Sprint 43.2)
+
+SRE shows each member a "Refer Soldly" panel in SRE's own dashboard. Members never need a Soldly login. SRE's
+existing API client has the `referrers` scope (added by migration); only that client may call these.
+
+| Call | Detail |
+| --- | --- |
+| `POST /api/v1/partners/sre/referrers` | Body: `account_id` (SRE's id, `[A-Za-z0-9_-]`, up to 80), `name`, `email`, `consented_at` (ISO 8601, when the member agreed in SRE), `consent_version`, optional `abn` and `gst_registered`. Creates the member's partner record (201) or updates and returns it (200). |
+| `GET /api/v1/partners/sre/referrers/{account_id}` | `data`: `code`, `link`, `status` (active or paused), `rate_percent`, `funnel` (clicks, leads, trials, converted, active), `commission` (pending, available, paid cents), `by_month` (last 12 months), `payout_ready`, `currency` AUD. |
+| `POST /api/v1/partners/sre/referrers/{account_id}/payout-setup` | Optional `return_url` (https, on SRE's own website). Returns a one-time Stripe link where the member adds their bank details; it expires in minutes, so create it when the member clicks. |
+
+Webhooks to SRE's existing endpoint (same signing and retries as listing webhooks), `data.referrer` is the member's
+`account_id`: `referral.lead`, `referral.trial_started` and `referral.converted` (with the referral id and, from the
+trial on, the agency's business name), `commission.earned` (`amount_cents`, `available_on`), `commission.paid`
+(`amount_cents`, `statement`). The referred person's name and email are never sent.
+
+Rules: SRE members earn the outside-partner rate HQ sets; commission for the life of the subscription unless HQ sets
+a term; first link or code used wins; refunds reverse commission; an ABN is needed before payouts; Soldly pays SRE
+members directly (SRE never handles Soldly commission). HQ can pause every SRE member's link at once.
