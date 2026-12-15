@@ -222,6 +222,7 @@ trait EditsListings
         Route::post('listings/{listing}/marketing', [$controller, 'marketingGenerate'])->middleware('throttle:checkout')->name('listings.marketing.generate');
         Route::post('listings/{listing}/marketing/captions', [$controller, 'marketingCaptions'])->middleware('throttle:10,60')->name('listings.marketing.captions'); // Sprint 46.1
         Route::post('listings/{listing}/marketing/reel', [$controller, 'marketingReel'])->middleware('throttle:10,60')->name('listings.marketing.reel'); // Sprint 16.4
+        Route::put('listings/{listing}/marketing/reel', [$controller, 'marketingReelSettings'])->middleware('throttle:20,60')->name('listings.marketing.reel.settings'); // Sprint 46.2
         self::languageRoutes($controller); // other languages (Sprint 18.5)
         Route::post('listings/{listing}/marketing/templates', [$controller, 'marketingTemplate'])->middleware('throttle:30,1')->name('listings.marketing.templates');
     }
@@ -474,6 +475,31 @@ trait EditsListings
         $written = $captions->write($model, $data['moment'], $data['tone']);
 
         return response()->json(['captions' => $written, 'issues' => $captions->issues($model, $written)]);
+    }
+
+    /** Choose the video's photos, order, length, music and end-card QR, then remake it (Sprint 46.2). */
+    public function marketingReelSettings(Request $request, string $listing, ListingAccess $access): JsonResponse
+    {
+        $model = $this->find($request, $listing);
+        abort_unless($access->canEdit($this->editor($request), $model, $this->area()), 403);
+        $data = $request->validate([
+            'photo_ids' => ['present', 'array', 'max:30'], 'photo_ids.*' => ['integer'],
+            'length' => ['required', Rule::in(array_keys(ListingReels::LENGTHS))],
+            'music' => ['nullable', 'integer'],
+            'qr' => ['boolean'],
+        ]);
+        $reels = app(ListingReels::class);
+        $reels->choose($model, [
+            'photo_ids' => array_values(array_map('intval', (array) $data['photo_ids'])),
+            'length' => (int) $data['length'],
+            'music' => isset($data['music']) ? (int) $data['music'] : null,
+            'qr' => (bool) ($data['qr'] ?? true),
+        ]);
+        if ($reels->fingerprint($model) !== null && $reels->available()) {
+            MakeListingReel::dispatch($model->id);
+        }
+
+        return response()->json(['reel' => $reels->present($model)]);
     }
 
     /** Make the listing's reel now instead of waiting for the hourly run (Sprint 16.4). */

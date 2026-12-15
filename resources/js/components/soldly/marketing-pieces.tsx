@@ -1,3 +1,4 @@
+import { ReelDownloads, ReelSettings, type ReelChoices, type ReelOptions, type ReelShape } from '@/components/soldly/reel-settings';
 import { SocialCaptions } from '@/components/soldly/social-captions';
 import { Download, FileText, Image as ImageIcon } from 'lucide-react';
 import { useEffect, useState } from 'react';
@@ -28,8 +29,10 @@ const groups: { kind: MarketingAsset['kind']; title: string; help: string }[] = 
     { kind: 'social', title: 'Social images', help: 'Post them on Facebook, Instagram or anywhere else; link to the listing page.' },
 ];
 
-/** The listing's vertical video reel (Sprint 16.4). */
-export interface OwnerReel {
+/** The listing's video reel (Sprint 16.4), in every shape with the owner's choices (Sprint 46.2). */
+export interface OwnerReel extends Partial<ReelOptions> {
+    shapes?: ReelShape[];
+    settings?: ReelChoices;
     status: 'none' | 'pending' | 'ready' | 'failed';
     poster: string | null;
     video: string | null;
@@ -172,8 +175,8 @@ export function MarketingPieces({ base, hasPhotos }: { base: string; hasPhotos: 
                 <div className="border-brand-line mt-4 rounded-xl border p-4">
                     <h3 className="font-semibold">Video reel</h3>
                     <p className="text-brand-muted mt-1 text-sm">
-                        A vertical video for Instagram, TikTok and Facebook, made from your photos with the key facts as captions. No music. It
-                        updates itself when the photos or price change.
+                        A video in three shapes (vertical, square and landscape) for Instagram, TikTok, Facebook and YouTube, made from your photos
+                        with the key facts as captions. No music unless you choose it. It updates itself when the photos or price change.
                     </p>
                     {reel.status === 'ready' && reel.video ? (
                         <div className="mt-3 flex flex-wrap items-start gap-4">
@@ -188,14 +191,18 @@ export function MarketingPieces({ base, hasPhotos }: { base: string; hasPhotos: 
                                 aria-label="Your listing reel"
                             />
                             <div className="space-y-2 text-sm">
-                                {reel.seconds !== null && <p>{Math.round(reel.seconds)} seconds, 1080 × 1920</p>}
-                                {reel.download && (
-                                    <a
-                                        href={reel.download}
-                                        className="bg-brand-ink inline-flex min-h-10 items-center gap-2 rounded-full px-4 font-medium text-white"
-                                    >
-                                        <Download className="size-4" aria-hidden="true" /> Download the reel
-                                    </a>
+                                {reel.seconds !== null && <p>{Math.round(reel.seconds)} seconds</p>}
+                                {reel.shapes ? (
+                                    <ReelDownloads shapes={reel.shapes} />
+                                ) : (
+                                    reel.download && (
+                                        <a
+                                            href={reel.download}
+                                            className="bg-brand-ink inline-flex min-h-10 items-center gap-2 rounded-full px-4 font-medium text-white"
+                                        >
+                                            <Download className="size-4" aria-hidden="true" /> Download the reel
+                                        </a>
+                                    )
                                 )}
                                 {reel.due && <p className="text-brand-muted">Your listing has changed, so a new reel is on its way.</p>}
                             </div>
@@ -216,6 +223,19 @@ export function MarketingPieces({ base, hasPhotos }: { base: string; hasPhotos: 
                         >
                             {reelBusy ? 'Starting…' : reel.status === 'ready' ? 'Update the reel now' : 'Make the reel now'}
                         </button>
+                    )}
+                    {reel.settings && reel.photos && reel.lengths && (
+                        <ReelSettings<OwnerReel>
+                            base={base}
+                            choices={reel.settings}
+                            options={{
+                                photos: reel.photos,
+                                lengths: reel.lengths,
+                                tracks: reel.tracks ?? [],
+                                qr_available: reel.qr_available ?? false,
+                            }}
+                            onSaved={setReel}
+                        />
                     )}
                 </div>
             )}

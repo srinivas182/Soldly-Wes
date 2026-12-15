@@ -36,14 +36,19 @@ class ListingReelController extends Controller
     public function file(Request $request, ListingReel $reel, string $ext): Response
     {
         abort_unless($reel->status === 'ready', 404);
-        $name = $request->boolean('download') ? Str::slug(($reel->listing->suburb_name ?? 'listing').' reel').'.'.$ext : null;
+        // Square and landscape versions (Sprint 46.2); the vertical reel has no shape parameter.
+        $shape = (string) $request->query('shape', '');
+        $file = $shape !== '' ? ($reel->files[$shape] ?? null) : null;
+        abort_if($shape !== '' && $file === null, 404);
+        $name = $request->boolean('download') ? Str::slug(($reel->listing->suburb_name ?? 'listing').' reel'.($shape !== '' ? ' '.$shape : '')).'.'.$ext : null;
 
-        return $this->send($request, $reel, $ext, $name);
+        return $this->send($request, $reel, $ext, $name, $file);
     }
 
-    private function send(Request $request, ListingReel $reel, string $ext, ?string $downloadName): Response
+    /** @param  array{path: string, poster_path: string, size_bytes: int}|null  $file */
+    private function send(Request $request, ListingReel $reel, string $ext, ?string $downloadName, ?array $file = null): Response
     {
-        $path = $ext === 'mp4' ? $reel->path : $reel->poster_path;
+        $path = $file !== null ? ($ext === 'mp4' ? $file['path'] : $file['poster_path']) : ($ext === 'mp4' ? $reel->path : $reel->poster_path);
         $bytes = $path !== null ? $this->store->get($path) : null;
         abort_if($bytes === null, 404);
         $etag = '"'.md5((string) $path).'"';

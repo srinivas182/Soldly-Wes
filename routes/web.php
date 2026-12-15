@@ -31,6 +31,7 @@ use App\Http\Controllers\Admin\PortalLinksController;
 use App\Http\Controllers\Admin\PricingController;
 use App\Http\Controllers\Admin\PrivacyRequestController as AdminPrivacyRequestController;
 use App\Http\Controllers\Admin\PromoCodeController as AdminPromoCodeController;
+use App\Http\Controllers\Admin\ReelMusicController;
 use App\Http\Controllers\Admin\RewardsController as AdminRewardsController;
 use App\Http\Controllers\Admin\SreStatementController;
 use App\Http\Controllers\Admin\StudioController as AdminStudioController;
@@ -557,6 +558,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('listings/{listing}/marketing', [SellerStudioController::class, 'marketingGenerate'])->middleware('throttle:checkout')->name('listings.marketing.generate');
         Route::post('listings/{listing}/marketing/captions', [SellerStudioController::class, 'marketingCaptions'])->middleware('throttle:10,60')->name('listings.marketing.captions'); // Sprint 46.1
         Route::post('listings/{listing}/marketing/reel', [SellerStudioController::class, 'marketingReel'])->middleware('throttle:10,60')->name('listings.marketing.reel'); // Sprint 16.4
+        Route::put('listings/{listing}/marketing/reel', [SellerStudioController::class, 'marketingReelSettings'])->middleware('throttle:20,60')->name('listings.marketing.reel.settings'); // Sprint 46.2
         SellerStudioController::languageRoutes(SellerStudioController::class); // other languages (Sprint 18.5)
         Route::post('listings/{listing}/submit', SubmitListingController::class)->middleware('throttle:checkout')->name('submit');
     });
@@ -1037,6 +1039,9 @@ Route::middleware(['site:platform', 'auth', 'verified', 'platform'])->prefix('ad
     Route::get('letterbox-partners', [LetterboxPartnersController::class, 'index'])->name('letterbox-partners.index');
     Route::post('letterbox-partners', [LetterboxPartnersController::class, 'store'])->name('letterbox-partners.store');
     Route::put('letterbox-partners/{partner}', [LetterboxPartnersController::class, 'update'])->whereNumber('partner')->name('letterbox-partners.update');
+    Route::get('reel-music', [ReelMusicController::class, 'index'])->name('reel-music.index'); // Sprint 46.2
+    Route::post('reel-music', [ReelMusicController::class, 'store'])->middleware('throttle:20,60')->name('reel-music.store');
+    Route::put('reel-music/{track}', [ReelMusicController::class, 'update'])->whereNumber('track')->name('reel-music.update');
     Route::get('templates/{template}/preview', [TemplateReviewController::class, 'preview'])->whereNumber('template')->middleware('throttle:120,1')->name('templates.preview');
     Route::post('templates/{template}/review', [TemplateReviewController::class, 'review'])->whereNumber('template')->name('templates.review');
     Route::post('designers/{designer}', [TemplateReviewController::class, 'designer'])->whereNumber('designer')->name('designers.decide');
@@ -1132,6 +1137,7 @@ Route::middleware(['site:platform', 'auth', 'verified', 'platform'])->prefix('ad
     Route::post('listings/{listing}/marketing', [AdminStudioController::class, 'marketingGenerate'])->middleware('throttle:checkout')->name('listings.marketing.generate');
     Route::post('listings/{listing}/marketing/captions', [AdminStudioController::class, 'marketingCaptions'])->middleware('throttle:10,60')->name('listings.marketing.captions'); // Sprint 46.1
     Route::post('listings/{listing}/marketing/reel', [AdminStudioController::class, 'marketingReel'])->middleware('throttle:10,60')->name('listings.marketing.reel'); // Sprint 16.4
+    Route::put('listings/{listing}/marketing/reel', [AdminStudioController::class, 'marketingReelSettings'])->middleware('throttle:20,60')->name('listings.marketing.reel.settings'); // Sprint 46.2
     Route::get('billing', [AdminBillingController::class, 'index'])->name('billing.index');
     Route::post('billing/orders/{order}/refund', [AdminBillingController::class, 'refund'])->name('billing.refund');
     Route::get('approvals', [AdminApprovalController::class, 'index'])->name('approvals.index');
