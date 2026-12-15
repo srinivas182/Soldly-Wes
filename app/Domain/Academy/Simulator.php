@@ -213,7 +213,7 @@ TXT;
     private function person(User $user, string $scenario): array
     {
         $role = self::SCENARIOS[$scenario]['role'];
-        $kinds = SimScenarios::PEOPLE[$role] ?? ['a typical person in this situation'];
+        $kinds = SimScenarios::PEOPLE[$role];
         $last = SimSession::query()->where('user_id', $user->id)->where('scenario', $scenario)->latest('id')->first()?->persona['who'] ?? null;
         $choices = array_values(array_filter($kinds, fn (string $k) => $k !== $last)) ?: $kinds;
 
