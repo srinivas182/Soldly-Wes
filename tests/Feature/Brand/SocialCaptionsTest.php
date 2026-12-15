@@ -15,6 +15,7 @@ use App\Domain\Listing\Enums\PropertyCategory;
 use App\Domain\Listing\Media\MediaStore;
 use App\Domain\Listing\Models\Listing;
 use App\Domain\Listing\Models\ListingMedia;
+use App\Domain\Listing\Reels\ListingReel;
 use App\Domain\Marketing\Templates\SocialImageRenderer;
 use App\Domain\Storefront\Models\Storefront;
 use App\Models\User;
@@ -149,6 +150,19 @@ class SocialCaptionsTest extends TestCase
         $this->assertTrue(collect($fb['checks'])->firstWhere('key', 'altered')['ok']);
         $this->assertStringContainsString('your own account', collect($fb['checks'])->firstWhere('key', 'account')['detail']);
         $this->assertNotNull($previews['linkedin']['link']);
+        $this->assertArrayNotHasKey('instagram_reels', $previews->all()); // no video yet
+
+        // Once the video is ready, an Instagram Reels preview shows it with a download (Sprint 46.4).
+        app(MediaStore::class)->put('reels/v.mp4', 'VIDEO', 'video/mp4');
+        ListingReel::query()->create(['listing_id' => $mine->id, 'status' => 'ready', 'path' => 'reels/v.mp4', 'poster_path' => 'reels/v.jpg',
+            'made_from' => str_repeat('a', 64), 'seconds' => '26.0', 'made_at' => now()]);
+        $this->aiReply();
+        $reels = collect($this->postJson("/seller/listings/{$mine->public_id}/marketing/captions", ['moment' => 'just_listed', 'tone' => 'warm'])->json('previews'))
+            ->firstWhere('channel', 'instagram_reels');
+        $this->assertNotNull($reels['video']);
+        $this->assertNotNull($reels['download']);
+        $this->assertTrue(collect($reels['checks'])->firstWhere('key', 'length')['ok']);
+        $this->assertStringContainsString('Instagram app', collect($reels['checks'])->firstWhere('key', 'account')['detail']);
     }
 
     /** Sprint 46.3: an altered cover photo is labelled on the social image too. */

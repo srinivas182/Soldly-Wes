@@ -50,4 +50,15 @@ describe('PostPreview (Sprint 46.3)', () => {
         expect(screen.getByText('Sunny home')).toBeInTheDocument();
         expect(screen.getByText('Left out')).toBeInTheDocument();
     });
+
+    it('plays the vertical video for Instagram Reels with a download', () => {
+        render(
+            <PostPreview
+                post={{ ...post, channel: 'instagram_reels', name: 'Instagram Reels', video: '/v.mp4', download: '/v.mp4?d=1' }}
+                brand="You"
+            />,
+        );
+        expect(screen.getByLabelText('Instagram Reels video')).toHaveAttribute('src', '/v.mp4');
+        expect(screen.getByRole('link', { name: 'Download the video' })).toHaveAttribute('href', '/v.mp4?d=1');
+    });
 });

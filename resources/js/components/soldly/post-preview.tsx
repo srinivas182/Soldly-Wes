@@ -3,13 +3,15 @@ import { useState } from 'react';
 
 /** One social post as it will appear (Sprint 46.3), with its checklist. */
 export interface PostPreviewData {
-    channel: 'facebook' | 'instagram' | 'linkedin';
+    channel: 'facebook' | 'instagram' | 'linkedin' | 'instagram_reels';
     name: string;
     account: string | null;
     text: string;
     shown: string;
     more: boolean;
     image: string | null;
+    video?: string | null;
+    download?: string | null;
     link: { url: string; title: string } | null;
     checks: { key: string; label: string; ok: boolean; detail: string }[];
     ready: boolean;
@@ -26,7 +28,7 @@ export function PostPreview({ post, brand, children }: { post: PostPreviewData; 
     const [open, setOpen] = useState(false);
     const words = open || !post.more ? post.text : post.shown;
     const who = post.account ?? brand;
-    const instagram = post.channel === 'instagram';
+    const instagram = post.channel === 'instagram' || post.channel === 'instagram_reels';
 
     return (
         <figure
@@ -44,7 +46,18 @@ export function PostPreview({ post, brand, children }: { post: PostPreviewData; 
                     <span className="font-semibold">{who}</span>
                 </div>
                 {!instagram && <Words words={words} more={post.more && !open} onMore={() => setOpen(true)} />}
-                {post.link ? (
+                {post.video ? (
+                    <video
+                        src={post.video}
+                        poster={post.image ?? undefined}
+                        controls
+                        muted
+                        playsInline
+                        preload="none"
+                        className="aspect-[9/16] w-full bg-black object-cover"
+                        aria-label={`${post.name} video`}
+                    />
+                ) : post.link ? (
                     <div className="border-t border-gray-200 bg-gray-50">
                         {post.image && <img src={post.image} alt="" className="aspect-[1.91/1] w-full object-cover" />}
                         <p className="truncate px-2 pt-1 text-[11px] text-gray-500">{hostOf(post.link.url)}</p>
@@ -71,6 +84,11 @@ export function PostPreview({ post, brand, children }: { post: PostPreviewData; 
                     </li>
                 ))}
             </ul>
+            {post.download && (
+                <a href={post.download} className="text-brand-green mt-3 block px-1 text-sm font-medium underline">
+                    Download the video
+                </a>
+            )}
             {children && <div className="mt-3 px-1">{children}</div>}
         </figure>
     );
