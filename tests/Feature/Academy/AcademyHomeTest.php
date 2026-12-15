@@ -37,7 +37,8 @@ class AcademyHomeTest extends TestCase
         $this->assertSame(StarterLibrary::VERSION, $courses->first()->starter_version);
         $vic = Lesson::query()->where('title', "Your state's price rules before you quote")->sole();
         $this->assertStringContainsString('Statement of Information', (string) $vic->body);
-        $this->assertSame(2, $vic->questions()->count());
+        $this->assertGreaterThanOrEqual(5, $vic->questions()->count());
+        $this->assertSame([1, 2, 3], $vic->questions()->pluck('level')->unique()->sort()->values()->all());
         foreach (StarterLibrary::courses() as $c) {
             foreach ($c['lessons'] as $l) {
                 foreach ($l['quiz'] as $q) {
@@ -62,7 +63,7 @@ class AcademyHomeTest extends TestCase
         $this->assertSame(['added' => 0, 'upgraded' => 1], app(StarterCourses::class)->sync());
 
         $v1->refresh();
-        $this->assertSame(2, $v1->starter_version);
+        $this->assertSame(StarterLibrary::VERSION, $v1->starter_version);
         $this->assertCount(5, $v1->lessons);
         $this->assertSame('Run the appointment as a conversation', $run->refresh()->title);
         $this->assertSame(2, $run->position); // moved to its new place, same row
@@ -91,7 +92,11 @@ class AcademyHomeTest extends TestCase
 
         $course = Course::query()->where('starter_key', 'vendor-care')->sole();
         $first = $course->lessons()->first();
-        $this->actingAs($agent)->post("/agent/academy/vendor-care-from-listing-to-settlement/lessons/{$first->id}/complete", ['answers' => [$first->questions()->value('id') => $first->questions()->value('answer')]]);
+        $this->actingAs($agent)->get("/agent/academy/vendor-care-from-listing-to-settlement/lessons/{$first->id}");
+        $served = (array) session("academy_quiz.{$first->id}");
+        $answers = $first->questions()->whereIn('id', $served)->pluck('answer', 'id')->all();
+        $this->actingAs($agent)->post("/agent/academy/vendor-care-from-listing-to-settlement/lessons/{$first->id}/complete", ['answers' => $answers])
+            ->assertSessionHas('academy_result', fn (array $r) => $r['passed'] === true);
         LessonProgress::query()->create(['user_id' => $agent->id, 'lesson_id' => $course->lessons()->skip(1)->value('id'), 'completed_at' => now()->subDay()]);
         SimSession::query()->create(['agency_id' => $agency->id, 'user_id' => $agent->id, 'scenario' => 'appraisal', 'difficulty' => 'easy', 'persona' => [], 'turns' => [], 'status' => 'finished', 'score' => 80, 'finished_at' => now()->subDays(2)]);
 

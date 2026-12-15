@@ -6,6 +6,7 @@ use App\Domain\Academy\Academy;
 use App\Domain\Academy\Models\Course;
 use App\Domain\Academy\Models\Lesson;
 use App\Domain\Academy\Models\QuizQuestion;
+use App\Domain\Academy\QuizEngine;
 use App\Domain\Shared\Tenancy\CurrentAgency;
 use App\Http\Controllers\Controller;
 use App\Models\User;
@@ -77,7 +78,7 @@ class AcademyController extends Controller
                 'title' => $l->title,
                 'minutes' => $l->minutes,
                 'video' => $l->video_id !== null,
-                'quiz' => $l->questions()->count(),
+                'quiz' => min(QuizEngine::PER_QUIZ, $l->questions->where('status', 'live')->count()),
                 'done' => isset($progress[$l->id]) && $progress[$l->id]->completed_at !== null,
                 'score' => $progress[$l->id]->quiz_score ?? null,
             ])->values(),
@@ -91,7 +92,18 @@ class AcademyController extends Controller
         abort_unless($item instanceof Lesson, 404);
         $ids = $model->lessons->pluck('id')->values()->all();
         $at = (int) array_search($item->id, $ids, true);
-        $progress = $this->academy->progressFor($this->user($request), [$item->id])[$item->id] ?? null;
+        $user = $this->user($request);
+        $progress = $this->academy->progressFor($user, [$item->id])[$item->id] ?? null;
+        $engine = app(QuizEngine::class);
+        $hasQuiz = $item->liveQuestions()->exists();
+        // Keep the questions on screen until they're answered, so a page refresh doesn't swap them.
+        $key = 'academy_quiz.'.$item->id;
+        $kept = array_values(array_map('intval', (array) $request->session()->get($key, [])));
+        $served = $kept !== [] ? $item->liveQuestions()->whereIn('id', $kept)->get() : collect();
+        if ($served->isEmpty()) {
+            $served = $engine->serve($user, $item);
+            $request->session()->put($key, $served->pluck('id')->all());
+        }
 
         return Inertia::render('academy/lesson', [
             'area' => $this->area($request),
@@ -105,8 +117,12 @@ class AcademyController extends Controller
                 'number' => $at + 1,
                 'of' => count($ids),
             ],
+            // Adaptive since Sprint 42.2: questions at the person's level, never one they've answered correctly.
             // The right answers are never sent before the person answers.
-            'questions' => $item->questions->map(fn (QuizQuestion $q) => ['id' => $q->id, 'question' => $q->question, 'options' => $q->options])->values(),
+            'questions' => $served->map(fn (QuizQuestion $q) => ['id' => $q->id, 'question' => $q->question, 'options' => $q->options, 'level' => QuizQuestion::LEVELS[$q->level] ?? 'Easy'])->values(),
+            'hasQuiz' => $hasQuiz,
+            'mastered' => $hasQuiz && $served->isEmpty(),
+            'level' => QuizQuestion::LEVELS[$engine->level($user, $item)],
             'progress' => ['done' => $progress?->completed_at !== null, 'score' => $progress?->quiz_score, 'attempts' => $progress->attempts ?? 0],
             'passMark' => Academy::PASS_MARK,
             'result' => $request->session()->get('academy_result'),
@@ -121,7 +137,13 @@ class AcademyController extends Controller
         $item = $model->lessons->firstWhere('id', $lesson);
         abort_unless($item instanceof Lesson, 404);
         $data = $request->validate(['answers' => ['array', 'max:10'], 'answers.*' => ['nullable', 'integer', 'min:0', 'max:9']]);
-        $result = $this->academy->complete($this->user($request), $item, (array) ($data['answers'] ?? []), $this->agencyId());
+        $key = 'academy_quiz.'.$item->id;
+        $served = array_values(array_map('intval', (array) $request->session()->pull($key, [])));
+        $user = $this->user($request);
+        if ($served === [] && $item->liveQuestions()->exists() && ! app(QuizEngine::class)->mastered($user, $item)) {
+            return back()->withErrors(['answers' => 'Those questions have changed. Please answer the ones on screen.']);
+        }
+        $result = $this->academy->complete($user, $item, (array) ($data['answers'] ?? []), $this->agencyId(), $served);
 
         return back()->with('academy_result', $result);
     }

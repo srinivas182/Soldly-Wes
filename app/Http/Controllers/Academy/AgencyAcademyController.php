@@ -9,9 +9,11 @@ use App\Domain\Academy\Models\Course;
 use App\Domain\Academy\Models\Lesson;
 use App\Domain\Academy\Models\QuizQuestion;
 use App\Domain\Academy\Models\VideoLink;
+use App\Domain\Academy\QuestionWriter;
 use App\Domain\Agency\Models\Agency;
 use App\Domain\Ai\Credits\AiCredits;
 use App\Domain\Shared\Tenancy\CurrentAgency;
+use App\Http\Controllers\Admin\AcademyController as AdminAcademy;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
@@ -53,6 +55,9 @@ class AgencyAcademyController extends Controller
         Route::put('academy/manage/lessons/{lesson}', [self::class, 'updateLesson'])->whereNumber('lesson')->name('academy.manage.lessons.update');
         Route::post('academy/manage/lessons/{lesson}/move', [self::class, 'moveLesson'])->whereNumber('lesson')->name('academy.manage.lessons.move');
         Route::delete('academy/manage/lessons/{lesson}', [self::class, 'destroyLesson'])->whereNumber('lesson')->name('academy.manage.lessons.destroy');
+        Route::get('academy/manage/review', [self::class, 'review'])->name('academy.manage.review'); // Sprint 42.2
+        Route::put('academy/manage/questions/{question}', [self::class, 'decide'])->whereNumber('question')->name('academy.manage.questions.decide');
+        Route::post('academy/manage/lessons/{lesson}/more-questions', [self::class, 'moreQuestions'])->whereNumber('lesson')->middleware('throttle:5,1')->name('academy.manage.lessons.more');
     }
 
     public function team(): Response
@@ -111,14 +116,16 @@ class AgencyAcademyController extends Controller
     public function edit(int $course): Response
     {
         $model = $this->ownCourse($course);
-        $model->load('lessons.questions');
+        $model->load(['lessons.questions' => fn ($q) => $q->where('status', 'live')]);
 
         return Inertia::render('academy/manage-course', [
+            'aiAvailable' => $this->builder->available(),
+            'reviewCount' => QuizQuestion::query()->where('status', 'review')->whereIn('lesson_id', $model->lessons->pluck('id'))->count(),
             'course' => $model->only(['id', 'title', 'summary', 'topic', 'level', 'status', 'ai_draft', 'slug']),
             'lessons' => $model->lessons->map(fn (Lesson $l) => [
                 'id' => $l->id, 'title' => $l->title, 'body' => $l->body, 'minutes' => $l->minutes,
                 'video_url' => VideoLink::watch($l->video_provider, $l->video_id),
-                'questions' => $l->questions->map(fn (QuizQuestion $q) => $q->only(['question', 'options', 'answer', 'explanation']))->values(),
+                'questions' => $l->questions->map(fn (QuizQuestion $q) => $q->only(['id', 'question', 'options', 'answer', 'explanation', 'level']))->values(),
             ])->values(),
             'topics' => Course::TOPICS,
             'levels' => Course::LEVELS,
@@ -180,6 +187,47 @@ class AgencyAcademyController extends Controller
         $this->editor->deleteLesson($this->ownLesson($lesson), $this->me($request));
 
         return back()->with('status', 'Lesson deleted.');
+    }
+
+    /** AI-written questions for the agency's own courses, waiting for the agency (Sprint 42.2). */
+    public function review(): Response
+    {
+        $agency = $this->agency(own: true);
+
+        return Inertia::render('admin/academy-review', [
+            'area' => 'agency',
+            'base' => self::BASE,
+            'questions' => AdminAcademy::reviewList(QuizQuestion::query()->where('status', 'review')->whereHas('lesson.course', fn ($q) => $q->where('agency_id', $agency->id))),
+        ]);
+    }
+
+    public function decide(Request $request, int $question): RedirectResponse
+    {
+        $agency = $this->agency(own: true);
+        $model = QuizQuestion::query()->with('lesson.course')->findOrFail($question);
+        abort_unless($model->lesson->course->agency_id === $agency->id, 404);
+        $data = $request->validate(AdminAcademy::decisionRules());
+        $this->editor->review($model, (string) $data['decision'], $data, $this->me($request));
+
+        return back()->with('status', $data['decision'] === 'approve' ? 'Question approved.' : 'Question rejected.');
+    }
+
+    /** Six new questions for review, for 1 AI credit (given back if the AI writes none). */
+    public function moreQuestions(Request $request, int $lesson): RedirectResponse
+    {
+        $model = $this->ownLesson($lesson);
+        $agency = $this->agency(own: true);
+        $me = $this->me($request);
+        $reference = 'academy-questions:'.$model->id.':'.now()->getTimestampMs();
+        if (! $this->credits->spend($agency->id, 'academy_builder', $me->id, $reference)) {
+            throw ValidationException::withMessages(['ai' => 'Writing questions needs 1 AI credit, and your agency has none left this month.']);
+        }
+        $n = app(QuestionWriter::class)->write($model);
+        if ($n === 0) {
+            $this->credits->giveBack($agency->id, $reference);
+        }
+
+        return back()->with('status', $n > 0 ? "The AI wrote {$n} questions. Review them before your agents see them." : "The AI couldn't write questions just now, so no credit was used.");
     }
 
     /** The current agency, for principals and admins; with $own, only when HQ lets it add courses. */

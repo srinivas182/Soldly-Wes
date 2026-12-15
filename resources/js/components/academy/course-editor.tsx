@@ -4,6 +4,8 @@ import { useState } from 'react';
 import { SectionCard } from '@/components/soldly/section-card';
 
 export type EditorQuestion = {
+    id?: number;
+    level?: number;
     question: string;
     options: string[];
     answer: number;
@@ -50,12 +52,16 @@ export function CourseEditor({
     lessons,
     topics,
     levels,
+    aiAvailable = false,
+    reviewCount = 0,
 }: {
     base: string;
     course: EditorCourse;
     lessons: EditorLesson[];
     topics: Record<string, string>;
     levels: Record<string, string>;
+    aiAvailable?: boolean;
+    reviewCount?: number;
 }) {
     const meta = useForm({ title: course.title, summary: course.summary ?? '', topic: course.topic, level: course.level });
     const [adding, setAdding] = useState(lessons.length === 0);
@@ -159,11 +165,26 @@ export function CourseEditor({
                 </form>
             </SectionCard>
 
-            <h2 className="mb-2 text-lg font-semibold">Lessons</h2>
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-lg font-semibold">Lessons</h2>
+                {reviewCount > 0 && (
+                    <a href={`${base}/review`} className="rounded-full bg-amber-100 px-3 py-1 text-sm font-medium">
+                        {reviewCount} AI questions to review
+                    </a>
+                )}
+            </div>
             <ol className="mb-4 flex max-w-3xl flex-col gap-3">
                 {lessons.map((l, i) => (
                     <li key={l.id}>
-                        <LessonForm base={base} courseId={course.id} lesson={l} number={i + 1} first={i === 0} last={i === lessons.length - 1} />
+                        <LessonForm
+                            base={base}
+                            courseId={course.id}
+                            lesson={l}
+                            number={i + 1}
+                            first={i === 0}
+                            last={i === lessons.length - 1}
+                            aiAvailable={aiAvailable}
+                        />
                     </li>
                 ))}
             </ol>
@@ -186,6 +207,7 @@ function LessonForm({
     first,
     last,
     onDone,
+    aiAvailable = false,
 }: {
     base: string;
     courseId: number;
@@ -194,6 +216,7 @@ function LessonForm({
     first: boolean;
     last: boolean;
     onDone?: () => void;
+    aiAvailable?: boolean;
 }) {
     const [open, setOpen] = useState(lesson === null);
     const form = useForm<LessonData>({
@@ -216,12 +239,23 @@ function LessonForm({
                 <span className="flex-1 font-medium">
                     {number}. {lesson.title}
                     <span className="text-brand-muted block text-xs font-normal">
-                        {lesson.minutes} min{lesson.video_url ? ' · video' : ''} · {lesson.questions.length} quiz questions
+                        {lesson.minutes} min{lesson.video_url ? ' · video' : ''} · {lesson.questions.length} questions (
+                        {levelCounts(lesson.questions)})
                     </span>
                 </span>
                 <button type="button" className={pill} onClick={() => setOpen(true)}>
                     Edit
                 </button>
+                {aiAvailable && (
+                    <button
+                        type="button"
+                        className={pill}
+                        title="The AI writes 2 easy, 2 medium and 2 hard questions for you to review"
+                        onClick={() => router.post(`${base}/lessons/${lesson.id}/more-questions`, {}, { preserveScroll: true })}
+                    >
+                        More questions with AI
+                    </button>
+                )}
                 <button
                     type="button"
                     className={pill}
@@ -363,6 +397,14 @@ function LessonForm({
                             </button>
                         </div>
                         <label className="mt-2 block text-sm">
+                            Level
+                            <select className={field} value={q.level ?? 1} onChange={(e) => setQuestion(i, { level: Number(e.target.value) })}>
+                                <option value={1}>Easy</option>
+                                <option value={2}>Medium</option>
+                                <option value={3}>Hard</option>
+                            </select>
+                        </label>
+                        <label className="mt-2 block text-sm">
                             Why it's right (shown after answering)
                             <input
                                 className={field}
@@ -374,7 +416,7 @@ function LessonForm({
                         {errors[`questions.${i}.answer`] && <span className="text-xs text-red-700">{errors[`questions.${i}.answer`]}</span>}
                     </div>
                 ))}
-                {form.data.questions.length < 10 && (
+                {form.data.questions.length < 30 && (
                     <button
                         type="button"
                         className={`${pill} justify-self-start`}
@@ -418,4 +460,11 @@ function LessonForm({
             </div>
         </form>
     );
+}
+
+/** "2 easy, 2 medium, 2 hard" for a lesson's live questions. */
+function levelCounts(questions: EditorQuestion[]): string {
+    const n = (lv: number) => questions.filter((q) => (q.level ?? 1) === lv).length;
+
+    return `${n(1)} easy, ${n(2)} medium, ${n(3)} hard`;
 }

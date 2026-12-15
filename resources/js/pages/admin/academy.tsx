@@ -11,6 +11,7 @@ interface Props {
     courses: { id: number; title: string; topic: string; level: string; status: string; ai_draft: boolean; lessons: number; learners: number }[];
     agencyCourses: number;
     aiAvailable?: boolean;
+    reviewCount?: number;
     ownCourses?: { id: number; name: string; courses: number }[];
     agencies?: { id: number; name: string }[];
     topics: Record<string, string>;
@@ -25,6 +26,7 @@ export default function AdminAcademy({
     courses,
     agencyCourses,
     aiAvailable = false,
+    reviewCount = 0,
     ownCourses = [],
     agencies = [],
     topics,
@@ -48,6 +50,15 @@ export default function AdminAcademy({
                 }
             />
             <FlashStatus />
+            {reviewCount > 0 && (
+                <p className="mb-4 rounded-xl bg-amber-50 p-3 text-sm">
+                    The AI has written {reviewCount} new quiz questions.{' '}
+                    <Link href="/admin/academy/review" className="font-semibold underline">
+                        Review them
+                    </Link>{' '}
+                    before they go live.
+                </p>
+            )}
             {!enabled && <p className="mb-4 rounded-xl bg-amber-50 p-3 text-sm">The Academy is off. Agents and agencies can't open it.</p>}
 
             <SectionCard title="HQ courses" className="mb-5">

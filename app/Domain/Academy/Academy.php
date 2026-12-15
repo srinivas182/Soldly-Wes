@@ -108,26 +108,19 @@ class Academy
     }
 
     /**
-     * Mark a lesson done. With a quiz, the answers are marked: it's complete at the pass mark or above
-     * and the best score is kept.
+     * Finish a lesson (Sprint 41.1; adaptive since 42.2). With questions, only the served ones are marked and the
+     * lesson is complete at the pass mark; with none (or all mastered) it is complete when the person says so.
      *
+     * @param  list<int>  $servedIds  the questions this quiz asked
      * @param  array<int|string, mixed>  $answers  question id => chosen option index
-     * @return array{score: int|null, passed: bool, results: list<array{id: int, correct: bool, answer: int, explanation: string|null}>}
+     * @return array{score: int|null, passed: bool, results: list<array{id: int, question: string, options: list<string>, chosen: int|null, correct: bool, answer: int, explanation: string|null}>}
      */
-    public function complete(User $user, Lesson $lesson, array $answers, ?int $agencyId): array
+    public function complete(User $user, Lesson $lesson, array $answers, ?int $agencyId, array $servedIds = []): array
     {
-        $questions = $lesson->questions;
-        $results = [];
         $score = null;
-        if ($questions->isNotEmpty()) {
-            $right = 0;
-            foreach ($questions as $q) {
-                $chosen = $answers[$q->id] ?? $answers[(string) $q->id] ?? null;
-                $correct = is_numeric($chosen) && (int) $chosen === $q->answer;
-                $right += $correct ? 1 : 0;
-                $results[] = ['id' => $q->id, 'correct' => $correct, 'answer' => $q->answer, 'explanation' => $q->explanation];
-            }
-            $score = (int) round($right / $questions->count() * 100);
+        $results = [];
+        if ($servedIds !== []) {
+            ['score' => $score, 'results' => $results] = app(QuizEngine::class)->mark($user, $lesson, $servedIds, $answers);
         }
         $passed = $score === null || $score >= self::PASS_MARK;
 

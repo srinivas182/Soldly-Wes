@@ -11,10 +11,12 @@ interface Props {
     topics: Record<string, string>;
     levels: Record<string, string>;
     base: string;
+    aiAvailable?: boolean;
+    reviewCount?: number;
 }
 
 /** HQ editing one common course (Sprint 41.1). */
-export default function AdminAcademyCourse({ course, lessons, topics, levels, base }: Props) {
+export default function AdminAcademyCourse({ course, lessons, topics, levels, base, aiAvailable = false, reviewCount = 0 }: Props) {
     return (
         <BackOfficeShell area="admin" title={course.title}>
             <p className="mb-2 text-sm">
@@ -24,7 +26,15 @@ export default function AdminAcademyCourse({ course, lessons, topics, levels, ba
             </p>
             <PageHeader title={course.title} description="Lessons, videos and quizzes. Agents see the course once it's published." />
             <FlashStatus />
-            <CourseEditor base={base} course={course} lessons={lessons} topics={topics} levels={levels} />
+            <CourseEditor
+                base={base}
+                course={course}
+                lessons={lessons}
+                topics={topics}
+                levels={levels}
+                aiAvailable={aiAvailable}
+                reviewCount={reviewCount}
+            />
         </BackOfficeShell>
     );
 }

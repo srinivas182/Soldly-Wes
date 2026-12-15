@@ -10,7 +10,7 @@ namespace App\Domain\Academy;
  */
 final class StarterLibrary
 {
-    public const VERSION = 2;
+    public const VERSION = 3; // 3: medium and hard questions (Sprint 42.2)
 
     public const CHECKED_ON = '2026-12-15';
 

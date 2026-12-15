@@ -4,6 +4,7 @@ namespace App\Domain\Academy;
 
 use App\Domain\Academy\Models\Course;
 use App\Domain\Academy\Models\Lesson;
+use App\Domain\Academy\Models\QuizQuestion;
 use App\Domain\Academy\Models\VideoLink;
 use App\Domain\Shared\Audit\AuditLogger;
 use App\Models\User;
@@ -39,12 +40,14 @@ class CourseEditor
             'body' => ['nullable', 'string', 'max:20000'],
             'video_url' => ['nullable', 'string', 'max:300'],
             'minutes' => ['required', 'integer', 'min:1', 'max:240'],
-            'questions' => ['array', 'max:10'],
+            'questions' => ['array', 'max:30'],
             'questions.*.question' => ['required', 'string', 'max:300'],
             'questions.*.options' => ['required', 'array', 'min:2', 'max:5'],
             'questions.*.options.*' => ['required', 'string', 'max:200'],
             'questions.*.answer' => ['required', 'integer', 'min:0'],
             'questions.*.explanation' => ['nullable', 'string', 'max:400'],
+            'questions.*.level' => ['nullable', 'integer', 'min:1', 'max:3'],
+            'questions.*.id' => ['nullable', 'integer'],
         ];
     }
 
@@ -108,7 +111,7 @@ class CourseEditor
                 throw ValidationException::withMessages(['video_url' => 'Paste a YouTube or Vimeo video link.']);
             }
         }
-        /** @var list<array{question: string, options: list<string>, answer: int|string, explanation?: string|null}> $questions */
+        /** @var list<array{id?: int|string|null, question: string, options: list<string>, answer: int|string, explanation?: string|null, level?: int|string|null}> $questions */
         $questions = array_values((array) ($data['questions'] ?? []));
         foreach ($questions as $i => $q) {
             if ((int) $q['answer'] >= count($q['options'])) {
@@ -128,17 +131,28 @@ class CourseEditor
                 $lesson = $course->lessons()->create([...$fields, 'position' => (int) $course->lessons()->max('position') + 1]);
             } else {
                 $lesson->forceFill($fields)->save();
-                $lesson->questions()->delete();
             }
+            // Live questions keep their IDs (and people's answers); ones removed here go; questions waiting for
+            // review are handled in the review list (Sprint 42.2).
+            $keep = [];
             foreach ($questions as $i => $q) {
-                $lesson->questions()->create([
+                $fields = [
                     'question' => $q['question'],
                     'options' => array_map('strval', $q['options']),
                     'answer' => (int) $q['answer'],
                     'explanation' => $q['explanation'] ?? null,
+                    'level' => max(1, min(3, (int) ($q['level'] ?? 1))),
                     'position' => $i,
-                ]);
+                ];
+                $row = isset($q['id']) ? $lesson->liveQuestions()->find((int) $q['id']) : null;
+                if ($row !== null) {
+                    $row->forceFill($fields)->save();
+                } else {
+                    $row = $lesson->questions()->create([...$fields, 'status' => 'live', 'source' => 'hq']);
+                }
+                $keep[] = $row->id;
             }
+            $lesson->liveQuestions()->whereNotIn('id', $keep)->delete();
             $course->forceFill(['ai_draft' => false, 'hq_edited' => true])->save();
             $this->audit->log('academy.lesson_saved', $course, [], ['lesson' => $lesson->title], $by);
 
@@ -188,5 +202,38 @@ class CourseEditor
         }
 
         return $slug;
+    }
+
+    /**
+     * Approve, edit-and-approve or reject a question the AI wrote (Sprint 42.2).
+     *
+     * @param  array{question?: string, options?: list<string>, answer?: int|string, explanation?: string|null, level?: int|string}  $edits
+     */
+    public function review(QuizQuestion $question, string $decision, array $edits, User $by): void
+    {
+        if ($decision === 'approve') {
+            $fields = ['status' => 'live'];
+            foreach (['question', 'explanation'] as $k) {
+                if (array_key_exists($k, $edits)) {
+                    $fields[$k] = $edits[$k];
+                }
+            }
+            if (isset($edits['options'])) {
+                $fields['options'] = array_values(array_map('strval', $edits['options']));
+            }
+            if (isset($edits['answer'])) {
+                $fields['answer'] = (int) $edits['answer'];
+            }
+            if (isset($edits['level'])) {
+                $fields['level'] = max(1, min(3, (int) $edits['level']));
+            }
+            if (($fields['answer'] ?? $question->answer) >= count($fields['options'] ?? $question->options)) {
+                throw ValidationException::withMessages(['answer' => 'Choose which answer is right.']);
+            }
+            $question->forceFill($fields)->save();
+        } else {
+            $question->forceFill(['status' => 'rejected'])->save();
+        }
+        $this->audit->log('academy.question_'.($decision === 'approve' ? 'approved' : 'rejected'), $question->lesson->course, [], ['question' => $question->question], $by);
     }
 }

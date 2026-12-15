@@ -36,6 +36,7 @@ class StarterCourses
 
         return DB::transaction(function (): int {
             foreach (StarterLibrary::courses() as $i => $def) {
+                /** @var Course $course */
                 $course = Course::query()->create([
                     'agency_id' => null,
                     'slug' => Str::slug($def['title']),
@@ -43,7 +44,7 @@ class StarterCourses
                     'position' => $i,
                     ...$this->fields($def),
                 ]);
-                $this->lessons($course, $def['lessons']);
+                $this->lessons($course, $def['key'], $def['lessons']);
             }
 
             return count(StarterLibrary::courses());
@@ -61,7 +62,7 @@ class StarterCourses
             }
             DB::transaction(function () use ($course, $def): void {
                 $course->forceFill($this->fields($def))->save();
-                $this->lessons($course, $def['lessons']);
+                $this->lessons($course, $def['key'], $def['lessons']);
             });
             $changed++;
         }
@@ -92,7 +93,7 @@ class StarterCourses
      *
      * @param  list<array{title: string, minutes: int, body: string, quiz: list<array{question: string, options: list<string>, answer: int, explanation: string}>}>  $lessons
      */
-    private function lessons(Course $course, array $lessons): void
+    private function lessons(Course $course, string $key, array $lessons): void
     {
         /** @var array<int, Lesson> $unused */
         $unused = $course->lessons()->get()->keyBy('id')->all();
@@ -117,14 +118,39 @@ class StarterCourses
                 $row = $course->lessons()->create($fields);
             } else {
                 $row->forceFill($fields)->save();
-                $row->questions()->delete();
             }
-            foreach ($def['quiz'] as $q => $question) {
-                $row->questions()->create([...$question, 'position' => $q]);
-            }
+            $this->questions($row, [
+                ...array_map(fn (array $q) => [...$q, 'level' => 1], $def['quiz']),
+                ...array_map(fn (array $q) => ['question' => $q[0], 'options' => $q[1], 'answer' => $q[2], 'explanation' => $q[3], 'level' => $q[4]], StarterQuestions::all()[$key][$i] ?? []),
+            ]);
         }
         foreach ($unused as $l) {
             $l->delete();
         }
+    }
+
+    /**
+     * Starter questions by their wording (Sprint 42.2): existing rows are updated so people's answers are kept,
+     * new ones added, and starter questions no longer in the library removed. AI-written ones are left alone.
+     *
+     * @param  list<array{question: string, options: list<string>, answer: int, explanation: string, level: int}>  $questions
+     */
+    private function questions(Lesson $lesson, array $questions): void
+    {
+        $existing = $lesson->questions()->get()->keyBy(fn ($q) => mb_strtolower(trim($q->question)));
+        $keep = [];
+        foreach ($questions as $pos => $q) {
+            $fields = ['options' => $q['options'], 'answer' => $q['answer'], 'explanation' => $q['explanation'], 'level' => $q['level'], 'position' => $pos, 'status' => 'live', 'source' => 'starter'];
+            $row = $existing->get(mb_strtolower(trim($q['question'])));
+            if ($row !== null) {
+                $row->forceFill($fields)->save();
+            } else {
+                $row = $lesson->questions()->create(['question' => $q['question'], ...$fields]);
+            }
+            $keep[] = $row->id;
+        }
+        // Upgrades only touch courses HQ hasn't edited, so any other live non-AI question here came from an
+        // older starter version (Sprint 41.1 saved those as "hq").
+        $lesson->questions()->whereNotIn('id', $keep)->whereIn('source', ['starter', 'hq'])->where('status', 'live')->delete();
     }
 }
