@@ -1,5 +1,5 @@
 import { plural } from '@/lib/plural';
-import { Link } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
 import { Sparkles, TrendingDown, TrendingUp, Wallet } from 'lucide-react';
 
 import { KpiTile } from '@/components/soldly/kpi-tile';
@@ -7,6 +7,7 @@ import { PageHeader } from '@/components/soldly/page-header';
 import { SectionCard } from '@/components/soldly/section-card';
 import BackOfficeShell from '@/layouts/back-office-shell';
 import { formatCents } from '@/lib/money';
+import type { SharedData } from '@/types';
 
 export interface BillingSummary {
     mrr_cents: number;
@@ -38,6 +39,7 @@ export const percent = (value: number | null) => (value === null ? 'No data yet'
 
 /** Platform overview: revenue, and what needs the team's attention. */
 export default function AdminDashboard({ stats, billing }: AdminDashboardProps) {
+    const superAdmin = usePage<SharedData>().props.auth?.isSuperAdmin === true; // Revenue and growth is for super admins (Sprint 15A.2)
     return (
         <BackOfficeShell area="admin" title="Platform overview">
             <PageHeader
@@ -45,6 +47,14 @@ export default function AdminDashboard({ stats, billing }: AdminDashboardProps) 
                 description="All agencies, all states. Amounts include GST."
                 actions={
                     <>
+                        {superAdmin && (
+                            <Link
+                                href="/admin/revenue"
+                                className="border-brand-line inline-flex min-h-10 items-center rounded-full border bg-white px-4 text-sm font-medium"
+                            >
+                                Revenue and growth
+                            </Link>
+                        )}
                         <Link
                             href="/admin/ideas"
                             className="border-brand-line inline-flex min-h-10 items-center rounded-full border bg-white px-4 text-sm font-medium"

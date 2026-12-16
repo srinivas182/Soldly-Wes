@@ -32,6 +32,7 @@ use App\Http\Controllers\Admin\PricingController;
 use App\Http\Controllers\Admin\PrivacyRequestController as AdminPrivacyRequestController;
 use App\Http\Controllers\Admin\PromoCodeController as AdminPromoCodeController;
 use App\Http\Controllers\Admin\ReelMusicController;
+use App\Http\Controllers\Admin\RevenueController;
 use App\Http\Controllers\Admin\RewardsController as AdminRewardsController;
 use App\Http\Controllers\Admin\SrePaymentsController;
 use App\Http\Controllers\Admin\SreStatementController;
@@ -1131,6 +1132,7 @@ Route::middleware(['site:platform', 'auth', 'verified', 'platform'])->prefix('ad
     Route::get('portal-health', [PortalHealthController::class, 'admin'])->name('portal-health'); // Sprint 31.5
     SreStatementController::routes(); // Sprint 32.1
     SrePaymentsController::routes(); // Sprint 48.1
+    RevenueController::routes(); // Sprint 15A.2
     Route::middleware('platform:super_admin')->group(fn () => PayLaterController::routes('admin')); // Sprint 48.3
     PortalLinksController::routes(); // Sprint 32.2
     AdminMovesController::routes(); // Sprint 34.1
