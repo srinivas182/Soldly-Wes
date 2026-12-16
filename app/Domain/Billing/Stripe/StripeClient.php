@@ -2,6 +2,7 @@
 
 namespace App\Domain\Billing\Stripe;
 
+use App\Domain\Cells\Cell;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Facades\Http;
 use RuntimeException;
@@ -25,7 +26,8 @@ class StripeClient
      */
     public function post(string $path, array $params = [], ?string $account = null, ?string $idempotencyKey = null): array
     {
-        return $this->send('post', $path, $params, $account, $idempotencyKey);
+        // Objects carry the cell that made them, so their webhooks can be routed (Sprint 49.2).
+        return $this->send('post', $path, Cell::tagStripe($path, $params), $account, $idempotencyKey);
     }
 
     /**

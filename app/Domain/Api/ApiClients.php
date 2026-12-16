@@ -4,6 +4,7 @@ namespace App\Domain\Api;
 
 use App\Domain\Agency\Models\Agency;
 use App\Domain\Api\Models\ApiClient;
+use App\Domain\Cells\Cell;
 use App\Domain\Shared\Audit\AuditLogger;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -40,12 +41,12 @@ class ApiClients
         if ($scopes === []) {
             throw ValidationException::withMessages(['scopes' => 'Choose at least one thing the partner can do.']);
         }
-        $secret = 'sk_'.Str::random(48);
+        $secret = 'sk_'.Cell::prefix().Str::random(48);
         $client = ApiClient::query()->create([
             'agency_id' => $agency?->id,
             'portal_id' => $portalId,
             'name' => $name,
-            'client_id' => 'cl_'.Str::lower(Str::random(24)),
+            'client_id' => 'cl_'.Cell::prefix().Str::lower(Str::random(24)),
             'secret_hash' => Hash::make($secret),
             'scopes' => $scopes,
             'created_by' => $by?->id,
@@ -59,7 +60,7 @@ class ApiClients
     /** A new secret; the old one stops working and existing tokens are revoked. */
     public function rotate(ApiClient $client, User $by): string
     {
-        $secret = 'sk_'.Str::random(48);
+        $secret = 'sk_'.Cell::prefix().Str::random(48);
         $client->forceFill(['secret_hash' => Hash::make($secret)])->save();
         DB::table('api_tokens')->where('api_client_id', $client->id)->delete();
         $this->audit->log('api_client.secret_changed', $client, [], [], $by);
@@ -87,7 +88,7 @@ class ApiClients
             return null;
         }
         $scopes = $requested === null || trim($requested) === '' ? $client->scopes : array_values(array_intersect($client->scopes, preg_split('/\s+/', trim($requested)) ?: []));
-        $token = Str::random(64);
+        $token = Cell::prefix('.').Str::random(64);
         DB::table('api_tokens')->insert([
             'api_client_id' => $client->id,
             'token_hash' => hash('sha256', $token),

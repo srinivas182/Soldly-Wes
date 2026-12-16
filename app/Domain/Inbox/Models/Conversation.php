@@ -2,6 +2,7 @@
 
 namespace App\Domain\Inbox\Models;
 
+use App\Domain\Cells\Cell;
 use App\Domain\Contact\Models\Contact;
 use App\Domain\Listing\Models\Listing;
 use App\Models\User;
@@ -84,7 +85,7 @@ class Conversation extends Model
     {
         $domain = (string) config('inbox.inbound_domain');
 
-        return $domain !== '' ? "c-{$this->reply_token}@{$domain}" : null;
+        return $domain !== '' ? "c-{$this->reply_token}".Cell::emailSuffix().'@'.$domain : null;
     }
 
     /** Minutes the buyer has been waiting for an answer. */

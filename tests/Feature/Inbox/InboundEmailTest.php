@@ -121,6 +121,14 @@ class InboundEmailTest extends TestCase
         $this->assertSame('open', $c->fresh()?->status);
     }
 
+    public function test_reply_addresses_from_another_cell_still_thread_the_reply(): void
+    {
+        config(['cell.id' => '2']); // Sprint 49.2: c-<token>+c2@
+        $c = $this->conversation();
+        $this->assertStringContainsString('+c2@', (string) $c->replyAddress());
+        $this->deliver($this->raw('Thanks!', 'bea@buyer.test', $c->replyAddress() ?? ''), [$c->replyAddress() ?? ''])->assertOk()->assertJsonPath('result.0', 'buyer_reply');
+    }
+
     public function test_a_seller_answering_by_email_is_relayed_to_the_buyer(): void
     {
         $c = $this->conversation();
