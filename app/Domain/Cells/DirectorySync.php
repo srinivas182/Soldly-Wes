@@ -124,7 +124,7 @@ class DirectorySync
     private function storefrontHosts(Storefront $s): array
     {
         $hosts = [];
-        if (is_string($s->slug) && $s->slug !== '') {
+        if ($s->slug !== '') {
             $hosts[] = $this->slugHost($s->slug);
         }
         if (is_string($s->domain) && $s->domain !== '') {

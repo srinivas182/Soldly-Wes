@@ -21,7 +21,9 @@ class Directory
 
     public function connection(): ConnectionInterface
     {
-        return DB::connection(config('cell.directory_connection'));
+        $name = config('cell.directory_connection');
+
+        return DB::connection(is_string($name) && $name !== '' ? $name : null);
     }
 
     public static function emailHash(string $email): string
@@ -115,8 +117,10 @@ class Directory
      */
     public function cellsForEmail(string $email): array
     {
-        return $this->connection()->table('cell_people')->where('email_hash', self::emailHash($email))
-            ->orderByDesc('updated_at')->pluck('cell_id')->map(fn ($id) => (string) $id)->values()->all();
+        $cells = $this->connection()->table('cell_people')->where('email_hash', self::emailHash($email))
+            ->orderByDesc('updated_at')->pluck('cell_id')->all();
+
+        return array_values(array_map(fn ($id) => (string) $id, $cells));
     }
 
     /**

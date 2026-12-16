@@ -13,7 +13,7 @@ return new class extends Migration
 {
     public function up(): void
     {
-        $schema = Schema::connection(config('cell.directory_connection'));
+        $schema = Schema::connection($this->directory());
 
         // Every cell runs this migration; the shared directory is made once.
         $schema->hasTable('cells') || $schema->create('cells', function (Blueprint $table): void {
@@ -48,9 +48,16 @@ return new class extends Migration
             $table->unique(['cell_id', 'agency_id']);
         });
 
-        DB::connection(config('cell.directory_connection'))->table('cells')->insertOrIgnore([
+        DB::connection($this->directory())->table('cells')->insertOrIgnore([
             'id' => '1', 'name' => 'Cell 1', 'status' => 'active', 'wave' => 1, 'created_at' => now(), 'updated_at' => now(),
         ]);
+    }
+
+    private function directory(): ?string
+    {
+        $name = config('cell.directory_connection');
+
+        return is_string($name) && $name !== '' ? $name : null;
     }
 
     public function down(): void
@@ -58,7 +65,7 @@ return new class extends Migration
         if (config('cell.directory_connection')) {
             return; // never drop the shared directory from one cell
         }
-        $schema = Schema::connection(config('cell.directory_connection'));
+        $schema = Schema::connection($this->directory());
         foreach (['cell_agencies', 'cell_people', 'cell_hosts', 'cells'] as $table) {
             $schema->dropIfExists($table);
         }

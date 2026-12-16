@@ -53,7 +53,7 @@ class RouteToCell
     {
         $headers = collect($request->headers->all())
             ->except(['host', 'content-length', 'connection', 'transfer-encoding'])
-            ->map(fn ($values) => is_array($values) ? implode(', ', $values) : (string) $values)
+            ->map(fn (array $values) => implode(', ', array_map('strval', $values)))
             ->all();
         $headers['Host'] = $request->getHttpHost();
         $headers['X-Forwarded-Host'] = $request->getHttpHost();
