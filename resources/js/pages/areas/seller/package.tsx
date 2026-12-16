@@ -5,7 +5,7 @@ import { useMemo, useState } from 'react';
 import InputError from '@/components/input-error';
 import { PackageChannels } from '@/components/soldly/package-channels';
 import { PageHeader } from '@/components/soldly/page-header';
-import { PlusGst, packageLines } from '@/components/soldly/price-cards';
+import { InclGst, SELLER_PRICES_NOTE, packageLines, useSellerPrice } from '@/components/soldly/price-cards';
 import { SectionCard } from '@/components/soldly/section-card';
 import BackOfficeShell from '@/layouts/back-office-shell';
 import { formatCentsExact } from '@/lib/money';
@@ -69,6 +69,7 @@ export default function ChoosePackage({
     member = null,
     payLater = [],
 }: PackageProps) {
+    const sellerPrice = useSellerPrice();
     const { errors } = usePage<{ errors: Record<string, string> }>().props;
     const upgrades = packages.filter((p) => !current || p.price_cents > current.price_cents);
     const [chosen, setChosen] = useState<string | null>(current ? null : (packages.find((p) => p.highlighted)?.slug ?? packages[0]?.slug ?? null));
@@ -122,7 +123,7 @@ export default function ChoosePackage({
         <BackOfficeShell area="seller" title="Choose your package">
             <PageHeader
                 title={current ? 'Upgrade or add extras' : 'Choose your package'}
-                description={`${listing.address}. ${packages.some((p) => p.plus_gst) ? 'Prices are before GST; GST is added when you pay.' : 'Prices include GST.'} No surcharges.${seller ? ` Paid to ${seller}.` : ''}`}
+                description={`${listing.address}. ${SELLER_PRICES_NOTE} No surcharges.${seller ? ` Paid to ${seller}.` : ''}`}
             />
             {cancelled && (
                 <p role="status" className="bg-tone-blue-bg text-tone-blue-fg mb-5 rounded-2xl px-5 py-4 font-medium">
@@ -159,8 +160,8 @@ export default function ChoosePackage({
                                     </span>
                                     {p.highlighted && <span className="text-brand-green text-xs font-semibold">Most popular</span>}
                                     <span className="mt-2 text-2xl font-bold">
-                                        {price === 0 ? 'Free' : formatCentsExact(price)}
-                                        <PlusGst show={p.plus_gst && price > 0} />
+                                        {price === 0 ? 'Free' : formatCentsExact(sellerPrice(price, p.plus_gst))}
+                                        <InclGst show={p.plus_gst && price > 0} />
                                     </span>
                                     <span className="text-brand-muted text-sm">{current ? 'to upgrade' : p.billing_note}</span>
                                     <span className="text-brand-muted mt-2 text-sm">{p.summary}</span>
@@ -206,8 +207,8 @@ export default function ChoosePackage({
                                             }
                                         />
                                         <span className="flex-1">
-                                            <span className="font-medium">{a.name}</span> · {formatCentsExact(a.price_cents)}
-                                            <PlusGst show={a.plus_gst} className="" />
+                                            <span className="font-medium">{a.name}</span> · {formatCentsExact(sellerPrice(a.price_cents, a.plus_gst))}
+                                            <InclGst show={a.plus_gst} />
                                             {owned && <span className="text-brand-green text-sm"> · already yours</span>}
                                             {soon && !owned && <span className="text-brand-muted text-sm"> · available soon</span>}
                                             <span className="text-brand-muted block text-sm">{a.summary}</span>

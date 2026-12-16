@@ -5,7 +5,7 @@ import { type FormEventHandler } from 'react';
 import InputError from '@/components/input-error';
 import { AddressCombobox, type AddressOption } from '@/components/soldly/address-combobox';
 import { PackageChannels } from '@/components/soldly/package-channels';
-import { EveryPackage, PlusGst, packageLines } from '@/components/soldly/price-cards';
+import { EveryPackage, InclGst, SELLER_PRICES_NOTE, packageLines, useSellerPrice } from '@/components/soldly/price-cards';
 import { SuburbInput } from '@/components/soldly/suburb-input';
 import PlatformLayout from '@/layouts/platform-layout';
 import { formatCents, formatPrice } from '@/lib/money';
@@ -53,6 +53,7 @@ async function fetchMainAddresses(query: string): Promise<AddressOption[]> {
  * the property yourself, or give it to any agent.
  */
 export default function PackageBuy({ packages, chosen, rent = false, agencies, cancelled, everyPackage = [] }: PackageBuyProps) {
+    const sellerPrice = useSellerPrice();
     const form = useForm({
         package: packages.some((p) => p.slug === chosen) ? chosen : (packages.find((p) => p.highlighted)?.slug ?? packages[0]?.slug ?? ''),
         street_address: '',
@@ -144,8 +145,8 @@ export default function PackageBuy({ packages, chosen, rent = false, agencies, c
                                         />
                                     </span>
                                     <span className="mt-2 text-2xl font-extrabold">
-                                        {formatCents(p.price_cents)}
-                                        <PlusGst show={p.plus_gst} />
+                                        {formatCents(sellerPrice(p.price_cents, p.plus_gst))}
+                                        <InclGst show={p.plus_gst} />
                                     </span>
                                     <span className="text-brand-muted text-sm">{p.billing_note}</span>
                                     <span className="text-brand-muted mt-2 text-sm">{p.summary}</span>
@@ -199,10 +200,7 @@ export default function PackageBuy({ packages, chosen, rent = false, agencies, c
                     >
                         {picked ? `Pay ${formatPrice(picked.charge_cents ?? picked.price_cents)}` : 'Choose a package'}
                     </button>
-                    <p className="text-brand-muted text-xs">
-                        {packages.some((p) => p.plus_gst) ? 'Prices are before GST, which is added when you pay.' : 'Prices include GST.'} Payments
-                        are handled by Stripe.
-                    </p>
+                    <p className="text-brand-muted text-xs">{SELLER_PRICES_NOTE} Payments are handled by Stripe.</p>
                 </form>
             </section>
         </PlatformLayout>

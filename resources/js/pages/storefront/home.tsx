@@ -6,7 +6,7 @@ import { type FormEventHandler, useState } from 'react';
 
 import { type FaqItem, FaqList } from '@/components/soldly/faq';
 import { ListedOn } from '@/components/soldly/listed-on';
-import { PlusGst, packageLines } from '@/components/soldly/price-cards';
+import { InclGst, SELLER_PRICES_NOTE, packageLines, useSellerPrice } from '@/components/soldly/price-cards';
 import { PropertyCard, type PropertyCardData } from '@/components/soldly/property-card';
 import { SavingsCalculator } from '@/components/soldly/savings-calculator';
 import { TeamGrid, type TeamMember } from '@/components/soldly/team-grid';
@@ -64,6 +64,7 @@ export default function StorefrontHome({
     srePercent = 0,
     helpers = [],
 }: StorefrontHomeProps) {
+    const sellerPrice = useSellerPrice();
     // Where this storefront's packages list homes (Sprint 37.3); realestate.com.au and Domain if none say.
     const channelsUsed = [...new Set(packages.flatMap((p) => p.channels ?? []))].filter((c) => ['sre', 'rea', 'domain'].includes(c));
     const places = channelsUsed.length > 0 ? channelsUsed : ['rea', 'domain'];
@@ -304,10 +305,7 @@ export default function StorefrontHome({
                         <h2 id="pricing-title" className="text-3xl font-bold tracking-tight sm:text-4xl">
                             Simple pricing. No commission.
                         </h2>
-                        <p className="text-brand-muted mt-3 text-lg">
-                            {packages.some((p) => p.plus_gst) ? 'Prices are before GST; GST is added when you pay.' : 'Prices include GST.'} Pay once,
-                            listed until sold.
-                        </p>
+                        <p className="text-brand-muted mt-3 text-lg">{SELLER_PRICES_NOTE} Pay once, listed until sold.</p>
                         <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                             {packages.map((pkg) => (
                                 <div
@@ -319,8 +317,8 @@ export default function StorefrontHome({
                                         {pkg.highlighted && <span className="sf-bg rounded-full px-3 py-1 text-xs font-semibold">Most popular</span>}
                                     </div>
                                     <p className="mt-3 text-3xl font-extrabold">
-                                        {formatCents(pkg.price_cents)}
-                                        <PlusGst show={pkg.plus_gst} />
+                                        {formatCents(sellerPrice(pkg.price_cents, pkg.plus_gst))}
+                                        <InclGst show={pkg.plus_gst} />
                                     </p>
                                     <p className="text-brand-muted text-sm">{pkg.billing_note}</p>
                                     {srePercent > 0 && pkg.price_cents > 0 && (

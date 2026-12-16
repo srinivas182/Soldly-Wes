@@ -107,7 +107,8 @@ class MainSearchTest extends TestCase
 
     public function test_main_site_search_is_only_on_the_main_site(): void
     {
-        $this->get('http://harbour.stores.soldly.test/buy')->assertNotFound();
+        // Sprint 48.11: on a storefront it leads to the storefront's own search instead of a 404.
+        $this->get('http://harbour.stores.soldly.test/buy')->assertRedirect('/properties');
     }
 
     public function test_an_enquiry_after_arriving_from_the_main_site_says_so(): void

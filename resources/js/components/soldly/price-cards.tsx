@@ -59,10 +59,24 @@ export function EveryPackage({ items, className = '' }: { items: { title: string
     );
 }
 
-/** " + GST" after a price that is before GST (Sprint 38.6). */
+/** " + GST" after a price that is before GST (Sprint 38.6). Used for business prices only. */
 export function PlusGst({ show, className = 'text-sm font-semibold' }: { show?: boolean; className?: string }) {
     return show ? <span className={className}> + GST</span> : null;
 }
+
+/** A price a home owner pays, GST included (Sprint 48.11: Australian Consumer Law asks for the total price). */
+export function useSellerPrice(): (cents: number, beforeGst?: boolean) => number {
+    const gst = useGstPercent();
+    return (cents, beforeGst) => (beforeGst ? Math.round(cents * (1 + gst / 100)) : cents);
+}
+
+/** " incl. GST" after a seller's price that GST was added to. */
+export function InclGst({ show, className = 'text-brand-muted text-xs font-medium' }: { show?: boolean; className?: string }) {
+    return show ? <span className={className}> incl. GST</span> : null;
+}
+
+/** The line under seller package prices. */
+export const SELLER_PRICES_NOTE = 'Prices include GST.';
 
 export interface AgencyPlanData extends TierPricing {
     slug: string;
@@ -114,6 +128,7 @@ export function PackageCards({
     /** Where "Start with" goes for a package bought for a property (Sprint 30.3); otherwise startUrl. */
     buyUrl?: (p: SellerPackageData) => string | null;
 }) {
+    const sellerPrice = useSellerPrice();
     return (
         <div className={`grid gap-6 md:grid-cols-2 ${packages.length === 4 ? 'lg:grid-cols-4' : 'lg:grid-cols-3'}`}>
             {packages.map((p) => (
@@ -125,8 +140,8 @@ export function PackageCards({
                     <h3 className="mt-1 text-xl font-bold">{p.name}</h3>
                     <p className="text-brand-muted mt-1 text-sm">{p.summary}</p>
                     <p className="mt-4 text-3xl font-extrabold tracking-tight">
-                        {p.price_cents === 0 ? 'Free' : formatCents(p.price_cents)}
-                        <PlusGst show={p.plus_gst && p.price_cents > 0} />
+                        {p.price_cents === 0 ? 'Free' : formatCents(sellerPrice(p.price_cents, p.plus_gst))}
+                        <InclGst show={p.plus_gst && p.price_cents > 0} />
                     </p>
                     {p.billing_note && <p className="text-brand-muted text-xs">{p.billing_note}</p>}
                     <PackageChannels channels={p.channels} className="mt-3" />
