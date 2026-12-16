@@ -1,6 +1,6 @@
 # Sprint 15: HQ revenue and analytics, phone apps, and agency-run packages
 
-Status: approved by the owner (Srini, 16 Dec 2026): "Complete sprint 15 items in sequence", with 15C added the same
+Status: complete (16 Dec 2026). Approved by the owner (Srini, 16 Dec 2026): "Complete sprint 15 items in sequence", with 15C added the same
 day ("fix this gap as well; HQ no need to set any min prices, it's up to agencies to create and manage their
 packages; it should be easier for agencies to manage their own business"). Built in order 15A, 15B, 15C. Nothing is
 merged on 18–19 Dec (Real Estate Geelong go-live).
@@ -61,6 +61,11 @@ The seller ticks "I agree to the success fee" before paying (checked on the serv
 Stripe account (percentages wait for the sale price), and emails the seller; the seller pays from the order page
 (`POST /seller/orders/{order}/pay`, a website purchase, not in the app). Agency → Payments lists success fees with
 Waive (audited).
+15C.5 built: the package form is in numbered steps (name and price, who does the work, success fee, where it's
+published, anything else) with a live preview beside it, worked out by the server (`POST /agency/packages/preview`,
+nothing saved), so it shows exactly the lines sellers get. Three ready-made starters (one per service level) and
+Duplicate add hidden packages to check first; Move up and Move down save the order (keyboard-friendly, instead of
+drag); each package shows what sold this month. Typed lines are optional now that jobs and settings write lines.
 
 Sprint 15 was planned after Wes's beta review (mobile apps, super admin analytics and revenue) and skipped when work
 moved to Sprint 16. Trust and safety, also once listed for 15, was built in Sprints 16–17 (Admin → Trust).
@@ -176,3 +181,28 @@ sellers until the agency edits them.
 15A.1 → 15A.2 → 15A.3 → 15B.1 → 15B.2 → 15B.3 → 15B.4 → 15C.1 → 15C.2 → 15C.3 → 15C.4 → 15C.5, each its own branch and
 PR, green in CI and merged before the next. Owner steps: Firebase project, Apple and Google developer accounts, app
 signing keys (in the server .env or CI secrets, never in chat).
+
+## Verification
+
+| Item | Code | Tests |
+| --- | --- | --- |
+| 15A.1 Daily snapshot, 12-month history, no guessed "now" figures | `PlatformMetrics`, `soldly:metrics:snapshot` | `PlatformMetricsTest` |
+| 15A.2 Revenue and growth page, CSV | `RevenueReport`, `Admin\RevenueController`, `admin/revenue.tsx` | `RevenueReportTest`, `revenue.test.tsx` |
+| 15A.3 Marketplace, top agencies, monthly email with switch | `RevenueReport::marketplace/topAgencies`, `MonthlySummary` | `MarketplaceAndSummaryTest` |
+| 15B.1 App shell, app detection, Android build in CI | `mobile/`, `NativeApp`, `.github/workflows/mobile.yml` | `NativeAppTest`; Phone apps workflow (Android build passes) |
+| 15B.2 Phone notifications (FCM), quiet hours, settings | `PhonePush`, `FcmClient`, `SendPhonePush`, `PhoneNotificationsController` | `PhonePushTest`, `native-push.test.ts`, `notifications.test.tsx` |
+| 15B.3 No purchases in the app; links open the app | `PurchasesOnTheWebsite`, `AppLinks`, `scripts/android-app-links.mjs` | `AppRulesTest`, `native-push.test.ts` |
+| 15B.4 Admin → Phone apps | `Admin\PhoneAppsController`, `admin/phone-apps.tsx` | `PhoneAppsAdminTest`, `phone-apps.test.tsx` |
+| 15C.1 No HQ minimum | `PackageRules`, agency and admin pages | `PrivateSellingSwitchTest`, `agency-billing.test.tsx` |
+| 15C.2 Service levels and jobs on cards | `PackageServices`, `PackageIncludes` | `PackageServiceLevelsTest`, `packages-service-level.test.tsx` |
+| 15C.3 Listing follows the package | `InspectionSlots`, `OfferAlerts`, `PackageJobs` | `PackageFollowsListingTest`, `package-jobs.test.tsx` |
+| 15C.4 Success fee | `SuccessFees`, `SuccessFeeConsumer`, seller and agency pages | `SuccessFeeTest`, `success-fee.test.tsx` |
+| 15C.5 Builder, preview, starters, duplicate, order, sales | `PackageController`, `PackageStarters`, `packages.tsx` | `EasierPackagesTest`, `packages-easier.test.tsx` |
+
+Website (FeatureCatalogue): agency lines for service levels, own prices and success fees, and the package builder;
+a seller line for knowing who does what. The phone apps are not on the website until they are in the App Store and
+Google Play (owner steps: Apple and Google developer accounts, Firebase, signing key; listed on Admin → Phone apps).
+
+Not in this sprint: in-app purchases (store rules; revisit when the Australian Epic orders take effect); agents opening
+private-sale listings in their own Listing Studio (the agency's team does, as before); drag-and-drop ordering (Move
+up and Move down instead, for keyboard and screen-reader users).
