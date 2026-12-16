@@ -36,6 +36,11 @@ website is unchanged. `AppLinks` serves `/.well-known/assetlinks.json` and `/.we
 404 until set; payment and API paths stay out of the app. The Android build adds a verified App Links filter; the app
 opens tapped site links (and agency sub-domains) on the right page. iPhone camera and photo wording is set in the
 build. Account deletion was already in Settings → Profile.
+15B.4 built: Admin → Phone apps (`/admin/phone-apps`, super admins, linked from Platform overview): set-up checks (app
+id, Android links, iPhone links, Firebase), phones with notifications by platform, the ids form (app id, Android
+SHA-256 fingerprints, Apple Team ID; validated, audited), owner steps, and the store listing kit (name, subtitle,
+description, keywords, category, support and privacy addresses, reviewer notes, privacy answers for both stores,
+screenshots to take). Keys and signing files are never entered here.
 
 Sprint 15 was planned after Wes's beta review (mobile apps, super admin analytics and revenue) and skipped when work
 moved to Sprint 16. Trust and safety, also once listed for 15, was built in Sprints 16–17 (Admin → Trust).
