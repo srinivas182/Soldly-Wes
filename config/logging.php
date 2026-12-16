@@ -50,7 +50,18 @@ return [
     |
     */
 
+    // Sprint 49.2b: where the agency lock's observe mode writes what it would limit.
+    'agency_lock_channel' => env('AGENCY_LOCK_LOG_CHANNEL', 'agency_lock'),
+
     'channels' => [
+
+        'agency_lock' => [
+            'driver' => 'daily',
+            'path' => storage_path('logs/agency-lock.log'),
+            'level' => 'warning',
+            'days' => 30,
+            'replace_placeholders' => true,
+        ],
 
         'stack' => [
             'driver' => 'stack',

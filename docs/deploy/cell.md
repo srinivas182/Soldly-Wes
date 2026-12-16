@@ -101,3 +101,28 @@ How a request finds its cell: the agency's site address (directory), the ids in 
 (Stripe metadata, `?cell=`, `+c2@` reply addresses, `cl_c2_`/`c2.` credentials), the person's email at sign-in,
 then the `soldly_cell` cookie. Untagged means the home cell. Browsers are given the cookie and the edge routes them;
 calls from other systems are passed on unchanged so their signatures still check.
+
+## Switching on the agency lock (Sprint 49.2b)
+
+The lock is PostgreSQL row-level security on listings, enquiries, offices, agent profiles and portal accounts. It
+never limits the tables' owner or a superuser, so it needs the app to connect as its own role. Do this on the
+managed database after the move:
+
+1. As the owner (`doadmin`), make the app role and give it the data, not the tables:
+   ```sql
+   CREATE ROLE soldly_app LOGIN PASSWORD '<from the password manager>' NOSUPERUSER NOBYPASSRLS;
+   GRANT CONNECT ON DATABASE soldly TO soldly_app;
+   GRANT USAGE ON SCHEMA public TO soldly_app;
+   GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO soldly_app;
+   GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO soldly_app;
+   ALTER DEFAULT PRIVILEGES FOR ROLE doadmin IN SCHEMA public GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO soldly_app;
+   ALTER DEFAULT PRIVILEGES FOR ROLE doadmin IN SCHEMA public GRANT USAGE, SELECT ON SEQUENCES TO soldly_app;
+   ```
+2. The app uses `soldly_app` (`DB_USERNAME`); migrations and backups keep using the owner (`deploy-cell.sh` runs
+   `migrate` with `DB_USERNAME=doadmin`). The app's pool must be in **session** mode, or direct, with
+   `DB_EMULATE_PREPARES=false`; the lock never sets anything on a transaction-mode pool.
+3. `AGENCY_DB_LOCK=observe` for a week. Every statement it would limit is logged once to
+   `storage/logs/agency-lock-*.log`. Each one is either a missed filter (fix it) or deliberately across agencies
+   (wrap it in `AgencyScope::markAcross(...)` or use `acrossAgencies()`).
+4. When a week passes with nothing new in the log, `AGENCY_DB_LOCK=on`. To undo, set it back to `observe` or
+   `off`; no data changes either way.

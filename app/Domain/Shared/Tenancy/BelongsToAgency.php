@@ -31,6 +31,20 @@ trait BelongsToAgency
     }
 
     /**
+     * Sprint 49.2b: removing the agency scope marks the query for the database lock.
+     *
+     * @param  \Illuminate\Database\Query\Builder  $query
+     * @return AgencyBuilder<static>
+     */
+    public function newEloquentBuilder($query): AgencyBuilder
+    {
+        /** @var AgencyBuilder<static> $builder */
+        $builder = new AgencyBuilder($query);
+
+        return $builder;
+    }
+
+    /**
      * @return BelongsTo<Agency, $this>
      */
     public function agency(): BelongsTo

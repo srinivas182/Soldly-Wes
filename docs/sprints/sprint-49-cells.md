@@ -36,6 +36,17 @@ Not done here: a person in two cells choosing an agency on screen (they go to th
 keeps their choice), and portal (Domain, REA) and SRE callbacks, which go to the home cell until 49.5's listing index
 can route them by listing.
 
+49.2b built: row-level security policies on listings, enquiries, offices, agent profiles and portal accounts with the
+same rule as the agency scope (no agency set: everything; an agency set: only its rows, for reads and writes).
+`AgencyLock` tells the database the agency before each statement in an agency's request that touches those tables,
+unless the statement is marked as deliberately across agencies: `acrossAgencies()` and removing the agency scope mark
+it automatically (`AgencyBuilder`), and plain queries use `AgencyScope::markAcross()`. Only changes are sent, and
+never on a transaction-mode pool. `AGENCY_DB_LOCK` = off (default), observe (logs each statement it would limit to
+`agency-lock-*.log`) or on. The whole test suite passes in observe mode; its list of 101 statements is the review
+baseline (`docs/deploy/agency-lock-baseline.md`), and the buyer-activity lookups (across agencies by design) are
+marked. It takes effect only when the app connects as its own role rather than the tables' owner; the steps, and a
+week in observe mode on live traffic before switching on, are in `docs/deploy/cell.md`.
+
 Finding (16 Dec), and why RLS moved to 49.2b: only five models use the agency scope (listings, enquiries, offices,
 agent profiles, portal accounts), and the code has 229 deliberate cross-agency queries (networks managing member
 offices, matching, the main site, imports, the Feed API), many of them run while an agency member is signed in. A

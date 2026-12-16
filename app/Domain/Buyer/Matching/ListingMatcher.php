@@ -8,6 +8,7 @@ use App\Domain\Geo\NearbySuburbs;
 use App\Domain\Listing\Enums\ListingStatus;
 use App\Domain\Listing\Enums\ListingType;
 use App\Domain\Listing\Models\Listing;
+use App\Domain\Shared\Tenancy\AgencyScope;
 use App\Domain\Storefront\Models\Storefront;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
@@ -329,13 +330,14 @@ class ListingMatcher
                 }
             }
         };
-        $add(DB::table('saved_homes')->join('listings', 'listings.id', '=', 'saved_homes.listing_id')
+        // A buyer's activity anywhere on the platform (only suburbs are read): across agencies by design.
+        $add(AgencyScope::markAcross(DB::table('saved_homes'))->join('listings', 'listings.id', '=', 'saved_homes.listing_id')
             ->whereIn('saved_homes.user_id', $missing)->select('saved_homes.user_id', 'listings.suburb_id')->get());
-        $add(DB::table('buyer_links')->where('buyer_links.linkable_type', 'contact')->whereIn('buyer_links.user_id', $missing)
+        $add(AgencyScope::markAcross(DB::table('buyer_links'))->where('buyer_links.linkable_type', 'contact')->whereIn('buyer_links.user_id', $missing)
             ->join('offers', 'offers.contact_id', '=', 'buyer_links.linkable_id')
             ->join('listings', 'listings.id', '=', 'offers.listing_id')
             ->select('buyer_links.user_id', 'listings.suburb_id')->get());
-        $add(DB::table('buyer_links')->where('buyer_links.linkable_type', 'contact')->whereIn('buyer_links.user_id', $missing)
+        $add(AgencyScope::markAcross(DB::table('buyer_links'))->where('buyer_links.linkable_type', 'contact')->whereIn('buyer_links.user_id', $missing)
             ->join('inspection_bookings', 'inspection_bookings.contact_id', '=', 'buyer_links.linkable_id')
             ->join('inspections', 'inspections.id', '=', 'inspection_bookings.inspection_id')
             ->join('listings', 'listings.id', '=', 'inspections.listing_id')
