@@ -72,7 +72,7 @@ class TwilioClient
             throw new RuntimeException('No Australian mobile numbers are available to buy right now.');
         }
         $bought = Http::asForm()->timeout(20)->withBasicAuth(...$auth)->post("{$base}/IncomingPhoneNumbers.json", array_filter([
-            'PhoneNumber' => $available, 'SmsUrl' => $smsUrl, 'SmsMethod' => 'POST',
+            'PhoneNumber' => $available, 'SmsUrl' => Cell::tagUrl($smsUrl), 'SmsMethod' => 'POST',
             'BundleSid' => config('messaging.voice.bundle_sid'), 'AddressSid' => config('messaging.voice.address_sid'),
         ]));
         if (! $bought->successful() || ! is_string($bought->json('sid'))) {

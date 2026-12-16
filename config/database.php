@@ -110,6 +110,20 @@ return [
         ],
 
         // Sprint 49.1: the database being moved from, for soldly:db:compare during a move. Only set then.
+        // Sprint 49.3: the shared cell directory, used when CELL_DIRECTORY_CONNECTION=directory.
+        'directory' => [
+            'driver' => 'pgsql',
+            'host' => env('DIRECTORY_DB_HOST', '127.0.0.1'),
+            'port' => env('DIRECTORY_DB_PORT', '5432'),
+            'database' => env('DIRECTORY_DB_DATABASE', 'directory'),
+            'username' => env('DIRECTORY_DB_USERNAME', 'directory'),
+            'password' => env('DIRECTORY_DB_PASSWORD', ''),
+            'charset' => 'utf8',
+            'prefix' => '',
+            'search_path' => 'public',
+            'sslmode' => env('DIRECTORY_DB_SSLMODE', 'prefer'),
+        ],
+
         'old' => [
             'driver' => 'pgsql',
             'host' => env('OLD_DB_HOST', '127.0.0.1'),

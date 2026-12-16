@@ -15,6 +15,7 @@ use App\Domain\Billing\Stripe\Handlers\InvoicePaid;
 use App\Domain\Billing\Stripe\Handlers\InvoicePaymentFailed;
 use App\Domain\Billing\Stripe\Handlers\SubscriptionChanged;
 use App\Domain\Billing\Stripe\StripeEventRouter;
+use App\Domain\Cells\DirectorySync;
 use App\Domain\Compliance\Contracts\ContractBundles;
 use App\Domain\Contact\Models\Contact;
 use App\Domain\Copilot\Transcribe\AwsTranscribe;
@@ -182,6 +183,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // Sprint 49.3: keep this cell's entries in the cell directory.
+        $this->app->make(DirectorySync::class)->register();
+
         // Behind the Docker edge server (Caddy), trust its forwarded headers so links, redirects
         // and secure cookies use https and the visitor's real address (Sprint 18.7).
         $proxies = trim((string) config('soldly.trusted_proxies'));

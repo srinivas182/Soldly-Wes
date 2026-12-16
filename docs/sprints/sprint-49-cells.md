@@ -23,6 +23,19 @@ addresses `c-…+c2@`; Twilio callback URLs `?cell=2`. `Cell::of()` reads the ce
 (49.3). `/health` reports the cell. Outbox events stay inside their cell; 49.5 adds the cell when it forwards them to
 the global index. Portal enquiry addresses (`listing-<id>@`) are routed by listing through that index.
 
+49.3 built: the directory (`cells`, `cell_hosts`, `cell_people` as email hashes, `cell_agencies`) in this database
+while there is one cell and in a shared directory database after (`CELL_DIRECTORY_CONNECTION`); kept current as
+storefronts, own domains, people and agencies change (`DirectorySync`, writes never break a save) and repaired nightly
+(`soldly:cells:directory-sync`, 01:10 Sydney). The router (`Router`, `RouteToCell` middleware, off until
+`CELL_ROUTER=true`): agency site addresses by directory; webhooks and API calls by the ids they carry, passed on
+unchanged with the original host and a loop guard, 503 with Retry-After when a cell is down; sign-in by the person's
+email (sent to their cell's sign-in page with the email filled in); then the `soldly_cell` cookie, which the edge
+reads to route browsers directly (`soldly:cells:edge-map` writes `cells.caddy`; each cell has a private entrance on
+port 8080 for peered networks). The certificate check accepts other cells' domains, so one edge can answer them.
+Not done here: a person in two cells choosing an agency on screen (they go to the cell they used last; the cookie
+keeps their choice), and portal (Domain, REA) and SRE callbacks, which go to the home cell until 49.5's listing index
+can route them by listing.
+
 Finding (16 Dec), and why RLS moved to 49.2b: only five models use the agency scope (listings, enquiries, offices,
 agent profiles, portal accounts), and the code has 229 deliberate cross-agency queries (networks managing member
 offices, matching, the main site, imports, the Feed API), many of them run while an agency member is signed in. A
