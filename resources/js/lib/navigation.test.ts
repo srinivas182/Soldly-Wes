@@ -18,7 +18,11 @@ describe('navigation', () => {
         for (const [area, groups] of Object.entries(navigation)) {
             const items = groups.flatMap((group) => group.items);
             // Grouped menus: admin's Platform group (28.1) and Website requests, agency's Website changes (30.4).
-            expect(items.length).toBeLessThanOrEqual(area === 'admin' ? 20 : area === 'agency' ? 18 : 16);
+            // Sprint 48.12: agency items can be for some roles only, so count what each role sees.
+            for (const role of area === 'agency' ? ['principal', 'admin', 'assistant'] : ['any']) {
+                const seen = items.filter((item) => !item.roles || item.roles.includes(role));
+                expect(seen.length).toBeLessThanOrEqual(area === 'admin' ? 20 : area === 'agency' ? 18 : 16);
+            }
             for (const item of items) {
                 expect(item.title).not.toBe('');
                 expect(item.href.startsWith('/')).toBe(true);
