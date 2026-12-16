@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Platform;
 
+use App\Domain\Cells\ListingIndex;
 use App\Domain\Listing\Models\Listing;
 use App\Domain\Listing\Public\MainSiteListings;
 use App\Domain\Listing\Studio\ListingSchema;
@@ -54,7 +55,14 @@ class MainSearchController extends Controller
         $filters['sold'] = $mode === 'sold';
 
         $storefronts = $this->listings->storefronts();
-        $page = $this->listings->search($filters, $storefronts);
+        // Sprint 49.5: with several cells, every cell's listings come from the platform-wide index.
+        if (ListingIndex::enabled()) {
+            $page = app(ListingIndex::class)->search($filters, max(1, $request->integer('page', 1)));
+            $cards = array_values($page->items());
+        } else {
+            $page = $this->listings->search($filters, $storefronts);
+            $cards = array_map(fn (Listing $l) => $this->listings->card($l, $storefronts), array_values($page->items()));
+        }
 
         [$title, $description] = self::TITLES[$mode];
         $filtered = collect($filters)->except(['type', 'sold'])->filter(fn ($v) => $v !== null && $v !== '')->isNotEmpty();
@@ -70,7 +78,7 @@ class MainSearchController extends Controller
             'title' => $title,
             'filters' => array_intersect_key($filters, array_flip(['suburb', 'min', 'max', 'beds', 'property_type', 'seller'])),
             'results' => [
-                'data' => array_map(fn (Listing $l) => $this->listings->card($l, $storefronts), array_values($page->items())),
+                'data' => $cards,
                 'total' => $page->total(),
                 'current' => $page->currentPage(),
                 'last' => $page->lastPage(),

@@ -55,6 +55,15 @@ directory, all in one transaction; files are copied between the cells' Spaces fo
 agency: `PauseMovingAgency` answers 423 to changes), import, finish-move (refuses if anything changed since the file
 was made) and --cancel. The nightly directory repair leaves moved agencies alone. Steps in docs/deploy/cell.md.
 
+49.5 built: `listing_index` in the directory database, written from the outbox by `ListingIndexConsumer` with the
+main site's search card; the main site's search reads it when `CELL_GLOBAL_INDEX=true` (tested to give the same
+results as the local search for every filter); the router sends Domain enquiries and `listing-…@` emails to the
+listing's cell through it. `HqSync`: the home cell sends platform settings, plans and HQ packages to every cell
+hourly, signed with `CELL_SHARED_KEY` (`/internal/cells/hq` refuses unsigned calls and never runs in the home cell);
+each cell reports its daily figures to `cell_metrics`. Admin → Cells (super admins, linked from the overview):
+every cell with its agencies, people, site addresses, indexed listings and subscriptions, the platform totals, and
+which multi-cell settings are on. Command `soldly:cells:sync --push --figures --index`.
+
 Finding (16 Dec), and why RLS moved to 49.2b: only five models use the agency scope (listings, enquiries, offices,
 agent profiles, portal accounts), and the code has 229 deliberate cross-agency queries (networks managing member
 offices, matching, the main site, imports, the Feed API), many of them run while an agency member is signed in. A

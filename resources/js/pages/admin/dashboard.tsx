@@ -57,6 +57,14 @@ export default function AdminDashboard({ stats, billing }: AdminDashboardProps) 
                         )}
                         {superAdmin && (
                             <Link
+                                href="/admin/cells"
+                                className="border-brand-line inline-flex min-h-10 items-center rounded-full border bg-white px-4 text-sm font-medium"
+                            >
+                                Cells
+                            </Link>
+                        )}
+                        {superAdmin && (
+                            <Link
                                 href="/admin/phone-apps"
                                 className="border-brand-line inline-flex min-h-10 items-center rounded-full border bg-white px-4 text-sm font-medium"
                             >

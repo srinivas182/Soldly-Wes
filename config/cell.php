@@ -37,6 +37,16 @@ return [
     */
     'move_disk' => env('CELL_MOVE_DISK', 'local'),
 
+    /*
+    | Sprint 49.5: write this cell's listings to the platform-wide index and search it on the main site (on in
+    | every cell once there are two), and the key cells sign HQ settings and figures with.
+    */
+    'global_index' => (bool) env('CELL_GLOBAL_INDEX', false),
+    'shared_key' => env('CELL_SHARED_KEY'),
+
+    /** HQ records the home cell sends to every other cell. */
+    'hq_tables' => ['platform_settings', 'agency_plans', 'seller_packages'],
+
     /** Name of the cookie the edge reads to send a visitor straight to their cell. */
     'cookie' => 'soldly_cell',
 ];

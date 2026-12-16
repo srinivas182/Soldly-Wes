@@ -20,7 +20,7 @@ class Router
     /** Sign-in requests that carry the person's email address. */
     private const SIGN_IN_PATHS = ['login', 'login/link', 'login/code', 'forgot-password'];
 
-    public function __construct(private readonly Directory $directory) {}
+    public function __construct(private readonly Directory $directory, private readonly ListingIndex $index) {}
 
     public function cellFor(Request $request): string
     {
@@ -81,10 +81,17 @@ class Router
                 }
             }
         }
+        // Sprint 49.5: portal enquiries carry the listing's id; the listing index knows its cell.
+        if ($request->is('webhooks/portals/domain/*') && is_string($ad = $request->input('providerAdId')) && $ad !== '') {
+            return $this->index->cellForPublicId($ad) ?? Cell::home();
+        }
         if ($request->is('webhooks/inbound/email')) {
             $notice = (array) json_decode((string) $request->json('Message', ''), true);
             foreach ((array) ($notice['receipt']['recipients'] ?? $notice['mail']['destination'] ?? []) as $to) {
                 if (is_string($to) && ($cell = Cell::of(Str::lower($to))) !== Cell::home()) {
+                    return $cell;
+                }
+                if (is_string($to) && preg_match('/^listing-([0-9a-z]{26})@/i', $to, $m) === 1 && ($cell = $this->index->cellForPublicId($m[1])) !== null) {
                     return $cell;
                 }
             }
