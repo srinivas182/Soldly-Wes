@@ -22,7 +22,20 @@ export default function Report({ area, listing, report, canShare, pastInterest =
 
     return (
         <BackOfficeShell area={area} title="Buyer interest">
-            <PageHeader title={`Buyer interest: ${report.address}`} description="Enquiries, inspections and what buyers said, week by week." />
+            <PageHeader
+                title={`Buyer interest: ${report.address}`}
+                description="Enquiries, inspections and what buyers said, week by week."
+                actions={
+                    <span className="flex flex-wrap gap-4">
+                        <a href={`/${area}/buyer-leads?listing=${listing}`} className="text-brand-green font-medium underline">
+                            Buyers for this home
+                        </a>
+                        <a href={`/${area}/buyer-leads/listings/${listing}/report.pdf`} className="text-brand-green font-medium underline">
+                            Download the report (PDF)
+                        </a>
+                    </span>
+                }
+            />
             {typeof flash.status === 'string' && (
                 <p role="status" className="bg-tone-green-bg text-tone-green-fg mb-4 rounded-xl p-3 text-sm">
                     {flash.status}
