@@ -1,8 +1,9 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/layouts/back-office-shell', () => ({ default: ({ children }: { children: React.ReactNode }) => <div>{children}</div> }));
-vi.mock('@inertiajs/react', () => ({ router: { get: vi.fn() } }));
+const { put } = vi.hoisted(() => ({ put: vi.fn() }));
+vi.mock('@inertiajs/react', () => ({ router: { get: vi.fn(), put } }));
 
 import Revenue, { type MonthRow, pct } from './revenue';
 
@@ -48,6 +49,9 @@ describe('Revenue and growth (Sprint 15A.2)', () => {
                 packages={[]}
                 states={[{ name: 'VIC', cents: 14900 }]}
                 now_since="2026-12-17"
+                marketplace={{ sold: 3, median_days_to_sell: 24, enquiries_per_listing: 6.5, offers_per_sale: null }}
+                top_agencies={[{ agency: 'Real Estate Geelong', listed: 12, sold: 3, paid_cents: 44900 }]}
+                monthly_summary={true}
             />,
         );
         expect(screen.getByText('Net revenue, 3 months').nextSibling).toHaveTextContent('$1,500');
@@ -61,6 +65,11 @@ describe('Revenue and growth (Sprint 15A.2)', () => {
             '/admin/revenue.csv?table=states&months=3',
         );
         expect(screen.getByLabelText('Dec 26: $500')).toBeInTheDocument();
+        expect(screen.getByText('Median days to sell').nextSibling).toHaveTextContent('24 days');
+        expect(screen.getByText('Offers per sale').nextSibling).toHaveTextContent('–');
+        expect(screen.getByRole('row', { name: /Real Estate Geelong 12 3 \$449/ })).toBeInTheDocument();
+        fireEvent.click(screen.getByRole('checkbox', { name: /Email super admins/ }));
+        expect(put).toHaveBeenCalledWith('/admin/revenue/summary', { on: false }, { preserveScroll: true });
     });
 
     it('formats rates', () => {

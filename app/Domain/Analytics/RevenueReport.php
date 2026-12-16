@@ -106,6 +106,61 @@ class RevenueReport
         return $this->exGst($packages->concat($subscriptions), 'State not known');
     }
 
+    /**
+     * Sprint 15A.3: how the marketplace is moving over the period.
+     *
+     * @return array{sold: int, median_days_to_sell: int|null, enquiries_per_listing: float|null, offers_per_sale: float|null}
+     */
+    public function marketplace(int $months): array
+    {
+        [$from, $to] = $this->range($months);
+        $days = DB::table('listings')->whereNull('deleted_at')->whereNotNull('listed_at')->where('sold_at', '>=', $from)->where('sold_at', '<', $to)
+            ->selectRaw('extract(epoch from (sold_at - listed_at)) / 86400 as d')->pluck('d')->map(fn ($d) => (float) $d)->sort()->values();
+        $median = $days->isEmpty() ? null : (int) round($days->count() % 2 === 1
+            ? $days[intdiv($days->count(), 2)]
+            : ($days[$days->count() / 2 - 1] + $days[$days->count() / 2]) / 2);
+        $listed = DB::table('listings')->whereNull('deleted_at')->where('listed_at', '>=', $from)->where('listed_at', '<', $to)->count();
+        $enquiries = DB::table('enquiries')->where('created_at', '>=', $from)->where('created_at', '<', $to)->count();
+        $offers = DB::table('offers')->where('created_at', '>=', $from)->where('created_at', '<', $to)->count();
+
+        return [
+            'sold' => $days->count(),
+            'median_days_to_sell' => $median,
+            'enquiries_per_listing' => $listed === 0 ? null : round($enquiries / $listed, 1),
+            'offers_per_sale' => $days->isEmpty() ? null : round($offers / $days->count(), 1),
+        ];
+    }
+
+    /**
+     * Sprint 15A.3: the ten agencies with the most listings in the period, with their sales and what
+     * they paid HQ (plans, websites and AI packs, without GST).
+     *
+     * @return list<array{agency: string, listed: int, sold: int, paid_cents: int}>
+     */
+    public function topAgencies(int $months): array
+    {
+        [$from, $to] = $this->range($months);
+        $listed = DB::table('listings')->whereNull('deleted_at')->whereNotNull('agency_id')->where('listed_at', '>=', $from)->where('listed_at', '<', $to)
+            ->groupBy('agency_id')->selectRaw('agency_id, count(*) as n')->orderByDesc('n')->limit(10)->pluck('n', 'agency_id');
+        if ($listed->isEmpty()) {
+            return [];
+        }
+        $ids = $listed->keys()->all();
+        $sold = DB::table('listings')->whereNull('deleted_at')->whereIn('agency_id', $ids)->where('sold_at', '>=', $from)->where('sold_at', '<', $to)
+            ->groupBy('agency_id')->selectRaw('agency_id, count(*) as n')->pluck('n', 'agency_id');
+        $paid = DB::table('orders')->whereNull('stripe_account')->whereIn('agency_id', $ids)->whereIn('kind', [OrderKind::Subscription->value, OrderKind::WebsiteWork->value])
+            ->whereIn('status', self::SETTLED)->where('paid_at', '>=', $from)->where('paid_at', '<', $to)
+            ->groupBy('agency_id')->selectRaw('agency_id, sum(total_cents - gst_cents) as c')->pluck('c', 'agency_id');
+        $names = DB::table('agencies')->whereIn('id', $ids)->pluck('name', 'id');
+
+        return $listed->map(fn ($n, $id) => [
+            'agency' => (string) ($names[$id] ?? 'Agency '.$id),
+            'listed' => (int) $n,
+            'sold' => (int) ($sold[$id] ?? 0),
+            'paid_cents' => (int) ($paid[$id] ?? 0),
+        ])->values()->all();
+    }
+
     /** @return list<string> e.g. "2026-12" */
     public function availableMonths(): array
     {

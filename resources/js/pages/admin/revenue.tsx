@@ -44,6 +44,9 @@ export interface RevenueProps {
     packages: NamedCents[];
     states: NamedCents[];
     now_since: string | null;
+    marketplace: { sold: number; median_days_to_sell: number | null; enquiries_per_listing: number | null; offers_per_sale: number | null };
+    top_agencies: { agency: string; listed: number; sold: number; paid_cents: number }[];
+    monthly_summary: boolean;
 }
 
 export function monthLabel(month: string): string {
@@ -110,7 +113,18 @@ function Download({ table, months }: { table: string; months: number }) {
 }
 
 /** Admin → Revenue and growth (Sprint 15A.2): trends from the daily snapshot. */
-export default function Revenue({ months, choices, monthly, plans, packages, states, now_since }: RevenueProps) {
+export default function Revenue({
+    months,
+    choices,
+    monthly,
+    plans,
+    packages,
+    states,
+    now_since,
+    marketplace,
+    top_agencies,
+    monthly_summary,
+}: RevenueProps) {
     const total = monthly.reduce((sum, r) => sum + r.net_cents, 0);
     const latest = monthly[monthly.length - 1];
 
@@ -233,6 +247,67 @@ export default function Revenue({ months, choices, monthly, plans, packages, sta
                     </div>
                 </SectionCard>
             </div>
+
+            <SectionCard title="Marketplace" className="mt-5">
+                <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+                    <Stat label="Homes sold" value={num(marketplace.sold)} />
+                    <Stat
+                        label="Median days to sell"
+                        value={marketplace.median_days_to_sell === null ? '–' : `${marketplace.median_days_to_sell} days`}
+                    />
+                    <Stat label="Enquiries per home listed" value={num(marketplace.enquiries_per_listing)} />
+                    <Stat label="Offers per sale" value={num(marketplace.offers_per_sale)} />
+                </div>
+            </SectionCard>
+
+            <SectionCard title="Top agencies by homes listed" className="mt-5">
+                {top_agencies.length === 0 ? (
+                    <p className="text-sm text-neutral-600">No agency listings in this period.</p>
+                ) : (
+                    <>
+                        <table className="w-full text-right text-sm tabular-nums">
+                            <caption className="sr-only">The ten agencies with the most homes listed</caption>
+                            <thead className="text-xs text-neutral-600">
+                                <tr>
+                                    <th scope="col" className="py-2 text-left">
+                                        Agency
+                                    </th>
+                                    <th scope="col">Listed</th>
+                                    <th scope="col">Sold</th>
+                                    <th scope="col">Paid us (no GST)</th>
+                                </tr>
+                            </thead>
+                            <tbody className="divide-y divide-neutral-100">
+                                {top_agencies.map((a) => (
+                                    <tr key={a.agency}>
+                                        <th scope="row" className="py-2 text-left font-medium">
+                                            {a.agency}
+                                        </th>
+                                        <td>{num(a.listed)}</td>
+                                        <td>{num(a.sold)}</td>
+                                        <td>{money(a.paid_cents)}</td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                        <div className="mt-3">
+                            <Download table="agencies" months={months} />
+                        </div>
+                    </>
+                )}
+            </SectionCard>
+
+            <SectionCard title="Monthly summary email" className="mt-5">
+                <label className="flex items-start gap-3 text-sm">
+                    <input
+                        type="checkbox"
+                        className="mt-0.5"
+                        checked={monthly_summary}
+                        onChange={(e) => router.put('/admin/revenue/summary', { on: e.target.checked }, { preserveScroll: true })}
+                    />
+                    <span>Email super admins last month against the month before, on the 1st of each month.</span>
+                </label>
+            </SectionCard>
         </BackOfficeShell>
     );
 }

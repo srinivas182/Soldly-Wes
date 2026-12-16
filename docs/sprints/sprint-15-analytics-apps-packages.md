@@ -11,6 +11,10 @@ AI credit packs are counted from the paid subscription invoices they sit on and 
 revenue columns; a month-by-month table (plans, packages, websites, AI packs, refunds without GST, net, MRR, new
 agencies, agents and sellers, trial conversion, churn, listed, sold, enquiries, offers); plans, packages and states;
 CSV of each (formula-safe). Months before the nightly snapshot show "–" for MRR and active people.
+15A.3 built: on the same page, the marketplace (homes sold, median days from listed to sold, enquiries per home listed,
+offers per sale), the ten agencies with most homes listed (sold, and what they paid Soldly without GST; CSV), and the
+monthly summary email (`soldly:metrics:monthly-summary`, 07:30 Sydney on the 1st, to super admins: last month against
+the month before, "not recorded" rather than a guess) with an on/off switch (audited).
 
 Sprint 15 was planned after Wes's beta review (mobile apps, super admin analytics and revenue) and skipped when work
 moved to Sprint 16. Trust and safety, also once listed for 15, was built in Sprints 16–17 (Admin → Trust).
