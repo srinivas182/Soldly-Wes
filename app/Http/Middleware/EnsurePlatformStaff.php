@@ -19,7 +19,7 @@ class EnsurePlatformStaff
     /** What support staff may change: the queues where they help customers (Sprint 48.10). */
     public const SUPPORT_MAY_CHANGE = [
         'admin.approvals.', 'admin.enquiries.', 'admin.trust.', 'admin.privacy.', 'admin.ideas.', 'admin.moves.',
-        'admin.agencies.licence', 'admin.contracts.resend', 'admin.website-requests.', 'admin.marketplace.review',
+        'admin.agencies.licence', 'admin.contracts.resend', 'admin.website-requests.', 'admin.marketplace.review', 'support.leave',
     ];
 
     public static function supportMayChange(?string $routeName): bool
