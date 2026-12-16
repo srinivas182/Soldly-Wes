@@ -4,6 +4,7 @@ namespace App\Domain\Enquiry\Models;
 
 use App\Domain\Enquiry\Enums\EnquirySource;
 use App\Domain\Enquiry\Enums\EnquiryStatus;
+use App\Domain\Leads\BuyerScores;
 use App\Domain\Listing\Models\Listing;
 use App\Domain\Shared\Tenancy\BelongsToAgency;
 use App\Models\User;
@@ -41,6 +42,16 @@ class Enquiry extends Model
 {
     /** @use HasFactory<EnquiryFactory> */
     use BelongsToAgency, HasFactory;
+
+    /** Every listing enquiry gets its likelihood score as it arrives (Sprint 47.4). */
+    protected static function booted(): void
+    {
+        static::created(function (Enquiry $enquiry): void {
+            if ($enquiry->listing_id !== null) {
+                app(BuyerScores::class)->rescore($enquiry);
+            }
+        });
+    }
 
     protected $fillable = [
         'listing_id', 'agency_id', 'buyer_id', 'assigned_to', 'source', 'status', 'name', 'email', 'phone',

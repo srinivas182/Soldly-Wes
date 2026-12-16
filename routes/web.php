@@ -134,6 +134,7 @@ use App\Http\Controllers\InspectionsController;
 use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\InvoiceController;
 use App\Http\Controllers\Leads\AuthoritiesController;
+use App\Http\Controllers\Leads\BuyerLeadsController;
 use App\Http\Controllers\Leads\DealsController;
 use App\Http\Controllers\Leads\ListingsController;
 use App\Http\Controllers\Leads\ProposalsController;
@@ -426,6 +427,7 @@ Route::get('preview/{token}', [ListingPreviewController::class, 'show'])->where(
 Route::post('preview/{token}/approve', [ListingPreviewController::class, 'approve'])->where('token', '[A-Za-z0-9]{40}')->middleware('throttle:10,1')->name('listing.preview.approve');
 Route::get('vendor/{token}', [VendorPageController::class, 'show'])->where('token', '[A-Za-z0-9]{40}')->middleware('throttle:60,1')->name('vendor.page');
 Route::get('vendor/{token}/documents/{document}', [VendorPageController::class, 'document'])->where('token', '[A-Za-z0-9]{40}')->whereNumber('document')->middleware('throttle:30,1')->name('vendor.page.document');
+Route::get('vendor/{token}/report.pdf', [VendorPageController::class, 'report'])->where('token', '[A-Za-z0-9]{40}')->middleware('throttle:20,1')->name('vendor.page.report'); // Sprint 47.4
 Route::post('vendor/{token}/inspections', [VendorPageController::class, 'addTimes'])->where('token', '[A-Za-z0-9]{40}')->middleware('throttle:20,1')->name('vendor.page.inspections'); // Sprint 47.1
 Route::post('vendor/{token}/inspections/{inspection}/cancel', [VendorPageController::class, 'cancelTime'])->where('token', '[A-Za-z0-9]{40}')->whereNumber('inspection')->middleware('throttle:20,1')->name('vendor.page.inspections.cancel');
 Route::get('proposals/{token}', [ProposalPublicController::class, 'show'])->where('token', '[A-Za-z0-9]{40}')->middleware('throttle:60,1')->name('proposals.public.show');
@@ -500,6 +502,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         BriefAnswersController::routes('seller');
         ListingBuyersController::routes('seller');
         Route::get('documents', SellerDocumentsController::class)->name('documents');
+        BuyerLeadsController::routes('seller'); // buyer leads and reports (Sprint 47.4)
         Route::post('inspections', [InspectionsController::class, 'store'])->defaults('area', 'seller')->middleware('throttle:30,1')->name('inspections.store');
         Route::post('inspections/windows/{window}/withdraw', [InspectionsController::class, 'withdrawWindow'])->defaults('area', 'seller')->where('window', '[a-z0-9]{12}')->name('inspections.windows.withdraw'); // Sprint 47.1
         Route::get('inspections/{inspection}', [InspectionsController::class, 'show'])->defaults('area', 'seller')->whereNumber('inspection')->name('inspections.show');
@@ -684,6 +687,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('listings/{listing}/inspection-report/share', [InspectionsController::class, 'shareReport'])->defaults('area', 'agent')->where('listing', '[0-9a-z]{26}')->middleware('throttle:10,1')->name('inspections.report.share');
         LegalController::routes('agent');
         ListingBuyersController::routes('agent');
+        BuyerLeadsController::routes('agent'); // buyer leads and reports (Sprint 47.4)
         Route::post('inspections', [InspectionsController::class, 'store'])->defaults('area', 'agent')->middleware('throttle:30,1')->name('inspections.store');
         Route::post('inspections/windows/{window}/withdraw', [InspectionsController::class, 'withdrawWindow'])->defaults('area', 'agent')->where('window', '[a-z0-9]{12}')->name('inspections.windows.withdraw'); // Sprint 47.1
         Route::put('inspections/listings/{listing}/seller-times', [InspectionsController::class, 'sellerTimes'])->defaults('area', 'agent')->where('listing', '[0-9a-z]{26}')->name('inspections.seller-times'); // Sprint 47.1
@@ -748,6 +752,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ListingBuyersController::routes('agency');
         Route::get('demand', AgencyDemandController::class)->name('demand');
         BriefAnswersController::routes('agency');
+        BuyerLeadsController::routes('agency'); // buyer leads and reports (Sprint 47.4)
         Route::post('inspections', [InspectionsController::class, 'store'])->defaults('area', 'agency')->middleware('throttle:30,1')->name('inspections.store');
         Route::post('inspections/windows/{window}/withdraw', [InspectionsController::class, 'withdrawWindow'])->defaults('area', 'agency')->where('window', '[a-z0-9]{12}')->name('inspections.windows.withdraw'); // Sprint 47.1
         Route::put('inspections/listings/{listing}/seller-times', [InspectionsController::class, 'sellerTimes'])->defaults('area', 'agency')->where('listing', '[0-9a-z]{26}')->name('inspections.seller-times'); // Sprint 47.1

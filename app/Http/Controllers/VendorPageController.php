@@ -9,6 +9,7 @@ use App\Domain\Inspection\InspectionSlots;
 use App\Domain\Inspection\InspectionTimes;
 use App\Domain\Inspection\Models\InspectionAttendance;
 use App\Domain\Inspection\Notifications\SellerChangedTimes;
+use App\Domain\Leads\BuyerLeads;
 use App\Domain\Listing\Models\Inspection;
 use App\Domain\Listing\Models\Listing;
 use App\Domain\Marketplace\Models\SellerReport;
@@ -61,8 +62,21 @@ class VendorPageController extends Controller
             'offers' => ['count' => Offer::query()->visible()->where('listing_id', $listing->id)->count(), 'url' => url('/vendor-offers/'.$token)],
             // Sprint 47.1: the seller adds and cancels times when the agency allows it. No buyer names here.
             'times' => $this->times($listing),
+            // Sprint 47.4: buyers' names only when the agency allows it; never email or phone.
+            'buyers' => $listing->show_buyer_names_to_seller ? $attendances->load('contact')->groupBy('contact_id')
+                ->map(fn ($g) => ['name' => $g->first()?->contact?->displayName() ?? 'Buyer', 'visits' => $g->count()])->values()->take(100) : null,
+            'reportUrl' => url('/vendor/'.$token.'/report.pdf'),
             'documents' => $this->documents($listing)->map(fn (Document $d) => ['id' => $d->id, 'title' => $d->title, 'added' => $d->created_at->setTimezone($tz)->format('j M Y')])->values(),
         ]);
+    }
+
+    /** The vendor's buyer report as a PDF (Sprint 47.4): no contact details, names only if allowed. */
+    public function report(string $token, BuyerLeads $leads, AuditLogger $audit): HttpResponse
+    {
+        $listing = $this->listing($token);
+        $audit->log('vendor_page.report_pdf', $listing);
+
+        return response($leads->pdf($listing), 200, ['Content-Type' => 'application/pdf', 'Content-Disposition' => 'attachment; filename="buyer-report.pdf"']);
     }
 
     /** Add an open home or private times from the vendor's page (Sprint 47.1). */
