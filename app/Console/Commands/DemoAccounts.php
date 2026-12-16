@@ -7,6 +7,11 @@ use App\Domain\Agency\Enums\MembershipStatus;
 use App\Domain\Agency\Models\Agency;
 use App\Domain\Agency\Models\AgentProfile;
 use App\Domain\Demo\Demo;
+use App\Domain\Developer\DeveloperApps;
+use App\Domain\Developer\Models\Developer;
+use App\Domain\Identity\Enums\PlatformRole;
+use App\Domain\Marketing\Models\TemplateDesigner;
+use App\Domain\Partners\Models\Partner;
 use App\Models\User;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Hash;
@@ -25,6 +30,14 @@ class DemoAccounts extends Command
         ['Sam Reid', 'sam@northbank.soldly.test', AgencyRole::Agent, 'Sales agent'],
         ['Aisha Patel', 'aisha@northbank.soldly.test', AgencyRole::Agent, 'Sales agent'],
         ['Tom Lee', 'tom@northbank.soldly.test', AgencyRole::Assistant, 'Sales associate'],
+    ];
+
+    /** Sign-ins for the roles outside an agency (Sprint 48.9): name, email, role. */
+    public const OTHERS = [
+        ['Sophie Nguyen', 'sophie@support.soldly.test', 'support'],
+        ['Liam Brooks', 'liam@partner.soldly.test', 'partner'],
+        ['Nina Rossi', 'nina@designer.soldly.test', 'designer'],
+        ['Dev Patel', 'dev@developer.soldly.test', 'developer'],
     ];
 
     protected $signature = 'soldly:demo:accounts';
@@ -61,9 +74,33 @@ class DemoAccounts extends Command
                 ['office_id' => $office?->id, 'slug' => Str::slug($name), 'title' => $title, 'licence_state' => 'QLD']);
             $rows[] = [$role->label(), $name, $email, $added ? 'added' : 'already there'];
         }
+        foreach (self::OTHERS as [$name, $email, $role]) {
+            $user = User::query()->firstOrCreate(['email' => $email], ['name' => $name, 'password' => Hash::make('password')]);
+            $added = $user->wasRecentlyCreated;
+            if ($user->email_verified_at === null) {
+                $user->forceFill(['email_verified_at' => now()])->save();
+            }
+            $added = match ($role) {
+                'support' => $this->ensure($user->platform_role === null, fn () => $user->forceFill(['platform_role' => PlatformRole::Support])->save()) || $added,
+                'partner' => Partner::query()->firstOrCreate(['kind' => 'partner', 'user_id' => $user->id, 'agency_id' => null], ['code' => 'DEMOLIAM', 'status' => 'active'])->wasRecentlyCreated || $added,
+                'designer' => TemplateDesigner::query()->firstOrCreate(['user_id' => $user->id], ['business_name' => 'Rossi Design Studio', 'status' => 'approved'])->wasRecentlyCreated || $added,
+                default => Developer::query()->firstOrCreate(['user_id' => $user->id], ['business_name' => 'Harbour Apps', 'country' => 'AU', 'terms_version' => DeveloperApps::TERMS_VERSION, 'terms_accepted_at' => now(), 'status' => 'active'])->wasRecentlyCreated || $added,
+            };
+            $rows[] = [ucfirst($role), $name, $email, $added ? 'added' : 'already there'];
+        }
         $this->table(['Role', 'Name', 'Email', ''], $rows);
         $this->line('Demo accounts sign in with the password "password", or with the one-click buttons on the sign-in page.');
 
         return self::SUCCESS;
+    }
+
+    /** Runs $change when $needed, and says whether it did. */
+    private function ensure(bool $needed, callable $change): bool
+    {
+        if ($needed) {
+            $change();
+        }
+
+        return $needed;
     }
 }
