@@ -41,6 +41,10 @@ if grep -qE '^SOLDLY_DEMO=true' .env && { [ -z "$PREVIOUS" ] || grep -qE '^RESET
     # Refuses (and the deploy carries on) once real accounts are on the site (Sprint 48.6).
     "${COMPOSE[@]}" run --rm --no-deps app php artisan soldly:demo:reset --force || echo "Demo rebuild skipped."
 fi
+# Sprint 48.8: a demo sign-in for every agency role; only adds what is missing, never resets.
+if grep -qE '^SOLDLY_DEMO=true' .env; then
+    "${COMPOSE[@]}" run --rm --no-deps app php artisan soldly:demo:accounts || echo "Demo accounts skipped."
+fi
 
 log "Starting the new version"
 "${COMPOSE[@]}" up -d --remove-orphans
