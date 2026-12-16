@@ -39,6 +39,8 @@ interface PackageProps {
     cancelled: boolean;
     refundPolicy?: string;
     member?: { percent: number; member: boolean; join_url: string } | null;
+    /** Sprint 48.3: pay at settlement through a partner the seller of the package connected. */
+    payLater?: { partner: string; name: string; fee: string }[];
 }
 
 interface Quote {
@@ -63,6 +65,7 @@ export default function ChoosePackage({
     cancelled,
     refundPolicy,
     member = null,
+    payLater = [],
 }: PackageProps) {
     const { errors } = usePage<{ errors: Record<string, string> }>().props;
     const upgrades = packages.filter((p) => !current || p.price_cents > current.price_cents);
@@ -72,6 +75,7 @@ export default function ChoosePackage({
     const [quote, setQuote] = useState<Quote | null>(null);
     const [promoError, setPromoError] = useState<string | null>(null);
     const [busy, setBusy] = useState(false);
+    const [payWith, setPayWith] = useState('card');
 
     const subtotal = useMemo(() => {
         const pkg = packages.find((p) => p.slug === chosen);
@@ -101,7 +105,7 @@ export default function ChoosePackage({
     const pay = () =>
         router.post(
             `/seller/listings/${listing.id}/checkout`,
-            { ...choice, promo_code: quote ? promo : null },
+            { ...choice, promo_code: quote ? promo : null, pay_with: payWith },
             { onStart: () => setBusy(true), onFinish: () => setBusy(false) },
         );
 
@@ -254,6 +258,33 @@ export default function ChoosePackage({
                         )}
                     </p>
                 )}
+                {payLater.length > 0 && total > 0 && (
+                    <fieldset className="mt-4 text-sm">
+                        <legend className="font-medium">How would you like to pay?</legend>
+                        <label className="mt-2 flex items-start gap-2">
+                            <input type="radio" name="pay-with" checked={payWith === 'card'} onChange={() => setPayWith('card')} className="mt-1" />
+                            <span>Pay now by card</span>
+                        </label>
+                        {payLater.map((p) => (
+                            <label key={p.partner} className="mt-2 flex items-start gap-2">
+                                <input
+                                    type="radio"
+                                    name="pay-with"
+                                    checked={payWith === p.partner}
+                                    onChange={() => setPayWith(p.partner)}
+                                    className="mt-1"
+                                />
+                                <span>
+                                    Pay at settlement with {p.name}
+                                    <span className="text-brand-muted block text-xs">
+                                        {p.fee} You apply on {p.name}’s own form, and repay at settlement, if the home is withdrawn, or by {p.name}’s
+                                        deadline, under their terms. We don’t recommend a lender or give credit advice.
+                                    </span>
+                                </span>
+                            </label>
+                        ))}
+                    </fieldset>
+                )}
                 <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
                     <p className="text-xl font-bold">
                         Total {formatCentsExact(total)} <span className="text-brand-muted text-sm font-normal">inc GST</span>
@@ -264,7 +295,7 @@ export default function ChoosePackage({
                         disabled={busy || (chosen === null && extras.length === 0) || (!canPay && total > 0)}
                         className="bg-brand-ink min-h-12 rounded-full px-6 font-semibold text-white disabled:opacity-60"
                     >
-                        {total === 0 ? 'Confirm' : 'Pay securely'}
+                        {total === 0 ? 'Confirm' : payWith === 'card' ? 'Pay securely' : 'Apply to pay at settlement'}
                     </button>
                 </div>
                 <InputError message={errors.package ?? errors.addons ?? errors.promo_code} className="mt-2" />

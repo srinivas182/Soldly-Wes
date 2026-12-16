@@ -6,6 +6,8 @@ use App\Domain\Billing\Enums\InvoiceType;
 use App\Domain\Billing\Enums\OrderKind;
 use App\Domain\Billing\Models\Invoice;
 use App\Domain\Billing\Models\Order;
+use App\Domain\Billing\PayLater\PayLater;
+use App\Domain\Billing\PayLater\PayLaterPartner;
 use App\Domain\Billing\Payments;
 use App\Domain\Compliance\Contracts\ContractBundles;
 use App\Domain\Listing\Enums\ListingStatus;
@@ -57,6 +59,8 @@ class CheckoutController extends Controller
             'refundPolicy' => $storefront->refundPolicyText(),
             'cancelled' => $request->query('checkout') === 'cancelled',
             'member' => $this->memberOffer($storefront, $this->seller($request)),
+            // Sprint 48.3: pay at settlement with a partner the storefront connected; the vendor chooses.
+            'payLater' => app(PayLater::class)->available($storefront)->map(fn (PayLaterPartner $p) => ['partner' => $p->partner, 'name' => $p->name(), 'fee' => $p->fee_note])->values(),
         ]);
     }
 
@@ -68,9 +72,14 @@ class CheckoutController extends Controller
             'addons' => ['array', 'max:20'],
             'addons.*' => ['string', 'max:40'],
             'promo_code' => ['nullable', 'string', 'max:40'],
+            'pay_with' => ['nullable', 'string', 'in:card,'.implode(',', array_keys(PayLater::PARTNERS))], // Sprint 48.3
         ]);
 
         $order = $this->checkout->createOrder($model, $this->seller($request), $data['package'] ?? null, array_values($data['addons'] ?? []), $data['promo_code'] ?? null);
+        if (($data['pay_with'] ?? 'card') !== 'card' && $order->total_cents > 0) {
+            // Pay at settlement: the vendor applies on the partner's own form; the order waits for approval.
+            return Leave::to(app(PayLater::class)->start($order, $this->checkout->storefrontFor($model), (string) $data['pay_with']));
+        }
 
         $done = url('/seller/orders/'.$order->public_id);
         $url = $payments->checkout($order, $done, url('/seller/listings/'.$model->public_id.'/package?checkout=cancelled'), $this->checkout->methods($order));
@@ -134,6 +143,8 @@ class CheckoutController extends Controller
                 // What happens next depends on whether paying sent the listing to approval (Sprint 26.2).
                 'listing_status' => $model->listing?->status->value,
                 'listing_missing' => $model->listing === null ? null : $this->stillToAdd($model->listing),
+                // Sprint 48.3: waiting for the pay-at-settlement partner.
+                'pay_later' => $model->pay_later_partner !== null ? ['name' => PayLater::PARTNERS[$model->pay_later_partner]['name'] ?? $model->pay_later_partner, 'status' => $model->pay_later_status] : null,
             ],
             'invoice' => $invoice === null ? null : ['id' => $invoice->public_id, 'number' => $invoice->number, 'title' => $invoice->type->title()],
         ]);

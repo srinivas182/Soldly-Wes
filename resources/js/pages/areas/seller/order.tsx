@@ -20,6 +20,8 @@ interface OrderProps {
         listing_id: string | null;
         listing_status?: string | null;
         listing_missing?: string | null;
+        /** Sprint 48.3: paying at settlement through a partner. */
+        pay_later?: { name: string; status: string | null } | null;
     };
     invoice: { id: string; number: string; title: string } | null;
 }
@@ -51,18 +53,30 @@ export function nextSteps(status: string | null | undefined, missing: string | n
 
 /** "What happens next" after paying. Waits a moment for Stripe to confirm the payment. */
 export default function OrderResult({ order, invoice }: OrderProps) {
+    const waitingForPartner = !order.settled && order.pay_later?.status === 'awaiting';
     useEffect(() => {
-        if (order.settled) {
+        if (order.settled || waitingForPartner) {
             return;
         }
         const timer = window.setTimeout(() => router.reload({ only: ['order', 'invoice'] }), 3000);
         return () => window.clearTimeout(timer);
-    }, [order.settled, order.status]);
+    }, [order.settled, order.status, waitingForPartner]);
 
     return (
         <BackOfficeShell area="seller" title={order.settled ? 'Thank you' : 'Confirming your payment'}>
             <PageHeader title={order.settled ? 'Thank you, you are all set' : 'Confirming your payment'} description={order.listing ?? undefined} />
-            {!order.settled && (
+            {waitingForPartner && (
+                <p role="status" className="bg-tone-blue-bg text-tone-blue-fg mb-5 rounded-2xl px-5 py-4">
+                    Waiting for {order.pay_later?.name} to approve paying at settlement. Finish their application if you haven’t yet. We’ll email you
+                    once it’s approved, and your listing carries on.
+                </p>
+            )}
+            {order.pay_later?.status === 'declined' && (
+                <p role="status" className="bg-tone-orange-bg text-tone-orange-fg mb-5 rounded-2xl px-5 py-4">
+                    {order.pay_later.name} didn’t approve paying at settlement. You can still pay by card from your package page.
+                </p>
+            )}
+            {!order.settled && !waitingForPartner && order.pay_later?.status !== 'declined' && (
                 <p role="status" className="mb-5 flex items-center gap-2">
                     <LoaderCircle className="size-5 animate-spin" aria-hidden="true" /> Waiting for Stripe to confirm. This usually takes a few
                     seconds.

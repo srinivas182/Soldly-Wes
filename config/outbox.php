@@ -2,6 +2,7 @@
 
 use App\Domain\Api\Webhooks\WebhookConsumer;
 use App\Domain\Assistant\AssistantConsumer;
+use App\Domain\Billing\PayLater\PayLaterConsumer;
 use App\Domain\Buyer\AlertsConsumer;
 use App\Domain\Buyer\Matching\MatchingConsumer;
 use App\Domain\Campaigns\CampaignsConsumer;
@@ -36,6 +37,7 @@ return [
         CrmConsumer::class, // Sprint 14: the agency's own CRM
         PlansConsumer::class, // Sprint 33.4: follow-up plans
         BriefsConsumer::class, // Sprint 33.7: AI lead briefs
+        PayLaterConsumer::class, // Sprint 48.3: tell pay-at-settlement partners when a financed home sells
     ],
 
     /* Attempts before a delivery is marked failed. */

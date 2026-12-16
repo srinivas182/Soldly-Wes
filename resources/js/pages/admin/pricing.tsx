@@ -1322,7 +1322,15 @@ export default function Pricing({
 
     return (
         <BackOfficeShell area="admin" title="Plans and pricing">
-            <PageHeader title="Plans and pricing" description="Changes show on the public sites straight away and are recorded in the audit trail." />
+            <PageHeader
+                title="Plans and pricing"
+                description="Changes show on the public sites straight away and are recorded in the audit trail."
+                actions={
+                    <a href="/admin/pay-later" className="text-brand-green font-medium underline">
+                        Pay at settlement
+                    </a>
+                }
+            />
             {flash.status && statusText[flash.status] && (
                 <p role="status" className="bg-tone-green-bg text-tone-green-fg mb-4 rounded-xl px-4 py-3 text-sm font-medium">
                     {statusText[flash.status]}

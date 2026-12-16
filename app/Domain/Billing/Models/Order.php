@@ -41,6 +41,10 @@ use Illuminate\Support\Carbon;
  * @property string|null $stripe_payment_intent_id
  * @property string|null $stripe_invoice_id
  * @property string|null $payment_method
+ * @property string|null $pay_later_partner property_credit or campaignagent (Sprint 48.3)
+ * @property string|null $pay_later_status awaiting, approved or declined
+ * @property string|null $pay_later_reference the partner's reference
+ * @property Carbon|null $pay_later_notified_at
  * @property int $sre_transfer_cents the SRE part paid to SRE's Stripe account with the charge (Sprint 48.1)
  * @property Carbon|null $paid_at
  * @property Carbon $created_at
@@ -74,6 +78,7 @@ class Order extends Model
         return [
             'kind' => OrderKind::class,
             'status' => OrderStatus::class,
+            'pay_later_notified_at' => 'datetime',
             'subtotal_cents' => 'integer',
             'discount_cents' => 'integer',
             'total_cents' => 'integer',
