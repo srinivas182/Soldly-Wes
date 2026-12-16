@@ -38,7 +38,8 @@ log "Running migrations"
 # The demo world is built on the first deploy, and on every deploy if asked.
 if grep -qE '^SOLDLY_DEMO=true' .env && { [ -z "$PREVIOUS" ] || grep -qE '^RESET_DEMO_ON_DEPLOY=true' .env; }; then
     log "Rebuilding the demo world"
-    "${COMPOSE[@]}" run --rm --no-deps app php artisan soldly:demo:reset --force
+    # Refuses (and the deploy carries on) once real accounts are on the site (Sprint 48.6).
+    "${COMPOSE[@]}" run --rm --no-deps app php artisan soldly:demo:reset --force || echo "Demo rebuild skipped."
 fi
 
 log "Starting the new version"
@@ -65,20 +66,28 @@ fi
 server_check() {
     set +e
     log "Server check"
+    # The backups folder is also mounted into the database container, which can leave it owned by
+    # root; the nightly backup (run by this user) then can't write. Give it back to this user.
+    if [ ! -w backups ] || [ -n "$(find backups ! -user "$(id -u)" -print -quit 2>/dev/null)" ]; then
+        "${COMPOSE[@]}" exec -T -u root pgsql chown -R "$(id -u):$(id -g)" /backups \
+            && echo "Backups folder given back to $(id -un) so the nightly backup can write."
+    fi
+    echo "Demo mode: $(grep -qE '^SOLDLY_DEMO=true' .env && echo ON || echo off); nightly demo reset: $(grep -qE '^SOLDLY_DEMO_NIGHTLY_RESET=false' .env && echo paused || echo 'on when demo mode is on')"
     echo "Last backup: $(cat backups/last-backup.json 2>/dev/null || echo 'none yet')"
     echo "Backup log (last lines):"; tail -n 12 backups/backup.log 2>/dev/null | sed 's/^/  /'
     echo "Disk:"; df -h . | sed 's/^/  /'
     echo "Backups folder: $(du -sh backups 2>/dev/null | cut -f1)"
+    echo "Docker disk use:"; docker system df 2>/dev/null | sed 's/^/  /'
     echo "Backup schedule: $(crontab -l 2>/dev/null | grep -c 'soldsolo-backups') line(s) in cron"
     echo "Containers:"; "${COMPOSE[@]}" ps --format '  {{.Service}}: {{.Status}}'
     echo "Scheduler (last lines):"; "${COMPOSE[@]}" logs --tail 8 --no-log-prefix scheduler 2>/dev/null | sed 's/^/  /'
     "${COMPOSE[@]}" exec -T app php artisan soldly:launch:check
     # No good backup in the last day: start one now in the background (skipped if the disk is
-    # over 80% full). /health shows the result within the hour.
+    # over 90% full, as backup.sh does). /health shows the result within the hour.
     if ! grep -q '"ok":true' backups/last-backup.json 2>/dev/null \
         || [ -z "$(find backups/last-backup.json -mmin -1440 2>/dev/null)" ]; then
         used="$(df -P . | awk 'NR==2 {gsub("%",""); print $5}')"
-        if [ "${used:-100}" -lt 80 ]; then
+        if [ "${used:-100}" -lt 90 ]; then
             echo "No good backup in the last day: starting one now."
             setsid nohup ./backup.sh >> backups/backup.log 2>&1 < /dev/null &
         else

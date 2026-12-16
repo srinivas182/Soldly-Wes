@@ -4,14 +4,18 @@ namespace App\Console\Commands;
 
 use App\Domain\Demo\Demo;
 use App\Domain\Identity\Staff\PlatformStaffSnapshot;
+use App\Models\User;
 use Database\Seeders\DemoWorldSeeder;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
+use Throwable;
 
 /**
  * Rebuilds the demo site from scratch (Sprint 14.6): empties the database, runs the migrations,
- * and seeds the demo agency, people and the full demo world. Refuses to run unless demo mode is on.
+ * and seeds the demo agency, people and the full demo world. Refuses to run unless demo mode is on,
+ * and never runs once real people have accounts (Sprint 48.6): a live agency's data is never wiped
+ * because demo mode was left on.
  */
 class ResetDemo extends Command
 {
@@ -23,6 +27,14 @@ class ResetDemo extends Command
     {
         if (! Demo::enabled()) {
             $this->error('Demo mode is off (SOLDLY_DEMO=false). This command only runs on the demo site, because it deletes everything.');
+
+            return self::FAILURE;
+        }
+        $real = self::realAccounts();
+        if ($real > 0) {
+            $this->error("Not rebuilt: {$real} real account(s) are on this site (emails that are not demo .test addresses). "
+                .'The rebuild deletes everything, so it never runs once real agencies or people are here. Turn demo mode off (SOLDLY_DEMO=false).');
+            report(new \RuntimeException("Demo reset refused: {$real} real accounts on the site. Set SOLDLY_DEMO=false."));
 
             return self::FAILURE;
         }
@@ -48,5 +60,15 @@ class ResetDemo extends Command
         $this->info('Demo site rebuilt.');
 
         return self::SUCCESS;
+    }
+
+    /** People who are not platform staff and not on a demo ".test" address: real agents, sellers or buyers. */
+    public static function realAccounts(): int
+    {
+        try {
+            return User::query()->whereNull('platform_role')->where('email', 'not like', '%.test')->count();
+        } catch (Throwable) {
+            return 0; // a brand-new database without the users table yet
+        }
     }
 }
