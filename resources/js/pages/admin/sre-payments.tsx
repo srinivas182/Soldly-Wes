@@ -41,6 +41,11 @@ export default function SrePayments({ stripe, payments }: Props) {
             <PageHeader
                 title="Payments to socialrealestate.ai"
                 description="With this on, the SRE part of a seller's package goes to SRE with the same card payment, and SRE's own packages are charged in SRE's name to the saved card."
+                actions={
+                    <a href="/admin/payments-report" className="text-brand-green font-medium underline">
+                        Payments report
+                    </a>
+                }
             />
             {typeof flash.status === 'string' && (
                 <p role="status" className="bg-tone-green-bg text-tone-green-fg mb-4 rounded-xl p-3 text-sm">

@@ -1,6 +1,6 @@
 # Sprint 48: One card for Soldly and SRE, automatic SRE billing, and pay at settlement
 
-Status: approved by the owner (16 Dec 2026) with the recommended answers: SRE sells its own packages through Stripe
+Status: complete (16 Dec 2026). Approved by the owner (16 Dec 2026) with the recommended answers: SRE sells its own packages through Stripe
 Connect; no platform fee on SRE charges to start; HQ asks Property.Credit and CampaignAgent for partner access and API
 documents (link-out with manual confirmation until then); the vendor pays the finance fee; SRE charges on agency
 listings go to the agency's card by default, with the option to charge the agent.
@@ -17,7 +17,7 @@ cost in their words, notice email and key (encrypted); the vendor chooses at che
 form with the order details; the partner is emailed; HQ or the agency confirms approval with the partner's reference
 (order paid by the partner, listing carries on) or marks it declined (card still open); the partner is emailed once
 when the home sells or is withdrawn (outbox consumer). Partner APIs replace the manual steps when their documents
-arrive.
+arrive. 48.4 built: Admin → Payments report (methods, SRE payments, what needs a look), verification below.
 
 Sub-sprints: 48.1 one card for both (Stripe Connect) · 48.2 SRE billed automatically · 48.3 pay at settlement
 (Property.Credit and CampaignAgent) · 48.4 checks, reports and the website.
@@ -103,13 +103,28 @@ charged on the agency's own Stripe account. So:
 - Admin → Payments report: by method (card, Afterpay, Property.Credit, CampaignAgent), SRE transfers, failures.
 - FeatureCatalogue: one card for everything; pay at settlement.
 
-## Decisions needed from the owner
+## Decisions (owner, 16 Dec 2026)
 
-1. SRE as the seller of its own packages via Stripe Connect (recommended: cleaner for GST and refunds), or Soldly resells
-   SRE packages and pays SRE?
-2. Platform fee on SRE charges: 0 (recommended to start) or an agreed percentage?
-3. Partner agreements: please ask Property.Credit and CampaignAgent for partner access and API documents for Soldly
-   (HQ) and confirm agencies can use their own keys. We build the link-out and manual confirmation now, and switch to
-   their APIs when the documents arrive.
-4. Who pays the finance fee: the vendor (recommended, as both partners do today)?
-5. Agency listings: SRE charged to the agency's card by default, with the option to charge the agent?
+1. SRE is the seller of its own packages, through Stripe Connect (an Express account).
+2. No platform fee on SRE charges to start.
+3. HQ asks Property.Credit and CampaignAgent for partner access and API documents; until then vendors apply on the
+   partner's form and HQ or the agency confirms approvals by hand.
+4. The vendor pays the finance fee, under the partner's own terms.
+5. SRE packages on agency listings go to the agency's card by default; the agency can choose the agent's own card.
+
+## Verification (48.4)
+
+| Item | Code | Tests |
+| --- | --- | --- |
+| SRE Express account, onboarding, status, switch only when ready | `SreStripe`, `SrePaymentsController`, `ConnectAccountChanged` | `OneCardSreTest`, `sre-payments.test.tsx` |
+| SRE part sent to SRE with the seller's package payment; card saved with a notice | `Payments::checkout/markPaid`, `Customers` | `OneCardSreTest` |
+| Remove my saved card | `ProfileController::removeCard`, `Customers::removeCards` | `OneCardSreTest` |
+| Refunds take SRE's share back; statement shows automatic payments | `Payments::refund/recordRefund`, `SreStatements` | `OneCardSreTest` |
+| SRE packages charged in SRE's name to the agency's or agent's card, sent when paid | `SreBilling::charge/attempt/paid`, `SrePackages::order/send` | `SreBillingTest` |
+| Pay now link, retries, 7-day cancel, resend to SRE, HQ refunds | `SrePayController`, `SreBilling::sweep/refund`, `soldly:sre:payments` | `SreBillingTest`, `sre-pay.test.tsx` |
+| Pay at settlement: partners per owner, vendor choice, approve/decline, settlement notice | `PayLater`, `PayLaterController`, `PayLaterConsumer`, `CheckoutController` | `PayAtSettlementTest`, `pay-later.test.tsx`, `seller-checkout.test.tsx` |
+| Payments report: methods, SRE, needs a look | `PaymentsReport`, `admin/payments-report.tsx` | `PaymentsReportTest`, `payments-report.test.tsx` |
+| Website | `FeatureCatalogue` (sprint 48 items) | `FeatureCatalogueTest` |
+
+Not in this sprint: reusing the saved card on an agency's own storefront (needs Stripe's card form on our pages), and
+the partners' APIs (waiting for their documents). Everything is off until HQ (and each agency) switches it on.

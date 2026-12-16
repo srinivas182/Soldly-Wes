@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Domain\Billing\PaymentsReport;
 use App\Domain\Sre\SreBilling;
 use App\Domain\Sre\SrePayment;
 use App\Domain\Sre\SreStripe;
@@ -26,6 +27,7 @@ class SrePaymentsController extends Controller
             Route::post('sre-payments/onboarding', [self::class, 'onboarding'])->middleware('throttle:10,1')->name('sre-payments.onboarding');
             Route::get('sre-payments/return', [self::class, 'returned'])->name('sre-payments.return');
             Route::put('sre-payments/switch', [self::class, 'switch'])->name('sre-payments.switch');
+            Route::get('payments-report', [self::class, 'report'])->name('payments-report'); // Sprint 48.4
             Route::post('sre-payments/{payment}/refund', [self::class, 'refund'])->whereNumber('payment')->middleware('throttle:10,1')->name('sre-payments.refund'); // Sprint 48.2
         });
     }
@@ -39,6 +41,18 @@ class SrePaymentsController extends Controller
                 'listing' => $p->listing?->displayAddress(), 'package' => $p->sreOrder?->name, 'error' => $p->last_error,
                 'date' => ($p->paid_at ?? $p->created_at)?->setTimezone('Australia/Sydney')->format('j M Y, g:ia'),
             ])->values(),
+        ]);
+    }
+
+    /** HQ's payments report for a month (Sprint 48.4). */
+    public function report(Request $request, PaymentsReport $report): Response
+    {
+        $period = (string) $request->query('period', now('Australia/Sydney')->format('Y-m'));
+        abort_unless(preg_match('/^20\d{2}-(0[1-9]|1[0-2])$/', $period) === 1, 404);
+
+        return Inertia::render('admin/payments-report', [
+            'report' => $report->for($period),
+            'months' => collect(range(0, 11))->map(fn (int $i) => now('Australia/Sydney')->startOfMonth()->subMonths($i)->format('Y-m'))->all(),
         ]);
     }
 
