@@ -10,7 +10,7 @@ enum PlatformRole: string
     /** Full access to everything. Two-step login is required. */
     case SuperAdmin = 'super_admin';
 
-    /** Read-only access across agencies, for helping customers. Two-step login is required. */
+    /** Sees everything across agencies, and acts only on the customer-service queues (EnsurePlatformStaff::SUPPORT_MAY_CHANGE). Two-step login is required. */
     case Support = 'support';
 
     public function label(): string
