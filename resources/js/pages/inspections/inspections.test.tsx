@@ -276,3 +276,27 @@ describe('Likelihood score on attendees (Sprint 47.3)', () => {
         expect(screen.getByText('Needs to sell first (-10)')).toBeInTheDocument();
     });
 });
+
+describe('Listing report links (Sprint 47.5)', () => {
+    it('links to the buyers for this home and the PDF', async () => {
+        const { default: Report } = await import('./report');
+        render(
+            <Report
+                area="agent"
+                listing="abc"
+                canShare={false}
+                report={{
+                    address: '12 Harbour St',
+                    weeks: [],
+                    totals: { enquiries: 0, inspections: 0, attendees: 0, repeat: 0 },
+                    opinions: {},
+                    prices: {},
+                    comments: [],
+                    offers: { count: 0, open: 0, highest: null, status: 'No offers yet' },
+                }}
+            />,
+        );
+        expect(screen.getByRole('link', { name: 'Buyers for this home' })).toHaveAttribute('href', '/agent/buyer-leads?listing=abc');
+        expect(screen.getByRole('link', { name: 'Download the report (PDF)' })).toHaveAttribute('href', '/agent/buyer-leads/listings/abc/report.pdf');
+    });
+});

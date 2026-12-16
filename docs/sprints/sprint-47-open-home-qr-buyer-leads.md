@@ -1,6 +1,6 @@
 # Sprint 47: Open homes, private inspections and buyer leads
 
-Status: approved by the owner (16 Dec 2026) with the recommended answers: sellers can manage inspection times by
+Status: complete (16 Dec 2026). Approved by the owner (16 Dec 2026) with the recommended answers: sellers can manage inspection times by
 default (agency can change the default); score weights as below; private sellers see their own buyers' details.
 Owner also asked (16 Dec) that the website's features, modules and packages update automatically from what is built:
 added as 47.0.
@@ -13,7 +13,8 @@ score on every listing enquiry with its reasons (rescored on each booking, visit
 shown on attendees and as each agent's average. 47.4 built: Buyer leads page for agencies, agents and private sellers
 (search incl. mobile, filters, sort, one row per buyer and home, next step), vendor PDF (no contact details; names only
 with the switch, off by default; also on the vendor's page), team CSV (agent/agency only, audited, formula-safe),
-names switch per agency listing; every listing enquiry scored as it arrives.
+names switch per agency listing; every listing enquiry scored as it arrives. 47.5: linked from each listing's buyer
+interest page, verification below.
 
 Sub-sprints: 47.0 packages show what is built · 47.1 inspection times (who manages them, private and group slots) · 47.2 every attendee is a lead,
 credited to an agent · 47.3 likelihood score · 47.4 buyer leads dashboard and per-listing report · 47.5 checks and the
@@ -136,9 +137,26 @@ open-home QR) never show unless someone types them.
 - FeatureCatalogue: seller-managed times and private slots; likelihood score with reasons; buyer leads dashboard and
   reports.
 
-## Decisions needed from the owner
+## Decisions (owner, 16 Dec 2026)
 
-1. "The seller can manage inspection times" on by default for agency listings (recommended, as agreed), with the agency
-   able to change the default?
-2. Score weights as above (agency can see them, not edit them in this sprint)?
-3. Private sellers see their own buyers' contact details (recommended: yes, they follow up themselves)?
+1. Sellers manage inspection times on agency listings by default; the agency can change its default and each listing.
+2. Score weights as above; agencies see them with every reason, and can't edit them in this sprint.
+3. Private sellers see their own buyers' contact details, except buyers who kept them private at check-in.
+
+## Verification (47.5)
+
+| Item | Code | Tests |
+| --- | --- | --- |
+| Package lines from settings; every-package list; seller catalogue | `PackageIncludes`, `SellerPackage::toPublicArray`, `FeatureCatalogue::everyPackage`, `price-cards.tsx` | `PackageIncludesTest`, `SellPagesTest`, `package-lines.test.tsx` |
+| Seller-managed times: agency default, per listing, vendor page, agent emailed | `InspectionSlots::sellerManages`, `InspectionsController::sellerTimes*`, `VendorPageController::addTimes/cancelTime` | `InspectionSlotsTest`, `inspections.test.tsx` |
+| Private slots: window, lengths, gaps, clashes, lock on booking, free on cancel, withdraw | `InspectionSlots::offer/withdraw`, `Inspections::book` (row lock), `Inspection::placesLeft` | `InspectionSlotsTest` |
+| Open homes unlimited unless capped | `Inspection::placesLeft` | `InspectionSlotsTest` |
+| Bookings, requests and visits as one lead, agent kept | `Inspections::inspectionEnquiry` | `BuyerLeadsFromInspectionsTest`, `AttendeeEnquiriesTest` |
+| Agent activity | `AgentActivity`, `AgentActivityController` | `BuyerLeadsFromInspectionsTest`, `agent-activity.test.tsx` |
+| Likelihood score with reasons, buying-position tags, daily rescore | `BuyerScores`, `AttendeeNotes::TAGS`, `soldly:leads:score` | `BuyerScoresTest`, `inspections.test.tsx` |
+| Buyer leads: search, filters, sort, next step | `BuyerLeads::search`, `BuyerLeadsController`, `buyer-leads.tsx` | `BuyerLeadsDashboardTest`, `buyer-leads.test.tsx` |
+| Vendor PDF without contact details; names switch; team CSV audited | `BuyerLeads::pdf/csv`, `sellerNames`, `VendorPageController::report` | `BuyerLeadsDashboardTest` |
+| Linked from Inspections and each listing's report | `inspections/index.tsx`, `inspections/report.tsx` | `inspections.test.tsx` |
+| Website | `FeatureCatalogue` (sprint 47 items) | `FeatureCatalogueTest` |
+
+Privacy: bookings are now enquiries, so the privacy search, export and delete include them (`RetentionAndPrivacyTest`).
