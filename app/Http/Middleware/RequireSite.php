@@ -13,6 +13,12 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class RequireSite
 {
+    /**
+     * Main-site search addresses people also try on an agency's storefront (Sprint 48.11): sent to the
+     * storefront's own search instead of a 404.
+     */
+    private const STOREFRONT_EQUIVALENTS = ['buy' => '/properties', 'rent' => '/properties?type=rent', 'sold' => '/properties?sold=1'];
+
     public function __construct(private readonly CurrentStorefront $current) {}
 
     public function handle(Request $request, Closure $next, string $site): Response
@@ -20,6 +26,9 @@ class RequireSite
         $onStorefront = $this->current->has();
         $onDevelopers = $request->attributes->get('site') === 'developers';
 
+        if ($site === 'platform' && $onStorefront && $request->isMethod('GET') && isset(self::STOREFRONT_EQUIVALENTS[trim($request->path(), '/')])) {
+            return redirect(self::STOREFRONT_EQUIVALENTS[trim($request->path(), '/')], 301);
+        }
         abort_if($site === 'platform' && ($onStorefront || $onDevelopers), 404);
         abort_if($site === 'storefront' && ! $onStorefront, 404);
         abort_if($site === 'developers' && ! $onDevelopers, 404);

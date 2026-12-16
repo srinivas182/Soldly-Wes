@@ -69,6 +69,16 @@ class ListingAccess
     }
 
     /** Why a seller cannot edit right now, in plain words, or null when they can. */
+    /** Why an agency or agent sees a listing read-only (Sprint 48.11). */
+    public function teamLockReason(Listing $listing): string
+    {
+        return match ($listing->status) {
+            ListingStatus::Sold => 'This home has sold, so the listing is kept as a record and can no longer be changed.',
+            ListingStatus::Leased => 'This home has been leased, so the listing is kept as a record and can no longer be changed.',
+            default => 'This listing is closed, so it is shown read-only.',
+        };
+    }
+
     public function sellerLockReason(Listing $listing): ?string
     {
         return match ($listing->status) {

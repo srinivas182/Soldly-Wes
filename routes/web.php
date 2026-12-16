@@ -1008,7 +1008,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
 });
 
 // A private landlord starts a rental listing (Sprint 17.3): any signed-in person, even before they have a listing.
-Route::middleware(['site:platform', 'auth', 'verified'])->prefix('seller')->name('seller.')->group(fn () => NewRentalController::routes('seller'));
+Route::middleware(['auth', 'verified']) // Sprint 48.11: also on agencies' storefronts (the seller home links here)
+    ->prefix('seller')->name('seller.')->group(fn () => NewRentalController::routes('seller'));
 
 // Listing reels for their owners (Sprint 16.4): short-lived signed links to watch or download.
 Route::get('reels/{reel}.{ext}', [ListingReelController::class, 'file'])->whereNumber('reel')->where('ext', 'mp4|jpg')->middleware('signed')->name('listing-reels.file');

@@ -32,7 +32,7 @@ export default function SellItYourself({ packages, houseUrl, everyPackage = [] }
                             <ListedOn channels={places} />, depending on the package.
                         </>
                     )}{' '}
-                    List it yourself, or give the package to an agent to list for you. Prices are before GST; GST is added when you pay.
+                    List it yourself, or give the package to an agent to list for you. Prices include GST.
                 </p>
                 <div className="mt-8">
                     <PackageCards

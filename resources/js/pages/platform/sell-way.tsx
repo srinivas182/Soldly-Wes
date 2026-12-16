@@ -92,7 +92,7 @@ export default function SellWay({ way, packages, tasks, houseUrl }: SellWayProps
                 {way !== 'agent' && packages.length > 0 && (
                     <>
                         <h2 className="mt-10 text-2xl font-bold">{way === 'assisted' ? 'Start with a package' : 'Packages'}</h2>
-                        <p className="text-brand-muted mt-1 text-sm">Prices are before GST; GST is added when you pay.</p>
+                        <p className="text-brand-muted mt-1 text-sm">Prices include GST.</p>
                         <div className="mt-4">
                             <PackageCards packages={packages} startUrl={`${houseUrl}/estimate`} />
                         </div>

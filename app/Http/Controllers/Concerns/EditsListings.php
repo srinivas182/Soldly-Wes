@@ -69,7 +69,9 @@ trait EditsListings
         $model = $this->find($request, $listing);
         $user = $this->editor($request);
         $canEdit = $access->canEdit($user, $model, $this->area());
-        abort_unless($canEdit || $this->area() === 'seller', 403);
+        // Sprint 48.11: a sold, leased or archived listing opens read-only for the people who could edit it before,
+        // instead of an error page.
+        abort_unless($canEdit || $this->area() === 'seller' || $access->canView($user, $model, $this->area()), 403, 'This listing is not yours to open.');
 
         return Inertia::render('listing/studio', [
             'area' => $this->area(),
@@ -78,7 +80,7 @@ trait EditsListings
             'canEdit' => $canEdit,
             // Fixed once a seller's listing is live (Sprint 26.4).
             'fixedFields' => $this->area() === 'seller' && in_array($model->status, ListingAccess::SELLER_LIVE, true) ? ListingAccess::FIXED_WHEN_LIVE : [],
-            'lockReason' => $canEdit ? null : $access->sellerLockReason($model),
+            'lockReason' => $canEdit ? null : ($this->area() === 'seller' ? $access->sellerLockReason($model) : $access->teamLockReason($model)),
             'media' => $library->present($model),
             'mediaLimits' => config('listing.media'),
             'docKinds' => MediaLibrary::DOC_KINDS,
