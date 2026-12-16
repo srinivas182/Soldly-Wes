@@ -66,7 +66,7 @@ class AreaAccessTest extends TestCase
             ->where('agencyName', 'Northbank Property')
             ->where('stats.activeListings', 4)
             ->where('stats.drafts', 1)
-            ->where('stats.team', 4)
+            ->where('stats.team', 5) // Sprint 48.8: the agency admin
             ->has('portalRows', 5));
 
         $this->actingAs($sam)->get('/agent')->assertInertia(fn (AssertableInertia $page) => $page

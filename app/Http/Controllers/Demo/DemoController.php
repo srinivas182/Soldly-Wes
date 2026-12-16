@@ -32,6 +32,7 @@ class DemoController extends Controller
         'buyer' => ['email' => 'mia@buyer.soldly.test', 'home' => '/buyer', 'label' => 'Buyer', 'name' => 'Mia Lopez'],
         'agent' => ['email' => 'sam@northbank.soldly.test', 'home' => '/agent', 'label' => 'Sales agent', 'name' => 'Sam Reid'],
         'principal' => ['email' => 'jess@northbank.soldly.test', 'home' => '/agency', 'label' => 'Agency principal', 'name' => 'Jess Morgan'],
+        'agency_admin' => ['email' => 'olivia@northbank.soldly.test', 'home' => '/agency', 'label' => 'Agency admin', 'name' => 'Olivia Chen'], // Sprint 48.8
     ];
 
     public static function routes(): void

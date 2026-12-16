@@ -83,6 +83,7 @@ class DemoSeeder extends Seeder
 
         $team = [
             ['Jess Morgan', 'jess@northbank.soldly.test', AgencyRole::Principal, 'Principal'],
+            ['Olivia Chen', 'olivia@northbank.soldly.test', AgencyRole::Admin, 'Office manager'], // Sprint 48.8: the agency admin role
             ['Sam Reid', 'sam@northbank.soldly.test', AgencyRole::Agent, 'Sales agent'],
             ['Aisha Patel', 'aisha@northbank.soldly.test', AgencyRole::Agent, 'Sales agent'],
             ['Tom Lee', 'tom@northbank.soldly.test', AgencyRole::Assistant, 'Sales associate'],
