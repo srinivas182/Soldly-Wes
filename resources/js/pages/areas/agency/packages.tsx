@@ -25,20 +25,15 @@ export interface PackageRow {
     active: boolean;
     sort_order: number;
     channels?: string[];
-    below_minimum?: boolean;
 }
 
-/** Sprint 30.2: where packages publish, and the minimum price for the portals and SRE. */
+/** Sprint 30.2: where packages publish. The agency sets its own prices (no HQ minimum since 15C.1). */
 interface ChannelRules {
     channels: Record<string, string>;
-    paidChannels: string[];
-    minimumCents: number;
 }
 
 const DEFAULT_RULES: ChannelRules = {
     channels: { sre: 'socialrealestate.ai', rea: 'realestate.com.au', domain: 'Domain', website: 'Our website' },
-    paidChannels: ['rea', 'domain', 'sre'],
-    minimumCents: 69500,
 };
 
 interface PackagesProps {
@@ -50,8 +45,6 @@ interface PackagesProps {
     refundPolicies?: Record<string, string>;
     privateSelling?: boolean;
     channels?: Record<string, string>;
-    paidChannels?: string[];
-    minimumCents?: number;
 }
 
 const field =
@@ -72,7 +65,6 @@ function PackageForm({ initial, onDone, rules }: { initial: PackageRow | null; o
         sort_order: initial?.sort_order ?? 50,
         channels: initial?.channels ?? ['sre', 'website', 'rea', 'domain'], // socialrealestate.ai on by default (Sprint 38.1)
     });
-    const needsMinimum = !form.data.is_addon && form.data.channels.some((c) => rules.paidChannels.includes(c));
     const toggleChannel = (c: string, on: boolean) =>
         form.setData('channels', on ? [...form.data.channels.filter((x) => x !== c), c] : form.data.channels.filter((x) => x !== c));
     form.transform((d) => ({ ...d, features: d.features.split('\n').filter((f) => f.trim() !== '') }));
@@ -129,11 +121,7 @@ function PackageForm({ initial, onDone, rules }: { initial: PackageRow | null; o
                             </label>
                         ))}
                     </div>
-                    <p className="text-brand-muted mt-1 text-sm">
-                        {needsMinimum
-                            ? `Packages that publish to socialrealestate.ai, realestate.com.au or Domain start at ${formatCentsExact(rules.minimumCents)}.`
-                            : 'A website-only package can be any price, including free.'}
-                    </p>
+                    <p className="text-brand-muted mt-1 text-sm">You set the price. Portal fees you pay are your own costs to cover.</p>
                 </fieldset>
             )}
             <div>
@@ -232,14 +220,8 @@ export default function Packages({
     refundPolicies,
     privateSelling = true,
     channels,
-    paidChannels,
-    minimumCents,
 }: PackagesProps) {
-    const rules: ChannelRules = {
-        channels: channels ?? DEFAULT_RULES.channels,
-        paidChannels: paidChannels ?? DEFAULT_RULES.paidChannels,
-        minimumCents: minimumCents ?? DEFAULT_RULES.minimumCents,
-    };
+    const rules: ChannelRules = { channels: channels ?? DEFAULT_RULES.channels };
     const { flash } = usePage<SharedData>().props;
     const [editing, setEditing] = useState<number | 'new' | null>(null);
     const [copied, setCopied] = useState(false);
@@ -355,11 +337,6 @@ export default function Packages({
                                                         <div className="mt-1 flex flex-wrap gap-2">
                                                             {p.highlighted && <StatusBadge tone="purple">Most popular</StatusBadge>}
                                                             {!p.active && <StatusBadge tone="gray">Hidden</StatusBadge>}
-                                                            {p.below_minimum && (
-                                                                <StatusBadge tone="orange">
-                                                                    Below the {formatCentsExact(rules.minimumCents)} minimum
-                                                                </StatusBadge>
-                                                            )}
                                                         </div>
                                                     </div>
                                                     <div className="flex gap-3">

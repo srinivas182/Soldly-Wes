@@ -1,6 +1,7 @@
 # Sprint 30: websites, packages and pricing
 
 Status: approved by the owner on 13 December 2026 with all four recommendations (below). Built one
+Update (Sprint 15C.1, 16 Dec 2026): the HQ minimum package price below was removed at the owner's request; agencies set their own prices.
 sub-sprint at a time; each section ends with what was built.
 Plan and owner decisions: `sprint-30-32-plan.md`. Branch per sub-sprint: `sprint-30.<m>-<slug>`.
 

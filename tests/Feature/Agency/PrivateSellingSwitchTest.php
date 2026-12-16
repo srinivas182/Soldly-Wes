@@ -5,8 +5,6 @@ namespace Tests\Feature\Agency;
 use App\Domain\Agency\Enums\AgencyRole;
 use App\Domain\Agency\Models\Agency;
 use App\Domain\Marketing\Models\SellerPackage;
-use App\Domain\Marketing\Notifications\PackagesBelowMinimum;
-use App\Domain\Marketing\PackageRules;
 use App\Domain\Storefront\Models\Storefront;
 use App\Domain\Storefront\PackageTemplates;
 use App\Models\User;
@@ -15,7 +13,7 @@ use Illuminate\Support\Facades\Notification;
 use Inertia\Testing\AssertableInertia;
 use Tests\Feature\Billing\BillingTestCase;
 
-/** Sprint 30.2: the agency's private-selling switch, where packages publish, and the minimum price. */
+/** Sprint 30.2: the agency's private-selling switch and where packages publish. Agencies set their own prices (15C.1). */
 class PrivateSellingSwitchTest extends BillingTestCase
 {
     private Agency $agency;
@@ -56,7 +54,7 @@ class PrivateSellingSwitchTest extends BillingTestCase
         $this->get('http://harbour.stores.soldly.test/')->assertInertia(fn (AssertableInertia $page) => $page->has('packages', 0));
         $this->actingAs($this->principal)->get('/agency/packages')->assertInertia(fn (AssertableInertia $page) => $page
             ->where('privateSelling', false)
-            ->where('minimumCents', 69500));
+            ->missing('minimumCents'));
     }
 
     public function test_new_agencies_start_with_private_selling_off(): void
@@ -68,13 +66,13 @@ class PrivateSellingSwitchTest extends BillingTestCase
         $this->assertTrue(Storefront::query()->where('is_house', true)->firstOrNew([], ['is_house' => true])->forceFill(['is_house' => true])->offersPrivateSelling());
     }
 
-    public function test_portal_packages_cannot_be_priced_below_the_minimum(): void
+    public function test_agencies_price_portal_packages_as_they_like(): void
     {
-        $this->actingAs($this->principal)->post('/agency/packages', $this->package(['channels' => ['website', 'rea']]))
-            ->assertSessionHasErrors(['price' => 'Packages that publish to socialrealestate.ai, realestate.com.au or Domain start at $695. Lower the price only for a website-only package.']);
-
-        $this->actingAs($this->principal)->post('/agency/packages', $this->package(['channels' => ['website', 'sre'], 'price' => '695']))->assertSessionHasNoErrors();
-        $this->assertSame(['sre', 'website'], $this->storefront->ownPackages()->where('name', 'Portal Basic')->sole()->channels);
+        // Sprint 15C.1: HQ no longer sets a minimum; a $600 portal package is the agency's call.
+        $this->actingAs($this->principal)->post('/agency/packages', $this->package(['channels' => ['website', 'rea']]))->assertSessionHasNoErrors();
+        $this->actingAs($this->principal)->post('/agency/packages', $this->package(['name' => 'SRE Lite', 'channels' => ['website', 'sre'], 'price' => '99']))->assertSessionHasNoErrors();
+        $this->assertSame(['rea', 'website'], $this->storefront->ownPackages()->where('name', 'Portal Basic')->sole()->channels);
+        $this->assertSame(9900, $this->storefront->ownPackages()->where('name', 'SRE Lite')->sole()->price_cents);
     }
 
     public function test_website_only_packages_and_add_ons_can_be_any_price(): void
@@ -93,29 +91,12 @@ class PrivateSellingSwitchTest extends BillingTestCase
             ->where('packages.1.channels', ['website', 'rea', 'domain']));
     }
 
-    public function test_raising_the_minimum_flags_old_packages_without_changing_them(): void
+    public function test_hq_has_no_minimum_price_setting_any_more(): void
     {
         $admin = User::factory()->superAdmin()->withTwoFactor()->create();
-
-        $this->actingAs($admin)->put('/admin/pricing/agency-packages', ['minimum' => '1000'])->assertSessionHas('status', 'agency-packages-saved');
-
-        $this->assertSame(100000, app(PackageRules::class)->minimumCents());
-        $essentials = $this->storefront->ownPackages()->where('slug', 'essentials')->sole();
-        $this->assertSame(69500, $essentials->price_cents); // unchanged
-        $this->assertTrue(app(PackageRules::class)->belowMinimum($essentials));
-        Notification::assertSentTo($this->principal, PackagesBelowMinimum::class, fn (PackagesBelowMinimum $n) => in_array('Essentials', $n->packages, true) && $n->minimumCents === 100000);
-
-        $this->actingAs($this->principal)->get('/agency/packages')->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('packages', fn ($rows) => collect($rows)->firstWhere('slug', 'essentials')['below_minimum'] === true
-                && collect($rows)->firstWhere('slug', 'free')['below_minimum'] === false));
-        $this->actingAs($admin)->get('/admin/pricing')->assertInertia(fn (AssertableInertia $page) => $page->where('agencyPackages.minimum_cents', 100000)->has('agencyPackages.below'));
-    }
-
-    public function test_lowering_the_minimum_emails_nobody(): void
-    {
-        $admin = User::factory()->superAdmin()->withTwoFactor()->create();
-        $this->actingAs($admin)->put('/admin/pricing/agency-packages', ['minimum' => '500'])->assertSessionHas('status', 'agency-packages-saved');
-
+        $this->actingAs($admin)->withSession(['auth.password_confirmed_at' => time()])
+            ->put('/admin/pricing/agency-packages', ['minimum' => '1000'])->assertStatus(405); // the route is gone
+        $this->get('/admin/pricing')->assertInertia(fn (AssertableInertia $page) => $page->missing('agencyPackages'));
         Notification::assertNothingSent();
     }
 

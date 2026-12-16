@@ -52,11 +52,6 @@ interface PackageRow {
     audience?: string;
 }
 
-interface AgencyPackageRules {
-    minimum_cents: number;
-    below: { name: string; price_cents: number; agency: string }[];
-}
-
 const CHANNEL_LABELS: Record<string, string> = { website: 'Our website', rea: 'realestate.com.au', domain: 'Domain', sre: 'socialrealestate.ai' };
 
 interface SreReport {
@@ -146,7 +141,6 @@ interface PricingProps {
         };
     };
     gst?: { percent: number; registered: boolean; old_prices: { agency: string; plan: string; next_bill: string | null }[] };
-    agencyPackages?: AgencyPackageRules;
     portalLaunches?: PortalLaunchRules;
     srePackagesEnabled?: boolean;
     templates?: { key: string; name: string }[];
@@ -174,7 +168,6 @@ const statusText: Record<string, string> = {
     'ai-credits-saved': 'AI credits saved. Agencies see the new amounts straight away.',
     'gst-saved': 'GST rate saved. New sign-ups pay it now; move existing subscriptions when you are ready.',
     'gst-moved': 'Subscriptions moved to the new prices from their next bill. Their principals have been emailed.',
-    'agency-packages-saved': "Minimum price for agencies' packages saved.",
     'messaging-saved': 'SMS and WhatsApp allowances and prices saved.',
     'id-checks-saved': 'Buyer ID check allowances and price saved.',
     'contracts-saved': 'Contract bundle partner and prices saved.',
@@ -634,52 +627,6 @@ function PackageEditor({ pkg }: { pkg: PackageRow }) {
             >
                 Save {pkg.name}
             </button>
-        </form>
-    );
-}
-
-/** The minimum price of agencies' packages that publish to the portals or SRE (Sprint 30.2). */
-function AgencyPackagesEditor({ rules }: { rules: AgencyPackageRules }) {
-    const { data, setData, put, processing, errors } = useForm({ minimum: String(rules.minimum_cents / 100) });
-    const submit: FormEventHandler = (e) => {
-        e.preventDefault();
-        put('/admin/pricing/agency-packages', { preserveScroll: true });
-    };
-    return (
-        <form onSubmit={submit} className="space-y-3">
-            <p className="text-sm">
-                Agencies can price their own packages as they like, but packages that publish to socialrealestate.ai, realestate.com.au or Domain
-                can't be cheaper than this. Website-only packages can be any price. Raising it never changes an agency's packages; the agencies
-                affected are emailed.
-            </p>
-            <Field id="agency-min" label="Minimum price ($, incl. GST)" error={errors.minimum}>
-                <input
-                    id="agency-min"
-                    inputMode="decimal"
-                    className={`${input} max-w-40`}
-                    value={data.minimum}
-                    onChange={(e) => setData('minimum', e.target.value)}
-                />
-            </Field>
-            <button
-                type="submit"
-                disabled={processing}
-                className="bg-brand-ink min-h-10 rounded-full px-5 text-sm font-semibold text-white disabled:opacity-60"
-            >
-                Save minimum
-            </button>
-            {rules.below.length > 0 && (
-                <div>
-                    <h3 className="mt-3 text-sm font-semibold">Packages below the minimum ({rules.below.length})</h3>
-                    <ul className="text-brand-muted mt-1 text-sm">
-                        {rules.below.map((b, i) => (
-                            <li key={i}>
-                                {b.agency}: {b.name}, {formatCents(b.price_cents)}
-                            </li>
-                        ))}
-                    </ul>
-                </div>
-            )}
         </form>
     );
 }
@@ -1307,7 +1254,6 @@ export default function Pricing({
     savings,
     aiCredits,
     gst,
-    agencyPackages,
     portalLaunches,
     srePackagesEnabled = false,
     templates,
@@ -1377,11 +1323,6 @@ export default function Pricing({
                 {portalLaunches && (
                     <SectionCard title="Launches through Soldly's portal accounts">
                         <PortalLaunchEditor rules={portalLaunches} />
-                    </SectionCard>
-                )}
-                {agencyPackages && (
-                    <SectionCard title="Agencies' packages">
-                        <AgencyPackagesEditor rules={agencyPackages} />
                     </SectionCard>
                 )}
                 <SectionCard title="Savings calculator">

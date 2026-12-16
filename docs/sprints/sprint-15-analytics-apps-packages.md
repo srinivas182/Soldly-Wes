@@ -41,6 +41,9 @@ id, Android links, iPhone links, Firebase), phones with notifications by platfor
 SHA-256 fingerprints, Apple Team ID; validated, audited), owner steps, and the store listing kit (name, subtitle,
 description, keywords, category, support and privacy addresses, reviewer notes, privacy answers for both stores,
 screenshots to take). Keys and signing files are never entered here.
+15C.1 built: HQ's minimum package price is gone: `PackageRules` keeps only where packages publish; the price check,
+the "below minimum" flags and email (`PackagesBelowMinimum`), the Admin → Pricing card and its route are removed.
+Agencies price any package as they like; the form says "You set the price". Existing packages are unchanged.
 
 Sprint 15 was planned after Wes's beta review (mobile apps, super admin analytics and revenue) and skipped when work
 moved to Sprint 16. Trust and safety, also once listed for 15, was built in Sprints 16–17 (Admin → Trust).
