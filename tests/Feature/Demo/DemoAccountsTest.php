@@ -4,6 +4,9 @@ namespace Tests\Feature\Demo;
 
 use App\Domain\Agency\Enums\AgencyRole;
 use App\Domain\Agency\Models\Agency;
+use App\Domain\Developer\Models\Developer;
+use App\Domain\Marketing\Models\TemplateDesigner;
+use App\Domain\Partners\Models\Partner;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -30,6 +33,21 @@ class DemoAccountsTest extends TestCase
 
         $this->artisan('soldly:demo:accounts')->assertSuccessful(); // safe to run again
         $this->assertSame(5, $agency->memberships()->count());
+    }
+
+    public function test_partner_designer_developer_and_support_sign_ins_are_added(): void
+    {
+        config(['soldly.demo.enabled' => true]);
+        Agency::factory()->create(['email' => 'hello@northbank.soldly.test']);
+        $this->artisan('soldly:demo:accounts')->assertSuccessful();
+        $this->artisan('soldly:demo:accounts')->assertSuccessful(); // safe to run again
+
+        $this->assertSame('support', User::query()->where('email', 'sophie@support.soldly.test')->firstOrFail()->platform_role?->value);
+        $this->assertTrue(Partner::query()->where('code', 'DEMOLIAM')->where('kind', 'partner')->exists());
+        $this->assertSame('approved', TemplateDesigner::query()->firstOrFail()->status);
+        $this->assertSame('Harbour Apps', Developer::query()->firstOrFail()->business_name);
+        $this->actingAs(User::query()->where('email', 'liam@partner.soldly.test')->firstOrFail())->get('/partner')->assertOk();
+        $this->actingAs(User::query()->where('email', 'nina@designer.soldly.test')->firstOrFail())->get('/designer')->assertOk();
     }
 
     public function test_it_does_nothing_on_the_live_site(): void
