@@ -12,6 +12,8 @@ use App\Domain\Billing\Promo\PromoCode;
 use App\Domain\Billing\Promo\PromoCodes;
 use App\Domain\Billing\Stripe\StripeClient;
 use App\Domain\Shared\Audit\AuditLogger;
+use App\Domain\Sre\SrePayment;
+use App\Domain\Sre\SreStripe;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
@@ -76,6 +78,25 @@ class Payments
             $params['payment_intent_data']['application_fee_amount'] = $fee;
         }
 
+        // Sprint 48.1: on Soldly's own sales, the SRE part goes to SRE's Stripe account with the charge,
+        // and the buyer's card is saved (they are told) for SRE packages and later purchases.
+        $sre = app(SreStripe::class);
+        if ($order->stripe_account === null && $sre->enabled()) {
+            $sreCents = (int) $order->items->where('kind', 'sre')->sum('total_cents');
+            if ($sreCents > 0 && $sreCents <= $order->total_cents) {
+                $params['payment_intent_data']['transfer_data'] = ['destination' => (string) $sre->account(), 'amount' => $sreCents];
+                $params['payment_intent_data']['transfer_group'] = 'order-'.$order->public_id;
+                $order->forceFill(['sre_transfer_cents' => $sreCents])->save();
+            }
+            $user = $order->user_id !== null ? User::query()->find($order->user_id) : null;
+            if ($user !== null && $methods === ['card']) {
+                unset($params['customer_email']);
+                $params['customer'] = app(Customers::class)->forUser($user);
+                $params['payment_intent_data']['setup_future_usage'] = 'off_session';
+                $params['custom_text'] = ['submit' => ['message' => 'Your card is saved securely with Stripe for socialrealestate.ai packages and later purchases. You can remove it at any time.']];
+            }
+        }
+
         $session = $this->stripe->post('/v1/checkout/sessions', $params, $order->stripe_account, 'checkout-'.$order->public_id.'-'.$order->updated_at?->timestamp);
         $order->forceFill(['stripe_checkout_session_id' => $session['id'] ?? null])->save();
 
@@ -114,6 +135,12 @@ class Payments
                 $this->promoCodes->redeem($promo);
             }
             $this->audit->log('order.paid', $order, [], ['total_cents' => $order->total_cents, 'method' => $method]);
+            if ($order->sre_transfer_cents > 0) {
+                // The SRE part went to SRE with the charge (Sprint 48.1).
+                SrePayment::query()->create(['kind' => 'package_part', 'order_id' => $order->id, 'listing_id' => $order->listing_id, 'agency_id' => $order->agency_id,
+                    'payer_user_id' => $order->user_id, 'payer' => 'user', 'amount_cents' => $order->sre_transfer_cents, 'status' => 'paid',
+                    'stripe_payment_intent_id' => $paymentIntent, 'paid_at' => now()]);
+            }
             // Listeners that do slow work are queued, so this cannot fail half way.
             OrderPaid::dispatch($order);
         }
@@ -143,6 +170,8 @@ class Payments
             'payment_intent' => $order->stripe_payment_intent_id,
             'amount' => $amount,
             'metadata' => ['order' => $order->public_id, 'refund' => (string) $refund->id],
+            // Sprint 48.1: SRE's share of a refund comes back from SRE's account in proportion.
+            ...($order->sre_transfer_cents > 0 ? ['reverse_transfer' => 'true'] : []),
         ], $order->stripe_account, 'refund-'.$refund->id);
 
         $this->recordRefund($refund, (string) ($result['id'] ?? ''), (string) ($result['status'] ?? 'pending'));
@@ -167,6 +196,10 @@ class Payments
                 'refunded_cents' => $total,
                 'status' => $total >= $order->total_cents ? OrderStatus::Refunded : OrderStatus::PartlyRefunded,
             ])->save();
+            if ($order->status === OrderStatus::Refunded && $order->sre_transfer_cents > 0) {
+                // SRE's part came back with the refund (Sprint 48.1).
+                SrePayment::query()->where('order_id', $order->id)->where('status', 'paid')->update(['status' => 'refunded', 'refunded_at' => now()]);
+            }
         });
 
         $this->invoices->forRefund($refund->refresh());

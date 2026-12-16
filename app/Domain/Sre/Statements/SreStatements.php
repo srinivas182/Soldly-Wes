@@ -64,7 +64,10 @@ class SreStatements
     /**
      * What Soldly owes for the month: paid SRE parts, less their share of refunds.
      *
-     * @return list<array{reference: string, date: string, listing: string, description: string, cents: int}>
+     * Lines marked `auto` were paid to SRE's Stripe account with the charge (Sprint 48.1), so they are
+     * shown for reconciliation but not owed.
+     *
+     * @return list<array{reference: string, date: string, listing: string, description: string, cents: int, auto: bool}>
      */
     public function lines(string $period): array
     {
@@ -79,8 +82,9 @@ class SreStatements
                 'reference' => $order->public_id,
                 'date' => $order->paid_at?->setTimezone('Australia/Sydney')->toDateString() ?? '',
                 'listing' => $order->listing?->displayAddress() ?? 'Package not used yet',
-                'description' => $item->description,
+                'description' => $item->description.($order->sre_transfer_cents > 0 ? ' (paid automatically)' : ''),
                 'cents' => $item->total_cents,
+                'auto' => $order->sre_transfer_cents > 0,
             ];
         }
 
@@ -96,8 +100,9 @@ class SreStatements
                     'reference' => $order->public_id,
                     'date' => $refund->created_at?->setTimezone('Australia/Sydney')->toDateString() ?? '',
                     'listing' => $order->listing?->displayAddress() ?? 'Package not used',
-                    'description' => 'Refund: SRE part',
+                    'description' => 'Refund: SRE part'.($order->sre_transfer_cents > 0 ? ' (taken back automatically)' : ''),
                     'cents' => -$share,
+                    'auto' => $order->sre_transfer_cents > 0,
                 ];
             }
         }
@@ -151,20 +156,23 @@ class SreStatements
     }
 
     /**
-     * @return array{lines: int, owed_cents: int, membership_cents: int, memberships: int, referral_cents: int, net_cents: int, sre_figures: bool, unexplained: int}
+     * @return array{lines: int, owed_cents: int, auto_cents: int, membership_cents: int, memberships: int, referral_cents: int, net_cents: int, sre_figures: bool, unexplained: int}
      */
     public function totals(string $period): array
     {
-        $owed = (int) collect($this->lines($period))->sum('cents');
+        $all = collect($this->lines($period));
+        $auto = (int) $all->where('auto', true)->sum('cents'); // already paid through Stripe (Sprint 48.1)
+        $owed = (int) $all->where('auto', false)->sum('cents');
         // Memberships SRE sold to people Soldly referred (Sprint 43.3) earn Soldly the same referral fee.
         $memberships = (int) DB::table('sre_membership_referrals')->where('period', $period)->sum('amount_cents');
-        $referral = (int) round(($owed + $memberships) * $this->referralPercent() / 100);
+        $referral = (int) round(($owed + $auto + $memberships) * $this->referralPercent() / 100);
         $rows = $this->reconcile($period);
         $sre = DB::table('sre_partner_figures')->where('period', $period)->exists();
 
         return [
             'lines' => count($this->lines($period)),
             'owed_cents' => $owed,
+            'auto_cents' => $auto,
             'membership_cents' => $memberships,
             'memberships' => (int) DB::table('sre_membership_referrals')->where('period', $period)->where('amount_cents', '>', 0)->distinct()->count('account_id'),
             'referral_cents' => $referral,

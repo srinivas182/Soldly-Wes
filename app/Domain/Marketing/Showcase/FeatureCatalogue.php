@@ -122,6 +122,7 @@ final class FeatureCatalogue
                     ['title' => 'Videos and social posts', 'body' => 'A video of your home in vertical, square and landscape, and a post written for Facebook, Instagram and LinkedIn, each shown as it will look before you post it.', 'sprint' => '46', 'every_package' => true],
                     ['title' => 'Private times buyers book online', 'body' => 'Offer a window of private inspection times. Each is for one buyer and locks when booked, with an optional gap so buyers don\'t meet at the door. Open homes take any number unless you set a cap.', 'sprint' => '47', 'every_package' => true],
                     ['title' => 'Your buyers in one place', 'body' => 'Everyone who enquired, booked or came through, with how likely they are to buy and why, the next step, and a report to download.', 'sprint' => '47', 'every_package' => true],
+                    ['title' => 'One card for your package and socialrealestate.ai', 'body' => 'When your package includes socialrealestate.ai, one card payment covers both and SRE is paid its part. You can remove a saved card at any time from your settings.', 'sprint' => '48'],
                     ['title' => 'Packages that list what they include', 'body' => 'Each package shows what it really includes, taken from the package itself, so nothing is left out or overstated.', 'sprint' => '47'],
                 ]],
             ],

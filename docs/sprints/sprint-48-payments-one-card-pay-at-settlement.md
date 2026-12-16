@@ -1,0 +1,105 @@
+# Sprint 48: One card for Soldly and SRE, automatic SRE billing, and pay at settlement
+
+Status: approved by the owner (16 Dec 2026) with the recommended answers: SRE sells its own packages through Stripe
+Connect; no platform fee on SRE charges to start; HQ asks Property.Credit and CampaignAgent for partner access and API
+documents (link-out with manual confirmation until then); the vendor pays the finance fee; SRE charges on agency
+listings go to the agency's card by default, with the option to charge the agent.
+48.1 built: SRE Express account and onboarding (Admin → SRE payments, linked from the SRE statement), "Pay SRE through
+Stripe" switch (only when the account is ready), SRE part transferred with the seller's package payment, card saved to
+the person's own Stripe customer with a notice at checkout, "Remove my saved card" in Settings, refunds take SRE's share
+back, the statement shows automatic payments separately.
+
+Sub-sprints: 48.1 one card for both (Stripe Connect) · 48.2 SRE billed automatically · 48.3 pay at settlement
+(Property.Credit and CampaignAgent) · 48.4 checks, reports and the website.
+
+Timing: payments change money flows, so nothing in this sprint is merged on 18–19 Dec (Real Estate Geelong go-live).
+Each sub-sprint goes live behind a switch in Admin, off until tested with real test-mode cards.
+
+## What already exists (code check, 16 Dec)
+
+- Soldly's own Stripe account: private sellers buy packages and add-ons (card, or Afterpay where switched on, GST
+  included, promo codes); agencies pay subscriptions by card (Stripe Checkout), with the SRE member price.
+- Stripe Connect for agency storefronts: orders on an agency's storefront are paid to the agency's own Stripe account.
+- SRE: packages are ordered from a listing, but **SRE invoices the agent itself**; Soldly keeps a copy. A private
+  seller's package that includes SRE shows the SRE part as its own invoice line, and Soldly pays SRE from a monthly
+  statement.
+- Integrations page (HQ and per agency) with encrypted keys, where new partners can be added.
+
+Gaps: the buyer of a package enters a card with Soldly and is then invoiced separately by SRE; SRE billing is manual;
+vendors cannot pay at settlement.
+
+## What the leaders do
+
+| Who | Strength | Weakness |
+| --- | --- | --- |
+| Mantis | Integrates CampaignAgent so agents send a payment link and vendors pay now or later | Vendor-paid advertising only; private sellers on its private-sale product still pay up front |
+| Rex, VaultRE, AgentBox, Realhub, Realtair | CampaignAgent connected with the agency's own integration key; finance applications created from the quote, no double entry | Each agency must set it up; the CRM fee is separate from the vendor's marketing; no single card across services |
+| SaleByHomeOwner (private sale) | "Pay at Settlement" at checkout through Property.Credit, nothing to pay today | One finance partner only; no card-saving across services |
+| Domain (MarketNow) | Pay-later gateway offered to its agents | Tied to Domain's agents; not for private sellers |
+| realestate.com.au, Buymyplace | Card at checkout | No pay at settlement; no partner billing in one step |
+
+## 48.1 One card for both (Stripe Connect)
+
+Design after the code check (16 Dec): Soldly already charges through Stripe Checkout, and agency storefront orders are
+charged on the agency's own Stripe account. So:
+
+- **socialrealestate.ai gets an Express connected account** on Soldly's Stripe platform. HQ starts Stripe's own
+  onboarding from Admin → Partners → SRE; SRE's bank details never touch Soldly. Everything below is behind an Admin
+  switch ("Pay SRE through Stripe"), off until SRE's account is ready.
+- **Private sellers' packages that include SRE**: one Checkout, one card entry. The SRE part of the same payment goes to
+  SRE's account automatically (a Stripe transfer with the charge), instead of Soldly paying SRE from the monthly
+  statement. The total and the invoice don't change (the SRE line already says it is paid to SRE). The statement now
+  shows these as "paid automatically".
+- **The card is saved** (with the buyer's consent shown at checkout) to their own Stripe customer on Soldly's account, so
+  SRE packages and later purchases don't ask for it again. "Remove my card" is always available.
+- Cards are held only by Stripe; 3-D Secure when the bank asks.
+- Not in this sprint: reusing the saved card on an agency's own storefront (their Stripe account). That needs Stripe's
+  card form on our pages rather than Stripe Checkout; it is listed for a later sprint.
+
+## 48.2 SRE billed automatically
+
+- **SRE's own packages ordered from a listing** are charged straight away **in SRE's name** (SRE is the seller and its
+  name is on the statement) to the saved card: the agency's card on file for agency listings by default, or the
+  agent's own card if the agency chooses that in Settings. The order goes to SRE only once paid.
+- No saved card, a declined card or a bank asking to confirm: the order waits, the payer is emailed a "Pay now" link
+  (Stripe Checkout, which also saves the card), and after 7 days unpaid the order is cancelled and SRE is told.
+- HQ sees every SRE payment (Admin → Partners → SRE payments) and can refund one in full, taking the money back from
+  SRE's account; nothing is refunded silently.
+- SRE receives an event for each paid, failed, cancelled or refunded payment.
+
+## 48.3 Pay at settlement (Property.Credit and CampaignAgent)
+
+- **Two partners in Integrations**, both optional: **Property.Credit** and **CampaignAgent**. **HQ** connects them for
+  Soldly's own packages (private sellers); **each agency** connects its own account for its storefront and vendor
+  marketing, using the key the partner issues to them.
+- At checkout the **vendor chooses**: pay now (card, Afterpay where on) or pay at settlement with any partner that is
+  connected. Each option shows its cost plainly from the partner's own terms (e.g. CampaignAgent's flat fee) and when
+  it must be repaid (the earlier of settlement, withdrawal or the partner's deadline). Soldly doesn't recommend a
+  lender or give credit advice; the partner's own disclosure is shown and linked.
+- The vendor applies on the partner's form (opened from checkout with the address, package and amount filled in). The
+  order shows "Waiting for finance approval". On approval the order is marked paid by the partner and the listing goes
+  live. If the partner has no API for this yet, HQ or the agency confirms the approval by hand, with the partner's
+  reference recorded and audited.
+- When the listing is sold, settles or is withdrawn, the partner is told (by API where offered, otherwise an email
+  to the partner's address set in Integrations), so repayment happens at settlement.
+- Mixed orders: SRE items can be paid at settlement too only if SRE agrees; otherwise they are charged to the card
+  and the Soldly part is financed.
+
+## 48.4 Checks, reports and the website
+
+- Tests (Stripe and partners faked): card saved once and reused for Soldly, SRE and storefront items; `on_behalf_of`
+  and transfers; failed payment and retries; automatic SRE transfers; pay-at-settlement choice, approval, manual
+  confirmation, settlement notice; nothing charged twice.
+- Admin → Payments report: by method (card, Afterpay, Property.Credit, CampaignAgent), SRE transfers, failures.
+- FeatureCatalogue: one card for everything; pay at settlement.
+
+## Decisions needed from the owner
+
+1. SRE as the seller of its own packages via Stripe Connect (recommended: cleaner for GST and refunds), or Soldly resells
+   SRE packages and pays SRE?
+2. Platform fee on SRE charges: 0 (recommended to start) or an agreed percentage?
+3. Partner agreements: please ask Property.Credit and CampaignAgent for partner access and API documents for Soldly
+   (HQ) and confirm agencies can use their own keys. We build the link-out and manual confirmation now, and switch to
+   their APIs when the documents arrive.
+4. Who pays the finance fee: the vendor (recommended, as both partners do today)?
+5. Agency listings: SRE charged to the agency's card by default, with the option to charge the agent?
