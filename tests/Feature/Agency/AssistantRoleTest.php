@@ -42,7 +42,7 @@ class AssistantRoleTest extends TestCase
 
     public function test_settings_money_and_performance_stay_with_the_principal_and_admins(): void
     {
-        $this->actingAs($this->assistant)->get('/agency/billing')->assertForbidden();
+        $this->actingAs($this->assistant)->get('/agency/billing')->assertForbidden()->assertSee('Only the principal can do this. Ask Jess Morgan.');
         $this->actingAs($this->assistant)->get('/agency/packages')->assertForbidden();
         $this->actingAs($this->assistant)->get('/agency/storefront')->assertForbidden();
         // Approving listings and marketing, and the contact list, stay with principals and admins.
