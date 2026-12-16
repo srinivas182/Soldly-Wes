@@ -1,0 +1,124 @@
+# Sprint 15: HQ revenue and analytics, phone apps, and agency-run packages
+
+Status: approved by the owner (Srini, 16 Dec 2026): "Complete sprint 15 items in sequence", with 15C added the same
+day ("fix this gap as well; HQ no need to set any min prices, it's up to agencies to create and manage their
+packages; it should be easier for agencies to manage their own business"). Built in order 15A, 15B, 15C. Nothing is
+merged on 18–19 Dec (Real Estate Geelong go-live).
+15A.1 built: `platform_metrics` (one row per Sydney day), `PlatformMetrics`, `soldly:metrics:snapshot` at 00:20 Sydney
+(yesterday plus today's "now" figures; the first run fills 12 months of history, "now" figures left empty there).
+AI credit packs are counted from the paid subscription invoices they sit on and taken out of the subscription figure.
+
+Sprint 15 was planned after Wes's beta review (mobile apps, super admin analytics and revenue) and skipped when work
+moved to Sprint 16. Trust and safety, also once listed for 15, was built in Sprints 16–17 (Admin → Trust).
+
+## What already exists (code check, 16 Dec)
+
+- Admin → Platform overview: MRR, paying and trialling agencies, trial conversion (90 days), churn (30 days),
+  revenue collected this month (subscriptions, seller packages), refunds, and what needs attention.
+- Admin → Public site funnel, Payments report (48.4), SRE statement, AI credit report (39.4), partner statements.
+- Nothing shows a trend: every figure is "this month" or "now". MRR has no history (it is worked out from today's
+  subscriptions). No growth view (sign-ups, active agencies and agents, sellers), no marketplace view (listings, days
+  to sell, enquiries, offers), no revenue by plan or package, nothing by state, no export.
+- Phones: the site is mobile-first and works as a Home Screen web app with web push, but push is only used for two
+  buyer alerts; agents get emails. There is no app in the App Store or Google Play.
+- Packages: agencies create and edit their own seller packages and add-ons (Packages page), copy HQ's, set channels,
+  SRE, phone line, photo enhancements, refund policy and promo codes, and switch private selling on. HQ sets a
+  minimum price ($695) for packages that reach the big portals; packages below it are flagged and agencies emailed.
+  A package can't say what the agency does for the seller (hosts opens, negotiates, prepares the contract), and
+  there is no success fee on sale.
+
+## What the leaders do
+
+| Who | Strength | Weakness |
+| --- | --- | --- |
+| Mantis | Agencies set their own private-sale prices and options; marketing packages with mandatory items and upgrades in proposals; Mantis Sales and Mantis PM apps on iOS and Android | Apps are a view of the CRM; private-sale packages are price lists, not service levels; no HQ revenue view for its private-sale customers |
+| Rex (Pocket by Rex) | Full CRM app: buyer matching, open-home check-in, feedback and follow-up, contracts; live dashboards and custom reports | Many admin actions only on desktop; reporting is per agency, priced separately |
+| VaultRE, AgentBox | Mobile apps for contacts, appointments and open homes; agency reports | Separate app logins; no push for portal enquiries in real time on every plan |
+| realestate.com.au (Ignite), Domain | Agent apps with listing performance and enquiry push | Only for their own portal's data |
+| Buymyplace, SaleByHomeOwner | Fixed packages, some with "agent help" add-ons (photos, contract) | One company's packages; no agency can sell its own; no service levels |
+| Purplebricks (UK/AU model) | One package with add-ons, a local agent who hosts viewings and negotiates | Fixed by the company; fee due whether or not it sells, or a success fee only on some plans |
+
+## 15A HQ revenue and analytics
+
+**15A.1 Daily snapshot.** A `platform_metrics` table, one row per day, written at 00:20 Sydney by
+`soldly:metrics:snapshot`: MRR, paying and trialling agencies, agents, active agencies and agents (signed in within 30
+days), sellers, live listings, and that day's sign-ups, listings, sales, enquiries, offers and revenue by stream.
+On first run it fills the past 12 months from records that carry dates (orders, refunds, sign-ups, listings, enquiries,
+offers); MRR and active counts start from the first snapshot (marked "from 17 Dec" on the page, never guessed).
+
+**15A.2 Revenue and growth page** (Admin → Revenue and growth, super admin):
+- 12-month revenue by stream, ex GST: agency subscriptions, seller packages, website work, AI credit packs; refunds;
+  net. MRR trend. Revenue by plan (Starter, Pro, Network) and by package; by state.
+- Growth: new agencies, agents and sellers per month; active agencies and agents; trial conversion and churn per month.
+- Choose 3, 6 or 12 months; CSV download of every table (formula-safe).
+**15A.3 Marketplace and summary**: listings added, live, sold and withdrawn per month; median days to sell; enquiries
+and offers per listing; the top 10 agencies by listings, sales and revenue. A monthly summary email to super admins on
+the 1st (last month against the month before), with a switch in Admin.
+
+Additions over the leaders: one HQ view across subscriptions, private sellers and add-ons; true history from a daily
+snapshot rather than "now" figures; downloads; nothing estimated.
+
+## 15B Phone apps (iOS and Android)
+
+**Approach: one app shell (Capacitor) around the live site, with native features**, rather than a separate React
+Native app. Recommended because every feature built so far works in the app on day one, one codebase stays the
+source of truth, and the app updates when the site deploys. Apple rejects plain website wrappers (guideline 4.2), so
+the app adds native push, camera, deep links and offline pages.
+
+- **15B.1 App shell.** `mobile/` (Capacitor 7): app name and icons from the brand, splash, opens the agent or seller
+  home after sign-in, offline page, links to other sites open in the browser. Signed builds for Google Play (Android
+  App Bundle) in CI; iOS project ready for Xcode on a Mac (Apple builds need a Mac). The app id and team ids come from
+  settings.
+- **15B.2 Native push.** `device_tokens` table; the app registers with Firebase Cloud Messaging (FCM sends to both
+  iPhone and Android); a `NativePushChannel` sends with FCM's HTTP v1 API (service account JSON in the server .env,
+  encrypted at rest; off until set). Agents get push for: new enquiry, inspection booked or cancelled, offer
+  received or updated, message received, seller changed inspection times; sellers for: enquiry, offer, booking.
+  Each person chooses which in Settings → Notifications; quiet hours 9pm–7am Sydney (held until morning, except
+  offers). Web push keeps working in browsers.
+- **15B.3 Deep links and app rules.** `/.well-known/assetlinks.json` and `/.well-known/apple-app-site-association`
+  served from settings, so email links open in the app. In the app, nothing is bought: package, plan and credit
+  purchases show "Manage this on the website" with a link that opens the browser (Apple and Google rules for apps
+  that sell outside the store; revisit when the Australian Epic orders take effect). Account deletion already exists in
+  Settings (Apple requirement). Camera and photo library permission text for listing photos.
+- **15B.4 Store listing kit.** Admin → Phone apps: status, the ids and keys needed (Apple Developer team, App Store
+  Connect app, Google Play app, Firebase project), privacy answers for both stores, and screenshots list. Submitting
+  needs Wes's Apple ($149 AUD a year) and Google ($25 once) developer accounts: the owner's step.
+
+Additions over the leaders: the whole platform in the app (not a cut-down CRM); push for every portal and SRE enquiry
+in real time; one app for agents, principals and private sellers, each seeing their own home.
+
+## 15C Agencies run their own packages
+
+- **15C.1 No HQ minimum.** HQ's minimum package price is removed (setting, price check, flag, "below minimum" email
+  and the Admin → Pricing card). Agencies set any price. Existing packages stay as they are.
+- **15C.2 Service levels.** Each package says who does the work: **You sell it** (the agency lists and markets, the
+  seller runs inspections and talks to buyers), **Agent-assisted** (the seller picks which jobs the agent does), or
+  **Agent sells it** (the agent does everything). Jobs to tick: price appraisal, professional photos, write the ad,
+  host open homes, host private inspections, follow up buyers, negotiate offers, prepare the contract, attend to
+  settlement. The seller sees the jobs as plain lines on the package card ("Your agent hosts the open homes").
+- **15C.3 The listing follows the package.** If the agent hosts inspections, the agency manages inspection times (the
+  Sprint 47 seller-times switch is set from the package); if the agent negotiates, offers go to the agent first and the
+  seller is copied; the agent sees the package's jobs as a checklist on the listing.
+- **15C.4 Success fee (optional).** A package can add a fee on sale: a fixed amount or a percentage of the sale price,
+  with an optional cap, shown on the package card and in the checkout terms the seller accepts. When the listing is
+  marked sold, the seller is sent an invoice payable to the agency's Stripe account (or pay at settlement, Sprint 48),
+  and the agency sees it on Payments.
+- **15C.5 Easier to run.** A step-by-step package builder (who does the work → jobs → price and success fee →
+  portals → preview exactly as sellers see it), three ready-made starters (one per service level) to copy and change,
+  duplicate, drag to reorder, and per-package sales this month on the Packages page.
+
+Additions over the leaders: agencies, not the platform, decide price and service; service levels that change how the
+listing runs, not just a description; success fees collected through the same Stripe account.
+
+## Decisions taken with the recommended defaults
+
+1. Capacitor app shell, not React Native (above). 2. FCM for both platforms. 3. No in-app purchases; purchases on the
+website. 4. Monthly HQ summary email on by default. 5. Success fee invoiced when sold, payable by card or at settlement;
+the agency can waive it. 6. Existing packages default to "Agent-assisted" with no jobs ticked, so nothing changes for
+sellers until the agency edits them.
+
+## Order
+
+15A.1 → 15A.2 → 15A.3 → 15B.1 → 15B.2 → 15B.3 → 15B.4 → 15C.1 → 15C.2 → 15C.3 → 15C.4 → 15C.5, each its own branch and
+PR, green in CI and merged before the next. Owner steps: Firebase project, Apple and Google developer accounts, app
+signing keys (in the server .env or CI secrets, never in chat).

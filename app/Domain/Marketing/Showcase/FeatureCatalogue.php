@@ -161,6 +161,7 @@ final class FeatureCatalogue
         '8' => 'Compliance and settlement, part of the sale flow under sprint 17.',
         '12' => 'Covered by brand kits and campaigns.',
         '14x' => 'Demo readiness.',
+        '15' => 'HQ revenue and growth figures so far (15A); the phone apps and agency packages are listed here once built.',
         '18.7' => 'Docker deployment.', '18.8' => 'Agency sites on the main domain.',
         '19' => 'Look and feel.', '20' => 'Fixes.', '21' => 'Menu items.', '23' => 'Fixes.', '24' => 'Fixes.', '25' => 'Fixes.', '26' => 'Fixes.', '27' => 'Beta set-up.',
         '28' => 'Integrations page for HQ.', '29' => 'The listings home, since replaced by sprint 36.',
