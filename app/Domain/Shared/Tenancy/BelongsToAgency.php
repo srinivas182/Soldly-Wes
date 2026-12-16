@@ -38,7 +38,10 @@ trait BelongsToAgency
      */
     public function newEloquentBuilder($query): AgencyBuilder
     {
-        return new AgencyBuilder($query);
+        /** @var AgencyBuilder<static> $builder */
+        $builder = new AgencyBuilder($query);
+
+        return $builder;
     }
 
     /**
