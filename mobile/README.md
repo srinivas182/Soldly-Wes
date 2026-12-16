@@ -17,7 +17,10 @@ GitHub Actions → **Phone apps** builds them (`.github/workflows/mobile.yml`):
 Variables (Settings → Secrets and variables → Actions → Variables): `SOLDLY_APP_ID`,
 `SOLDLY_APP_NAME`, `SOLDLY_APP_URL`.
 Secrets for the signed Android bundle: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`,
-`ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`. Push (15B.2) adds `FIREBASE_GOOGLE_SERVICES_JSON`
-(Android) and the iOS `GoogleService-Info.plist`.
+`ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`. Push (15B.2): the Firebase project's
+`google-services.json` as the secret `FIREBASE_GOOGLE_SERVICES_JSON` (Android); for iPhone, add
+`GoogleService-Info.plist` and the Push Notifications capability in Xcode, and upload the APNs key
+in Firebase. The server needs the Firebase service account JSON (base64) as `FCM_SERVICE_ACCOUNT`
+in its .env; until then the app works without push.
 
 Never put keys in this folder or in chat.

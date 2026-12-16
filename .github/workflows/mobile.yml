@@ -34,6 +34,7 @@ jobs:
     timeout-minutes: 30
     env:
       HAS_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
+      HAS_FIREBASE: ${{ secrets.FIREBASE_GOOGLE_SERVICES_JSON != '' }}
     defaults:
       run:
         working-directory: mobile
@@ -57,6 +58,11 @@ jobs:
           mkdir -p assets && cp ../public/icon-512.png assets/icon.png
           npx capacitor-assets generate --android --iconBackgroundColor '#1f5c4a' --splashBackgroundColor '#1f5c4a'
           npx cap sync android
+      - name: Add Firebase for phone notifications (Sprint 15B.2)
+        if: ${{ env.HAS_FIREBASE == 'true' }}
+        env:
+          GOOGLE_SERVICES: ${{ secrets.FIREBASE_GOOGLE_SERVICES_JSON }}
+        run: printf '%s' "$GOOGLE_SERVICES" > android/app/google-services.json
       - name: Build a test APK
         working-directory: mobile/android
         run: ./gradlew --no-daemon assembleDebug

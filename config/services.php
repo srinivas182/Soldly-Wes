@@ -59,4 +59,9 @@ return [
         ],
     ],
 
+    // Phone app push (Sprint 15B.2): the Firebase service account JSON, base64 or raw. Off when empty.
+    'fcm' => [
+        'service_account' => env('FCM_SERVICE_ACCOUNT'),
+    ],
+
 ];

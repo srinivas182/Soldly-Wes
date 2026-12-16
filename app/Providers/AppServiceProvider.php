@@ -59,6 +59,7 @@ use App\Domain\Vault\DocumentScanner;
 use App\Domain\Vault\NullScanner;
 use App\Domain\Verification\DocumentCheck;
 use App\Domain\Verification\HostedDocumentCheck;
+use App\Http\Controllers\Settings\PhoneNotificationsController;
 use App\Models\User;
 use App\Support\ErrorAlerts;
 use App\Support\SafeSsrGateway;
@@ -187,6 +188,7 @@ class AppServiceProvider extends ServiceProvider
             TrustProxies::withHeaders(Request::HEADER_X_FORWARDED_FOR | Request::HEADER_X_FORWARDED_HOST | Request::HEADER_X_FORWARDED_PORT | Request::HEADER_X_FORWARDED_PROTO);
         }
         Event::listen(NotificationSent::class, [InAppNotifications::class, 'handle']); // the notification bell (Sprint 14.7)
+        Event::listen(Logout::class, fn () => PhoneNotificationsController::forgetThisPhone()); // signing out on a phone stops its push (Sprint 15B.2)
         $this->registerSecurityAudit();
         Mail::extend('brevo', fn (array $config) => new BrevoTransport((string) ($config['key'] ?? config('mail.mailers.brevo.key')))); // Sprint 28.1
         AccountEmails::register(); // SoldSolo's own wording for email confirmation and password reset (Sprint 26.2)

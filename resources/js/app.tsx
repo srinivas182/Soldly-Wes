@@ -1,6 +1,8 @@
 import '../css/app.css';
 
 import { createInertiaApp, router } from '@inertiajs/react';
+import { startNativePush } from './lib/native-push';
+import { postJson } from './lib/post-json';
 
 import { watchErrors } from '@/lib/last-error';
 import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers';
@@ -29,6 +31,7 @@ createInertiaApp({
             routeFn(name as string, params, absolute, { ...ziggy, location: new URL(window.location.href) })) as typeof routeFn;
 
         const root = createRoot(el);
+        startPushWhenSignedIn(props.initialPage.props as Record<string, unknown>);
 
         root.render(
             <App {...props}>
@@ -45,6 +48,18 @@ createInertiaApp({
         color: '#4B5563',
     },
 });
+
+// Inside the phone app, signed in: phone notifications (Sprint 15B.2). Does nothing on the website.
+function startPushWhenSignedIn(props: Record<string, unknown>): void {
+    const signedIn = (props.auth as { user?: unknown } | undefined)?.user != null;
+    if (signedIn && props.nativeApp) {
+        void startNativePush(
+            (token, platform) => postJson('/app/devices', { token, platform, label: platform === 'ios' ? 'iPhone' : 'Android phone' }),
+            (path) => router.visit(path),
+        );
+    }
+}
+router.on('navigate', (event) => startPushWhenSignedIn(event.detail.page.props as Record<string, unknown>));
 
 // A rate limit (429) gets a plain notice, not the full-page error (Sprint 26.3).
 router.on('invalid', (event) => {
