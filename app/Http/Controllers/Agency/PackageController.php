@@ -49,7 +49,7 @@ class PackageController extends Controller
             'refundPolicies' => RefundPolicy::POLICIES,
             'storefrontUrl' => $storefront->url(),
             // Sprint 15C.5: what sold this month, per package (paid orders to the agency).
-            'sales' => $this->salesThisMonth($packages->pluck('id')->all()),
+            'sales' => $this->salesThisMonth(array_values(array_map('intval', $packages->pluck('id')->all()))),
             'starters' => collect(PackageStarters::all())->map(fn (array $p, string $level) => ['level' => $level, 'name' => $p['name'], 'level_label' => PackageServices::LEVELS[$level]])->values(),
         ]);
     }
