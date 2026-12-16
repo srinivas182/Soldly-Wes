@@ -48,7 +48,7 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
-      - uses: android-actions/setup-android@v3
+      # The Ubuntu runner already has the Android SDK (ANDROID_HOME); a separate setup step is not needed.
       - name: Install
         run: npm ci
       - name: Make the Android project
