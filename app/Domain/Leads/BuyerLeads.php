@@ -27,8 +27,6 @@ class BuyerLeads
 
     public const PER_PAGE = 50;
 
-    public function __construct(private readonly BuyerScores $scores) {}
-
     /**
      * @param  Builder<Listing>  $listings  the listings this person may see
      * @param  array<string, mixed>  $f  q, listing, agent, source, band, min, max, from, to, followed, tag, sort, page
@@ -90,7 +88,7 @@ class BuyerLeads
         // One row per buyer per listing: their best-scored enquiry, with how many they made.
         $grouped = $q->orderByDesc('received_at')->limit(3000)->get()
             ->groupBy(fn (Enquiry $e) => $e->listing_id.'|'.($this->who($e)))
-            ->map(fn (Collection $g) => ['lead' => $g->sortByDesc(fn (Enquiry $e) => [$e->score ?? -1, $e->received_at?->getTimestamp()])->first(), 'count' => $g->count(),
+            ->map(fn (Collection $g) => ['lead' => $g->sortByDesc(fn (Enquiry $e) => [$e->score ?? -1, $e->received_at->getTimestamp()])->first(), 'count' => $g->count(),
                 'last' => $g->max('received_at')])
             ->values();
         $sorted = ($f['sort'] ?? 'score') === 'recent'
@@ -100,11 +98,12 @@ class BuyerLeads
         $per = ($f['all'] ?? false) === true ? max(1, $total) : self::PER_PAGE; // the CSV takes every row
         $pages = max(1, (int) ceil($total / $per));
         $page = max(1, min($pages, (int) ($f['page'] ?? 1)));
-        $hidden = $area === 'seller' ? $this->keptPrivate($ids->all()) : [];
+        $hidden = $area === 'seller' ? $this->keptPrivate(array_values(array_map('intval', $ids->all()))) : [];
         $agents = User::query()->whereIn('id', $sorted->pluck('lead.assigned_to')->filter()->unique()->all())->pluck('name', 'id');
 
         return [
-            'rows' => $sorted->slice(($page - 1) * $per, $per)->map(fn (array $r) => $this->row($r['lead'], $r['count'], $hidden, $agents->all()))->values()->all(),
+            'rows' => array_values($sorted->slice(($page - 1) * $per, $per)->filter(fn (array $r) => $r['lead'] instanceof Enquiry)
+                ->map(fn (array $r) => $this->row($r['lead'], $r['count'], $hidden, $agents->all()))->all()),
             'total' => $total, 'page' => $page, 'pages' => $pages,
         ];
     }
@@ -132,7 +131,7 @@ class BuyerLeads
             'visits' => (int) ($e->meta['visits'] ?? 0),
             'enquiries' => $count,
             'tags' => array_values((array) ($e->meta['tags'] ?? [])),
-            'received_at' => $e->received_at?->toIso8601String(),
+            'received_at' => $e->received_at->toIso8601String(),
             'answered' => $e->first_replied_at !== null,
             'next' => $this->next($e),
         ];
@@ -176,8 +175,8 @@ class BuyerLeads
     {
         $shared = InspectionAttendance::query()->whereIn('listing_id', $listingIds)->where('share_with_seller', true)->pluck('contact_id')->all();
 
-        return InspectionAttendance::query()->whereIn('listing_id', $listingIds)->where('share_with_seller', false)->whereNotIn('contact_id', $shared)
-            ->pluck('contact_id')->map(fn ($id) => (int) $id)->unique()->values()->all();
+        return array_values(InspectionAttendance::query()->whereIn('listing_id', $listingIds)->where('share_with_seller', false)->whereNotIn('contact_id', $shared)
+            ->pluck('contact_id')->map(fn ($id) => (int) $id)->unique()->all());
     }
 
     /**
@@ -257,7 +256,7 @@ class BuyerLeads
                     }
                     $line .= $name.', ';
                 }
-                if ($line !== '' && $y <= 800) {
+                if ($line !== '') {
                     $pdf->text(50, $y += 14, rtrim($line, ', ').($names->count() > 40 ? ' and '.($names->count() - 40).' more' : ''), 9);
                 }
             }
