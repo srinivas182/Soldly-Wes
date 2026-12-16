@@ -12,7 +12,6 @@ use App\Domain\Compliance\Contracts\ContractBundles;
 use App\Domain\Compliance\Contracts\ContractOrder;
 use App\Domain\Marketing\Models\AgencyPlan;
 use App\Domain\Marketing\Models\SellerPackage;
-use App\Domain\Marketing\Notifications\PackagesBelowMinimum;
 use App\Domain\Marketing\PackageRules;
 use App\Domain\Shared\Settings\Settings;
 use App\Domain\Site\Templates\SiteTemplate;
@@ -25,7 +24,6 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Notification;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -79,13 +77,6 @@ class PricingController extends Controller
                     'id' => $c->id, 'address' => $c->listing?->displayAddress(), 'state' => $c->state, 'status' => $c->status, 'label' => $c->label(),
                     'due_at' => $c->due_at?->toIso8601String(), 'overdue' => $c->isOpen() && $c->due_at !== null && $c->due_at->isPast(),
                 ])->values(),
-            ],
-            // Sprint 30.2: the minimum price of agencies' packages that publish to the portals or SRE.
-            'agencyPackages' => [
-                'minimum_cents' => app(PackageRules::class)->minimumCents(),
-                'below' => SellerPackage::query()->whereNotNull('storefront_id')->where('active', true)->with('storefront')->get()
-                    ->filter(fn (SellerPackage $p) => app(PackageRules::class)->belowMinimum($p))
-                    ->map(fn (SellerPackage $p) => ['name' => $p->name, 'price_cents' => $p->price_cents, 'agency' => $p->storefront->name ?? ''])->values(),
             ],
             // Sprint 31.1: the launch fee for listings sent through Soldly's portal accounts.
             'srePackagesEnabled' => (bool) $settings->get('sre.packages_enabled', false), // Sprint 31.2
@@ -247,31 +238,6 @@ class PricingController extends Controller
         $settings->set('portals.launch_fee_cents', $this->cents($data['fee']));
 
         return back()->with('status', 'launch-fee-saved');
-    }
-
-    /**
-     * The minimum price for agencies' packages that publish to the portals or SRE (Sprint 30.2).
-     * Raising it never changes anyone's packages: the agencies affected are told by email.
-     */
-    public function updateAgencyPackages(Request $request, Settings $settings, PackageRules $rules): RedirectResponse
-    {
-        $data = $request->validate(['minimum' => ['required', 'numeric', 'min:0', 'max:100000']]);
-        $before = $rules->minimumCents();
-        $settings->set('packages.agency_minimum_cents', $this->cents($data['minimum']));
-
-        if ($rules->minimumCents() > $before) {
-            SellerPackage::query()->whereNotNull('storefront_id')->where('active', true)->with('storefront.agency')->get()
-                ->filter(fn (SellerPackage $p) => $rules->belowMinimum($p))
-                ->groupBy('storefront_id')
-                ->each(function ($packages) use ($rules): void {
-                    $agency = $packages->first()?->storefront?->agency;
-                    if ($agency !== null) {
-                        Notification::send($agency->principals(), new PackagesBelowMinimum(array_values($packages->map(fn (SellerPackage $p): string => $p->name)->all()), $rules->minimumCents()));
-                    }
-                });
-        }
-
-        return back()->with('status', 'agency-packages-saved');
     }
 
     /** Credits each plan includes a month, and the top-up pack (Sprint 39.1). */

@@ -173,7 +173,7 @@ describe('Agency team', () => {
 });
 
 describe('Agency packages', () => {
-    it('switches private selling and shows where packages publish and which are below the minimum (Sprint 30.2)', () => {
+    it('switches private selling and shows where packages publish, with no HQ minimum (Sprint 30.2, 15C.1)', () => {
         render(
             <Packages
                 packages={[
@@ -190,20 +190,18 @@ describe('Agency packages', () => {
                         active: true,
                         sort_order: 10,
                         channels: ['website', 'rea'],
-                        below_minimum: true,
                     },
                 ]}
                 missingTemplates={0}
                 signupUrl="https://harbour.example/register"
                 storefrontUrl="https://harbour.example"
                 privateSelling={false}
-                minimumCents={69500}
             />,
         );
 
         expect(screen.getByText(/Off: your website shows no packages/)).toBeInTheDocument();
         expect(screen.getByText('Published on: Our website, realestate.com.au')).toBeInTheDocument();
-        expect(screen.getByText('Below the $695.00 minimum')).toBeInTheDocument();
+        expect(screen.queryByText(/minimum/)).not.toBeInTheDocument();
         screen.getByRole('button', { name: 'Turn private selling on' }).click();
         expect(router.put).toHaveBeenCalledWith('/agency/packages/private-selling', { private_selling_enabled: true }, expect.anything());
     });

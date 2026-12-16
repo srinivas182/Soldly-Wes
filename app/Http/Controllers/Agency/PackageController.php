@@ -32,15 +32,11 @@ class PackageController extends Controller
         $packages = $storefront->ownPackages()->ordered()->get();
         $templates = SellerPackage::query()->whereNull('storefront_id')->active()->where('audience', 'sale')->where('slug', '!=', ContractBundles::SLUG)->pluck('slug'); // SoldSolo's own (Sprint 17.1)
 
-        $rules = app(PackageRules::class);
-
         return Inertia::render('areas/agency/packages', [
-            'packages' => $packages->map(fn (SellerPackage $p) => ['id' => $p->id, 'active' => $p->active, 'sort_order' => $p->sort_order, ...$p->toPublicArray(), 'below_minimum' => $rules->belowMinimum($p)])->values(),
-            // Sprint 30.2: the private-selling switch, where packages publish, and the minimum price.
+            'packages' => $packages->map(fn (SellerPackage $p) => ['id' => $p->id, 'active' => $p->active, 'sort_order' => $p->sort_order, ...$p->toPublicArray()])->values(),
+            // Sprint 30.2: the private-selling switch and where packages publish. Prices are the agency's own (15C.1).
             'privateSelling' => (bool) $storefront->agency?->private_selling_enabled,
             'channels' => PackageRules::CHANNELS,
-            'paidChannels' => PackageRules::PAID_CHANNELS,
-            'minimumCents' => $rules->minimumCents(),
             'missingTemplates' => $templates->diff($packages->pluck('slug'))->count(),
             'signupUrl' => $storefront->url('/register'),
             'refundPolicy' => $storefront->refund_policy,
@@ -154,8 +150,6 @@ class PackageController extends Controller
         $rules = app(PackageRules::class);
         $isAddon = (bool) ($data['is_addon'] ?? false);
         $channels = $isAddon ? null : $rules->clean(array_key_exists('channels', $data) ? (array) $data['channels'] : $channels);
-        $price = (int) round((float) $data['price'] * 100);
-        $rules->assertPrice($channels ?? [], $price, $isAddon);
 
         return [
             'name' => $data['name'],
