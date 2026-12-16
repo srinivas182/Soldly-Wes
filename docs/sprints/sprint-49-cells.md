@@ -15,6 +15,21 @@ nodes, TCP load balancer with the PROXY protocol, firewall), `compose.node.yml`,
 certificates in Redis; built by GitHub Actions → Cell edge image), `deploy-cell.sh` (migrate once, then node by node
 with health checks and rollback), `env.cell.example`. Runbook: `docs/deploy/cell.md`. The move itself is run by the
 owner after 19 Dec (cost approved first).
+49.2 built: `App\Domain\Cells\Cell` and `config/cell.php` (`CELL_ID`). The home cell leaves `CELL_ID` empty and tags
+nothing, so every id already in Stripe, inboxes and partners' systems still works: anything untagged is the home
+cell's. Other cells tag: Stripe metadata `cell` on every call that sends metadata, and on every checkout (copied to
+the payment or subscription it creates); API client ids and secrets `cl_c2_…`/`sk_c2_…` and tokens `c2.…`; reply
+addresses `c-…+c2@`; Twilio callback URLs `?cell=2`. `Cell::of()` reads the cell back from any of these for the router
+(49.3). `/health` reports the cell. Outbox events stay inside their cell; 49.5 adds the cell when it forwards them to
+the global index. Portal enquiry addresses (`listing-<id>@`) are routed by listing through that index.
+
+Finding (16 Dec), and why RLS moved to 49.2b: only five models use the agency scope (listings, enquiries, offices,
+agent profiles, portal accounts), and the code has 229 deliberate cross-agency queries (networks managing member
+offices, matching, the main site, imports, the Feed API), many of them run while an agency member is signed in. A
+database rule keyed to "the signed-in agency" would block those, so each needs classifying first (agency-only,
+network, platform) with the guard following that classification. The production database is also still the Docker
+superuser, which ignores row-level security; the guard only takes effect on the managed database with a
+non-superuser app role, after the move. 49.2b does the review and the guard, switched on after 19 Dec.
 Goal (owner, 16 Dec): Soldly must take every agency in Australia (35,000–45,000 agencies, ~45,500 real estate
 businesses in 2026) with their agents, working at the same time; be isolated, easy to maintain, and get one release
 to everyone. Start with one cell; add cells as agencies join.
@@ -104,7 +119,8 @@ in advance). The Sprint 34 move tools are reused. This is also how a large franc
 | Part | What | Needs | Size |
 | --- | --- | --- | --- |
 | 49.1 | Cell 1 made production-grade: managed PostgreSQL with standby, managed Redis, files on Spaces, load balancer, 2–3 app servers, backups off the droplet, tested restore | owner: DigitalOcean spend | M |
-| 49.2 | `CELL_ID` everywhere: ids that leave a cell carry the cell (orders, webhooks, outbox events, API keys, public ids); cell-aware storage paths; RLS on agency tables | 49.1 | M |
+| 49.2 | `CELL_ID` everywhere: ids that leave a cell carry the cell (Stripe objects, reply emails, API credentials, phone callbacks); cell-aware storage paths (done in 49.1); health reports the cell | 49.1 | S |
+| 49.2b | Row-level security on agency tables, after a review of every cross-agency query (see the finding below) | 49.2 | M |
 | 49.3 | Directory and router: agencies, domains and people to cells; edge routing by host, sign-in email and cell cookie; webhook routing | 49.2 | L |
 | 49.4 | Agency move between cells (export, import, verify, switch, read-only window); admin page with status | 49.3 | M |
 | 49.5 | Global listing index from every cell's outbox; HQ settings pushed to cells; HQ figures added up across cells; Admin → Cells (health, size, agencies per cell, release wave) | 49.3 | L |

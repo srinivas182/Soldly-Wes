@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Domain\Cells\Cell;
 use App\Domain\Shared\Security\Turnstile;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Cache;
@@ -37,6 +38,8 @@ class HealthController extends Controller
 
         return response()->json([
             'status' => $healthy ? 'ok' : 'degraded',
+            // Which cell answered (Sprint 49.2), for the router's and the release waves' health gates.
+            'cell' => Cell::id(),
             'checks' => $checks,
             // Settings that must be in place before launch. They do not fail the health check.
             'warnings' => array_values(array_filter([

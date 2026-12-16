@@ -46,7 +46,7 @@ class InboundEmail
             }
             $local = strstr($to, '@', true) ?: '';
             $results[] = match (true) {
-                preg_match('/^c-([a-z0-9]{24})$/', $local, $m) === 1 => $this->reply($m[1], $from, $mail),
+                preg_match('/^c-([a-z0-9]{24})(?:\+c[1-9][0-9]{0,3})?$/', $local, $m) === 1 => $this->reply($m[1], $from, $mail),
                 preg_match('/^listing-([0-9a-z]{26})$/', $local, $m) === 1 => $this->portalEnquiry($m[1], $mail),
                 default => 'unknown_address',
             };

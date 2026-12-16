@@ -2,6 +2,7 @@
 
 namespace App\Domain\Messaging;
 
+use App\Domain\Cells\Cell;
 use Illuminate\Support\Facades\Http;
 use RuntimeException;
 
@@ -21,7 +22,7 @@ class TwilioClient
     {
         $sid = (string) config('messaging.twilio.account_sid');
         $response = Http::asForm()->timeout(20)->withBasicAuth($sid, (string) config('messaging.twilio.auth_token'))
-            ->post(rtrim((string) config('messaging.twilio.base_url'), '/')."/2010-04-01/Accounts/{$sid}/Messages.json", $params + ['StatusCallback' => url('/webhooks/twilio/status')]);
+            ->post(rtrim((string) config('messaging.twilio.base_url'), '/')."/2010-04-01/Accounts/{$sid}/Messages.json", $params + ['StatusCallback' => Cell::tagUrl(url('/webhooks/twilio/status'))]);
         if (! $response->successful() || ! is_string($response->json('sid'))) {
             throw new RuntimeException('The message could not be sent: '.(string) ($response->json('message') ?? $response->status()));
         }
@@ -45,7 +46,7 @@ class TwilioClient
             throw new RuntimeException('No Australian numbers are available to buy right now.');
         }
         $bought = Http::asForm()->timeout(20)->withBasicAuth(...$auth)->post("{$base}/IncomingPhoneNumbers.json", array_filter([
-            'PhoneNumber' => $available, 'VoiceUrl' => $voiceUrl, 'VoiceMethod' => 'POST', 'StatusCallback' => $statusUrl,
+            'PhoneNumber' => $available, 'VoiceUrl' => Cell::tagUrl($voiceUrl), 'VoiceMethod' => 'POST', 'StatusCallback' => Cell::tagUrl($statusUrl),
             'BundleSid' => config('messaging.voice.bundle_sid'), 'AddressSid' => config('messaging.voice.address_sid'),
         ]));
         if (! $bought->successful() || ! is_string($bought->json('sid'))) {
