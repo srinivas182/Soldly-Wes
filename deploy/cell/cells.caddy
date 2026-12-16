@@ -1,0 +1,4 @@
+# Made by soldly:cells:edge-map. Do not edit by hand.
+map {http.request.cookie.soldly_cell} {cell_upstream} {
+	default app:8000
+}

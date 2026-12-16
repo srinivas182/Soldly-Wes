@@ -44,9 +44,24 @@ https:// {
 	request_body {
 		max_size 72MB
 	}
-	reverse_proxy app:8000 {
+	# Sprint 49.3: a visitor whose cell cookie names another cell goes straight there; everyone else is
+	# served here (the app's router hands out the cookie). cells.caddy is written by deploy-cell.sh.
+	import cells.caddy
+	reverse_proxy {cell_upstream} {
 		header_up -X-Forwarded-Prefix
+		header_up X-Forwarded-Host {host}
 	}
+}
+
+# The private entrance for other cells (peered networks only; the firewall also limits it).
+:8080 {
+	@peers remote_ip {$PEER_RANGES}
+	handle @peers {
+		reverse_proxy app:8000 {
+			header_up -X-Forwarded-Prefix
+		}
+	}
+	respond 403
 }
 
 http:// {

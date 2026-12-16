@@ -10,4 +10,20 @@
 return [
     'id' => env('CELL_ID'),
     'home' => '1',
+
+    /*
+    | The directory (Sprint 49.3): which cell each agency, site address and person is in. Empty means this
+    | database, which is right while there is one cell. With two or more cells, every cell points this at the
+    | same small directory database (a 'directory' connection in config/database.php).
+    */
+    'directory_connection' => env('CELL_DIRECTORY_CONNECTION'),
+
+    /*
+    | The router: sends a visit, sign-in, API call or webhook that belongs to another cell to that cell.
+    | Off until there is a second cell.
+    */
+    'router' => (bool) env('CELL_ROUTER', false),
+
+    /** Name of the cookie the edge reads to send a visitor straight to their cell. */
+    'cookie' => 'soldly_cell',
 ];

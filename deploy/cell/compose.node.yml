@@ -17,10 +17,12 @@ services:
   edge:
     image: ghcr.io/srinivas182/soldly-edge:${EDGE_TAG:-latest}
     restart: unless-stopped
-    ports: ['80:80', '443:443']
+    # 8080: the private entrance other cells use to pass on visits and webhooks (Sprint 49.3).
+    ports: ['80:80', '443:443', '8080:8080']
     env_file: .env
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./cells.caddy:/etc/caddy/cells.caddy:ro
       - caddy_config:/config
     depends_on: [app]
     networks: [soldly]

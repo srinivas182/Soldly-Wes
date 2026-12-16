@@ -84,3 +84,20 @@ docker compose -f compose.node.yml run --rm -e OLD_DB_HOST=<old droplet private 
 Until DNS is switched, the old droplet is the live site: `php artisan up` there. After the switch, point DNS back to the
 old droplet and run `php artisan up` there; data written in between is copied back with `pg_dump` from the managed
 database (`soldly:db:compare` shows what differs).
+
+## Adding a second cell (Sprint 49.3)
+
+1. Make a small shared directory database (managed PostgreSQL, Sydney) and peer the cells' private networks.
+2. On every cell, set `CELL_DIRECTORY_CONNECTION=directory` and the `DIRECTORY_DB_*` settings, then run
+   `php artisan migrate --force` (the directory tables are made once) and `php artisan soldly:cells:directory-sync`.
+3. Provision the new cell with `provision.sh` and give it `CELL_ID=2`. Add it to the directory's `cells` table
+   with its private entrance (`internal_url`, e.g. `http://10.20.0.5:8080`, the cell's private load balancer)
+   and set the home cell's `internal_url` the same way.
+4. Set `CELL_ROUTER=true` on every cell and run `deploy-cell.sh` on each, so every edge gets the routing map.
+5. Check: an agency site of cell 2 opened on the shared address gets the `soldly_cell=2` cookie and is served by
+   cell 2; a Stripe test webhook for a cell 2 object reaches cell 2 (its logs) and returns 200 to Stripe.
+
+How a request finds its cell: the agency's site address (directory), the ids in webhooks and API calls
+(Stripe metadata, `?cell=`, `+c2@` reply addresses, `cl_c2_`/`c2.` credentials), the person's email at sign-in,
+then the `soldly_cell` cookie. Untagged means the home cell. Browsers are given the cookie and the edge routes them;
+calls from other systems are passed on unchanged so their signatures still check.

@@ -36,6 +36,7 @@ Schedule::command('soldly:tracks:send')->dailyAt('08:15')->timezone('Australia/S
 Schedule::command('soldly:sellers:remind')->hourly()->withoutOverlapping()->onOneServer();
 Schedule::command('soldly:sre:payments')->hourly()->withoutOverlapping()->onOneServer(); // Sprint 48.2
 Schedule::command('soldly:leads:score')->dailyAt('04:40')->timezone('Australia/Sydney')->withoutOverlapping()->onOneServer(); // Sprint 47.3
+Schedule::command('soldly:cells:directory-sync')->dailyAt('01:10')->timezone('Australia/Sydney')->withoutOverlapping()->onOneServer(); // Sprint 49.3: repair this cell's directory entries
 Schedule::command('soldly:metrics:snapshot')->dailyAt('00:20')->timezone('Australia/Sydney')->withoutOverlapping()->onOneServer(); // Sprint 15A.1: yesterday's figures for Revenue and growth
 Schedule::command('soldly:metrics:monthly-summary')->monthlyOn(1, '07:30')->timezone('Australia/Sydney')->onOneServer(); // Sprint 15A.3
 Schedule::call(fn () => app(SreHealth::class)->alertIfFailing())->hourly()->name('sre-health')->onOneServer(); // Sprint 29.8

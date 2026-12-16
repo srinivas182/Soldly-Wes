@@ -20,6 +20,11 @@ done
 
 echo "==> Running migrations from ${NODE_LIST[0]}"
 on "${NODE_LIST[0]}" "IMAGE_TAG='${TAG}' docker compose -f compose.node.yml run --rm --no-deps app php artisan migrate --force"
+# Sprint 49.3: the edge routing map from the cell directory, copied to every node before it restarts.
+on "${NODE_LIST[0]}" "IMAGE_TAG='${TAG}' docker compose -f compose.node.yml run --rm --no-deps -T app php artisan soldly:cells:edge-map > cells.caddy.new && mv cells.caddy.new cells.caddy && cat cells.caddy" > /tmp/cells.caddy
+for node in "${NODE_LIST[@]:1}"; do
+    on "$node" "cat > cells.caddy" < /tmp/cells.caddy
+done
 
 for i in "${!NODE_LIST[@]}"; do
     node="${NODE_LIST[$i]}"
