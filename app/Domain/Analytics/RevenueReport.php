@@ -124,6 +124,9 @@ class RevenueReport
     public static function csv(array $rows): string
     {
         $out = fopen('php://temp', 'r+');
+        if ($out === false) {
+            return '';
+        }
         if ($rows !== []) {
             fputcsv($out, array_keys($rows[0]));
         }
@@ -173,11 +176,11 @@ class RevenueReport
     {
         $starts = $this->monthStarts($months);
 
-        return [$starts[0]->utc(), end($starts)->addMonth()->utc()];
+        return [$starts[0]->utc(), $starts[count($starts) - 1]->addMonth()->utc()];
     }
 
     /**
-     * @param  iterable<object>  $rows
+     * @param  iterable<\stdClass>  $rows
      * @return list<array{name: string, cents: int}>
      */
     private function exGst(iterable $rows, string $unknown): array
@@ -191,6 +194,6 @@ class RevenueReport
         }
         arsort($by);
 
-        return array_values(array_map(fn (string $name, int $cents) => ['name' => $name, 'cents' => $cents], array_keys($by), $by));
+        return array_map(fn (string|int $name, int $cents) => ['name' => (string) $name, 'cents' => $cents], array_keys($by), array_values($by));
     }
 }
