@@ -45,6 +45,7 @@ use App\Domain\Seller\Checkout\ApplyPaidPackage;
 use App\Domain\Seller\Credits\PackageCredits;
 use App\Domain\Shared\Audit\AuditLogger;
 use App\Domain\Shared\Features\FeatureManager;
+use App\Domain\Shared\Files\SpacesAdapter;
 use App\Domain\Shared\Notifications\InAppNotifications;
 use App\Domain\Shared\Outbox\Outbox;
 use App\Domain\Shared\Search\Meilisearch;
@@ -70,6 +71,7 @@ use Illuminate\Auth\Events\Logout;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Auth\Events\Verified;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Http\Middleware\TrustProxies;
 use Illuminate\Http\Request;
 use Illuminate\Notifications\Events\NotificationSent;
@@ -79,8 +81,10 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\ServiceProvider;
 use Inertia\Ssr\Gateway;
+use League\Flysystem\Filesystem;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -187,6 +191,16 @@ class AppServiceProvider extends ServiceProvider
             // could send it to change the links SoldSolo writes, such as password reset links (Sprint 22.1).
             TrustProxies::withHeaders(Request::HEADER_X_FORWARDED_FOR | Request::HEADER_X_FORWARDED_HOST | Request::HEADER_X_FORWARDED_PORT | Request::HEADER_X_FORWARDED_PROTO);
         }
+        // Sprint 49.1: the 'spaces' disk driver (DigitalOcean Spaces), for files shared by several app servers.
+        Storage::extend('spaces', function ($app, array $config) {
+            $adapter = new SpacesAdapter(
+                bucket: (string) $config['bucket'], key: (string) $config['key'], secret: (string) $config['secret'],
+                region: (string) ($config['region'] ?? 'syd1'), root: (string) ($config['root'] ?? ''), endpoint: (string) ($config['endpoint'] ?? ''),
+                publicUrl: (string) ($config['url'] ?? ''), defaultVisibility: (string) ($config['visibility'] ?? 'private'),
+            );
+
+            return new FilesystemAdapter(new Filesystem($adapter, $config), $adapter, $config);
+        });
         Event::listen(NotificationSent::class, [InAppNotifications::class, 'handle']); // the notification bell (Sprint 14.7)
         Event::listen(Logout::class, fn () => PhoneNotificationsController::forgetThisPhone()); // signing out on a phone stops its push (Sprint 15B.2)
         $this->registerSecurityAudit();

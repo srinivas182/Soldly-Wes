@@ -1,0 +1,54 @@
+# Edge on each app node of a cell (Sprint 49.1). The DigitalOcean load balancer passes TCP 80/443
+# straight through with the PROXY protocol, so visitors' real addresses reach the app and each node
+# answers HTTPS itself. Certificates are kept in the cell's managed Redis, shared by every node.
+{
+	email {$ACME_EMAIL}
+	servers {
+		listener_wrappers {
+			proxy_protocol {
+				timeout 5s
+				allow {$LB_PRIVATE_RANGE}
+			}
+			tls
+		}
+	}
+	storage redis {
+		host {$CADDY_REDIS_HOST}
+		port {$CADDY_REDIS_PORT}
+		username {$CADDY_REDIS_USERNAME}
+		password {$CADDY_REDIS_PASSWORD}
+		db 2
+		key_prefix "caddy"
+		tls_enabled true
+	}
+	on_demand_tls {
+		ask http://app:8000/internal/tls/allow?key={$SOLDLY_TLS_ASK_KEY}
+	}
+}
+
+www.{$SOLDLY_PLATFORM_DOMAIN} {
+	redir https://{$SOLDLY_PLATFORM_DOMAIN}{uri} permanent
+}
+
+https:// {
+	tls {
+		on_demand
+	}
+	encode zstd gzip
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		-Server
+	}
+	request_body {
+		max_size 72MB
+	}
+	reverse_proxy app:8000 {
+		header_up -X-Forwarded-Prefix
+	}
+}
+
+http:// {
+	redir https://{host}{uri} permanent
+}

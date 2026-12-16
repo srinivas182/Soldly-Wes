@@ -171,6 +171,7 @@ final class FeatureCatalogue
         '30-32' => 'A plan, not a build.', '32' => 'Statements and the move, for HQ.',
         '36' => 'This website.',
         '37' => 'The brand setting; the pricing pages show plans from the admin.',
+        '49' => 'Cells: how the platform scales and stays isolated; nothing new on screen.',
     ];
 
     /** @return list<string> every sprint the catalogue describes */

@@ -1,0 +1,61 @@
+# One app node of a cell (Sprint 49.1). The database, Redis and files are managed services shared by
+# every node (DB_HOST, REDIS_URL, FILES_ON_SPACES in .env), so nodes are identical and replaceable.
+# The scheduler runs on one node only: start it there with `--profile scheduler`.
+
+x-app: &app
+  image: ghcr.io/srinivas182/soldly-wes:${IMAGE_TAG:-latest}
+  env_file: .env
+  restart: unless-stopped
+  volumes:
+    - storage:/app/storage   # logs and temporary files only; uploads live on Spaces
+  networks: [soldly]
+  logging: &logging
+    driver: json-file
+    options: { max-size: 20m, max-file: '5' }
+
+services:
+  edge:
+    image: ghcr.io/srinivas182/soldly-edge:${EDGE_TAG:-latest}
+    restart: unless-stopped
+    ports: ['80:80', '443:443']
+    env_file: .env
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_config:/config
+    depends_on: [app]
+    networks: [soldly]
+    logging: *logging
+
+  app:
+    <<: *app
+    command: web
+    healthcheck:
+      test: ['CMD', 'curl', '-fsS', 'http://127.0.0.1:8000/up']
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+  queue:
+    <<: *app
+    command: queue
+    healthcheck: { disable: true }
+    deploy: { replicas: 2 }
+
+  ssr:
+    <<: *app
+    command: ssr
+    healthcheck: { disable: true }
+
+  scheduler:
+    <<: *app
+    command: scheduler
+    healthcheck: { disable: true }
+    profiles: [scheduler]
+
+volumes:
+  storage:
+  caddy_config:
+
+networks:
+  soldly:

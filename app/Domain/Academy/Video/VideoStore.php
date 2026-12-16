@@ -43,7 +43,9 @@ class VideoStore
     {
         $file = 'academy/'.$path;
 
-        return ! $this->spaces() && ! str_contains($path, '..') && Storage::disk('local')->exists($file) ? Storage::disk('local')->path($file) : null;
+        // A file path only when the 'local' disk really is this server's disk (not Spaces, Sprint 49.1).
+        return ! $this->spaces() && config('filesystems.disks.local.driver') === 'local' && ! str_contains($path, '..') && Storage::disk('local')->exists($file)
+            ? Storage::disk('local')->path($file) : null;
     }
 
     private function spaces(): bool
