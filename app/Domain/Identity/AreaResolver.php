@@ -2,6 +2,7 @@
 
 namespace App\Domain\Identity;
 
+use App\Domain\Agency\Enums\AgencyRole;
 use App\Domain\Listing\Models\Listing;
 use App\Domain\Marketing\Models\TemplateDesigner;
 use App\Domain\Marketplace\Models\FullServiceMove;
@@ -32,7 +33,8 @@ class AreaResolver
 
         $role = $this->currentAgency->role();
 
-        if ($role !== null && $role->canManageSettings()) {
+        // Assistants work in the agency back office on the office's daily work (Sprint 48.12).
+        if ($role !== null && ($role->canManageSettings() || $role === AgencyRole::Assistant)) {
             $areas[] = Area::Agency;
         }
 

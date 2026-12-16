@@ -49,7 +49,12 @@ function SidebarContent({ area, path, onNavigate }: { area: AreaKey; path: strin
                         )}
                         <ul className="flex flex-col gap-0.5">
                             {group.items
-                                .filter((item) => (!item.superAdminOnly || superAdmin) && (!item.tool || !toolsOff.includes(item.tool)))
+                                .filter(
+                                    (item) =>
+                                        (!item.superAdminOnly || superAdmin) &&
+                                        (!item.tool || !toolsOff.includes(item.tool)) &&
+                                        (!item.roles || (area === 'agency' && item.roles.includes(String(currentAgency?.role ?? '')))),
+                                )
                                 .map((item) => {
                                     const current = isCurrent(item.href, path);
                                     const Icon = item.icon;

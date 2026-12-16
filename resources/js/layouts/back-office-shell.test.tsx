@@ -1,6 +1,8 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
+const state = vi.hoisted(() => ({ role: 'principal' }));
+
 vi.mock('@inertiajs/react', () => ({
     Head: () => null,
     Link: ({ href, children, ...props }: { href: string; children: React.ReactNode }) => (
@@ -13,7 +15,7 @@ vi.mock('@inertiajs/react', () => ({
         url: '/agency',
         props: {
             auth: { user: { name: 'Jess Morgan', email: 'jess@example.com' } },
-            currentAgency: { id: 1, name: 'Northbank Property', role: 'principal' },
+            currentAgency: { id: 1, name: 'Northbank Property', role: state.role },
             name: 'SoldSolo',
             brand: { name: 'SoldSolo', platformUrl: 'https://soldsolo.com.au' },
             areas: [
@@ -107,5 +109,39 @@ describe('BackOfficeShell', () => {
         // The mocked user is not a super admin.
         expect(screen.queryByRole('link', { name: 'Website builder' })).toBeNull();
         expect(screen.getByRole('link', { name: 'Billing' })).toHaveAttribute('href', '/admin/billing');
+    });
+
+    it('shows assistants only the agency pages they use (Sprint 48.12)', () => {
+        state.role = 'assistant';
+        render(
+            <BackOfficeShell area="agency" title="Agency dashboard">
+                <p>Content</p>
+            </BackOfficeShell>,
+        );
+        for (const hidden of ['Billing', 'Payments', 'Packages & pricing', 'Team', 'Storefront', 'Approvals', 'Contacts', 'Brand and marketing']) {
+            expect(screen.queryByRole('link', { name: hidden })).toBeNull();
+        }
+        expect(screen.getByRole('link', { name: 'Newsletters' })).toBeInTheDocument();
+        expect(screen.getByRole('link', { name: 'Inbox' })).toBeInTheDocument();
+        state.role = 'principal';
+    });
+
+    it('shows Billing to the principal only', () => {
+        state.role = 'admin';
+        const { unmount } = render(
+            <BackOfficeShell area="agency" title="Agency dashboard">
+                <p>Content</p>
+            </BackOfficeShell>,
+        );
+        expect(screen.queryByRole('link', { name: 'Billing' })).toBeNull();
+        expect(screen.getByRole('link', { name: 'Team' })).toBeInTheDocument();
+        unmount();
+        state.role = 'principal';
+        render(
+            <BackOfficeShell area="agency" title="Agency dashboard">
+                <p>Content</p>
+            </BackOfficeShell>,
+        );
+        expect(screen.getByRole('link', { name: 'Billing' })).toBeInTheDocument();
     });
 });
