@@ -65,6 +65,7 @@ use Illuminate\Support\Carbon;
  * @property bool|null $just_sold_consent
  * @property bool $show_seller_phone
  * @property bool|null $seller_manages_inspections null: the agency's default (Sprint 47.1)
+ * @property list<string>|null $package_jobs_done the package's jobs the agent has done (Sprint 15C.3)
  * @property bool $show_buyer_names_to_seller the seller sees buyers' names, never contact details (Sprint 47.4)
  * @property int|null $rent_per_week
  * @property int|null $bond
@@ -150,7 +151,9 @@ class Listing extends Model
 
     protected function casts(): array
     {
-        return ['just_sold_consent' => 'boolean',
+        return [
+            'package_jobs_done' => 'array',
+            'just_sold_consent' => 'boolean',
             'listing_type' => ListingType::class,
             'category' => PropertyCategory::class,
             'status' => ListingStatus::class,

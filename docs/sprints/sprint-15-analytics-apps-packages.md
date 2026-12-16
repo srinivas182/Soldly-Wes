@@ -49,6 +49,11 @@ Soldly's own "diy") and `agent_jobs`; `PackageServices` (9 jobs, fixed order; fu
 package form asks "Who does the work" and, for agent-assisted, which jobs; the list shows the level and job count.
 Sellers read the jobs on every package card through `PackageIncludes` ("Your agent hosts the open homes"); an
 agency's "You sell it" package says "You run the inspections and talk to buyers; we list and market your home".
+15C.3 built: `InspectionSlots::sellerManages` — a listing's own setting still wins; otherwise, when its package has
+the agent hosting open homes or private inspections, the agency runs the times (then the agency default). When the
+package has the agent negotiating, `OfferAlerts` also tells the listing's lead agent about every offer (the seller
+still hears). Listing Studio (agency area, which opens private-sale listings) shows the package's jobs as a checklist
+(`listings.package_jobs_done`, `PUT listings/{listing}/package-jobs`; only the package's jobs can be ticked).
 
 Sprint 15 was planned after Wes's beta review (mobile apps, super admin analytics and revenue) and skipped when work
 moved to Sprint 16. Trust and safety, also once listed for 15, was built in Sprints 16–17 (Admin → Trust).

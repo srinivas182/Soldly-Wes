@@ -5,6 +5,8 @@ namespace App\Domain\Offer;
 use App\Domain\Contact\Phone;
 use App\Domain\Inbox\Inbox;
 use App\Domain\Inbox\InboxAccess;
+use App\Domain\Marketing\Models\SellerPackage;
+use App\Domain\Marketing\PackageServices;
 use App\Domain\Messaging\MessageUsage;
 use App\Domain\Messaging\Segments;
 use App\Domain\Messaging\SmsRules;
@@ -13,6 +15,7 @@ use App\Domain\Offer\Models\Offer;
 use App\Domain\Offer\Notifications\OfferReceived;
 use App\Models\User;
 use App\Support\Brand;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Notification;
 use Throwable;
 
@@ -30,13 +33,35 @@ class OfferAlerts
         private readonly Offers $offers,
     ) {}
 
+    /**
+     * Sprint 15C.3: when the listing's package has the agent negotiating offers, the listing's agent
+     * hears about every offer as well as whoever answers the listing (the seller stays informed).
+     *
+     * @param  Collection<int, User>  $recipients
+     * @return Collection<int, User>
+     */
+    private function withNegotiatingAgent(Offer $offer, Collection $recipients): Collection
+    {
+        $listing = $offer->listing;
+        if ($listing === null || $listing->lead_agent_id === null || $listing->seller_package_id === null) {
+            return $recipients;
+        }
+        $package = SellerPackage::query()->find($listing->seller_package_id);
+        if ($package === null || ! in_array('negotiate', PackageServices::jobs($package), true) || $recipients->contains('id', $listing->lead_agent_id)) {
+            return $recipients;
+        }
+        $agent = User::query()->find($listing->lead_agent_id);
+
+        return $agent === null ? $recipients : $recipients->prepend($agent)->values();
+    }
+
     public function seller(Offer $offer, string $what): void
     {
         $conversation = $offer->conversation;
         if ($conversation === null) {
             return;
         }
-        $recipients = $this->inbox->recipients($conversation);
+        $recipients = $this->withNegotiatingAgent($offer, $this->inbox->recipients($conversation));
         if ($recipients->isEmpty()) {
             return;
         }

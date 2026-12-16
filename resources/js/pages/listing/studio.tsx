@@ -8,6 +8,7 @@ import { ListingScorePanel, type ScoreResult } from '@/components/soldly/listing
 import { ListingStatusControls } from '@/components/soldly/listing-status';
 import { MarketingPieces } from '@/components/soldly/marketing-pieces';
 import { type EnhanceAllowance, type MediaItem, MediaManager, type PhotoCoachSummary } from '@/components/soldly/media-manager';
+import { PackageJobsChecklist, type PackageJobsData } from '@/components/soldly/package-jobs';
 import { PageHeader } from '@/components/soldly/page-header';
 import { type PortalRow, PortalStatusPanel } from '@/components/soldly/portal-status';
 import { SreAccountConsent, type SreAccountPanel } from '@/components/soldly/sre-account-consent';
@@ -76,6 +77,8 @@ interface StudioProps {
     demand?: Demand | null;
     /** Sprint 31.3: the lead agent's socialrealestate.ai account, asked for with consent. */
     sreAccount?: ({ mine: true } & SreAccountPanel) | { mine: false; agent: string } | null;
+    /** Sprint 15C.3: what the package promises the seller, as the agent's checklist. */
+    packageJobs?: PackageJobsData | null;
 }
 
 const field =
@@ -274,6 +277,7 @@ export default function Studio({
     legal,
     demand,
     sreAccount = null,
+    packageJobs = null,
 }: StudioProps) {
     const [media, setMedia] = useState(initialMedia);
     const [listing, setListing] = useState(initial);
@@ -401,6 +405,8 @@ export default function Studio({
                     )}
                 </div>
             )}
+
+            {packageJobs && <PackageJobsChecklist data={packageJobs} base={base} />}
 
             {legal && legal.total > 0 && area !== 'admin' && (
                 <Link
