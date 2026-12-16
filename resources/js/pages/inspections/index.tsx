@@ -91,11 +91,16 @@ export default function InspectionsIndex({
                 title="Inspections"
                 description="Open homes show on the listing page and the portals. Buyers book online and get reminders."
                 actions={
-                    sellerDefault !== null ? (
-                        <a href="/agency/agent-activity" className="text-brand-green font-medium underline">
-                            Agent activity
+                    <span className="flex gap-4">
+                        <a href={`/${area}/buyer-leads`} className="text-brand-green font-medium underline">
+                            Buyer leads
                         </a>
-                    ) : undefined
+                        {sellerDefault !== null && (
+                            <a href="/agency/agent-activity" className="text-brand-green font-medium underline">
+                                Agent activity
+                            </a>
+                        )}
+                    </span>
                 }
             />
             {typeof flash.status === 'string' && (

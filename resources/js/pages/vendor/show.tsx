@@ -15,6 +15,9 @@ interface VendorPageProps {
     documents: { id: number; title: string; added: string }[];
     /** Sprint 47.1: the seller's own times, when the agency allows it. */
     times?: VendorTimes;
+    /** Sprint 47.4: names only when the agency allows; never email or phone. */
+    buyers?: { name: string; visits: number }[] | null;
+    reportUrl?: string;
 }
 
 function Card({ title, children }: { title: string; children: React.ReactNode }) {
@@ -27,7 +30,19 @@ function Card({ title, children }: { title: string; children: React.ReactNode })
 }
 
 /** The vendor's page: how the sale is going, all in one place, from a private link. */
-export default function VendorPage({ token, listing, agency, agent, reports, inspections, offers, documents, times }: VendorPageProps) {
+export default function VendorPage({
+    token,
+    listing,
+    agency,
+    agent,
+    reports,
+    inspections,
+    offers,
+    documents,
+    times,
+    buyers = null,
+    reportUrl,
+}: VendorPageProps) {
     const latest = reports[0];
 
     return (
@@ -67,6 +82,16 @@ export default function VendorPage({ token, listing, agency, agent, reports, ins
                         {inspections.interest.cold} not interested.
                     </p>
                     {inspections.next.length > 0 && <p className="text-sm">Next: {inspections.next.join('; ')}</p>}
+                    {buyers && buyers.length > 0 && (
+                        <p className="text-sm">
+                            Who came: {buyers.map((b) => (b.visits > 1 ? `${b.name} (${b.visits} visits)` : b.name)).join(', ')}
+                        </p>
+                    )}
+                    {reportUrl && (
+                        <a href={reportUrl} className="text-sm underline">
+                            Download the buyer report (PDF)
+                        </a>
+                    )}
                     {inspections.feedback.length > 0 && (
                         <ul className="list-disc pl-5 text-sm">
                             {inspections.feedback.map((f, i) => (

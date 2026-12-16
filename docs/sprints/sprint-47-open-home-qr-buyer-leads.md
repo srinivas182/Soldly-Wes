@@ -10,7 +10,10 @@ on booking (row lock), freed on cancel, free ones withdrawable; open homes uncha
 too (one per buyer per listing, stage requested → booked → attended, a request is "New" until a time is given), the
 hosting or signing-in agent kept; Agent activity page for principals and admins (linked from Inspections). 47.3 built:
 score on every listing enquiry with its reasons (rescored on each booking, visit, note, feedback and offer, and daily),
-shown on attendees and as each agent's average.
+shown on attendees and as each agent's average. 47.4 built: Buyer leads page for agencies, agents and private sellers
+(search incl. mobile, filters, sort, one row per buyer and home, next step), vendor PDF (no contact details; names only
+with the switch, off by default; also on the vendor's page), team CSV (agent/agency only, audited, formula-safe),
+names switch per agency listing; every listing enquiry scored as it arrives.
 
 Sub-sprints: 47.0 packages show what is built · 47.1 inspection times (who manages them, private and group slots) · 47.2 every attendee is a lead,
 credited to an agent · 47.3 likelihood score · 47.4 buyer leads dashboard and per-listing report · 47.5 checks and the

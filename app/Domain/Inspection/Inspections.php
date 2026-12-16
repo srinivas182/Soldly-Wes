@@ -313,7 +313,7 @@ class Inspections
         $visits = InspectionAttendance::query()->where('listing_id', $listing->id)->where('contact_id', $contact->id)->count();
         $order = ['requested' => 1, 'booked' => 2, 'attended' => 3];
         if ($enquiry === null) {
-            $created = Enquiry::query()->create([
+            return Enquiry::query()->create([ // scored as it is made (Enquiry::booted)
                 'listing_id' => $listing->id, 'agency_id' => $listing->agency_id, 'assigned_to' => $agent, 'source' => $source,
                 // A request needs an answer; a booking or a visit has had one.
                 'status' => $stage === 'requested' ? EnquiryStatus::New : EnquiryStatus::Replied,
@@ -321,8 +321,6 @@ class Inspections
                 'meta' => ['contact_id' => $contact->id, 'visits' => $visits, 'stage' => $stage, 'registered_by' => $registeredBy],
                 'received_at' => $at, 'first_replied_at' => $stage === 'requested' ? null : $at,
             ]);
-
-            return app(BuyerScores::class)->rescore($created); // Sprint 47.3
         }
         $meta = $enquiry->meta ?? [];
         // Only a step forward (requested → booked → attended) renames it; a repeat visit keeps the first name.
