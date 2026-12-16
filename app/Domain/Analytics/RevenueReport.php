@@ -153,12 +153,12 @@ class RevenueReport
             ->groupBy('agency_id')->selectRaw('agency_id, sum(total_cents - gst_cents) as c')->pluck('c', 'agency_id');
         $names = DB::table('agencies')->whereIn('id', $ids)->pluck('name', 'id');
 
-        return $listed->map(fn ($n, $id) => [
+        return array_values($listed->map(fn ($n, $id) => [
             'agency' => (string) ($names[$id] ?? 'Agency '.$id),
             'listed' => (int) $n,
             'sold' => (int) ($sold[$id] ?? 0),
             'paid_cents' => (int) ($paid[$id] ?? 0),
-        ])->values()->all();
+        ])->all());
     }
 
     /** @return list<string> e.g. "2026-12" */
