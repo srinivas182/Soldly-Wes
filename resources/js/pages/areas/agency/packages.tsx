@@ -25,15 +25,40 @@ export interface PackageRow {
     active: boolean;
     sort_order: number;
     channels?: string[];
+    service_level?: string;
+    agent_jobs?: string[];
 }
 
-/** Sprint 30.2: where packages publish. The agency sets its own prices (no HQ minimum since 15C.1). */
+/**
+ * Sprint 30.2: where packages publish. The agency sets its own prices (no HQ minimum since 15C.1).
+ * Sprint 15C.2: who does the work (service level) and the jobs an agent-assisted package includes.
+ */
 interface ChannelRules {
     channels: Record<string, string>;
+    levels: Record<string, string>;
+    jobs: Record<string, string>;
 }
 
-const DEFAULT_RULES: ChannelRules = {
+export const DEFAULT_RULES: ChannelRules = {
     channels: { sre: 'socialrealestate.ai', rea: 'realestate.com.au', domain: 'Domain', website: 'Our website' },
+    levels: { diy: 'You sell it', assisted: 'Agent-assisted', full: 'Agent sells it' },
+    jobs: {
+        appraisal: 'Price appraisal',
+        photos: 'Professional photos',
+        copy: 'Write the ad',
+        open_homes: 'Host open homes',
+        private_inspections: 'Host private inspections',
+        follow_up: 'Follow up buyers',
+        negotiate: 'Negotiate offers',
+        contract: 'Prepare the contract',
+        settlement: 'See it through to settlement',
+    },
+};
+
+export const LEVEL_HELP: Record<string, string> = {
+    diy: 'You list and market the home; the seller runs inspections and talks to buyers.',
+    assisted: 'Tick the jobs your agent does. The seller sees each one on the package.',
+    full: 'Your agent does every job, from the appraisal to settlement.',
 };
 
 interface PackagesProps {
@@ -45,6 +70,8 @@ interface PackagesProps {
     refundPolicies?: Record<string, string>;
     privateSelling?: boolean;
     channels?: Record<string, string>;
+    levels?: Record<string, string>;
+    jobs?: Record<string, string>;
 }
 
 const field =
@@ -64,7 +91,11 @@ function PackageForm({ initial, onDone, rules }: { initial: PackageRow | null; o
         active: initial?.active ?? true,
         sort_order: initial?.sort_order ?? 50,
         channels: initial?.channels ?? ['sre', 'website', 'rea', 'domain'], // socialrealestate.ai on by default (Sprint 38.1)
+        service_level: initial?.service_level ?? 'assisted',
+        agent_jobs: initial?.agent_jobs ?? [],
     });
+    const toggleJob = (j: string, on: boolean) =>
+        form.setData('agent_jobs', on ? [...form.data.agent_jobs.filter((x) => x !== j), j] : form.data.agent_jobs.filter((x) => x !== j));
     const toggleChannel = (c: string, on: boolean) =>
         form.setData('channels', on ? [...form.data.channels.filter((x) => x !== c), c] : form.data.channels.filter((x) => x !== c));
     form.transform((d) => ({ ...d, features: d.features.split('\n').filter((f) => f.trim() !== '') }));
@@ -105,6 +136,41 @@ function PackageForm({ initial, onDone, rules }: { initial: PackageRow | null; o
                     <InputError message={form.errors.price} className="mt-1" />
                 </div>
             </div>
+            {!form.data.is_addon && (
+                <fieldset>
+                    <legend className="font-medium">Who does the work</legend>
+                    <div className="mt-1 flex flex-wrap gap-x-6 gap-y-2">
+                        {Object.entries(rules.levels).map(([key, label]) => (
+                            <label key={key} className="flex min-h-10 items-center gap-2">
+                                <input
+                                    type="radio"
+                                    name={`${id}-level`}
+                                    className="size-4"
+                                    checked={form.data.service_level === key}
+                                    onChange={() => form.setData('service_level', key)}
+                                />
+                                {label}
+                            </label>
+                        ))}
+                    </div>
+                    <p className="text-brand-muted mt-1 text-sm">{LEVEL_HELP[form.data.service_level]}</p>
+                    {form.data.service_level === 'assisted' && (
+                        <div className="mt-2 grid gap-x-6 gap-y-1 sm:grid-cols-2">
+                            {Object.entries(rules.jobs).map(([key, label]) => (
+                                <label key={key} className="flex min-h-10 items-center gap-2">
+                                    <input
+                                        type="checkbox"
+                                        className="size-4"
+                                        checked={form.data.agent_jobs.includes(key)}
+                                        onChange={(e) => toggleJob(key, e.target.checked)}
+                                    />
+                                    {label}
+                                </label>
+                            ))}
+                        </div>
+                    )}
+                </fieldset>
+            )}
             {!form.data.is_addon && (
                 <fieldset>
                     <legend className="font-medium">Where it's published</legend>
@@ -220,8 +286,14 @@ export default function Packages({
     refundPolicies,
     privateSelling = true,
     channels,
+    levels,
+    jobs,
 }: PackagesProps) {
-    const rules: ChannelRules = { channels: channels ?? DEFAULT_RULES.channels };
+    const rules: ChannelRules = {
+        channels: channels ?? DEFAULT_RULES.channels,
+        levels: levels ?? DEFAULT_RULES.levels,
+        jobs: jobs ?? DEFAULT_RULES.jobs,
+    };
     const { flash } = usePage<SharedData>().props;
     const [editing, setEditing] = useState<number | 'new' | null>(null);
     const [copied, setCopied] = useState(false);
@@ -335,6 +407,12 @@ export default function Packages({
                                                             </p>
                                                         )}
                                                         <div className="mt-1 flex flex-wrap gap-2">
+                                                            {!p.is_addon && p.service_level && (
+                                                                <StatusBadge tone="gray">
+                                                                    {rules.levels[p.service_level] ?? p.service_level}
+                                                                    {p.service_level === 'assisted' ? ` · ${(p.agent_jobs ?? []).length} jobs` : ''}
+                                                                </StatusBadge>
+                                                            )}
                                                             {p.highlighted && <StatusBadge tone="purple">Most popular</StatusBadge>}
                                                             {!p.active && <StatusBadge tone="gray">Hidden</StatusBadge>}
                                                         </div>

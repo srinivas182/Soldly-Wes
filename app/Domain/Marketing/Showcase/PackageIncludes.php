@@ -3,6 +3,7 @@
 namespace App\Domain\Marketing\Showcase;
 
 use App\Domain\Marketing\Models\SellerPackage;
+use App\Domain\Marketing\PackageServices;
 
 /**
  * What a private-seller package includes, written from the package's own settings (Sprint 47.0), so
@@ -18,6 +19,8 @@ final class PackageIncludes
      */
     public const SETTINGS = [
         'photo_enhancements' => 'line',
+        'service_level' => 'line', // Sprint 15C.2: who does the work
+        'agent_jobs' => 'line',
         'includes_phone_line' => 'line',
         'channels' => 'card',
         'includes_sre' => 'card',
@@ -29,7 +32,8 @@ final class PackageIncludes
     /** @return list<string> */
     public static function lines(SellerPackage $package): array
     {
-        $lines = [];
+        // What the agent does for the seller comes first (Sprint 15C.2).
+        $lines = PackageServices::sellerLines($package);
         $n = (int) $package->photo_enhancements;
         if ($n > 0) {
             $lines[] = $n === 1 ? '1 AI photo enhancement, honestly labelled' : "{$n} AI photo enhancements, honestly labelled";
