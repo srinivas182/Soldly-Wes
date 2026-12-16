@@ -53,15 +53,19 @@ class Directory
         Cache::forget($this->hostKey($host));
     }
 
-    public function putPerson(string $email): void
+    /**
+     * Records that a person has an account in this cell. With $touch, this cell becomes the one they used
+     * last (new accounts, changed emails, a move); the nightly repair doesn't change that order.
+     */
+    public function putPerson(string $email, bool $touch = true): void
     {
         if (trim($email) === '') {
             return;
         }
-        $this->connection()->table('cell_people')->upsert(
-            [['email_hash' => self::emailHash($email), 'cell_id' => Cell::id(), 'updated_at' => now()]],
-            ['email_hash', 'cell_id'], ['updated_at'],
-        );
+        $row = ['email_hash' => self::emailHash($email), 'cell_id' => Cell::id(), 'updated_at' => now()];
+        $touch
+            ? $this->connection()->table('cell_people')->upsert([$row], ['email_hash', 'cell_id'], ['updated_at'])
+            : $this->connection()->table('cell_people')->insertOrIgnore([$row]);
     }
 
     public function forgetPerson(string $email): void

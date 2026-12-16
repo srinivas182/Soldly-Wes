@@ -126,3 +126,22 @@ managed database after the move:
    (wrap it in `AgencyScope::markAcross(...)` or use `acrossAgencies()`).
 4. When a week passes with nothing new in the log, `AGENCY_DB_LOCK=on`. To undo, set it back to `observe` or
    `off`; no data changes either way.
+
+## Moving an agency to another cell (Sprint 49.4)
+
+Once per new cell, right after its first `migrate`: `php artisan soldly:cells:id-range` (cell 2 numbers rows from
+2,000,000,000,000, cell 3 from 3,000,000,000,000 …), so a moved agency keeps every id. Both cells set
+`CELL_MOVE_DISK` to the shared Spaces disk. Tell the agency the time (out of hours); changes pause for a few minutes.
+
+1. Old cell: `php artisan soldly:cells:export-agency <id>`. The agency's people can still look but not change
+   anything. The command prints the move file.
+2. New cell: `php artisan soldly:cells:import-agency <file>`. Adds the rows (same ids), adds linked people and
+   records that are missing (an existing account with the same email is kept), checks every table against the
+   export, copies files between the cells' Spaces folders and switches the directory. One transaction: if
+   anything fails, the new cell is unchanged and the agency stays in the old cell.
+3. Old cell: `php artisan soldly:cells:finish-move <id> --file=<file>`. Refuses if anything changed in the old cell
+   after the file was made (make and import it again). Marks the agency as moved; its old copy stays read-only.
+
+To call it off before step 3: `php artisan soldly:cells:export-agency <id> --cancel` in the old cell.
+Not carried over: sessions and phone sign-ins (people sign in again), queued jobs in flight, and the audit log
+(kept in the old cell).
