@@ -44,6 +44,11 @@ screenshots to take). Keys and signing files are never entered here.
 15C.1 built: HQ's minimum package price is gone: `PackageRules` keeps only where packages publish; the price check,
 the "below minimum" flags and email (`PackagesBelowMinimum`), the Admin → Pricing card and its route are removed.
 Agencies price any package as they like; the form says "You set the price". Existing packages are unchanged.
+15C.2 built: `seller_packages.service_level` (diy, assisted, full; agencies' existing packages "assisted" with no jobs,
+Soldly's own "diy") and `agent_jobs`; `PackageServices` (9 jobs, fixed order; full = all, diy = none). The agency's
+package form asks "Who does the work" and, for agent-assisted, which jobs; the list shows the level and job count.
+Sellers read the jobs on every package card through `PackageIncludes` ("Your agent hosts the open homes"); an
+agency's "You sell it" package says "You run the inspections and talk to buyers; we list and market your home".
 
 Sprint 15 was planned after Wes's beta review (mobile apps, super admin analytics and revenue) and skipped when work
 moved to Sprint 16. Trust and safety, also once listed for 15, was built in Sprints 16–17 (Admin → Trust).

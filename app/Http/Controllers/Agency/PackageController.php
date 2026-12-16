@@ -7,6 +7,7 @@ use App\Domain\Billing\RefundPolicy;
 use App\Domain\Compliance\Contracts\ContractBundles;
 use App\Domain\Marketing\Models\SellerPackage;
 use App\Domain\Marketing\PackageRules;
+use App\Domain\Marketing\PackageServices;
 use App\Domain\Shared\Audit\AuditLogger;
 use App\Domain\Storefront\PackageTemplates;
 use App\Http\Controllers\Agency\Concerns\AgencyStorefront;
@@ -37,6 +38,9 @@ class PackageController extends Controller
             // Sprint 30.2: the private-selling switch and where packages publish. Prices are the agency's own (15C.1).
             'privateSelling' => (bool) $storefront->agency?->private_selling_enabled,
             'channels' => PackageRules::CHANNELS,
+            // Sprint 15C.2: service levels and the jobs an agent can do.
+            'levels' => PackageServices::LEVELS,
+            'jobs' => array_map(fn (array $j) => $j[0], PackageServices::JOBS),
             'missingTemplates' => $templates->diff($packages->pluck('slug'))->count(),
             'signupUrl' => $storefront->url('/register'),
             'refundPolicy' => $storefront->refund_policy,
@@ -124,8 +128,28 @@ class PackageController extends Controller
     }
 
     /**
+     * Sprint 15C.2: the service level and jobs, only when the form sends them (older forms and the
+     * API keep what the package has). "You sell it" and add-ons have no jobs; "Agent sells it" has all.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array{service_level?: string, agent_jobs?: list<string>|null}
+     */
+    private function service(array $data, bool $isAddon): array
+    {
+        if (! array_key_exists('service_level', $data)) {
+            return [];
+        }
+        $level = (string) $data['service_level'];
+
+        return [
+            'service_level' => $level,
+            'agent_jobs' => $isAddon || $level !== 'assisted' ? null : PackageServices::clean((array) ($data['agent_jobs'] ?? [])),
+        ];
+    }
+
+    /**
      * @param  list<string>  $channels  where the package publishes when the form doesn't say
-     * @return array{name: string, summary: string, price_cents: int, is_addon: bool, billing_note: string, features: list<string>, highlighted: bool, active: bool, sort_order: int, channels: list<string>|null}
+     * @return array{name: string, summary: string, price_cents: int, is_addon: bool, billing_note: string, features: list<string>, highlighted: bool, active: bool, sort_order: int, channels: list<string>|null, service_level?: string, agent_jobs?: list<string>|null}
      */
     private function validated(Request $request, array $channels): array
     {
@@ -145,6 +169,10 @@ class PackageController extends Controller
             'sort_order' => ['nullable', 'integer', 'min:0', 'max:999'],
             'channels' => ['sometimes', 'array', 'max:4'],
             'channels.*' => ['string', Rule::in(array_keys(PackageRules::CHANNELS))],
+            // Sprint 15C.2: who does the work, and which jobs an agent-assisted package includes.
+            'service_level' => ['sometimes', Rule::in(array_keys(PackageServices::LEVELS))],
+            'agent_jobs' => ['sometimes', 'array', 'max:'.count(PackageServices::JOBS)],
+            'agent_jobs.*' => ['string', Rule::in(array_keys(PackageServices::JOBS))],
         ]);
 
         $rules = app(PackageRules::class);
@@ -162,6 +190,7 @@ class PackageController extends Controller
             'active' => (bool) ($data['active'] ?? true),
             'sort_order' => (int) ($data['sort_order'] ?? 50),
             'channels' => $channels,
+            ...$this->service($data, $isAddon),
         ];
     }
 }
