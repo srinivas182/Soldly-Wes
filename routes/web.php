@@ -26,6 +26,7 @@ use App\Http\Controllers\Admin\McsResultsController;
 use App\Http\Controllers\Admin\MovesController as AdminMovesController;
 use App\Http\Controllers\Admin\PartnersController as AdminPartnersController;
 use App\Http\Controllers\Admin\PartnerStatementsController;
+use App\Http\Controllers\Admin\PhoneAppsController;
 use App\Http\Controllers\Admin\PortalDirectoryController;
 use App\Http\Controllers\Admin\PortalLinksController;
 use App\Http\Controllers\Admin\PricingController;
@@ -1135,6 +1136,7 @@ Route::middleware(['site:platform', 'auth', 'verified', 'platform'])->prefix('ad
     SreStatementController::routes(); // Sprint 32.1
     SrePaymentsController::routes(); // Sprint 48.1
     RevenueController::routes(); // Sprint 15A.2
+    PhoneAppsController::routes(); // Sprint 15B.4
     Route::middleware('platform:super_admin')->group(fn () => PayLaterController::routes('admin')); // Sprint 48.3
     PortalLinksController::routes(); // Sprint 32.2
     AdminMovesController::routes(); // Sprint 34.1
