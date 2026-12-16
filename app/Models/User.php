@@ -26,6 +26,7 @@ use Illuminate\Support\Carbon;
  * @property string $name
  * @property string $email
  * @property string|null $phone
+ * @property string|null $stripe_customer_id Stripe customer for saved cards (Sprint 48.1)
  * @property PlatformRole|null $platform_role
  * @property Carbon|null $email_verified_at
  * @property string $password

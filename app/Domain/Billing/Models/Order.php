@@ -41,6 +41,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $stripe_payment_intent_id
  * @property string|null $stripe_invoice_id
  * @property string|null $payment_method
+ * @property int $sre_transfer_cents the SRE part paid to SRE's Stripe account with the charge (Sprint 48.1)
  * @property Carbon|null $paid_at
  * @property Carbon $created_at
  * @property-read Collection<int, OrderItem> $items

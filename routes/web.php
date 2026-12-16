@@ -33,6 +33,7 @@ use App\Http\Controllers\Admin\PrivacyRequestController as AdminPrivacyRequestCo
 use App\Http\Controllers\Admin\PromoCodeController as AdminPromoCodeController;
 use App\Http\Controllers\Admin\ReelMusicController;
 use App\Http\Controllers\Admin\RewardsController as AdminRewardsController;
+use App\Http\Controllers\Admin\SrePaymentsController;
 use App\Http\Controllers\Admin\SreStatementController;
 use App\Http\Controllers\Admin\StudioController as AdminStudioController;
 use App\Http\Controllers\Admin\SuburbsController as AdminSuburbsController;
@@ -1123,6 +1124,7 @@ Route::middleware(['site:platform', 'auth', 'verified', 'platform'])->prefix('ad
     Route::get('listings', [AdminListingsController::class, 'index'])->name('listings.index'); // Sprint 21.1
     Route::get('portal-health', [PortalHealthController::class, 'admin'])->name('portal-health'); // Sprint 31.5
     SreStatementController::routes(); // Sprint 32.1
+    SrePaymentsController::routes(); // Sprint 48.1
     PortalLinksController::routes(); // Sprint 32.2
     AdminMovesController::routes(); // Sprint 34.1
     AdminAdsController::routes(); // ads, spend and margin (Sprint 33.8)

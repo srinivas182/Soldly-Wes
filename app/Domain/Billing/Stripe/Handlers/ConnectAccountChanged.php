@@ -7,6 +7,7 @@ use App\Domain\Billing\Stripe\StripeEventHandler;
 use App\Domain\Marketing\Marketplace\TemplateDesigners;
 use App\Domain\Network\Payouts;
 use App\Domain\Partners\PartnerPayouts;
+use App\Domain\Sre\SreStripe;
 use App\Domain\Storefront\Payments\StripeConnect;
 
 /** account.updated and account.application.deauthorized from agencies' connected accounts. */
@@ -31,5 +32,7 @@ class ConnectAccountChanged implements StripeEventHandler
         app(Payouts::class)->accountChanged($event->object());
         // Referral partners' payout accounts (Sprint 40.3).
         app(PartnerPayouts::class)->accountChanged($event->object());
+        // socialrealestate.ai's account (Sprint 48.1).
+        app(SreStripe::class)->sync($event->object());
     }
 }

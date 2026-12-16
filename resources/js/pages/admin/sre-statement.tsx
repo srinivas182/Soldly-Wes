@@ -33,6 +33,8 @@ interface Statement {
     totals: {
         lines: number;
         owed_cents: number;
+        /** Paid to SRE's Stripe account with the charge (Sprint 48.1). */
+        auto_cents?: number;
         membership_cents?: number;
         memberships?: number;
         referral_cents: number;
@@ -113,6 +115,12 @@ export default function SreStatementPage({ statement, months }: { statement: Sta
                             <dt className="text-brand-muted">Owed to socialrealestate.ai</dt>
                             <dd className="text-xl font-bold">{money(s.totals.owed_cents)}</dd>
                         </div>
+                        {(s.totals.auto_cents ?? 0) !== 0 && (
+                            <div>
+                                <dt className="text-brand-muted">Already paid to socialrealestate.ai through Stripe</dt>
+                                <dd className="text-xl font-bold">{money(s.totals.auto_cents ?? 0)}</dd>
+                            </div>
+                        )}
                         {(s.totals.membership_cents ?? 0) !== 0 && (
                             <div>
                                 <dt className="text-brand-muted">
@@ -135,6 +143,9 @@ export default function SreStatementPage({ statement, months }: { statement: Sta
                         )}
                     </dl>
                     <div className="mt-4 flex flex-wrap gap-3 text-sm">
+                        <a href="/admin/sre-payments" className="font-semibold underline">
+                            SRE payments through Stripe
+                        </a>
                         <a href={`${base}.pdf`} className="font-semibold underline">
                             Download PDF
                         </a>

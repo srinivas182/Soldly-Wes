@@ -1,6 +1,6 @@
 import { type SharedData } from '@/types';
 import { Transition } from '@headlessui/react';
-import { Link, useForm, usePage } from '@inertiajs/react';
+import { Link, router, useForm, usePage } from '@inertiajs/react';
 import { FormEventHandler } from 'react';
 
 import DeleteUser from '@/components/delete-user';
@@ -16,11 +16,14 @@ export default function Profile({
     status,
     canDelete = true,
     phone = null,
+    hasSavedCard = false,
 }: {
     mustVerifyEmail: boolean;
     status?: string;
     canDelete?: boolean;
     phone?: string | null;
+    /** Sprint 48.1: a card saved with Stripe for later purchases. */
+    hasSavedCard?: boolean;
 }) {
     const { auth } = usePage<SharedData>().props;
 
@@ -133,6 +136,22 @@ export default function Profile({
                     </div>
                 </form>
             </div>
+
+            {hasSavedCard && (
+                <div className="space-y-2">
+                    <HeadingSmall
+                        title="Saved card"
+                        description="A card you saved with Stripe pays for later purchases and socialrealestate.ai packages without asking again."
+                    />
+                    <button
+                        type="button"
+                        className="text-sm font-medium underline"
+                        onClick={() => router.delete('/settings/saved-card', { preserveScroll: true })}
+                    >
+                        Remove my saved card
+                    </button>
+                </div>
+            )}
 
             {canDelete ? (
                 <DeleteUser />
