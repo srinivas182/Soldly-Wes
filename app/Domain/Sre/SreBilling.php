@@ -108,7 +108,11 @@ class SreBilling
         return (string) $session['url'];
     }
 
-    /** Unpaid after 7 days: cancelled, and SRE told. Earlier, a failed card is tried again once a day. */
+    /**
+     * Unpaid after 7 days: cancelled, and SRE told. Earlier, a failed card is tried again once a day.
+     *
+     * @return array{cancelled: int, retried: int}
+     */
     public function sweep(): array
     {
         $cancelled = 0;
