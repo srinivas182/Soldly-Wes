@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Domain\Sre\SreBilling;
 use App\Domain\Sre\SrePayment;
 use App\Domain\Sre\SreStripe;
 use App\Http\Controllers\Controller;
@@ -25,6 +26,7 @@ class SrePaymentsController extends Controller
             Route::post('sre-payments/onboarding', [self::class, 'onboarding'])->middleware('throttle:10,1')->name('sre-payments.onboarding');
             Route::get('sre-payments/return', [self::class, 'returned'])->name('sre-payments.return');
             Route::put('sre-payments/switch', [self::class, 'switch'])->name('sre-payments.switch');
+            Route::post('sre-payments/{payment}/refund', [self::class, 'refund'])->whereNumber('payment')->middleware('throttle:10,1')->name('sre-payments.refund'); // Sprint 48.2
         });
     }
 
@@ -51,6 +53,16 @@ class SrePaymentsController extends Controller
         $this->sre->sync();
 
         return redirect()->route('admin.sre-payments')->with('status', $this->sre->ready() ? 'SRE\'s Stripe account is ready.' : 'Stripe still needs a few details from SRE.');
+    }
+
+    /** A full refund of an SRE package, taken back from SRE's account (Sprint 48.2). */
+    public function refund(Request $request, int $payment, SreBilling $billing): RedirectResponse
+    {
+        $model = SrePayment::query()->where('kind', 'package')->findOrFail($payment);
+        $request->validate(['confirm' => ['required', 'in:REFUND']], ['confirm.in' => 'Type REFUND to confirm.']);
+        $billing->refund($model, $this->authUser($request));
+
+        return back()->with('status', 'Refunded. The money came back from SRE\'s account and the order is cancelled.');
     }
 
     public function switch(Request $request): RedirectResponse

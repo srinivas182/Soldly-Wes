@@ -41,7 +41,18 @@ export function SrePackagePicker({ sre, base }: { sre: SreListingPackages; base:
                 <ul className="mt-2 space-y-1 text-sm">
                     {sre.orders.map((o) => (
                         <li key={o.id}>
-                            {o.name} · {money(o.price_cents)} · {o.status === 'active' ? 'Active' : o.status === 'ordered' ? 'Ordered' : o.status}
+                            {o.name} · {money(o.price_cents)} ·{' '}
+                            {o.status === 'active'
+                                ? 'Active'
+                                : o.status === 'ordered'
+                                  ? 'Ordered'
+                                  : o.status === 'awaiting_payment'
+                                    ? 'Waiting to be paid'
+                                    : o.status === 'paid'
+                                      ? 'Paid, sending to SRE'
+                                      : o.status === 'cancelled'
+                                        ? 'Cancelled'
+                                        : o.status}
                         </li>
                     ))}
                 </ul>

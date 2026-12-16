@@ -11,6 +11,8 @@ use App\Domain\Campaigns\Models\LetterboxOrder;
 use App\Domain\Marketing\Marketplace\TemplateLibrary;
 use App\Domain\Marketing\Models\TemplatePurchase;
 use App\Domain\Network\Payouts;
+use App\Domain\Sre\SreBilling;
+use App\Domain\Sre\SrePayment;
 
 /**
  * checkout.session.completed and async_payment_succeeded: the buyer has paid (card payments
@@ -32,6 +34,17 @@ class CheckoutCompleted implements StripeEventHandler
         // A network paying a payout run (Sprint 18.3).
         if (isset($metadata['network_payout_run_id']) && $event->account === null) {
             app(Payouts::class)->funded($session);
+
+            return;
+        }
+
+        // An SRE package paid from the Pay now link (Sprint 48.2).
+        if (isset($metadata['sre_payment_id'])) {
+            $payment = SrePayment::query()->whereKey((int) $metadata['sre_payment_id'])->where('stripe_checkout_session_id', (string) ($session['id'] ?? ''))->first();
+            $intent = $session['payment_intent'] ?? null;
+            if ($payment !== null && is_string($intent)) {
+                app(SreBilling::class)->paid($payment, $intent);
+            }
 
             return;
         }

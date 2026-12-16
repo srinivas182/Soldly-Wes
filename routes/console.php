@@ -34,6 +34,7 @@ Schedule::command('soldly:tracks:send')->dailyAt('08:15')->timezone('Australia/S
 
 // Abandoned-start recovery: one reminder a day after sign-up (opted-in sellers only).
 Schedule::command('soldly:sellers:remind')->hourly()->withoutOverlapping()->onOneServer();
+Schedule::command('soldly:sre:payments')->hourly()->withoutOverlapping()->onOneServer(); // Sprint 48.2
 Schedule::command('soldly:leads:score')->dailyAt('04:40')->timezone('Australia/Sydney')->withoutOverlapping()->onOneServer(); // Sprint 47.3
 Schedule::call(fn () => app(SreHealth::class)->alertIfFailing())->hourly()->name('sre-health')->onOneServer(); // Sprint 29.8
 Schedule::command('soldly:appraisal-matches:tick')->everyFifteenMinutes()->withoutOverlapping()->onOneServer(); // Sprint 29.5

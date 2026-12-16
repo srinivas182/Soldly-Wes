@@ -47,9 +47,9 @@ export default function SrePayments({ stripe, payments }: Props) {
                     {flash.status}
                 </p>
             )}
-            {errors.on && (
+            {(errors.on || errors.confirm) && (
                 <p role="alert" className="bg-tone-red-bg text-tone-red-fg mb-4 rounded-xl p-3 text-sm">
-                    {errors.on}
+                    {errors.on ?? errors.confirm}
                 </p>
             )}
             <SectionCard title="SRE's Stripe account" className="mb-5">
@@ -105,8 +105,23 @@ export default function SrePayments({ stripe, payments }: Props) {
                                         {p.error ? ` · ${p.error}` : ''}
                                     </span>
                                 </span>
-                                <span className="font-medium">
+                                <span className="flex items-center gap-3 font-medium">
                                     {formatCents(p.amount_cents)} · {STATUS[p.status] ?? p.status}
+                                    {p.kind === 'package' && p.status === 'paid' && (
+                                        <button
+                                            type="button"
+                                            className="text-sm underline"
+                                            onClick={() => {
+                                                const confirm = window.prompt(
+                                                    'Refund this SRE package in full? The money comes back from SRE’s account. Type REFUND to confirm.',
+                                                );
+                                                if (confirm !== null)
+                                                    router.post(`/admin/sre-payments/${p.id}/refund`, { confirm }, { preserveScroll: true });
+                                            }}
+                                        >
+                                            Refund<span className="sr-only"> {p.package}</span>
+                                        </button>
+                                    )}
                                 </span>
                             </li>
                         ))}

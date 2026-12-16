@@ -53,32 +53,52 @@ interface PortalsProps {
     groups: Record<string, string>;
     sre?: SrePanelData | null;
     launches?: LaunchSummary | null;
-    srePackages?: { packages: SrePackageOption[]; default: string | null } | null;
+    srePackages?: { packages: SrePackageOption[]; default: string | null; auto?: boolean; payer?: 'agency' | 'agent' } | null;
     /** Sprint 31.3: principals invite agents to set up their own SRE accounts. */
     sreInvite?: boolean;
 }
 
 /** The agency's default SRE package for new listings (Sprint 31.2). */
-function SreDefault({ sre }: { sre: { packages: SrePackageOption[]; default: string | null } }) {
+function SreDefault({ sre }: { sre: { packages: SrePackageOption[]; default: string | null; auto?: boolean; payer?: 'agency' | 'agent' } }) {
     return (
-        <label className="block max-w-md text-sm font-medium">
-            Default socialrealestate.ai package for new listings
-            <select
-                className={field}
-                value={sre.default ?? ''}
-                onChange={(e) => router.put('/agency/sre/default-package', { package: e.target.value || null }, { preserveScroll: true })}
-            >
-                <option value="">None: choose on each listing</option>
-                {sre.packages.map((p) => (
-                    <option key={p.id} value={p.id}>
-                        {p.name} (${(p.price_cents / 100).toLocaleString('en-AU')})
-                    </option>
-                ))}
-            </select>
-            <span className="text-brand-muted mt-1 block font-normal">
-                Ordered when a listing first goes to socialrealestate.ai. They invoice you directly.
-            </span>
-        </label>
+        <>
+            <label className="block max-w-md text-sm font-medium">
+                Default socialrealestate.ai package for new listings
+                <select
+                    className={field}
+                    value={sre.default ?? ''}
+                    onChange={(e) => router.put('/agency/sre/default-package', { package: e.target.value || null }, { preserveScroll: true })}
+                >
+                    <option value="">None: choose on each listing</option>
+                    {sre.packages.map((p) => (
+                        <option key={p.id} value={p.id}>
+                            {p.name} (${(p.price_cents / 100).toLocaleString('en-AU')})
+                        </option>
+                    ))}
+                </select>
+                <span className="text-brand-muted mt-1 block font-normal">
+                    {sre.auto
+                        ? 'Ordered when a listing first goes to socialrealestate.ai, and charged straight away in SRE’s name to the card below.'
+                        : 'Ordered when a listing first goes to socialrealestate.ai. They invoice you directly.'}
+                </span>
+            </label>
+            {sre.auto && (
+                <label className="mt-3 block max-w-md text-sm font-medium">
+                    Who pays for SRE packages
+                    <select
+                        className={field}
+                        value={sre.payer ?? 'agency'}
+                        onChange={(e) => router.put('/agency/sre/billing', { payer: e.target.value }, { preserveScroll: true })}
+                    >
+                        <option value="agency">The agency’s card (the one for your plan)</option>
+                        <option value="agent">The agent’s own card</option>
+                    </select>
+                    <span className="text-brand-muted mt-1 block font-normal">
+                        If there’s no card or it’s declined, we email a Pay now link. Unpaid orders are cancelled after 7 days.
+                    </span>
+                </label>
+            )}
+        </>
     );
 }
 
