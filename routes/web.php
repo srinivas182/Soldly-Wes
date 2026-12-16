@@ -85,6 +85,7 @@ use App\Http\Controllers\Agent\ServicesController;
 use App\Http\Controllers\Agent\StudioController as AgentStudioController;
 use App\Http\Controllers\Agent\TasksController;
 use App\Http\Controllers\AlertClickController;
+use App\Http\Controllers\AppLinksController;
 use App\Http\Controllers\Areas\AgencyDemandController;
 use App\Http\Controllers\Areas\AgencyHomeController;
 use App\Http\Controllers\Areas\AgentHomeController;
@@ -396,6 +397,7 @@ Route::get('internal/tls/allow', TlsAllowController::class)->middleware('throttl
 Route::get('brand-fonts/{file}', BrandFontController::class)->where('file', '[a-z\-]+-(Regular|Bold)\.ttf')->name('brand-fonts.show');
 DemoController::routes(); // the demo site's own pages (Sprint 14.6); 404 unless demo mode is on
 Route::get('robots.txt', [SiteFilesController::class, 'robots'])->name('robots');
+AppLinksController::routes(); // Sprint 15B.3: links open in the phone app
 Route::get('manifest.webmanifest', [SiteFilesController::class, 'manifest'])->name('manifest'); // named from .env (Sprint 37.1)
 Route::get('developers/openapi-{version}.yaml', [SiteFilesController::class, 'openApi'])->where('version', 'v1|v2')->name('developers.openapi'); // Sprint 38.3
 Route::get('sitemap.xml', [SiteFilesController::class, 'sitemap'])->name('sitemap');

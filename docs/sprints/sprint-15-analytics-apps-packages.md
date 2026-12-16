@@ -28,6 +28,14 @@ except offers. `FcmClient` signs in with the service account (JWT, token cached 
 phones Firebase says are gone are forgotten. The app asks once after sign-in, sends its token (`POST /app/devices`,
 only from the app; a phone moves to whoever signs in on it), opens the notification's page on tap (site paths only).
 Signing out forgets that phone. Settings → Phone notifications: kinds on/off and "Stop notifications" per phone.
+15B.3 built: `PurchasesOnTheWebsite` (web middleware): inside the app, the 13 purchase routes (seller checkout,
+package credits, plan checkout and changes, SRE feed, AI credit top-ups, template library, website add-ons and change
+requests, letterbox drops, SRE orders and payments, network joining) go back to the page with a note and no link; the
+website is unchanged. `AppLinks` serves `/.well-known/assetlinks.json` and `/.well-known/apple-app-site-association`
+(also at the root) from the app id, Android signing fingerprints and Apple Team ID (settings, or .env until 15B.4),
+404 until set; payment and API paths stay out of the app. The Android build adds a verified App Links filter; the app
+opens tapped site links (and agency sub-domains) on the right page. iPhone camera and photo wording is set in the
+build. Account deletion was already in Settings → Profile.
 
 Sprint 15 was planned after Wes's beta review (mobile apps, super admin analytics and revenue) and skipped when work
 moved to Sprint 16. Trust and safety, also once listed for 15, was built in Sprints 16–17 (Admin → Trust).

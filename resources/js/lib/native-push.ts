@@ -75,3 +75,38 @@ export async function startNativePush(
 export function resetNativePush(): void {
     started = false;
 }
+
+interface AppPlugin {
+    addListener(event: 'appUrlOpen', fn: (data: { url: string }) => void): unknown;
+}
+
+let linksStarted = false;
+
+/**
+ * Sprint 15B.3: a link to this site tapped in an email or text opens the app; this takes the
+ * person to that page. Links to other sites are ignored (they open in the browser).
+ */
+export function startAppLinks(visit: (path: string) => void, host: string = window.location.host, win: Window = window): boolean {
+    const cap = (win as unknown as { Capacitor?: CapacitorGlobal & { Plugins?: { App?: AppPlugin } } }).Capacitor;
+    const app = cap?.isNativePlatform?.() ? cap.Plugins?.App : undefined;
+    if (app === undefined || linksStarted) {
+        return false;
+    }
+    linksStarted = true;
+    app.addListener('appUrlOpen', ({ url }) => {
+        try {
+            const u = new URL(url);
+            if (u.host === host || u.host.endsWith(`.${host}`)) {
+                visit(u.pathname + u.search + u.hash);
+            }
+        } catch {
+            // not a web link: nothing to open
+        }
+    });
+    return true;
+}
+
+/** For tests. */
+export function resetAppLinks(): void {
+    linksStarted = false;
+}

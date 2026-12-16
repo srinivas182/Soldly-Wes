@@ -58,6 +58,7 @@ jobs:
           mkdir -p assets && cp ../public/icon-512.png assets/icon.png
           npx capacitor-assets generate --android --iconBackgroundColor '#1f5c4a' --splashBackgroundColor '#1f5c4a'
           npx cap sync android
+          node scripts/android-app-links.mjs
       - name: Add Firebase for phone notifications (Sprint 15B.2)
         if: ${{ env.HAS_FIREBASE == 'true' }}
         env:
@@ -113,6 +114,12 @@ jobs:
           mkdir -p assets && cp ../public/icon-512.png assets/icon.png
           npx capacitor-assets generate --ios --iconBackgroundColor '#1f5c4a' --splashBackgroundColor '#1f5c4a'
           npx cap sync ios
+      - name: Camera and photo wording (listing photos, Sprint 15B.3)
+        run: |
+          PLIST=ios/App/App/Info.plist
+          /usr/libexec/PlistBuddy -c "Add :NSCameraUsageDescription string 'Take photos of the home for your listing.'" "$PLIST" || true
+          /usr/libexec/PlistBuddy -c "Add :NSPhotoLibraryUsageDescription string 'Choose photos of the home for your listing.'" "$PLIST" || true
+          /usr/libexec/PlistBuddy -c "Add :NSPhotoLibraryAddUsageDescription string 'Save photos and QR codes you create.'" "$PLIST" || true
       - name: Build for the simulator
         working-directory: mobile/ios/App
         run: xcodebuild -project App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
