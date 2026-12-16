@@ -39,6 +39,24 @@ class OperationsHealthTest extends TestCase
         unlink($file);
     }
 
+    public function test_a_heartbeat_stored_as_text_counts_and_a_failed_backup_says_why(): void
+    {
+        // Redis returns numbers as text: a running scheduler must still read "ok".
+        Cache::forever(HealthController::HEARTBEAT, (string) now()->subMinute()->getTimestamp());
+        $this->getJson('/health')->assertJsonPath('operations.scheduler', 'ok')->assertJsonMissingPath('operations.backup_note');
+
+        $file = tempnam(sys_get_temp_dir(), 'backup');
+        config(['soldly.backups.status_file' => $file]);
+        file_put_contents($file, json_encode(['ok' => false, 'finished_at' => '2026-12-15T16:30:05Z', 'message' => 'backup failed at line 27 <script>/opt/x']));
+        $this->getJson('/health')->assertOk()
+            ->assertJsonPath('operations.backup', 'stale')
+            ->assertJsonPath('operations.backup_note', 'backup failed at line 27 scriptoptx (last run 2026-12-15 16:30 UTC)');
+
+        file_put_contents($file, json_encode(['ok' => true, 'finished_at' => now()->subHour()->toIso8601String(), 'message' => 'saved']));
+        $this->getJson('/health')->assertJsonPath('operations.backup', 'ok')->assertJsonMissingPath('operations.backup_note');
+        unlink($file);
+    }
+
     public function test_errors_email_the_team_once_an_hour_and_ordinary_refusals_do_not(): void
     {
         config(['mail.default' => 'array', 'soldly.alerts.enabled' => true, 'soldly.alerts.email' => 'alerts@example.test']);
