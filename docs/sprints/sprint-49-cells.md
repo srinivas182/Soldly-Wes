@@ -47,6 +47,14 @@ baseline (`docs/deploy/agency-lock-baseline.md`), and the buyer-activity lookups
 marked. It takes effect only when the app connects as its own role rather than the tables' owner; the steps, and a
 week in observe mode on live traffic before switching on, are in `docs/deploy/cell.md`.
 
+49.4 built: `soldly:cells:id-range` (each cell's ids in its own range, so moves keep ids and every link, JSON
+included); `AgencyExport` finds everything the agency owns through the database's foreign keys (its agency_id rows
+and rows hanging off them, never another agency's) plus the records they point to; `AgencyImport` inserts in a safe
+order (optional links filled in after), matches people by email, checks every table by checksum and switches the
+directory, all in one transaction; files are copied between the cells' Spaces folders. Commands export (pauses the
+agency: `PauseMovingAgency` answers 423 to changes), import, finish-move (refuses if anything changed since the file
+was made) and --cancel. The nightly directory repair leaves moved agencies alone. Steps in docs/deploy/cell.md.
+
 Finding (16 Dec), and why RLS moved to 49.2b: only five models use the agency scope (listings, enquiries, offices,
 agent profiles, portal accounts), and the code has 229 deliberate cross-agency queries (networks managing member
 offices, matching, the main site, imports, the Feed API), many of them run while an agency member is signed in. A

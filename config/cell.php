@@ -31,6 +31,12 @@ return [
     */
     'agency_lock' => env('AGENCY_DB_LOCK', 'off'),
 
+    /*
+    | Moving an agency between cells (Sprint 49.4): the disk both cells can read (the shared Spaces bucket in
+    | production) for the move file, and the folder each cell keeps its files in on Spaces.
+    */
+    'move_disk' => env('CELL_MOVE_DISK', 'local'),
+
     /** Name of the cookie the edge reads to send a visitor straight to their cell. */
     'cookie' => 'soldly_cell',
 ];

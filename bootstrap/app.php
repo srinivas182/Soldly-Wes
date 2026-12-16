@@ -14,6 +14,7 @@ use App\Http\Middleware\EnsureToolEnabled;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\IdentifyStorefront;
 use App\Http\Middleware\LimitSupportSession;
+use App\Http\Middleware\PauseMovingAgency;
 use App\Http\Middleware\PurchasesOnTheWebsite;
 use App\Http\Middleware\RedirectLegacyHosts;
 use App\Http\Middleware\RequireSite;
@@ -49,6 +50,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->web(append: [
             IdentifyStorefront::class,
             SetCurrentAgency::class,
+            PauseMovingAgency::class, // Sprint 49.4
             LimitSupportSession::class, // Sprint 34.5
             PurchasesOnTheWebsite::class, // Sprint 15B.3: nothing is bought inside the phone app
             HandleInertiaRequests::class,

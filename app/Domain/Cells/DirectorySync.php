@@ -6,6 +6,7 @@ use App\Domain\Agency\Models\Agency;
 use App\Domain\Storefront\Domains\StorefrontDomain;
 use App\Domain\Storefront\Models\Storefront;
 use App\Models\User;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /**
@@ -51,33 +52,59 @@ class DirectorySync
         $db = $this->directory->connection();
         $cell = Cell::id();
         $hosts = [];
-        Storefront::query()->select(['id', 'slug', 'domain', 'is_house'])->orderBy('id')->each(function (Storefront $s) use (&$hosts): void {
+        $moved = DB::table('agencies')->where('cell_move_status', 'moved')->pluck('id')->map(fn ($id) => (int) $id)->all();
+        Storefront::query()->select(['id', 'slug', 'domain', 'is_house'])->when($moved !== [], fn ($q) => $q->where(fn ($w) => $w->whereNull('agency_id')->orWhereNotIn('agency_id', $moved)))->orderBy('id')->each(function (Storefront $s) use (&$hosts): void {
             foreach ($this->storefrontHosts($s) as $host) {
                 $this->directory->putHost($host, 'storefront', (int) $s->id);
                 $hosts[] = $host;
             }
         });
-        StorefrontDomain::query()->whereIn('status', ['active', 'failing'])->orderBy('id')->each(function (StorefrontDomain $d) use (&$hosts): void {
-            $this->directory->putHost((string) $d->host, 'domain', (int) $d->storefront_id);
-            $hosts[] = Str::lower((string) $d->host);
-        });
+        StorefrontDomain::query()->whereIn('status', ['active', 'failing'])
+            ->when($moved !== [], fn ($q) => $q->whereIn('storefront_id', Storefront::query()->select('id')->where(fn ($w) => $w->whereNull('agency_id')->orWhereNotIn('agency_id', $moved))))
+            ->orderBy('id')->each(function (StorefrontDomain $d) use (&$hosts): void {
+                $this->directory->putHost((string) $d->host, 'domain', (int) $d->storefront_id);
+                $hosts[] = Str::lower((string) $d->host);
+            });
         $removed = $db->table('cell_hosts')->where('cell_id', $cell)->whereNotIn('host', $hosts === [] ? [''] : $hosts)->delete();
 
         $people = [];
-        User::query()->select(['id', 'email'])->orderBy('id')->each(function (User $u) use (&$people): void {
-            $this->directory->putPerson((string) $u->email);
-            $people[] = Directory::emailHash((string) $u->email);
-        });
+        // People who only belong to agencies that moved away are the other cell's now.
+        User::query()->select(['id', 'email'])
+            ->when($moved !== [], fn ($q) => $q->whereNotIn('id', DB::table('agency_user')->select('user_id')->whereIn('agency_id', $moved)))
+            ->orderBy('id')->each(function (User $u) use (&$people): void {
+                $this->directory->putPerson((string) $u->email, touch: false);
+                $people[] = Directory::emailHash((string) $u->email);
+            });
         $removed += $db->table('cell_people')->where('cell_id', $cell)->whereNotIn('email_hash', $people === [] ? [''] : $people)->delete();
 
         $agencies = [];
-        Agency::query()->select(['id', 'name', 'slug'])->orderBy('id')->each(function (Agency $a) use (&$agencies): void {
+        Agency::query()->select(['id', 'name', 'slug'])->where(fn ($q) => $q->whereNull('cell_move_status')->orWhere('cell_move_status', '!=', 'moved'))->orderBy('id')->each(function (Agency $a) use (&$agencies): void {
             $this->directory->putAgency((int) $a->id, (string) $a->name, $a->slug);
             $agencies[] = (int) $a->id;
         });
         $removed += $db->table('cell_agencies')->where('cell_id', $cell)->whereNotIn('agency_id', $agencies === [] ? [0] : $agencies)->delete();
 
         return ['hosts' => count($hosts), 'people' => count($people), 'agencies' => count($agencies), 'removed' => $removed];
+    }
+
+    /**
+     * The site addresses of an agency's storefronts and own domains (for moving it, Sprint 49.4).
+     *
+     * @return list<array{0: string, 1: string, 2: int}>
+     */
+    public function hostsForAgency(int $agencyId): array
+    {
+        $hosts = [];
+        foreach (Storefront::query()->where('agency_id', $agencyId)->get() as $s) {
+            foreach ($this->storefrontHosts($s) as $host) {
+                $hosts[] = [$host, 'storefront', (int) $s->id];
+            }
+            foreach (StorefrontDomain::query()->where('storefront_id', $s->id)->whereIn('status', ['active', 'failing'])->get() as $d) {
+                $hosts[] = [(string) $d->host, 'domain', (int) $s->id];
+            }
+        }
+
+        return $hosts;
     }
 
     private function storefront(Storefront $s): void
