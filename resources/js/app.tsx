@@ -1,7 +1,7 @@
 import '../css/app.css';
 
 import { createInertiaApp, router } from '@inertiajs/react';
-import { startNativePush } from './lib/native-push';
+import { startAppLinks, startNativePush } from './lib/native-push';
 import { postJson } from './lib/post-json';
 
 import { watchErrors } from '@/lib/last-error';
@@ -60,6 +60,7 @@ function startPushWhenSignedIn(props: Record<string, unknown>): void {
     }
 }
 router.on('navigate', (event) => startPushWhenSignedIn(event.detail.page.props as Record<string, unknown>));
+startAppLinks((path) => router.visit(path)); // site links tapped elsewhere open here (Sprint 15B.3)
 
 // A rate limit (429) gets a plain notice, not the full-page error (Sprint 26.3).
 router.on('invalid', (event) => {

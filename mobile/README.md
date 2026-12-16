@@ -24,3 +24,16 @@ in Firebase. The server needs the Firebase service account JSON (base64) as `FCM
 in its .env; until then the app works without push.
 
 Never put keys in this folder or in chat.
+
+## Links open in the app (15B.3)
+
+Android: the build adds a verified App Links filter for the site's host
+(`scripts/android-app-links.mjs`). The site serves `/.well-known/assetlinks.json` once Admin →
+Phone apps has the app id and the signing key fingerprints (Play Console → App integrity).
+iPhone: in Xcode add the Associated Domains capability with `applinks:<site host>`; the site serves
+`/.well-known/apple-app-site-association` once the Apple Team ID is filled in.
+
+## Nothing is bought in the app
+
+Plans, packages, credits, add-ons and orders are bought on the website (store rules). Inside the
+app those actions return to the page with a note, without a link (`PurchasesOnTheWebsite`).

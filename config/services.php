@@ -63,5 +63,11 @@ return [
     'fcm' => [
         'service_account' => env('FCM_SERVICE_ACCOUNT'),
     ],
+    // App links (Sprint 15B.3); Admin → Phone apps overrides these once filled in.
+    'mobile' => [
+        'app_id' => env('SOLDLY_APP_ID'),
+        'android_sha256' => env('SOLDLY_APP_ANDROID_SHA256'),
+        'apple_team_id' => env('SOLDLY_APP_APPLE_TEAM_ID'),
+    ],
 
 ];

@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { pushPlugin, resetNativePush, safePath, startNativePush } from './native-push';
+import { pushPlugin, resetAppLinks, resetNativePush, safePath, startAppLinks, startNativePush } from './native-push';
 
 function fakeWindow(permission: string, platform = 'ios') {
     const listeners: Record<string, (arg: unknown) => void> = {};
@@ -50,5 +50,31 @@ describe('Phone push inside the app (Sprint 15B.2)', () => {
         expect(safePath('/seller')).toBe('/seller');
         expect(safePath('//evil.example')).toBeNull();
         expect(safePath(undefined)).toBeNull();
+    });
+});
+
+describe('Site links open in the app (Sprint 15B.3)', () => {
+    it('opens links to this site and its agency sub-domains, and ignores others', () => {
+        resetAppLinks();
+        let open: (d: { url: string }) => void = () => undefined;
+        const win = {
+            Capacitor: {
+                isNativePlatform: () => true,
+                Plugins: { App: { addListener: (_e: string, fn: (d: { url: string }) => void) => (open = fn) } },
+            },
+        } as unknown as Window;
+        const visit = vi.fn();
+        expect(startAppLinks(visit, 'soldly.com.au', win)).toBe(true);
+        open({ url: 'https://soldly.com.au/agent/offers?listing=4#latest' });
+        open({ url: 'https://geelong.soldly.com.au/listings/7' });
+        open({ url: 'https://evil.example/agent' });
+        open({ url: 'not a url' });
+        expect(visit.mock.calls).toEqual([['/agent/offers?listing=4#latest'], ['/listings/7']]);
+        expect(startAppLinks(visit, 'soldly.com.au', win)).toBe(false);
+    });
+
+    it('does nothing on the website', () => {
+        resetAppLinks();
+        expect(startAppLinks(vi.fn(), 'soldly.com.au', {} as Window)).toBe(false);
     });
 });
