@@ -99,7 +99,9 @@ server_check() {
 
 if healthy; then
     echo "$TAG" > .deployed
-    docker image prune -af --filter "until=168h" >/dev/null 2>&1 || true
+    # Old app images filled the disk (57 GB of 64 GB on 16 Dec): keep one day. A rollback to an
+    # older version pulls its image again from the registry.
+    docker image prune -af --filter "until=24h" >/dev/null 2>&1 || true
     server_check || true
     log "Deployed ${TAG}"
     exit 0
