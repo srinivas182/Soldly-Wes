@@ -9,7 +9,7 @@ use Illuminate\Support\Carbon;
 
 /**
  * An SRE package ordered for a listing (Sprint 31.2). SRE invoices the agent; Soldly keeps this copy
- * for information.
+ * for information. Since Sprint 48.2, with SRE paid through Stripe, it is charged first and sent once paid.
  *
  * @property int $id
  * @property int $listing_id
@@ -18,7 +18,7 @@ use Illuminate\Support\Carbon;
  * @property string $package_id
  * @property string $name
  * @property int $price_cents
- * @property string $status ordered, active, cancelled or failed
+ * @property string $status awaiting_payment (Sprint 48.2), paid (paid, not yet with SRE), ordered, active, cancelled or failed
  * @property string|null $external_id
  * @property Carbon|null $created_at
  */

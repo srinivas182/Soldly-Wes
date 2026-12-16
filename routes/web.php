@@ -197,6 +197,7 @@ use App\Http\Controllers\SiteFilesController;
 use App\Http\Controllers\SiteHomeController;
 use App\Http\Controllers\SreAgentAccountController;
 use App\Http\Controllers\SreConnectController;
+use App\Http\Controllers\SrePayController;
 use App\Http\Controllers\Storefront\AddressController;
 use App\Http\Controllers\Storefront\AgentBookingController;
 use App\Http\Controllers\Storefront\AgentSiteController;
@@ -428,6 +429,8 @@ Route::get('preview/{token}', [ListingPreviewController::class, 'show'])->where(
 Route::post('preview/{token}/approve', [ListingPreviewController::class, 'approve'])->where('token', '[A-Za-z0-9]{40}')->middleware('throttle:10,1')->name('listing.preview.approve');
 Route::get('vendor/{token}', [VendorPageController::class, 'show'])->where('token', '[A-Za-z0-9]{40}')->middleware('throttle:60,1')->name('vendor.page');
 Route::get('vendor/{token}/documents/{document}', [VendorPageController::class, 'document'])->where('token', '[A-Za-z0-9]{40}')->whereNumber('document')->middleware('throttle:30,1')->name('vendor.page.document');
+Route::get('sre-payments/{token}', [SrePayController::class, 'show'])->where('token', '[A-Za-z0-9]{40}')->middleware('throttle:30,1')->name('sre-payments.show'); // Sprint 48.2
+Route::post('sre-payments/{token}/pay', [SrePayController::class, 'pay'])->where('token', '[A-Za-z0-9]{40}')->middleware('throttle:10,1')->name('sre-payments.pay');
 Route::get('vendor/{token}/report.pdf', [VendorPageController::class, 'report'])->where('token', '[A-Za-z0-9]{40}')->middleware('throttle:20,1')->name('vendor.page.report'); // Sprint 47.4
 Route::post('vendor/{token}/inspections', [VendorPageController::class, 'addTimes'])->where('token', '[A-Za-z0-9]{40}')->middleware('throttle:20,1')->name('vendor.page.inspections'); // Sprint 47.1
 Route::post('vendor/{token}/inspections/{inspection}/cancel', [VendorPageController::class, 'cancelTime'])->where('token', '[A-Za-z0-9]{40}')->whereNumber('inspection')->middleware('throttle:20,1')->name('vendor.page.inspections.cancel');
@@ -875,6 +878,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::put('portals/{portal}/route', [PortalsController::class, 'agencyRoute'])->name('portals.route'); // Sprint 31.1
             Route::get('portal-health', [PortalHealthController::class, 'agency'])->name('portal-health'); // Sprint 31.5
             Route::put('sre/default-package', [PortalsController::class, 'agencySreDefault'])->name('sre.default-package'); // Sprint 31.2
+            Route::put('sre/billing', [PortalsController::class, 'agencySreBilling'])->name('sre.billing'); // whose card pays SRE packages (Sprint 48.2)
             SreAgentAccountController::agencyRoutes(); // Sprint 31.3
             Route::post('portals/{portal}/feed', [PortalsController::class, 'agencyFeed'])->name('portals.feed');
             Route::post('portals/{portal}/resend', [PortalsController::class, 'agencyResend'])->middleware('throttle:10,1')->name('portals.resend');

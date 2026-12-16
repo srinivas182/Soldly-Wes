@@ -93,34 +93,63 @@ class SrePackages
         if ($package === null || $listing->agency_id === null) {
             throw ValidationException::withMessages(['package' => 'Please choose one of the SRE packages shown.']);
         }
-        if (SreOrder::query()->where('listing_id', $listing->id)->where('package_id', $packageId)->whereIn('status', ['ordered', 'active'])->exists()) {
+        if (SreOrder::query()->where('listing_id', $listing->id)->where('package_id', $packageId)->whereIn('status', ['ordered', 'active', 'awaiting_payment', 'paid'])->exists()) {
             throw ValidationException::withMessages(['package' => "This listing already has {$package['name']}."]);
         }
 
+        // Sprint 48.2: with SRE paid through Stripe, the package is charged first and sent once paid.
+        if (app(SreStripe::class)->enabled()) {
+            $order = SreOrder::query()->create([
+                'listing_id' => $listing->id, 'agency_id' => $listing->agency_id, 'user_id' => $by->id, 'package_id' => $packageId,
+                'name' => $package['name'], 'price_cents' => $package['price_cents'], 'status' => 'awaiting_payment',
+            ]);
+            app(SreBilling::class)->charge($order, $listing, $by);
+
+            return $order->refresh();
+        }
+
+        $order = SreOrder::query()->create([
+            'listing_id' => $listing->id, 'agency_id' => $listing->agency_id, 'user_id' => $by->id, 'package_id' => $packageId,
+            'name' => $package['name'], 'price_cents' => $package['price_cents'], 'status' => 'awaiting_payment',
+        ]);
+        try {
+            $this->send($order, throw: true);
+        } catch (ValidationException $e) {
+            $order->delete();
+
+            throw $e;
+        }
+        $this->audit->log('sre.package_ordered', $listing, [], ['package' => $packageId, 'order' => $order->external_id], $by);
+
+        return $order;
+    }
+
+    /**
+     * Place the order with SRE. Paid orders that SRE can't take right now stay "paid" and are sent
+     * again by soldly:sre:payments (Sprint 48.2).
+     */
+    public function send(SreOrder $order, bool $throw = false): SreOrder
+    {
+        $listing = $order->listing;
+        $by = $order->user_id !== null ? User::query()->find($order->user_id) : null;
         try {
             $placed = $this->stub()
                 ? ['id' => 'stub-'.Str::lower((string) Str::ulid()), 'status' => 'ordered']
                 : $this->client->order([
-                    'listing_id' => $listing->public_id,
-                    'package_id' => $packageId,
-                    'agent_email' => (string) $by->email,
-                    'agency' => (string) Agency::query()->whereKey($listing->agency_id)->value('name'),
+                    'listing_id' => (string) $listing?->public_id,
+                    'package_id' => $order->package_id,
+                    'agent_email' => (string) $by?->email,
+                    'agency' => (string) Agency::query()->whereKey($order->agency_id)->value('name'),
                 ]);
         } catch (PortalUnavailable $e) {
-            throw ValidationException::withMessages(['package' => $e->getMessage()]);
-        }
+            if ($throw) {
+                throw ValidationException::withMessages(['package' => $e->getMessage()]);
+            }
+            $order->forceFill(['status' => 'paid'])->save();
 
-        $order = SreOrder::query()->create([
-            'listing_id' => $listing->id,
-            'agency_id' => $listing->agency_id,
-            'user_id' => $by->id,
-            'package_id' => $packageId,
-            'name' => $package['name'],
-            'price_cents' => $package['price_cents'],
-            'status' => $placed['status'] === 'active' ? 'active' : 'ordered',
-            'external_id' => $placed['id'],
-        ]);
-        $this->audit->log('sre.package_ordered', $listing, [], ['package' => $packageId, 'order' => $placed['id']], $by);
+            return $order;
+        }
+        $order->forceFill(['status' => $placed['status'] === 'active' ? 'active' : 'ordered', 'external_id' => $placed['id']])->save();
 
         return $order;
     }

@@ -7,7 +7,11 @@ listings go to the agency's card by default, with the option to charge the agent
 48.1 built: SRE Express account and onboarding (Admin → SRE payments, linked from the SRE statement), "Pay SRE through
 Stripe" switch (only when the account is ready), SRE part transferred with the seller's package payment, card saved to
 the person's own Stripe customer with a notice at checkout, "Remove my saved card" in Settings, refunds take SRE's share
-back, the statement shows automatic payments separately.
+back, the statement shows automatic payments separately. 48.2 built: SRE packages charged off-session in SRE's name
+(on_behalf_of + transfer) to the agency's card or the agent's own (agency setting on Portals), sent to SRE once paid;
+otherwise a Pay now link (Checkout in SRE's name, saves the card) emailed to the payer (and principals for agency cards);
+failed cards retried daily up to 3 tries, unpaid cancelled after 7 days, paid orders SRE couldn't take re-sent hourly
+(soldly:sre:payments); HQ full refunds with reverse transfer. While off, SRE still invoices directly.
 
 Sub-sprints: 48.1 one card for both (Stripe Connect) · 48.2 SRE billed automatically · 48.3 pay at settlement
 (Property.Credit and CampaignAgent) · 48.4 checks, reports and the website.

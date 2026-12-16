@@ -3,10 +3,12 @@
 namespace App\Http\Controllers;
 
 use App\Domain\Agency\Models\Agency;
+use App\Domain\Shared\Audit\AuditLogger;
 use App\Domain\Shared\Tenancy\CurrentAgency;
 use App\Domain\Sre\SreAgentAccounts;
 use App\Domain\Sre\SreMemberships;
 use App\Domain\Sre\SrePackages;
+use App\Domain\Sre\SreStripe;
 use App\Domain\Syndication\Launches\PortalLaunches;
 use App\Domain\Syndication\Models\AgencyPortalAccount;
 use App\Domain\Syndication\Models\Portal;
@@ -82,6 +84,17 @@ class PortalsController extends Controller
         return back()->with('status', ($data['package'] ?? null) === null ? 'No default SRE package.' : 'Default SRE package saved.');
     }
 
+    /** Whose card pays for SRE packages: the agency's, or the agent's own (Sprint 48.2). */
+    public function agencySreBilling(Request $request): RedirectResponse
+    {
+        $data = $request->validate(['payer' => ['required', 'in:agency,agent']]);
+        $agency = $this->agency();
+        $agency->forceFill(['sre_billing' => $data['payer']])->save();
+        app(AuditLogger::class)->log('agency.sre_billing', $agency, [], ['payer' => $data['payer']], $this->authUser($request));
+
+        return back()->with('status', $data['payer'] === 'agency' ? 'SRE packages are charged to the agency\'s card.' : 'SRE packages are charged to the agent\'s own card.');
+    }
+
     public function agencyFeed(string $portal): RedirectResponse
     {
         return $this->rotate($this->agency(), $portal);
@@ -118,7 +131,9 @@ class PortalsController extends Controller
             'sre' => $area === 'agency' ? app(SreMemberships::class)->panel(app(SreMemberships::class)->forAgency($agency->id)) : null,
             'launches' => $area === 'agency' ? app(PortalLaunches::class)->summary($agency) : null, // Sprint 31.1
             'sreInvite' => $area === 'agency' && app(SreAgentAccounts::class)->available(), // Sprint 31.3
-            'srePackages' => $area === 'agency' && app(SrePackages::class)->enabled() ? ['packages' => app(SrePackages::class)->catalog(), 'default' => $agency->sre_default_package] : null, // Sprint 31.2
+            'srePackages' => $area === 'agency' && app(SrePackages::class)->enabled() ? ['packages' => app(SrePackages::class)->catalog(), 'default' => $agency->sre_default_package,
+                // Sprint 48.2: charged automatically when SRE is paid through Stripe.
+                'auto' => app(SreStripe::class)->enabled(), 'payer' => $agency->sre_billing ?? 'agency'] : null, // Sprint 31.2
         ]);
     }
 

@@ -38,6 +38,7 @@ use App\Domain\Marketing\Templates\MarketingData;
 use App\Domain\Marketing\Templates\Templates;
 use App\Domain\Sre\SreAgentAccounts;
 use App\Domain\Sre\SrePackages;
+use App\Domain\Sre\SreStripe;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -618,6 +619,11 @@ trait EditsListings
         abort_unless($user instanceof User, 403);
         $order = $packages->order($model, (string) $data['package'], $user);
 
-        return back()->with('status', "{$order->name} ordered on socialrealestate.ai. They will invoice you directly.");
+        return back()->with('status', match ($order->status) {
+            // Sprint 48.2: charged in SRE's name to the saved card, or waiting for the Pay now link.
+            'awaiting_payment' => "{$order->name} is waiting to be paid. We've emailed a Pay now link; it goes to socialrealestate.ai once paid.",
+            'paid' => "{$order->name} is paid and will reach socialrealestate.ai shortly.",
+            default => app(SreStripe::class)->enabled() ? "{$order->name} ordered on socialrealestate.ai and charged to the saved card." : "{$order->name} ordered on socialrealestate.ai. They will invoice you directly.",
+        });
     }
 }
