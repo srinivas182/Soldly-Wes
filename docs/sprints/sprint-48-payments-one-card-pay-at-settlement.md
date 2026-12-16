@@ -11,7 +11,13 @@ back, the statement shows automatic payments separately. 48.2 built: SRE package
 (on_behalf_of + transfer) to the agency's card or the agent's own (agency setting on Portals), sent to SRE once paid;
 otherwise a Pay now link (Checkout in SRE's name, saves the card) emailed to the payer (and principals for agency cards);
 failed cards retried daily up to 3 tries, unpaid cancelled after 7 days, paid orders SRE couldn't take re-sent hourly
-(soldly:sre:payments); HQ full refunds with reverse transfer. While off, SRE still invoices directly.
+(soldly:sre:payments); HQ full refunds with reverse transfer. While off, SRE still invoices directly. 48.3 built: Property.Credit and CampaignAgent connected by HQ (Admin →
+Pricing → Pay at settlement) and by each agency (Payments → Pay at settlement) with the partner's application link,
+cost in their words, notice email and key (encrypted); the vendor chooses at checkout and is sent to the partner's
+form with the order details; the partner is emailed; HQ or the agency confirms approval with the partner's reference
+(order paid by the partner, listing carries on) or marks it declined (card still open); the partner is emailed once
+when the home sells or is withdrawn (outbox consumer). Partner APIs replace the manual steps when their documents
+arrive.
 
 Sub-sprints: 48.1 one card for both (Stripe Connect) · 48.2 SRE billed automatically · 48.3 pay at settlement
 (Property.Credit and CampaignAgent) · 48.4 checks, reports and the website.

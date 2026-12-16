@@ -159,6 +159,7 @@ use App\Http\Controllers\OffersController;
 use App\Http\Controllers\Partners\PartnerDashboardController;
 use App\Http\Controllers\Partners\PublicPartnersController;
 use App\Http\Controllers\Partners\ReferralLinkController;
+use App\Http\Controllers\PayLaterController;
 use App\Http\Controllers\PlansController;
 use App\Http\Controllers\PlanUnsubscribeController;
 use App\Http\Controllers\Platform\AgentServicesController;
@@ -977,6 +978,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::post('connect', [PaymentsController::class, 'connect'])->name('connect');
             Route::get('return', [PaymentsController::class, 'returned'])->name('return');
             Route::get('refresh', [PaymentsController::class, 'refresh'])->name('refresh');
+            PayLaterController::routes('agency'); // pay at settlement (Sprint 48.3)
         });
 
         Route::middleware('agency.role:principal')->prefix('billing')->name('billing.')->group(function () {
@@ -1129,6 +1131,7 @@ Route::middleware(['site:platform', 'auth', 'verified', 'platform'])->prefix('ad
     Route::get('portal-health', [PortalHealthController::class, 'admin'])->name('portal-health'); // Sprint 31.5
     SreStatementController::routes(); // Sprint 32.1
     SrePaymentsController::routes(); // Sprint 48.1
+    Route::middleware('platform:super_admin')->group(fn () => PayLaterController::routes('admin')); // Sprint 48.3
     PortalLinksController::routes(); // Sprint 32.2
     AdminMovesController::routes(); // Sprint 34.1
     AdminAdsController::routes(); // ads, spend and margin (Sprint 33.8)

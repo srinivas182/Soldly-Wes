@@ -52,7 +52,7 @@ describe('Choose a package', () => {
         fireEvent.click(screen.getByRole('button', { name: 'Pay securely' }));
         expect(router.post).toHaveBeenCalledWith(
             '/seller/listings/l1/checkout',
-            { package: 'plus', addons: ['floor-plan'], promo_code: null },
+            { package: 'plus', addons: ['floor-plan'], promo_code: null, pay_with: 'card' },
             expect.anything(),
         );
     });
