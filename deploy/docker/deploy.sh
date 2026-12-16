@@ -60,9 +60,38 @@ if [ -x ./install-cron.sh ] && command -v crontab >/dev/null; then
     ./install-cron.sh || echo "Could not install the backup schedule; run ./install-cron.sh by hand."
 fi
 
+# What the deploy log shows about the server after each deploy: backups, disk, cron, containers and
+# the launch checklist. Read-only and never fails the deploy; no secrets are printed.
+server_check() {
+    set +e
+    log "Server check"
+    echo "Last backup: $(cat backups/last-backup.json 2>/dev/null || echo 'none yet')"
+    echo "Backup log (last lines):"; tail -n 12 backups/backup.log 2>/dev/null | sed 's/^/  /'
+    echo "Disk:"; df -h . | sed 's/^/  /'
+    echo "Backups folder: $(du -sh backups 2>/dev/null | cut -f1)"
+    echo "Backup schedule: $(crontab -l 2>/dev/null | grep -c 'soldsolo-backups') line(s) in cron"
+    echo "Containers:"; "${COMPOSE[@]}" ps --format '  {{.Service}}: {{.Status}}'
+    echo "Scheduler (last lines):"; "${COMPOSE[@]}" logs --tail 8 --no-log-prefix scheduler 2>/dev/null | sed 's/^/  /'
+    "${COMPOSE[@]}" exec -T app php artisan soldly:launch:check
+    # No good backup in the last day: start one now in the background (skipped if the disk is
+    # over 80% full). /health shows the result within the hour.
+    if ! grep -q '"ok":true' backups/last-backup.json 2>/dev/null \
+        || [ -z "$(find backups/last-backup.json -mmin -1440 2>/dev/null)" ]; then
+        used="$(df -P . | awk 'NR==2 {gsub("%",""); print $5}')"
+        if [ "${used:-100}" -lt 80 ]; then
+            echo "No good backup in the last day: starting one now."
+            setsid nohup ./backup.sh >> backups/backup.log 2>&1 < /dev/null &
+        else
+            echo "No good backup in the last day, and the disk is ${used}% full: free space first."
+        fi
+    fi
+    set -e
+}
+
 if healthy; then
     echo "$TAG" > .deployed
     docker image prune -af --filter "until=168h" >/dev/null 2>&1 || true
+    server_check || true
     log "Deployed ${TAG}"
     exit 0
 fi

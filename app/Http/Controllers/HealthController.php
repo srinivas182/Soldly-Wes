@@ -51,12 +51,14 @@ class HealthController extends Controller
     }
 
     /**
-     * @return array{scheduler: string, failed_jobs_last_hour: int, backup: string}
+     * @return array{scheduler: string, failed_jobs_last_hour: int, backup: string, backup_note?: string}
      */
     private function operations(): array
     {
+        // The Redis cache hands numbers back as text, so accept "1765843200" as well as 1765843200
+        // (before this, a running scheduler always showed as "unknown" in production).
         $beat = Cache::get(self::HEARTBEAT);
-        $scheduler = ! is_int($beat) ? 'unknown' : (now()->getTimestamp() - $beat <= 300 ? 'ok' : 'stale');
+        $scheduler = ! is_numeric($beat) ? 'unknown' : (now()->getTimestamp() - (int) $beat <= 300 ? 'ok' : 'stale');
 
         $failed = 0;
         try {
@@ -66,14 +68,25 @@ class HealthController extends Controller
         }
 
         $backup = 'unknown';
+        $note = null;
         $file = (string) config('soldly.backups.status_file');
         if ($file !== '' && is_readable($file)) {
             $status = json_decode((string) file_get_contents($file), true);
             $at = is_array($status) && is_string($status['finished_at'] ?? null) ? strtotime($status['finished_at']) : false;
             $backup = $at !== false && ($status['ok'] ?? false) === true && now()->getTimestamp() - $at <= 30 * 3600 ? 'ok' : 'stale';
+            // The backup script's own short note (e.g. "backup failed at line 27"), never a path or a secret.
+            if ($backup !== 'ok' && is_array($status)) {
+                $note = mb_substr(preg_replace('/[^A-Za-z0-9 .,:()_-]/', '', (string) ($status['message'] ?? '')) ?? '', 0, 120)
+                    .($at !== false ? ' (last run '.gmdate('Y-m-d H:i', $at).' UTC)' : '');
+            }
         }
 
-        return ['scheduler' => $scheduler, 'failed_jobs_last_hour' => $failed, 'backup' => $backup];
+        $operations = ['scheduler' => $scheduler, 'failed_jobs_last_hour' => $failed, 'backup' => $backup];
+        if ($note !== null) {
+            $operations['backup_note'] = $note;
+        }
+
+        return $operations;
     }
 
     /** Set every minute by the scheduler (routes/console.php). */
