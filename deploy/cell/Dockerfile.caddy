@@ -1,9 +1,9 @@
 # Sprint 49.1: the edge server for a cell with several app servers. Caddy plus Redis storage, so every
 # node shares the same HTTPS certificates (agencies' own domains get theirs on first visit).
-FROM caddy:2.10-builder AS build
+FROM caddy:2.11-builder AS build
 # The Redis storage plugin needs a newer Go than the builder may ship; let Go fetch it.
 ENV GOTOOLCHAIN=auto
-RUN xcaddy build --with github.com/pberkel/caddy-storage-redis
+RUN xcaddy build --with github.com/pberkel/caddy-storage-redis@v1.9.0
 
-FROM caddy:2.10-alpine
+FROM caddy:2.11-alpine
 COPY --from=build /usr/bin/caddy /usr/bin/caddy
