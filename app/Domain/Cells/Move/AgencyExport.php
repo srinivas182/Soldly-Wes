@@ -124,6 +124,9 @@ class AgencyExport
         return $row;
     }
 
+    /**
+     * @param  array<string, mixed>  $row
+     */
     public static function key(array $row): string
     {
         return array_key_exists('id', $row) ? (string) $row['id'] : hash('sha256', json_encode(self::normalise($row), JSON_THROW_ON_ERROR));
