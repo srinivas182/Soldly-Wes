@@ -51,6 +51,8 @@ export interface ShellNavItem {
     superAdminOnly?: boolean;
     /** Hidden when this agent tool is switched off (Sprint 33.9). */
     tool?: string;
+    /** Agency roles that see this item (Sprint 48.12); everyone when left out. */
+    roles?: string[];
 }
 
 export interface ShellNavGroup {
@@ -141,10 +143,10 @@ export const navigation: Record<AreaKey, ShellNavGroup[]> = {
         {
             items: [
                 { title: 'Dashboard', href: '/agency', icon: LayoutGrid },
-                { title: 'Approvals', href: '/agency/approvals', icon: CheckSquare },
+                { title: 'Approvals', href: '/agency/approvals', icon: CheckSquare, roles: ['principal', 'admin'] },
                 { title: 'Listings and pipeline', href: '/agency/pipeline', icon: Home },
                 { title: 'Inbox', href: '/agency/inbox', icon: Inbox },
-                { title: 'Contacts', href: '/agency/contacts', icon: Users },
+                { title: 'Contacts', href: '/agency/contacts', icon: Users, roles: ['principal', 'admin'] },
                 { title: 'Inspections', href: '/agency/inspections', icon: Calendar },
                 { title: 'Offers', href: '/agency/offers', icon: HandCoins },
             ],
@@ -152,21 +154,22 @@ export const navigation: Record<AreaKey, ShellNavGroup[]> = {
         {
             title: 'Marketing',
             items: [
-                { title: 'Storefront', href: '/agency/storefront', icon: Globe },
-                { title: 'Website changes', href: '/agency/website/requests', icon: Wrench },
-                { title: 'Packages & pricing', href: '/agency/packages', icon: Tag },
-                { title: 'Brand and marketing', href: '/agency/marketing', icon: Layers },
-                { title: 'Portals, API & CRM', href: '/agency/portals', icon: Send },
+                { title: 'Storefront', href: '/agency/storefront', icon: Globe, roles: ['principal', 'admin'] },
+                { title: 'Website changes', href: '/agency/website/requests', icon: Wrench, roles: ['principal', 'admin'] },
+                { title: 'Packages & pricing', href: '/agency/packages', icon: Tag, roles: ['principal', 'admin'] },
+                { title: 'Brand and marketing', href: '/agency/marketing', icon: Layers, roles: ['principal', 'admin'] },
+                { title: 'Newsletters', href: '/agency/newsletters', icon: Layers, roles: ['assistant'] },
+                { title: 'Portals, API & CRM', href: '/agency/portals', icon: Send, roles: ['principal', 'admin'] },
             ],
         },
         {
             title: 'Business',
             items: [
-                { title: 'Team', href: '/agency/team', icon: Users },
-                { title: 'Move to SoldSolo', href: '/agency/move', icon: Truck },
+                { title: 'Team', href: '/agency/team', icon: Users, roles: ['principal', 'admin'] },
+                { title: 'Move to SoldSolo', href: '/agency/move', icon: Truck, roles: ['principal', 'admin'] },
                 { title: 'Get Help and reports', href: '/agency/help', icon: Briefcase },
-                { title: 'Payments', href: '/agency/payments', icon: Wallet },
-                { title: 'Billing', href: '/agency/billing', icon: CreditCard },
+                { title: 'Payments', href: '/agency/payments', icon: Wallet, roles: ['principal'] },
+                { title: 'Billing', href: '/agency/billing', icon: CreditCard, roles: ['principal'] },
                 { title: 'Settings', href: '/settings/profile', icon: Settings },
             ],
         },

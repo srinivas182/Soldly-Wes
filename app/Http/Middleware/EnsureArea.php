@@ -2,8 +2,10 @@
 
 namespace App\Http\Middleware;
 
+use App\Domain\Agency\Enums\AgencyRole;
 use App\Domain\Identity\Area;
 use App\Domain\Identity\AreaResolver;
+use App\Domain\Shared\Tenancy\CurrentAgency;
 use App\Models\User;
 use Closure;
 use Illuminate\Http\Request;
@@ -14,6 +16,13 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class EnsureArea
 {
+    /**
+     * Agency pages an assistant does not use (Sprint 48.12): spending money, agents' performance and setup.
+     * Settings, team, packages, storefront, portals, billing and payments are already for principals and admins.
+     */
+    public const NOT_FOR_ASSISTANTS = ['agency.ads', 'agency.agent-activity', 'agency.goals', 'agency.agent-numbers', 'agency.agent-tools',
+        'agency.setup', 'agency.academy.manage', 'agency.partner', 'agency.earnings', 'agency.ai-credits'];
+
     public function __construct(private readonly AreaResolver $areas) {}
 
     public function handle(Request $request, Closure $next, string $area): Response
@@ -22,6 +31,21 @@ class EnsureArea
 
         abort_unless($user instanceof User && $this->areas->canUse($user, Area::from($area)), 403);
 
+        if ($area === 'agency' && app(CurrentAgency::class)->role() === AgencyRole::Assistant && self::notForAssistants($request->route()?->getName())) {
+            abort(403, 'Assistants don’t use this page. Ask your principal or office manager.');
+        }
+
         return $next($request);
+    }
+
+    public static function notForAssistants(?string $routeName): bool
+    {
+        foreach (self::NOT_FOR_ASSISTANTS as $prefix) {
+            if ($routeName !== null && ($routeName === $prefix || str_starts_with($routeName, $prefix.'.'))) {
+                return true;
+            }
+        }
+
+        return false;
     }
 }
