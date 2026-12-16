@@ -8,10 +8,12 @@ use App\Domain\Compliance\Contracts\ContractBundles;
 use App\Domain\Marketing\Models\SellerPackage;
 use App\Domain\Marketing\PackageRules;
 use App\Domain\Marketing\PackageServices;
+use App\Domain\Marketing\PackageStarters;
 use App\Domain\Shared\Audit\AuditLogger;
 use App\Domain\Storefront\PackageTemplates;
 use App\Http\Controllers\Agency\Concerns\AgencyStorefront;
 use App\Http\Controllers\Controller;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -46,21 +48,94 @@ class PackageController extends Controller
             'refundPolicy' => $storefront->refund_policy,
             'refundPolicies' => RefundPolicy::POLICIES,
             'storefrontUrl' => $storefront->url(),
+            // Sprint 15C.5: what sold this month, per package (paid orders to the agency).
+            'sales' => $this->salesThisMonth($packages->pluck('id')->all()),
+            'starters' => collect(PackageStarters::all())->map(fn (array $p, string $level) => ['level' => $level, 'name' => $p['name'], 'level_label' => PackageServices::LEVELS[$level]])->values(),
         ]);
     }
 
-    public function store(Request $request, AuditLogger $audit): RedirectResponse
+    /**
+     * @param  list<int>  $ids
+     * @return array<int, array{count: int, cents: int}>
+     */
+    private function salesThisMonth(array $ids): array
+    {
+        if ($ids === []) {
+            return [];
+        }
+        $from = now('Australia/Sydney')->startOfMonth()->utc();
+        $rows = OrderItem::query()->join('orders', 'orders.id', '=', 'order_items.order_id')
+            ->whereIn('order_items.seller_package_id', $ids)->where('orders.kind', 'seller_package')
+            ->whereIn('orders.status', ['paid', 'partly_refunded'])->where('orders.paid_at', '>=', $from)
+            ->groupBy('order_items.seller_package_id')
+            ->selectRaw('order_items.seller_package_id as id, count(distinct orders.id) as n, sum(order_items.total_cents) as c')->get();
+        $out = [];
+        foreach ($rows as $row) {
+            $out[(int) $row->getAttribute('id')] = ['count' => (int) $row->getAttribute('n'), 'cents' => (int) $row->getAttribute('c')];
+        }
+
+        return $out;
+    }
+
+    /**
+     * Sprint 15C.5: the card exactly as sellers will see it, from the form as it is now (nothing saved).
+     */
+    public function preview(Request $request): JsonResponse
+    {
+        $data = $this->validated($request, ['website']);
+        $package = new SellerPackage([...$data, 'storefront_id' => $this->storefront()->id, 'slug' => 'preview']);
+
+        return response()->json(['package' => $package->toPublicArray()]);
+    }
+
+    /** Sprint 15C.5: add one of the three ready-made packages, hidden until the agency checks it. */
+    public function starter(Request $request, AuditLogger $audit): RedirectResponse
+    {
+        $level = $request->validate(['level' => ['required', Rule::in(array_keys(PackageStarters::all()))]])['level'];
+        $package = $this->createWithSlug([...PackageStarters::all()[$level], 'active' => false, 'sort_order' => 50]);
+        $audit->log('package.created', $package, [], ['name' => $package->name, 'starter' => $level], $this->actor($request));
+
+        return back()->with('status', 'starter-added');
+    }
+
+    /** Sprint 15C.5: a hidden copy to change. */
+    public function duplicate(Request $request, int $package, AuditLogger $audit): RedirectResponse
+    {
+        $model = $this->storefront()->ownPackages()->findOrFail($package);
+        $copy = $this->createWithSlug([...$model->only($model->getFillable()), 'name' => Str::limit($model->name.' (copy)', 60, ''), 'active' => false, 'highlighted' => false]);
+        $audit->log('package.created', $copy, [], ['name' => $copy->name, 'copied_from' => $model->id], $this->actor($request));
+
+        return back()->with('status', 'package-duplicated');
+    }
+
+    /** Sprint 15C.5: the order packages show in, from the agency's list (Move up and Move down). */
+    public function order(Request $request): RedirectResponse
+    {
+        $ids = $request->validate(['ids' => ['required', 'array', 'max:100'], 'ids.*' => ['integer']])['ids'];
+        $own = $this->storefront()->ownPackages()->whereIn('id', $ids)->pluck('id')->all();
+        foreach (array_values(array_filter($ids, fn ($id) => in_array((int) $id, $own, true))) as $i => $id) {
+            SellerPackage::query()->whereKey((int) $id)->update(['sort_order' => ($i + 1) * 10]);
+        }
+
+        return back();
+    }
+
+    /** @param  array<string, mixed>  $attributes */
+    private function createWithSlug(array $attributes): SellerPackage
     {
         $storefront = $this->storefront();
-        $data = $this->validated($request, ['website']);
-
-        $base = Str::limit(Str::slug($data['name']), 36, '') ?: 'package';
+        $base = Str::limit(Str::slug((string) $attributes['name']), 36, '') ?: 'package';
         $slug = $base;
         for ($n = 2; $storefront->ownPackages()->where('slug', $slug)->exists(); $n++) {
             $slug = $base.'-'.$n;
         }
 
-        $package = $storefront->ownPackages()->create([...$data, 'slug' => $slug]);
+        return $storefront->ownPackages()->create([...$attributes, 'slug' => $slug, 'storefront_id' => $storefront->id]);
+    }
+
+    public function store(Request $request, AuditLogger $audit): RedirectResponse
+    {
+        $package = $this->createWithSlug($this->validated($request, ['website']));
         $audit->log('package.created', $package, [], ['name' => $package->name, 'price_cents' => $package->price_cents], $this->actor($request));
 
         return back()->with('status', 'package-saved');
@@ -184,7 +259,7 @@ class PackageController extends Controller
             'price' => ['required', 'numeric', 'min:0', 'max:100000'],
             'is_addon' => ['boolean'],
             'billing_note' => ['required', 'string', 'max:60'],
-            'features' => ['required', 'array', 'min:1', 'max:12'],
+            'features' => ['present', 'array', 'max:12'], // optional since 15C.5: the jobs and settings write lines too
             'features.*' => ['required', 'string', 'max:120'],
             'highlighted' => ['boolean'],
             'active' => ['boolean'],

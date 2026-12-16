@@ -966,6 +966,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::post('packages/templates', [PackageController::class, 'copyTemplates'])->name('packages.templates');
             Route::put('packages/refund-policy', [PackageController::class, 'refundPolicy'])->name('packages.refund-policy');
             Route::put('packages/private-selling', [PackageController::class, 'privateSelling'])->name('packages.private-selling'); // Sprint 30.2
+            // Sprint 15C.5: easier to run: a live preview, ready-made starters, duplicate, order.
+            Route::post('packages/preview', [PackageController::class, 'preview'])->middleware('throttle:120,1')->name('packages.preview');
+            Route::post('packages/starters', [PackageController::class, 'starter'])->name('packages.starters');
+            Route::put('packages/order', [PackageController::class, 'order'])->name('packages.order');
+            Route::post('packages/{package}/duplicate', [PackageController::class, 'duplicate'])->whereNumber('package')->name('packages.duplicate');
             Route::put('packages/{package}', [PackageController::class, 'update'])->name('packages.update');
             Route::delete('packages/{package}', [PackageController::class, 'destroy'])->name('packages.destroy');
 

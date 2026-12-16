@@ -1,14 +1,16 @@
 import { Link, router, useForm, usePage } from '@inertiajs/react';
 import { Copy, Download, Package } from 'lucide-react';
-import { type FormEventHandler, useMemo, useState } from 'react';
+import { type FormEventHandler, useEffect, useMemo, useState } from 'react';
 
 import InputError from '@/components/input-error';
 import { EmptyState } from '@/components/soldly/empty-state';
 import { PageHeader } from '@/components/soldly/page-header';
+import { PackageCards, type SellerPackageData } from '@/components/soldly/price-cards';
 import { SectionCard } from '@/components/soldly/section-card';
 import { StatusBadge } from '@/components/soldly/status-badge';
 import BackOfficeShell from '@/layouts/back-office-shell';
 import { formatCentsExact } from '@/lib/money';
+import { postJson } from '@/lib/post-json';
 import { qrSvg } from '@/lib/qr';
 import { type SharedData } from '@/types';
 
@@ -76,6 +78,9 @@ interface PackagesProps {
     channels?: Record<string, string>;
     levels?: Record<string, string>;
     jobs?: Record<string, string>;
+    /** Sprint 15C.5: paid this month, by package id. */
+    sales?: Record<number, { count: number; cents: number }>;
+    starters?: { level: string; name: string; level_label: string }[];
 }
 
 const field =
@@ -122,236 +127,282 @@ function PackageForm({ initial, onDone, rules }: { initial: PackageRow | null; o
     const errors = form.errors as Record<string, string | undefined>;
 
     return (
-        <form onSubmit={submit} className="space-y-4" noValidate>
-            <div className="grid gap-4 sm:grid-cols-[1fr_10rem]">
-                <div>
-                    <label htmlFor={`${id}-name`} className="font-medium">
-                        Name
-                    </label>
-                    <input id={`${id}-name`} className={field} value={form.data.name} onChange={(e) => form.setData('name', e.target.value)} />
-                    <InputError message={form.errors.name} className="mt-1" />
-                </div>
-                <div>
-                    <label htmlFor={`${id}-price`} className="font-medium">
-                        Price inc GST ($)
-                    </label>
-                    <input
-                        id={`${id}-price`}
-                        inputMode="decimal"
-                        className={field}
-                        value={form.data.price}
-                        onChange={(e) => form.setData('price', e.target.value)}
-                    />
-                    <InputError message={form.errors.price} className="mt-1" />
-                </div>
-            </div>
-            {!form.data.is_addon && (
-                <fieldset>
-                    <legend className="font-medium">Who does the work</legend>
-                    <div className="mt-1 flex flex-wrap gap-x-6 gap-y-2">
-                        {Object.entries(rules.levels).map(([key, label]) => (
-                            <label key={key} className="flex min-h-10 items-center gap-2">
-                                <input
-                                    type="radio"
-                                    name={`${id}-level`}
-                                    className="size-4"
-                                    checked={form.data.service_level === key}
-                                    onChange={() => form.setData('service_level', key)}
-                                />
-                                {label}
-                            </label>
-                        ))}
+        <div className="grid gap-6 lg:grid-cols-[1fr_18rem]">
+            <form onSubmit={submit} className="space-y-4" noValidate>
+                <p className="font-medium">Step 1: Name and price</p>
+                <div className="grid gap-4 sm:grid-cols-[1fr_10rem]">
+                    <div>
+                        <label htmlFor={`${id}-name`} className="font-medium">
+                            Name
+                        </label>
+                        <input id={`${id}-name`} className={field} value={form.data.name} onChange={(e) => form.setData('name', e.target.value)} />
+                        <InputError message={form.errors.name} className="mt-1" />
                     </div>
-                    <p className="text-brand-muted mt-1 text-sm">{LEVEL_HELP[form.data.service_level]}</p>
-                    {form.data.service_level === 'assisted' && (
-                        <div className="mt-2 grid gap-x-6 gap-y-1 sm:grid-cols-2">
-                            {Object.entries(rules.jobs).map(([key, label]) => (
+                    <div>
+                        <label htmlFor={`${id}-price`} className="font-medium">
+                            Price inc GST ($)
+                        </label>
+                        <input
+                            id={`${id}-price`}
+                            inputMode="decimal"
+                            className={field}
+                            value={form.data.price}
+                            onChange={(e) => form.setData('price', e.target.value)}
+                        />
+                        <InputError message={form.errors.price} className="mt-1" />
+                    </div>
+                </div>
+                {!form.data.is_addon && (
+                    <fieldset>
+                        <legend className="font-medium">Step 2: Who does the work</legend>
+                        <div className="mt-1 flex flex-wrap gap-x-6 gap-y-2">
+                            {Object.entries(rules.levels).map(([key, label]) => (
                                 <label key={key} className="flex min-h-10 items-center gap-2">
                                     <input
-                                        type="checkbox"
+                                        type="radio"
+                                        name={`${id}-level`}
                                         className="size-4"
-                                        checked={form.data.agent_jobs.includes(key)}
-                                        onChange={(e) => toggleJob(key, e.target.checked)}
+                                        checked={form.data.service_level === key}
+                                        onChange={() => form.setData('service_level', key)}
                                     />
                                     {label}
                                 </label>
                             ))}
                         </div>
-                    )}
-                </fieldset>
-            )}
-            {!form.data.is_addon && (
-                <fieldset>
-                    <legend className="font-medium">Success fee when the home sells</legend>
-                    <div className="mt-1 flex flex-wrap gap-x-6 gap-y-2">
-                        {[
-                            ['', 'None'],
-                            ['fixed', 'A set amount'],
-                            ['percent', 'A percentage of the sale price'],
-                        ].map(([key, label]) => (
-                            <label key={key} className="flex min-h-10 items-center gap-2">
-                                <input
-                                    type="radio"
-                                    name={`${id}-fee`}
-                                    className="size-4"
-                                    checked={form.data.success_fee_kind === key}
-                                    onChange={() => form.setData('success_fee_kind', key)}
-                                />
-                                {label}
-                            </label>
-                        ))}
-                    </div>
-                    {form.data.success_fee_kind === 'fixed' && (
-                        <div className="mt-2 max-w-48">
-                            <label htmlFor={`${id}-fee-amount`} className="text-sm">
-                                Amount inc GST ($)
-                            </label>
-                            <input
-                                id={`${id}-fee-amount`}
-                                inputMode="decimal"
-                                className={field}
-                                value={form.data.success_fee}
-                                onChange={(e) => form.setData('success_fee', e.target.value)}
-                            />
-                            <InputError message={errors.success_fee} className="mt-1" />
-                        </div>
-                    )}
-                    {form.data.success_fee_kind === 'percent' && (
-                        <div className="mt-2 grid max-w-md gap-3 sm:grid-cols-2">
-                            <div>
-                                <label htmlFor={`${id}-fee-percent`} className="text-sm">
-                                    Percentage (inc GST)
-                                </label>
-                                <input
-                                    id={`${id}-fee-percent`}
-                                    inputMode="decimal"
-                                    className={field}
-                                    value={form.data.success_fee_percent}
-                                    onChange={(e) => form.setData('success_fee_percent', e.target.value)}
-                                />
-                                <InputError message={errors.success_fee_percent} className="mt-1" />
+                        <p className="text-brand-muted mt-1 text-sm">{LEVEL_HELP[form.data.service_level]}</p>
+                        {form.data.service_level === 'assisted' && (
+                            <div className="mt-2 grid gap-x-6 gap-y-1 sm:grid-cols-2">
+                                {Object.entries(rules.jobs).map(([key, label]) => (
+                                    <label key={key} className="flex min-h-10 items-center gap-2">
+                                        <input
+                                            type="checkbox"
+                                            className="size-4"
+                                            checked={form.data.agent_jobs.includes(key)}
+                                            onChange={(e) => toggleJob(key, e.target.checked)}
+                                        />
+                                        {label}
+                                    </label>
+                                ))}
                             </div>
-                            <div>
-                                <label htmlFor={`${id}-fee-cap`} className="text-sm">
-                                    Up to ($, optional)
-                                </label>
-                                <input
-                                    id={`${id}-fee-cap`}
-                                    inputMode="decimal"
-                                    className={field}
-                                    value={form.data.success_fee_cap}
-                                    onChange={(e) => form.setData('success_fee_cap', e.target.value)}
-                                />
-                            </div>
-                        </div>
-                    )}
-                    <p className="text-brand-muted mt-1 text-sm">
-                        Shown on the package, and the seller agrees to it before paying. It is due only if the home sells.
-                    </p>
-                </fieldset>
-            )}
-            {!form.data.is_addon && (
-                <fieldset>
-                    <legend className="font-medium">Where it's published</legend>
-                    <div className="mt-1 flex flex-wrap gap-x-6 gap-y-2">
-                        {Object.entries(rules.channels).map(([key, label]) => (
-                            <label key={key} className="flex min-h-10 items-center gap-2">
-                                <input
-                                    type="checkbox"
-                                    className="size-4"
-                                    checked={form.data.channels.includes(key)}
-                                    onChange={(e) => toggleChannel(key, e.target.checked)}
-                                />
-                                {label}
-                            </label>
-                        ))}
-                    </div>
-                    <p className="text-brand-muted mt-1 text-sm">You set the price. Portal fees you pay are your own costs to cover.</p>
-                </fieldset>
-            )}
-            <div>
-                <label htmlFor={`${id}-summary`} className="font-medium">
-                    Short description
-                </label>
-                <input id={`${id}-summary`} className={field} value={form.data.summary} onChange={(e) => form.setData('summary', e.target.value)} />
-                <InputError message={form.errors.summary} className="mt-1" />
-            </div>
-            <div>
-                <label htmlFor={`${id}-features`} className="font-medium">
-                    What's included <span className="text-brand-muted font-normal">(one per line)</span>
-                </label>
-                <textarea
-                    id={`${id}-features`}
-                    rows={4}
-                    className={field}
-                    value={form.data.features}
-                    onChange={(e) => form.setData('features', e.target.value)}
-                />
-                <InputError message={errors.features ?? errors['features.0']} className="mt-1" />
-            </div>
-            <div className="grid gap-4 sm:grid-cols-2">
-                <div>
-                    <label htmlFor={`${id}-note`} className="font-medium">
-                        Price note
-                    </label>
-                    <input
-                        id={`${id}-note`}
-                        className={field}
-                        value={form.data.billing_note}
-                        onChange={(e) => form.setData('billing_note', e.target.value)}
-                    />
-                    <InputError message={form.errors.billing_note} className="mt-1" />
-                </div>
-                <div>
-                    <label htmlFor={`${id}-order`} className="font-medium">
-                        Order on the page
-                    </label>
-                    <input
-                        id={`${id}-order`}
-                        type="number"
-                        min={0}
-                        max={999}
-                        className={field}
-                        value={form.data.sort_order}
-                        onChange={(e) => form.setData('sort_order', Number(e.target.value))}
-                    />
-                </div>
-            </div>
-            <div className="flex flex-wrap gap-x-6 gap-y-2">
-                <label className="flex items-center gap-2">
-                    <input
-                        type="checkbox"
-                        className="size-4"
-                        checked={form.data.is_addon}
-                        onChange={(e) => form.setData('is_addon', e.target.checked)}
-                    />
-                    Add-on (bought on top of a package)
-                </label>
+                        )}
+                    </fieldset>
+                )}
                 {!form.data.is_addon && (
+                    <fieldset>
+                        <legend className="font-medium">Step 3: Success fee when the home sells</legend>
+                        <div className="mt-1 flex flex-wrap gap-x-6 gap-y-2">
+                            {[
+                                ['', 'None'],
+                                ['fixed', 'A set amount'],
+                                ['percent', 'A percentage of the sale price'],
+                            ].map(([key, label]) => (
+                                <label key={key} className="flex min-h-10 items-center gap-2">
+                                    <input
+                                        type="radio"
+                                        name={`${id}-fee`}
+                                        className="size-4"
+                                        checked={form.data.success_fee_kind === key}
+                                        onChange={() => form.setData('success_fee_kind', key)}
+                                    />
+                                    {label}
+                                </label>
+                            ))}
+                        </div>
+                        {form.data.success_fee_kind === 'fixed' && (
+                            <div className="mt-2 max-w-48">
+                                <label htmlFor={`${id}-fee-amount`} className="text-sm">
+                                    Amount inc GST ($)
+                                </label>
+                                <input
+                                    id={`${id}-fee-amount`}
+                                    inputMode="decimal"
+                                    className={field}
+                                    value={form.data.success_fee}
+                                    onChange={(e) => form.setData('success_fee', e.target.value)}
+                                />
+                                <InputError message={errors.success_fee} className="mt-1" />
+                            </div>
+                        )}
+                        {form.data.success_fee_kind === 'percent' && (
+                            <div className="mt-2 grid max-w-md gap-3 sm:grid-cols-2">
+                                <div>
+                                    <label htmlFor={`${id}-fee-percent`} className="text-sm">
+                                        Percentage (inc GST)
+                                    </label>
+                                    <input
+                                        id={`${id}-fee-percent`}
+                                        inputMode="decimal"
+                                        className={field}
+                                        value={form.data.success_fee_percent}
+                                        onChange={(e) => form.setData('success_fee_percent', e.target.value)}
+                                    />
+                                    <InputError message={errors.success_fee_percent} className="mt-1" />
+                                </div>
+                                <div>
+                                    <label htmlFor={`${id}-fee-cap`} className="text-sm">
+                                        Up to ($, optional)
+                                    </label>
+                                    <input
+                                        id={`${id}-fee-cap`}
+                                        inputMode="decimal"
+                                        className={field}
+                                        value={form.data.success_fee_cap}
+                                        onChange={(e) => form.setData('success_fee_cap', e.target.value)}
+                                    />
+                                </div>
+                            </div>
+                        )}
+                        <p className="text-brand-muted mt-1 text-sm">
+                            Shown on the package, and the seller agrees to it before paying. It is due only if the home sells.
+                        </p>
+                    </fieldset>
+                )}
+                {!form.data.is_addon && (
+                    <fieldset>
+                        <legend className="font-medium">Step 4: Where it's published</legend>
+                        <div className="mt-1 flex flex-wrap gap-x-6 gap-y-2">
+                            {Object.entries(rules.channels).map(([key, label]) => (
+                                <label key={key} className="flex min-h-10 items-center gap-2">
+                                    <input
+                                        type="checkbox"
+                                        className="size-4"
+                                        checked={form.data.channels.includes(key)}
+                                        onChange={(e) => toggleChannel(key, e.target.checked)}
+                                    />
+                                    {label}
+                                </label>
+                            ))}
+                        </div>
+                        <p className="text-brand-muted mt-1 text-sm">You set the price. Portal fees you pay are your own costs to cover.</p>
+                    </fieldset>
+                )}
+                <div>
+                    <label htmlFor={`${id}-summary`} className="font-medium">
+                        Short description
+                    </label>
+                    <input
+                        id={`${id}-summary`}
+                        className={field}
+                        value={form.data.summary}
+                        onChange={(e) => form.setData('summary', e.target.value)}
+                    />
+                    <InputError message={form.errors.summary} className="mt-1" />
+                </div>
+                <div>
+                    <label htmlFor={`${id}-features`} className="font-medium">
+                        Step 5: Anything else included <span className="text-brand-muted font-normal">(optional, one per line)</span>
+                    </label>
+                    <textarea
+                        id={`${id}-features`}
+                        rows={4}
+                        className={field}
+                        value={form.data.features}
+                        onChange={(e) => form.setData('features', e.target.value)}
+                    />
+                    <InputError message={errors.features ?? errors['features.0']} className="mt-1" />
+                </div>
+                <div className="grid gap-4 sm:grid-cols-2">
+                    <div>
+                        <label htmlFor={`${id}-note`} className="font-medium">
+                            Price note
+                        </label>
+                        <input
+                            id={`${id}-note`}
+                            className={field}
+                            value={form.data.billing_note}
+                            onChange={(e) => form.setData('billing_note', e.target.value)}
+                        />
+                        <InputError message={form.errors.billing_note} className="mt-1" />
+                    </div>
+                    <div>
+                        <label htmlFor={`${id}-order`} className="font-medium">
+                            Order on the page
+                        </label>
+                        <input
+                            id={`${id}-order`}
+                            type="number"
+                            min={0}
+                            max={999}
+                            className={field}
+                            value={form.data.sort_order}
+                            onChange={(e) => form.setData('sort_order', Number(e.target.value))}
+                        />
+                    </div>
+                </div>
+                <div className="flex flex-wrap gap-x-6 gap-y-2">
                     <label className="flex items-center gap-2">
                         <input
                             type="checkbox"
                             className="size-4"
-                            checked={form.data.highlighted}
-                            onChange={(e) => form.setData('highlighted', e.target.checked)}
+                            checked={form.data.is_addon}
+                            onChange={(e) => form.setData('is_addon', e.target.checked)}
                         />
-                        Most popular
+                        Add-on (bought on top of a package)
                     </label>
-                )}
-                <label className="flex items-center gap-2">
-                    <input type="checkbox" className="size-4" checked={form.data.active} onChange={(e) => form.setData('active', e.target.checked)} />
-                    Shown to sellers
-                </label>
-            </div>
-            <div className="flex gap-3">
-                <button type="submit" disabled={form.processing} className={primary}>
-                    {initial ? 'Save changes' : 'Add'}
-                </button>
-                <button type="button" className={secondary} onClick={onDone}>
-                    Cancel
-                </button>
-            </div>
-        </form>
+                    {!form.data.is_addon && (
+                        <label className="flex items-center gap-2">
+                            <input
+                                type="checkbox"
+                                className="size-4"
+                                checked={form.data.highlighted}
+                                onChange={(e) => form.setData('highlighted', e.target.checked)}
+                            />
+                            Most popular
+                        </label>
+                    )}
+                    <label className="flex items-center gap-2">
+                        <input
+                            type="checkbox"
+                            className="size-4"
+                            checked={form.data.active}
+                            onChange={(e) => form.setData('active', e.target.checked)}
+                        />
+                        Shown to sellers
+                    </label>
+                </div>
+                <div className="flex gap-3">
+                    <button type="submit" disabled={form.processing} className={primary}>
+                        {initial ? 'Save changes' : 'Add'}
+                    </button>
+                    <button type="button" className={secondary} onClick={onDone}>
+                        Cancel
+                    </button>
+                </div>
+            </form>
+            <PackagePreview data={form.data} />
+        </div>
+    );
+}
+
+/**
+ * Sprint 15C.5: the card exactly as sellers will see it, worked out by the server from the form as it
+ * is now (the same lines sellers get, including the jobs and the success fee). Nothing is saved.
+ */
+export function PackagePreview({ data }: { data: Record<string, unknown> }) {
+    const [card, setCard] = useState<SellerPackageData | null>(null);
+    const body = JSON.stringify(data);
+    useEffect(() => {
+        const timer = window.setTimeout(() => {
+            const d = JSON.parse(body) as Record<string, unknown>;
+            const features = String(d.features ?? '')
+                .split('\n')
+                .filter((f) => f.trim() !== '');
+            postJson<{ package: SellerPackageData }>('/agency/packages/preview', { ...d, features, price: d.price === '' ? '0' : d.price })
+                .then((r) => setCard(r.package))
+                .catch(() => setCard(null));
+        }, 400);
+        return () => window.clearTimeout(timer);
+    }, [body]);
+
+    return (
+        <aside aria-label="Preview for sellers" className="lg:sticky lg:top-4 lg:self-start">
+            <p className="mb-2 text-sm font-medium">What sellers will see</p>
+            {card ? (
+                <PackageCards packages={[card]} startUrl="#" />
+            ) : (
+                <p className="text-brand-muted text-sm">Fill in a name, a summary and a price to see the card.</p>
+            )}
+        </aside>
     );
 }
 
@@ -367,6 +418,8 @@ export default function Packages({
     channels,
     levels,
     jobs,
+    sales = {},
+    starters = [],
 }: PackagesProps) {
     const rules: ChannelRules = {
         channels: channels ?? DEFAULT_RULES.channels,
@@ -382,6 +435,14 @@ export default function Packages({
         ['Packages', packages.filter((p) => !p.is_addon)],
         ['Add-ons', packages.filter((p) => p.is_addon)],
     ];
+
+    // Sprint 15C.5: Move up and Move down save the new order of that group.
+    const move = (rows: PackageRow[], index: number, by: number) => {
+        const ids = rows.map((r) => r.id);
+        const [id] = ids.splice(index, 1);
+        ids.splice(index + by, 0, id);
+        router.put('/agency/packages/order', { ids }, { preserveScroll: true });
+    };
 
     const download = () => {
         const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
@@ -408,6 +469,12 @@ export default function Packages({
                     </div>
                 }
             />
+            {(flash.status === 'starter-added' || flash.status === 'package-duplicated') && (
+                <p role="status" className="bg-tone-green-bg text-tone-green-fg mb-5 rounded-2xl px-5 py-4 font-medium">
+                    {flash.status === 'starter-added' ? 'Ready-made package added, hidden for now.' : 'Copy made, hidden for now.'} Check the price,
+                    then switch it on.
+                </p>
+            )}
             {flash.status === 'templates-copied' && (
                 <p role="status" className="bg-tone-green-bg text-tone-green-fg mb-5 rounded-2xl px-5 py-4 font-medium">
                     SoldSolo's packages were added. Edit them to suit your agency.
@@ -449,6 +516,26 @@ export default function Packages({
                         <EmptyState icon={Package} title="No packages yet">
                             Start from SoldSolo's packages and change them to suit you.
                         </EmptyState>
+                    )}
+                    {starters.length > 0 && (
+                        <div className="border-brand-line rounded-2xl border border-dashed bg-white p-4">
+                            <p className="font-medium">Start from a ready-made package</p>
+                            <p className="text-brand-muted text-sm">
+                                One for each way of working. Each starts hidden so you can set your price first.
+                            </p>
+                            <div className="mt-3 flex flex-wrap gap-3">
+                                {starters.map((st) => (
+                                    <button
+                                        key={st.level}
+                                        type="button"
+                                        className={secondary}
+                                        onClick={() => router.post('/agency/packages/starters', { level: st.level }, { preserveScroll: true })}
+                                    >
+                                        {st.name} ({st.level_label})
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
                     )}
                     {missingTemplates > 0 && (
                         <div className="border-brand-line flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-dashed bg-white p-4">
@@ -495,8 +582,40 @@ export default function Packages({
                                                             {p.highlighted && <StatusBadge tone="purple">Most popular</StatusBadge>}
                                                             {!p.active && <StatusBadge tone="gray">Hidden</StatusBadge>}
                                                         </div>
+                                                        <p className="text-brand-muted mt-1 text-sm">
+                                                            Sold this month: {sales[p.id]?.count ?? 0}
+                                                            {sales[p.id] ? ` (${formatCentsExact(sales[p.id].cents)})` : ''}
+                                                        </p>
                                                     </div>
-                                                    <div className="flex gap-3">
+                                                    <div className="flex flex-wrap gap-3">
+                                                        <button
+                                                            type="button"
+                                                            className="text-brand-green min-h-10 text-sm font-medium underline disabled:opacity-40"
+                                                            aria-label={`Move ${p.name} up`}
+                                                            disabled={rows.indexOf(p) === 0}
+                                                            onClick={() => move(rows, rows.indexOf(p), -1)}
+                                                        >
+                                                            Move up
+                                                        </button>
+                                                        <button
+                                                            type="button"
+                                                            className="text-brand-green min-h-10 text-sm font-medium underline disabled:opacity-40"
+                                                            aria-label={`Move ${p.name} down`}
+                                                            disabled={rows.indexOf(p) === rows.length - 1}
+                                                            onClick={() => move(rows, rows.indexOf(p), 1)}
+                                                        >
+                                                            Move down
+                                                        </button>
+                                                        <button
+                                                            type="button"
+                                                            className="text-brand-green min-h-10 text-sm font-medium underline"
+                                                            aria-label={`Duplicate ${p.name}`}
+                                                            onClick={() =>
+                                                                router.post(`/agency/packages/${p.id}/duplicate`, {}, { preserveScroll: true })
+                                                            }
+                                                        >
+                                                            Duplicate
+                                                        </button>
                                                         <button
                                                             type="button"
                                                             className="text-brand-green min-h-10 text-sm font-medium underline"
