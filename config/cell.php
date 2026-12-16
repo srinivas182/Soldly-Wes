@@ -24,6 +24,13 @@ return [
     */
     'router' => (bool) env('CELL_ROUTER', false),
 
+    /*
+    | The database lock per agency (Sprint 49.2b): off, observe (log statements it would limit, to review them)
+    | or on. It only takes effect when the app connects as its own database role, not the tables' owner, and
+    | with direct or session-pooled connections (DB_EMULATE_PREPARES=false).
+    */
+    'agency_lock' => env('AGENCY_DB_LOCK', 'off'),
+
     /** Name of the cookie the edge reads to send a visitor straight to their cell. */
     'cookie' => 'soldly_cell',
 ];

@@ -50,6 +50,7 @@ use App\Domain\Shared\Files\SpacesAdapter;
 use App\Domain\Shared\Notifications\InAppNotifications;
 use App\Domain\Shared\Outbox\Outbox;
 use App\Domain\Shared\Search\Meilisearch;
+use App\Domain\Shared\Tenancy\AgencyLock;
 use App\Domain\Shared\Tenancy\CurrentAgency;
 use App\Domain\Site\Requests\WebsiteRequests;
 use App\Domain\Storefront\CurrentStorefront;
@@ -183,6 +184,10 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // Sprint 49.2b: the database lock per agency (off unless AGENCY_DB_LOCK is observe or on).
+        $this->app->singleton(AgencyLock::class);
+        $this->app->make(AgencyLock::class)->register();
+
         // Sprint 49.3: keep this cell's entries in the cell directory.
         $this->app->make(DirectorySync::class)->register();
 
