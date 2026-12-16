@@ -19,6 +19,7 @@ class PurchasesOnTheWebsite
     /** Route names (shell patterns) that buy something. */
     public const ROUTES = [
         'seller.checkout',
+        'seller.orders.pay',
         'packages.store',
         '*.billing.checkout',
         '*.billing.plan',

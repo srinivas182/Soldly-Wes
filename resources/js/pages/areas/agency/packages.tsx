@@ -27,6 +27,10 @@ export interface PackageRow {
     channels?: string[];
     service_level?: string;
     agent_jobs?: string[];
+    success_fee_kind?: string | null;
+    success_fee_cents?: number | null;
+    success_fee_percent?: number | null;
+    success_fee_cap_cents?: number | null;
 }
 
 /**
@@ -93,6 +97,11 @@ function PackageForm({ initial, onDone, rules }: { initial: PackageRow | null; o
         channels: initial?.channels ?? ['sre', 'website', 'rea', 'domain'], // socialrealestate.ai on by default (Sprint 38.1)
         service_level: initial?.service_level ?? 'assisted',
         agent_jobs: initial?.agent_jobs ?? [],
+        // Sprint 15C.4: an optional fee when the home sells.
+        success_fee_kind: initial?.success_fee_kind ?? '',
+        success_fee: initial?.success_fee_cents ? String(initial.success_fee_cents / 100) : '',
+        success_fee_percent: initial?.success_fee_percent ? String(initial.success_fee_percent) : '',
+        success_fee_cap: initial?.success_fee_cap_cents ? String(initial.success_fee_cap_cents / 100) : '',
     });
     const toggleJob = (j: string, on: boolean) =>
         form.setData('agent_jobs', on ? [...form.data.agent_jobs.filter((x) => x !== j), j] : form.data.agent_jobs.filter((x) => x !== j));
@@ -169,6 +178,76 @@ function PackageForm({ initial, onDone, rules }: { initial: PackageRow | null; o
                             ))}
                         </div>
                     )}
+                </fieldset>
+            )}
+            {!form.data.is_addon && (
+                <fieldset>
+                    <legend className="font-medium">Success fee when the home sells</legend>
+                    <div className="mt-1 flex flex-wrap gap-x-6 gap-y-2">
+                        {[
+                            ['', 'None'],
+                            ['fixed', 'A set amount'],
+                            ['percent', 'A percentage of the sale price'],
+                        ].map(([key, label]) => (
+                            <label key={key} className="flex min-h-10 items-center gap-2">
+                                <input
+                                    type="radio"
+                                    name={`${id}-fee`}
+                                    className="size-4"
+                                    checked={form.data.success_fee_kind === key}
+                                    onChange={() => form.setData('success_fee_kind', key)}
+                                />
+                                {label}
+                            </label>
+                        ))}
+                    </div>
+                    {form.data.success_fee_kind === 'fixed' && (
+                        <div className="mt-2 max-w-48">
+                            <label htmlFor={`${id}-fee-amount`} className="text-sm">
+                                Amount inc GST ($)
+                            </label>
+                            <input
+                                id={`${id}-fee-amount`}
+                                inputMode="decimal"
+                                className={field}
+                                value={form.data.success_fee}
+                                onChange={(e) => form.setData('success_fee', e.target.value)}
+                            />
+                            <InputError message={errors.success_fee} className="mt-1" />
+                        </div>
+                    )}
+                    {form.data.success_fee_kind === 'percent' && (
+                        <div className="mt-2 grid max-w-md gap-3 sm:grid-cols-2">
+                            <div>
+                                <label htmlFor={`${id}-fee-percent`} className="text-sm">
+                                    Percentage (inc GST)
+                                </label>
+                                <input
+                                    id={`${id}-fee-percent`}
+                                    inputMode="decimal"
+                                    className={field}
+                                    value={form.data.success_fee_percent}
+                                    onChange={(e) => form.setData('success_fee_percent', e.target.value)}
+                                />
+                                <InputError message={errors.success_fee_percent} className="mt-1" />
+                            </div>
+                            <div>
+                                <label htmlFor={`${id}-fee-cap`} className="text-sm">
+                                    Up to ($, optional)
+                                </label>
+                                <input
+                                    id={`${id}-fee-cap`}
+                                    inputMode="decimal"
+                                    className={field}
+                                    value={form.data.success_fee_cap}
+                                    onChange={(e) => form.setData('success_fee_cap', e.target.value)}
+                                />
+                            </div>
+                        </div>
+                    )}
+                    <p className="text-brand-muted mt-1 text-sm">
+                        Shown on the package, and the seller agrees to it before paying. It is due only if the home sells.
+                    </p>
                 </fieldset>
             )}
             {!form.data.is_addon && (

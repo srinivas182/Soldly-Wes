@@ -13,6 +13,7 @@ use App\Domain\Offer\OfferConsumer;
 use App\Domain\Performance\BriefsConsumer;
 use App\Domain\Plans\PlansConsumer;
 use App\Domain\Sale\SaleConsumer;
+use App\Domain\Seller\SuccessFees\SuccessFeeConsumer;
 use App\Domain\Syndication\Consumers\SyndicationConsumer;
 use App\Domain\Vault\DisclosureConsumer;
 
@@ -38,6 +39,7 @@ return [
         PlansConsumer::class, // Sprint 33.4: follow-up plans
         BriefsConsumer::class, // Sprint 33.7: AI lead briefs
         PayLaterConsumer::class, // Sprint 48.3: tell pay-at-settlement partners when a financed home sells
+        SuccessFeeConsumer::class, // Sprint 15C.4: raise a package's success fee when the home sells
     ],
 
     /* Attempts before a delivery is marked failed. */

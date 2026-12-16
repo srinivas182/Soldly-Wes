@@ -4,6 +4,7 @@ namespace App\Domain\Marketing\Showcase;
 
 use App\Domain\Marketing\Models\SellerPackage;
 use App\Domain\Marketing\PackageServices;
+use App\Domain\Seller\SuccessFees\SuccessFees;
 
 /**
  * What a private-seller package includes, written from the package's own settings (Sprint 47.0), so
@@ -21,6 +22,7 @@ final class PackageIncludes
         'photo_enhancements' => 'line',
         'service_level' => 'line', // Sprint 15C.2: who does the work
         'agent_jobs' => 'line',
+        'success_fee_kind' => 'line', 'success_fee_cents' => 'line', 'success_fee_percent' => 'line', 'success_fee_cap_cents' => 'line', // Sprint 15C.4
         'includes_phone_line' => 'line',
         'channels' => 'card',
         'includes_sre' => 'card',
@@ -40,6 +42,11 @@ final class PackageIncludes
         }
         if ($package->includes_phone_line) {
             $lines[] = 'Your own enquiry phone number, so yours stays private';
+        }
+        // The fee on sale is always shown, so the seller knows before buying (Sprint 15C.4).
+        $fee = SuccessFees::describe($package);
+        if ($fee !== null) {
+            $lines[] = 'Plus '.$fee; // "Plus $2,000 success fee when your home sells", "Plus 1.5% of the sale price when …"
         }
 
         return $lines;

@@ -54,6 +54,13 @@ the agent hosting open homes or private inspections, the agency runs the times (
 package has the agent negotiating, `OfferAlerts` also tells the listing's lead agent about every offer (the seller
 still hears). Listing Studio (agency area, which opens private-sale listings) shows the package's jobs as a checklist
 (`listings.package_jobs_done`, `PUT listings/{listing}/package-jobs`; only the package's jobs can be ticked).
+15C.4 built: agency packages can carry a success fee (none, a set amount, or a percentage of the sale price with an
+optional cap; GST included), shown on the card ("Plus 1.5% of the sale price when your home sells (up to $10,000)").
+The seller ticks "I agree to the success fee" before paying (checked on the server too). When the listing is sold
+(outbox: status change or the sale price saved), `SuccessFees` raises one `success_fee` order on the agency's own
+Stripe account (percentages wait for the sale price), and emails the seller; the seller pays from the order page
+(`POST /seller/orders/{order}/pay`, a website purchase, not in the app). Agency → Payments lists success fees with
+Waive (audited).
 
 Sprint 15 was planned after Wes's beta review (mobile apps, super admin analytics and revenue) and skipped when work
 moved to Sprint 16. Trust and safety, also once listed for 15, was built in Sprints 16–17 (Admin → Trust).
