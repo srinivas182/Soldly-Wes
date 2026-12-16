@@ -1,6 +1,7 @@
 // Sprint 15B.3: after `npx cap add android`, lets site links open the app (Android App Links).
 // Adds a verified intent filter for SOLDLY_APP_URL's host to the main activity. Our own script.
 import { readFileSync, writeFileSync } from 'node:fs';
+import process from 'node:process';
 
 const file = 'android/app/src/main/AndroidManifest.xml';
 const host = new URL(process.env.SOLDLY_APP_URL ?? 'https://soldsolo.com.au').host;
