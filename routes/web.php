@@ -10,6 +10,7 @@ use App\Http\Controllers\Admin\AiAssistantsController as AdminAiAssistantsContro
 use App\Http\Controllers\Admin\ApprovalController as AdminApprovalController;
 use App\Http\Controllers\Admin\AssistedMovesController;
 use App\Http\Controllers\Admin\BillingController as AdminBillingController;
+use App\Http\Controllers\Admin\CellsController;
 use App\Http\Controllers\Admin\ConveyancerDirectoryController as AdminConveyancerDirectoryController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\DevelopersController as AdminDevelopersController;
@@ -135,6 +136,7 @@ use App\Http\Controllers\IdeasController;
 use App\Http\Controllers\InboxController;
 use App\Http\Controllers\InspectionPublicController;
 use App\Http\Controllers\InspectionsController;
+use App\Http\Controllers\Internal\CellsHqController;
 use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\InvoiceController;
 use App\Http\Controllers\Leads\AuthoritiesController;
@@ -395,6 +397,7 @@ Route::get('campaign-images/{token}.jpg', [CampaignPublicController::class, 'ima
 Route::get('letterbox/{token}', [CampaignPublicController::class, 'partner'])->where('token', '[a-z0-9]{32}')->middleware('throttle:60,1')->name('letterbox.job');
 Route::post('letterbox/{token}', [CampaignPublicController::class, 'progress'])->where('token', '[a-z0-9]{32}')->middleware('throttle:20,1')->name('letterbox.progress');
 Route::get('internal/tls/allow', TlsAllowController::class)->middleware('throttle:600,1')->name('internal.tls.allow');
+Route::post('internal/cells/hq', CellsHqController::class)->middleware('throttle:60,1')->name('internal.cells.hq'); // Sprint 49.5
 Route::get('brand-fonts/{file}', BrandFontController::class)->where('file', '[a-z\-]+-(Regular|Bold)\.ttf')->name('brand-fonts.show');
 DemoController::routes(); // the demo site's own pages (Sprint 14.6); 404 unless demo mode is on
 Route::get('robots.txt', [SiteFilesController::class, 'robots'])->name('robots');
@@ -1142,6 +1145,7 @@ Route::middleware(['site:platform', 'auth', 'verified', 'platform'])->prefix('ad
     SreStatementController::routes(); // Sprint 32.1
     SrePaymentsController::routes(); // Sprint 48.1
     RevenueController::routes(); // Sprint 15A.2
+    Route::get('cells', CellsController::class)->middleware('platform:super_admin')->name('cells'); // Sprint 49.5
     PhoneAppsController::routes(); // Sprint 15B.4
     Route::middleware('platform:super_admin')->group(fn () => PayLaterController::routes('admin')); // Sprint 48.3
     PortalLinksController::routes(); // Sprint 32.2

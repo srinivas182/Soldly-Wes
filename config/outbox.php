@@ -6,6 +6,7 @@ use App\Domain\Billing\PayLater\PayLaterConsumer;
 use App\Domain\Buyer\AlertsConsumer;
 use App\Domain\Buyer\Matching\MatchingConsumer;
 use App\Domain\Campaigns\CampaignsConsumer;
+use App\Domain\Cells\ListingIndexConsumer;
 use App\Domain\Crm\CrmConsumer;
 use App\Domain\Marketing\Consumers\MarketingConsumer;
 use App\Domain\Marketplace\MarketplaceConsumer;
@@ -40,6 +41,7 @@ return [
         BriefsConsumer::class, // Sprint 33.7: AI lead briefs
         PayLaterConsumer::class, // Sprint 48.3: tell pay-at-settlement partners when a financed home sells
         SuccessFeeConsumer::class, // Sprint 15C.4: raise a package's success fee when the home sells
+        ListingIndexConsumer::class, // Sprint 49.5: the platform-wide listing index (off until CELL_GLOBAL_INDEX)
     ],
 
     /* Attempts before a delivery is marked failed. */

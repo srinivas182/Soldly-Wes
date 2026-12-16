@@ -6,6 +6,7 @@ use App\Domain\Agency\Subscriptions\AgencyBilling;
 use App\Domain\AgentTools\HqControls;
 use App\Domain\Billing\Partners\PartnerStatements;
 use App\Domain\Booking\Bookings;
+use App\Domain\Cells\Cell;
 use App\Domain\Mailbox\Mailboxes;
 use App\Domain\Newsletter\Engagement;
 use App\Domain\Newsletter\MarketUpdates;
@@ -36,6 +37,8 @@ Schedule::command('soldly:tracks:send')->dailyAt('08:15')->timezone('Australia/S
 Schedule::command('soldly:sellers:remind')->hourly()->withoutOverlapping()->onOneServer();
 Schedule::command('soldly:sre:payments')->hourly()->withoutOverlapping()->onOneServer(); // Sprint 48.2
 Schedule::command('soldly:leads:score')->dailyAt('04:40')->timezone('Australia/Sydney')->withoutOverlapping()->onOneServer(); // Sprint 47.3
+Schedule::command('soldly:cells:sync --push')->hourly()->withoutOverlapping()->onOneServer()->when(fn () => Cell::tag() === null && config('cell.shared_key')); // Sprint 49.5: HQ settings to every cell
+Schedule::command('soldly:cells:sync --figures')->dailyAt('00:40')->timezone('Australia/Sydney')->withoutOverlapping()->onOneServer(); // Sprint 49.5: figures for the platform-wide totals
 Schedule::command('soldly:cells:directory-sync')->dailyAt('01:10')->timezone('Australia/Sydney')->withoutOverlapping()->onOneServer(); // Sprint 49.3: repair this cell's directory entries
 Schedule::command('soldly:metrics:snapshot')->dailyAt('00:20')->timezone('Australia/Sydney')->withoutOverlapping()->onOneServer(); // Sprint 15A.1: yesterday's figures for Revenue and growth
 Schedule::command('soldly:metrics:monthly-summary')->monthlyOn(1, '07:30')->timezone('Australia/Sydney')->onOneServer(); // Sprint 15A.3

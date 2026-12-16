@@ -145,3 +145,15 @@ Once per new cell, right after its first `migrate`: `php artisan soldly:cells:id
 To call it off before step 3: `php artisan soldly:cells:export-agency <id> --cancel` in the old cell.
 Not carried over: sessions and phone sign-ins (people sign in again), queued jobs in flight, and the audit log
 (kept in the old cell).
+
+## Platform-wide pieces (Sprint 49.5)
+
+With a second cell, also set on every cell: `CELL_GLOBAL_INDEX=true` and the same `CELL_SHARED_KEY` (a long random
+value from the password manager). Then, on each cell, `php artisan soldly:cells:sync --index --figures`.
+
+- **Listing index:** each cell writes its listings (with the main site's search card) to the directory database as
+  they change; the main site's Buy, Rent and Sold search reads it, so buyers see every cell's homes. Portal
+  enquiries (Domain) and listing email addresses are routed to the listing's cell through it.
+- **HQ settings:** pricing, plans, HQ packages and platform settings are changed in the home cell only and sent to
+  every cell hourly (`soldly:cells:sync --push`, signed with the shared key). Run it by hand after a pricing change.
+- **Figures:** every cell reports its daily figures (00:40 Sydney); Admin → Cells adds them up for the whole platform.
