@@ -1,0 +1,144 @@
+# Sprint 49: Cells (scale-out, isolation, one release for everyone)
+
+Status: approved by the owner (Srini, 16 Dec 2026) with all six recommendations; built after Sprint 15, one sub-sprint at
+a time. Nothing is merged on 18–19 Dec, and production changes (moving cell 1, switching on new guards) wait until
+after Real Estate Geelong's go-live.
+49.1 built: the app runs on managed services when the .env says so, and changes nothing until then. PostgreSQL TLS
+(`DB_SSLMODE`, `DB_SSLROOTCERT`), PgBouncer transaction pools (`DB_EMULATE_PREPARES`), a read copy (`DB_READ_HOST`,
+sticky after writes); the 'local' and 'public' disks on Spaces (`FILES_ON_SPACES`, one folder per cell, public files
+from the Spaces CDN) through an in-house Flysystem adapter (`SpacesAdapter`, signed with the existing `SignatureV4`,
+because Composer packages can't be installed in the build environment); idea screenshots and Academy videos read
+through the disk. Tools: `soldly:files:to-spaces` (copies uploads to the cell's folder, repeatable) and
+`soldly:db:compare` (row counts table by table against the old database; the move stops on any difference).
+`deploy/cell/`: `provision.sh` (doctl, dry run unless `--apply`: VPC, PostgreSQL 16 with a standby, Valkey, app
+nodes, TCP load balancer with the PROXY protocol, firewall), `compose.node.yml`, the edge image (Caddy with shared
+certificates in Redis; built by GitHub Actions → Cell edge image), `deploy-cell.sh` (migrate once, then node by node
+with health checks and rollback), `env.cell.example`. Runbook: `docs/deploy/cell.md`. The move itself is run by the
+owner after 19 Dec (cost approved first).
+Goal (owner, 16 Dec): Soldly must take every agency in Australia (35,000–45,000 agencies, ~45,500 real estate
+businesses in 2026) with their agents, working at the same time; be isolated, easy to maintain, and get one release
+to everyone. Start with one cell; add cells as agencies join.
+
+## Where we are today (checked 16 Dec)
+
+- One Laravel app and one PostgreSQL database for every agency. Agency data carries `agency_id` and every query on
+  agency-owned models is filtered by a global scope (`BelongsToAgency`), so agencies never see each other's data.
+- One DigitalOcean droplet in Sydney (77 GB disk) running Docker: web app, 2 queue workers, scheduler, SSR, and
+  PostgreSQL and Redis in containers on the same machine. Nightly backup on the droplet only (not yet off-site).
+- Already ready for scale-out: web servers keep no state, heavy work runs on queues, every listing change goes through
+  the outbox (feeds, matching, notifications, partners), files can live on DigitalOcean Spaces (`listing.store`).
+- Last load test (11 Dec): 20 users at once, ~4 requests a second, pages built in under 0.3 s for 95% of requests.
+  Enough for the beta and Real Estate Geelong; it says nothing about thousands of agencies.
+
+What breaks first as agencies grow: the single database (connections, disk, backups and restores get slow), the one
+machine (any fault takes everyone down), one release reaching everyone at once (a bad release hits everyone), and
+noisy neighbours (one agency's big import or campaign slows everyone).
+
+## How others do it
+
+| Who | Approach | Strength | Weakness |
+| --- | --- | --- | --- |
+| Most CRMs for agents (Mantis, Rex, VaultRE, AgentBox) | Shared SaaS, agencies separated in the data; their inner design isn't published | Simple to run; one update for all | One fault or slow release reaches every customer |
+| Salesforce | "Instances": many customers per instance, each instance its own stack; customers can be moved between instances | Faults and releases stay inside an instance; scales to very large numbers | Needs a routing layer and a mover; more to operate |
+| Slack | Moved to cells (by availability zone) so a fault in one cell doesn't take the service down | Small blast radius; drain a bad cell | Complex routing for cross-cell features |
+| One database (or server) per customer | Each customer fully separate | Strongest separation | 40,000 databases to upgrade, back up and monitor; cost and release time grow with every customer |
+
+**Recommendation: cells.** Agencies are pooled inside a cell (separated in the data, as now); cells are separated
+from each other (their own servers, database, cache and file area). This is the Salesforce-style middle path:
+isolation where it matters, one codebase and one image, and cost that grows by cells, not by agencies.
+
+## Design
+
+### A cell
+
+A complete Soldly: 2–3 app servers behind a load balancer, queue servers, scheduler, managed PostgreSQL (primary plus
+standby in Sydney), managed Redis, and its own folder on Spaces. Every cell runs the same image; cells differ only in
+settings (`CELL_ID`, database, cache, storage prefix). Sized for **about 3,000–5,000 agencies** each, to be confirmed
+by the 49.6 load test. 35,000–45,000 agencies = roughly 8–12 cells.
+
+### What sits above the cells (small, shared)
+
+1. **Directory.** Which cell each agency, domain and person is in. Small database, cached at the edge. Holds no
+   agency data.
+2. **Router at the edge.** Sends each request to the right cell: agency sub-domains and custom domains by host;
+   sign-in by email (the directory finds the person's cell); after sign-in, a signed cell cookie. Webhooks (Stripe,
+   portals, SRE, Twilio, inbound email) by the ids they carry, which include the cell.
+3. **Global listing index.** Every cell's outbox feeds one search index, so the main site, buyer search, alerts, the
+   public Feed API and the SRE feed still see every listing. Listings are still written only in their cell.
+4. **HQ layer.** Pricing, plans, HQ packages, the Academy library, What's new and HQ reports. Settings are pushed to
+   every cell; the daily figures (Sprint 15A) come back from every cell and are added up, so Revenue and growth shows
+   the whole platform.
+5. **Identity.** An agency's people live in its cell. A person in two cells (rare: an agent moving agencies) is asked
+   which agency to sign in to; the move tool (49.4) brings their history across when they change agency.
+
+Private sellers and buyers on Soldly's own storefront live in the **home cell** (cell 1). Real Estate Geelong and
+the first agencies stay in cell 1.
+
+### Releases to everyone, safely
+
+One image, one pipeline, released in waves with a health gate between each:
+
+1. **Cell 0** (internal: demo and test agencies) first.
+2. **One customer cell** next, watched for 30 minutes (errors, response time, failed jobs).
+3. **All other cells**, a few at a time.
+
+Database changes are made in two steps (add, then remove in a later release), so a wave can stop or roll back
+without breaking a cell still on the old code. A cell that fails its health check rolls back on its own. Everyone has
+the release within about an hour; a bad release only ever reaches cell 0 or the first customer cell.
+
+### Isolation inside a cell (strengthened)
+
+- PostgreSQL row-level security on agency tables, as a second guard under the existing scope, so a missed filter
+  can't show another agency's rows.
+- Fair use: per-agency limits on imports, campaign sends and AI jobs, and per-agency queues for big jobs, so one
+  agency can't slow its cell.
+
+### Moving an agency between cells
+
+Export everything with that `agency_id` (rows and files), import into the new cell, check counts and checksums, then
+switch the directory. The agency is read-only for a few minutes during the switch (scheduled out of hours, agency told
+in advance). The Sprint 34 move tools are reused. This is also how a large franchise group gets a cell of its own.
+
+## Sub-sprints
+
+| Part | What | Needs | Size |
+| --- | --- | --- | --- |
+| 49.1 | Cell 1 made production-grade: managed PostgreSQL with standby, managed Redis, files on Spaces, load balancer, 2–3 app servers, backups off the droplet, tested restore | owner: DigitalOcean spend | M |
+| 49.2 | `CELL_ID` everywhere: ids that leave a cell carry the cell (orders, webhooks, outbox events, API keys, public ids); cell-aware storage paths; RLS on agency tables | 49.1 | M |
+| 49.3 | Directory and router: agencies, domains and people to cells; edge routing by host, sign-in email and cell cookie; webhook routing | 49.2 | L |
+| 49.4 | Agency move between cells (export, import, verify, switch, read-only window); admin page with status | 49.3 | M |
+| 49.5 | Global listing index from every cell's outbox; HQ settings pushed to cells; HQ figures added up across cells; Admin → Cells (health, size, agencies per cell, release wave) | 49.3 | L |
+| 49.6 | Wave releases with health gates and per-cell rollback; load test sized for 5,000 agencies in one cell (target: 95% of pages under 0.5 s, under 1% errors); runbook | 49.5 | M |
+
+Order: 49.1 → 49.6, each its own branch and PR, green in CI and merged before the next. 49.1 can start in the new year
+without the rest (it is worth doing on its own). Cell 2 is only created when cell 1 nears its measured limit.
+
+## Running cost (to confirm with DigitalOcean's current prices)
+
+One production-grade cell (49.1) costs several times today's single droplet: app servers, a two-node managed
+database, managed Redis, a load balancer and Spaces. The shared layer above the cells is small. Cost grows by cells
+(each serving thousands of agencies), not by agencies. Exact monthly figures will be priced from DigitalOcean's
+current list before 49.1 starts, for the owner's approval.
+
+## Decisions to confirm (recommendation first)
+
+1. **Cells, pooled agencies inside each** (recommended) — rather than one database per agency.
+2. **Start with one cell; add cells by measured load** (recommended) — rather than several cells on day one.
+3. **Size limit per cell set by the 49.6 load test** (recommended; working estimate 3,000–5,000 agencies).
+4. **Private sellers and buyers on Soldly's own storefront in the home cell** (recommended).
+5. **Large franchise groups can have their own cell** as a premium option (recommended; price set in admin).
+6. **All cells in Sydney for Australia**; other countries get their own cells in their own region when Soldly
+   launches there (data stays in-country).
+
+## Risks and how they're handled
+
+- Cross-cell features (search, HQ reports, people moving agency) need the shared layer: built in 49.3 and 49.5,
+  tested with two cells in CI before cell 2 exists in production.
+- Routing mistakes: the directory is the single source of truth, cached with a short life; a wrong-cell request is
+  redirected, never served.
+- More to run: one image, one pipeline, Admin → Cells and the runbook keep it to the same day-to-day work as one cell.
+
+## What does not change for agencies
+
+Their address, sign-in, data and features stay the same. Moving cells is invisible apart from a short read-only window
+for the rare agency that is moved.

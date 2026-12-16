@@ -94,7 +94,33 @@ return [
             'prefix' => '',
             'prefix_indexes' => true,
             'search_path' => 'public',
-            'sslmode' => 'prefer',
+            // Sprint 49.1: managed PostgreSQL needs TLS (DB_SSLMODE=require, optionally with its CA certificate).
+            'sslmode' => env('DB_SSLMODE', 'prefer'),
+            'sslrootcert' => env('DB_SSLROOTCERT'),
+            // Behind a connection pool in transaction mode (DigitalOcean's PgBouncer), prepared statements
+            // must be emulated. Off unless DB_EMULATE_PREPARES=true.
+            'options' => filter_var(env('DB_EMULATE_PREPARES', false), FILTER_VALIDATE_BOOL) ? [PDO::ATTR_EMULATE_PREPARES => true] : [],
+            // A read copy for reports and search when DB_READ_HOST is set; writes, and reads after a write in
+            // the same request, stay on the primary.
+            ...(env('DB_READ_HOST') ? [
+                'read' => ['host' => array_map('trim', explode(',', (string) env('DB_READ_HOST'))), 'port' => env('DB_READ_PORT', env('DB_PORT', '5432'))],
+                'write' => ['host' => [env('DB_HOST', '127.0.0.1')]],
+                'sticky' => true,
+            ] : []),
+        ],
+
+        // Sprint 49.1: the database being moved from, for soldly:db:compare during a move. Only set then.
+        'old' => [
+            'driver' => 'pgsql',
+            'host' => env('OLD_DB_HOST', '127.0.0.1'),
+            'port' => env('OLD_DB_PORT', '5432'),
+            'database' => env('OLD_DB_DATABASE', env('DB_DATABASE', 'laravel')),
+            'username' => env('OLD_DB_USERNAME', env('DB_USERNAME', 'root')),
+            'password' => env('OLD_DB_PASSWORD', ''),
+            'charset' => 'utf8',
+            'prefix' => '',
+            'search_path' => 'public',
+            'sslmode' => env('OLD_DB_SSLMODE', 'prefer'),
         ],
 
         'sqlsrv' => [

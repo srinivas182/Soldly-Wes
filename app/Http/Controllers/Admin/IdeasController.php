@@ -9,10 +9,11 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
-use Symfony\Component\HttpFoundation\BinaryFileResponse;
+use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 
 /** HQ: every idea and problem in one list, and What's new (Sprint 35.1). */
 class IdeasController extends Controller
@@ -87,12 +88,14 @@ class IdeasController extends Controller
         return back();
     }
 
-    public function screenshot(int $idea): BinaryFileResponse
+    public function screenshot(int $idea): SymfonyResponse
     {
-        $path = $this->ideas->screenshot(Idea::query()->findOrFail($idea));
-        abort_if($path === null || ! is_file($path), 404);
+        $model = Idea::query()->findOrFail($idea);
+        $disk = Storage::disk(Ideas::DISK);
+        // Sprint 49.1: read through the disk, so it works on the server's own disk and on Spaces alike.
+        abort_if($model->screenshot_path === null || ! $disk->exists($model->screenshot_path), 404);
 
-        return response()->file($path, ['Content-Security-Policy' => "default-src 'none'", 'X-Content-Type-Options' => 'nosniff']);
+        return $disk->response($model->screenshot_path, null, ['Content-Security-Policy' => "default-src 'none'", 'X-Content-Type-Options' => 'nosniff']);
     }
 
     public function releases(): Response

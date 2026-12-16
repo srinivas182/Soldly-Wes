@@ -28,16 +28,54 @@ return [
     |
     */
 
+    // Sprint 49.1: the cell's file folder on DigitalOcean Spaces (used by the disks below when
+    // FILES_ON_SPACES=true, and by soldly:files:to-spaces before switching).
+    'cell' => [
+        'on_spaces' => filter_var(env('FILES_ON_SPACES', false), FILTER_VALIDATE_BOOL),
+        'key' => env('SPACES_KEY'),
+        'secret' => env('SPACES_SECRET'),
+        'region' => env('SPACES_REGION', 'syd1'),
+        'bucket' => env('SPACES_FILES_BUCKET', env('SPACES_BUCKET')),
+        'endpoint' => env('SPACES_ENDPOINT', ''),
+        'prefix' => trim((string) env('FILES_PREFIX', 'cell-1'), '/'),
+        'cdn' => rtrim((string) env('SPACES_CDN', ''), '/'),
+    ],
+
     'disks' => [
 
-        'local' => [
+        // Sprint 49.1: with several app servers, files can't live on one server's disk. FILES_ON_SPACES=true
+        // keeps the same two disks ('local' private, 'public') on DigitalOcean Spaces in Sydney, each in
+        // its own folder of the bucket (one folder per cell: FILES_PREFIX). Off by default: no change.
+        'local' => filter_var(env('FILES_ON_SPACES', false), FILTER_VALIDATE_BOOL) ? [
+            'driver' => 'spaces',
+            'key' => env('SPACES_KEY'),
+            'secret' => env('SPACES_SECRET'),
+            'region' => env('SPACES_REGION', 'syd1'),
+            'bucket' => env('SPACES_FILES_BUCKET', env('SPACES_BUCKET')),
+            'endpoint' => env('SPACES_ENDPOINT', ''),
+            'root' => trim(env('FILES_PREFIX', 'cell-1'), '/').'/private',
+            'visibility' => 'private',
+            'throw' => false,
+        ] : [
             'driver' => 'local',
             'root' => storage_path('app/private'),
             'serve' => true,
             'throw' => false,
         ],
 
-        'public' => [
+        'public' => filter_var(env('FILES_ON_SPACES', false), FILTER_VALIDATE_BOOL) ? [
+            'driver' => 'spaces',
+            'key' => env('SPACES_KEY'),
+            'secret' => env('SPACES_SECRET'),
+            'region' => env('SPACES_REGION', 'syd1'),
+            'bucket' => env('SPACES_FILES_BUCKET', env('SPACES_BUCKET')),
+            'endpoint' => env('SPACES_ENDPOINT', ''),
+            'root' => trim(env('FILES_PREFIX', 'cell-1'), '/').'/public',
+            // Served from the Spaces CDN (SPACES_CDN, e.g. https://soldly-files.syd1.cdn.digitaloceanspaces.com).
+            'url' => rtrim((string) env('SPACES_CDN', ''), '/').'/'.trim(env('FILES_PREFIX', 'cell-1'), '/').'/public',
+            'visibility' => 'public',
+            'throw' => false,
+        ] : [
             'driver' => 'local',
             'root' => storage_path('app/public'),
             'url' => env('APP_URL').'/storage',

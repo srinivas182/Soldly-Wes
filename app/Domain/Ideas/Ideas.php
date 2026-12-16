@@ -9,7 +9,6 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
@@ -256,11 +255,5 @@ class Ideas
         $same = count(array_intersect($a, $b));
 
         return $same / min(count($a), count($b));
-    }
-
-    /** The screenshot, for HQ only. */
-    public function screenshot(Idea $idea): ?string
-    {
-        return $idea->screenshot_path !== null ? Storage::disk(self::DISK)->path($idea->screenshot_path) : null;
     }
 }
