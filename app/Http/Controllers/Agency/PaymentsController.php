@@ -45,7 +45,7 @@ class PaymentsController extends Controller
                     'seller' => $o->buyer_name,
                     'total_cents' => $o->total_cents,
                     'status' => $o->status->value,
-                    'date' => $o->created_at?->setTimezone('Australia/Sydney')->format('j M Y'),
+                    'date' => $o->created_at->setTimezone('Australia/Sydney')->format('j M Y'),
                 ])->values(),
         ]);
     }
