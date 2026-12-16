@@ -27,7 +27,7 @@ class DemoSeederTest extends TestCase
         $jess = User::query()->where('email', 'jess@northbank.soldly.test')->firstOrFail();
 
         $this->assertSame(AgencyRole::Principal, $jess->roleIn($agency));
-        $this->assertSame(4, $agency->members()->count());
+        $this->assertSame(5, $agency->members()->count()); // Sprint 48.8: principal, admin, two agents, assistant
         $this->assertSame(5, Listing::acrossAgencies()->count());
 
         $elm = Listing::acrossAgencies()->where('reaxml_unique_id', 'demo-elm-court')->firstOrFail();
