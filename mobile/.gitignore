@@ -1,0 +1,5 @@
+node_modules/
+# The native projects are made fresh by the Phone apps workflow (npx cap add), so nothing native drifts.
+android/
+ios/
+assets/

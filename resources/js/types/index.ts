@@ -106,6 +106,8 @@ export interface SharedData {
     settingsArea?: 'admin' | 'agency' | 'agent' | 'seller' | 'buyer' | 'designer' | null;
     areas: { key: 'admin' | 'agency' | 'agent' | 'seller' | 'buyer'; label: string; path: string }[];
     storefront: StorefrontInfo | null;
+    /** Inside the phone app (Sprint 15B.1): 'ios', 'android' or 'app'; null on the website. */
+    nativeApp?: 'ios' | 'android' | 'app' | null;
     brand?: BrandInfo;
     /** GST added to Soldly's own prices, as a percentage; 0 when none (Sprint 38.4). */
     gstPercent?: number;

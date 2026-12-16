@@ -15,6 +15,12 @@ CSV of each (formula-safe). Months before the nightly snapshot show "–" for MR
 offers per sale), the ten agencies with most homes listed (sold, and what they paid Soldly without GST; CSV), and the
 monthly summary email (`soldly:metrics:monthly-summary`, 07:30 Sydney on the 1st, to super admins: last month against
 the month before, "not recorded" rather than a guess) with an on/off switch (audited).
+15B.1 built: `mobile/` (Capacitor 9): opens `<site>/dashboard` (each person's own home after sign-in), only the site
+and its sub-domains open inside the app, an offline page with Try again, brand green splash, app id, name and site
+from build variables. The app adds `SoldlyApp/1` to the user agent; `App\Support\NativeApp` reads it and every page
+gets `nativeApp` ('ios', 'android' or null). GitHub Actions → Phone apps builds a test APK on every change, the
+signed Play Store bundle when the signing secrets are set, and an iPhone simulator build on request (Mac runner).
+The native projects are generated in the workflow (`npx cap add`), so nothing native is hand-edited.
 
 Sprint 15 was planned after Wes's beta review (mobile apps, super admin analytics and revenue) and skipped when work
 moved to Sprint 16. Trust and safety, also once listed for 15, was built in Sprints 16–17 (Admin → Trust).

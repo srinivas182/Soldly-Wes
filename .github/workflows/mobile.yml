@@ -1,0 +1,117 @@
+name: Phone apps
+
+# Sprint 15B.1: builds the Soldly phone app. Android: a test APK on every run, plus the signed Play
+# Store bundle when the signing secrets are set. iPhone: a simulator build on a Mac runner when
+# asked (it proves the app compiles; App Store builds are made in Xcode with Wes's Apple account).
+on:
+  workflow_dispatch:
+    inputs:
+      ios:
+        description: Build iPhone too (Mac runner)
+        type: boolean
+        default: false
+  pull_request:
+    paths: ['mobile/**', '.github/workflows/mobile.yml']
+  push:
+    branches: [main]
+    paths: ['mobile/**', '.github/workflows/mobile.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mobile-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  SOLDLY_APP_ID: ${{ vars.SOLDLY_APP_ID || 'au.com.soldsolo.app' }}
+  SOLDLY_APP_NAME: ${{ vars.SOLDLY_APP_NAME || 'SoldSolo' }}
+  SOLDLY_APP_URL: ${{ vars.SOLDLY_APP_URL || 'https://soldsolo.com.au' }}
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      HAS_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: android-actions/setup-android@v3
+      - name: Install
+        run: npm ci
+      - name: Make the Android project
+        run: |
+          npx cap add android
+          mkdir -p assets && cp ../public/icon-512.png assets/icon.png
+          npx capacitor-assets generate --android --iconBackgroundColor '#1f5c4a' --splashBackgroundColor '#1f5c4a'
+          npx cap sync android
+      - name: Build a test APK
+        working-directory: mobile/android
+        run: ./gradlew --no-daemon assembleDebug
+      - name: Build the signed Play Store bundle
+        if: ${{ env.HAS_KEYSTORE == 'true' }}
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        working-directory: mobile/android
+        run: |
+          echo "$KEYSTORE" | base64 -d > "$RUNNER_TEMP/release.keystore"
+          ./gradlew --no-daemon bundleRelease \
+            -Pandroid.injected.signing.store.file="$RUNNER_TEMP/release.keystore" \
+            -Pandroid.injected.signing.store.password="$ANDROID_KEYSTORE_PASSWORD" \
+            -Pandroid.injected.signing.key.alias="$ANDROID_KEY_ALIAS" \
+            -Pandroid.injected.signing.key.password="$ANDROID_KEY_PASSWORD"
+          rm -f "$RUNNER_TEMP/release.keystore"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android
+          path: |
+            mobile/android/app/build/outputs/apk/debug/*.apk
+            mobile/android/app/build/outputs/bundle/release/*.aab
+          if-no-files-found: warn
+          retention-days: 14
+
+  ios:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.ios }}
+    runs-on: macos-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - name: Install
+        run: npm ci
+      - name: Make the iPhone project
+        run: |
+          npx cap add ios --packagemanager SPM
+          mkdir -p assets && cp ../public/icon-512.png assets/icon.png
+          npx capacitor-assets generate --ios --iconBackgroundColor '#1f5c4a' --splashBackgroundColor '#1f5c4a'
+          npx cap sync ios
+      - name: Build for the simulator
+        working-directory: mobile/ios/App
+        run: xcodebuild -project App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ios-project
+          path: mobile/ios
+          retention-days: 7

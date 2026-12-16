@@ -1,0 +1,27 @@
+{
+    "name": "soldly-mobile",
+    "private": true,
+    "description": "The Soldly phone app (Sprint 15B): a Capacitor shell around the live site, with native push, camera and deep links.",
+    "scripts": {
+        "add:android": "cap add android",
+        "add:ios": "cap add ios",
+        "icons": "capacitor-assets generate --iconBackgroundColor '#1f5c4a' --splashBackgroundColor '#1f5c4a'",
+        "sync": "cap sync"
+    },
+    "dependencies": {
+        "@capacitor/android": "9.2.0",
+        "@capacitor/app": "9.0.2",
+        "@capacitor/browser": "9.0.2",
+        "@capacitor/camera": "9.0.1",
+        "@capacitor/core": "9.2.0",
+        "@capacitor/ios": "9.2.0",
+        "@capacitor/push-notifications": "9.0.2",
+        "@capacitor/splash-screen": "9.0.2",
+        "@capacitor/status-bar": "9.0.2"
+    },
+    "devDependencies": {
+        "@capacitor/assets": "4.0.0",
+        "@capacitor/cli": "9.2.0",
+        "typescript": "^5.6.0"
+    }
+}

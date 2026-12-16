@@ -21,6 +21,7 @@ use App\Domain\Storefront\CurrentStorefront;
 use App\Http\Controllers\Demo\DemoController;
 use App\Models\User;
 use App\Support\Brand;
+use App\Support\NativeApp;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 use Tighten\Ziggy\Ziggy;
@@ -67,6 +68,8 @@ class HandleInertiaRequests extends Middleware
             'srePartner' => fn () => SrePartner::info() + ['disclosure' => SrePartner::disclosure()],
             // GST Soldly adds to its own prices, as a percentage (0 when it doesn't charge GST; Sprint 38.4).
             'gstPercent' => fn () => Gst::charged() ? Gst::percent() : 0,
+            // Inside the phone app (Sprint 15B.1): 'ios', 'android', or null on the website.
+            'nativeApp' => NativeApp::is($request) ? (NativeApp::platform($request) ?? 'app') : null,
             // Website builder theme and menu for this site, once published (Sprint 19.4).
             'siteTheme' => function () use ($request) {
                 $site = app(SitePages::class)->siteFor($request);
