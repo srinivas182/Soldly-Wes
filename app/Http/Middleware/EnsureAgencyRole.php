@@ -28,7 +28,7 @@ class EnsureAgencyRole
             $allowed = array_map(fn (string $value): string => AgencyRole::from($value)->value, $roles);
 
             if (! in_array($role->value, $allowed, true)) {
-                abort(403, $this->whoCan($allowed));
+                abort(403, $this->whoCan(array_values($allowed)));
             }
         }
 
