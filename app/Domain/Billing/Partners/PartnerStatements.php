@@ -2,7 +2,6 @@
 
 namespace App\Domain\Billing\Partners;
 
-use App\Domain\Billing\Enums\OrderKind;
 use App\Domain\Billing\Enums\OrderStatus;
 use App\Domain\Billing\Models\Order;
 use App\Domain\Billing\Models\Refund;
@@ -84,9 +83,10 @@ class PartnerStatements
         $orders = Order::query()->whereNull('stripe_account')->whereIn('status', $settled)->whereBetween('paid_at', [$from, $to]);
 
         $revenue = [];
-        foreach (OrderKind::cases() as $kind) {
+        // Soldly's own kinds only: success fees (15C.4) are paid to agencies, never to Soldly.
+        foreach (self::KIND_LABELS as $kind => $label) {
             $q = (clone $orders)->where('kind', $kind);
-            $revenue[] = ['kind' => $kind->value, 'label' => self::KIND_LABELS[$kind->value], 'orders' => (clone $q)->count(),
+            $revenue[] = ['kind' => $kind, 'label' => $label, 'orders' => (clone $q)->count(),
                 'total_cents' => (int) (clone $q)->sum('total_cents'), 'gst_cents' => (int) (clone $q)->sum('gst_cents')];
         }
         $refunds = Refund::query()->with('order:id,total_cents,gst_cents')->where('status', 'succeeded')->whereBetween('created_at', [$from, $to])

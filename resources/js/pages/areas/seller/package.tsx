@@ -12,6 +12,8 @@ import { formatCentsExact } from '@/lib/money';
 
 interface Pkg {
     included?: string[];
+    /** Sprint 15C.4: the agency's fee when the home sells, in words. */
+    success_fee?: string | null;
     slug: string;
     name: string;
     summary: string;
@@ -76,6 +78,8 @@ export default function ChoosePackage({
     const [promoError, setPromoError] = useState<string | null>(null);
     const [busy, setBusy] = useState(false);
     const [payWith, setPayWith] = useState('card');
+    const [feeOk, setFeeOk] = useState(false);
+    const fee = packages.find((p) => p.slug === chosen)?.success_fee ?? null;
 
     const subtotal = useMemo(() => {
         const pkg = packages.find((p) => p.slug === chosen);
@@ -105,7 +109,7 @@ export default function ChoosePackage({
     const pay = () =>
         router.post(
             `/seller/listings/${listing.id}/checkout`,
-            { ...choice, promo_code: quote ? promo : null, pay_with: payWith },
+            { ...choice, promo_code: quote ? promo : null, pay_with: payWith, success_fee_ok: feeOk },
             { onStart: () => setBusy(true), onFinish: () => setBusy(false) },
         );
 
@@ -285,6 +289,14 @@ export default function ChoosePackage({
                         ))}
                     </fieldset>
                 )}
+                {fee && (
+                    <label className="mt-4 flex items-start gap-2 text-sm">
+                        <input type="checkbox" className="mt-1" checked={feeOk} onChange={(e) => setFeeOk(e.target.checked)} />
+                        <span>
+                            I agree to the success fee: {fee}. It is paid to {seller ?? 'the agency'} only if the home sells.
+                        </span>
+                    </label>
+                )}
                 <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
                     <p className="text-xl font-bold">
                         Total {formatCentsExact(total)} <span className="text-brand-muted text-sm font-normal">inc GST</span>
@@ -292,13 +304,13 @@ export default function ChoosePackage({
                     <button
                         type="button"
                         onClick={pay}
-                        disabled={busy || (chosen === null && extras.length === 0) || (!canPay && total > 0)}
+                        disabled={busy || (chosen === null && extras.length === 0) || (!canPay && total > 0) || (fee !== null && !feeOk)}
                         className="bg-brand-ink min-h-12 rounded-full px-6 font-semibold text-white disabled:opacity-60"
                     >
                         {total === 0 ? 'Confirm' : payWith === 'card' ? 'Pay securely' : 'Apply to pay at settlement'}
                     </button>
                 </div>
-                <InputError message={errors.package ?? errors.addons ?? errors.promo_code} className="mt-2" />
+                <InputError message={errors.package ?? errors.addons ?? errors.promo_code ?? errors.success_fee_ok} className="mt-2" />
                 {!canPay && total > 0 && <p className="text-tone-orange-fg mt-2 text-sm">{seller} is not taking card payments yet.</p>}
                 {listing.first && (
                     <p className="mt-3 text-sm">

@@ -6,6 +6,7 @@ import { PageHeader } from '@/components/soldly/page-header';
 import { SectionCard } from '@/components/soldly/section-card';
 import { StatusBadge, type Tone } from '@/components/soldly/status-badge';
 import BackOfficeShell from '@/layouts/back-office-shell';
+import { formatCentsExact } from '@/lib/money';
 
 interface PaymentsProps {
     account: {
@@ -17,12 +18,22 @@ interface PaymentsProps {
         connected_at: string | null;
     } | null;
     returned: string | null;
+    /** Sprint 15C.4: success fees raised when private-sale homes sold. */
+    successFees?: { id: string; address: string | null; seller: string; total_cents: number; status: string; date: string | null }[];
 }
+
+const FEE_STATUS: Record<string, [string, Tone]> = {
+    pending: ['Due', 'orange'],
+    paid: ['Paid', 'green'],
+    cancelled: ['Waived', 'gray'],
+    refunded: ['Refunded', 'gray'],
+    partly_refunded: ['Part refunded', 'gray'],
+};
 
 const tone: Record<string, Tone> = { active: 'green', restricted: 'orange', pending: 'orange', disconnected: 'red' };
 
 /** Connecting the agency's own Stripe account (Stripe Connect). */
-export default function Payments({ account, returned }: PaymentsProps) {
+export default function Payments({ account, returned, successFees = [] }: PaymentsProps) {
     const [busy, setBusy] = useState(false);
     const connect = () => router.post('/agency/payments/connect', {}, { onStart: () => setBusy(true), onFinish: () => setBusy(false) });
     const active = account?.status === 'active';
@@ -86,6 +97,41 @@ export default function Payments({ account, returned }: PaymentsProps) {
                     </button>
                 )}
             </SectionCard>
+
+            {successFees.length > 0 && (
+                <SectionCard title="Success fees" className="mt-5">
+                    <p className="text-brand-muted mb-3 text-sm">
+                        Raised when a home on a package with a success fee is marked sold. Sellers pay to your Stripe account.
+                    </p>
+                    <ul className="divide-brand-line divide-y">
+                        {successFees.map((f) => {
+                            const [label, t] = FEE_STATUS[f.status] ?? [f.status, 'gray' as Tone];
+                            return (
+                                <li key={f.id} className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm">
+                                    <span>
+                                        <span className="font-medium">{f.address ?? 'Listing'}</span> · {f.seller} · {formatCentsExact(f.total_cents)}
+                                        {f.date ? <span className="text-brand-muted"> · {f.date}</span> : null}
+                                    </span>
+                                    <span className="flex items-center gap-3">
+                                        <StatusBadge tone={t}>{label}</StatusBadge>
+                                        {f.status === 'pending' && (
+                                            <button
+                                                type="button"
+                                                className="text-brand-green font-medium underline"
+                                                onClick={() =>
+                                                    router.post(`/agency/payments/success-fees/${f.id}/waive`, {}, { preserveScroll: true })
+                                                }
+                                            >
+                                                Waive
+                                            </button>
+                                        )}
+                                    </span>
+                                </li>
+                            );
+                        })}
+                    </ul>
+                </SectionCard>
+            )}
         </BackOfficeShell>
     );
 }

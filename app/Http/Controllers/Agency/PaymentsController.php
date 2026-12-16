@@ -2,6 +2,9 @@
 
 namespace App\Http\Controllers\Agency;
 
+use App\Domain\Billing\Enums\OrderKind;
+use App\Domain\Billing\Models\Order;
+use App\Domain\Seller\SuccessFees\SuccessFees;
 use App\Domain\Storefront\Payments\StripeConnect;
 use App\Http\Controllers\Agency\Concerns\AgencyStorefront;
 use App\Http\Controllers\Controller;
@@ -34,7 +37,26 @@ class PaymentsController extends Controller
                 'connected_at' => $account->connected_at?->toIso8601String(),
             ],
             'returned' => $request->query('connect'),
+            // Sprint 15C.4: success fees raised when the agency's private-sale homes sold.
+            'successFees' => Order::query()->where('kind', OrderKind::SuccessFee)->where('agency_id', $this->storefront()->agency_id)
+                ->with('listing')->latest('id')->limit(50)->get()->map(fn (Order $o) => [
+                    'id' => $o->public_id,
+                    'address' => $o->listing?->displayAddress(),
+                    'seller' => $o->buyer_name,
+                    'total_cents' => $o->total_cents,
+                    'status' => $o->status->value,
+                    'date' => $o->created_at->setTimezone('Australia/Sydney')->format('j M Y'),
+                ])->values(),
         ]);
+    }
+
+    /** Waive a success fee the seller hasn't paid (Sprint 15C.4). */
+    public function waiveFee(Request $request, string $order, SuccessFees $fees): RedirectResponse
+    {
+        $model = Order::query()->where('public_id', $order)->where('agency_id', $this->storefront()->agency_id)->firstOrFail();
+        $fees->waive($model, $this->actor($request));
+
+        return back()->with('status', 'Success fee waived. The seller has nothing to pay.');
     }
 
     public function connect(Request $request): HttpResponse

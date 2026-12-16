@@ -128,6 +128,28 @@ class PackageController extends Controller
     }
 
     /**
+     * Sprint 15C.4: the fee on sale, only when the form sends it. Add-ons never carry one.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    private function successFee(array $data, bool $isAddon): array
+    {
+        if (! array_key_exists('success_fee_kind', $data)) {
+            return [];
+        }
+        $kind = $isAddon ? null : ($data['success_fee_kind'] ?? null);
+        $cents = fn (mixed $v): ?int => $v === null || $v === '' ? null : (int) round((float) $v * 100);
+
+        return [
+            'success_fee_kind' => $kind,
+            'success_fee_cents' => $kind === 'fixed' ? $cents($data['success_fee'] ?? null) : null,
+            'success_fee_percent' => $kind === 'percent' ? round((float) $data['success_fee_percent'], 2) : null,
+            'success_fee_cap_cents' => $kind === 'percent' ? $cents($data['success_fee_cap'] ?? null) : null,
+        ];
+    }
+
+    /**
      * Sprint 15C.2: the service level and jobs, only when the form sends them (older forms and the
      * API keep what the package has). "You sell it" and add-ons have no jobs; "Agent sells it" has all.
      *
@@ -149,7 +171,7 @@ class PackageController extends Controller
 
     /**
      * @param  list<string>  $channels  where the package publishes when the form doesn't say
-     * @return array{name: string, summary: string, price_cents: int, is_addon: bool, billing_note: string, features: list<string>, highlighted: bool, active: bool, sort_order: int, channels: list<string>|null, service_level?: string, agent_jobs?: list<string>|null}
+     * @return array<string, mixed>
      */
     private function validated(Request $request, array $channels): array
     {
@@ -173,6 +195,11 @@ class PackageController extends Controller
             'service_level' => ['sometimes', Rule::in(array_keys(PackageServices::LEVELS))],
             'agent_jobs' => ['sometimes', 'array', 'max:'.count(PackageServices::JOBS)],
             'agent_jobs.*' => ['string', Rule::in(array_keys(PackageServices::JOBS))],
+            // Sprint 15C.4: an optional fee when the home sells (GST included, like the price).
+            'success_fee_kind' => ['sometimes', 'nullable', Rule::in(['fixed', 'percent'])],
+            'success_fee' => ['nullable', 'required_if:success_fee_kind,fixed', 'numeric', 'min:0', 'max:1000000'],
+            'success_fee_percent' => ['nullable', 'required_if:success_fee_kind,percent', 'numeric', 'min:0.01', 'max:10'],
+            'success_fee_cap' => ['nullable', 'numeric', 'min:0', 'max:1000000'],
         ]);
 
         $rules = app(PackageRules::class);
@@ -191,6 +218,7 @@ class PackageController extends Controller
             'sort_order' => (int) ($data['sort_order'] ?? 50),
             'channels' => $channels,
             ...$this->service($data, $isAddon),
+            ...$this->successFee($data, $isAddon),
         ];
     }
 }

@@ -10,4 +10,7 @@ enum OrderKind: string
     case Subscription = 'subscription';
     /** An agency paying Soldly for website work: a quoted change or an add-on (Sprint 30.4). */
     case WebsiteWork = 'website_work';
+
+    /** A fee on sale from an agency package, payable to the agency (Sprint 15C.4). */
+    case SuccessFee = 'success_fee';
 }

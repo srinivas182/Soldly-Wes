@@ -501,6 +501,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('listings/{listing}/checkout', [SellerCheckoutController::class, 'store'])->middleware('throttle:checkout')->name('checkout');
         Route::post('listings/{listing}/quote', [SellerCheckoutController::class, 'quote'])->middleware('throttle:checkout')->name('quote');
         Route::get('orders/{order}', [SellerCheckoutController::class, 'order'])->name('order');
+        Route::post('orders/{order}/pay', [SellerCheckoutController::class, 'payFee'])->middleware('throttle:checkout')->name('orders.pay'); // Sprint 15C.4: a success fee
         Route::get('receipts', [SellerCheckoutController::class, 'receipts'])->name('receipts');
         Route::get('inbox', [InboxController::class, 'index'])->defaults('area', 'seller')->name('inbox.index');
         IdeasController::routes('seller'); // ideas, problems and What's new (Sprint 35.1)
@@ -982,6 +983,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::post('connect', [PaymentsController::class, 'connect'])->name('connect');
             Route::get('return', [PaymentsController::class, 'returned'])->name('return');
             Route::get('refresh', [PaymentsController::class, 'refresh'])->name('refresh');
+            Route::post('success-fees/{order}/waive', [PaymentsController::class, 'waiveFee'])->name('success-fees.waive'); // Sprint 15C.4
             PayLaterController::routes('agency'); // pay at settlement (Sprint 48.3)
         });
 

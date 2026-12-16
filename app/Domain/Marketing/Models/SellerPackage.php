@@ -5,6 +5,7 @@ namespace App\Domain\Marketing\Models;
 use App\Domain\Billing\Gst;
 use App\Domain\Marketing\PackageServices;
 use App\Domain\Marketing\Showcase\PackageIncludes;
+use App\Domain\Seller\SuccessFees\SuccessFees;
 use App\Domain\Shared\Audit\Auditable;
 use App\Domain\Storefront\Models\Storefront;
 use Illuminate\Database\Eloquent\Builder;
@@ -35,18 +36,25 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property list<string>|null $channels where it is published: website, rea, domain, sre (Sprint 30.2)
  * @property string $service_level diy, assisted or full: who does the work (Sprint 15C.2)
  * @property list<string>|null $agent_jobs the jobs an agent-assisted package includes (Sprint 15C.2)
+ * @property string|null $success_fee_kind fixed or percent: a fee when the home sells (Sprint 15C.4)
+ * @property int|null $success_fee_cents
+ * @property float|null $success_fee_percent
+ * @property int|null $success_fee_cap_cents
  */
 class SellerPackage extends Model
 {
     use Auditable;
 
-    protected $fillable = ['storefront_id', 'slug', 'name', 'summary', 'price_cents', 'is_addon', 'billing_note', 'features', 'highlighted', 'sort_order', 'active', 'includes_phone_line', 'channels', 'includes_sre', 'audience', 'photo_enhancements', 'service_level', 'agent_jobs'];
+    protected $fillable = ['storefront_id', 'slug', 'name', 'summary', 'price_cents', 'is_addon', 'billing_note', 'features', 'highlighted', 'sort_order', 'active', 'includes_phone_line', 'channels', 'includes_sre', 'audience', 'photo_enhancements', 'service_level', 'agent_jobs', 'success_fee_kind', 'success_fee_cents', 'success_fee_percent', 'success_fee_cap_cents'];
 
     protected function casts(): array
     {
         return [
             'price_cents' => 'integer',
             'agent_jobs' => 'array',
+            'success_fee_cents' => 'integer',
+            'success_fee_percent' => 'float',
+            'success_fee_cap_cents' => 'integer',
             'includes_phone_line' => 'boolean',
             'features' => 'array',
             'highlighted' => 'boolean',
@@ -148,6 +156,12 @@ class SellerPackage extends Model
             'audience' => $this->audience ?? 'sale',
             'service_level' => $this->service_level ?? 'assisted', // Sprint 15C.2
             'agent_jobs' => PackageServices::jobs($this),
+            // Sprint 15C.4: the fee when the home sells, in words, and the numbers for the agency's form.
+            'success_fee' => SuccessFees::describe($this),
+            'success_fee_kind' => $this->success_fee_kind,
+            'success_fee_cents' => $this->success_fee_cents,
+            'success_fee_percent' => $this->success_fee_percent,
+            'success_fee_cap_cents' => $this->success_fee_cap_cents,
             'plus_gst' => $this->addsGst(), // Sprint 38.6: shown as "$X + GST"
             'charge_cents' => $this->chargeCents(), // what the seller pays
             // Lines written from the package's own settings (Sprint 47.0), shown above the typed ones.

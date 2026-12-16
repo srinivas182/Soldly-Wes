@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Seller;
 
 use App\Domain\Billing\Enums\InvoiceType;
 use App\Domain\Billing\Enums\OrderKind;
+use App\Domain\Billing\Enums\OrderStatus;
 use App\Domain\Billing\Models\Invoice;
 use App\Domain\Billing\Models\Order;
 use App\Domain\Billing\PayLater\PayLater;
@@ -15,6 +16,7 @@ use App\Domain\Listing\Models\Listing;
 use App\Domain\Listing\Review\ListingChecks;
 use App\Domain\Marketing\Models\SellerPackage;
 use App\Domain\Seller\Checkout\SellerCheckout;
+use App\Domain\Seller\SuccessFees\SuccessFees;
 use App\Domain\Sre\SreDiscounts;
 use App\Domain\Sre\SreMemberships;
 use App\Domain\Storefront\Models\Storefront;
@@ -23,6 +25,7 @@ use App\Models\User;
 use App\Support\Leave;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 use Symfony\Component\HttpFoundation\Response as HttpResponse;
@@ -73,7 +76,14 @@ class CheckoutController extends Controller
             'addons.*' => ['string', 'max:40'],
             'promo_code' => ['nullable', 'string', 'max:40'],
             'pay_with' => ['nullable', 'string', 'in:card,'.implode(',', array_keys(PayLater::PARTNERS))], // Sprint 48.3
+            'success_fee_ok' => ['nullable', 'boolean'], // Sprint 15C.4
         ]);
+        // Sprint 15C.4: a package with a fee on sale needs the seller's clear yes before paying.
+        $chosen = ($data['package'] ?? null) === null ? null
+            : $this->checkout->storefrontFor($model)->ownPackages()->where('slug', $data['package'])->first();
+        if ($chosen !== null && SuccessFees::describe($chosen) !== null && ! ($data['success_fee_ok'] ?? false)) {
+            throw ValidationException::withMessages(['success_fee_ok' => 'Tick to agree to the success fee: '.SuccessFees::describe($chosen).'.']);
+        }
 
         $order = $this->checkout->createOrder($model, $this->seller($request), $data['package'] ?? null, array_values($data['addons'] ?? []), $data['promo_code'] ?? null);
         if (($data['pay_with'] ?? 'card') !== 'card' && $order->total_cents > 0) {
@@ -124,6 +134,17 @@ class CheckoutController extends Controller
         ]);
     }
 
+    /** Pay a success fee that is due (Sprint 15C.4), to the agency's own Stripe account. */
+    public function payFee(Request $request, string $order, Payments $payments): HttpResponse
+    {
+        $model = Order::query()->where('public_id', $order)->where('user_id', $this->seller($request)->id)->firstOrFail();
+        abort_unless($model->kind === OrderKind::SuccessFee && $model->status === OrderStatus::Pending, 404);
+        $done = url('/seller/orders/'.$model->public_id);
+        $url = $payments->checkout($model, $done, $done.'?checkout=cancelled');
+
+        return $url === $done ? redirect($done) : Leave::to($url);
+    }
+
     public function order(Request $request, string $order): Response
     {
         $model = Order::query()->where('public_id', $order)->where('user_id', $this->seller($request)->id)->with(['items', 'listing'])->firstOrFail();
@@ -132,6 +153,7 @@ class CheckoutController extends Controller
         return Inertia::render('areas/seller/order', [
             'order' => [
                 'id' => $model->public_id,
+                'kind' => $model->kind->value, // Sprint 15C.4: success fees are paid from this page
                 'status' => $model->status->value,
                 'settled' => $model->status->isSettled(),
                 'items' => $model->items->map(fn ($i) => ['description' => $i->description, 'total_cents' => $i->total_cents])->values(),

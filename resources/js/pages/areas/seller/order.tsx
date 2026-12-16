@@ -10,6 +10,8 @@ import { formatCentsExact } from '@/lib/money';
 interface OrderProps {
     order: {
         id: string;
+        /** Sprint 15C.4: 'success_fee' when the home sold and the package's fee is due. */
+        kind?: string;
         status: string;
         settled: boolean;
         items: { description: string; total_cents: number }[];
@@ -54,17 +56,23 @@ export function nextSteps(status: string | null | undefined, missing: string | n
 /** "What happens next" after paying. Waits a moment for Stripe to confirm the payment. */
 export default function OrderResult({ order, invoice }: OrderProps) {
     const waitingForPartner = !order.settled && order.pay_later?.status === 'awaiting';
+    // Sprint 15C.4: a success fee waits for the seller to pay it, not for Stripe.
+    const feeDue = order.kind === 'success_fee' && order.status === 'pending';
+    const feeWaived = order.kind === 'success_fee' && order.status === 'cancelled';
     useEffect(() => {
-        if (order.settled || waitingForPartner) {
+        if (order.settled || waitingForPartner || feeDue || feeWaived) {
             return;
         }
         const timer = window.setTimeout(() => router.reload({ only: ['order', 'invoice'] }), 3000);
         return () => window.clearTimeout(timer);
-    }, [order.settled, order.status, waitingForPartner]);
+    }, [order.settled, order.status, waitingForPartner, feeDue, feeWaived]);
 
     return (
-        <BackOfficeShell area="seller" title={order.settled ? 'Thank you' : 'Confirming your payment'}>
-            <PageHeader title={order.settled ? 'Thank you, you are all set' : 'Confirming your payment'} description={order.listing ?? undefined} />
+        <BackOfficeShell area="seller" title={feeDue ? 'Success fee' : order.settled ? 'Thank you' : 'Confirming your payment'}>
+            <PageHeader
+                title={feeDue || feeWaived ? 'Your success fee' : order.settled ? 'Thank you, you are all set' : 'Confirming your payment'}
+                description={order.listing ?? undefined}
+            />
             {waitingForPartner && (
                 <p role="status" className="bg-tone-blue-bg text-tone-blue-fg mb-5 rounded-2xl px-5 py-4">
                     Waiting for {order.pay_later?.name} to approve paying at settlement. Finish their application if you haven’t yet. We’ll email you
@@ -76,7 +84,24 @@ export default function OrderResult({ order, invoice }: OrderProps) {
                     {order.pay_later.name} didn’t approve paying at settlement. You can still pay by card from your package page.
                 </p>
             )}
-            {!order.settled && !waitingForPartner && order.pay_later?.status !== 'declined' && (
+            {feeDue && (
+                <div role="status" className="bg-tone-blue-bg text-tone-blue-fg mb-5 rounded-2xl px-5 py-4">
+                    <p>Congratulations on your sale. Your package includes a success fee, now due.</p>
+                    <button
+                        type="button"
+                        className="bg-brand-ink mt-3 inline-flex min-h-11 items-center rounded-full px-5 text-sm font-semibold text-white"
+                        onClick={() => router.post(`/seller/orders/${order.id}/pay`)}
+                    >
+                        Pay {formatCentsExact(order.total_cents)}
+                    </button>
+                </div>
+            )}
+            {feeWaived && (
+                <p role="status" className="bg-tone-green-bg text-tone-green-fg mb-5 rounded-2xl px-5 py-4">
+                    The agency waived this success fee. There is nothing to pay.
+                </p>
+            )}
+            {!order.settled && !waitingForPartner && !feeDue && !feeWaived && order.pay_later?.status !== 'declined' && (
                 <p role="status" className="mb-5 flex items-center gap-2">
                     <LoaderCircle className="size-5 animate-spin" aria-hidden="true" /> Waiting for Stripe to confirm. This usually takes a few
                     seconds.
@@ -113,7 +138,13 @@ export default function OrderResult({ order, invoice }: OrderProps) {
                 </SectionCard>
                 <SectionCard title="What happens next">
                     <ol className="space-y-3">
-                        {nextSteps(order.listing_status, order.listing_missing).map((step, i) => (
+                        {(order.kind === 'success_fee'
+                            ? [
+                                  'Pay the fee by card here, or talk to your agency if you agreed to pay at settlement.',
+                                  'We email your receipt and tax invoice once it is paid.',
+                              ]
+                            : nextSteps(order.listing_status, order.listing_missing)
+                        ).map((step, i) => (
                             <li key={step} className="flex gap-3">
                                 <span className="bg-brand-mint text-brand-green inline-flex size-7 shrink-0 items-center justify-center rounded-full text-sm font-bold">
                                     {i + 1}
