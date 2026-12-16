@@ -7,6 +7,10 @@ merged on 18–19 Dec (Real Estate Geelong go-live).
 15A.1 built: `platform_metrics` (one row per Sydney day), `PlatformMetrics`, `soldly:metrics:snapshot` at 00:20 Sydney
 (yesterday plus today's "now" figures; the first run fills 12 months of history, "now" figures left empty there).
 AI credit packs are counted from the paid subscription invoices they sit on and taken out of the subscription figure.
+15A.2 built: Admin → Revenue and growth (`/admin/revenue`, super admins; menu under Business): 3, 6 or 12 months; net
+revenue columns; a month-by-month table (plans, packages, websites, AI packs, refunds without GST, net, MRR, new
+agencies, agents and sellers, trial conversion, churn, listed, sold, enquiries, offers); plans, packages and states;
+CSV of each (formula-safe). Months before the nightly snapshot show "–" for MRR and active people.
 
 Sprint 15 was planned after Wes's beta review (mobile apps, super admin analytics and revenue) and skipped when work
 moved to Sprint 16. Trust and safety, also once listed for 15, was built in Sprints 16–17 (Admin → Trust).
