@@ -3,6 +3,7 @@
 namespace App\Domain\Shared\Notifications;
 
 use App\Domain\Identity\SignIn\EmailSignInLink;
+use App\Domain\Mobile\PhonePush;
 use App\Models\User;
 use App\Support\Brand;
 use Illuminate\Auth\Notifications\ResetPassword;
@@ -36,16 +37,15 @@ class InAppNotifications
         if (! $mail instanceof MailMessage) {
             return;
         }
-        $event->notifiable->notifications()->create([
-            'id' => (string) Str::uuid(),
-            'type' => $event->notification::class,
-            'data' => [
-                'title' => Str::limit($mail->subject !== '' ? $mail->subject : 'Update from '.Brand::name(), 160),
-                'body' => Str::limit(trim(str_replace(['**', '__'], '', (string) ($mail->introLines[0] ?? ''))), 240),
-                'url' => self::path($mail->actionUrl),
-                'action' => $mail->actionText,
-            ],
-        ]);
+        $data = [
+            'title' => Str::limit($mail->subject !== '' ? $mail->subject : 'Update from '.Brand::name(), 160),
+            'body' => Str::limit(trim(str_replace(['**', '__'], '', (string) ($mail->introLines[0] ?? ''))), 240),
+            'url' => self::path($mail->actionUrl),
+            'action' => $mail->actionText,
+        ];
+        $event->notifiable->notifications()->create(['id' => (string) Str::uuid(), 'type' => $event->notification::class, 'data' => $data]);
+        // The same item on the person's phones, for the kinds they keep on (Sprint 15B.2).
+        app(PhonePush::class)->bellItem($event->notifiable, $event->notification::class, ['title' => $data['title'], 'body' => $data['body'], 'url' => $data['url']]);
     }
 
     /** Links back into SoldSolo are kept as paths, so they work on any of SoldSolo's own domains. */

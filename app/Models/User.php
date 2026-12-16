@@ -43,6 +43,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $google_id
  * @property Carbon|null $listing_reminder_sent_at
  * @property list<string>|null $tours_seen guided tours finished or skipped (Sprint 14.7)
+ * @property array<string, bool>|null $push_preferences phone notification kinds on or off (Sprint 15B.2)
  */
 class User extends Authenticatable implements MustVerifyEmail
 {
@@ -91,6 +92,7 @@ class User extends Authenticatable implements MustVerifyEmail
             'two_factor_secret' => 'encrypted',
             'two_factor_recovery_codes' => 'encrypted:array',
             'two_factor_confirmed_at' => 'datetime',
+            'push_preferences' => 'array',
             'two_factor_last_used_step' => 'integer',
             'last_login_at' => 'datetime',
             'tours_seen' => 'array',

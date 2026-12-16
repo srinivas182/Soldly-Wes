@@ -21,6 +21,13 @@ from build variables. The app adds `SoldlyApp/1` to the user agent; `App\Support
 gets `nativeApp` ('ios', 'android' or null). GitHub Actions → Phone apps builds a test APK on every change, the
 signed Play Store bundle when the signing secrets are set, and an iPhone simulator build on request (Mac runner).
 The native projects are generated in the workflow (`npx cap add`), so nothing native is hand-edited.
+15B.2 built: `device_tokens`, `users.push_preferences`; the bell (14.7) passes each new item to `PhonePush`, which
+queues `SendPhonePush` for enquiries and leads, inspections, offers and messages (17 notification types mapped) when
+the kind is on, the person has a phone and FCM is set up (`FCM_SERVICE_ACCOUNT`); 9pm–7am Sydney waits until 7am
+except offers. `FcmClient` signs in with the service account (JWT, token cached 50 min) and uses FCM HTTP v1;
+phones Firebase says are gone are forgotten. The app asks once after sign-in, sends its token (`POST /app/devices`,
+only from the app; a phone moves to whoever signs in on it), opens the notification's page on tap (site paths only).
+Signing out forgets that phone. Settings → Phone notifications: kinds on/off and "Stop notifications" per phone.
 
 Sprint 15 was planned after Wes's beta review (mobile apps, super admin analytics and revenue) and skipped when work
 moved to Sprint 16. Trust and safety, also once listed for 15, was built in Sprints 16–17 (Admin → Trust).
