@@ -6,6 +6,8 @@ use App\Domain\Agency\Models\Agency;
 use App\Domain\Listing\Enums\InspectionType;
 use App\Domain\Listing\Models\Inspection;
 use App\Domain\Listing\Models\Listing;
+use App\Domain\Marketing\Models\SellerPackage;
+use App\Domain\Marketing\PackageServices;
 use App\Models\User;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
@@ -36,6 +38,11 @@ class InspectionSlots
         }
         if ($listing->seller_manages_inspections !== null) {
             return $listing->seller_manages_inspections;
+        }
+        // Sprint 15C.3: when the package has the agent hosting inspections, the agency runs the times.
+        $package = $listing->seller_package_id !== null ? SellerPackage::query()->find($listing->seller_package_id) : null;
+        if ($package !== null && PackageServices::agentRunsInspections($package)) {
+            return false;
         }
 
         return (bool) (Agency::query()->whereKey($listing->agency_id)->value('seller_manages_inspections') ?? true);

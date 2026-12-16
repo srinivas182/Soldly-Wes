@@ -31,6 +31,7 @@ use App\Domain\Listing\Studio\ListingStudio;
 use App\Domain\Listing\Translations\ListingTranslation;
 use App\Domain\Listing\Translations\ListingTranslations;
 use App\Domain\Marketing\Models\MarketingTemplate;
+use App\Domain\Marketing\PackageJobs;
 use App\Domain\Marketing\Seo\Seo;
 use App\Domain\Marketing\Templates\Layout;
 use App\Domain\Marketing\Templates\MarketingAssets;
@@ -84,6 +85,8 @@ trait EditsListings
             'legal' => app(ComplianceChecklist::class)->summary($model),
             'demand' => $model->listing_type === ListingType::Sale ? app(DemandCounter::class)->listingDisplay($model) : null,
             'sreAccount' => $this->sreAccount($model, $user),
+            // Sprint 15C.3: what the package promises the seller, as the agent's checklist.
+            'packageJobs' => in_array($this->area(), ['agent', 'agency'], true) ? app(PackageJobs::class)->forListing($model) : null,
         ]);
     }
 
@@ -202,6 +205,7 @@ trait EditsListings
     {
         Route::get('listings/{listing}/edit', [$controller, 'edit'])->name('listings.edit');
         Route::post('listings/{listing}/sre-order', [$controller, 'sreOrder'])->middleware('throttle:20,60')->name('listings.sre-order'); // Sprint 31.2
+        Route::put('listings/{listing}/package-jobs', [$controller, 'packageJob'])->middleware('throttle:60,1')->name('listings.package-jobs'); // Sprint 15C.3
         Route::post('listings/{listing}/media', [$controller, 'mediaStore'])->middleware('throttle:studio')->name('listings.media.store');
         Route::post('listings/{listing}/media/links', [$controller, 'mediaLink'])->middleware('throttle:studio')->name('listings.media.link');
         Route::put('listings/{listing}/media/order', [$controller, 'mediaOrder'])->middleware('throttle:studio')->name('listings.media.order');
@@ -295,6 +299,17 @@ trait EditsListings
         $library->addLink($model, MediaType::from($data['type']), $data['url'], $this->editor($request));
 
         return $this->mediaResponse($model, $library, $studio);
+    }
+
+    /** Tick one of the package's jobs on or off for this listing (Sprint 15C.3). */
+    public function packageJob(Request $request, string $listing, PackageJobs $jobs): RedirectResponse
+    {
+        abort_unless(in_array($this->area(), ['agent', 'agency'], true), 404);
+        $model = $this->find($request, $listing);
+        $data = $request->validate(['job' => ['required', 'string', 'max:40'], 'done' => ['required', 'boolean']]);
+        $jobs->mark($model, $data['job'], (bool) $data['done']);
+
+        return back();
     }
 
     public function mediaOrder(Request $request, string $listing, MediaLibrary $library, ListingAccess $access, ListingStudio $studio): JsonResponse
