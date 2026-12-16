@@ -22,7 +22,9 @@ class HqSync
     {
         $data = [];
         foreach ((array) config('cell.hq_tables') as $table) {
-            $data[(string) $table] = DB::table((string) $table)->orderBy('id')->get()->map(fn ($row) => (array) $row)->all();
+            /** @var list<array<string, mixed>> $rows */
+            $rows = array_values(DB::table((string) $table)->orderBy('id')->get()->map(fn ($row) => (array) $row)->all());
+            $data[(string) $table] = $rows;
         }
 
         return $data;

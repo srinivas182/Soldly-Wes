@@ -30,8 +30,8 @@ class ListingIndex
         $key = $listing->agency_id === null ? 0 : (int) $listing->agency_id;
         $onMain = $storefronts->has($key);
         $listing->loadMissing('photos');
-        $status = $listing->status instanceof ListingStatus ? $listing->status->value : (string) $listing->status;
-        $type = $listing->listing_type instanceof ListingType ? $listing->listing_type->value : (string) $listing->listing_type;
+        $status = $listing->status->value;
+        $type = $listing->listing_type->value;
 
         $this->directory->connection()->table('listing_index')->upsert([[
             'cell_id' => Cell::id(),
@@ -115,8 +115,12 @@ class ListingIndex
         $query->orderByDesc('id');
 
         $total = (clone $query)->count();
-        $cards = $query->forPage($page, 12)->pluck('card')->map(fn ($card) => (array) json_decode((string) $card, true))->all();
+        /** @var list<array<string, mixed>> $cards */
+        $cards = array_values($query->forPage($page, 12)->pluck('card')->map(fn ($card) => (array) json_decode((string) $card, true))->all());
 
-        return new LengthAwarePaginator($cards, $total, 12, $page, ['path' => request()->url(), 'query' => request()->query()]);
+        /** @var LengthAwarePaginator<int, array<string, mixed>> $paginator */
+        $paginator = new LengthAwarePaginator($cards, $total, 12, $page, ['path' => request()->url(), 'query' => request()->query()]);
+
+        return $paginator;
     }
 }
