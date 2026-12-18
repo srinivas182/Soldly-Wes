@@ -50,6 +50,7 @@ class AuthenticatedSessionController extends Controller
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        return redirect('/');
+        // Back to the sign-in page, not the public site (tester report, 18 Dec 2026).
+        return redirect('/login')->with('status', 'You have signed out.');
     }
 }
