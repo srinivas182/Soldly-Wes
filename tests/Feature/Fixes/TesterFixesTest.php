@@ -33,6 +33,6 @@ class TesterFixesTest extends TestCase
 
     public function test_every_page_asks_the_browser_for_the_light_design(): void
     {
-        $this->get('/login')->assertOk()->assertSee('<html lang="en-AU" style="color-scheme: light">', false);
+        $this->get('/login')->assertOk()->assertSee('<meta name="color-scheme" content="light">', false);
     }
 }

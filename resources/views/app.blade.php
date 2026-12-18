@@ -1,8 +1,9 @@
 <!DOCTYPE html>
-<html lang="en-AU" style="color-scheme: light">
+<html lang="en-AU">
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="color-scheme" content="light">
 
         {{ app(\App\Domain\Marketing\Seo\Seo::class)->tags() }}
 
