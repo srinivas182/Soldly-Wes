@@ -23,6 +23,13 @@ describe('demo site', () => {
         expect(container).toBeEmptyDOMElement();
     });
 
+    it('shares its height so the sidebar leaves room for it, and clears it when gone', () => {
+        const { unmount } = render(<DemoBanner demo={demo} />);
+        expect(document.documentElement.style.getPropertyValue('--demo-banner')).toMatch(/^\d+px$/);
+        unmount();
+        expect(document.documentElement.style.getPropertyValue('--demo-banner')).toBe('');
+    });
+
     it('says it is a demo, links to messages sent and mentions sample AI answers', () => {
         render(<DemoBanner demo={demo} />);
         expect(screen.getByRole('region', { name: 'Demo site' })).toHaveTextContent('nothing is really sent');

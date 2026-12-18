@@ -1,55 +1,22 @@
-import { useEffect, useState } from 'react';
-
-export type Appearance = 'light' | 'dark' | 'system';
+/**
+ * Soldly is a light-only design (tester report, 18 Dec 2026). The starter kit used to follow the
+ * computer's dark mode, but only some parts of the page changed, so text went white on cream and
+ * input boxes went black. Now the page is always light, whatever the computer is set to, and any
+ * old saved choice is cleared.
+ */
 
 // Guarded so the module can load during server-side rendering, where there is no window.
 const isBrowser = typeof window !== 'undefined';
-
-const prefersDark = () => isBrowser && window.matchMedia('(prefers-color-scheme: dark)').matches;
-
-const applyTheme = (appearance: Appearance) => {
-    if (!isBrowser) {
-        return;
-    }
-    const isDark = appearance === 'dark' || (appearance === 'system' && prefersDark());
-
-    document.documentElement.classList.toggle('dark', isDark);
-};
-
-const mediaQuery = () => (isBrowser ? window.matchMedia('(prefers-color-scheme: dark)') : null);
-
-const handleSystemThemeChange = () => {
-    const currentAppearance = localStorage.getItem('appearance') as Appearance;
-    applyTheme(currentAppearance || 'system');
-};
 
 export function initializeTheme() {
     if (!isBrowser) {
         return;
     }
-    const savedAppearance = (localStorage.getItem('appearance') as Appearance) || 'system';
-
-    applyTheme(savedAppearance);
-
-    // Add the event listener for system theme changes...
-    mediaQuery()?.addEventListener('change', handleSystemThemeChange);
-}
-
-export function useAppearance() {
-    const [appearance, setAppearance] = useState<Appearance>('system');
-
-    const updateAppearance = (mode: Appearance) => {
-        setAppearance(mode);
-        localStorage.setItem('appearance', mode);
-        applyTheme(mode);
-    };
-
-    useEffect(() => {
-        const savedAppearance = localStorage.getItem('appearance') as Appearance | null;
-        updateAppearance(savedAppearance || 'system');
-
-        return () => mediaQuery()?.removeEventListener('change', handleSystemThemeChange);
-    }, []);
-
-    return { appearance, updateAppearance };
+    document.documentElement.classList.remove('dark');
+    document.documentElement.style.colorScheme = 'light';
+    try {
+        localStorage.removeItem('appearance');
+    } catch {
+        // Storage can be blocked (private browsing); nothing to clear then.
+    }
 }

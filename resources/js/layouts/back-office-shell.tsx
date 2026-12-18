@@ -41,7 +41,7 @@ function SidebarContent({ area, path, onNavigate }: { area: AreaKey; path: strin
                 {badge && <span className="bg-tone-green-bg text-tone-green-fg rounded-full px-2 py-0.5 text-[10px] font-semibold">{badge}</span>}
             </Link>
 
-            <nav aria-label="Main menu" data-tour="nav" className="scrollbar-menu -mr-2 flex-1 overflow-y-auto pr-1">
+            <nav aria-label="Main menu" data-tour="nav" className="scrollbar-menu -mr-2 min-h-0 flex-1 overflow-y-auto pr-1">
                 {navigation[area].map((group, index) => (
                     <div key={group.title ?? index} className="mb-2">
                         {group.title && (
@@ -128,7 +128,7 @@ function SidebarContent({ area, path, onNavigate }: { area: AreaKey; path: strin
 
             {(area === 'agency' || area === 'agent' || area === 'seller') && <PinnedLinks area={area} path={path} onNavigate={onNavigate} />}
 
-            <div className="mt-auto flex items-center gap-2.5 border-t border-[#23443a] px-2 pt-3">
+            <div className="mt-auto flex shrink-0 items-center gap-2.5 border-t border-[#23443a] px-2 pt-3">
                 <InitialsAvatar name={auth.user.name} />
                 <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-semibold text-white">{auth.user.name}</p>
@@ -252,7 +252,7 @@ export default function BackOfficeShell({ area, title, children }: BackOfficeShe
             </a>
             <div className="bg-brand-cream text-brand-ink flex min-h-screen">
                 <aside className="bg-brand-ink hidden w-64 shrink-0 lg:block" aria-label="Sidebar">
-                    <div className="sticky top-0 h-screen">
+                    <div className="sticky top-0 h-[calc(100vh-var(--demo-banner,0px))] supports-[height:100dvh]:h-[calc(100dvh-var(--demo-banner,0px))]">
                         <SidebarContent area={area} path={path} />
                     </div>
                 </aside>
@@ -352,7 +352,7 @@ function PinnedLinks({ area, path, onNavigate }: { area: 'agency' | 'agent' | 's
     const link = 'text-sidebar-foreground flex min-h-11 items-center gap-2 rounded-lg px-2.5 text-sm hover:bg-white/5 hover:text-white';
 
     return (
-        <ul className="mt-2 flex flex-col gap-0.5 border-t border-[#23443a] pt-2" aria-label="Help us build">
+        <ul className="mt-2 flex shrink-0 flex-col gap-0.5 border-t border-[#23443a] pt-2" aria-label="Help us build">
             {area !== 'seller' && (
                 <li>
                     <Link

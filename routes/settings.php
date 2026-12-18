@@ -5,7 +5,6 @@ use App\Http\Controllers\Settings\PhoneNotificationsController;
 use App\Http\Controllers\Settings\ProfileController;
 use App\Http\Controllers\Settings\TwoFactorController;
 use Illuminate\Support\Facades\Route;
-use Inertia\Inertia;
 
 Route::middleware('auth')->group(function () {
     Route::redirect('settings', 'settings/profile');
@@ -27,7 +26,6 @@ Route::middleware('auth')->group(function () {
     });
     Route::post('settings/two-factor/confirm', [TwoFactorController::class, 'confirm'])->middleware('throttle:6,1')->name('two-factor.confirm');
 
-    Route::get('settings/appearance', function () {
-        return Inertia::render('settings/appearance');
-    })->name('appearance');
+    // Soldly is light-only now (tester report, 18 Dec 2026); old links land on the profile page.
+    Route::permanentRedirect('settings/appearance', '/settings/profile')->name('appearance');
 });

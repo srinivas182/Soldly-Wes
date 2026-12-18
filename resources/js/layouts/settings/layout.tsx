@@ -12,7 +12,6 @@ const tabs = [
     { title: 'Password', url: '/settings/password' },
     { title: 'Two-step login', url: '/settings/two-factor' },
     { title: 'Phone notifications', url: '/settings/notifications' },
-    { title: 'Appearance', url: '/settings/appearance' },
 ];
 
 /**

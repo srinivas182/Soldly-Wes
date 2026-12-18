@@ -52,6 +52,19 @@ describe('BackOfficeShell', () => {
         expect(screen.getAllByRole('navigation', { name: 'Main menu' })[0]).toHaveClass('scrollbar-menu', 'overflow-y-auto');
     });
 
+    it('keeps the name and Sign out button on screen on short windows (tester report, 18 Dec 2026)', () => {
+        render(
+            <BackOfficeShell area="admin" title="Overview">
+                <p>Content</p>
+            </BackOfficeShell>,
+        );
+
+        // A flex child only scrolls if it may shrink below its content; without min-h-0 the menu
+        // pushed the footer below the bottom of the window.
+        expect(screen.getAllByRole('navigation', { name: 'Main menu' })[0]).toHaveClass('min-h-0', 'flex-1');
+        expect(screen.getAllByRole('button', { name: 'Sign out' })[0].parentElement).toHaveClass('shrink-0');
+    });
+
     it('links Listings now that it is built, with no Soon items left (Sprint 21.1)', () => {
         render(
             <BackOfficeShell area="admin" title="Overview">

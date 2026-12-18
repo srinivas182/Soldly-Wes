@@ -105,9 +105,34 @@ function AddProspect({ area, types }: { area: string; types: Record<string, stri
     );
 }
 
-function Card({ d, area, stages }: { d: DealRow; area: string; stages: Record<string, string> }) {
+/** Moves a prospect to another stage: from the card's dropdown, or by dropping it on a column. */
+function moveDeal(area: string, id: number, stage: string) {
+    router.post(`/${area}/pipeline/${id}/stage`, { stage }, { preserveScroll: true });
+}
+
+function Card({
+    d,
+    area,
+    stages,
+    onDragStart,
+}: {
+    d: DealRow;
+    area: string;
+    stages: Record<string, string>;
+    onDragStart: (id: number | null) => void;
+}) {
     return (
-        <li className="border-brand-line rounded-xl border bg-white p-3 text-sm">
+        <li
+            className="border-brand-line cursor-grab rounded-xl border bg-white p-3 text-sm active:cursor-grabbing"
+            draggable
+            data-deal={d.id}
+            onDragStart={(e) => {
+                e.dataTransfer.effectAllowed = 'move';
+                e.dataTransfer.setData('text/plain', String(d.id));
+                onDragStart(d.id);
+            }}
+            onDragEnd={() => onDragStart(null)}
+        >
             <Link href={`/${area}/pipeline/${d.id}`} className="font-semibold underline">
                 {d.name}
             </Link>
@@ -122,7 +147,7 @@ function Card({ d, area, stages }: { d: DealRow; area: string; stages: Record<st
                 <select
                     className="border-brand-line w-full rounded-lg border px-2 py-1"
                     value={d.stage}
-                    onChange={(e) => router.post(`/${area}/pipeline/${d.id}/stage`, { stage: e.target.value }, { preserveScroll: true })}
+                    onChange={(e) => moveDeal(area, d.id, e.target.value)}
                 >
                     {Object.entries(stages)
                         .filter(([k]) => k !== 'lost')
@@ -143,6 +168,16 @@ export default function PipelineIndex({ area, deals, stages, forecast, filters, 
     const filter = (key: string, value: string | boolean | null) =>
         router.get(`/${area}/pipeline`, { ...filters, [key]: value || undefined }, { preserveState: true, preserveScroll: true });
     const open = Object.keys(stages).filter((s) => !['lost', 'settled'].includes(s));
+    const [dragging, setDragging] = useState<number | null>(null);
+    const [over, setOver] = useState<string | null>(null);
+    const drop = (stage: string, id: number | null) => {
+        setOver(null);
+        setDragging(null);
+        const deal = deals.find((d) => d.id === id);
+        if (deal && deal.stage !== stage) {
+            moveDeal(area, deal.id, stage);
+        }
+    };
 
     return (
         <BackOfficeShell area={area} title={area === 'agent' ? 'My pipeline' : 'Listings and pipeline'}>
@@ -229,22 +264,45 @@ export default function PipelineIndex({ area, deals, stages, forecast, filters, 
                 </button>
             </div>
             {view === 'board' ? (
-                <div className="flex gap-3 overflow-x-auto pb-4">
-                    {open.map((s) => (
-                        <section key={s} aria-label={stages[s]} className="bg-brand-mint/40 w-64 shrink-0 rounded-2xl p-3">
-                            <h2 className="mb-2 text-sm font-semibold">
-                                {stages[s]} ({deals.filter((d) => d.stage === s).length})
-                            </h2>
-                            <ul className="grid gap-2">
-                                {deals
-                                    .filter((d) => d.stage === s)
-                                    .map((d) => (
-                                        <Card key={d.id} d={d} area={area} stages={stages} />
-                                    ))}
-                            </ul>
-                        </section>
-                    ))}
-                </div>
+                <>
+                    <p className="text-brand-muted mb-2 text-sm">Drag a card to another column, or choose the stage on the card.</p>
+                    <div className="flex gap-3 overflow-x-auto pb-4">
+                        {open.map((s) => (
+                            <section
+                                key={s}
+                                aria-label={stages[s]}
+                                data-stage={s}
+                                className={`w-64 shrink-0 rounded-2xl p-3 transition-colors ${
+                                    over === s ? 'bg-brand-mint ring-brand-green ring-2' : 'bg-brand-mint/40'
+                                }`}
+                                onDragOver={(e) => {
+                                    if (dragging === null) return;
+                                    e.preventDefault();
+                                    e.dataTransfer.dropEffect = 'move';
+                                    if (over !== s) setOver(s);
+                                }}
+                                onDragLeave={(e) => {
+                                    if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOver(null);
+                                }}
+                                onDrop={(e) => {
+                                    e.preventDefault();
+                                    drop(s, Number(e.dataTransfer.getData('text/plain')) || dragging);
+                                }}
+                            >
+                                <h2 className="mb-2 text-sm font-semibold">
+                                    {stages[s]} ({deals.filter((d) => d.stage === s).length})
+                                </h2>
+                                <ul className="grid min-h-16 gap-2">
+                                    {deals
+                                        .filter((d) => d.stage === s)
+                                        .map((d) => (
+                                            <Card key={d.id} d={d} area={area} stages={stages} onDragStart={setDragging} />
+                                        ))}
+                                </ul>
+                            </section>
+                        ))}
+                    </div>
+                </>
             ) : (
                 <SectionCard title={`${deals.length} prospects`}>
                     <table className="w-full text-left text-sm">
