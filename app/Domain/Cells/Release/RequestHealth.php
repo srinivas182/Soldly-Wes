@@ -78,11 +78,11 @@ class RequestHealth
         foreach ($buckets as $i => $n) {
             $seen += $n;
             if ($seen >= $p * $total) {
-                return self::BUCKETS[$i] ?? end(self::BUCKETS) * 2;
+                return self::BUCKETS[$i] ?? self::BUCKETS[count(self::BUCKETS) - 1] * 2;
             }
         }
 
-        return end(self::BUCKETS) * 2;
+        return self::BUCKETS[count(self::BUCKETS) - 1] * 2;
     }
 
     private function bucket(float $milliseconds): int
