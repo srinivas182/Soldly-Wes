@@ -14,10 +14,14 @@ class ClaudeModelsTest extends TestCase
 {
     public function test_the_defaults_are_current_claude_models(): void
     {
-        foreach (['ai.models.writer', 'ai.models.checker', 'ai.models.fallback', 'ai.assistant.model', 'copilot.model', 'copilot.fast_model', 'verification.models.finance_reader'] as $key) {
-            $model = (string) config($key);
-            $this->assertStringNotContainsString('4-5-2025', $model, "{$key} still names a retired model.");
-            $this->assertMatchesRegularExpression('/^claude-(sonnet|haiku)-5-5$/', AnthropicClient::model($model), $key);
+        // The defaults written in the config files (an environment may override them, as CI does).
+        foreach (['ai.php', 'copilot.php', 'verification.php'] as $file) {
+            $code = (string) file_get_contents(config_path($file));
+            $this->assertStringNotContainsString('claude-sonnet-4-5', $code, "{$file} still names the retired Sonnet 4.5.");
+            preg_match_all("/env\('AI_MODEL_[A-Z_]+', '([^']+)'\)/", $code, $m);
+            foreach ($m[1] as $model) {
+                $this->assertMatchesRegularExpression('/^claude-(sonnet|haiku)-5-5$/', AnthropicClient::model($model), "{$file}: {$model}");
+            }
         }
     }
 
