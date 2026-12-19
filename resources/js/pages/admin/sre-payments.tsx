@@ -48,7 +48,7 @@ export default function SrePayments({ stripe, payments }: Props) {
                     </a>
                 }
             />
-            <AdminMoneyTabs current="socialrealestate.ai" />
+            <AdminMoneyTabs current="socialrealestate.ai (SRE)" />
             {typeof flash.status === 'string' && (
                 <p role="status" className="bg-tone-green-bg text-tone-green-fg mb-4 rounded-xl p-3 text-sm">
                     {flash.status}

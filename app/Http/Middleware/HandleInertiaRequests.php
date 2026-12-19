@@ -130,6 +130,8 @@ class HandleInertiaRequests extends Middleware
             'flash' => [
                 'status' => fn () => $request->hasSession() ? $request->session()->get('status') : null,
                 'code_sent' => fn () => $request->hasSession() ? $request->session()->get('inspection_code_sent') : null,
+                // The record a status is about, e.g. the package just added, so the page can open it (19 Dec 2026).
+                'id' => fn () => $request->hasSession() ? $request->session()->get('flash_id') : null,
             ],
         ];
     }

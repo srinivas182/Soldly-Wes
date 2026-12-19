@@ -71,6 +71,7 @@ class BillingController extends Controller
                     'buyer' => $o->buyer_name,
                     'buyer_email' => $o->buyer_email,
                     'paid_to' => $o->stripe_account === null ? Brand::name() : ($o->agency !== null ? $o->agency->name : 'Agency'),
+                    'to_agency' => $o->stripe_account !== null,
                     'listing' => $o->listing?->displayAddress(),
                     'total_cents' => $o->total_cents,
                     'refunded_cents' => $o->refunded_cents,

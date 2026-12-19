@@ -13,7 +13,7 @@ export const ADMIN_MONEY_TABS: Tab[] = [
     { label: 'Billing', href: '/admin/billing' },
     { label: 'Payments report', href: '/admin/payments-report', superAdminOnly: true },
     { label: 'Pay at settlement', href: '/admin/pay-later', superAdminOnly: true },
-    { label: 'socialrealestate.ai', href: '/admin/sre-statement', superAdminOnly: true },
+    { label: 'socialrealestate.ai (SRE)', href: '/admin/sre-statement', superAdminOnly: true },
     { label: 'Referral partners', href: '/admin/partners' },
     { label: 'Partner statements', href: '/admin/partner-statements', superAdminOnly: true },
     { label: 'Ads and margin', href: '/admin/ads' },

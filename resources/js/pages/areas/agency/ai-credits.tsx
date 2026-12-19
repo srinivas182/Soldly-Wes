@@ -1,5 +1,6 @@
 import { useAskName } from '@/lib/ask-name';
 import { router, usePage } from '@inertiajs/react';
+import { useState } from 'react';
 
 import { FlashStatus } from '@/components/soldly/flash-status';
 import { PageHeader } from '@/components/soldly/page-header';
@@ -23,7 +24,9 @@ interface Props {
  */
 export default function AiCredits({ summary, bySource, byPerson, pack, topups, outcomes, copilotOn }: Props) {
     const askName = useAskName();
-    const { errors } = usePage<{ errors: Record<string, string> }>().props;
+    const { errors, flash } = usePage<{ errors: Record<string, string>; flash?: { status?: string | null } }>().props;
+    const [confirming, setConfirming] = useState(false);
+    const [busy, setBusy] = useState(false);
     const drafts = outcomes.used + outcomes.edited + outcomes.discarded;
     const useful = drafts === 0 ? null : Math.round(((outcomes.used + outcomes.edited) / drafts) * 100);
     const low = summary.left === 0 ? 'none' : summary.percent_used >= 80 ? 'low' : null;
@@ -108,13 +111,53 @@ export default function AiCredits({ summary, bySource, byPerson, pack, topups, o
                         {formatPrice(pack.price_cents)} + GST ({formatPrice(pack.price_cents + pack.gst_cents)}). Bought credits never expire and are
                         used after the month’s included ones.
                     </p>
-                    <button
-                        type="button"
-                        className="bg-brand-ink mt-3 inline-flex min-h-11 items-center rounded-full px-4 text-sm font-semibold text-white"
-                        onClick={() => router.post('/agency/ai-credits/top-up', {}, { preserveScroll: true })}
-                    >
-                        Add {pack.credits} credits
-                    </button>
+                    {/* A confirm step and one purchase per click (CRED-02, 19 Dec 2026: two quick clicks bought twice). */}
+                    {confirming ? (
+                        <div className="border-brand-line mt-3 rounded-xl border bg-white p-3" role="group" aria-label="Confirm the top-up">
+                            <p className="text-sm font-medium">
+                                Add {pack.credits} credits for {formatPrice(pack.price_cents + pack.gst_cents)} including GST? It goes on your next
+                                invoice.
+                            </p>
+                            <div className="mt-3 flex flex-wrap gap-2">
+                                <button
+                                    type="button"
+                                    disabled={busy}
+                                    className="bg-brand-ink inline-flex min-h-11 items-center rounded-full px-4 text-sm font-semibold text-white disabled:opacity-60"
+                                    onClick={() => {
+                                        setBusy(true);
+                                        router.post(
+                                            '/agency/ai-credits/top-up',
+                                            {},
+                                            { preserveScroll: true, onFinish: () => (setBusy(false), setConfirming(false)) },
+                                        );
+                                    }}
+                                >
+                                    {busy ? 'Adding…' : `Yes, add ${pack.credits} credits`}
+                                </button>
+                                <button
+                                    type="button"
+                                    className="min-h-11 px-3 text-sm underline"
+                                    disabled={busy}
+                                    onClick={() => setConfirming(false)}
+                                >
+                                    Cancel
+                                </button>
+                            </div>
+                        </div>
+                    ) : (
+                        <button
+                            type="button"
+                            className="bg-brand-ink mt-3 inline-flex min-h-11 items-center rounded-full px-4 text-sm font-semibold text-white"
+                            onClick={() => setConfirming(true)}
+                        >
+                            Add {pack.credits} credits
+                        </button>
+                    )}
+                    {flash?.status && String(flash.status).includes('AI credits added') && (
+                        <p role="status" className="bg-tone-green-bg mt-2 rounded-lg px-3 py-2 text-sm">
+                            {String(flash.status)}
+                        </p>
+                    )}
                     {errors.topup && (
                         <p role="alert" className="mt-2 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">
                             {errors.topup}

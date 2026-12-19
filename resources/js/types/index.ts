@@ -115,7 +115,7 @@ export interface SharedData {
     siteMenu?: { label: string; href: string }[];
     turnstileSiteKey: string | null;
     gnafCredit?: boolean;
-    flash: { status: string | null };
+    flash: { status: string | null; id?: number | null };
     [key: string]: unknown;
 }
 

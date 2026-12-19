@@ -106,7 +106,7 @@ class AdminBillingTest extends BillingTestCase
         $this->actingAs($this->admin)->get('/admin/billing?view=payments')->assertInertia(fn (AssertableInertia $page) => $page->where('rows.total', 2));
         $this->actingAs($this->admin)->get('/admin/billing?view=payments&filter=agencies')->assertInertia(fn (AssertableInertia $page) => $page
             ->where('rows.total', 1)
-            ->where('rows.data.0.refundable_cents', 0)); // agencies refund their own sales
+            ->where('rows.data.0.refundable_cents', 0)->where('rows.data.0.to_agency', true)); // agencies refund their own sales; the page says so (BILL-02)
         $this->actingAs($this->admin)->get('/admin/billing?view=payments&q=KATE')->assertInertia(fn (AssertableInertia $page) => $page->where('rows.total', 2));
         $this->actingAs($this->admin)->get('/admin/billing?view=payments&q=%25')->assertInertia(fn (AssertableInertia $page) => $page->where('rows.total', 0)); // wildcards are literal
 
