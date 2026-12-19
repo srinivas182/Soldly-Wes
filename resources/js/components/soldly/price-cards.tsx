@@ -3,7 +3,7 @@ import { Check } from 'lucide-react';
 import { Rich } from '@/components/soldly/listed-on';
 import { PackageChannels } from '@/components/soldly/package-channels';
 import { useGstPercent } from '@/hooks/use-gst-percent';
-import { formatCents } from '@/lib/money';
+import { formatCents, formatPrice } from '@/lib/money';
 import { type TierPricing, plusGst, priceUnit } from '@/lib/plan-pricing';
 
 export interface SellerPackageData {
@@ -140,7 +140,7 @@ export function PackageCards({
                     <h3 className="mt-1 text-xl font-bold">{p.name}</h3>
                     <p className="text-brand-muted mt-1 text-sm">{p.summary}</p>
                     <p className="mt-4 text-3xl font-extrabold tracking-tight">
-                        {p.price_cents === 0 ? 'Free' : formatCents(sellerPrice(p.price_cents, p.plus_gst))}
+                        {p.price_cents === 0 ? 'Free' : formatPrice(p.charge_cents ?? sellerPrice(p.price_cents, p.plus_gst))}
                         <InclGst show={p.plus_gst && p.price_cents > 0} />
                     </p>
                     {p.billing_note && <p className="text-brand-muted text-xs">{p.billing_note}</p>}

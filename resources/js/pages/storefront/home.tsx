@@ -11,7 +11,7 @@ import { PropertyCard, type PropertyCardData } from '@/components/soldly/propert
 import { SavingsCalculator } from '@/components/soldly/savings-calculator';
 import { TeamGrid, type TeamMember } from '@/components/soldly/team-grid';
 import StorefrontLayout from '@/layouts/storefront-layout';
-import { formatCents } from '@/lib/money';
+import { formatCents, formatPrice } from '@/lib/money';
 import { type SharedData } from '@/types';
 
 export interface SellerPackage {
@@ -317,7 +317,7 @@ export default function StorefrontHome({
                                         {pkg.highlighted && <span className="sf-bg rounded-full px-3 py-1 text-xs font-semibold">Most popular</span>}
                                     </div>
                                     <p className="mt-3 text-3xl font-extrabold">
-                                        {formatCents(sellerPrice(pkg.price_cents, pkg.plus_gst))}
+                                        {formatPrice(sellerPrice(pkg.price_cents, pkg.plus_gst))}
                                         <InclGst show={pkg.plus_gst} />
                                     </p>
                                     <p className="text-brand-muted text-sm">{pkg.billing_note}</p>
