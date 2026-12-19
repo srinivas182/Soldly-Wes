@@ -128,3 +128,14 @@ charged on the agency's own Stripe account. So:
 
 Not in this sprint: reusing the saved card on an agency's own storefront (needs Stripe's card form on our pages), and
 the partners' APIs (waiting for their documents). Everything is off until HQ (and each agency) switches it on.
+
+## 48.20 Package form fits where it opens (QA round 2, 19 Dec 2026)
+
+Found while preparing the round-2 retest report for PACK-01. Clicking a starter package or Edit now
+opens the form inside the package list. That space is about 500px wide, but the form switched to
+two columns (form plus "What sellers will see") from the window width, so on a laptop the form
+fields and the preview were squeezed into thin columns and the preview text wrapped one word a line.
+
+- The form uses Tailwind container queries (`@container`, `@3xl:` and `@md:`): side by side only when
+  the form itself is at least 48rem wide. In the narrow list the preview sits under the form.
+- Test: `resources/js/pages/areas/agency/packages.test.tsx`.
