@@ -87,7 +87,7 @@ export default function SreStatementPage({ statement, months }: { statement: Sta
                 title="socialrealestate.ai statement"
                 description="What Soldly owes SRE each month for Soldly packages with SRE included, checked against SRE's own figures."
             />
-            <AdminMoneyTabs current="socialrealestate.ai" />
+            <AdminMoneyTabs current="socialrealestate.ai (SRE)" />
             {typeof flash.status === 'string' && (
                 <p role="status" className="bg-tone-green-bg text-tone-green-fg mb-4 rounded-xl p-3 text-sm">
                     {flash.status}

@@ -43,6 +43,8 @@ interface PaymentRow {
     buyer: string;
     buyer_email: string;
     paid_to: string;
+    /** Paid into the agency's own Stripe account: the agency refunds it. */
+    to_agency?: boolean;
     listing: string | null;
     total_cents: number;
     refunded_cents: number;
@@ -195,6 +197,12 @@ export default function AdminBilling({ view, filter, q, rows, metrics }: Billing
                 ))}
             </nav>
             <div className="mb-5 flex flex-wrap items-center gap-2">
+                {view === 'payments' && (
+                    // PAYM-01 (19 Dec 2026): the monthly download is on its own tab; say so where people look for it.
+                    <Link href="/admin/payments-report" className="text-brand-green self-center text-sm font-semibold underline">
+                        Download a month’s payments report (CSV)
+                    </Link>
+                )}
                 {filters[view].length > 1 &&
                     filters[view].map(([key, label]) => (
                         <Link key={label} href={href({ filter: key, q: q || null })} className={pill(filter === key)}>
@@ -259,6 +267,18 @@ export default function AdminBilling({ view, filter, q, rows, metrics }: Billing
                                             {p.refunded_cents > 0 && ` · refunded ${formatCentsExact(p.refunded_cents)}`}
                                         </p>
                                     </div>
+                                    {p.refundable_cents === 0 && (
+                                        // BILL-02 (19 Dec 2026): say why there is no Refund button.
+                                        <p className="text-brand-muted max-w-xs text-right text-xs">
+                                            {p.total_cents === 0
+                                                ? 'Nothing to refund: this was free.'
+                                                : p.refunded_cents >= p.total_cents
+                                                  ? 'Refunded in full.'
+                                                  : p.to_agency
+                                                    ? 'Paid to the agency: the agency refunds it from its own Stripe account.'
+                                                    : 'Nothing left to refund.'}
+                                        </p>
+                                    )}
                                     {p.refundable_cents > 0 && refunding !== p.id && (
                                         <button
                                             type="button"

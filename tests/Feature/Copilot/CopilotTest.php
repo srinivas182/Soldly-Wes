@@ -146,6 +146,9 @@ class CopilotTest extends TestCase
         Http::fake(['api.stripe.com/v1/invoiceitems' => Http::response(['id' => 'ii_123'])]);
         $this->actingAs($this->principal)->post('/agency/ai-credits/top-up')->assertRedirect();
         $this->assertSame('ii_123', DB::table('agency_ai_credits')->where('kind', 'topup')->value('stripe_invoice_item'));
+        // CRED-02 (19 Dec 2026): a second click within the minute does not buy a second pack.
+        $this->actingAs($this->principal)->post('/agency/ai-credits/top-up')->assertSessionHas('status', fn (string $s) => str_contains($s, 'didn’t add another'));
+        $this->assertSame(1, DB::table('agency_ai_credits')->where('kind', 'topup')->count());
         $this->ai->push('Yes, two car spaces.');
         $this->actingAs($this->agent)->postJson("/agent/copilot/draft/{$conversation->id}")->assertOk();
         $this->actingAs($this->agent)->post('/agency/ai-credits/top-up')->assertForbidden();

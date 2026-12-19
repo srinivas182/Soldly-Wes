@@ -49,6 +49,9 @@ class EasierPackagesTest extends BillingTestCase
         }
         $this->post('/agency/packages/starters', ['level' => 'nope'])->assertSessionHasErrors('level');
         $own = $this->storefront->ownPackages()->orderBy('id')->get();
+        // PACK-01 (19 Dec 2026): the page is told which package was added, so it opens it for editing.
+        $this->post('/agency/packages/starters', ['level' => 'assisted'])->assertSessionHas('flash_id', $this->storefront->ownPackages()->max('id'));
+        $this->storefront->ownPackages()->whereKey($this->storefront->ownPackages()->max('id'))->delete();
         $this->assertSame(['List it yourself', 'Helping hand', 'Full service'], $own->pluck('name')->all());
         $this->assertSame([false, false, false], $own->pluck('active')->all());
         $this->assertSame('full', $own[2]->service_level);

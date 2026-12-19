@@ -95,7 +95,7 @@ class PackageController extends Controller
         $package = $this->createWithSlug([...PackageStarters::all()[$level], 'active' => false, 'sort_order' => 50]);
         $audit->log('package.created', $package, [], ['name' => $package->name, 'starter' => $level], $this->actor($request));
 
-        return back()->with('status', 'starter-added');
+        return back()->with('status', 'starter-added')->with('flash_id', $package->id);
     }
 
     /** Sprint 15C.5: a hidden copy to change. */
@@ -105,7 +105,7 @@ class PackageController extends Controller
         $copy = $this->createWithSlug([...$model->only($model->getFillable()), 'name' => Str::limit($model->name.' (copy)', 60, ''), 'active' => false, 'highlighted' => false]);
         $audit->log('package.created', $copy, [], ['name' => $copy->name, 'copied_from' => $model->id], $this->actor($request));
 
-        return back()->with('status', 'package-duplicated');
+        return back()->with('status', 'package-duplicated')->with('flash_id', $copy->id);
     }
 
     /** Sprint 15C.5: the order packages show in, from the agency's list (Move up and Move down). */

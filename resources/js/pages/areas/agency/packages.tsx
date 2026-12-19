@@ -436,6 +436,15 @@ export default function Packages({
         ['Add-ons', packages.filter((p) => p.is_addon)],
     ];
 
+    // A ready-made package or a copy opens straight away for its price and wording (PACK-01, 19 Dec 2026):
+    // it used to be added quietly at the bottom, which looked as if nothing happened.
+    useEffect(() => {
+        if ((flash.status === 'starter-added' || flash.status === 'package-duplicated') && flash.id) {
+            setEditing(flash.id);
+            window.setTimeout(() => document.getElementById(`package-${flash.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
+        }
+    }, [flash.status, flash.id]);
+
     // Sprint 15C.5: Move up and Move down save the new order of that group.
     const move = (rows: PackageRow[], index: number, by: number) => {
         const ids = rows.map((r) => r.id);
@@ -556,7 +565,7 @@ export default function Packages({
                             <SectionCard key={title} title={title}>
                                 <ul className="divide-brand-line divide-y">
                                     {rows.map((p) => (
-                                        <li key={p.id} className="py-4">
+                                        <li key={p.id} id={`package-${p.id}`} className="scroll-mt-24 py-4">
                                             {editing === p.id ? (
                                                 <PackageForm initial={p} onDone={() => setEditing(null)} rules={rules} />
                                             ) : (
@@ -588,6 +597,16 @@ export default function Packages({
                                                         </p>
                                                     </div>
                                                     <div className="flex flex-wrap gap-3">
+                                                        {rows.indexOf(p) > 1 && (
+                                                            <button
+                                                                type="button"
+                                                                className="text-brand-green min-h-10 text-sm font-medium underline"
+                                                                aria-label={`Move ${p.name} to the top`}
+                                                                onClick={() => move(rows, rows.indexOf(p), -rows.indexOf(p))}
+                                                            >
+                                                                Move to top
+                                                            </button>
+                                                        )}
                                                         <button
                                                             type="button"
                                                             className="text-brand-green min-h-10 text-sm font-medium underline disabled:opacity-40"

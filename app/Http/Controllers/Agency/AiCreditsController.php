@@ -63,6 +63,11 @@ class AiCreditsController extends Controller
         abort_unless($agency instanceof Agency, 404);
         $by = $request->user();
         abort_unless($by instanceof User, 403);
+        // One pack per minute: a double click or a second tab does not buy twice (CRED-02, 19 Dec 2026).
+        $recent = DB::table('agency_ai_credits')->where('agency_id', $agency->id)->where('kind', 'topup')->where('created_at', '>=', now()->subMinute())->exists();
+        if ($recent) {
+            return back()->with('status', 'You just added a pack of AI credits a moment ago, so we didn’t add another. Try again in a minute if you need more.');
+        }
         $credits = $this->credits->topUp($agency, $by);
 
         return back()->with('status', "{$credits} AI credits added. They’re on your next invoice and never expire.");

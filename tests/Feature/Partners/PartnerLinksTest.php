@@ -64,11 +64,11 @@ class PartnerLinksTest extends TestCase
         $second = app(Partners::class)->forAgency($this->agency);
 
         $this->get("/r/{$first->code}?to=/pricing")->assertRedirect('/pricing')->assertCookie(Partners::COOKIE, $first->code);
-        $this->get("/r/{$first->code}")->assertRedirect('/');
+        $this->get("/r/{$first->code}")->assertRedirect('/agencies/join'); // agency sign-up, with the partner kept
         $this->assertSame(1, DB::table('partner_clicks')->where('partner_id', $first->id)->count());
 
         $this->withCookie(Partners::COOKIE, $first->code)->get("/r/{$second->code}")->assertCookieMissing(Partners::COOKIE);
-        $this->get('/r/NOPE123?to=//evil.test')->assertRedirect('/');
+        $this->get('/r/NOPE123?to=//evil.test')->assertRedirect('/agencies/join');
     }
 
     public function test_a_demo_request_is_a_lead_and_the_sign_up_converts_it(): void
