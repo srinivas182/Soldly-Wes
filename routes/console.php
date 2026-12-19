@@ -26,7 +26,9 @@ use Illuminate\Support\Facades\Schedule;
 // Outbox: safety sweep every minute (most events are delivered right after commit),
 // and daily clean-up of fully delivered events past the retention window.
 // Health (Sprint 22.3): proves the scheduler is running.
-Schedule::call(fn () => Cache::forever(HealthController::HEARTBEAT, now()->getTimestamp()))->everyMinute()->name('health-heartbeat')->onOneServer();
+Schedule::call(function (): void {
+    Cache::forever(HealthController::HEARTBEAT, now()->getTimestamp());
+})->everyMinute()->name('health-heartbeat')->onOneServer();
 Schedule::command('soldly:outbox:dispatch')->everyMinute()->withoutOverlapping()->onOneServer();
 Schedule::command('soldly:outbox:prune')->dailyAt('03:15')->onOneServer();
 
@@ -42,33 +44,69 @@ Schedule::command('soldly:cells:sync --figures')->dailyAt('00:40')->timezone('Au
 Schedule::command('soldly:cells:directory-sync')->dailyAt('01:10')->timezone('Australia/Sydney')->withoutOverlapping()->onOneServer(); // Sprint 49.3: repair this cell's directory entries
 Schedule::command('soldly:metrics:snapshot')->dailyAt('00:20')->timezone('Australia/Sydney')->withoutOverlapping()->onOneServer(); // Sprint 15A.1: yesterday's figures for Revenue and growth
 Schedule::command('soldly:metrics:monthly-summary')->monthlyOn(1, '07:30')->timezone('Australia/Sydney')->onOneServer(); // Sprint 15A.3
-Schedule::call(fn () => app(SreHealth::class)->alertIfFailing())->hourly()->name('sre-health')->onOneServer(); // Sprint 29.8
+Schedule::call(function (): void {
+    app(SreHealth::class)->alertIfFailing();
+})->hourly()->name('sre-health')->onOneServer(); // Sprint 29.8
 Schedule::command('soldly:appraisal-matches:tick')->everyFifteenMinutes()->withoutOverlapping()->onOneServer(); // Sprint 29.5
-Schedule::call(fn () => app(PackageCredits::class)->tick())->everyFifteenMinutes()->name('package-credits')->onOneServer(); // Sprint 30.3
-Schedule::call(fn () => app(AgencyBilling::class)->endSreFeeds())->dailyAt('02:35')->name('sre-feeds-ending')->onOneServer(); // Sprint 31.4
-Schedule::call(fn () => app(PortalLaunches::class)->billDue())->dailyAt('03:10')->name('portal-launches')->onOneServer(); // Sprint 31.1
+Schedule::call(function (): void {
+    app(PackageCredits::class)->tick();
+})->everyFifteenMinutes()->name('package-credits')->onOneServer(); // Sprint 30.3
+Schedule::call(function (): void {
+    app(AgencyBilling::class)->endSreFeeds();
+})->dailyAt('02:35')->name('sre-feeds-ending')->onOneServer(); // Sprint 31.4
+Schedule::call(function (): void {
+    app(PortalLaunches::class)->billDue();
+})->dailyAt('03:10')->name('portal-launches')->onOneServer(); // Sprint 31.1
 
 // Agency subscriptions: trial reminders each morning, and pausing ended trials and overdue accounts.
-Schedule::call(fn () => app(Bookings::class)->remind())->everyFiveMinutes()->name('booking-reminders')->withoutOverlapping()->onOneServer(); // Sprint 33.3
-Schedule::call(fn () => app(FollowUpPlans::class)->run())->everyFiveMinutes()->name('follow-up-plans')->withoutOverlapping()->onOneServer(); // Sprint 33.4
-Schedule::call(fn () => app(FollowUpPlans::class)->scan())->hourly()->name('follow-up-plans-scan')->onOneServer(); // Sprint 33.4
-Schedule::call(fn () => app(Newsletters::class)->tick())->everyFiveMinutes()->name('newsletters')->withoutOverlapping()->onOneServer(); // Sprint 33.5
-Schedule::call(fn () => app(MarketUpdates::class)->monthly())->dailyAt('08:12')->timezone('Australia/Sydney')->name('market-updates')->onOneServer(); // Sprint 33.5
-Schedule::call(fn () => app(Engagement::class)->decay())->dailyAt('02:22')->name('engagement-decay')->onOneServer(); // Sprint 33.5
-Schedule::call(fn () => app(Mailboxes::class)->syncAll())->everyFiveMinutes()->name('mailbox-sync')->withoutOverlapping()->onOneServer(); // Sprint 33.6
-Schedule::call(fn () => app(WeeklyCoaching::class)->send())->weeklyOn(1, '07:41')->timezone('Australia/Sydney')->name('weekly-coach')->onOneServer(); // Sprint 33.7
-Schedule::call(fn () => app(Ads::class)->sync())->hourly()->name('ads-sync')->onOneServer(); // Sprint 33.8
-Schedule::call(fn () => app(Ads::class)->bill(now('Australia/Sydney')->subMonthNoOverflow()->format('Y-m')))->monthlyOn(1, '04:17')->timezone('Australia/Sydney')->name('ads-bill')->onOneServer(); // Sprint 33.8
-Schedule::call(fn () => app(HqControls::class)->enforce())->dailyAt('06:23')->timezone('Australia/Sydney')->name('sending-health')->onOneServer(); // Sprint 33.9
-Schedule::call(fn () => app(HqControls::class)->billNumbers(now('Australia/Sydney')->subMonthNoOverflow()->format('Y-m')))->monthlyOn(1, '04:27')->timezone('Australia/Sydney')->name('numbers-bill')->onOneServer(); // Sprint 33.9
-Schedule::call(fn () => app(AgencyMoves::class)->remind())->dailyAt('09:05')->timezone('Australia/Sydney')->name('agency-moves-remind')->onOneServer(); // Sprint 34.1
+Schedule::call(function (): void {
+    app(Bookings::class)->remind();
+})->everyFiveMinutes()->name('booking-reminders')->withoutOverlapping()->onOneServer(); // Sprint 33.3
+Schedule::call(function (): void {
+    app(FollowUpPlans::class)->run();
+})->everyFiveMinutes()->name('follow-up-plans')->withoutOverlapping()->onOneServer(); // Sprint 33.4
+Schedule::call(function (): void {
+    app(FollowUpPlans::class)->scan();
+})->hourly()->name('follow-up-plans-scan')->onOneServer(); // Sprint 33.4
+Schedule::call(function (): void {
+    app(Newsletters::class)->tick();
+})->everyFiveMinutes()->name('newsletters')->withoutOverlapping()->onOneServer(); // Sprint 33.5
+Schedule::call(function (): void {
+    app(MarketUpdates::class)->monthly();
+})->dailyAt('08:12')->timezone('Australia/Sydney')->name('market-updates')->onOneServer(); // Sprint 33.5
+Schedule::call(function (): void {
+    app(Engagement::class)->decay();
+})->dailyAt('02:22')->name('engagement-decay')->onOneServer(); // Sprint 33.5
+Schedule::call(function (): void {
+    app(Mailboxes::class)->syncAll();
+})->everyFiveMinutes()->name('mailbox-sync')->withoutOverlapping()->onOneServer(); // Sprint 33.6
+Schedule::call(function (): void {
+    app(WeeklyCoaching::class)->send();
+})->weeklyOn(1, '07:41')->timezone('Australia/Sydney')->name('weekly-coach')->onOneServer(); // Sprint 33.7
+Schedule::call(function (): void {
+    app(Ads::class)->sync();
+})->hourly()->name('ads-sync')->onOneServer(); // Sprint 33.8
+Schedule::call(function (): void {
+    app(Ads::class)->bill(now('Australia/Sydney')->subMonthNoOverflow()->format('Y-m'));
+})->monthlyOn(1, '04:17')->timezone('Australia/Sydney')->name('ads-bill')->onOneServer(); // Sprint 33.8
+Schedule::call(function (): void {
+    app(HqControls::class)->enforce();
+})->dailyAt('06:23')->timezone('Australia/Sydney')->name('sending-health')->onOneServer(); // Sprint 33.9
+Schedule::call(function (): void {
+    app(HqControls::class)->billNumbers(now('Australia/Sydney')->subMonthNoOverflow()->format('Y-m'));
+})->monthlyOn(1, '04:27')->timezone('Australia/Sydney')->name('numbers-bill')->onOneServer(); // Sprint 33.9
+Schedule::call(function (): void {
+    app(AgencyMoves::class)->remind();
+})->dailyAt('09:05')->timezone('Australia/Sydney')->name('agency-moves-remind')->onOneServer(); // Sprint 34.1
 Schedule::command('soldly:trials:remind')->dailyAt('09:10')->timezone('Australia/Sydney')->withoutOverlapping()->onOneServer();
 Schedule::command('soldly:subscriptions:enforce')->hourly()->withoutOverlapping()->onOneServer();
 Schedule::command('soldly:subscriptions:sync-agents')->dailyAt('02:40')->withoutOverlapping()->onOneServer();
 Schedule::command('soldly:reviews:remind')->hourly()->withoutOverlapping()->onOneServer();
 
 // Portal processing reports and enquiries (Sprint 5.2).
-Schedule::call(fn () => app(PortalHealth::class)->resendStuck())->dailyAt('05:10')->name('portals-stuck')->onOneServer(); // Sprint 31.5
+Schedule::call(function (): void {
+    app(PortalHealth::class)->resendStuck();
+})->dailyAt('05:10')->name('portals-stuck')->onOneServer(); // Sprint 31.5
 Schedule::command('soldly:portals:reports')->everyFiveMinutes()->withoutOverlapping()->onOneServer();
 Schedule::command('soldly:portals:leads')->everyFiveMinutes()->withoutOverlapping()->onOneServer();
 
@@ -169,16 +207,22 @@ Schedule::command('soldly:mcs:results')->dailyAt('05:13')->timezone('Australia/S
 Schedule::command('soldly:mcs:results --email')->weeklyOn(1, '07:52')->timezone('Australia/Sydney')->onOneServer();
 
 // Partner revenue statement (Sprint 35.8): last month's, worked out and emailed on the 2nd.
-Schedule::call(fn () => app(PartnerStatements::class)->monthly())->monthlyOn(2, '06:37')->timezone('Australia/Sydney')->name('partner-statement')->onOneServer();
+Schedule::call(function (): void {
+    app(PartnerStatements::class)->monthly();
+})->monthlyOn(2, '06:37')->timezone('Australia/Sydney')->name('partner-statement')->onOneServer();
 
 // Website bot chats without consent go after 90 days (Sprint 39.2).
 Schedule::command('soldly:bots:prune')->dailyAt('03:40')->timezone('Australia/Sydney')->onOneServer();
 
 // Referral commission past its holding period joins partners' wallets (Sprint 40.2).
-Schedule::call(fn () => app(PartnerCommissions::class)->release())->name('partners-release')->dailyAt('02:10')->timezone('Australia/Sydney')->onOneServer();
+Schedule::call(function (): void {
+    app(PartnerCommissions::class)->release();
+})->name('partners-release')->dailyAt('02:10')->timezone('Australia/Sydney')->onOneServer();
 
 // Referral payouts on HQ's payout day (Sprint 40.3).
-Schedule::call(fn () => app(PartnerPayouts::class)->due())->name('partners-payouts')->dailyAt('06:20')->timezone('Australia/Sydney')->onOneServer();
+Schedule::call(function (): void {
+    app(PartnerPayouts::class)->due();
+})->name('partners-payouts')->dailyAt('06:20')->timezone('Australia/Sydney')->onOneServer();
 Schedule::command('soldly:academy:videos')->everyTwoMinutes()->withoutOverlapping()->onOneServer(); // Academy presenter videos (Sprint 42.4)
 Schedule::command('soldly:coach:send')->everyFifteenMinutes()->withoutOverlapping()->onOneServer(); // daily coach (Sprint 42.6)
 Schedule::command('soldly:recognition:prepare')->dailyAt('06:10')->timezone('Australia/Sydney')->withoutOverlapping()->onOneServer(); // 15-day recognition (Sprint 42.7)

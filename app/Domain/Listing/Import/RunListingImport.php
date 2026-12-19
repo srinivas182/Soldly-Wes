@@ -2,6 +2,7 @@
 
 namespace App\Domain\Listing\Import;
 
+use App\Domain\Shared\Queue\RunsLong;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Throwable;
@@ -9,13 +10,16 @@ use Throwable;
 /** Runs a confirmed Switch to SoldSolo import in the background. */
 class RunListingImport implements ShouldQueue
 {
-    use Queueable;
+    use Queueable, RunsLong;
 
     public int $tries = 3;
 
     public int $timeout = 900;
 
-    public function __construct(public readonly int $importId) {}
+    public function __construct(public readonly int $importId)
+    {
+        $this->runLong();
+    }
 
     public function handle(ListingImports $imports): void
     {

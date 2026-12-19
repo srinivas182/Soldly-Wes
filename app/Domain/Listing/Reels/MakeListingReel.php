@@ -3,6 +3,7 @@
 namespace App\Domain\Listing\Reels;
 
 use App\Domain\Listing\Models\Listing;
+use App\Domain\Shared\Queue\RunsLong;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -12,7 +13,7 @@ use Illuminate\Queue\InteractsWithQueue;
 /** Makes or remakes one listing's reel in the background (Sprint 16.4). One at a time per listing. */
 class MakeListingReel implements ShouldBeUnique, ShouldQueue
 {
-    use Dispatchable, InteractsWithQueue, Queueable;
+    use Dispatchable, InteractsWithQueue, Queueable, RunsLong;
 
     public int $tries = 1;
 
@@ -20,7 +21,10 @@ class MakeListingReel implements ShouldBeUnique, ShouldQueue
 
     public int $uniqueFor = 900;
 
-    public function __construct(public readonly int $listingId) {}
+    public function __construct(public readonly int $listingId)
+    {
+        $this->runLong();
+    }
 
     public function uniqueId(): string
     {
