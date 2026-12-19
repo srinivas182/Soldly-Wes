@@ -1,5 +1,7 @@
 # Cell 1 on production-grade servers (Sprint 49.1)
 
+> Day-to-day running with several cells (releases in waves, health gate, capacity, incidents): [cells-runbook.md](cells-runbook.md).
+
 Today Soldly runs on one droplet (app, database, Redis, files). This runbook moves it to a **cell**: two or more app
 nodes behind a load balancer, managed PostgreSQL with a standby, managed Redis (Valkey) and files on Spaces, all in
 Sydney. The code is ready and switched off by default; nothing changes until these steps are run.

@@ -1,0 +1,10 @@
+# Sprint 49.6: the cells release-waves.sh releases to. Copy to cells.conf on the machine that runs
+# releases (the CI runner or an operator's laptop with SSH access to the nodes).
+#
+# <cell id>  <wave>  <node addresses, comma-separated, node 1 first>
+# Wave 0: internal cells (demo, test agencies). Wave 1: the one customer cell watched for 30 minutes.
+# Wave 2 and up: everyone else, a few cells at a time.
+c0   0   10.10.0.5
+c1   1   10.11.0.5,10.11.0.6
+c2   2   10.12.0.5,10.12.0.6
+c3   2   10.13.0.5,10.13.0.6

@@ -16,6 +16,9 @@ return [
     */
     'demo_data' => (bool) env('SOLDLY_DEMO_DATA', false),
 
+    // Sprint 49.6: a cell made for load testing (soldly:loadtest:seed fills it). Never on a live cell.
+    'loadtest' => (bool) env('SOLDLY_LOADTEST', false),
+
     /*
     | Demo mode for the prospect test site (Sprint 14.6). Captures every email, text, WhatsApp,
     | portal, CRM, calendar, feed and payment call instead of sending it, adds one-click sign-in

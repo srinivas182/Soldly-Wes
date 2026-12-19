@@ -21,6 +21,9 @@ class CellsController extends Controller
         $hosts = $db->table('cell_hosts')->selectRaw('cell_id, count(*) as n')->groupBy('cell_id')->pluck('n', 'cell_id');
         $listings = $db->table('listing_index')->selectRaw('cell_id, count(*) as n')->groupBy('cell_id')->pluck('n', 'cell_id');
 
+        // Sprint 49.6: which release each cell is on and how its wave went.
+        $releases = $db->table('cells')->get(['id', 'release_tag', 'release_status', 'release_note', 'released_at'])->keyBy('id');
+
         $totals = array_fill_keys(self::FIGURES, 0);
         $cells = [];
         foreach ($directory->cells() as $id => $cell) {
@@ -40,6 +43,10 @@ class CellsController extends Controller
                 'people' => (int) ($people[$id] ?? 0),
                 'site_addresses' => (int) ($hosts[$id] ?? 0),
                 'listings_indexed' => (int) ($listings[$id] ?? 0),
+                'release' => ($r = $releases->get($id)) !== null && $r->release_tag !== null ? [
+                    'tag' => substr((string) $r->release_tag, 0, 12), 'status' => (string) $r->release_status,
+                    'note' => $r->release_note, 'at' => $r->released_at,
+                ] : null,
                 'figures_day' => $latest?->day,
                 'figures' => array_intersect_key($figures, array_flip(self::FIGURES)),
             ];

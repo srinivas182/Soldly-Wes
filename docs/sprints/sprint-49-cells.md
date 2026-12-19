@@ -64,6 +64,19 @@ each cell reports its daily figures to `cell_metrics`. Admin → Cells (super ad
 every cell with its agencies, people, site addresses, indexed listings and subscriptions, the platform totals, and
 which multi-cell settings are on. Command `soldly:cells:sync --push --figures --index`.
 
+49.6 built: `deploy/cell/release-waves.sh` releases one image in waves from `cells.conf` (wave 0 internal cells;
+wave 1 one customer cell watched 30 minutes, checked every 5; then 3 cells at a time), with a health gate after each
+and per-cell rollback to the release it was on; the release stops at the first failure, so a bad release only reaches
+cell 0 or the first customer cell (`DRY_RUN=1` rehearses it). The gate (`soldly:cells:release-health`) reads per-minute
+counts kept by `RecordRequestHealth`: server errors over 1%, 95% of pages over 1,000 ms, or more than 5 failed jobs.
+Each cell's release and how it went is recorded in the directory (`soldly:cells:release-report`) and shown on Admin →
+Cells. Database changes are two-step, and a test fails any new migration that removes or renames without a
+`two-step:` note. Load test kit: `soldly:loadtest:seed` (load-test cells only, refuses with real people on the cell)
+fills a cell with 5,000 agencies, 25,000 sign-ins and 40,000 listings; `deploy/loadtest/cell-capacity.js` (GitHub →
+Load test → `cell-capacity`) runs visitors and signed-in agents and principals together against the 0.5 s / 1% target.
+The full-size run needs a load-test cell on DigitalOcean (owner's go-ahead for the cost); until then the working
+estimate of 3,000–5,000 agencies per cell stands. Runbook: `docs/deploy/cells-runbook.md`.
+
 Finding (16 Dec), and why RLS moved to 49.2b: only five models use the agency scope (listings, enquiries, offices,
 agent profiles, portal accounts), and the code has 229 deliberate cross-agency queries (networks managing member
 offices, matching, the main site, imports, the Feed API), many of them run while an agency member is signed in. A

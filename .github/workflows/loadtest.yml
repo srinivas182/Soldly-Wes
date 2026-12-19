@@ -14,6 +14,14 @@ on:
       vus:
         description: Visitors at the busiest moment
         default: '30'
+      script:
+        description: Which test (public-pages, or cell-capacity for a load-test cell filled by soldly:loadtest:seed)
+        type: choice
+        options: [public-pages, cell-capacity]
+        default: public-pages
+      agencies:
+        description: cell-capacity only - agencies on the load-test cell
+        default: '5000'
 
 permissions:
   contents: read
@@ -21,12 +29,12 @@ permissions:
 jobs:
   k6:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: grafana/setup-k6-action@v1
       - name: Run the load test
-        run: k6 run --summary-export=summary.json -e BASE="${{ inputs.base }}" -e HOMES="${{ inputs.homes }}" -e VUS="${{ inputs.vus }}" deploy/loadtest/public-pages.js
+        run: k6 run --summary-export=summary.json -e BASE="${{ inputs.base }}" -e HOMES="${{ inputs.homes }}" -e VUS="${{ inputs.vus }}" -e AGENCIES="${{ inputs.agencies }}" "deploy/loadtest/${{ inputs.script }}.js"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
