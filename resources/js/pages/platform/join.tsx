@@ -3,6 +3,7 @@ import { Check, LoaderCircle } from 'lucide-react';
 import { type FormEventHandler, useCallback, useEffect, useState } from 'react';
 
 import InputError from '@/components/input-error';
+import { TestAbnHint } from '@/components/soldly/test-abn-hint';
 import { Turnstile } from '@/components/soldly/turnstile';
 import { PasswordInput } from '@/components/ui/password-input';
 import PlatformLayout from '@/layouts/platform-layout';
@@ -224,6 +225,7 @@ export default function Join({ plans, selectedPlan, interval, states, abnLookup,
                             )}
                         </p>
                         <InputError message={errors.abn} className="mt-1" />
+                        <TestAbnHint onUse={(v) => setData('abn', v)} />
                     </div>
                     {(!abnLookup || abn.state === 'unknown') && (
                         <>

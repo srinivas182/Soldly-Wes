@@ -121,7 +121,10 @@ describe('BackOfficeShell', () => {
 
         // The mocked user is not a super admin.
         expect(screen.queryByRole('link', { name: 'Website builder' })).toBeNull();
-        expect(screen.getByRole('link', { name: 'Billing' })).toHaveAttribute('href', '/admin/billing');
+        expect(screen.queryByRole('link', { name: 'Revenue and growth' })).toBeNull();
+        expect(screen.queryByRole('link', { name: 'Cells' })).toBeNull();
+        expect(screen.getByRole('link', { name: 'Billing and payments' })).toHaveAttribute('href', '/admin/billing');
+        expect(screen.getByRole('link', { name: 'Agent tools' })).toHaveAttribute('href', '/admin/agent-tools');
     });
 
     it('shows assistants only the agency pages they use (Sprint 48.12)', () => {

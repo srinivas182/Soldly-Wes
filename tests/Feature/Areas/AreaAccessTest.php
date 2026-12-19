@@ -43,7 +43,9 @@ class AreaAccessTest extends TestCase
         $this->actingAs($buyer)->get('/agency')->assertForbidden();
 
         $this->actingAs($agent)->get('/agent')->assertOk();
-        $this->actingAs($agent)->get('/agency')->assertForbidden();
+        // 48.14 (test case SIGN-04): the agency home sends an agent to their own back office; other agency pages stay closed.
+        $this->actingAs($agent)->get('/agency')->assertRedirect('/agent');
+        $this->actingAs($agent)->get('/agency/team')->assertForbidden();
 
         $this->actingAs($assistant)->get('/agent')->assertForbidden();
     }

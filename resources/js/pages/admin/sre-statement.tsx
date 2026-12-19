@@ -2,6 +2,7 @@ import { router, useForm, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 
 import InputError from '@/components/input-error';
+import { AdminMoneyTabs } from '@/components/soldly/admin-money-tabs';
 import { PageHeader } from '@/components/soldly/page-header';
 import { SectionCard } from '@/components/soldly/section-card';
 import BackOfficeShell from '@/layouts/back-office-shell';
@@ -86,6 +87,7 @@ export default function SreStatementPage({ statement, months }: { statement: Sta
                 title="socialrealestate.ai statement"
                 description="What Soldly owes SRE each month for Soldly packages with SRE included, checked against SRE's own figures."
             />
+            <AdminMoneyTabs current="socialrealestate.ai" />
             {typeof flash.status === 'string' && (
                 <p role="status" className="bg-tone-green-bg text-tone-green-fg mb-4 rounded-xl p-3 text-sm">
                     {flash.status}

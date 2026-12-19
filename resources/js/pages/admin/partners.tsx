@@ -1,6 +1,7 @@
 import { Link, router, useForm } from '@inertiajs/react';
 import { type ReactNode } from 'react';
 
+import { AdminMoneyTabs } from '@/components/soldly/admin-money-tabs';
 import { FlashStatus } from '@/components/soldly/flash-status';
 import { PageHeader } from '@/components/soldly/page-header';
 import { SectionCard } from '@/components/soldly/section-card';
@@ -109,6 +110,7 @@ export default function AdminPartners({
                 title="Referral partners"
                 description="Every agency and agent is a partner. Set the rates and payouts, and approve payouts here."
             />
+            <AdminMoneyTabs current="Referral partners" />
             <FlashStatus />
             {funnel && filters && (
                 <Overview funnel={funnel} leaderboard={leaderboard} list={list} filters={filters} agencies={agencies} defaults={settings.rates} />
@@ -600,6 +602,10 @@ function PartnerRow({ row, fallback }: { row: Row; fallback: number }) {
                 <span className="text-brand-muted block text-xs">
                     {KIND[row.kind]} · {row.code}
                 </span>
+                {/* The partner's link, so HQ can test it (tester report, 19 Dec 2026). */}
+                <a href={`/r/${row.code}`} target="_blank" rel="noreferrer" className="text-brand-green block text-xs underline">
+                    Partner link: /r/{row.code}
+                </a>
             </td>
             <td className="py-2 pr-3 text-right">{row.clicks}</td>
             <td className="py-2 pr-3 text-right">{row.leads}</td>

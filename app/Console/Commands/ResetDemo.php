@@ -52,6 +52,8 @@ class ResetDemo extends Command
             $this->call('migrate:fresh', ['--force' => true, '--seed' => true]);
             $this->call('db:seed', ['--class' => DemoWorldSeeder::class, '--force' => true]);
             $snapshot->restore($staff);
+            // The partner, designer and developer sign-ins and the test promo code come back every night too (tester report, 19 Dec 2026).
+            $this->call('soldly:demo:accounts');
             Cache::flush();
             Cache::put('soldly.demo.reset_at', now()->toIso8601String(), now()->addDays(3));
         } finally {

@@ -1,6 +1,7 @@
 import { router, useForm, usePage } from '@inertiajs/react';
 
 import InputError from '@/components/input-error';
+import { AdminMoneyTabs } from '@/components/soldly/admin-money-tabs';
 import { PageHeader } from '@/components/soldly/page-header';
 import { SectionCard } from '@/components/soldly/section-card';
 import BackOfficeShell from '@/layouts/back-office-shell';
@@ -66,6 +67,7 @@ export default function PartnerStatements({ period, statement, periods, settings
                 title="Partner revenue statement"
                 description="SoldSolo's revenue each month and each partner's share, checked against Stripe. Worked out and emailed to both partners on the 2nd."
             />
+            <AdminMoneyTabs current="Partner statements" />
             {typeof flash.status === 'string' && (
                 <p role="status" className="bg-tone-green-bg text-tone-green-fg mb-4 rounded-xl p-3 text-sm">
                     {flash.status}

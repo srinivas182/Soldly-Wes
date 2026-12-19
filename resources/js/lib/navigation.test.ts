@@ -14,19 +14,44 @@ describe('navigation', () => {
         expect(isCurrent('/admin/design-system', '/admin/design-system')).toBe(true);
     });
 
-    it('gives every area a menu of at most 16 items (grouped menus more: agency 18, admin 20), each with a title and link', () => {
+    it('gives every area a menu of at most 16 items (grouped menus more: agency 18, admin 29), each with a title and link', () => {
         for (const [area, groups] of Object.entries(navigation)) {
             const items = groups.flatMap((group) => group.items);
             // Grouped menus: admin's Platform group (28.1) and Website requests, agency's Website changes (30.4).
+            // 19 Dec 2026: every head office page is in the admin menu, in five groups (testers could not find them).
             // Sprint 48.12: agency items can be for some roles only, so count what each role sees.
             for (const role of area === 'agency' ? ['principal', 'admin', 'assistant'] : ['any']) {
                 const seen = items.filter((item) => !item.roles || item.roles.includes(role));
-                expect(seen.length).toBeLessThanOrEqual(area === 'admin' ? 20 : area === 'agency' ? 18 : 16);
+                expect(seen.length).toBeLessThanOrEqual(area === 'admin' ? 29 : area === 'agency' ? 18 : 16);
             }
             for (const item of items) {
                 expect(item.title).not.toBe('');
                 expect(item.href.startsWith('/')).toBe(true);
             }
+        }
+    });
+
+    it('links every head office page from the admin menu or the Billing and payments tabs', async () => {
+        const { ADMIN_MONEY_TABS } = await import('@/components/soldly/admin-money-tabs');
+        const hrefs = [...navigation.admin.flatMap((g) => g.items.map((i) => i.href)), ...ADMIN_MONEY_TABS.map((t) => t.href)];
+        for (const page of [
+            '/admin/agent-tools',
+            '/admin/academy',
+            '/admin/rewards',
+            '/admin/storefront',
+            '/admin/developers',
+            '/admin/cells',
+            '/admin/phone-apps',
+            '/admin/revenue',
+            '/admin/ai-assistants',
+            '/admin/payments-report',
+            '/admin/pay-later',
+            '/admin/sre-statement',
+            '/admin/partner-statements',
+            '/admin/partners',
+            '/admin/ads',
+        ]) {
+            expect(hrefs).toContain(page);
         }
     });
 });

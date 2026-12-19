@@ -6,7 +6,8 @@ const put = vi.fn();
 vi.mock('@/layouts/back-office-shell', () => ({ default: ({ children }: { children: React.ReactNode }) => <div>{children}</div> }));
 vi.mock('@inertiajs/react', () => ({
     router: { post: (...a: unknown[]) => post(...a), put: (...a: unknown[]) => put(...a) },
-    usePage: () => ({ props: { flash: { status: null }, errors: {} } }),
+    usePage: () => ({ props: { flash: { status: null }, errors: {}, auth: { isSuperAdmin: true } } }),
+    Link: ({ href, children }: { href: string; children: React.ReactNode }) => <a href={href}>{children}</a>,
 }));
 
 import SrePayments from './sre-payments';

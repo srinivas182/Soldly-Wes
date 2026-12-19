@@ -29,7 +29,17 @@ class EnsureArea
     {
         $user = $request->user();
 
-        abort_unless($user instanceof User && $this->areas->canUse($user, Area::from($area)), 403);
+        abort_unless($user instanceof User, 403);
+
+        if (! $this->areas->canUse($user, Area::from($area))) {
+            // An agent who opens the agency's home page goes to their own back office (tester report,
+            // 19 Dec 2026). Other agency pages, and every other area, still say no.
+            if ($area === 'agency' && $request->isMethod('GET') && $request->route()?->getName() === 'agency.home'
+                && $this->areas->canUse($user, Area::Agent)) {
+                return redirect('/agent');
+            }
+            abort(403);
+        }
 
         if ($area === 'agency' && app(CurrentAgency::class)->role() === AgencyRole::Assistant && self::notForAssistants($request->route()?->getName())) {
             abort(403, 'Assistants don’t use this page. Ask your principal or office manager.');

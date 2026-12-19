@@ -6,12 +6,14 @@ use App\Domain\Agency\Enums\AgencyRole;
 use App\Domain\Agency\Enums\MembershipStatus;
 use App\Domain\Agency\Models\Agency;
 use App\Domain\Agency\Models\AgentProfile;
+use App\Domain\Billing\Promo\PromoCode;
 use App\Domain\Demo\Demo;
 use App\Domain\Developer\DeveloperApps;
 use App\Domain\Developer\Models\Developer;
 use App\Domain\Identity\Enums\PlatformRole;
 use App\Domain\Marketing\Models\TemplateDesigner;
 use App\Domain\Partners\Models\Partner;
+use App\Domain\Storefront\Models\Storefront;
 use App\Models\User;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Hash;
@@ -39,6 +41,9 @@ class DemoAccounts extends Command
         ['Nina Rossi', 'nina@designer.soldly.test', 'designer'],
         ['Dev Patel', 'dev@developer.soldly.test', 'developer'],
     ];
+
+    /** A 10% code that ended yesterday (tester report, 19 Dec 2026). */
+    public const ENDED_PROMO = 'ENDED10';
 
     protected $signature = 'soldly:demo:accounts';
 
@@ -88,7 +93,18 @@ class DemoAccounts extends Command
             };
             $rows[] = [ucfirst($role), $name, $email, $added ? 'added' : 'already there'];
         }
+        // A promo code that has already ended, on Soldly's own storefront and the demo agency's, so
+        // testers can check that an ended code is refused: the form only takes future end dates.
+        $ended = 0;
+        foreach (Storefront::query()->where('is_house', true)->orWhere('agency_id', $agency->id)->get() as $storefront) {
+            $promo = PromoCode::query()->firstOrCreate(['storefront_id' => $storefront->id, 'code' => self::ENDED_PROMO], [
+                'description' => 'Demo: ended yesterday, for testing', 'kind' => 'percent', 'amount' => 1000,
+                'starts_at' => now()->subMonth(), 'expires_at' => now()->subDay(),
+            ]);
+            $ended += $promo->wasRecentlyCreated ? 1 : 0;
+        }
         $this->table(['Role', 'Name', 'Email', ''], $rows);
+        $this->line('Ended promo code for testing: '.self::ENDED_PROMO.($ended > 0 ? ' (added)' : ' (already there)').'.');
         $this->line('Demo accounts sign in with the password "password", or with the one-click buttons on the sign-in page.');
 
         return self::SUCCESS;

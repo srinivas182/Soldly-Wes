@@ -175,15 +175,20 @@ class RevenueReport
         return $day === null ? null : substr((string) $day, 0, 10);
     }
 
-    /** @param  list<array<string, mixed>>  $rows */
-    public static function csv(array $rows): string
+    /**
+     * @param  list<array<string, mixed>>  $rows
+     * @param  list<string>  $headings  used when there are no rows
+     */
+    public static function csv(array $rows, array $headings = []): string
     {
         $out = fopen('php://temp', 'r+');
         if ($out === false) {
             return '';
         }
-        if ($rows !== []) {
-            fputcsv($out, array_keys($rows[0]));
+        // An empty period still gets its column headings, so the file never opens blank (tester report, 19 Dec 2026).
+        $columns = $rows !== [] ? array_keys($rows[0]) : $headings;
+        if ($columns !== []) {
+            fputcsv($out, $columns);
         }
         foreach ($rows as $row) {
             fputcsv($out, array_map(fn ($v) => self::safe($v), array_values($row)));

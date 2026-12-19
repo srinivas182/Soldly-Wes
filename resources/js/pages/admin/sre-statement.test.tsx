@@ -4,7 +4,8 @@ import { describe, expect, it, vi } from 'vitest';
 vi.mock('@/layouts/back-office-shell', () => ({ default: ({ children }: { children: React.ReactNode }) => <div>{children}</div> }));
 vi.mock('@inertiajs/react', () => ({
     router: { get: vi.fn(), post: vi.fn(), put: vi.fn() },
-    usePage: () => ({ props: { flash: { status: null }, errors: {} } }),
+    usePage: () => ({ props: { flash: { status: null }, errors: {}, auth: { isSuperAdmin: true } } }),
+    Link: ({ href, children }: { href: string; children: React.ReactNode }) => <a href={href}>{children}</a>,
     useForm: () => ({ data: { file: null }, setData: vi.fn(), post: vi.fn(), processing: false, errors: {} }),
 }));
 

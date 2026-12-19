@@ -2,6 +2,7 @@ import { useForm, usePage } from '@inertiajs/react';
 import { type FormEventHandler } from 'react';
 
 import InputError from '@/components/input-error';
+import { TestAbnHint } from '@/components/soldly/test-abn-hint';
 import StorefrontLayout from '@/layouts/storefront-layout';
 import { type SharedData } from '@/types';
 
@@ -280,6 +281,7 @@ export default function NetworkJoin({
                                     onChange={(e) => form.setData('abn', e.target.value)}
                                 />
                                 <InputError message={form.errors.abn} />
+                                <TestAbnHint onUse={(v) => form.setData('abn', v)} />
                             </label>
                             <label className="font-medium">
                                 Professional indemnity insurer (optional)

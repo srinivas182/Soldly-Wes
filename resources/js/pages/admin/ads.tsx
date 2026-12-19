@@ -1,6 +1,7 @@
 import { router } from '@inertiajs/react';
 import { useState } from 'react';
 
+import { AdminMoneyTabs } from '@/components/soldly/admin-money-tabs';
 import { FlashStatus } from '@/components/soldly/flash-status';
 import { PageHeader } from '@/components/soldly/page-header';
 import { SectionCard } from '@/components/soldly/section-card';
@@ -35,6 +36,7 @@ export default function AdminAds({ margin, ready, ads, billed }: AdminAdsProps) 
                 title="Ads"
                 description="Every agency’s ads through Soldly’s Meta and Google accounts, what they spent and Soldly’s margin."
             />
+            <AdminMoneyTabs current="Ads and margin" />
             <FlashStatus />
             <div className="grid gap-5 xl:grid-cols-[1fr_2fr]">
                 <SectionCard title="Margin and accounts">

@@ -5,6 +5,7 @@ import { useState } from 'react';
 import InputError from '@/components/input-error';
 import { PageHeader } from '@/components/soldly/page-header';
 import { SectionCard } from '@/components/soldly/section-card';
+import { TestAbnHint } from '@/components/soldly/test-abn-hint';
 import BackOfficeShell from '@/layouts/back-office-shell';
 import { formatPrice } from '@/lib/money';
 import { type AreaKey } from '@/lib/navigation';
@@ -273,6 +274,7 @@ function PayoutSection({
                         ABN
                         <input className={field} inputMode="numeric" value={form.data.abn} onChange={(e) => form.setData('abn', e.target.value)} />
                         <InputError message={form.errors.abn} />
+                        <TestAbnHint onUse={(v) => form.setData('abn', v)} />
                     </label>
                     <label className="flex items-center gap-2 font-medium sm:mt-6">
                         <input
