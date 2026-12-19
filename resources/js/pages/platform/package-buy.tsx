@@ -8,7 +8,7 @@ import { PackageChannels } from '@/components/soldly/package-channels';
 import { EveryPackage, InclGst, SELLER_PRICES_NOTE, packageLines, useSellerPrice } from '@/components/soldly/price-cards';
 import { SuburbInput } from '@/components/soldly/suburb-input';
 import PlatformLayout from '@/layouts/platform-layout';
-import { formatCents, formatPrice } from '@/lib/money';
+import { formatPrice } from '@/lib/money';
 
 interface PackageOption {
     included?: string[];
@@ -145,7 +145,7 @@ export default function PackageBuy({ packages, chosen, rent = false, agencies, c
                                         />
                                     </span>
                                     <span className="mt-2 text-2xl font-extrabold">
-                                        {formatCents(sellerPrice(p.price_cents, p.plus_gst))}
+                                        {formatPrice(sellerPrice(p.price_cents, p.plus_gst))}
                                         <InclGst show={p.plus_gst} />
                                     </span>
                                     <span className="text-brand-muted text-sm">{p.billing_note}</span>
