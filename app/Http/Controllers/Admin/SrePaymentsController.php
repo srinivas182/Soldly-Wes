@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Domain\Analytics\RevenueReport;
 use App\Domain\Billing\PaymentsReport;
 use App\Domain\Sre\SreBilling;
 use App\Domain\Sre\SrePayment;
@@ -28,6 +29,7 @@ class SrePaymentsController extends Controller
             Route::get('sre-payments/return', [self::class, 'returned'])->name('sre-payments.return');
             Route::put('sre-payments/switch', [self::class, 'switch'])->name('sre-payments.switch');
             Route::get('payments-report', [self::class, 'report'])->name('payments-report'); // Sprint 48.4
+            Route::get('payments-report.csv', [self::class, 'reportCsv'])->middleware('throttle:20,1')->name('payments-report.csv'); // PAYM-01, QA round 2
             Route::post('sre-payments/{payment}/refund', [self::class, 'refund'])->whereNumber('payment')->middleware('throttle:10,1')->name('sre-payments.refund'); // Sprint 48.2
         });
     }
@@ -47,13 +49,31 @@ class SrePaymentsController extends Controller
     /** HQ's payments report for a month (Sprint 48.4). */
     public function report(Request $request, PaymentsReport $report): Response
     {
-        $period = (string) $request->query('period', now('Australia/Sydney')->format('Y-m'));
-        abort_unless(preg_match('/^20\d{2}-(0[1-9]|1[0-2])$/', $period) === 1, 404);
+        $period = $this->period($request);
 
         return Inertia::render('admin/payments-report', [
             'report' => $report->for($period),
             'months' => collect(range(0, 11))->map(fn (int $i) => now('Australia/Sydney')->startOfMonth()->subMonths($i)->format('Y-m'))->all(),
         ]);
+    }
+
+    /** Every payment in the month as a CSV, GST in its own column (PAYM-01, QA round 2). */
+    public function reportCsv(Request $request, PaymentsReport $report): SymfonyResponse
+    {
+        $period = $this->period($request);
+
+        return response(RevenueReport::csv($report->rows($period), PaymentsReport::CSV_HEADINGS), 200, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+            'Content-Disposition' => "attachment; filename=\"payments-{$period}.csv\"",
+        ]);
+    }
+
+    private function period(Request $request): string
+    {
+        $period = (string) $request->query('period', now('Australia/Sydney')->format('Y-m'));
+        abort_unless(preg_match('/^20\d{2}-(0[1-9]|1[0-2])$/', $period) === 1, 404);
+
+        return $period;
     }
 
     public function onboarding(Request $request): SymfonyResponse

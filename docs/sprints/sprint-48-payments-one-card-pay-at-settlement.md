@@ -139,3 +139,16 @@ fields and the preview were squeezed into thin columns and the preview text wrap
 - The form uses Tailwind container queries (`@container`, `@3xl:` and `@md:`): side by side only when
   the form itself is at least 48rem wide. In the narrow list the preview sits under the form.
 - Test: `resources/js/pages/areas/agency/packages.test.tsx`.
+
+## 48.21 Payments CSV for a month (PAYM-01, QA round 2, 19 Dec 2026)
+
+QA retest: the Payments report tab had no download. The 48.18 link on Billing → Payments only led
+to that tab. Test PAYM-01 expects "a file with every payment, GST shown separately".
+
+- "Download <month> (CSV)" beside the month picker on Admin → Billing and payments → Payments report.
+- `GET /admin/payments-report.csv?period=YYYY-MM` (super admins, 20 a minute). One row per payment
+  taken that month (Soldly's and agencies', paid, no charge or refunded; not pending or cancelled):
+  date (Sydney), receipt, buyer, email, what it was for, listing, paid to, method, total inc GST, GST,
+  total ex GST, refunded, status. An empty month still has its headings. Cells that start like a
+  spreadsheet formula are made safe (the same writer as the revenue CSV).
+- Tests: `PaymentsReportTest` and `payments-report.test.tsx`.
