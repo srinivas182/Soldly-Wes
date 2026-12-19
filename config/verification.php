@@ -35,6 +35,6 @@ return [
     'finance_keep_days' => 90,
 
     'models' => [
-        'finance_reader' => env('AI_MODEL_FINANCE', env('AI_MODEL_CHECKER', 'au.anthropic.claude-haiku-4-5-20251001-v1:0')),
+        'finance_reader' => env('AI_MODEL_FINANCE', env('AI_MODEL_CHECKER', 'claude-haiku-5-5')),
     ],
 ];

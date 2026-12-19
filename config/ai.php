@@ -20,16 +20,21 @@ return [
         'url' => env('ANTHROPIC_API_URL', 'https://api.anthropic.com/v1/messages'),
     ],
 
-    // Australian inference profile ids. Writing uses a Sonnet-class model; photo features and
-    // checks use a Haiku-class model to keep the cost per listing to cents.
+    // Claude API model ids (owner decision 13 Dec 2026: the Claude API directly). Writing uses a
+    // Sonnet-class model; photo features and checks a Haiku-class one, to keep the cost per listing to
+    // cents. With Bedrock, set AI_MODEL_* to the Australian inference profile ids instead.
+    // 19 Dec 2026: Sonnet 4.5 was retired on 30 Nov 2026 (the AI writer and Ask Soldly stopped answering).
     'models' => [
-        'writer' => env('AI_MODEL_WRITER', 'au.anthropic.claude-sonnet-4-5-20250929-v1:0'),
-        'checker' => env('AI_MODEL_CHECKER', 'au.anthropic.claude-haiku-4-5-20251001-v1:0'),
+        'writer' => env('AI_MODEL_WRITER', 'claude-sonnet-5-5'),
+        'checker' => env('AI_MODEL_CHECKER', 'claude-haiku-5-5'),
+        // Used when Anthropic says a model no longer exists (retired), so AI features keep working until
+        // the settings are updated. The switch is logged as an error.
+        'fallback' => env('AI_MODEL_FALLBACK', 'claude-sonnet-5-5'),
     ],
 
     // The buyer assistant (Sprint 6.4): a fast model, a daily cap per listing, and per buyer.
     'assistant' => [
-        'model' => env('AI_MODEL_ASSISTANT', env('AI_MODEL_CHECKER', 'au.anthropic.claude-haiku-4-5-20251001-v1:0')),
+        'model' => env('AI_MODEL_ASSISTANT', env('AI_MODEL_CHECKER', 'claude-haiku-5-5')),
         'per_listing_daily' => (int) env('AI_ASSISTANT_PER_LISTING_DAILY', 150),
         'per_conversation_daily' => 20,
     ],
