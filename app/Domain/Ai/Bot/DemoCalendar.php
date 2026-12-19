@@ -38,6 +38,27 @@ class DemoCalendar
         ];
     }
 
+    /** The demo hours in words, e.g. "Monday 10:00am to 4:00pm; ... Saturday and Sunday: no demos." */
+    public function hoursSentence(): string
+    {
+        $hours = $this->config()['hours'];
+        $open = [];
+        $closed = [];
+        foreach ([1 => 'Monday', 2 => 'Tuesday', 3 => 'Wednesday', 4 => 'Thursday', 5 => 'Friday', 6 => 'Saturday', 7 => 'Sunday'] as $iso => $day) {
+            $range = $hours[$iso] ?? $hours[(string) $iso] ?? null;
+            if (is_array($range) && is_string($range[0] ?? null) && is_string($range[1] ?? null)) {
+                $open[] = $day.' '.Carbon::parse($range[0])->format('g:ia').' to '.Carbon::parse($range[1])->format('g:ia');
+            } else {
+                $closed[] = $day;
+            }
+        }
+        if ($open === []) {
+            return 'No demo times are open at the moment.';
+        }
+
+        return implode('; ', $open).'.'.($closed !== [] ? ' No demos on '.implode(', ', $closed).'.' : '');
+    }
+
     /**
      * Free start times by day.
      *

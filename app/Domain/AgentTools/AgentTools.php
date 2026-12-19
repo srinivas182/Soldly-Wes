@@ -43,7 +43,46 @@ class AgentTools
         'api' => 'API and webhooks',
     ];
 
+    /** Words that name each tool on a plan's price card, lower case. */
+    private const CARD_WORDS = [
+        'ads' => ['paid ads'],
+        'newsletters' => ['newsletter'],
+        'plans' => ['follow-up plans'],
+        'goals' => ['goals', 'scorecard'],
+        'briefs' => ['lead briefs'],
+        'mailbox' => ['mailbox'],
+        'number' => ['text number'],
+        'booking' => ['booking calls'],
+    ];
+
     public function __construct(private readonly Settings $settings, private readonly AuditLogger $audit) {}
+
+    /**
+     * A plan's price-card lines without the tools HQ switched off for that plan (Admin → Agent tools),
+     * so /pricing never promises a tool the plan leaves out.
+     *
+     * @param  array<int, mixed>  $features
+     * @return list<string>
+     */
+    public static function cardFeatures(string $slug, array $features): array
+    {
+        /** @var array<string, list<string>> $off */
+        $off = (array) app(Settings::class)->get('agent_tools.off_by_plan', []);
+        $words = [];
+        foreach ((array) ($off[$slug] ?? []) as $tool) {
+            array_push($words, ...(self::CARD_WORDS[$tool] ?? []));
+        }
+
+        return array_values(array_filter(array_map('strval', $features), function (string $line) use ($words): bool {
+            foreach ($words as $word) {
+                if (str_contains(mb_strtolower($line), $word)) {
+                    return false;
+                }
+            }
+
+            return true;
+        }));
+    }
 
     public function enabled(int $agencyId, ?int $userId, string $tool): bool
     {

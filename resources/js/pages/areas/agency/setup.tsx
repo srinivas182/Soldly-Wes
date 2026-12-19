@@ -6,6 +6,7 @@ import InputError from '@/components/input-error';
 import { PageHeader } from '@/components/soldly/page-header';
 import { SectionCard } from '@/components/soldly/section-card';
 import { type Checklist, SetupChecklist } from '@/components/soldly/setup-checklist';
+import { TestAbnHint } from '@/components/soldly/test-abn-hint';
 import BackOfficeShell from '@/layouts/back-office-shell';
 import { type SharedData } from '@/types';
 
@@ -338,6 +339,7 @@ function AbnForm({ agency, status }: { agency: SetupProps['agency']; status: str
                             aria-describedby={form.errors.abn ? 'agency-abn-error' : undefined}
                         />
                         <InputError id="agency-abn-error" message={form.errors.abn} className="mt-1" />
+                        <TestAbnHint onUse={(v) => form.setData('abn', v)} />
                     </div>
                     <div>
                         <label htmlFor="agency-legal-name" className="font-medium">

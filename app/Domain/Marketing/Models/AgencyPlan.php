@@ -2,6 +2,7 @@
 
 namespace App\Domain\Marketing\Models;
 
+use App\Domain\AgentTools\AgentTools;
 use App\Domain\Ai\Credits\AiCredits;
 use App\Domain\Shared\Audit\Auditable;
 use Illuminate\Database\Eloquent\Builder;
@@ -124,7 +125,8 @@ class AgencyPlan extends Model
             'trial_days' => $this->trial_days,
             'max_offices' => $this->max_offices,
             'max_members' => $this->max_members,
-            'features' => $this->features,
+            // A tool HQ switched off for this plan is not promised on the price card (tester report, 19 Dec 2026).
+            'features' => AgentTools::cardFeatures((string) $this->slug, (array) $this->features),
             'highlighted' => $this->highlighted,
             'pricing_model' => $this->pricing_model,
             'included_agents' => $this->included_agents,

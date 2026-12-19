@@ -1,6 +1,7 @@
 import { useForm } from '@inertiajs/react';
 
 import InputError from '@/components/input-error';
+import { TestAbnHint } from '@/components/soldly/test-abn-hint';
 import DeveloperLayout from '@/layouts/developer-layout';
 
 type Props = { signedIn: boolean; termsUrl: string; countries: Record<string, string> };
@@ -63,6 +64,7 @@ export default function DeveloperSignup({ signedIn, termsUrl, countries }: Props
                 )}
                 {text('business_name', 'Business or trading name')}
                 {text('abn', 'ABN (optional)', 'text', 'Leave blank if you are an individual or outside Australia.')}
+                <TestAbnHint onUse={(v) => form.setData('abn', v)} />
                 <label className="block text-sm font-medium">
                     Where you are based
                     <select className={field} value={form.data.country} onChange={(e) => form.setData('country', e.target.value)}>

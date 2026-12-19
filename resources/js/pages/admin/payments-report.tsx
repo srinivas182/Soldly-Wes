@@ -1,5 +1,6 @@
 import { router } from '@inertiajs/react';
 
+import { AdminMoneyTabs } from '@/components/soldly/admin-money-tabs';
 import { PageHeader } from '@/components/soldly/page-header';
 import { SectionCard } from '@/components/soldly/section-card';
 import BackOfficeShell from '@/layouts/back-office-shell';
@@ -37,6 +38,7 @@ export default function PaymentsReport({ report, months }: { report: PaymentsRep
                     </span>
                 }
             />
+            <AdminMoneyTabs current="Payments report" />
             <label className="mb-5 block max-w-xs text-sm font-medium">
                 Month
                 <select

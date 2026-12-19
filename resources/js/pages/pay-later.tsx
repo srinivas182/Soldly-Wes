@@ -1,5 +1,6 @@
 import { router, useForm, usePage } from '@inertiajs/react';
 
+import { AdminMoneyTabs } from '@/components/soldly/admin-money-tabs';
 import { PageHeader } from '@/components/soldly/page-header';
 import { SectionCard } from '@/components/soldly/section-card';
 import BackOfficeShell from '@/layouts/back-office-shell';
@@ -55,6 +56,7 @@ export default function PayLaterPage({
                         : 'Let your vendors pay for your packages at settlement through a partner. The vendor chooses; you don’t recommend a lender.'
                 }
             />
+            {area === 'admin' && <AdminMoneyTabs current="Pay at settlement" />}
             {typeof flash.status === 'string' && (
                 <p role="status" className="bg-tone-green-bg text-tone-green-fg mb-4 rounded-xl p-3 text-sm">
                     {flash.status}

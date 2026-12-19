@@ -171,6 +171,11 @@ export default function PrivacyRequests({ q, results }: PrivacyProps) {
                                     >
                                         <Trash2 className="size-4" aria-hidden /> Delete
                                     </button>
+                                    {erase.data.confirm !== 'DELETE' && !results.blocker && (
+                                        <p className="text-brand-muted w-full text-xs">
+                                            The Delete button turns on when you type DELETE in capitals.
+                                        </p>
+                                    )}
                                     {(erase.errors.confirm || (erase.errors as Record<string, string>).q) && (
                                         <p role="alert" className="text-tone-red-fg w-full text-sm">
                                             {erase.errors.confirm ?? (erase.errors as Record<string, string>).q}

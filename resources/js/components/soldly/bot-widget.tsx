@@ -227,6 +227,11 @@ export function BotWidget({
         if (!conversation || !form || busy) {
             return;
         }
+        // Said in the chat, not only in the browser's small bubble, which testers missed (19 Dec 2026).
+        if (!person.consent) {
+            setError('Tick the box to let us keep your details, so we can book this and get back to you.');
+            return;
+        }
         setBusy(true);
         setError(null);
         const url =
@@ -402,7 +407,7 @@ export function BotWidget({
                                 <label className="flex items-start gap-2 text-xs">
                                     <input
                                         type="checkbox"
-                                        required
+                                        aria-required="true"
                                         className="mt-0.5 size-4"
                                         checked={person.consent}
                                         onChange={(e) => setPerson({ ...person, consent: e.target.checked })}

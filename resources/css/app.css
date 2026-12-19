@@ -182,6 +182,25 @@
         @apply bg-background text-foreground;
     }
 
+    /* Tailwind 4 gives buttons the plain arrow. Show the hand on anything clickable, and the
+       "not allowed" sign on switched-off controls (tester report, 19 Dec 2026). */
+    button:not(:disabled),
+    [role='button']:not([aria-disabled='true']),
+    select:not(:disabled),
+    summary,
+    label:has(> input[type='checkbox']:not(:disabled)),
+    label:has(> input[type='radio']:not(:disabled)),
+    input[type='checkbox']:not(:disabled),
+    input[type='radio']:not(:disabled),
+    input[type='file']:not(:disabled)::file-selector-button {
+        cursor: pointer;
+    }
+
+    button:disabled,
+    [role='button'][aria-disabled='true'] {
+        cursor: not-allowed;
+    }
+
     h1,
     h2,
     h3 {

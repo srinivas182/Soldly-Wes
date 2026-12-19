@@ -10,6 +10,7 @@ import { FlashStatus } from '@/components/soldly/flash-status';
 import { MarketingTabs } from '@/components/soldly/marketing-tabs';
 import { PageHeader } from '@/components/soldly/page-header';
 import { SectionCard } from '@/components/soldly/section-card';
+import { TestAbnHint } from '@/components/soldly/test-abn-hint';
 import BackOfficeShell from '@/layouts/back-office-shell';
 import { accessibleShade, contrastRatio } from '@/lib/brand';
 
@@ -416,6 +417,7 @@ export default function BrandKitPage({ kit, brand, office, offices, officesAllow
                                     disabled={locked('legal')}
                                 />
                                 <InputError message={errors.abn} />
+                                <TestAbnHint onUse={(v) => form.setData('abn', v)} />
                             </label>
                         </div>
                         <label className="mt-4 block text-sm font-medium">

@@ -4,6 +4,7 @@ import { type FormEventHandler } from 'react';
 import InputError from '@/components/input-error';
 import { PageHeader } from '@/components/soldly/page-header';
 import { SectionCard } from '@/components/soldly/section-card';
+import { TestAbnHint } from '@/components/soldly/test-abn-hint';
 import BackOfficeShell from '@/layouts/back-office-shell';
 
 type ApplyForm = { business_name: string; abn: string; website: string; about: string; agree: boolean };
@@ -51,6 +52,7 @@ export default function DesignerApply({ declined }: { declined: string | null })
                                 maxLength={14}
                             />
                             <InputError message={form.errors.abn} />
+                            <TestAbnHint onUse={(v) => form.setData('abn', v)} />
                         </label>
                         <label className="block text-sm font-medium">
                             Portfolio link

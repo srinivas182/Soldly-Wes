@@ -70,7 +70,9 @@ class RevenueController extends Controller
             default => $report->monthly($months),
         };
 
-        return response(RevenueReport::csv($rows), 200, [
+        $headings = $table === 'agencies' ? ['agency', 'listed', 'sold', 'paid_cents'] : ['name', 'cents'];
+
+        return response(RevenueReport::csv($rows, $headings), 200, [
             'Content-Type' => 'text/csv; charset=UTF-8',
             'Content-Disposition' => "attachment; filename=\"revenue-{$table}-{$months}-months.csv\"",
         ]);

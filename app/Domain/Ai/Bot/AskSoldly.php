@@ -91,6 +91,9 @@ class AskSoldly
         }
         $lines[] = "\nSOCIALREALESTATE.AI: ".SrePartner::disclosure().' {brand} publishes listings there automatically, but it is not part of {brand}. '.SrePartner::supportLine();
         $lines[] = "\nA demo is a ".$this->calendar->config()['minutes'].'-minute call, booked with the [[BOOK_DEMO]] button. The free trial starts with [[START_TRIAL]].';
+        // The days and hours HQ set (tester report, 19 Dec 2026): the bot offered a Saturday demo when Saturdays were closed.
+        $lines[] = 'DEMO HOURS (Sydney time): '.$this->calendar->hoursSentence().' Only offer demos on these days and times. '
+            .'If someone asks for another day or time, say demos are not available then, name the days that are, and offer the [[BOOK_DEMO]] button.';
 
         return Brand::text(implode("\n", $lines));
     }
