@@ -214,7 +214,7 @@ class GoLiveReset extends Command
         if (! $hasId) {
             return;
         }
-        $sequence = DB::selectOne('SELECT pg_get_serial_sequence(?, ?) AS s', [$table, 'id'])?->s ?? null;
+        $sequence = DB::selectOne('SELECT pg_get_serial_sequence(?, ?) AS s', [$table, 'id'])->s ?? null;
         if (is_string($sequence) && $sequence !== '') {
             DB::statement("ALTER SEQUENCE {$sequence} RESTART WITH 1");
         }
