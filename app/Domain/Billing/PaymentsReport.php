@@ -68,7 +68,7 @@ class PaymentsReport
         [$from, $to] = $this->range($period);
         $money = fn (int $cents): string => number_format($cents / 100, 2, '.', '');
 
-        return Order::query()->with(['agency', 'listing'])
+        return array_values(Order::query()->with(['agency', 'listing'])
             ->whereNotIn('status', [OrderStatus::Pending->value, OrderStatus::Cancelled->value])
             ->where('paid_at', '>=', $from)->where('paid_at', '<', $to)
             ->orderBy('paid_at')->orderBy('id')->get()
@@ -77,7 +77,7 @@ class PaymentsReport
                 'receipt' => (string) $o->public_id,
                 'buyer' => (string) $o->buyer_name,
                 'buyer_email' => (string) $o->buyer_email,
-                'for' => self::KINDS[$o->kind->value] ?? $o->kind->value,
+                'for' => self::KINDS[$o->kind->value],
                 'listing' => (string) ($o->listing?->displayAddress() ?? ''),
                 'paid_to' => $o->stripe_account === null ? Brand::name() : ($o->agency !== null ? $o->agency->name : 'Agency'),
                 'method' => $o->total_cents === 0 ? 'No charge' : (self::METHODS[$o->payment_method ?? 'card'] ?? (string) $o->payment_method),
@@ -86,7 +86,7 @@ class PaymentsReport
                 'total_ex_gst' => $money($o->total_cents - $o->gst_cents),
                 'refunded' => $money($o->refunded_cents),
                 'status' => $o->status->label(),
-            ])->values()->all();
+            ])->all());
     }
 
     /** @return array{0: Carbon, 1: Carbon} the month's start and end in UTC. */
