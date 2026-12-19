@@ -39,20 +39,30 @@ export default function PaymentsReport({ report, months }: { report: PaymentsRep
                 }
             />
             <AdminMoneyTabs current="Payments report" />
-            <label className="mb-5 block max-w-xs text-sm font-medium">
-                Month
-                <select
-                    className="border-brand-line mt-1 block w-full rounded-lg border bg-white px-3 py-2 text-sm"
-                    value={report.period}
-                    onChange={(e) => router.get('/admin/payments-report', { period: e.target.value })}
+            <div className="mb-5 flex flex-wrap items-end gap-4">
+                <label className="block w-full max-w-xs text-sm font-medium">
+                    Month
+                    <select
+                        className="border-brand-line mt-1 block w-full rounded-lg border bg-white px-3 py-2 text-sm"
+                        value={report.period}
+                        onChange={(e) => router.get('/admin/payments-report', { period: e.target.value })}
+                    >
+                        {months.map((m) => (
+                            <option key={m} value={m}>
+                                {monthName(m)}
+                            </option>
+                        ))}
+                    </select>
+                </label>
+                {/* PAYM-01 (QA round 2): every payment in the chosen month, GST in its own column. */}
+                <a
+                    href={`/admin/payments-report.csv?period=${report.period}`}
+                    className="border-brand-line rounded-lg border bg-white px-4 py-2 text-sm font-semibold"
+                    download
                 >
-                    {months.map((m) => (
-                        <option key={m} value={m}>
-                            {monthName(m)}
-                        </option>
-                    ))}
-                </select>
-            </label>
+                    Download {monthName(report.period)} (CSV)
+                </a>
+            </div>
             {report.attention.length > 0 && (
                 <SectionCard title={`Needs a look (${report.attention.length})`} className="mb-5">
                     <ul className="list-disc space-y-1 pl-5 text-sm">

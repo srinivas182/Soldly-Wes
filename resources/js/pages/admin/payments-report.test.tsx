@@ -30,5 +30,10 @@ describe('Payments report (Sprint 48.4)', () => {
         expect(screen.getByRole('row', { name: /Total/ })).toHaveTextContent('$2,924.50');
         expect(screen.getByText('Needs a look (1)')).toBeInTheDocument();
         expect(screen.getByText(/FlexSale for 12 Harbour St/)).toBeInTheDocument();
+        // PAYM-01 (QA round 2): the month's CSV is on this page.
+        expect(screen.getByRole('link', { name: 'Download December 2026 (CSV)' })).toHaveAttribute(
+            'href',
+            '/admin/payments-report.csv?period=2026-12',
+        );
     });
 });

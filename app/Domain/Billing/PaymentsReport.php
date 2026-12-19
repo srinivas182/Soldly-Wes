@@ -5,6 +5,7 @@ namespace App\Domain\Billing;
 use App\Domain\Billing\Enums\OrderStatus;
 use App\Domain\Billing\Models\Order;
 use App\Domain\Sre\SrePayment;
+use App\Support\Brand;
 use Illuminate\Support\Carbon;
 
 /**
@@ -20,8 +21,7 @@ class PaymentsReport
      */
     public function for(string $period): array
     {
-        $from = Carbon::createFromFormat('Y-m-d', $period.'-01', 'Australia/Sydney')?->startOfMonth()->utc() ?? now()->startOfMonth();
-        $to = $from->copy()->setTimezone('Australia/Sydney')->addMonth()->startOfMonth()->utc();
+        [$from, $to] = $this->range($period);
         $paid = Order::query()->whereNull('agency_id')->whereIn('status', [OrderStatus::Paid->value, OrderStatus::PartlyRefunded->value, OrderStatus::Refunded->value])
             ->where('paid_at', '>=', $from)->where('paid_at', '<', $to)->where('total_cents', '>', 0)->get(['payment_method', 'total_cents']);
         $methods = [];
@@ -50,5 +50,50 @@ class PaymentsReport
             ],
             'attention' => $attention,
         ];
+    }
+
+    /** Column headings of the CSV, so an empty month still opens with them. */
+    public const CSV_HEADINGS = ['date', 'receipt', 'buyer', 'buyer_email', 'for', 'listing', 'paid_to', 'method', 'total_inc_gst', 'gst', 'total_ex_gst', 'refunded', 'status'];
+
+    private const KINDS = ['seller_package' => 'Seller package', 'subscription' => 'Agency plan', 'website_work' => 'Website work', 'success_fee' => 'Success fee'];
+
+    /**
+     * Every payment taken in the month, Soldly's and agencies', with GST in its own column (PAYM-01, QA round 2).
+     * Amounts are dollars with cents; dates are Sydney time.
+     *
+     * @return list<array<string, string>>
+     */
+    public function rows(string $period): array
+    {
+        [$from, $to] = $this->range($period);
+        $money = fn (int $cents): string => number_format($cents / 100, 2, '.', '');
+
+        return Order::query()->with(['agency', 'listing'])
+            ->whereNotIn('status', [OrderStatus::Pending->value, OrderStatus::Cancelled->value])
+            ->where('paid_at', '>=', $from)->where('paid_at', '<', $to)
+            ->orderBy('paid_at')->orderBy('id')->get()
+            ->map(fn (Order $o): array => [
+                'date' => $o->paid_at?->setTimezone('Australia/Sydney')->format('Y-m-d H:i') ?? '',
+                'receipt' => (string) $o->public_id,
+                'buyer' => (string) $o->buyer_name,
+                'buyer_email' => (string) $o->buyer_email,
+                'for' => self::KINDS[$o->kind->value] ?? $o->kind->value,
+                'listing' => (string) ($o->listing?->displayAddress() ?? ''),
+                'paid_to' => $o->stripe_account === null ? Brand::name() : ($o->agency !== null ? $o->agency->name : 'Agency'),
+                'method' => $o->total_cents === 0 ? 'No charge' : (self::METHODS[$o->payment_method ?? 'card'] ?? (string) $o->payment_method),
+                'total_inc_gst' => $money($o->total_cents),
+                'gst' => $money($o->gst_cents),
+                'total_ex_gst' => $money($o->total_cents - $o->gst_cents),
+                'refunded' => $money($o->refunded_cents),
+                'status' => $o->status->label(),
+            ])->values()->all();
+    }
+
+    /** @return array{0: Carbon, 1: Carbon} the month's start and end in UTC. */
+    private function range(string $period): array
+    {
+        $from = Carbon::createFromFormat('Y-m-d', $period.'-01', 'Australia/Sydney')?->startOfMonth()->utc() ?? now()->startOfMonth();
+
+        return [$from, $from->copy()->setTimezone('Australia/Sydney')->addMonth()->startOfMonth()->utc()];
     }
 }
