@@ -104,6 +104,31 @@ describe('Listing Studio', () => {
         expect(JSON.parse(String(init?.body))).toEqual({ bedrooms: 4 });
     });
 
+    it('says the page is out of date, not "check the highlighted fields", when the sign-in has expired (OVER-02)', async () => {
+        globalThis.fetch = vi.fn().mockResolvedValue({ ok: false, status: 419, json: async () => ({ message: 'Page Expired' }) });
+        render(
+            <Studio
+                area="seller"
+                base="/seller/listings/l1"
+                listing={listing}
+                canEdit
+                lockReason={null}
+                media={[]}
+                mediaLimits={limits}
+                docKinds={{ disclosure: 'Disclosure document' }}
+            />,
+        );
+
+        fireEvent.change(screen.getByLabelText(/Bedrooms/), { target: { value: '4' } });
+        await act(async () => {
+            vi.advanceTimersByTime(800);
+        });
+
+        expect(screen.getByText(/This page is out of date. Refresh the page to keep saving./)).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Refresh' })).toBeInTheDocument();
+        expect(screen.queryByText(/Check the highlighted fields/)).toBeNull();
+    });
+
     it('moves through the steps and ends with what is still missing', () => {
         render(
             <Studio

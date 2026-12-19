@@ -89,6 +89,10 @@ export function MediaManager({ base, media, limits, docKinds, state, disabled, c
             },
             body: body instanceof FormData ? body : body === undefined ? undefined : JSON.stringify(body),
         });
+        if ([401, 409, 419].includes(response.status)) {
+            // Open from before a sign-in timed out or a release (OVER-02, 19 Dec 2026).
+            throw new Error('This page is out of date. Refresh the page (Ctrl+Shift+R), then try again.');
+        }
         const json = await response.json();
         if (!response.ok) {
             const first = json.errors ? (Object.values(json.errors as Record<string, string[]>)[0]?.[0] ?? null) : null;

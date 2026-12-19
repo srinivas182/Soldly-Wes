@@ -264,6 +264,9 @@ function FieldInput({
  * The Listing Studio: one form for every kind of property, in short steps, saved as you go.
  * Sellers, agency staff and the SoldSolo team all use it.
  */
+/** Signed out (401), page expired (419) or a new version is live (409): the page needs a refresh. */
+const OUT_OF_DATE = [401, 409, 419];
+
 export default function Studio({
     area,
     base,
@@ -283,7 +286,7 @@ export default function Studio({
     const [listing, setListing] = useState(initial);
     const [values, setValues] = useState(initial.values);
     const [errors, setErrors] = useState<Record<string, string>>({});
-    const [status, setStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
+    const [status, setStatus] = useState<'idle' | 'saving' | 'saved' | 'error' | 'stale'>('idle');
     const [step, setStep] = useState(0);
     const pending = useRef<Record<string, Value>>({});
     const aiFields = useRef<Set<string>>(new Set());
@@ -318,11 +321,17 @@ export default function Studio({
                 },
                 body: JSON.stringify(body),
             });
-            const json = await response.json();
+            const json = OUT_OF_DATE.includes(response.status) ? {} : await response.json();
             if (response.ok) {
                 setListing(json.listing as StudioListing);
                 setErrors((e) => Object.fromEntries(Object.entries(e).filter(([k]) => !(k in body))));
                 setStatus('saved');
+            } else if (OUT_OF_DATE.includes(response.status)) {
+                // The page was open from before a sign-in timed out or a new version went live
+                // (OVER-02, 19 Dec 2026): say so, keep what was typed, and offer a refresh.
+                const { ai_fields: _ai, ...unsaved } = body; // eslint-disable-line @typescript-eslint/no-unused-vars
+                pending.current = { ...(unsaved as Record<string, Value>), ...pending.current };
+                setStatus('stale');
             } else if (response.status === 422) {
                 setErrors((e) => ({
                     ...e,
@@ -360,7 +369,13 @@ export default function Studio({
     };
 
     const section = listing.sections.find((s) => s.key === current.key);
-    const saveText = { idle: '', saving: 'Saving…', saved: 'All changes saved', error: 'Could not save. Check the highlighted fields.' }[status];
+    const saveText = {
+        idle: '',
+        saving: 'Saving…',
+        saved: 'All changes saved',
+        error: 'Could not save. Check the highlighted fields.',
+        stale: 'This page is out of date. Refresh the page to keep saving.',
+    }[status];
 
     return (
         <BackOfficeShell area={area} title={`Edit ${listing.address}`}>
@@ -476,9 +491,18 @@ export default function Studio({
                         <h2 id="step-title" className="text-xl font-semibold">
                             {current.title}
                         </h2>
-                        <p className={`text-sm ${status === 'error' ? 'text-tone-red-fg' : 'text-brand-muted'}`} role="status" aria-live="polite">
+                        <p
+                            className={`text-sm ${status === 'error' || status === 'stale' ? 'text-tone-red-fg' : 'text-brand-muted'}`}
+                            role="status"
+                            aria-live="polite"
+                        >
                             {status === 'saved' && <Check className="mr-1 inline size-4" aria-hidden="true" />}
                             {saveText}
+                            {status === 'stale' && (
+                                <button type="button" className="ml-2 font-semibold underline" onClick={() => window.location.reload()}>
+                                    Refresh
+                                </button>
+                            )}
                         </p>
                     </div>
 
