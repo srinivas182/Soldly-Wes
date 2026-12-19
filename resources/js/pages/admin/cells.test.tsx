@@ -18,6 +18,7 @@ const props: CellsProps = {
             people: 900,
             site_addresses: 130,
             listings_indexed: 2400,
+            release: { tag: 'c4f5549', status: 'rolled_back', note: 'failed the health gate after 5 minutes', at: '2026-12-19T10:00:00Z' },
             figures_day: '2026-12-15',
             figures: { mrr_cents: 1234500 },
         },
@@ -32,6 +33,7 @@ const props: CellsProps = {
             people: 10,
             site_addresses: 3,
             listings_indexed: 0,
+            release: null,
             figures_day: null,
             figures: {},
         },
@@ -48,5 +50,13 @@ describe('Admin → Cells', () => {
         expect(screen.getByText('Not counted yet')).toBeInTheDocument();
         expect(screen.getAllByText('$12,345').length).toBeGreaterThan(0);
         expect(screen.getByText('Database lock per agency (observe)')).toBeInTheDocument();
+    });
+
+    it('shows each cell’s release and how its wave went (49.6)', () => {
+        render(<AdminCells {...props} />);
+        expect(screen.getByText('c4f5549')).toBeInTheDocument();
+        expect(screen.getByText('Rolled back')).toBeInTheDocument();
+        expect(screen.getByText('failed the health gate after 5 minutes')).toBeInTheDocument();
+        expect(screen.getByText('Not recorded yet')).toBeInTheDocument();
     });
 });

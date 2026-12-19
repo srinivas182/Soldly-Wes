@@ -14,6 +14,8 @@ export interface CellRow {
     people: number;
     site_addresses: number;
     listings_indexed: number;
+    /** Sprint 49.6: the release this cell is on and how its wave went. */
+    release: { tag: string; status: string; note: string | null; at: string | null } | null;
     figures_day: string | null;
     figures: Partial<Record<'mrr_cents' | 'paying_agencies' | 'agencies' | 'agents' | 'live_listings', number>>;
 }
@@ -23,6 +25,20 @@ export interface CellsProps {
     totals: { mrr_cents: number; paying_agencies: number; agencies: number; agents: number; live_listings: number };
     switches: { router: boolean; global_index: boolean; agency_lock: string; shared_key: boolean };
 }
+
+const RELEASE_LABEL: Record<string, string> = {
+    deploying: 'Deploying',
+    watching: 'Being watched',
+    live: 'Live',
+    rolled_back: 'Rolled back',
+    failed: 'Failed',
+};
+const RELEASE_TONE: Record<string, string> = {
+    live: 'text-tone-green-fg',
+    rolled_back: 'text-red-700',
+    failed: 'text-red-700',
+    watching: 'text-amber-800',
+};
 
 const money = (cents: number) => new Intl.NumberFormat('en-AU', { style: 'currency', currency: 'AUD', maximumFractionDigits: 0 }).format(cents / 100);
 const count = (n: number) => new Intl.NumberFormat('en-AU').format(n);
@@ -82,6 +98,9 @@ export default function AdminCells({ cells, totals, switches }: CellsProps) {
                                     Release wave
                                 </th>
                                 <th scope="col" className="py-2 pr-4">
+                                    Release
+                                </th>
+                                <th scope="col" className="py-2 pr-4">
                                     Agencies
                                 </th>
                                 <th scope="col" className="py-2 pr-4">
@@ -108,6 +127,19 @@ export default function AdminCells({ cells, totals, switches }: CellsProps) {
                                     </th>
                                     <td className="py-2 pr-4 capitalize">{cell.status}</td>
                                     <td className="py-2 pr-4">{cell.wave}</td>
+                                    <td className="py-2 pr-4">
+                                        {cell.release ? (
+                                            <>
+                                                <code className="text-xs">{cell.release.tag}</code>{' '}
+                                                <span className={RELEASE_TONE[cell.release.status] ?? ''}>
+                                                    {RELEASE_LABEL[cell.release.status] ?? cell.release.status}
+                                                </span>
+                                                {cell.release.note && <span className="text-brand-muted block text-xs">{cell.release.note}</span>}
+                                            </>
+                                        ) : (
+                                            <span className="text-brand-muted">Not recorded yet</span>
+                                        )}
+                                    </td>
                                     <td className="py-2 pr-4">{count(cell.agencies)}</td>
                                     <td className="py-2 pr-4">{count(cell.people)}</td>
                                     <td className="py-2 pr-4">{count(cell.site_addresses)}</td>

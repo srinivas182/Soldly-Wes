@@ -44,6 +44,19 @@ return [
     'global_index' => (bool) env('CELL_GLOBAL_INDEX', false),
     'shared_key' => env('CELL_SHARED_KEY'),
 
+    /*
+    | Sprint 49.6: the health gate between release waves. A cell fails the gate when, over the window,
+    | more than this share of requests were server errors, the 95th percentile page time was slower
+    | than this, or more jobs failed than this. Quiet cells (fewer requests than min_requests) are
+    | judged on errors and failed jobs only.
+    */
+    'release_gate' => [
+        'max_error_rate' => (float) env('CELL_GATE_MAX_ERROR_RATE', 0.01),
+        'max_p95_ms' => (int) env('CELL_GATE_MAX_P95_MS', 1000),
+        'max_failed_jobs' => (int) env('CELL_GATE_MAX_FAILED_JOBS', 5),
+        'min_requests' => (int) env('CELL_GATE_MIN_REQUESTS', 50),
+    ],
+
     /** HQ records the home cell sends to every other cell. */
     'hq_tables' => ['platform_settings', 'agency_plans', 'seller_packages'],
 

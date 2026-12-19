@@ -16,6 +16,7 @@ use App\Http\Middleware\IdentifyStorefront;
 use App\Http\Middleware\LimitSupportSession;
 use App\Http\Middleware\PauseMovingAgency;
 use App\Http\Middleware\PurchasesOnTheWebsite;
+use App\Http\Middleware\RecordRequestHealth;
 use App\Http\Middleware\RedirectLegacyHosts;
 use App\Http\Middleware\RequireSite;
 use App\Http\Middleware\RouteToCell;
@@ -45,6 +46,7 @@ return Application::configure(basePath: dirname(__DIR__))
         // The move to soldly.com.au (Sprint 32.3): old addresses redirect before anything else runs.
         // Sprint 49.3: requests that belong to another cell go there first (off until CELL_ROUTER=true).
         $middleware->prepend(RouteToCell::class);
+        $middleware->append(RecordRequestHealth::class); // Sprint 49.6: the release health gate
         $middleware->encryptCookies(except: ['soldly_cell']); // read by the edge as plain text
         $middleware->prepend(RedirectLegacyHosts::class);
         $middleware->web(append: [
