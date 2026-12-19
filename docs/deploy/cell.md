@@ -120,8 +120,11 @@ managed database after the move:
    ALTER DEFAULT PRIVILEGES FOR ROLE doadmin IN SCHEMA public GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO soldly_app;
    ALTER DEFAULT PRIVILEGES FOR ROLE doadmin IN SCHEMA public GRANT USAGE, SELECT ON SEQUENCES TO soldly_app;
    ```
-2. The app uses `soldly_app` (`DB_USERNAME`); migrations and backups keep using the owner (`deploy-cell.sh` runs
-   `migrate` with `DB_USERNAME=doadmin`). The app's pool must be in **session** mode, or direct, with
+2. The app uses `soldly_app` (`DB_USERNAME`); the owner goes in `DB_OWNER_USERNAME`/`DB_OWNER_PASSWORD`, and
+   migrations, backups and the go-live reset use it (`migrate --database=owner` in `deploy.sh` and `deploy-cell.sh`;
+   the "owner" connection in `config/database.php`). **On today's Docker droplet**, `./create-app-db-user.sh` does
+   steps 1 and 2 in one go: it makes `soldly_app` with a random password, checks it is limited, updates `.env`
+   (starting the lock in `observe`) and restarts the app; Docker's `pgsql` keeps signing in as the owner. The app's pool must be in **session** mode, or direct, with
    `DB_EMULATE_PREPARES=false`; the lock never sets anything on a transaction-mode pool.
 3. `AGENCY_DB_LOCK=observe` for a week. Every statement it would limit is logged once to
    `storage/logs/agency-lock-*.log`. Each one is either a missed filter (fix it) or deliberately across agencies

@@ -73,8 +73,9 @@ services:
     restart: unless-stopped
     environment:
       POSTGRES_DB: ${DB_DATABASE}
-      POSTGRES_USER: ${DB_USERNAME}
-      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      # The owner, also once the app has its own user (create-app-db-user.sh): backups run as the owner.
+      POSTGRES_USER: ${DB_OWNER_USERNAME:-${DB_USERNAME}}
+      POSTGRES_PASSWORD: ${DB_OWNER_PASSWORD:-${DB_PASSWORD}}
     volumes:
       - pgsql:/var/lib/postgresql/data
       - ./backups:/backups

@@ -26,7 +26,7 @@ export IMAGE_TAG="$TAG"
 "${COMPOSE[@]}" up -d --wait --wait-timeout 120 pgsql redis   # a fresh database takes a while to start
 
 log "Running migrations"
-"${COMPOSE[@]}" run --rm --no-deps app php artisan migrate --force
+"${COMPOSE[@]}" run --rm --no-deps app php artisan migrate --force --database=owner   # as the database owner (agency lock, 49.2b)
 # Takes the untouched agency starter home page off the main site (Sprint 29.2; it was Sprint 19.6's starter).
 "${COMPOSE[@]}" run --rm --no-deps app php artisan soldly:site:starter
 # HQ's starter Academy courses, the first time only (Sprint 41.1).
