@@ -4,6 +4,7 @@ namespace App\Domain\Academy\Jobs;
 
 use App\Domain\Academy\Models\Lesson;
 use App\Domain\Academy\Video\ScriptWriter;
+use App\Domain\Shared\Queue\RunsLong;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -14,13 +15,18 @@ use Throwable;
 /** "Prepare the starter library" (Sprint 42.5): presenter scripts for every starter lesson without one. */
 class WriteLibraryScripts implements ShouldQueue
 {
-    use Dispatchable, InteractsWithQueue, Queueable;
+    use Dispatchable, InteractsWithQueue, Queueable, RunsLong;
 
     public const PROGRESS = 'academy:library-scripts';
 
     public int $tries = 1;
 
     public int $timeout = 3600;
+
+    public function __construct()
+    {
+        $this->runLong();
+    }
 
     public function handle(ScriptWriter $writer): void
     {

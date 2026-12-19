@@ -16,6 +16,11 @@ return [
     'default' => env('QUEUE_CONNECTION', 'database'),
 
     /*
+    | Where long jobs go (RunsLong). With Redis, their own connection and worker; otherwise the default.
+    */
+    'long_connection' => env('QUEUE_LONG_CONNECTION', env('QUEUE_CONNECTION') === 'redis' ? 'redis-long' : null),
+
+    /*
     |--------------------------------------------------------------------------
     | Queue Connections
     |--------------------------------------------------------------------------
@@ -68,6 +73,17 @@ return [
             'connection' => env('REDIS_QUEUE_CONNECTION', 'default'),
             'queue' => env('REDIS_QUEUE', 'default'),
             'retry_after' => (int) env('REDIS_QUEUE_RETRY_AFTER', 90),
+            'block_for' => null,
+            'after_commit' => false,
+        ],
+
+        // Jobs that run for minutes (App\Domain\Shared\Queue\RunsLong): an hour and a bit before a
+        // job counts as stuck, longer than the longest job's timeout (3,600 seconds). Its own worker.
+        'redis-long' => [
+            'driver' => 'redis',
+            'connection' => env('REDIS_QUEUE_CONNECTION', 'default'),
+            'queue' => 'long',
+            'retry_after' => (int) env('REDIS_LONG_QUEUE_RETRY_AFTER', 3700),
             'block_for' => null,
             'after_commit' => false,
         ],

@@ -7,6 +7,7 @@ use App\Domain\Academy\QuestionWriter;
 use App\Domain\Academy\ScenarioWriter;
 use App\Domain\Academy\Video\LessonVideos;
 use App\Domain\Academy\Video\ScriptWriter;
+use App\Domain\Shared\Queue\RunsLong;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -21,13 +22,16 @@ use Throwable;
  */
 class BuildCourseExtras implements ShouldQueue
 {
-    use Dispatchable, InteractsWithQueue, Queueable;
+    use Dispatchable, InteractsWithQueue, Queueable, RunsLong;
 
     public int $tries = 1;
 
     public int $timeout = 1800;
 
-    public function __construct(public readonly int $courseId, public readonly bool $makeVideos = false) {}
+    public function __construct(public readonly int $courseId, public readonly bool $makeVideos = false)
+    {
+        $this->runLong();
+    }
 
     public static function progressKey(int $courseId): string
     {

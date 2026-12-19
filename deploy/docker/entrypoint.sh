@@ -29,6 +29,11 @@ case "$1" in
         cache
         exec php artisan queue:work redis --sleep=1 --tries=3 --max-time=3600 --memory=256
         ;;
+    queue-long)
+        # Videos, imports, newsletters and course building (RunsLong): one at a time, up to an hour each.
+        cache
+        exec php artisan queue:work redis-long --queue=long --sleep=3 --tries=1 --timeout=3600 --max-time=7200 --memory=512
+        ;;
     scheduler)
         cache
         exec php artisan schedule:work

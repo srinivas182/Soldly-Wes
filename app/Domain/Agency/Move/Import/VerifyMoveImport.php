@@ -2,6 +2,7 @@
 
 namespace App\Domain\Agency\Move\Import;
 
+use App\Domain\Shared\Queue\RunsLong;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -11,11 +12,14 @@ use Illuminate\Queue\SerializesModels;
 /** Checks an import against its files once everything, listings included, has come in (Sprint 34.2). */
 class VerifyMoveImport implements ShouldQueue
 {
-    use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
+    use Dispatchable, InteractsWithQueue, Queueable, RunsLong, SerializesModels;
 
     public int $timeout = 1800;
 
-    public function __construct(public int $importId, public int $attempt = 1) {}
+    public function __construct(public int $importId, public int $attempt = 1)
+    {
+        $this->runLong();
+    }
 
     public function handle(MoveImports $imports): void
     {

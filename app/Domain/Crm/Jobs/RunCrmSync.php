@@ -7,6 +7,7 @@ use App\Domain\Crm\Connectors\CrmUnavailable;
 use App\Domain\Crm\CrmConnections;
 use App\Domain\Crm\CrmSync;
 use App\Domain\Crm\Models\CrmConnection;
+use App\Domain\Shared\Queue\RunsLong;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -20,13 +21,16 @@ use Illuminate\Queue\SerializesModels;
  */
 class RunCrmSync implements ShouldQueue
 {
-    use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
+    use Dispatchable, InteractsWithQueue, Queueable, RunsLong, SerializesModels;
 
     public int $timeout = 900;
 
     public int $tries = 1;
 
-    public function __construct(public readonly int $connectionId, public readonly string $mode) {}
+    public function __construct(public readonly int $connectionId, public readonly string $mode)
+    {
+        $this->runLong();
+    }
 
     /** @return list<object> */
     public function middleware(): array
