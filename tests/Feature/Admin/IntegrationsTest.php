@@ -114,7 +114,7 @@ class IntegrationsTest extends TestCase
         $this->assertInstanceOf(AnthropicClient::class, AiClients::make());
 
         $this->confirmed()->post('/admin/integrations/ai/test')->assertSessionHas('status', fn ($s) => str_contains((string) $s, 'Test passed. Connected to the Claude API'));
-        Http::assertSent(fn (HttpRequest $r) => $r->hasHeader('x-api-key', 'sk-ant-test-1234567890') && $r['model'] === 'claude-haiku-4-5-20251001');
+        Http::assertSent(fn (HttpRequest $r) => $r->hasHeader('x-api-key', 'sk-ant-test-1234567890') && $r['model'] === 'claude-haiku-5-5');
         $row = IntegrationSetting::query()->where('key', 'ai')->sole();
         $this->assertTrue($row->test_ok);
     }

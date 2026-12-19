@@ -46,6 +46,17 @@ class AnthropicClient implements AiClient
             throw new AiException('The AI writer is not reachable right now. Please try again in a minute.');
         }
 
+        // A retired or unknown model (404 not_found_error): try once with the fallback model, so the
+        // features keep working, and say loudly that the setting needs updating (19 Dec 2026).
+        $fallback = (string) config('ai.models.fallback');
+        if ($response->status() === 404 && $response->json('error.type') === 'not_found_error' && $fallback !== '' && self::model($fallback) !== self::model($model)) {
+            Log::error('Claude model not found; using the fallback model. Update AI_MODEL_* in .env.', [
+                'model' => self::model($model), 'fallback' => self::model($fallback), 'message' => mb_substr((string) $response->json('error.message'), 0, 300),
+            ]);
+
+            return $this->complete($fallback, $system, $content, $maxTokens);
+        }
+
         if ($response->failed()) {
             Log::warning('Claude API error', ['status' => $response->status(), 'body' => mb_substr($response->body(), 0, 500)]);
             throw new AiException(match ($response->status()) {

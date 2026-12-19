@@ -5,8 +5,8 @@
 | agent always sends (decision 3).
 */
 return [
-    'model' => env('AI_MODEL_COPILOT', env('AI_MODEL_WRITER', 'au.anthropic.claude-sonnet-4-5-20250929-v1:0')),
-    'fast_model' => env('AI_MODEL_COPILOT_FAST', env('AI_MODEL_CHECKER', 'au.anthropic.claude-haiku-4-5-20251001-v1:0')),
+    'model' => env('AI_MODEL_COPILOT', env('AI_MODEL_WRITER', 'claude-sonnet-5-5')),
+    'fast_model' => env('AI_MODEL_COPILOT_FAST', env('AI_MODEL_CHECKER', 'claude-haiku-5-5')),
 
     // Requests per agent per month, by plan (decision 4). The brief and searches don't count.
     'allowance' => ['starter' => 100, 'pro' => 500, 'network' => 1500],
