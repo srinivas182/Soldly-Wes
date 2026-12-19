@@ -109,6 +109,26 @@ return [
             ] : []),
         ],
 
+        // The agency lock (Sprint 49.2b): once the app signs in as its own user (create-app-db-user.sh),
+        // migrations and the go-live reset run as the database owner through this connection:
+        // `php artisan migrate --database=owner`. Before that, it is the same user as pgsql.
+        'owner' => [
+            'driver' => 'pgsql',
+            'url' => env('DB_OWNER_URL'),
+            'host' => env('DB_HOST', '127.0.0.1'),
+            'port' => env('DB_PORT', '5432'),
+            'database' => env('DB_DATABASE', 'laravel'),
+            'username' => env('DB_OWNER_USERNAME', env('DB_USERNAME', 'root')),
+            'password' => env('DB_OWNER_PASSWORD', env('DB_PASSWORD', '')),
+            'charset' => env('DB_CHARSET', 'utf8'),
+            'prefix' => '',
+            'prefix_indexes' => true,
+            'search_path' => 'public',
+            'sslmode' => env('DB_SSLMODE', 'prefer'),
+            'sslrootcert' => env('DB_SSLROOTCERT'),
+            'options' => filter_var(env('DB_EMULATE_PREPARES', false), FILTER_VALIDATE_BOOL) ? [PDO::ATTR_EMULATE_PREPARES => true] : [],
+        ],
+
         // Sprint 49.1: the database being moved from, for soldly:db:compare during a move. Only set then.
         // Sprint 49.3: the shared cell directory, used when CELL_DIRECTORY_CONNECTION=directory.
         'directory' => [

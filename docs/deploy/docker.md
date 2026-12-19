@@ -149,3 +149,28 @@ The **Uptime** GitHub workflow checks it every 15 minutes; a failure emails the 
 **Error emails.** In production, an error on the site or a background job that gives up emails
 `SOLDLY_ALERTS_EMAIL` (or the support email), at most once an hour for each distinct error, with
 where it happened but never form contents.
+
+## Going live on this droplet (go-live reset)
+
+The test droplet becomes the live site (owner, 18 Dec 2026). In this order, on the droplet in `/opt/soldly`:
+
+1. **Turn the demo off** in `.env`: `SOLDLY_DEMO=false`, and delete the `SOLDLY_TEST_TWO_FACTOR_CODE` line. Delete
+   or move any `.env.bak*` copies. Restart: `./deploy.sh "$(cat .deployed)"`.
+2. **Super admins:** at least one super admin with a real email (not `.test`) must exist; it is the one sign-in kept.
+   After the reset it is asked to set up two-step login with an authenticator app.
+3. **Reset:** `./go-live-reset.sh`. It backs up the database and files (`backups/nightly`, and to Spaces when
+   `BACKUP_S3_BUCKET` is set), then `php artisan soldly:go-live:reset` lists what it deletes and keeps and asks for
+   the site's address to be typed. It runs once; a second run is refused.
+   - **Deleted:** every account except the super admins, agencies, agents, sellers, buyers, listings, enquiries,
+     offers, orders, payments, messages, contacts, campaigns, imports, partners, developers, test promo codes, the
+     audit log, and their files (photos, documents, logos, reels).
+   - **Kept:** platform settings and integrations (Stripe, email, AI keys), plans and pricing, Soldly's own
+     storefront and its packages, head office's Academy courses, suburbs, portals, the conveyancer and letterbox
+     directories, pay-at-settlement partners, marketing and site templates, the main website's pages, What's new,
+     reel music, and the super admins with their passwords.
+4. **Agency lock user (optional, recommended):** `./create-app-db-user.sh` gives the app its own database user so the
+   agency lock applies (see [cell.md](cell.md), "Switching on the agency lock"). Starts in `observe`.
+5. **Check:** sign in as the super admin, set up two-step login, check Admin → Plans & pricing and Integrations, put
+   in the Stripe live keys, and place a test order with a real card (refund it from Admin → Billing).
+
+To undo the reset: `./restore.sh backups/nightly/db-<time>.dump` and the matching `files-<time>.tgz`.
