@@ -67,6 +67,10 @@ trait ReviewsListings
                     'package' => $r->listing->package?->name,
                     'seller' => $r->listing->seller?->name,
                     'seller_email' => $r->listing->seller?->email,
+                    // The agency's own listing: the agent who leads it (Sprint 48.25).
+                    'agency_led' => $r->listing->seller_id === null && $r->listing->agency_id !== null,
+                    'agent' => $r->listing->leadAgent?->name,
+                    'agent_email' => $r->listing->leadAgent?->email,
                     'ai' => ListingStudio::assisted($r->listing),
                     'score' => app(ListingScore::class)->refresh($r->listing),
                     'portal_defaults' => array_map(fn (Portal $p) => $p->key, app(PortalStatus::class)->defaults($r->listing)),

@@ -1,4 +1,4 @@
-import { Link, router } from '@inertiajs/react';
+import { Link, router, usePage } from '@inertiajs/react';
 import { AlertTriangle, Check, CheckCircle2, ChevronLeft, ChevronRight, Lock } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
@@ -16,6 +16,7 @@ import { type SreListingPackages, SrePackagePicker } from '@/components/soldly/s
 import { listingStatusTone, StatusBadge } from '@/components/soldly/status-badge';
 import BackOfficeShell from '@/layouts/back-office-shell';
 import { type AreaKey } from '@/lib/navigation';
+import { type SharedData } from '@/types';
 
 export interface StudioField {
     key: string;
@@ -58,6 +59,7 @@ export interface StudioListing {
     enhance?: EnhanceAllowance;
     publicUrl?: string | null;
     statusOptions?: Record<string, string>;
+    agency_led?: boolean;
     portals?: PortalRow[];
     /** SRE packages for agency listings (Sprint 31.2). */
     sre_packages?: SreListingPackages | null;
@@ -643,6 +645,28 @@ export default function Studio({
                                     {w}
                                 </p>
                             ))}
+                            {area !== 'seller' && listing.agency_led && (listing.status === 'draft' || listing.status === 'withdrawn') && (
+                                <div className="flex flex-wrap items-center gap-3">
+                                    <a
+                                        href={`${base}/preview`}
+                                        className="border-brand-line inline-flex min-h-12 items-center rounded-full border bg-white px-6 font-medium"
+                                    >
+                                        Preview first
+                                    </a>
+                                    <button
+                                        type="button"
+                                        disabled={!canEdit}
+                                        onClick={() => router.post(`${base}/submit`, {}, { preserveScroll: true })}
+                                        className="bg-brand-ink inline-flex min-h-12 items-center rounded-full px-6 font-semibold text-white disabled:opacity-60"
+                                    >
+                                        Send for approval
+                                    </button>
+                                    <span className="text-brand-muted text-sm">
+                                        Your principal or admin approves it, then it goes live and to the portals.
+                                    </span>
+                                    <SubmitMessage />
+                                </div>
+                            )}
                             {area === 'seller' &&
                                 (listing.status === 'draft' || listing.status === 'withdrawn') &&
                                 (listing.has_package ? (
@@ -696,4 +720,23 @@ export default function Studio({
             </div>
         </BackOfficeShell>
     );
+}
+
+/** What the server said after "Send for approval" (Sprint 48.25). */
+function SubmitMessage() {
+    const { flash, errors } = usePage<SharedData>().props;
+    const error = (errors as Record<string, string> | undefined)?.listing;
+    if (error) {
+        return (
+            <p role="alert" className="text-tone-red-fg w-full text-sm font-medium">
+                {error}
+            </p>
+        );
+    }
+
+    return typeof flash?.status === 'string' && flash.status.startsWith('Sent for approval') ? (
+        <p role="status" className="bg-tone-green-bg text-tone-green-fg w-full rounded-xl px-4 py-2 text-sm font-medium">
+            {flash.status}
+        </p>
+    ) : null;
 }

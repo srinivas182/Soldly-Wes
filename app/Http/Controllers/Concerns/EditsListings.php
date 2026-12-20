@@ -25,6 +25,7 @@ use App\Domain\Listing\Public\PublicListings;
 use App\Domain\Listing\Reels\ListingReel;
 use App\Domain\Listing\Reels\ListingReels;
 use App\Domain\Listing\Reels\MakeListingReel;
+use App\Domain\Listing\Review\ListingApprovals;
 use App\Domain\Listing\Review\ListingChecks;
 use App\Domain\Listing\Studio\ListingAccess;
 use App\Domain\Listing\Studio\ListingStudio;
@@ -226,6 +227,7 @@ trait EditsListings
         Route::get('listings/{listing}/ai/voice/{job}', [$controller, 'aiVoiceResult'])->where('job', '[A-Za-z0-9_-]{1,120}')->middleware('throttle:60,1')->name('listings.ai.voice.result');
         Route::patch('listings/{listing}', [$controller, 'update'])->middleware('throttle:studio')->name('listings.update');
         Route::post('listings/{listing}/status', [$controller, 'changeStatus'])->middleware('throttle:studio')->name('listings.status');
+        Route::post('listings/{listing}/submit', [$controller, 'submitForApproval'])->middleware('throttle:studio')->name('listings.submit'); // Sprint 48.25
         Route::get('listings/{listing}/marketing', [$controller, 'marketing'])->name('listings.marketing');
         Route::post('listings/{listing}/marketing', [$controller, 'marketingGenerate'])->middleware('throttle:checkout')->name('listings.marketing.generate');
         Route::post('listings/{listing}/marketing/captions', [$controller, 'marketingCaptions'])->middleware('throttle:10,60')->name('listings.marketing.captions'); // Sprint 46.1
@@ -609,6 +611,24 @@ trait EditsListings
         $changes->change($model, $data['status'], $this->editor($request), isset($data['sold_price']) ? (int) $data['sold_price'] : null, (bool) ($data['disclose_price'] ?? false));
 
         return back()->with('status', 'Listing updated: '.$model->status->label().'.');
+    }
+
+    /**
+     * An agent's or the agency's own listing goes to the agency's approvers (principal and admin),
+     * who approve it in Approvals (Sprint 48.25). Before, a draft started in the back office had no
+     * way to go live.
+     */
+    public function submitForApproval(Request $request, string $listing, ListingAccess $access, ListingApprovals $approvals): RedirectResponse
+    {
+        $model = $this->editable($request, $listing, $access);
+        abort_if($model->seller_id !== null, 403, 'The seller sends this listing for approval.');
+        $missing = app(ListingStudio::class)->state($model)['missing'] ?? null;
+        if (is_string($missing) && $missing !== '') {
+            throw ValidationException::withMessages(['listing' => 'Still to add before it goes live: '.preg_replace('/^Missing: /', '', $missing)]);
+        }
+        $approvals->submit($model, $this->editor($request));
+
+        return back()->with('status', 'Sent for approval. Your principal or admin approves it in Approvals.');
     }
 
     private function editable(Request $request, string $listing, ListingAccess $access): Listing

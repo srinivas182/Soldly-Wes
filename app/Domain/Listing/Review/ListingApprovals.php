@@ -44,7 +44,8 @@ class ListingApprovals
      */
     public function submit(Listing $listing, ?User $by): ListingReview
     {
-        if ($listing->seller_package_id === null) {
+        // A private seller's listing needs a package; an agency's own listing doesn't (Sprint 48.25).
+        if ($listing->seller_package_id === null && ($listing->seller_id !== null || $listing->agency_id === null)) {
             throw ValidationException::withMessages(['listing' => 'Choose a package before submitting your listing.']);
         }
         if (! in_array($listing->status, [ListingStatus::Draft, ListingStatus::Withdrawn], true)) {
@@ -219,9 +220,9 @@ class ListingApprovals
 
     private function notifySeller(ListingReview $review): void
     {
-        $seller = $review->listing->seller;
-        if ($seller !== null) {
-            $seller->notify(new ListingReviewed($review));
-        }
+        // The seller hears the outcome; for the agency's own listing, the agent who leads it (Sprint 48.25).
+        $listing = $review->listing;
+        $to = $listing->seller ?? ($listing->agency_id !== null ? $listing->leadAgent : null);
+        $to?->notify(new ListingReviewed($review));
     }
 }

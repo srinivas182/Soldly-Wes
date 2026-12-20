@@ -323,7 +323,7 @@ describe('Approvals', () => {
             />,
         );
 
-        expect(screen.getByText('1 waiting, 1 overdue. Sellers are told to expect a reply within one business day.')).toBeInTheDocument();
+        expect(screen.getByText('1 waiting, 1 overdue. Sellers and agents are told to expect a reply within one business day.')).toBeInTheDocument();
         expect(screen.getByText('Overdue')).toBeInTheDocument();
         expect(screen.getByText('Automatic checks (1 to look at)')).toBeInTheDocument();
         expect(screen.getByText('2 photos; at least 5 recommended')).toBeInTheDocument();

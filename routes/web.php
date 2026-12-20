@@ -148,6 +148,7 @@ use App\Http\Controllers\Leads\ProposalsController;
 use App\Http\Controllers\Leads\RoutingController;
 use App\Http\Controllers\Leads\VendorReportsController;
 use App\Http\Controllers\LegalController;
+use App\Http\Controllers\Listing\NewSaleListingController;
 use App\Http\Controllers\ListingBuyersController;
 use App\Http\Controllers\ListingPreviewController;
 use App\Http\Controllers\Mcp\McpController;
@@ -687,6 +688,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         AuthoritiesController::routes('agent');
         VendorReportsController::routes('agent');
         Route::get('listings', ListingsController::class)->defaults('area', 'agent')->name('listings.index');
+        NewSaleListingController::routes('agent'); // start a sale listing (Sprint 48.25)
         AgentStudioController::studioRoutes(AgentStudioController::class); // agents edit the listings they lead (Sprint 24.2)
         Route::post('availability', [RoutingController::class, 'availability'])->name('availability');
         Route::get('scorecard', AgentScorecardController::class)->name('scorecard');
@@ -813,6 +815,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         VendorReportsController::routes('agency');
         Route::get('authorities', [AuthoritiesController::class, 'register'])->name('authorities.register');
         Route::get('listings', ListingsController::class)->defaults('area', 'agency')->name('listings.index');
+        NewSaleListingController::routes('agency'); // start a sale listing (Sprint 48.25)
         Route::get('team/routing', [RoutingController::class, 'show'])->name('routing');
         Route::post('team/routing/test', [RoutingController::class, 'test'])->middleware('throttle:60,1')->name('routing.test');
         Route::put('team/routing/agents/{user}', [RoutingController::class, 'agent'])->whereNumber('user')->name('routing.agent');

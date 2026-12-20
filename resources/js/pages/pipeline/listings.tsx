@@ -46,19 +46,34 @@ export default function Listings({ area, listings, sellers = [] }: { area: 'agen
                 title={area === 'agent' ? 'My listings' : 'Listings'}
                 description="Status, days on market, enquiries this week and the next inspection."
                 actions={
-                    area === 'agency' ? (
+                    <div className="flex flex-wrap gap-2">
+                        {area === 'agency' && (
+                            <Link
+                                href="/agency/rentals/new"
+                                className="border-brand-line inline-flex min-h-10 items-center rounded-full border bg-white px-4 text-sm font-semibold"
+                            >
+                                New rental listing
+                            </Link>
+                        )}
+                        {/* Start a sale listing in the back office (Sprint 48.25). */}
                         <Link
-                            href="/agency/rentals/new"
-                            className="border-brand-line inline-flex min-h-10 items-center rounded-full border bg-white px-4 text-sm font-semibold"
+                            href={`/${area}/listings/new`}
+                            className="bg-brand-ink inline-flex min-h-10 items-center rounded-full px-4 text-sm font-semibold text-white"
                         >
-                            New rental listing
+                            New listing for sale
                         </Link>
-                    ) : undefined
+                    </div>
                 }
             />
             <SectionCard title={`${listings.length} ${listings.length === 1 ? 'listing' : 'listings'}`}>
                 {listings.length === 0 ? (
-                    <p className="text-brand-muted text-sm">No listings yet.</p>
+                    <p className="text-brand-muted text-sm">
+                        No listings yet.{' '}
+                        <Link href={`/${area}/listings/new`} className="text-brand-green font-semibold underline underline-offset-4">
+                            Start your first listing
+                        </Link>
+                        .
+                    </p>
                 ) : (
                     <div className="overflow-x-auto">
                         <table className="w-full text-left text-sm">
