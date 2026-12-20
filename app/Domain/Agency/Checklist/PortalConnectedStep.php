@@ -26,7 +26,7 @@ class PortalConnectedStep implements ChecklistStep
 
     public function actionUrl(): ?string
     {
-        return null;
+        return '/agency/portals'; // a link on every step (Sprint 48.22)
     }
 
     public function isComplete(Model $subject): bool

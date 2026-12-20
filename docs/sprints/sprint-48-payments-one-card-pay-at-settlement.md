@@ -152,3 +152,15 @@ to that tab. Test PAYM-01 expects "a file with every payment, GST shown separate
   total ex GST, refunded, status. An empty month still has its headings. Cells that start like a
   spreadsheet formula are made safe (the same writer as the revenue CSV).
 - Tests: `PaymentsReportTest` and `payments-report.test.tsx`.
+
+## 48.22 Fixes found while making the Wes demo guide (20 Dec 2026)
+
+Found by running every journey end to end on a fresh demo copy for the owner presentation.
+
+1. The demo's ended promo code (ENDED10) was filed under Soldly's house storefront. Soldly's own codes
+   have no storefront (checkout and HQ's Promo codes page look them up that way), so on
+   soldsolo.com.au the code said "not valid" instead of "expired", and HQ could not see it. The demo
+   accounts command now files it with no storefront and removes the misfiled copy.
+2. The agency setup checklist had no "Do this now" link on three steps. Head office now links to the
+   new Offices section (48.23), "Connect a portal" to Portals and "First listing" to Listings.
+
