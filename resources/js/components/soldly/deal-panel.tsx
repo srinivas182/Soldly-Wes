@@ -2,6 +2,8 @@ import { Link, router, useForm } from '@inertiajs/react';
 import { CalendarPlus, FileText, Mail, MessageSquare, Phone, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
+import { CallOutcome } from '@/components/soldly/call-outcome';
+
 export interface PanelDeal {
     id: number;
     name: string;
@@ -38,6 +40,7 @@ export function DealPanel({ panel, area, stages, onClose }: { panel: Panel; area
     const base = `/${area}/pipeline/${d.id}`;
     const closeRef = useRef<HTMLButtonElement>(null);
     const [booking, setBooking] = useState(false);
+    const [calling, setCalling] = useState(false);
     const next = useForm({ next_action: d.next_action ?? '', next_action_at: d.next_action_at ?? '' });
     const note = useForm({ kind: 'note', body: '' });
     const appraisal = useForm({ starts_at: '', location: d.address, minutes: 45 });
@@ -86,7 +89,11 @@ export function DealPanel({ panel, area, stages, onClose }: { panel: Panel; area
                     </div>
                     <div className="mt-3 flex flex-wrap gap-2">
                         {d.phone && (
-                            <a href={`tel:${d.phone.replace(/\s/g, '')}`} className={action}>
+                            <a
+                                href={`tel:${d.phone.replace(/\s/g, '')}`}
+                                className={action}
+                                onClick={() => window.setTimeout(() => setCalling(true), 800)}
+                            >
                                 <Phone className="size-4" aria-hidden="true" /> Call
                             </a>
                         )}
@@ -305,6 +312,7 @@ export function DealPanel({ panel, area, stages, onClose }: { panel: Panel; area
                     </Link>
                 </div>
             </aside>
+            {calling && <CallOutcome base={base} name={d.name} onDone={() => setCalling(false)} />}
         </div>
     );
 }

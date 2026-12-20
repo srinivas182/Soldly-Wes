@@ -280,7 +280,6 @@ export default function BackOfficeShell({ area, title, children, wide = false }:
                         </Sheet>
                         <Logo />
                         <div className="ml-auto flex items-center">
-                            {(area === 'agent' || area === 'agency') && <QuickAdd area={area} compact />}
                             {isSearchArea(area) && <GlobalSearch area={area} compact />}
                             <NotificationBell unread={Number(page.props.notificationsUnread ?? 0)} compact />
                         </div>
@@ -303,6 +302,11 @@ export default function BackOfficeShell({ area, title, children, wide = false }:
                     </div>
                     <SupportBanner />
                     {(area === 'agency' || area === 'agent') && <McsCardSlot area={area} />}
+                    {(area === 'agent' || area === 'agency') && (
+                        <div className="fixed bottom-4 left-4 z-40 lg:hidden">
+                            <QuickAdd area={area} floating />
+                        </div>
+                    )}
                     <main
                         id="main"
                         tabIndex={-1}

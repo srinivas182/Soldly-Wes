@@ -56,6 +56,7 @@ class DealsController extends Controller
         Route::post('pipeline/{deal}/appraisals/{appraisal}', [static::class, 'completeAppraisal'])->defaults('area', $area)->whereNumber('deal')->whereNumber('appraisal')->name('pipeline.appraisal.complete');
         Route::post('pipeline/{deal}/contacted', [static::class, 'contacted'])->defaults('area', $area)->whereNumber('deal')->name('pipeline.contacted');
         Route::put('pipeline/{deal}/next-step', [static::class, 'nextStep'])->defaults('area', $area)->whereNumber('deal')->name('pipeline.next-step'); // Sprint 50.3
+        Route::post('pipeline/{deal}/call-outcome', [static::class, 'callOutcome'])->defaults('area', $area)->whereNumber('deal')->name('pipeline.call-outcome'); // Sprint 50.8
         if ($area === 'agency') {
             Route::put('pipeline/next-steps', [static::class, 'nextStepDefaults'])->defaults('area', $area)->name('pipeline.next-steps'); // Sprint 50.6
         }
@@ -87,7 +88,7 @@ class DealsController extends Controller
         return Inertia::render('pipeline/index', [
             'area' => $area,
             'deals' => $query->orderByRaw('next_action_at is null')->orderBy('next_action_at')->latest('id')->limit(500)->get()->map(fn (PipelineDeal $d) => [
-                'id' => $d->id, 'name' => $d->name, 'address' => $d->address, 'stage' => $d->stage, 'agent' => $d->agent?->name, 'source' => LeadContext::SOURCES[$d->source] ?? $d->source,
+                'id' => $d->id, 'name' => $d->name, 'phone' => $d->phone, 'address' => $d->address, 'stage' => $d->stage, 'agent' => $d->agent?->name, 'source' => LeadContext::SOURCES[$d->source] ?? $d->source,
                 'expected_price' => $d->expected_price, 'commission' => $d->commissionCents(), 'next_action' => $d->next_action,
                 'next_action_at' => $d->next_action_at?->setTimezone('Australia/Sydney')->format('D j M'), 'overdue' => $d->next_action_at !== null && $d->next_action_at->isPast(),
             ])->values(),
@@ -261,6 +262,34 @@ class DealsController extends Controller
         app(AuditLogger::class)->log('agency.next_steps_changed', $agency, ['steps' => $old], ['steps' => $steps], $this->user($request));
 
         return back()->with('status', 'Next steps saved. They apply when a prospect moves stage.');
+    }
+
+    /** After a call, one tap logs how it went and sets what happens next (Sprint 50.8). */
+    public const CALL_OUTCOMES = [
+        'spoke' => 'Spoke to them',
+        'no_answer' => 'No answer',
+        'left_message' => 'Left a message',
+        'booked' => 'Booked an appraisal',
+    ];
+
+    public function callOutcome(Request $request, int $deal): RedirectResponse
+    {
+        $model = $this->deal($request, $deal);
+        $data = $request->validate(['outcome' => ['required', Rule::in(array_keys(self::CALL_OUTCOMES))], 'note' => ['nullable', 'string', 'max:500']]);
+        $user = $this->user($request);
+        $pipeline = app(Pipeline::class);
+        $outcome = (string) $data['outcome'];
+        $pipeline->activity($model, $user, 'call', self::CALL_OUTCOMES[$outcome].(($data['note'] ?? '') !== '' ? ': '.$data['note'] : '.'));
+        $this->leads->contacted($model, $user);
+        $sydney = fn (int $days) => now('Australia/Sydney')->addDays($days)->setTime(10, 0)->utc();
+        match ($outcome) {
+            'no_answer' => $model->forceFill(['next_action' => 'Try calling again', 'next_action_at' => $sydney(1)])->save(),
+            'left_message' => $model->forceFill(['next_action' => 'Call back if they haven\'t replied', 'next_action_at' => $sydney(2)])->save(),
+            'booked' => $model->stage === 'new' ? $pipeline->move($model, 'appraisal_booked', $user) : null,
+            default => null,
+        };
+
+        return back()->with('status', $outcome === 'booked' ? 'Logged. Add the appraisal time so it goes in your calendar.' : 'Call logged.');
     }
 
     /** Change just the next step, from the side panel (Sprint 50.3). */

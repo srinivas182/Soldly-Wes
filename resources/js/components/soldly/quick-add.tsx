@@ -31,7 +31,7 @@ const field = 'border-brand-line mt-1 block w-full rounded-xl border bg-white px
  * clip a full-screen window to the bar.: a new seller or buyer in one line, or by saying a few words. The same person
  * is matched to their contact before saving; what was said fills the form for the agent to check, then Add.
  */
-export function QuickAdd({ area, compact = false }: { area: 'agent' | 'agency'; compact?: boolean }) {
+export function QuickAdd({ area, compact = false, floating = false }: { area: 'agent' | 'agency'; compact?: boolean; floating?: boolean }) {
     const [open, setOpen] = useState(false);
 
     return (
@@ -39,11 +39,17 @@ export function QuickAdd({ area, compact = false }: { area: 'agent' | 'agency'; 
             <button
                 type="button"
                 aria-label="Quick add a seller or buyer"
-                className={`bg-brand-green inline-flex items-center gap-1.5 rounded-lg font-semibold text-white hover:opacity-90 ${compact ? 'size-10 justify-center' : 'min-h-10 px-3 text-sm'}`}
+                className={`bg-brand-green inline-flex items-center gap-1.5 font-semibold text-white hover:opacity-90 ${
+                    floating
+                        ? 'size-14 justify-center rounded-full shadow-lg'
+                        : compact
+                          ? 'size-10 justify-center rounded-lg'
+                          : 'min-h-10 rounded-lg px-3 text-sm'
+                }`}
                 onClick={() => setOpen(true)}
             >
-                <Plus className="size-[18px]" aria-hidden="true" />
-                {!compact && <span aria-hidden="true">Add</span>}
+                <Plus className={floating ? 'size-6' : 'size-[18px]'} aria-hidden="true" />
+                {!compact && !floating && <span aria-hidden="true">Add</span>}
             </button>
             {open && typeof document !== 'undefined' && createPortal(<QuickAddDialog area={area} onClose={() => setOpen(false)} />, document.body)}
         </>
