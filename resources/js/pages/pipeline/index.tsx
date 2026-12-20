@@ -36,6 +36,7 @@ interface PipelineProps {
     property_types: Record<string, string>;
     prefill?: Prefill | null;
     panel?: Panel | null;
+    nextSteps?: Record<string, { text: string; days: number }> | null;
 }
 
 /** A new prospect filled in from a contact or conversation (Sprint 50.1). */
@@ -136,6 +137,75 @@ function AddProspect({ area, types, prefill }: { area: string; types: Record<str
 /** Moves a prospect to another stage: from the card's dropdown, or by dropping it on a column. */
 function moveDeal(area: string, id: number, stage: string) {
     router.post(`/${area}/pipeline/${id}/stage`, { stage }, { preserveScroll: true });
+}
+
+/** The agency's own next step and timing for each stage (Sprint 50.6). */
+function NextStepDefaults({ steps, stages }: { steps: Record<string, { text: string; days: number }>; stages: Record<string, string> }) {
+    const [open, setOpen] = useState(false);
+    const form = useForm({ steps });
+
+    return (
+        <SectionCard title="Next steps for each stage">
+            {open ? (
+                <form
+                    className="grid gap-2"
+                    onSubmit={(e) => {
+                        e.preventDefault();
+                        form.put('/agency/pipeline/next-steps', { preserveScroll: true, onSuccess: () => setOpen(false) });
+                    }}
+                >
+                    <p className="text-brand-muted text-sm">
+                        When a prospect reaches a stage, this becomes its next step, due this many days later (0 means within two hours). Agents can
+                        always write their own.
+                    </p>
+                    {Object.keys(steps).map((k) => (
+                        <div key={k} className="grid gap-2 sm:grid-cols-[10rem_1fr_6rem] sm:items-center">
+                            <span className="text-sm font-medium">{stages[k] ?? k}</span>
+                            <label className="text-sm">
+                                <span className="sr-only">Next step for {stages[k] ?? k}</span>
+                                <input
+                                    className={input}
+                                    value={form.data.steps[k].text}
+                                    onChange={(e) =>
+                                        form.setData('steps', { ...form.data.steps, [k]: { ...form.data.steps[k], text: e.target.value } })
+                                    }
+                                    required
+                                />
+                            </label>
+                            <label className="text-sm">
+                                <span className="sr-only">Days after reaching {stages[k] ?? k}</span>
+                                <input
+                                    type="number"
+                                    min={0}
+                                    max={60}
+                                    className={input}
+                                    value={form.data.steps[k].days}
+                                    onChange={(e) =>
+                                        form.setData('steps', { ...form.data.steps, [k]: { ...form.data.steps[k], days: Number(e.target.value) } })
+                                    }
+                                />
+                            </label>
+                        </div>
+                    ))}
+                    <div className="flex gap-2">
+                        <button type="submit" disabled={form.processing} className="bg-brand-green rounded-xl px-4 py-2 font-semibold text-white">
+                            Save next steps
+                        </button>
+                        <button type="button" className="border-brand-line rounded-xl border px-4 py-2" onClick={() => setOpen(false)}>
+                            Cancel
+                        </button>
+                    </div>
+                </form>
+            ) : (
+                <p className="text-sm">
+                    Each stage sets the next step for you, for example “{steps.appraised?.text ?? 'Create and send the proposal'}”.{' '}
+                    <button type="button" className="underline" onClick={() => setOpen(true)}>
+                        Change the next steps
+                    </button>
+                </p>
+            )}
+        </SectionCard>
+    );
 }
 
 /** A plain click opens the side panel; Ctrl, Cmd or middle click still opens the full page (Sprint 50.3). */
@@ -426,6 +496,7 @@ export default function PipelineIndex({
     property_types,
     prefill = null,
     panel = null,
+    nextSteps = null,
 }: PipelineProps) {
     const view = filters.view ?? 'board';
     const filter = (key: string, value: string | boolean | null) =>
@@ -624,6 +695,11 @@ export default function PipelineIndex({
                         {filters.closed ? 'Hide older closed prospects' : 'Show all closed prospects'}
                     </button>
                 </SectionCard>
+            )}
+            {nextSteps && (
+                <div className="mt-6">
+                    <NextStepDefaults steps={nextSteps} stages={stages} />
+                </div>
             )}
         </BackOfficeShell>
     );

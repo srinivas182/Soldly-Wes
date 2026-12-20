@@ -2,6 +2,7 @@
 
 namespace App\Domain\Leads\Models;
 
+use App\Domain\Agency\Models\Agency;
 use App\Domain\Geo\Models\Suburb;
 use App\Domain\Listing\Models\Listing;
 use App\Models\User;
@@ -81,6 +82,12 @@ class PipelineDeal extends Model
     protected function casts(): array
     {
         return ['expected_price' => 'integer', 'next_action_at' => 'datetime', 'first_contacted_at' => 'datetime', 'stage_changed_at' => 'datetime', 'claim_until' => 'datetime', 'phone_verified_at' => 'datetime'];
+    }
+
+    /** @return BelongsTo<Agency, $this> */
+    public function agency(): BelongsTo
+    {
+        return $this->belongsTo(Agency::class);
     }
 
     /** @return BelongsTo<User, $this> */

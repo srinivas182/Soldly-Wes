@@ -41,6 +41,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $stripe_customer_id
  * @property int $response_target_minutes
  * @property bool $assistant_enabled
+ * @property array<string, mixed>|null $pipeline_next_steps the agency's own next step per pipeline stage (Sprint 50.6)
  * @property bool $private_selling_enabled whether the agency offers private-selling packages (Sprint 30.2)
  * @property string|null $sre_default_package SRE package ordered for new listings (Sprint 31.2)
  * @property Carbon|null $sre_feed_off_at the SRE feed stops at the next billing date (Sprint 31.4)
@@ -95,6 +96,7 @@ class Agency extends Model
             'sre_feed' => 'boolean',
             'sre_feed_off_at' => 'datetime',
             'private_selling_enabled' => 'boolean',
+            'pipeline_next_steps' => 'array',
             'abn_verified_at' => 'datetime',
             'licence_verified_at' => 'datetime',
             'move_question_answered_at' => 'datetime',

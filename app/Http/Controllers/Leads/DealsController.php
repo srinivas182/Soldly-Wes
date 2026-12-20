@@ -16,9 +16,11 @@ use App\Domain\Leads\Models\LeadAssignment;
 use App\Domain\Leads\Models\LeadContext;
 use App\Domain\Leads\Models\PipelineActivity;
 use App\Domain\Leads\Models\PipelineDeal;
+use App\Domain\Leads\NextSteps;
 use App\Domain\Leads\Pipeline;
 use App\Domain\Leads\SellerLeads;
 use App\Domain\Proposals\Models\Proposal;
+use App\Domain\Shared\Audit\AuditLogger;
 use App\Domain\Shared\Tenancy\CurrentAgency;
 use App\Http\Controllers\Controller;
 use App\Models\User;
@@ -54,6 +56,9 @@ class DealsController extends Controller
         Route::post('pipeline/{deal}/appraisals/{appraisal}', [static::class, 'completeAppraisal'])->defaults('area', $area)->whereNumber('deal')->whereNumber('appraisal')->name('pipeline.appraisal.complete');
         Route::post('pipeline/{deal}/contacted', [static::class, 'contacted'])->defaults('area', $area)->whereNumber('deal')->name('pipeline.contacted');
         Route::put('pipeline/{deal}/next-step', [static::class, 'nextStep'])->defaults('area', $area)->whereNumber('deal')->name('pipeline.next-step'); // Sprint 50.3
+        if ($area === 'agency') {
+            Route::put('pipeline/next-steps', [static::class, 'nextStepDefaults'])->defaults('area', $area)->name('pipeline.next-steps'); // Sprint 50.6
+        }
     }
 
     public function index(Request $request): Response
@@ -96,6 +101,8 @@ class DealsController extends Controller
             'property_types' => config('leads.property_types'),
             'prefill' => $this->prefill($request), // "Make a seller prospect" from a contact or conversation (Sprint 50.1)
             'panel' => fn () => $this->panel($request), // the side panel for ?deal= (Sprint 50.3)
+            'nextSteps' => $area === 'agency' && in_array($this->current->role(), [AgencyRole::Principal, AgencyRole::Admin], true)
+                ? app(NextSteps::class)->for(Agency::query()->find($agencyId)) : null, // Sprint 50.6
         ]);
     }
 
@@ -116,9 +123,9 @@ class DealsController extends Controller
         unset($data['contact_id']);
         $deal = PipelineDeal::query()->create([...$data, 'agency_id' => (int) $this->current->id(), 'source' => 'manual', 'stage' => $stage, 'agent_id' => $user->id,
             'email' => isset($data['email']) ? mb_strtolower((string) $data['email']) : null]);
-        $next = PipelineDeal::NEXT_STEPS[$stage] ?? null;
+        $next = app(NextSteps::class)->suggest($deal); // the agency's own next step for this stage (Sprint 50.6)
         $deal->forceFill(['stage_changed_at' => now(), 'first_contacted_at' => now(), 'contact_id' => $contactId,
-            'next_action' => $next, 'next_action_at' => $next !== null ? now()->addDay() : null])->save();
+            'next_action' => $next['text'] ?? null, 'next_action_at' => $next['at'] ?? null])->save();
         app(Pipeline::class)->activity($deal, $user, 'note', $contactId !== null ? 'Added to the pipeline from their contact' : 'Added to the pipeline');
 
         // "+ Add" in a column keeps you on the board; the full form opens the new prospect (Sprint 50.2).
@@ -232,6 +239,30 @@ class DealsController extends Controller
         ]);
     }
 
+    /** The agency's own next step and timing for each stage (Sprint 50.6). Principals and admins only. */
+    public function nextStepDefaults(Request $request): RedirectResponse
+    {
+        abort_unless(in_array($this->current->role(), [AgencyRole::Principal, AgencyRole::Admin], true), 403);
+        $stages = array_keys(NextSteps::DEFAULTS);
+        $data = $request->validate([
+            'steps' => ['required', 'array'],
+            'steps.*.text' => ['required', 'string', 'max:190'],
+            'steps.*.days' => ['required', 'integer', 'min:0', 'max:60'],
+        ]);
+        $steps = [];
+        foreach ($stages as $stage) {
+            if (isset($data['steps'][$stage])) {
+                $steps[$stage] = ['text' => trim((string) $data['steps'][$stage]['text']), 'days' => (int) $data['steps'][$stage]['days']];
+            }
+        }
+        $agency = Agency::query()->findOrFail((int) $this->current->id());
+        $old = $agency->pipeline_next_steps;
+        $agency->forceFill(['pipeline_next_steps' => $steps])->save();
+        app(AuditLogger::class)->log('agency.next_steps_changed', $agency, ['steps' => $old], ['steps' => $steps], $this->user($request));
+
+        return back()->with('status', 'Next steps saved. They apply when a prospect moves stage.');
+    }
+
     /** Change just the next step, from the side panel (Sprint 50.3). */
     public function nextStep(Request $request, int $deal): RedirectResponse
     {
@@ -290,8 +321,13 @@ class DealsController extends Controller
         }
         usort($items, fn (array $x, array $y) => $y['sort'] <=> $x['sort']);
 
+        $suggest = app(NextSteps::class)->suggest($model);
+
         return [
             'deal' => $this->present($model),
+            // Sprint 50.6: offered when it differs from what's set, to accept in one press.
+            'suggested' => $suggest !== null && $suggest['text'] !== $model->next_action
+                ? ['text' => $suggest['text'], 'at' => $suggest['at']->copy()->setTimezone($tz)->format('Y-m-d\TH:i'), 'when' => $suggest['at']->copy()->setTimezone($tz)->format('D j M, g:ia')] : null,
             'timeline' => array_map(fn (array $i) => array_diff_key($i, ['sort' => true]), array_slice($items, 0, 60)),
             'conversation' => $model->contact_id !== null ? Conversation::query()->withoutGlobalScopes()->where('agency_id', $model->agency_id)->where('contact_id', $model->contact_id)->latest('last_message_at')->value('id') : null,
         ];

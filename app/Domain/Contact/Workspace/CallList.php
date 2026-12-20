@@ -72,6 +72,14 @@ class CallList
             $hit((int) $c->contact_id, 75, 'Clicked your '.str_replace('_', ' ', (string) $c->moment).' email');
         }
 
+        // 4a. A seller prospect's next step is due or overdue (Sprint 50.6).
+        foreach (DB::table('pipeline_deals')->where('agency_id', $agency->id)->where('agent_id', $user->id)->whereNotNull('contact_id')
+            ->whereNotIn('stage', ['lost', 'settled'])->whereNotNull('next_action')->where('next_action_at', '<=', now('Australia/Sydney')->endOfDay()->utc())
+            ->get(['contact_id', 'next_action', 'next_action_at']) as $d) {
+            $late = Carbon::parse($d->next_action_at)->isPast();
+            $hit((int) $d->contact_id, $late ? 92 : 88, ($late ? 'Overdue: ' : 'Due today: ').$d->next_action);
+        }
+
         // 4b. Showing interest: a high engagement score from emails, links and homes viewed (Sprint 33.5).
         foreach ($this->access->visible($user, $agency)->where('engagement_score', '>=', Engagement::HOT)->where('engaged_at', '>=', $now->copy()->subDays(3))
             ->orderByDesc('engagement_score')->limit(20)->get() as $c) {
