@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Copilot;
 use App\Domain\Agency\Enums\AgencyRole;
 use App\Domain\Copilot\Copilot;
 use App\Domain\Copilot\CopilotUsage;
+use App\Domain\Copilot\CrmActions;
 use App\Domain\Copilot\Jobs\CheckVoiceNote;
 use App\Domain\Copilot\Models\CopilotRequest;
 use App\Domain\Copilot\Models\CopilotSavedSearch;
@@ -51,6 +52,8 @@ class CopilotController extends Controller
             Route::post('quick-add', [self::class, 'quickAdd'])->defaults('area', $area)->name('quick-add'); // Sprint 50.7
             Route::get('requests/{copilotRequest}', [self::class, 'show'])->defaults('area', $area)->whereNumber('copilotRequest')->name('show');
             Route::post('requests/{copilotRequest}/apply', [self::class, 'apply'])->defaults('area', $area)->whereNumber('copilotRequest')->name('apply');
+            Route::post('requests/{copilotRequest}/confirm', [self::class, 'confirm'])->defaults('area', $area)->whereNumber('copilotRequest')->name('confirm'); // Sprint 50.10
+            Route::post('transcribe', [self::class, 'transcribe'])->defaults('area', $area)->name('transcribe');
             Route::post('requests/{copilotRequest}/outcome', [self::class, 'outcome'])->defaults('area', $area)->whereNumber('copilotRequest')->name('outcome');
             Route::get('brief', [self::class, 'brief'])->defaults('area', $area)->name('brief');
             Route::post('searches', [self::class, 'saveSearch'])->defaults('area', $area)->name('searches.store');
@@ -69,7 +72,8 @@ class CopilotController extends Controller
             'voice' => app(Transcriber::class)->available(),
             'usage' => $this->usage->summary($this->agencyId(), $user->id),
             'searches' => CopilotSavedSearch::query()->where('user_id', $user->id)->where('agency_id', $this->agencyId())->orderBy('name')->get(['id', 'name']),
-            'examples' => ['Who inspected 12 Smith St but hasn’t made an offer?', 'Which of my listings have had no enquiry this week?', 'Which buyers are waiting for a reply?'],
+            'examples' => ['Who inspected 12 Smith St but hasn’t made an offer?', 'Which of my listings have had no enquiry this week?', 'Which buyers are waiting for a reply?',
+                'Who’s overdue today?', 'Move Kim Park to Appraised'], // the last two act on the CRM, after a confirm (Sprint 50.10)
         ]);
     }
 
@@ -79,7 +83,7 @@ class CopilotController extends Controller
         $result = $this->copilot->ask($this->user($request), $this->agencyId(), $this->area($request), (string) $data['question'], $data['page'] ?? null);
 
         return response()->json(['request' => $this->present($result['request']), 'results' => $result['results'], 'query' => $result['query'],
-            'description' => $result['query'] !== null ? Searches::describe($result['query']) : null]);
+            'description' => $result['query'] !== null ? Searches::describe($result['query']) : null, 'action' => $result['action'] ?? null]);
     }
 
     public function draft(Request $request, int $conversation): JsonResponse
@@ -172,6 +176,41 @@ class CopilotController extends Controller
     public function show(Request $request, int $copilotRequest): JsonResponse
     {
         return response()->json(['request' => $this->present($this->mine($request, $copilotRequest))]);
+    }
+
+    /** Does what an Ask Soldly confirm card said (Sprint 50.10). */
+    public function confirm(Request $request, int $copilotRequest): JsonResponse
+    {
+        $model = $this->mine($request, $copilotRequest);
+        abort_unless($model->feature === 'action' && $model->status === 'done', 422);
+        $data = $request->validate(['choice' => ['nullable', 'integer']]);
+        $area = $this->area($request);
+        abort_unless(in_array($area, ['agent', 'agency'], true), 404);
+        $done = DB::transaction(fn () => app(CrmActions::class)->confirm($this->user($request), $area, $model, isset($data['choice']) ? (int) $data['choice'] : null));
+
+        return response()->json($done);
+    }
+
+    /** Speak a question to Ask Soldly: the words come back to ask (Sprint 50.10). */
+    public function transcribe(Request $request): JsonResponse
+    {
+        $request->validate(['audio' => ['required', 'file', 'max:10240', 'mimetypes:audio/webm,audio/ogg,audio/mp4,audio/mpeg,audio/wav,audio/x-wav,audio/x-m4a,video/webm']]);
+        $transcriber = app(Transcriber::class);
+        if (! $transcriber->available()) {
+            throw ValidationException::withMessages(['audio' => 'Speaking isn’t switched on yet. Type instead.']);
+        }
+        $file = $request->file('audio');
+        abort_if($file === null || is_array($file), 422);
+        $copilotRequest = CopilotRequest::query()->create(['agency_id' => $this->agencyId(), 'user_id' => $this->user($request)->id, 'feature' => 'transcribe', 'status' => 'transcribing', 'counted' => false, 'meta' => []]);
+        try {
+            $job = $transcriber->start((string) $file->get(), (string) $file->getMimeType(), 'soldly-'.$copilotRequest->id.'-'.Str::lower(Str::random(10)));
+        } catch (TranscribeFailed $e) {
+            $copilotRequest->forceFill(['status' => 'failed', 'answer' => $e->getMessage()])->save();
+            throw ValidationException::withMessages(['audio' => $e->getMessage()]);
+        }
+        CheckVoiceNote::dispatch($copilotRequest->id, $job)->delay(now()->addSeconds(5));
+
+        return response()->json(['request' => $this->present($copilotRequest->refresh())]);
     }
 
     public function apply(Request $request, int $copilotRequest): JsonResponse

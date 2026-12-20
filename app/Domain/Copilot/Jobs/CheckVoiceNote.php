@@ -45,6 +45,11 @@ class CheckVoiceNote implements ShouldQueue
 
             return;
         }
+        if ($request->feature === 'transcribe') { // a spoken question for Ask Soldly: the words are the answer (Sprint 50.10)
+            $request->forceFill(['status' => 'done', 'answer' => $text])->save();
+
+            return;
+        }
         $user = User::query()->findOrFail($request->user_id);
         $deal = isset($request->meta['deal_id']) ? PipelineDeal::query()->withoutGlobalScopes()->whereKey((int) $request->meta['deal_id'])->first() : null;
         try {

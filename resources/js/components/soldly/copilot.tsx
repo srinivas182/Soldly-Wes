@@ -1,7 +1,7 @@
 import { Sheet, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { useAskName } from '@/lib/ask-name';
 import { copilot, type CopilotArea, type CopilotResult, type CopilotSource, reportOutcome } from '@/lib/copilot';
-import { Link } from '@inertiajs/react';
+import { Link, router } from '@inertiajs/react';
 import { Bookmark, Loader2, Mic, Sparkles, Square, Trash2 } from 'lucide-react';
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 
@@ -566,6 +566,10 @@ export function CopilotPanel({ area }: { area: CopilotArea }) {
     const [error, setError] = useState<string | null>(null);
     const [answer, setAnswer] = useState<CopilotResult | null>(null);
     const [results, setResults] = useState<{ rows: SearchRow[]; query: Record<string, unknown> | null; description: string | null } | null>(null);
+    const [action, setAction] = useState<(ActionCard & { request: number }) | null>(null);
+    const [listening, setListening] = useState(false);
+    const recorder = useRef<MediaRecorder | null>(null);
+    const chunks = useRef<Blob[]>([]);
 
     useEffect(() => {
         if (!open || status) return;
@@ -580,16 +584,19 @@ export function CopilotPanel({ area }: { area: CopilotArea }) {
         setError(null);
         setAnswer(null);
         setResults(null);
+        setAction(null);
         try {
             const json = await copilot<{
                 request: CopilotResult;
                 results: SearchRow[] | null;
                 query: Record<string, unknown> | null;
                 description: string | null;
+                action?: ActionCard | null;
             }>(area, '/ask', {
                 body: { question: q, page: window.location.pathname },
             });
-            if (json.results) setResults({ rows: json.results, query: json.query, description: json.description });
+            if (json.action) setAction({ ...json.action, request: json.request.id });
+            else if (json.results) setResults({ rows: json.results, query: json.query, description: json.description });
             else setAnswer(json.request);
         } catch (e) {
             setError((e as Error).message);
@@ -669,9 +676,61 @@ export function CopilotPanel({ area }: { area: CopilotArea }) {
                         maxLength={600}
                         onChange={(e) => setQuestion(e.target.value)}
                     />
-                    <button type="submit" className={`${primary} mt-2`} disabled={busy || question.trim() === ''}>
-                        {busy ? 'Thinking…' : 'Ask'}
-                    </button>
+                    <div className="mt-2 flex gap-2">
+                        <button type="submit" className={primary} disabled={busy || question.trim() === ''}>
+                            {busy ? 'Thinking…' : 'Ask'}
+                        </button>
+                        {status?.voice && typeof MediaRecorder !== 'undefined' && (
+                            <button
+                                type="button"
+                                className={`inline-flex min-h-10 items-center gap-1.5 rounded-lg border px-3 text-sm font-semibold ${listening ? 'border-red-600 bg-red-600 text-white' : 'border-brand-line'}`}
+                                aria-pressed={listening}
+                                disabled={busy}
+                                onClick={async () => {
+                                    if (listening) {
+                                        recorder.current?.stop();
+                                        return;
+                                    }
+                                    try {
+                                        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                                        const r = new MediaRecorder(stream);
+                                        chunks.current = [];
+                                        r.ondataavailable = (ev) => chunks.current.push(ev.data);
+                                        r.onstop = async () => {
+                                            stream.getTracks().forEach((t) => t.stop());
+                                            setListening(false);
+                                            setBusy(true);
+                                            try {
+                                                const form = new FormData();
+                                                form.append('audio', new Blob(chunks.current, { type: r.mimeType || 'audio/webm' }), 'ask.webm');
+                                                let { request } = await copilot<{ request: CopilotResult }>(area, '/transcribe', { body: form });
+                                                for (let i = 0; request.status === 'transcribing' && i < 60; i++) {
+                                                    await new Promise((res) => setTimeout(res, 3000));
+                                                    ({ request } = await copilot<{ request: CopilotResult }>(area, `/requests/${request.id}`));
+                                                }
+                                                if (request.status !== 'done' || !request.answer)
+                                                    throw new Error(request.answer ?? 'That couldn’t be heard. Type instead.');
+                                                setQuestion(request.answer);
+                                                setBusy(false);
+                                                void ask(request.answer);
+                                            } catch (e) {
+                                                setError((e as Error).message);
+                                                setBusy(false);
+                                            }
+                                        };
+                                        recorder.current = r;
+                                        r.start();
+                                        setListening(true);
+                                    } catch {
+                                        setError('Soldly can’t use your microphone. Check your browser’s permission, or type instead.');
+                                    }
+                                }}
+                            >
+                                <Mic className="size-4" aria-hidden="true" />
+                                {listening ? 'Stop' : 'Speak'}
+                            </button>
+                        )}
+                    </div>
                 </form>
                 {status && !answer && !results && (
                     <div className="mt-4">
@@ -695,6 +754,18 @@ export function CopilotPanel({ area }: { area: CopilotArea }) {
                     </div>
                 )}
                 <Problem message={error} />
+                {action && (area === 'agent' || area === 'agency') && (
+                    <ActionConfirm
+                        area={area}
+                        card={action}
+                        onDone={(message) => {
+                            setAction(null);
+                            setAnswer({ id: action.request, answer: message, sources: [], figures_replaced: 0 } as unknown as CopilotResult);
+                            router.reload();
+                        }}
+                        onCancel={() => setAction(null)}
+                    />
+                )}
                 {answer && (
                     <div className="bg-brand-cream mt-4 rounded-xl p-3 text-sm">
                         <p className="whitespace-pre-wrap">{answer.answer}</p>
@@ -762,5 +833,98 @@ export function CopilotPanel({ area }: { area: CopilotArea }) {
                 )}
             </SheetContent>
         </Sheet>
+    );
+}
+
+interface ActionCard {
+    kind: string;
+    summary: string;
+    choices: { id: number; label: string }[];
+    done: boolean;
+    results?: { label: string; detail: string | null; href: string | null }[];
+}
+
+/** An Ask Soldly confirm card (Sprint 50.10): what will change, who it is (when more than one matched), Do it or Cancel. */
+export function ActionConfirm({
+    area,
+    card,
+    onDone,
+    onCancel,
+}: {
+    area: 'agent' | 'agency';
+    card: ActionCard & { request: number };
+    onDone: (message: string) => void;
+    onCancel: () => void;
+}) {
+    const [choice, setChoice] = useState<number | null>(null);
+    const [busy, setBusy] = useState(false);
+    const [error, setError] = useState<string | null>(null);
+
+    if (card.done) {
+        return (
+            <div className="bg-brand-cream mt-4 rounded-xl p-3 text-sm">
+                <p className="font-semibold">{card.summary}</p>
+                {(card.results ?? []).length > 0 && (
+                    <ul className="mt-2 space-y-1">
+                        {(card.results ?? []).map((r) => (
+                            <li key={`${r.label}${r.href}`}>
+                                {r.href ? (
+                                    <a href={r.href} className="underline">
+                                        {r.label}
+                                    </a>
+                                ) : (
+                                    r.label
+                                )}
+                                {r.detail && <span className="text-brand-muted"> · {r.detail}</span>}
+                            </li>
+                        ))}
+                    </ul>
+                )}
+            </div>
+        );
+    }
+
+    return (
+        <div role="group" aria-label="Confirm the change" className="border-brand-green mt-4 rounded-xl border-2 bg-white p-3 text-sm">
+            <p className="text-brand-muted text-xs font-semibold tracking-wide uppercase">Check before it changes</p>
+            <p className="mt-1 font-semibold">{card.summary}</p>
+            {card.choices.length > 0 && (
+                <fieldset className="mt-2">
+                    <legend className="text-sm">Which one?</legend>
+                    {card.choices.map((c) => (
+                        <label key={c.id} className="mt-1 flex items-center gap-2">
+                            <input type="radio" name="crm-choice" checked={choice === c.id} onChange={() => setChoice(c.id)} /> {c.label}
+                        </label>
+                    ))}
+                </fieldset>
+            )}
+            {error && <p className="mt-2 text-red-700">{error}</p>}
+            <div className="mt-3 flex gap-2">
+                <button
+                    type="button"
+                    className="bg-brand-green rounded-lg px-4 py-2 font-semibold text-white disabled:opacity-50"
+                    disabled={busy || (card.choices.length > 0 && choice === null)}
+                    onClick={async () => {
+                        setBusy(true);
+                        setError(null);
+                        try {
+                            const done = await copilot<{ done: string; href: string | null }>(area, `/requests/${card.request}/confirm`, {
+                                body: { choice },
+                            });
+                            onDone(done.done);
+                        } catch (e) {
+                            setError((e as Error).message);
+                        } finally {
+                            setBusy(false);
+                        }
+                    }}
+                >
+                    Do it
+                </button>
+                <button type="button" className="border-brand-line rounded-lg border px-4 py-2" onClick={onCancel}>
+                    Cancel
+                </button>
+            </div>
+        </div>
     );
 }
