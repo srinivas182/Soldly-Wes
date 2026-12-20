@@ -19,7 +19,9 @@ use App\Domain\Cells\DirectorySync;
 use App\Domain\Compliance\Contracts\ContractBundles;
 use App\Domain\Contact\Models\Contact;
 use App\Domain\Copilot\Transcribe\AwsTranscribe;
+use App\Domain\Copilot\Transcribe\FallbackTranscriber;
 use App\Domain\Copilot\Transcribe\NoTranscriber;
+use App\Domain\Copilot\Transcribe\OpenAiTranscribe;
 use App\Domain\Copilot\Transcribe\Transcriber;
 use App\Domain\Crm\Connectors\CrmConnectors;
 use App\Domain\Crm\CrmEvents;
@@ -101,9 +103,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->singleton(FeedTransports::class);
         $this->app->singleton(CrmConnectors::class); // tests swap in fake CRMs (Sprint 14)
         $this->app->singleton(CalendarProviders::class); // tests swap in fake calendars (Sprint 14.4)
-        $this->app->singleton(Transcriber::class, fn (): Transcriber => config('copilot.transcribe.driver') === 'aws' // voice notes (Sprint 14.5)
-            ? new AwsTranscribe((string) config('copilot.transcribe.region'), (string) config('copilot.transcribe.bucket'), (string) config('copilot.transcribe.key'), (string) config('copilot.transcribe.secret'))
-            : new NoTranscriber);
+        $this->app->singleton(Transcriber::class, fn (): Transcriber => self::transcriber()); // voice (Sprint 14.5, 50.12)
         $this->app->scoped(CurrentStorefront::class);
         $this->app->scoped(Seo::class);
         $this->app->scoped(FeatureManager::class);
@@ -324,5 +324,20 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('manage-agency-settings', fn (User $user): bool => app(CurrentAgency::class)->role()?->canManageSettings() ?? false);
 
         Gate::define('manage-agency-billing', fn (User $user): bool => app(CurrentAgency::class)->role()?->canManageBilling() ?? false);
+    }
+
+    /** Voice: OpenAI first, then Amazon Transcribe in Sydney (owner decision, 20 Dec 2026), or one of them, or none. */
+    private static function transcriber(): Transcriber
+    {
+        $openai = new OpenAiTranscribe((string) config('copilot.transcribe.openai.key'), (string) config('copilot.transcribe.openai.base_url'),
+            (string) config('copilot.transcribe.openai.model'), app('cache')->store());
+        $aws = new AwsTranscribe((string) config('copilot.transcribe.region'), (string) config('copilot.transcribe.bucket'), (string) config('copilot.transcribe.key'), (string) config('copilot.transcribe.secret'));
+
+        return match (config('copilot.transcribe.driver')) {
+            'auto' => new FallbackTranscriber(['openai' => $openai, 'aws' => $aws]),
+            'openai' => $openai,
+            'aws' => $aws,
+            default => new NoTranscriber,
+        };
     }
 }

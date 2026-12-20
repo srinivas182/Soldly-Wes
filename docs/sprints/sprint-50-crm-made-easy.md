@@ -123,6 +123,7 @@ tests, is WCAG 2.2 AA (every drag has a keyboard and button equivalent), and is 
 Voice transcription: (a) Amazon Transcribe in Sydney (Australian residency, needs AWS keys on the server), or
 (b) the browser's own dictation (free, no set-up, but the audio is handled by the browser maker, often overseas).
 Recommendation: (a) as the default, with (b) offered only if the agency switches it on.
+Update 20 Dec 2026: the owner chose OpenAI first, then Amazon Transcribe (see 50.12).
 
 ## Done means
 Every item above built, tested and verified in code and in the browser; CI green and merged per sub-sprint; website
@@ -143,3 +144,27 @@ switch if the owner wants it.
   window to the bar (found in the browser check).
 - Menus: agents get New leads as a 17th item and agencies a 19th; the menu-size test says so.
 - Next steps already moved with the stage since Sprint 25.1; 50.6 made them the agency's own and added timing.
+
+## 50.12 Voice: OpenAI first, Amazon Transcribe as the fallback (owner decision, 20 Dec 2026)
+
+Srini chose OpenAI as the default speech-to-text, with Amazon Transcribe (Sydney) behind it.
+
+**Market check.** Mantis has no voice entry. Rex and MRI Vault offer dictation only through the phone's keyboard.
+Reapit's apps use the device's dictation. None turn a spoken sentence into a CRM change; Soldly does (50.7, 50.10).
+
+**Why OpenAI first.** `gpt-4o-mini-transcribe` costs about 0.3 US cents a minute (Amazon about 0.6-1 cent), answers in
+about a second (no storage bucket, no job to wait for) and is more accurate with names and street addresses. The
+trade-off: OpenAI processes transcription in the US or EU, not Australia (its Australian endpoint stores only), so
+this is a documented exception to Australian residency for short voice clips, approved by the owner. Audio is sent
+once, not stored by Soldly, and OpenAI does not train on API data.
+
+**What changes.**
+- New `OpenAiTranscribe` driver: sends the clip to `/v1/audio/transcriptions` (model `gpt-4o-mini-transcribe`,
+  English, a real-estate prompt for names, streets and suburbs); the text is kept for 10 minutes in the cache, then
+  read once and removed.
+- New fallback chain: `TRANSCRIBE_DRIVER=auto` (the new default) tries OpenAI, then Amazon Transcribe if OpenAI is
+  not set up or refuses the clip. `openai`, `aws` and `none` still pick one.
+- Voice that is ready at once is checked straight away instead of after 5 seconds.
+- Settings: `OPENAI_API_KEY` (server .env only), optional `OPENAI_BASE_URL` (for example an EU or AU project
+  endpoint) and `TRANSCRIBE_OPENAI_MODEL`.
+- The mic shows wherever either service is set up.

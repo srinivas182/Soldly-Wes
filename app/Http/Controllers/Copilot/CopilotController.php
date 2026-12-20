@@ -10,6 +10,7 @@ use App\Domain\Copilot\Jobs\CheckVoiceNote;
 use App\Domain\Copilot\Models\CopilotRequest;
 use App\Domain\Copilot\Models\CopilotSavedSearch;
 use App\Domain\Copilot\Searches;
+use App\Domain\Copilot\Transcribe\ReadyAtOnce;
 use App\Domain\Copilot\Transcribe\TranscribeFailed;
 use App\Domain\Copilot\Transcribe\Transcriber;
 use App\Domain\Inbox\InboxAccess;
@@ -134,7 +135,7 @@ class CopilotController extends Controller
             $copilotRequest->forceFill(['status' => 'failed', 'answer' => $e->getMessage()])->save();
             throw ValidationException::withMessages(['audio' => $e->getMessage()]);
         }
-        CheckVoiceNote::dispatch($copilotRequest->id, $job)->delay(now()->addSeconds(5));
+        CheckVoiceNote::dispatch($copilotRequest->id, $job)->delay(now()->addSeconds(self::waitFor($transcriber, $job)));
 
         return response()->json(['request' => $this->present($copilotRequest->refresh())]);
     }
@@ -167,7 +168,7 @@ class CopilotController extends Controller
             $copilotRequest->forceFill(['status' => 'failed', 'answer' => $e->getMessage()])->save();
             throw ValidationException::withMessages(['audio' => $e->getMessage()]);
         }
-        CheckVoiceNote::dispatch($copilotRequest->id, $job)->delay(now()->addSeconds(5));
+        CheckVoiceNote::dispatch($copilotRequest->id, $job)->delay(now()->addSeconds(self::waitFor($transcriber, $job)));
 
         return response()->json(['request' => $this->present($copilotRequest->refresh())]);
     }
@@ -208,7 +209,7 @@ class CopilotController extends Controller
             $copilotRequest->forceFill(['status' => 'failed', 'answer' => $e->getMessage()])->save();
             throw ValidationException::withMessages(['audio' => $e->getMessage()]);
         }
-        CheckVoiceNote::dispatch($copilotRequest->id, $job)->delay(now()->addSeconds(5));
+        CheckVoiceNote::dispatch($copilotRequest->id, $job)->delay(now()->addSeconds(self::waitFor($transcriber, $job)));
 
         return response()->json(['request' => $this->present($copilotRequest->refresh())]);
     }
@@ -325,5 +326,11 @@ class CopilotController extends Controller
         abort_unless($user instanceof User, 403);
 
         return $user;
+    }
+
+    /** Seconds before checking a voice clip: none when the text is already back (OpenAI, Sprint 50.12). */
+    private static function waitFor(Transcriber $transcriber, string $job): int
+    {
+        return $transcriber instanceof ReadyAtOnce && $transcriber->readyAtOnce($job) ? 0 : 5;
     }
 }
