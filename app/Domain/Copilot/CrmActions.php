@@ -60,8 +60,8 @@ final class CrmActions
             $rows = $this->deals($user, $area)->whereNotIn('stage', ['lost', 'settled'])->whereNotNull('next_action_at')
                 ->where('next_action_at', '<=', now('Australia/Sydney')->endOfDay()->utc())->orderBy('next_action_at')->limit(25)->get();
             $card = ['kind' => 'overdue', 'summary' => $rows->isEmpty() ? 'Nothing is overdue. Nice work.' : $rows->count().' '.Str::plural('prospect', $rows->count()).' due or overdue today.',
-                'choices' => [], 'done' => true, 'results' => $rows->map(fn (PipelineDeal $d) => ['label' => $d->name, 'detail' => trim(($d->next_action ?? '').($d->next_action_at !== null ? ', '.$d->next_action_at->setTimezone('Australia/Sydney')->format('D j M') : '')),
-                    'href' => "/{$area}/pipeline?deal={$d->id}"])->values()->all()];
+                'choices' => [], 'done' => true, 'results' => array_values($rows->map(fn (PipelineDeal $d) => ['label' => $d->name, 'detail' => trim(($d->next_action ?? '').($d->next_action_at !== null ? ', '.$d->next_action_at->setTimezone('Australia/Sydney')->format('D j M') : '')),
+                    'href' => "/{$area}/pipeline?deal={$d->id}"])->all())];
             $this->remember($request, $card, []);
 
             return $card;
@@ -86,7 +86,7 @@ final class CrmActions
             'move' => $stage === null ? throw ValidationException::withMessages(['question' => 'Which stage? For example “to Appraised”.'])
                 : ($stage === 'lost' ? "Mark {$name} as lost." : "Move {$name} to ".PipelineDeal::STAGES[$stage].'.'),
             'mark_lost' => "Mark {$name} as lost".($params['reason'] !== '' ? ": {$params['reason']}." : '.'),
-            'add_task' => 'Add a task'.($target === 'deal' || $target === 'contact' ? " for {$name}" : '').': '.($params['task'] !== '' ? $params['task'] : 'Follow up')
+            'add_task' => "Add a task for {$name}: ".($params['task'] !== '' ? $params['task'] : 'Follow up')
                 .($due !== null ? ', '.Carbon::parse($due)->format('l j M') : '').'.',
             default => "Add a note to {$name}: ".($params['note'] !== '' ? $params['note'] : (string) ($intent['text'] ?? '')).'.',
         };
