@@ -96,8 +96,13 @@ class DemoAccounts extends Command
         // A promo code that has already ended, on Soldly's own storefront and the demo agency's, so
         // testers can check that an ended code is refused: the form only takes future end dates.
         $ended = 0;
+        // Soldly's own codes have no storefront (PromoCodes::find looks them up that way, and HQ's Promo codes
+        // page lists them); an earlier version filed this one under the house storefront, where nothing finds it.
         foreach (Storefront::query()->where('is_house', true)->orWhere('agency_id', $agency->id)->get() as $storefront) {
-            $promo = PromoCode::query()->firstOrCreate(['storefront_id' => $storefront->id, 'code' => self::ENDED_PROMO], [
+            if ($storefront->is_house) {
+                PromoCode::query()->where('storefront_id', $storefront->id)->where('code', self::ENDED_PROMO)->delete();
+            }
+            $promo = PromoCode::query()->firstOrCreate(['storefront_id' => $storefront->is_house ? null : $storefront->id, 'code' => self::ENDED_PROMO], [
                 'description' => 'Demo: ended yesterday, for testing', 'kind' => 'percent', 'amount' => 1000,
                 'starts_at' => now()->subMonth(), 'expires_at' => now()->subDay(),
             ]);
