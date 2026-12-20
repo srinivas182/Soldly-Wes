@@ -1,4 +1,4 @@
-import { router, useForm, usePage } from '@inertiajs/react';
+import { Link, router, useForm, usePage } from '@inertiajs/react';
 import { type FormEventHandler } from 'react';
 
 import InputError from '@/components/input-error';
@@ -80,6 +80,14 @@ export default function AgentContact({ contact, kinds, outcomes, consents, timel
                 ]
                     .filter(Boolean)
                     .join(' · ')}
+                actions={
+                    <Link
+                        href={`/agent/pipeline?contact=${contact.id}`}
+                        className="border-brand-line rounded-xl border bg-white px-4 py-2 text-sm font-semibold"
+                    >
+                        Make a seller prospect
+                    </Link>
+                }
             />
             {typeof flash.status === 'string' && (
                 <p role="status" className="bg-tone-green-bg text-tone-green-fg mb-4 rounded-xl p-3 text-sm">

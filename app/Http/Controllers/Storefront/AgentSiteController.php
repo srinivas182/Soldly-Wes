@@ -7,6 +7,7 @@ use App\Domain\Enquiry\Enums\EnquirySource;
 use App\Domain\Enquiry\Enums\EnquiryStatus;
 use App\Domain\Enquiry\Models\Enquiry;
 use App\Domain\Inbox\Inbox;
+use App\Domain\Leads\SellerLeads;
 use App\Domain\Marketing\Seo\Seo;
 use App\Domain\Network\AgentSites;
 use App\Domain\Network\Models\AgentSite;
@@ -97,8 +98,14 @@ class AgentSiteController extends Controller
             'meta' => ['storefront' => $this->current->get()?->id, 'page' => $appraisal ? 'agent-appraisal' : 'agent-site', 'agent_site' => $site->id],
             'received_at' => now(),
         ]);
-        app(Inbox::class)->fromEnquiry($enquiry, null);
+        $conversation = app(Inbox::class)->fromEnquiry($enquiry, null);
         $site->user->notify(new StorefrontEnquiryReceived($enquiry, $site->user->name.'\'s page'));
+        // An appraisal request on an agent's own site is a seller prospect for that agent, like the agency site's (Sprint 50.1).
+        if ($appraisal) {
+            app(SellerLeads::class)->directAppraisal($site->agency, $site->user_id, [
+                'name' => $data['name'], 'email' => $data['email'], 'phone' => $data['phone'] ?? null, 'address' => (string) $data['address'], 'message' => $data['message'] ?? null,
+            ], $request->user(), 'agent_site', $conversation->contact_id);
+        }
 
         return back()->with('status', $appraisal ? 'Thanks. '.$site->user->name.' will be in touch to arrange your appraisal.' : 'Thanks, your message has been sent to '.$site->user->name.'.');
     }

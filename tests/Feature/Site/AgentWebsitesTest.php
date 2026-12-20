@@ -5,6 +5,7 @@ namespace Tests\Feature\Site;
 use App\Domain\Agency\Enums\AgencyRole;
 use App\Domain\Agency\Models\Agency;
 use App\Domain\Agency\Subscriptions\PlanPricing;
+use App\Domain\Leads\Models\PipelineDeal;
 use App\Domain\Listing\Enums\ListingStatus;
 use App\Domain\Listing\Models\Listing;
 use App\Domain\Network\Models\AgentSite;
@@ -145,6 +146,14 @@ class AgentWebsitesTest extends TestCase
 
         $this->post(self::SITE.'/agents/sam-agent/contact', ['kind' => 'message', 'name' => 'Bea', 'email' => 'bea@buyer.test', 'message' => 'Can you appraise my place?'])->assertSessionHas('status');
         $this->assertDatabaseHas('enquiries', ['assigned_to' => $this->sam->id, 'email' => 'bea@buyer.test']);
+        $this->assertSame(0, PipelineDeal::query()->count(), 'A plain message is not a seller prospect.');
+
+        // Sprint 50.1: an appraisal request on Sam's own site is a seller prospect for Sam, like the agency site's.
+        $this->post(self::SITE.'/agents/sam-agent/contact', ['kind' => 'appraisal', 'name' => 'Cal Owner', 'email' => 'Cal@Owner.test', 'phone' => '0412 555 111', 'address' => '4 Ocean Road, Torquay'])->assertSessionHas('status');
+        $deal = PipelineDeal::query()->sole();
+        $this->assertSame([$this->sam->id, 'new', 'appraisal_request', 'cal@owner.test', '4 Ocean Road, Torquay'], [$deal->agent_id, $deal->stage, $deal->source, $deal->email, $deal->address]);
+        $this->assertNotNull($deal->contact_id, 'Linked to the contact made from the enquiry.');
+        $this->assertDatabaseHas('enquiries', ['assigned_to' => $this->sam->id, 'email' => 'Cal@Owner.test']); // still in Sam's Inbox
 
         // Principals can take a site offline; its pages are kept.
         $site = AgentSite::query()->where('user_id', $this->sam->id)->sole();

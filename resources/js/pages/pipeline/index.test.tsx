@@ -102,4 +102,28 @@ describe('Pipeline board', () => {
         fireEvent.change(screen.getByLabelText('Move Rachel Adams to'), { target: { value: 'listed' } });
         expect(post).toHaveBeenCalledWith('/agency/pipeline/7/stage', { stage: 'listed' }, { preserveScroll: true });
     });
+
+    it('opens the new prospect form filled in from a contact (Sprint 50.1)', () => {
+        render(
+            <PipelineIndex
+                area="agent"
+                deals={[]}
+                stages={stages}
+                forecast={{ stages: [], weighted: 0, open: 0 }}
+                filters={{}}
+                agents={[]}
+                offices={[]}
+                sources={{}}
+                property_types={{}}
+                prefill={{ contact_id: 3, name: 'Kim Park', email: 'kim@park.test', phone: '', address: '', message: '' }}
+            />,
+        );
+        expect(screen.getByRole('status')).toHaveTextContent('Filled in from Kim Park');
+        expect(screen.getByRole('button', { name: 'Add to the pipeline' })).toBeInTheDocument();
+    });
+
+    it('shows the board in a scrolling region', () => {
+        renderBoard();
+        expect(screen.getByRole('region', { name: 'Pipeline board' })).toBeInTheDocument();
+    });
 });

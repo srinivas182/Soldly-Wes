@@ -52,7 +52,7 @@ class SellerLeads
      *
      * @param  array{name: string, email: string, phone?: string|null, address: string, suburb_id?: int|null, property_type?: string|null, timing?: string|null, message?: string|null}  $data
      */
-    public function directAppraisal(Agency $agency, ?int $agentUserId, array $data, ?User $user): PipelineDeal
+    public function directAppraisal(Agency $agency, ?int $agentUserId, array $data, ?User $user, string $from = 'main_site', ?int $contactId = null): PipelineDeal
     {
         $message = trim(implode("\n", array_filter([
             isset($data['timing']) && $data['timing'] !== '' ? 'Thinking of selling: '.$data['timing'] : null,
@@ -63,8 +63,8 @@ class SellerLeads
             'address' => trim($data['address']), 'suburb_id' => $data['suburb_id'] ?? null, 'property_type' => $data['property_type'] ?? null,
             'source' => 'appraisal_request', 'stage' => 'new', 'message' => $message !== '' ? $message : null,
         ]);
-        $deal->forceFill(['stage_changed_at' => now()])->save();
-        $this->audit->log('deal.created', $deal, [], ['source' => 'appraisal_request', 'from' => 'main_site'], $user);
+        $deal->forceFill(['stage_changed_at' => now(), 'contact_id' => $contactId])->save();
+        $this->audit->log('deal.created', $deal, [], ['source' => 'appraisal_request', 'from' => $from], $user);
         $suburb = $deal->suburb_id !== null ? Suburb::query()->find($deal->suburb_id) : null;
         $state = strtoupper((string) ($suburb->state ?? 'NSW'));
         // Sent to the agency, not a named agent: the agency's own choice (Sprint 29.6).

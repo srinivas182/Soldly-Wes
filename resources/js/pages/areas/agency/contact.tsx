@@ -94,6 +94,14 @@ export default function ContactPage({
             <PageHeader
                 title={contact.name ?? contact.email ?? 'Contact'}
                 description={`Added from ${contact.source}${contact.created_at ? ` on ${day(contact.created_at)}` : ''}.`}
+                actions={
+                    <Link
+                        href={`/agency/pipeline?contact=${contact.id}`}
+                        className="border-brand-line rounded-xl border bg-white px-4 py-2 text-sm font-semibold"
+                    >
+                        Make a seller prospect
+                    </Link>
+                }
             />
             {typeof flash.status === 'string' && (
                 <p role="status" className="bg-tone-green-bg text-tone-green-fg mb-4 rounded-xl p-3 text-sm">

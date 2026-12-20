@@ -5,6 +5,7 @@ import InputError from '@/components/input-error';
 import { FlashStatus } from '@/components/soldly/flash-status';
 import { PageHeader } from '@/components/soldly/page-header';
 import { PipelineTabs } from '@/components/soldly/pipeline-tabs';
+import { ScrollBoard } from '@/components/soldly/scroll-board';
 import { SectionCard } from '@/components/soldly/section-card';
 import BackOfficeShell from '@/layouts/back-office-shell';
 
@@ -32,14 +33,34 @@ interface PipelineProps {
     offices: { id: number; name: string }[];
     sources: Record<string, string>;
     property_types: Record<string, string>;
+    prefill?: Prefill | null;
+}
+
+/** A new prospect filled in from a contact or conversation (Sprint 50.1). */
+interface Prefill {
+    contact_id: number;
+    name: string;
+    email: string;
+    phone: string;
+    address: string;
+    message: string;
 }
 
 const money = (cents: number) => `$${Math.round(cents / 100).toLocaleString('en-AU')}`;
 const input = 'border-brand-line mt-1 block w-full rounded-xl border bg-white px-3 py-2';
 
-function AddProspect({ area, types }: { area: string; types: Record<string, string> }) {
-    const [open, setOpen] = useState(false);
-    const form = useForm({ name: '', email: '', phone: '', address: '', property_type: '', expected_price: '', message: '' });
+function AddProspect({ area, types, prefill }: { area: string; types: Record<string, string>; prefill?: Prefill | null }) {
+    const [open, setOpen] = useState(Boolean(prefill));
+    const form = useForm({
+        name: prefill?.name ?? '',
+        email: prefill?.email ?? '',
+        phone: prefill?.phone ?? '',
+        address: prefill?.address ?? '',
+        property_type: '',
+        expected_price: '',
+        message: prefill?.message ?? '',
+        contact_id: prefill?.contact_id ?? null,
+    });
 
     return open ? (
         <form
@@ -50,6 +71,11 @@ function AddProspect({ area, types }: { area: string; types: Record<string, stri
                 form.post(`/${area}/pipeline`);
             }}
         >
+            {prefill && (
+                <p role="status" className="bg-brand-mint rounded-xl p-3 text-sm sm:col-span-2">
+                    Filled in from {prefill.name || 'their contact'}. Add the property address, then add them to the pipeline.
+                </p>
+            )}
             <label className="text-sm font-medium">
                 Owner's name
                 <input className={input} value={form.data.name} onChange={(e) => form.setData('name', e.target.value)} required />
@@ -163,7 +189,18 @@ function Card({
 }
 
 /** The seller pipeline: a board by stage, a list, filters and the commission forecast. */
-export default function PipelineIndex({ area, deals, stages, forecast, filters, agents, offices, sources, property_types }: PipelineProps) {
+export default function PipelineIndex({
+    area,
+    deals,
+    stages,
+    forecast,
+    filters,
+    agents,
+    offices,
+    sources,
+    property_types,
+    prefill = null,
+}: PipelineProps) {
     const view = filters.view ?? 'board';
     const filter = (key: string, value: string | boolean | null) =>
         router.get(`/${area}/pipeline`, { ...filters, [key]: value || undefined }, { preserveState: true, preserveScroll: true });
@@ -180,7 +217,7 @@ export default function PipelineIndex({ area, deals, stages, forecast, filters, 
     };
 
     return (
-        <BackOfficeShell area={area} title={area === 'agent' ? 'My pipeline' : 'Listings and pipeline'}>
+        <BackOfficeShell area={area} title={area === 'agent' ? 'My pipeline' : 'Listings and pipeline'} wide={view === 'board'}>
             {area === 'agency' && <PipelineTabs current="Pipeline" />}
             <PageHeader title={area === 'agent' ? 'My pipeline' : 'Pipeline'} description="Every seller prospect from first contact to settlement." />
             <FlashStatus />
@@ -199,7 +236,7 @@ export default function PipelineIndex({ area, deals, stages, forecast, filters, 
                 </ul>
             </SectionCard>
             <div className="mb-4 flex flex-wrap items-end gap-3 text-sm">
-                <AddProspect area={area} types={property_types} />
+                <AddProspect area={area} types={property_types} prefill={prefill} />
                 {area === 'agency' && (
                     <>
                         <Link href="/agency/proposal-template" className="underline">
@@ -266,13 +303,13 @@ export default function PipelineIndex({ area, deals, stages, forecast, filters, 
             {view === 'board' ? (
                 <>
                     <p className="text-brand-muted mb-2 text-sm">Drag a card to another column, or choose the stage on the card.</p>
-                    <div className="flex gap-3 overflow-x-auto pb-4">
+                    <ScrollBoard label="Pipeline board">
                         {open.map((s) => (
                             <section
                                 key={s}
                                 aria-label={stages[s]}
                                 data-stage={s}
-                                className={`w-64 shrink-0 rounded-2xl p-3 transition-colors ${
+                                className={`min-w-64 flex-1 shrink-0 basis-64 rounded-2xl p-3 transition-colors ${
                                     over === s ? 'bg-brand-mint ring-brand-green ring-2' : 'bg-brand-mint/40'
                                 }`}
                                 onDragOver={(e) => {
@@ -301,7 +338,7 @@ export default function PipelineIndex({ area, deals, stages, forecast, filters, 
                                 </ul>
                             </section>
                         ))}
-                    </div>
+                    </ScrollBoard>
                 </>
             ) : (
                 <SectionCard title={`${deals.length} prospects`}>
