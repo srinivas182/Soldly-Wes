@@ -3,6 +3,7 @@ import { CheckCircle2, Clock } from 'lucide-react';
 import { type FormEventHandler, useState } from 'react';
 
 import InputError from '@/components/input-error';
+import { type AgencyOffice, AgencyOffices } from '@/components/soldly/agency-offices';
 import { PageHeader } from '@/components/soldly/page-header';
 import { SectionCard } from '@/components/soldly/section-card';
 import { type Checklist, SetupChecklist } from '@/components/soldly/setup-checklist';
@@ -26,6 +27,8 @@ interface SetupProps {
     storefront: { name: string; tagline: string | null; primary_color: string; logo_url: string | null; url: string } | null;
     subscription: { plan: string; status: string; status_label: string; trial_days_left: number | null; has_card: boolean } | null;
     states: string[];
+    offices?: AgencyOffice[];
+    officeLimit?: number | null;
     canEdit: boolean;
     checklist: Checklist;
     moving?: { answered: boolean; source: string | null; sources: { key: string; label: string; api: boolean }[] };
@@ -36,7 +39,17 @@ const field =
 const button = 'bg-brand-ink inline-flex min-h-11 items-center rounded-full px-5 text-sm font-semibold text-white disabled:opacity-60';
 
 /** Agency onboarding: business details and licence, storefront brand, and what is left to do. */
-export default function Setup({ agency, storefront, subscription, states, canEdit, checklist, moving }: SetupProps) {
+export default function Setup({
+    agency,
+    storefront,
+    subscription,
+    states,
+    offices = [],
+    officeLimit = null,
+    canEdit,
+    checklist,
+    moving,
+}: SetupProps) {
     const { flash } = usePage<SharedData>().props;
     const details = useForm({
         name: agency.name,
@@ -287,6 +300,7 @@ export default function Setup({ agency, storefront, subscription, states, canEdi
                     </SectionCard>
                 )}
             </div>
+            <AgencyOffices offices={offices} limit={officeLimit} canEdit={canEdit} />
         </BackOfficeShell>
     );
 }

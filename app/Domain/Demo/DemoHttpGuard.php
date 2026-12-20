@@ -56,7 +56,7 @@ class DemoHttpGuard
             // never let recording break the page
         }
 
-        $answer = self::answer($host, $request->getMethod(), $path, $id);
+        $answer = self::answer($host, $request->getMethod(), $path, $id, $payload);
         // Reading a checkout session back gives the metadata it was created with, so the return page
         // can match it to its order or job (Sprint 24.1: Get Help cards failed in the demo).
         if (str_contains($host, 'stripe') && $request->getMethod() === 'GET' && str_contains($path, '/checkout/sessions/')) {
@@ -101,9 +101,10 @@ class DemoHttpGuard
     /**
      * A believable success for the caller.
      *
+     * @param  array<mixed>  $payload
      * @return array<string, mixed>
      */
-    private static function answer(string $host, string $method, string $path, string $id): array
+    private static function answer(string $host, string $method, string $path, string $id, array $payload = []): array
     {
         if (str_contains($host, 'twilio')) {
             return ['sid' => 'SM'.Str::lower(Str::random(32)), 'status' => 'queued'];
@@ -114,6 +115,19 @@ class DemoHttpGuard
 
                 return ['id' => $session, 'object' => 'checkout.session', 'url' => url('/demo/checkout/'.$session), 'status' => 'complete', 'payment_status' => 'paid',
                     'payment_intent' => 'pi_'.$id, 'setup_intent' => ['id' => 'seti_'.$id, 'payment_method' => 'pm_'.$id], 'mode' => 'payment'];
+            }
+
+            // Stripe Connect onboarding: on the demo it finishes at once, so a new agency (or partner, or
+            // designer) comes straight back ready to take payments (Wes demo guide, 20 Dec 2026). Before,
+            // it went to Messages sent and the account stayed "pending" for good.
+            if (str_contains($path, '/account_links')) {
+                $back = $payload['return_url'] ?? null;
+
+                return ['object' => 'account_link', 'url' => is_string($back) && $back !== '' ? $back : url('/demo/messages')];
+            }
+            if ($method === 'GET' && preg_match('#^/v1/accounts/([^/]+)$#', $path, $m) === 1) {
+                return ['id' => $m[1], 'object' => 'account', 'charges_enabled' => true, 'payouts_enabled' => true, 'details_submitted' => true,
+                    'requirements' => ['currently_due' => [], 'past_due' => [], 'disabled_reason' => null]];
             }
 
             return ['id' => $id, 'object' => 'demo', 'status' => 'succeeded', 'url' => url('/demo/messages'), 'data' => [], 'has_more' => false];

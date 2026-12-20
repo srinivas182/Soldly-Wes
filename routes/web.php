@@ -63,6 +63,7 @@ use App\Http\Controllers\Agency\MoveImportController as AgencyMoveImportControll
 use App\Http\Controllers\Agency\NetworkAdminController;
 use App\Http\Controllers\Agency\NetworkController as AgencyNetworkController;
 use App\Http\Controllers\Agency\NetworkEarningsController;
+use App\Http\Controllers\Agency\OfficeController;
 use App\Http\Controllers\Agency\PackageController;
 use App\Http\Controllers\Agency\PaymentsController;
 use App\Http\Controllers\Agency\PromoCodeController as AgencyPromoCodeController;
@@ -845,6 +846,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::put('help/agents/{profile}', [AgencyHelpController::class, 'agent'])->whereNumber('profile')->name('help.agent');
             Route::post('help/terms', [AgencyHelpController::class, 'terms'])->name('help.terms');
             Route::put('setup/details', [SetupController::class, 'updateDetails'])->name('setup.details');
+            OfficeController::routes(); // offices (Sprint 48.23)
             Route::post('setup/move', [SetupController::class, 'moveFrom'])->name('setup.move'); // "Coming from another system?" (Sprint 34.4)
             Route::put('setup/abn', [SetupController::class, 'updateAbn'])->middleware('throttle:10,1')->name('setup.abn'); // Sprint 23.3
             Route::redirect('marketing', '/agency/marketing/brand')->name('marketing');

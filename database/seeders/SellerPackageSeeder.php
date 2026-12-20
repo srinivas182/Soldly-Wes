@@ -19,6 +19,7 @@ class SellerPackageSeeder extends Seeder
         $packages = [
             [
                 'slug' => 'free',
+                'service_level' => 'diy', // the seller does the work (Sprint 15C.2; set here since 48.23)
                 'name' => 'Free',
                 'summary' => 'Price estimate, matched-buyer count and a draft listing.',
                 'price_cents' => 0,
@@ -29,6 +30,7 @@ class SellerPackageSeeder extends Seeder
             ],
             [
                 'slug' => 'essentials',
+                'service_level' => 'diy', // the seller does the work (Sprint 15C.2; set here since 48.23)
                 'name' => 'Essentials',
                 'summary' => 'Everything you need to sell it yourself.',
                 'price_cents' => 69500,
@@ -39,6 +41,7 @@ class SellerPackageSeeder extends Seeder
             ],
             [
                 'slug' => 'plus',
+                'service_level' => 'diy', // the seller does the work (Sprint 15C.2; set here since 48.23)
                 'includes_phone_line' => true, // the AI phone line (Sprint 16.2)
                 'name' => 'Plus',
                 'summary' => 'Look your best and handle offers with confidence.',
@@ -127,7 +130,7 @@ class SellerPackageSeeder extends Seeder
         }
         // Packages for private landlords (Sprint 30.8).
         foreach (Brand::deep(LandlordPackages::DEFAULTS) as $package) {
-            SellerPackage::query()->firstOrCreate(['storefront_id' => null, 'slug' => $package['slug']], [...$package, 'audience' => LandlordPackages::AUDIENCE]);
+            SellerPackage::query()->firstOrCreate(['storefront_id' => null, 'slug' => $package['slug']], [...$package, 'audience' => LandlordPackages::AUDIENCE, 'service_level' => 'diy']);
         }
     }
 }

@@ -2,6 +2,8 @@
 
 namespace Tests\Feature\Demo;
 
+use App\Domain\Agency\Enums\AgencyRole;
+use App\Domain\Agency\Models\Agency;
 use App\Domain\Ai\AiClient;
 use App\Domain\Ai\ListingWriter;
 use App\Domain\Billing\Models\StripeEvent;
@@ -20,6 +22,8 @@ use App\Domain\Listing\Models\Listing;
 use App\Domain\Messaging\TwilioClient;
 use App\Domain\Offer\Models\Offer;
 use App\Domain\Sale\Models\Sale;
+use App\Domain\Storefront\Models\Storefront;
+use App\Domain\Storefront\Models\StorefrontPaymentAccount;
 use App\Models\User;
 use Database\Seeders\DemoSeeder;
 use Database\Seeders\DemoWorldSeeder;
@@ -180,5 +184,23 @@ class DemoModeTest extends TestCase
         $event = StripeEvent::query()->firstOrFail();
         $this->assertSame('checkout.session.completed', $event->type);
         $this->assertSame('order-1', $event->object()['client_reference_id']);
+    }
+
+    /** A new agency on the demo connects Stripe and comes back ready to take payments (Wes demo guide, 20 Dec 2026). */
+    public function test_stripe_onboarding_finishes_on_the_demo(): void
+    {
+        $agency = Agency::factory()->create();
+        $storefront = Storefront::query()->create(['agency_id' => $agency->id, 'name' => 'Coastal', 'slug' => 'coastal']);
+        $principal = User::factory()->memberOf($agency, AgencyRole::Principal)->create();
+
+        $this->actingAs($principal)->post('/agency/payments/connect')->assertRedirect(url('/agency/payments/return'));
+        $account = StorefrontPaymentAccount::query()->where('storefront_id', $storefront->id)->sole();
+        $this->assertSame('pending', $account->status);
+        $this->assertTrue(DemoMessage::query()->where('subject', 'Stripe: POST /v1/account_links')->exists());
+
+        $this->actingAs($principal)->get('/agency/payments/return')->assertRedirect();
+        $account->refresh();
+        $this->assertSame('active', $account->status);
+        $this->assertTrue($account->charges_enabled);
     }
 }
