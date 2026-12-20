@@ -13,6 +13,7 @@ use App\Domain\Leads\Pipeline;
 use App\Domain\Shared\Audit\AuditLogger;
 use App\Domain\Shared\Tenancy\CurrentAgency;
 use App\Models\User;
+use App\Support\Brand;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
@@ -28,8 +29,6 @@ use Illuminate\Validation\ValidationException;
 final class CrmActions
 {
     public const KINDS = ['make_prospect', 'move', 'mark_lost', 'add_task', 'add_note', 'overdue'];
-
-    private const VIA = ' (via Ask Soldly)';
 
     public function __construct(private readonly CurrentAgency $current, private readonly ContactAccess $contacts, private readonly AuditLogger $audit) {}
 
@@ -125,7 +124,7 @@ final class CrmActions
                     'email' => $contact->email, 'phone' => $contact->mobile, 'address' => (string) $p['address'], 'source' => 'manual', 'stage' => 'new']);
                 $next = app(NextSteps::class)->suggest($deal);
                 $deal->forceFill(['stage_changed_at' => now(), 'first_contacted_at' => now(), 'next_action' => $next['text'] ?? null, 'next_action_at' => $next['at'] ?? null])->save();
-                $pipeline->activity($deal, $user, 'note', 'Added to the pipeline'.self::VIA);
+                $pipeline->activity($deal, $user, 'note', 'Added to the pipeline'.self::via());
                 $done = ['done' => "{$deal->name} is in your pipeline.", 'href' => "/{$area}/pipeline?deal={$deal->id}"];
             } else {
                 $this->task($user, (string) $p['task'], $p['due'] ?? null, 'contact', $contact->id);
@@ -139,13 +138,13 @@ final class CrmActions
         $deal = $this->deals($user, $area)->findOrFail($id);
         match ($kind) {
             'move' => $pipeline->move($deal, (string) $p['stage'], $user),
-            'mark_lost' => $pipeline->move($deal, 'lost', $user, ($p['reason'] ?? '') !== '' ? (string) $p['reason'].self::VIA : 'Marked lost'.self::VIA),
+            'mark_lost' => $pipeline->move($deal, 'lost', $user, ($p['reason'] ?? '') !== '' ? (string) $p['reason'].self::via() : 'Marked lost'.self::via()),
             'add_task' => $this->task($user, (string) $p['task'], $p['due'] ?? null, 'deal', $deal->id),
-            'add_note' => $pipeline->activity($deal, $user, 'note', (string) $p['note'].self::VIA),
+            'add_note' => $pipeline->activity($deal, $user, 'note', (string) $p['note'].self::via()),
             default => abort(422),
         };
         if ($kind === 'move') {
-            $pipeline->activity($deal, $user, 'note', 'Moved to '.PipelineDeal::STAGES[(string) $p['stage']].self::VIA);
+            $pipeline->activity($deal, $user, 'note', 'Moved to '.PipelineDeal::STAGES[(string) $p['stage']].self::via());
         }
         $this->log($request, $user, $kind, ['deal_id' => $deal->id]);
 
@@ -222,6 +221,12 @@ final class CrmActions
     private function log(CopilotRequest $request, User $user, string $kind, array $about): void
     {
         $request->forceFill(['outcome' => 'used', 'meta' => [...($request->meta ?? []), 'action' => [...(array) ($request->meta['action'] ?? []), 'confirmed' => true]]])->save();
-        $this->audit->log('copilot.crm_action', $request, [], ['kind' => $kind, ...$about, 'via' => 'Ask Soldly'], $user);
+        $this->audit->log('copilot.crm_action', $request, [], ['kind' => $kind, ...$about, 'via' => 'Ask '.Brand::name()], $user);
+    }
+
+    /** How a change made through Ask {brand} is labelled on the timeline. */
+    private static function via(): string
+    {
+        return ' (via Ask '.Brand::name().')';
     }
 }

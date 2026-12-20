@@ -12,6 +12,7 @@ use App\Domain\Contact\Models\Contact;
 use App\Domain\Leads\Models\PipelineActivity;
 use App\Domain\Leads\Models\PipelineDeal;
 use App\Models\User;
+use App\Support\Brand;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
@@ -59,7 +60,7 @@ class CrmActionsTest extends TestCase
         $id = $r->json('request.id');
         $this->actingAs($this->sam)->postJson("http://localhost/agent/copilot/requests/{$id}/confirm")->assertOk()->assertJsonPath('done', 'Kim and Lee Park is now in Appraised.');
         $this->assertSame('appraised', $kim->fresh()?->stage);
-        $this->assertTrue(PipelineActivity::query()->where('body', 'like', '%(via Ask Soldly)')->exists());
+        $this->assertTrue(PipelineActivity::query()->where('body', 'like', '%(via Ask '.Brand::name().')')->exists());
         $this->actingAs($this->sam)->postJson("http://localhost/agent/copilot/requests/{$id}/confirm")->assertStatus(422); // only once
     }
 
