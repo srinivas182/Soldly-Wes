@@ -106,7 +106,7 @@ class NewLeadsController extends Controller
 
             return $this->item($buyer ? 'buyer' : 'message', $buyer ? 'Buyer enquiry' : 'Message', $c->id, (string) ($c->contact->name ?? $c->contact->email ?? 'Someone'),
                 $buyer ? (string) $c->listing?->displayAddress() : (string) ($c->subject ?? 'Website message'), self::CHANNELS[$c->last_channel] ?? ucfirst($c->last_channel), $c->waiting_since ?? $c->created_at ?? now(),
-                $due[$c->id] ?? null, $c->assignee?->name, $c->contact->mobile ?? $c->contact->phone, $c->contact->email, is_string($last) ? $last : null, [
+                $due[$c->id] ?? null, $c->assignee?->name, $c->contact->mobile ?? $c->contact->phone ?? null, $c->contact->email ?? null, is_string($last) ? $last : null, [
                     'open' => "/{$area}/inbox/{$c->id}", 'deal_id' => null, 'conversation_id' => $c->id, 'contact_id' => $c->contact_id,
                 ]);
         })->all());
