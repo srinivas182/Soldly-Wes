@@ -73,7 +73,7 @@ class DemoMessage extends Model
         if ($found === [] && is_string($this->body)) {
             preg_match_all('/\[([^\]]+)\]\((https?:[^)\s]+)\)|(https?:\/\/[^\s)<>"]+)/', $this->body, $m, PREG_SET_ORDER);
             foreach ($m as $match) {
-                $found[] = ($match[3] ?? '') !== '' ? ['', $match[3]] : [$match[1], $match[2]];
+                $found[] = ($match[3] ?? '') !== '' ? ['', $match[3]] : [$match[1] ?? '', $match[2] ?? ''];
             }
         }
 
