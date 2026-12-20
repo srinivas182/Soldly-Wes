@@ -7,7 +7,9 @@ use App\Domain\Agency\Models\Agency;
 use App\Domain\Marketing\Models\SellerPackage;
 use App\Domain\Marketing\PackageServices;
 use App\Domain\Storefront\Models\Storefront;
+use App\Domain\Storefront\PackageTemplates;
 use App\Models\User;
+use Database\Seeders\SellerPackageSeeder;
 use Inertia\Testing\AssertableInertia;
 use Tests\Feature\Billing\BillingTestCase;
 
@@ -80,5 +82,29 @@ class PackageServiceLevelsTest extends BillingTestCase
 
         $hq = SellerPackage::query()->create(['slug' => 'hq', 'name' => 'HQ', 'summary' => 'x', 'price_cents' => 50000, 'billing_note' => 'Until sold', 'features' => ['A'], 'service_level' => 'diy']);
         $this->assertSame([], PackageServices::sellerLines($hq)); // Soldly's own say it in their own words
+    }
+
+    /** Sprint 48.23: Soldly's sell-it-yourself packages, and what new agencies copy, say "You sell it". */
+    public function test_soldlys_own_packages_and_new_agencies_copies_are_you_sell_it(): void
+    {
+        SellerPackage::query()->delete();
+        $this->seed(SellerPackageSeeder::class);
+        $levels = SellerPackage::query()->whereNull('storefront_id')->where('is_addon', false)->pluck('service_level', 'slug')->all();
+        $this->assertSame('diy', $levels['free']);
+        $this->assertSame('diy', $levels['essentials']);
+        $this->assertSame('diy', $levels['plus']);
+        $this->assertSame('diy', $levels['landlord-essentials']);
+        $this->assertSame('assisted', $levels['assisted']);
+
+        $storefront = Storefront::query()->create(['agency_id' => Agency::factory()->create()->id, 'name' => 'Coastal', 'slug' => 'coastal-copy']);
+        app(PackageTemplates::class)->copyTo($storefront);
+        $this->assertSame('diy', SellerPackage::query()->where('storefront_id', $storefront->id)->where('slug', 'essentials')->value('service_level'));
+
+        // Rows made before the fix are corrected, unless the agency has chosen jobs.
+        SellerPackage::query()->where('storefront_id', $storefront->id)->where('slug', 'plus')->update(['service_level' => 'assisted']);
+        SellerPackage::query()->where('storefront_id', $storefront->id)->where('slug', 'essentials')->update(['service_level' => 'assisted', 'agent_jobs' => json_encode(['photos'])]);
+        (require database_path('migrations/2027_05_25_000100_set_diy_package_levels.php'))->up();
+        $this->assertSame('diy', SellerPackage::query()->where('storefront_id', $storefront->id)->where('slug', 'plus')->value('service_level'));
+        $this->assertSame('assisted', SellerPackage::query()->where('storefront_id', $storefront->id)->where('slug', 'essentials')->value('service_level'));
     }
 }

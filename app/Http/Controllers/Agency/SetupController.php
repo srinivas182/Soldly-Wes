@@ -62,6 +62,8 @@ class SetupController extends Controller
                 'has_card' => $subscription->hasCard(),
             ],
             'states' => Suburb::STATES,
+            'offices' => OfficeController::list($agency), // Sprint 48.23
+            'officeLimit' => $subscription?->plan->max_offices,
             'moving' => [ // "Coming from another system?" (Sprint 34.4)
                 'answered' => $agency->move_question_answered_at !== null,
                 'source' => app(AgencyMoves::class)->for($agency)?->source,

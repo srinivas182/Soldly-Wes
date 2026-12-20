@@ -164,3 +164,28 @@ Found by running every journey end to end on a fresh demo copy for the owner pre
 2. The agency setup checklist had no "Do this now" link on three steps. Head office now links to the
    new Offices section (48.23), "Connect a portal" to Portals and "First listing" to Listings.
 
+## 48.23 Offices (20 Dec 2026)
+
+Gap found while making the Wes demo guide: plans are sold by number of offices (Starter 1, Pro 3,
+Network unlimited), brand kits and agents belong to an office, and the setup checklist asks for a
+head office, but there was no screen to add an office. Only the demo data had one, so a new agency
+could never finish its checklist.
+
+What the market leaders do: Rex, VaultRE and AgentBox all keep a list of offices (branches) with
+address, phone and email, mark one as head office, and use it on listings, letterheads and portal
+feeds. Their weakness is that branch set-up is an admin or support task, often by email. Mantis
+(private sale) has no offices at all.
+
+Built (principal and admin, "Offices" on Set up your agency, `/agency/setup#offices`):
+
+- List of offices: name, address, phone, email, head office badge, how many team members and
+  listings use it.
+- Add an office: name, street address, suburb (the suburb picker), phone, email. The first office
+  is the head office automatically. The plan's office limit is checked: "Your Pro plan includes 3
+  offices. Move to Network for more." with a link to Billing.
+- Edit an office, make another office the head office (only one at a time).
+- Remove an office: refused for the only head office while others remain (make another the head
+  office first). Team members and listings on it are kept and lose the office; its own brand kit
+  is removed, and the confirmation says so.
+- Agents and assistants can see nothing here (settings permission). Every change is in the audit log.
+- Tests: `tests/Feature/Agency/OfficesTest.php`, `resources/js/components/soldly/agency-offices.test.tsx`.
