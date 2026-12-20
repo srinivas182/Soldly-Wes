@@ -48,7 +48,7 @@ class OfficeController extends Controller
         $listings = Listing::query()->withoutGlobalScopes()->whereNotNull('office_id')->where('agency_id', $agency->id)
             ->selectRaw('office_id, count(*) as n')->groupBy('office_id')->pluck('n', 'office_id');
 
-        return Office::query()->withoutGlobalScopes()->with('suburb')->where('agency_id', $agency->id)
+        return array_values(Office::query()->withoutGlobalScopes()->with('suburb')->where('agency_id', $agency->id)
             ->orderByDesc('is_head_office')->orderBy('name')->get()
             ->map(fn (Office $o): array => [
                 'id' => $o->id,
@@ -60,7 +60,7 @@ class OfficeController extends Controller
                 'is_head_office' => $o->is_head_office,
                 'members' => (int) ($members[$o->id] ?? 0),
                 'listings' => (int) ($listings[$o->id] ?? 0),
-            ])->values()->all();
+            ])->all());
     }
 
     /** Suburb suggestions for the office form, on whichever address the back office is open. */
