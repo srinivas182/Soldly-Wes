@@ -16,6 +16,7 @@ use App\Domain\Leads\Models\LeadAssignment;
 use App\Domain\Leads\Models\LeadContext;
 use App\Domain\Leads\Models\PipelineActivity;
 use App\Domain\Leads\Models\PipelineDeal;
+use App\Domain\Leads\Models\PipelineView;
 use App\Domain\Leads\NextSteps;
 use App\Domain\Leads\Pipeline;
 use App\Domain\Leads\SellerLeads;
@@ -56,6 +57,8 @@ class DealsController extends Controller
         Route::post('pipeline/{deal}/appraisals/{appraisal}', [static::class, 'completeAppraisal'])->defaults('area', $area)->whereNumber('deal')->whereNumber('appraisal')->name('pipeline.appraisal.complete');
         Route::post('pipeline/{deal}/contacted', [static::class, 'contacted'])->defaults('area', $area)->whereNumber('deal')->name('pipeline.contacted');
         Route::put('pipeline/{deal}/next-step', [static::class, 'nextStep'])->defaults('area', $area)->whereNumber('deal')->name('pipeline.next-step'); // Sprint 50.3
+        Route::post('pipeline/views', [static::class, 'saveView'])->defaults('area', $area)->middleware('throttle:30,1')->name('pipeline.views.store'); // Sprint 50.9
+        Route::delete('pipeline/views/{view}', [static::class, 'deleteView'])->defaults('area', $area)->whereNumber('view')->name('pipeline.views.destroy');
         Route::post('pipeline/{deal}/call-outcome', [static::class, 'callOutcome'])->defaults('area', $area)->whereNumber('deal')->name('pipeline.call-outcome'); // Sprint 50.8
         if ($area === 'agency') {
             Route::put('pipeline/next-steps', [static::class, 'nextStepDefaults'])->defaults('area', $area)->name('pipeline.next-steps'); // Sprint 50.6
@@ -69,7 +72,11 @@ class DealsController extends Controller
         $filters = $request->validate([
             'agent' => ['nullable', 'integer'], 'office' => ['nullable', 'integer'], 'source' => ['nullable', Rule::in(LeadContext::DEAL_SOURCES)],
             'view' => ['nullable', Rule::in(['board', 'list'])], 'closed' => ['nullable', 'boolean'],
+            'preset' => ['nullable', Rule::in(array_keys(self::PRESETS))], // built-in views (Sprint 50.9)
         ]);
+        if (isset($filters['preset'])) {
+            $this->preset($query, (string) $filters['preset']);
+        }
         if (isset($filters['agent']) && $area === 'agency') {
             $query->where('agent_id', (int) $filters['agent']);
         }
@@ -100,6 +107,10 @@ class DealsController extends Controller
             'offices' => Office::query()->where('agency_id', $agencyId)->orderBy('name')->get(['id', 'name']),
             'sources' => LeadContext::dealSources(), // seller prospects only (Sprint 24.1)
             'property_types' => config('leads.property_types'),
+            'presets' => self::PRESETS,
+            'views' => PipelineView::query()->where('agency_id', $agencyId)->where(fn (Builder $q) => $q->whereNull('user_id')->orWhere('user_id', $this->user($request)->id))
+                ->orderByRaw('user_id is null desc')->orderBy('name')->get()->map(fn (PipelineView $v) => ['id' => $v->id, 'name' => $v->name, 'filters' => $v->filters, 'agency' => $v->user_id === null])->values(),
+            'canShareViews' => in_array($this->current->role(), [AgencyRole::Principal, AgencyRole::Admin], true),
             'prefill' => $this->prefill($request), // "Make a seller prospect" from a contact or conversation (Sprint 50.1)
             'panel' => fn () => $this->panel($request), // the side panel for ?deal= (Sprint 50.3)
             'nextSteps' => $area === 'agency' && in_array($this->current->role(), [AgencyRole::Principal, AgencyRole::Admin], true)
@@ -262,6 +273,56 @@ class DealsController extends Controller
         app(AuditLogger::class)->log('agency.next_steps_changed', $agency, ['steps' => $old], ['steps' => $steps], $this->user($request));
 
         return back()->with('status', 'Next steps saved. They apply when a prospect moves stage.');
+    }
+
+    /** The built-in views above the board (Sprint 50.9). */
+    public const PRESETS = [
+        'hot' => 'Hot sellers',
+        'overdue' => 'Overdue',
+        'appraisals_week' => 'This week’s appraisals',
+        'new_week' => 'New this week',
+        'proposals' => 'Proposals waiting',
+    ];
+
+    /** @param  Builder<PipelineDeal>  $query */
+    private function preset(Builder $query, string $preset): void
+    {
+        $week = [now('Australia/Sydney')->startOfWeek()->utc(), now('Australia/Sydney')->endOfWeek()->utc()];
+        match ($preset) {
+            'hot' => $query->whereIn('stage', ['appraised', 'proposal_sent', 'authority_signed']),
+            'overdue' => $query->whereNotIn('stage', ['lost', 'settled'])->whereNotNull('next_action_at')->where('next_action_at', '<', now()),
+            'appraisals_week' => $query->whereHas('appraisals', fn (Builder $q) => $q->whereBetween('starts_at', $week)),
+            'new_week' => $query->where('created_at', '>=', now()->subDays(7)),
+            'proposals' => $query->where('stage', 'proposal_sent'),
+            default => null,
+        };
+    }
+
+    /** Save the board's current filters as a view, for yourself or (principals and admins) the whole agency. */
+    public function saveView(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:60'],
+            'filters' => ['required', 'array'],
+            'filters.agent' => ['nullable', 'integer'], 'filters.office' => ['nullable', 'integer'], 'filters.source' => ['nullable', Rule::in(LeadContext::DEAL_SOURCES)],
+            'filters.view' => ['nullable', Rule::in(['board', 'list'])], 'filters.preset' => ['nullable', Rule::in(array_keys(self::PRESETS))],
+            'agency' => ['boolean'],
+        ]);
+        $shared = ($data['agency'] ?? false) && in_array($this->current->role(), [AgencyRole::Principal, AgencyRole::Admin], true);
+        $filters = array_filter(array_intersect_key($data['filters'], array_flip(['agent', 'office', 'source', 'view', 'preset'])), fn ($v) => $v !== null && $v !== '');
+        PipelineView::query()->create(['agency_id' => (int) $this->current->id(), 'user_id' => $shared ? null : $this->user($request)->id, 'name' => trim((string) $data['name']), 'filters' => $filters]);
+
+        return back()->with('status', $shared ? 'View saved for the whole agency.' : 'View saved.');
+    }
+
+    public function deleteView(Request $request, int $view): RedirectResponse
+    {
+        $model = PipelineView::query()->where('agency_id', (int) $this->current->id())->findOrFail($view);
+        $lead = in_array($this->current->role(), [AgencyRole::Principal, AgencyRole::Admin], true);
+        abort_unless($model->user_id === $this->user($request)->id || ($model->user_id === null && $lead), 403);
+        $model->delete();
+
+        return back()->with('status', 'View removed.');
     }
 
     /** After a call, one tap logs how it went and sets what happens next (Sprint 50.8). */
