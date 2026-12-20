@@ -104,7 +104,7 @@ class PublicListings
             return $listing->sold_price_disclosed && $listing->sold_price !== null ? 'Sold for $'.number_format($listing->sold_price) : 'Sold';
         }
 
-        return PriceRules::display($listing) ?? $listing->price_display ?? 'Contact seller';
+        return PriceRules::display($listing) ?? $listing->price_display ?? PriceRules::contact($listing);
     }
 
     /**

@@ -251,3 +251,21 @@ Found while making the Wes demo guide:
 - **Revenue and growth** included only the nightly snapshot (up to yesterday), so today's sales were
   missing (on the demo, which resets every night, the page looked empty). The current month now adds
   today so far; MRR and active people stay as recorded. Test: `RevenueReportTest`.
+
+## 48.27 Price shows on a back-office listing (found in the Wes walkthrough, 20 Dec 2026)
+
+**Found:** an agent started 14 Pakington Street with a guide of $850,000 to $920,000. The public page showed
+"Contact seller" instead of the price, and the enquiry form said details go "to the seller". The new-listing
+form saved the numbers but never set how buyers see the price, so the studio later dropped the top figure.
+
+**Market check:** Mantis, realestate.com.au and Domain show the agent's price guide as entered, and an agency
+listing always says "Contact agent". Rex and VaultRE make the agent pick a display option separately, which is
+easy to miss. We set it from what was typed, and the agent can still change it in the studio.
+
+**Built:**
+- The new-listing form sets the price display from what was entered: a range, one price, or "Offers over".
+- Price text is worked out at once, so the studio, approvals and the public page agree from the start.
+- A hidden price says "Contact agent" on an agency's own listing and "Contact seller" on a private seller's.
+- The enquiry form says details go to the agent, or to the seller for a private sale.
+
+**Tests:** NewSaleListingTest covers range, single price, offers over and the hidden-price wording.

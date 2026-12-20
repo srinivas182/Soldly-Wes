@@ -21,9 +21,15 @@ class PriceRules
             'exact' => $min !== null ? $money($min) : null,
             'range' => $min !== null && $max !== null ? $money($min).' – '.$money($max) : null,
             'offers_over' => $min !== null ? 'Offers over '.$money($min) : null,
-            'hidden' => $listing->sale_method === SaleMethod::Auction ? 'Auction' : 'Contact seller',
+            'hidden' => $listing->sale_method === SaleMethod::Auction ? 'Auction' : self::contact($listing),
             default => $listing->price_display,
         };
+    }
+
+    /** "Contact agent" for an agency's own listing, "Contact seller" for a private seller's (20 Dec 2026). */
+    public static function contact(Listing $listing): string
+    {
+        return $listing->seller_id === null && $listing->agency_id !== null ? 'Contact agent' : 'Contact seller';
     }
 
     /**
