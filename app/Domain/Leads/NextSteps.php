@@ -28,7 +28,7 @@ final class NextSteps
     /** @return array<string, array{text: string, days: int}> */
     public function for(?Agency $agency): array
     {
-        $own = is_array($agency?->pipeline_next_steps) ? $agency->pipeline_next_steps : [];
+        $own = $agency?->pipeline_next_steps ?? [];
         $steps = self::DEFAULTS;
         foreach ($own as $stage => $step) {
             if (isset($steps[$stage]) && is_array($step) && is_string($step['text'] ?? null) && trim($step['text']) !== '') {
