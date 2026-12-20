@@ -22,6 +22,7 @@ use App\Domain\Proposals\Models\Proposal;
 use App\Domain\Shared\Tenancy\CurrentAgency;
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -260,7 +261,7 @@ class DealsController extends Controller
         }
         $model->load(['agent', 'suburb', 'activities.user', 'appraisals.agent', 'listing']);
         $tz = (string) config('sale.timezones.'.strtoupper((string) ($model->suburb->state ?? 'NSW')), 'Australia/Sydney');
-        $at = fn (Carbon $c) => ['at' => $c->setTimezone($tz)->format('j M, g:ia'), 'sort' => $c->getTimestamp()];
+        $at = fn (CarbonInterface $c) => ['at' => $c->setTimezone($tz)->format('j M, g:ia'), 'sort' => $c->getTimestamp()];
         $items = [];
         if ($model->message !== null && $model->message !== '') {
             $items[] = ['kind' => 'Enquiry', 'body' => $model->message, 'by' => $model->name, ...$at($model->created_at->copy())];
@@ -272,10 +273,10 @@ class DealsController extends Controller
             $items[] = ['kind' => 'Appraisal', 'body' => ($a->completed_at !== null ? 'Appraised' : 'Booked for '.$a->starts_at->copy()->setTimezone($tz)->format('l j F, g:ia')).' at '.$a->location, 'by' => $a->agent->name, ...$at(($a->completed_at ?? $a->created_at)->copy())];
         }
         foreach (Proposal::query()->where('pipeline_deal_id', $model->id)->get() as $p) {
-            $items[] = ['kind' => 'Proposal', 'body' => 'Proposal '.$p->status.($p->first_viewed_at !== null ? ', opened '.$p->view_count.' times' : ''), 'by' => null, ...$at($p->created_at->copy())];
+            $items[] = ['kind' => 'Proposal', 'body' => 'Proposal '.$p->status.($p->first_viewed_at !== null ? ', opened '.$p->view_count.' times' : ''), 'by' => null, ...$at(($p->created_at ?? now())->copy())];
         }
         foreach (ListingAuthority::query()->where('pipeline_deal_id', $model->id)->get() as $a) {
-            $items[] = ['kind' => 'Authority', 'body' => (ListingAuthority::TYPES[$a->authority_type] ?? $a->authority_type).': '.(ListingAuthority::STATUSES[$a->status] ?? $a->status), 'by' => null, ...$at($a->created_at->copy())];
+            $items[] = ['kind' => 'Authority', 'body' => (ListingAuthority::TYPES[$a->authority_type] ?? $a->authority_type).': '.(ListingAuthority::STATUSES[$a->status] ?? $a->status), 'by' => null, ...$at(($a->created_at ?? now())->copy())];
         }
         if ($model->contact_id !== null) {
             $conversations = Conversation::query()->withoutGlobalScopes()->where('agency_id', $model->agency_id)->where('contact_id', $model->contact_id)->pluck('id');
