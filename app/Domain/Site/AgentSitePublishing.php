@@ -55,7 +55,10 @@ class AgentSitePublishing
                 throw ValidationException::withMessages(['sections' => 'Your agency lets you change the text and photos on your pages, not the sections. Ask your principal for more.']);
             }
         }
-        if ($agency->agent_site_lock !== 'full' && $look !== null && $look !== ($page->draft['look'] ?? null)) {
+        // "" and no look are the same: the editor sends "" for the plain look, so an agent whose agency
+        // sets the look could not save anything (Wes demo guide, 20 Dec 2026).
+        $current = ($page->draft['look'] ?? null) ?: null;
+        if ($agency->agent_site_lock !== 'full' && $look !== null && ($look ?: null) !== $current) {
             throw ValidationException::withMessages(['look' => 'Your agency sets the look of your pages.']);
         }
     }

@@ -256,7 +256,12 @@ TXT;
             }
             $id = (string) ($s['id'] ?? '');
             $d = is_array($s['data'] ?? null) ? $s['data'] : [];
+            // Only buttons that take a link: a form's Send button and the featured home's button don't (20 Dec 2026).
+            $fields = SectionTypes::TYPES[(string) ($s['type'] ?? '')]['fields'] ?? [];
             foreach (['primary' => ['primary_label', 'primary_href'], 'secondary' => ['secondary_label', 'secondary_href'], 'button' => ['button_label', 'button_href']] as [$label, $href]) {
+                if (! array_key_exists($href, $fields)) {
+                    continue;
+                }
                 if (trim((string) ($d[$label] ?? '')) !== '' && trim((string) ($d[$href] ?? '')) === '') {
                     $out[] = ['id' => "link-{$id}-{$label}", 'severity' => 'advice', 'section' => $id, 'field' => $href, 'message' => 'This button has no link, so it will not show. Add where it should go.', 'found' => (string) $d[$label], 'suggestion' => null];
                 }

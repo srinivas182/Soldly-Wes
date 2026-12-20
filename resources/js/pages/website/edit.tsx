@@ -1019,7 +1019,8 @@ export default function WebsiteEdit({ base, shell, site, page, types, looks = {}
                                     Show in the header menu
                                 </label>
                             )}
-                            {Object.keys(looks).length > 0 && (
+                            {/* An agent whose agency sets the look doesn't see the choice (Wes demo guide, 20 Dec 2026). */}
+                            {Object.keys(looks).length > 0 && (!agentReview || agentReview.lock === 'full') && (
                                 <div>
                                     <label htmlFor="page-look" className="text-sm font-medium">
                                         Design

@@ -47,6 +47,23 @@ class RevenueReportTest extends TestCase
         $this->assertSame('2026-12-17', app(RevenueReport::class)->nowFiguresSince());
     }
 
+    /** A sale today shows this month straight away, not after the nightly snapshot (Wes demo guide, 20 Dec 2026). */
+    public function test_the_current_month_includes_today_so_far(): void
+    {
+        config(['soldly.legal.gst_registered' => true]);
+        $this->travelTo(CarbonImmutable::parse('2026-12-20 10:00', 'Australia/Sydney'));
+        $this->metric('2026-12-18', ['from_history' => false, 'packages_cents' => 50000, 'mrr_cents' => 160000]);
+        Order::query()->create([
+            'public_id' => Str::lower((string) Str::ulid()), 'kind' => OrderKind::SellerPackage, 'status' => OrderStatus::Paid,
+            'buyer_name' => 'D', 'buyer_email' => 'd@example.com', 'subtotal_cents' => 76450, 'discount_cents' => 5000, 'total_cents' => 71450, 'gst_cents' => 6495, 'paid_at' => now(),
+        ]);
+
+        $dec = app(RevenueReport::class)->monthly(1)[0];
+        $this->assertSame(50000 + 64955, $dec['packages_cents']); // yesterday's snapshot plus today's sale without GST
+        $this->assertSame(160000, $dec['mrr_cents']); // still the snapshot's
+        $this->assertSame(0, DB::table('platform_metrics')->where('day', '2026-12-20')->count()); // nothing stored
+    }
+
     public function test_breakdowns_use_the_latest_plan_and_leave_out_agency_sales_and_ai_packs(): void
     {
         config(['soldly.legal.gst_registered' => true]);

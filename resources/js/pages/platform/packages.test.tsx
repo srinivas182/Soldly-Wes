@@ -93,4 +93,10 @@ describe('Packages bought for a property (Sprint 30.3)', () => {
         expect(screen.getByRole('option', { name: 'An agent at Harbour Realty, to launch a listing' })).toBeInTheDocument();
         expect(screen.getByRole('button', { name: 'Pay $1,450' })).toBeEnabled();
     });
+
+    it('shows what the seller paid, with GST and any promo code (Wes demo guide)', () => {
+        globalThis.fetch = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ data: [] }) }) as unknown as typeof fetch;
+        render(<Packages mine={[{ ...credit, paid_cents: 154450 }]} offered={[]} bought={false} canBuy />);
+        expect(screen.getByText(/Plus · \$1,544\.50 paid/)).toBeInTheDocument();
+    });
 });

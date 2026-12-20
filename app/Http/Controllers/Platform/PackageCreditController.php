@@ -170,6 +170,8 @@ class PackageCreditController extends Controller
             'suburb' => $c->suburb_name,
             'package' => $c->package->name,
             'price_cents' => $c->price_cents,
+            // What was actually paid, GST and any promo code included (Wes demo guide, 20 Dec 2026).
+            'paid_cents' => $c->order?->total_cents,
             'includes_sre' => $c->includes_sre,
             'status' => $c->status,
             'agent_bought' => $c->boughtByAgent(),
