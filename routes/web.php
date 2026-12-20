@@ -146,6 +146,7 @@ use App\Http\Controllers\Leads\DealsController;
 use App\Http\Controllers\Leads\ListingsController;
 use App\Http\Controllers\Leads\NewLeadsController;
 use App\Http\Controllers\Leads\ProposalsController;
+use App\Http\Controllers\Leads\QuickAddController;
 use App\Http\Controllers\Leads\RoutingController;
 use App\Http\Controllers\Leads\VendorReportsController;
 use App\Http\Controllers\LegalController;
@@ -686,6 +687,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         SreAgentAccountController::agentRoutes(); // my socialrealestate.ai account (Sprint 31.3)
         DealsController::routes('agent');
         NewLeadsController::routes('agent'); // Sprint 50.4
+        QuickAddController::routes('agent'); // Sprint 50.7
         ProposalsController::routes('agent');
         AuthoritiesController::routes('agent');
         VendorReportsController::routes('agent');
@@ -813,6 +815,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('help', [AgencyHelpController::class, 'show'])->name('help');
         DealsController::routes('agency');
         NewLeadsController::routes('agency'); // Sprint 50.4
+        QuickAddController::routes('agency'); // Sprint 50.7
         ProposalsController::routes('agency');
         AuthoritiesController::routes('agency');
         VendorReportsController::routes('agency');

@@ -4,6 +4,7 @@ import { GlobalSearch, type SearchArea } from '@/components/soldly/global-search
 import { GuidedTour, replayTour, type TourKey } from '@/components/soldly/guided-tour';
 import { HqAskPanel } from '@/components/soldly/hq-ask';
 import { NotificationBell } from '@/components/soldly/notification-bell';
+import { QuickAdd } from '@/components/soldly/quick-add';
 import { RecognitionPopup } from '@/components/soldly/recognition-popup';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { CircleHelp, LifeBuoy, LogOut, Menu } from 'lucide-react';
@@ -279,6 +280,7 @@ export default function BackOfficeShell({ area, title, children, wide = false }:
                         </Sheet>
                         <Logo />
                         <div className="ml-auto flex items-center">
+                            {(area === 'agent' || area === 'agency') && <QuickAdd area={area} compact />}
                             {isSearchArea(area) && <GlobalSearch area={area} compact />}
                             <NotificationBell unread={Number(page.props.notificationsUnread ?? 0)} compact />
                         </div>
@@ -287,6 +289,7 @@ export default function BackOfficeShell({ area, title, children, wide = false }:
                     <div className="border-brand-line sticky top-0 z-30 hidden items-center gap-3 border-b bg-white/90 px-8 py-3 backdrop-blur lg:flex">
                         <AreaLabel area={area} />
                         <div className="ml-auto flex items-center gap-1">
+                            {(area === 'agent' || area === 'agency') && <QuickAdd area={area} />}
                             {isSearchArea(area) && <GlobalSearch area={area} />}
                             <NotificationBell unread={Number(page.props.notificationsUnread ?? 0)} />
                             <a

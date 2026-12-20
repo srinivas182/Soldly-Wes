@@ -48,7 +48,9 @@ class CheckVoiceNote implements ShouldQueue
         $user = User::query()->findOrFail($request->user_id);
         $deal = isset($request->meta['deal_id']) ? PipelineDeal::query()->withoutGlobalScopes()->whereKey((int) $request->meta['deal_id'])->first() : null;
         try {
-            $copilot->notes($user, $request->agency_id, $text, $deal, $request);
+            $request->feature === 'quick_add' // Sprint 50.7
+                ? $copilot->quickAdd($user, $request->agency_id, $text, $request)
+                : $copilot->notes($user, $request->agency_id, $text, $deal, $request);
         } catch (ValidationException $e) {
             $request->forceFill(['status' => 'failed', 'answer' => (string) collect($e->errors())->flatten()->first()])->save();
         }

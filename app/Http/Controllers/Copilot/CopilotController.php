@@ -48,6 +48,7 @@ class CopilotController extends Controller
             Route::post('follow-ups/{inspection}', [self::class, 'followUps'])->defaults('area', $area)->whereNumber('inspection')->name('follow-ups');
             Route::post('offers/{listing}', [self::class, 'offers'])->defaults('area', $area)->where('listing', '[0-9a-z]{26}')->name('offers');
             Route::post('notes', [self::class, 'notes'])->defaults('area', $area)->name('notes');
+            Route::post('quick-add', [self::class, 'quickAdd'])->defaults('area', $area)->name('quick-add'); // Sprint 50.7
             Route::get('requests/{copilotRequest}', [self::class, 'show'])->defaults('area', $area)->whereNumber('copilotRequest')->name('show');
             Route::post('requests/{copilotRequest}/apply', [self::class, 'apply'])->defaults('area', $area)->whereNumber('copilotRequest')->name('apply');
             Route::post('requests/{copilotRequest}/outcome', [self::class, 'outcome'])->defaults('area', $area)->whereNumber('copilotRequest')->name('outcome');
@@ -104,6 +105,36 @@ class CopilotController extends Controller
     }
 
     /** Typed notes are tidied at once; a voice note is turned into text first, then tidied. */
+    /** Quick add from a few spoken or typed words (Sprint 50.7): the answer fills the quick-add form. */
+    public function quickAdd(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'text' => ['required_without:audio', 'nullable', 'string', 'max:2000'],
+            'audio' => ['required_without:text', 'nullable', 'file', 'max:10240', 'mimetypes:audio/webm,audio/ogg,audio/mp4,audio/mpeg,audio/wav,audio/x-wav,audio/x-m4a,video/webm'],
+        ]);
+        $user = $this->user($request);
+        if (($data['text'] ?? null) !== null && $data['text'] !== '') {
+            return response()->json(['request' => $this->present($this->copilot->quickAdd($user, $this->agencyId(), (string) $data['text']))]);
+        }
+        $transcriber = app(Transcriber::class);
+        if (! $transcriber->available()) {
+            throw ValidationException::withMessages(['audio' => 'Speaking isn’t switched on yet. Type a few words instead.']);
+        }
+        $this->usage->ensure($this->agencyId(), $user, 'quick_add');
+        $file = $request->file('audio');
+        abort_if($file === null || is_array($file), 422);
+        $copilotRequest = CopilotRequest::query()->create(['agency_id' => $this->agencyId(), 'user_id' => $user->id, 'feature' => 'quick_add', 'status' => 'transcribing', 'counted' => true, 'meta' => []]);
+        try {
+            $job = $transcriber->start((string) $file->get(), (string) $file->getMimeType(), 'soldly-'.$copilotRequest->id.'-'.Str::lower(Str::random(10)));
+        } catch (TranscribeFailed $e) {
+            $copilotRequest->forceFill(['status' => 'failed', 'answer' => $e->getMessage()])->save();
+            throw ValidationException::withMessages(['audio' => $e->getMessage()]);
+        }
+        CheckVoiceNote::dispatch($copilotRequest->id, $job)->delay(now()->addSeconds(5));
+
+        return response()->json(['request' => $this->present($copilotRequest->refresh())]);
+    }
+
     public function notes(Request $request): JsonResponse
     {
         $data = $request->validate([
