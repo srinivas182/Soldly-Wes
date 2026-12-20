@@ -132,7 +132,7 @@ export function Toaster() {
             aria-label="Notifications"
             role="region"
             className="pointer-events-none fixed inset-x-3 z-[200] flex flex-col items-stretch gap-2 sm:inset-x-auto sm:right-4 sm:w-96"
-            style={{ top: 'calc(var(--demo-banner, 0px) + 0.75rem)' }}
+            style={{ top: 'calc(var(--demo-banner, 0px) + 4.5rem)' }}
         >
             {list.map((t) => {
                 const { box, Icon, label } = STYLE[t.tone];
