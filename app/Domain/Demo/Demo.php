@@ -11,7 +11,7 @@ use RuntimeException;
 class Demo
 {
     /** Hosts any request may reach in the demo: AI in Sydney, plus whatever the server adds. */
-    private const ALWAYS = ['bedrock-runtime.ap-southeast-2.amazonaws.com', 'api.anthropic.com', 'localhost', '127.0.0.1']; // the AI providers (Sprint 28.1)
+    private const ALWAYS = ['bedrock-runtime.ap-southeast-2.amazonaws.com', 'api.anthropic.com', 'api.openai.com', 'localhost', '127.0.0.1']; // the AI providers (Sprint 28.1); OpenAI speech to text (50.12)
 
     /** Public, read-only lookups and demo photos: GET only. */
     private const READ_ONLY = ['abr.business.gov.au', 'www.rba.gov.au', 'images.unsplash.com', 'api.addressfinder.io', 'api.brevo.com', 'www.matthewproctor.com']; // Brevo: the key check only (Sprint 28.1); the suburb list (Sprint 29.9)

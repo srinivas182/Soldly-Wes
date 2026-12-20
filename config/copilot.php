@@ -15,9 +15,15 @@ return [
     // Prompts and answers are kept this long for support, then deleted.
     'retention_days' => 30,
 
-    // Voice notes: Amazon Transcribe in Sydney (decision 8). Audio is deleted once transcribed.
+    // Voice: OpenAI first, then Amazon Transcribe in Sydney (owner decision, 20 Dec 2026; Sprint 50.12). Soldly keeps
+    // no audio. auto = OpenAI, then Amazon, whichever is set up; openai, aws or none pick one.
     'transcribe' => [
-        'driver' => env('TRANSCRIBE_DRIVER', 'none'), // aws | none
+        'driver' => env('TRANSCRIBE_DRIVER', 'auto'), // auto | openai | aws | none
+        'openai' => [
+            'key' => env('OPENAI_API_KEY'),
+            'base_url' => env('OPENAI_BASE_URL', 'https://api.openai.com/v1'),
+            'model' => env('TRANSCRIBE_OPENAI_MODEL', 'gpt-4o-mini-transcribe'),
+        ],
         'region' => env('TRANSCRIBE_REGION', 'ap-southeast-2'),
         'bucket' => env('TRANSCRIBE_BUCKET'), // an S3 bucket in ap-southeast-2 for the short wait
         'key' => env('TRANSCRIBE_ACCESS_KEY_ID', env('BEDROCK_ACCESS_KEY_ID')),

@@ -124,6 +124,10 @@ export default function Privacy({ legal, contact }: Props) {
                 SoldSolo's databases and files are stored in Australia (Sydney). Some service providers, such as email delivery or bot protection, may
                 process limited information overseas; we choose providers with strong privacy protections and list them on request.
             </p>
+            <p>
+                When an agent speaks a note or a request instead of typing it, the short recording is turned into text by OpenAI, which processes it
+                in the United States, or by Amazon Transcribe in Sydney. SoldSolo doesn't keep the recording, and it isn't used to train AI.
+            </p>
 
             <h2>Security</h2>
             <p>
