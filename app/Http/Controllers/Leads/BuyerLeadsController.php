@@ -2,9 +2,11 @@
 
 namespace App\Http\Controllers\Leads;
 
+use App\Domain\Enquiry\Models\Enquiry;
 use App\Domain\Inspection\AttendeeNotes;
 use App\Domain\Inspection\InspectionAccess;
 use App\Domain\Leads\BuyerLeads;
+use App\Domain\Leads\BuyerStages;
 use App\Domain\Listing\Models\Listing;
 use App\Domain\Shared\Audit\AuditLogger;
 use App\Domain\Shared\Tenancy\CurrentAgency;
@@ -15,6 +17,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response as HttpResponse;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -30,6 +33,7 @@ class BuyerLeadsController extends Controller
         if ($area !== 'seller') {
             Route::get('buyer-leads/listings/{listing}/buyers.csv', [self::class, 'csv'])->defaults('area', $area)->where('listing', '[0-9a-z]{26}')->middleware('throttle:20,1')->name('buyer-leads.csv');
             Route::put('buyer-leads/listings/{listing}/seller-names', [self::class, 'sellerNames'])->defaults('area', $area)->where('listing', '[0-9a-z]{26}')->name('buyer-leads.seller-names');
+            Route::post('buyer-leads/{enquiry}/stage', [self::class, 'stage'])->defaults('area', $area)->whereNumber('enquiry')->name('buyer-leads.stage'); // Sprint 50.5
         }
     }
 
@@ -38,14 +42,16 @@ class BuyerLeadsController extends Controller
         $area = $this->area($request);
         $user = $this->authUser($request);
         $listings = $this->access->listings($user, $area, 'inspections');
-        $filters = $request->only(['q', 'listing', 'agent', 'source', 'band', 'min', 'max', 'from', 'to', 'followed', 'tag', 'sort', 'page']);
+        $filters = $request->only(['q', 'listing', 'agent', 'source', 'band', 'min', 'max', 'from', 'to', 'followed', 'tag', 'sort', 'page', 'view']);
+        $board = $area !== 'seller' && ($filters['view'] ?? null) === 'board'; // the buyer board shows every buyer (Sprint 50.5)
         $chosen = ($filters['listing'] ?? '') !== '' ? (clone $listings)->where('public_id', (string) $filters['listing'])->first() : null;
         $agency = app(CurrentAgency::class)->get();
 
         return Inertia::render('leads/buyer-leads', [
             'area' => $area,
             'filters' => $filters,
-            'results' => $this->leads->search($listings, $area, $filters),
+            'results' => $this->leads->search($listings, $area, $board ? [...$filters, 'all' => true] : $filters),
+            'buyerStages' => BuyerStages::STAGES,
             'listings' => (clone $listings)->orderByDesc('id')->limit(300)->get()->map(fn (Listing $l) => ['id' => $l->public_id, 'address' => $l->displayAddress()])->values(),
             'agents' => $area === 'agency' && $agency !== null ? $agency->members()->orderBy('name')->get(['users.id', 'users.name'])->map(fn (User $u) => ['id' => $u->id, 'name' => $u->name])->values() : [],
             'sources' => BuyerLeads::SOURCES,
@@ -53,6 +59,18 @@ class BuyerLeadsController extends Controller
             'chosen' => $chosen !== null ? ['id' => $chosen->public_id, 'address' => $chosen->displayAddress(), 'agency' => $chosen->agency_id !== null,
                 'seller_names' => $chosen->show_buyer_names_to_seller] : null,
         ]);
+    }
+
+    /** Move a buyer on the board (Sprint 50.5). Only for homes this person can see. */
+    public function stage(Request $request, int $enquiry): RedirectResponse
+    {
+        abort_if($this->area($request) === 'seller', 404);
+        $data = $request->validate(['stage' => ['required', Rule::in(array_keys(BuyerStages::STAGES))]]);
+        $listingIds = $this->access->listings($this->authUser($request), $this->area($request), 'inspections')->pluck('id');
+        $model = Enquiry::acrossAgencies()->whereIn('listing_id', $listingIds)->findOrFail($enquiry);
+        app(BuyerStages::class)->move($model, (string) $data['stage'], $this->authUser($request));
+
+        return back()->with('status', ($model->name ?? 'The buyer').' moved to '.BuyerStages::STAGES[$data['stage']].'.');
     }
 
     /** The vendor's one-page report: no email or phone, names only when allowed. */

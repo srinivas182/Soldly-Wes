@@ -101,9 +101,11 @@ class BuyerLeads
         $hidden = $area === 'seller' ? $this->keptPrivate(array_values(array_map('intval', $ids->all()))) : [];
         $agents = User::query()->whereIn('id', $sorted->pluck('lead.assigned_to')->filter()->unique()->all())->pluck('name', 'id');
 
+        $slice = $sorted->slice(($page - 1) * $per, $per)->filter(fn (array $r) => $r['lead'] instanceof Enquiry);
+        $stages = app(BuyerStages::class)->forEnquiries($slice->pluck('lead')); // Sprint 50.5
+
         return [
-            'rows' => array_values($sorted->slice(($page - 1) * $per, $per)->filter(fn (array $r) => $r['lead'] instanceof Enquiry)
-                ->map(fn (array $r) => $this->row($r['lead'], $r['count'], $hidden, $agents->all()))->all()),
+            'rows' => array_values($slice->map(fn (array $r) => [...$this->row($r['lead'], $r['count'], $hidden, $agents->all()), 'buyer_stage' => $stages[$r['lead']->id] ?? 'new'])->all()),
             'total' => $total, 'page' => $page, 'pages' => $pages,
         ];
     }

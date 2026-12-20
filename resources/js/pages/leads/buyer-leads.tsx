@@ -2,6 +2,7 @@ import { router, usePage } from '@inertiajs/react';
 import { Download } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
 
+import { BuyerBoard } from '@/components/soldly/buyer-board';
 import { PageHeader } from '@/components/soldly/page-header';
 import { SectionCard } from '@/components/soldly/section-card';
 import BackOfficeShell from '@/layouts/back-office-shell';
@@ -27,6 +28,7 @@ export interface BuyerLeadRow {
     received_at: string | null;
     answered: boolean;
     next: string;
+    buyer_stage?: string;
 }
 
 interface BuyerLeadsProps {
@@ -38,6 +40,7 @@ interface BuyerLeadsProps {
     sources: Record<string, string>;
     tags: Record<string, string>;
     chosen: { id: string; address: string; agency: boolean; seller_names: boolean } | null;
+    buyerStages?: Record<string, string>;
 }
 
 const field = 'border-brand-line mt-1 block w-full rounded-lg border bg-white px-3 py-2 text-sm';
@@ -49,10 +52,17 @@ const BAND_STYLE: Record<string, string> = {
 };
 
 /** Buyer leads (Sprint 47.4): every buyer across your listings, scored, searchable and filterable. */
-export default function BuyerLeads({ area, filters, results, listings, agents, sources, tags, chosen }: BuyerLeadsProps) {
+export default function BuyerLeads({ area, filters, results, listings, agents, sources, tags, chosen, buyerStages = {} }: BuyerLeadsProps) {
     const { flash } = usePage<SharedData>().props;
     const [f, setF] = useState<Record<string, string>>({ sort: 'score', ...filters });
     const base = `/${area}/buyer-leads`;
+    const board = area !== 'seller' && filters.view === 'board';
+    const toggle = () => {
+        const query = Object.fromEntries(
+            Object.entries({ ...filters, view: board ? '' : 'board', page: '' }).filter(([, v]) => v !== '' && v !== undefined),
+        );
+        router.get(base, query, { preserveScroll: true });
+    };
     const set = (k: string, v: string) => setF((d) => ({ ...d, [k]: v }));
     const apply = (e?: FormEvent, page?: number) => {
         e?.preventDefault();
@@ -61,7 +71,7 @@ export default function BuyerLeads({ area, filters, results, listings, agents, s
     };
 
     return (
-        <BackOfficeShell area={area} title="Buyer leads">
+        <BackOfficeShell area={area} title="Buyer leads" wide={board}>
             <PageHeader
                 title="Buyer leads"
                 description="Everyone who enquired, booked or came through, one row per buyer and home, with how likely they are to buy and why."
@@ -217,40 +227,51 @@ export default function BuyerLeads({ area, filters, results, listings, agents, s
                 </SectionCard>
             )}
 
-            <SectionCard title={`${results.total} ${results.total === 1 ? 'buyer' : 'buyers'}`}>
-                {results.rows.length === 0 ? (
-                    <p className="text-brand-muted text-sm">No buyers match. Try clearing a filter.</p>
-                ) : (
-                    <ul className="divide-brand-line divide-y">
-                        {results.rows.map((r) => (
-                            <LeadRow key={r.id} row={r} showAgent={area !== 'seller'} />
-                        ))}
-                    </ul>
-                )}
-                {results.pages > 1 && (
-                    <nav aria-label="Pages" className="mt-4 flex items-center gap-3 text-sm">
-                        <button
-                            type="button"
-                            disabled={results.page <= 1}
-                            className="underline disabled:opacity-40"
-                            onClick={() => apply(undefined, results.page - 1)}
-                        >
-                            Previous
-                        </button>
-                        <span>
-                            Page {results.page} of {results.pages}
-                        </span>
-                        <button
-                            type="button"
-                            disabled={results.page >= results.pages}
-                            className="underline disabled:opacity-40"
-                            onClick={() => apply(undefined, results.page + 1)}
-                        >
-                            Next
-                        </button>
-                    </nav>
-                )}
-            </SectionCard>
+            {area !== 'seller' && (
+                <p className="mb-3 text-sm">
+                    <button type="button" className="underline" onClick={toggle}>
+                        {board ? 'Show as a list' : 'Show as a board'}
+                    </button>
+                </p>
+            )}
+            {board ? (
+                <BuyerBoard base={base} rows={results.rows} stages={buyerStages} showAgent />
+            ) : (
+                <SectionCard title={`${results.total} ${results.total === 1 ? 'buyer' : 'buyers'}`}>
+                    {results.rows.length === 0 ? (
+                        <p className="text-brand-muted text-sm">No buyers match. Try clearing a filter.</p>
+                    ) : (
+                        <ul className="divide-brand-line divide-y">
+                            {results.rows.map((r) => (
+                                <LeadRow key={r.id} row={r} showAgent={area !== 'seller'} />
+                            ))}
+                        </ul>
+                    )}
+                    {results.pages > 1 && (
+                        <nav aria-label="Pages" className="mt-4 flex items-center gap-3 text-sm">
+                            <button
+                                type="button"
+                                disabled={results.page <= 1}
+                                className="underline disabled:opacity-40"
+                                onClick={() => apply(undefined, results.page - 1)}
+                            >
+                                Previous
+                            </button>
+                            <span>
+                                Page {results.page} of {results.pages}
+                            </span>
+                            <button
+                                type="button"
+                                disabled={results.page >= results.pages}
+                                className="underline disabled:opacity-40"
+                                onClick={() => apply(undefined, results.page + 1)}
+                            >
+                                Next
+                            </button>
+                        </nav>
+                    )}
+                </SectionCard>
+            )}
         </BackOfficeShell>
     );
 }
