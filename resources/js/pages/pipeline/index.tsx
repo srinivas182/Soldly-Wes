@@ -1,5 +1,5 @@
 import { Link, router, useForm } from '@inertiajs/react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import InputError from '@/components/input-error';
 import { FlashStatus } from '@/components/soldly/flash-status';
@@ -136,20 +136,48 @@ function moveDeal(area: string, id: number, stage: string) {
     router.post(`/${area}/pipeline/${id}/stage`, { stage }, { preserveScroll: true });
 }
 
+const initials = (name: string) =>
+    name
+        .split(/\s+/)
+        .filter(Boolean)
+        .slice(0, 2)
+        .map((p) => p[0]?.toUpperCase())
+        .join('');
+const short = (cents: number) =>
+    cents >= 100_000_000 ? `$${(cents / 100_000_000).toFixed(1).replace(/\.0$/, '')}m` : `$${Math.round(cents / 100_000)}k`;
+
+/** A compact prospect card (Sprint 50.2): name, address, value, agent and the next step; move by dragging or with Move. */
 function Card({
     d,
     area,
     stages,
+    open,
     onDragStart,
+    onLost,
 }: {
     d: DealRow;
     area: string;
     stages: Record<string, string>;
+    open: string[];
     onDragStart: (id: number | null) => void;
+    onLost: (d: DealRow) => void;
 }) {
+    const [menu, setMenu] = useState<{ top: number; left: number } | null>(null);
+    useEffect(() => {
+        if (!menu) return;
+        const close = () => setMenu(null);
+        window.addEventListener('scroll', close, true);
+        window.addEventListener('resize', close);
+        return () => {
+            window.removeEventListener('scroll', close, true);
+            window.removeEventListener('resize', close);
+        };
+    }, [menu]);
+    const price = d.expected_price ? short(d.expected_price * 100) : null;
+
     return (
         <li
-            className="border-brand-line cursor-grab rounded-xl border bg-white p-3 text-sm active:cursor-grabbing"
+            className="border-brand-line group relative min-w-0 cursor-grab rounded-xl border bg-white p-3 text-sm shadow-xs hover:shadow-md active:cursor-grabbing"
             draggable
             data-deal={d.id}
             onDragStart={(e) => {
@@ -159,32 +187,214 @@ function Card({
             }}
             onDragEnd={() => onDragStart(null)}
         >
-            <Link href={`/${area}/pipeline/${d.id}`} className="font-semibold underline">
-                {d.name}
-            </Link>
-            <p className="text-brand-muted">{d.address}</p>
-            {d.agent && area === 'agency' && <p>{d.agent}</p>}
-            {d.commission !== null && <p>Commission {money(d.commission)}</p>}
-            <p className={d.overdue ? 'font-medium text-red-700' : ''}>
-                {d.next_action ? `${d.next_action}${d.next_action_at ? `, ${d.next_action_at}` : ''}` : 'No next step yet'}
-            </p>
-            <label className="mt-2 block">
-                <span className="sr-only">Move {d.name} to</span>
-                <select
-                    className="border-brand-line w-full rounded-lg border px-2 py-1"
-                    value={d.stage}
-                    onChange={(e) => moveDeal(area, d.id, e.target.value)}
+            <div className="flex items-start justify-between gap-2">
+                <Link href={`/${area}/pipeline/${d.id}`} className="min-w-0 font-semibold hover:underline">
+                    {d.name}
+                </Link>
+                {d.agent && area === 'agency' && (
+                    <span
+                        title={d.agent}
+                        className="bg-brand-mint text-brand-green inline-flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-bold"
+                    >
+                        <span aria-hidden="true">{initials(d.agent)}</span>
+                        <span className="sr-only">Agent: {d.agent}</span>
+                    </span>
+                )}
+            </div>
+            <p className="text-brand-muted truncate">{d.address}</p>
+            {(price || d.commission !== null) && (
+                <p className="mt-1 text-xs">{[price, d.commission !== null ? `${money(d.commission)} fee` : null].filter(Boolean).join(' · ')}</p>
+            )}
+            <div className="mt-2 flex min-w-0 items-end justify-between gap-2">
+                <span
+                    className={`min-w-0 rounded-lg px-2 py-0.5 text-xs font-medium ${
+                        d.overdue ? 'bg-red-100 text-red-800' : d.next_action ? 'bg-brand-mint text-brand-green' : 'bg-gray-100 text-gray-700'
+                    }`}
+                    title={d.next_action ?? undefined}
                 >
-                    {Object.entries(stages)
-                        .filter(([k]) => k !== 'lost')
-                        .map(([k, v]) => (
-                            <option key={k} value={k}>
-                                {v}
-                            </option>
-                        ))}
-                </select>
-            </label>
+                    {d.overdue && <span className="sr-only">Overdue: </span>}
+                    {d.next_action ? `${d.next_action}${d.next_action_at ? ` · ${d.next_action_at}` : ''}` : 'No next step'}
+                </span>
+                <div className="relative shrink-0">
+                    <button
+                        type="button"
+                        className="border-brand-line rounded-lg border px-2 py-0.5 text-xs font-medium"
+                        aria-haspopup="menu"
+                        aria-expanded={menu !== null}
+                        aria-label={`Move ${d.name}`}
+                        onClick={(e) => {
+                            // Fixed, so the scrolling board doesn't cut the menu off.
+                            const r = e.currentTarget.getBoundingClientRect();
+                            setMenu((m) => (m ? null : { top: r.bottom + 4, left: Math.max(8, r.right - 208) }));
+                        }}
+                    >
+                        Move
+                    </button>
+                    {menu && (
+                        <ul
+                            role="menu"
+                            aria-label={`Move ${d.name} to`}
+                            className="border-brand-line fixed z-40 max-h-80 w-52 overflow-y-auto rounded-xl border bg-white p-1 shadow-lg"
+                            style={{ top: menu.top, left: menu.left }}
+                            onKeyDown={(e) => e.key === 'Escape' && setMenu(null)}
+                        >
+                            {open
+                                .filter((k) => k !== d.stage)
+                                .map((k) => (
+                                    <li key={k} role="none">
+                                        <button
+                                            type="button"
+                                            role="menuitem"
+                                            className="hover:bg-brand-mint w-full rounded-lg px-3 py-1.5 text-left"
+                                            onClick={() => {
+                                                setMenu(null);
+                                                moveDeal(area, d.id, k);
+                                            }}
+                                        >
+                                            {stages[k]}
+                                        </button>
+                                    </li>
+                                ))}
+                            {stages.settled && (
+                                <li role="none">
+                                    <button
+                                        type="button"
+                                        role="menuitem"
+                                        className="hover:bg-brand-mint w-full rounded-lg px-3 py-1.5 text-left"
+                                        onClick={() => (setMenu(null), moveDeal(area, d.id, 'settled'))}
+                                    >
+                                        {stages.settled}
+                                    </button>
+                                </li>
+                            )}
+                            <li role="none">
+                                <button
+                                    type="button"
+                                    role="menuitem"
+                                    className="w-full rounded-lg px-3 py-1.5 text-left text-red-700 hover:bg-red-50"
+                                    onClick={() => (setMenu(null), onLost(d))}
+                                >
+                                    Mark as lost…
+                                </button>
+                            </li>
+                        </ul>
+                    )}
+                </div>
+            </div>
         </li>
+    );
+}
+
+/** Asks why a prospect was lost, then moves it to Lost (Sprint 50.2). */
+function LostDialog({ d, area, onClose }: { d: DealRow; area: string; onClose: () => void }) {
+    const [reason, setReason] = useState('');
+    const [error, setError] = useState<string | null>(null);
+
+    return (
+        <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="lost-title"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4"
+        >
+            <form
+                className="w-full max-w-md rounded-2xl bg-white p-5 shadow-xl"
+                onSubmit={(e) => {
+                    e.preventDefault();
+                    if (reason.trim() === '') {
+                        setError('Say why it was lost. It helps the agency see patterns.');
+                        return;
+                    }
+                    router.post(
+                        `/${area}/pipeline/${d.id}/stage`,
+                        { stage: 'lost', lost_reason: reason.trim() },
+                        { preserveScroll: true, onSuccess: onClose },
+                    );
+                }}
+            >
+                <h2 id="lost-title" className="text-lg font-semibold">
+                    Mark {d.name} as lost
+                </h2>
+                <label className="mt-3 block text-sm font-medium">
+                    Why was it lost?
+                    <input
+                        autoFocus
+                        className={input}
+                        value={reason}
+                        onChange={(e) => setReason(e.target.value)}
+                        placeholder="e.g. Went with another agent"
+                    />
+                </label>
+                {error && <p className="mt-1 text-sm text-red-700">{error}</p>}
+                <div className="mt-4 flex gap-2">
+                    <button type="submit" className="rounded-xl bg-red-700 px-4 py-2 font-semibold text-white">
+                        Mark as lost
+                    </button>
+                    <button type="button" className="border-brand-line rounded-xl border px-4 py-2" onClick={onClose}>
+                        Cancel
+                    </button>
+                </div>
+            </form>
+        </div>
+    );
+}
+
+/** One line to add a prospect straight into a column (Sprint 50.2). */
+function QuickAdd({ area, stage, label }: { area: string; stage: string; label: string }) {
+    const [open, setOpen] = useState(false);
+    const form = useForm({ name: '', address: '', phone: '', stage });
+
+    return open ? (
+        <form
+            className="mt-2 grid gap-2 rounded-xl bg-white p-2 text-sm"
+            aria-label={`Add a prospect to ${label}`}
+            onSubmit={(e) => {
+                e.preventDefault();
+                form.post(`/${area}/pipeline`, { preserveScroll: true, onSuccess: () => (form.reset(), setOpen(false)) });
+            }}
+        >
+            <input
+                aria-label="Owner's name"
+                placeholder="Owner's name"
+                className="border-brand-line rounded-lg border px-2 py-1"
+                value={form.data.name}
+                onChange={(e) => form.setData('name', e.target.value)}
+                required
+            />
+            <input
+                aria-label="Address"
+                placeholder="Address"
+                className="border-brand-line rounded-lg border px-2 py-1"
+                value={form.data.address}
+                onChange={(e) => form.setData('address', e.target.value)}
+                required
+            />
+            <input
+                aria-label="Mobile (optional)"
+                placeholder="Mobile (optional)"
+                type="tel"
+                className="border-brand-line rounded-lg border px-2 py-1"
+                value={form.data.phone}
+                onChange={(e) => form.setData('phone', e.target.value)}
+            />
+            <div className="flex gap-2">
+                <button type="submit" disabled={form.processing} className="bg-brand-green rounded-lg px-3 py-1 font-semibold text-white">
+                    Add
+                </button>
+                <button type="button" className="rounded-lg px-3 py-1 underline" onClick={() => setOpen(false)}>
+                    Cancel
+                </button>
+            </div>
+        </form>
+    ) : (
+        <button
+            type="button"
+            aria-label={`Add a prospect to ${label}`}
+            className="text-brand-green mt-2 w-full rounded-lg px-2 py-1 text-left text-sm font-medium hover:bg-white/70"
+            onClick={() => setOpen(true)}
+        >
+            + Add
+        </button>
     );
 }
 
@@ -207,6 +417,9 @@ export default function PipelineIndex({
     const open = Object.keys(stages).filter((s) => !['lost', 'settled'].includes(s));
     const [dragging, setDragging] = useState<number | null>(null);
     const [over, setOver] = useState<string | null>(null);
+    const [losing, setLosing] = useState<DealRow | null>(null);
+    const inStage = (stage: string) => deals.filter((d) => d.stage === stage);
+    const fees = (stage: string) => inStage(stage).reduce((sum, d) => sum + (d.commission ?? 0), 0);
     const drop = (stage: string, id: number | null) => {
         setOver(null);
         setDragging(null);
@@ -302,7 +515,8 @@ export default function PipelineIndex({
             </div>
             {view === 'board' ? (
                 <>
-                    <p className="text-brand-muted mb-2 text-sm">Drag a card to another column, or choose the stage on the card.</p>
+                    <p className="text-brand-muted mb-2 text-sm">Drag a card to another column, or press Move on the card.</p>
+                    {losing && <LostDialog d={losing} area={area} onClose={() => setLosing(null)} />}
                     <ScrollBoard label="Pipeline board">
                         {open.map((s) => (
                             <section
@@ -326,16 +540,19 @@ export default function PipelineIndex({
                                     drop(s, Number(e.dataTransfer.getData('text/plain')) || dragging);
                                 }}
                             >
-                                <h2 className="mb-2 text-sm font-semibold">
-                                    {stages[s]} ({deals.filter((d) => d.stage === s).length})
+                                <h2 className="mb-2 flex items-baseline justify-between gap-2 text-sm font-semibold">
+                                    <span>{stages[s]}</span>
+                                    <span className="text-brand-muted text-xs font-medium">
+                                        {inStage(s).length}
+                                        {fees(s) > 0 ? ` · ${money(fees(s))}` : ''}
+                                    </span>
                                 </h2>
-                                <ul className="grid min-h-16 gap-2">
-                                    {deals
-                                        .filter((d) => d.stage === s)
-                                        .map((d) => (
-                                            <Card key={d.id} d={d} area={area} stages={stages} onDragStart={setDragging} />
-                                        ))}
+                                <ul className="grid min-h-16 grid-cols-[minmax(0,1fr)] gap-2">
+                                    {inStage(s).map((d) => (
+                                        <Card key={d.id} d={d} area={area} stages={stages} open={open} onDragStart={setDragging} onLost={setLosing} />
+                                    ))}
                                 </ul>
+                                <QuickAdd area={area} stage={s} label={stages[s]} />
                             </section>
                         ))}
                     </ScrollBoard>

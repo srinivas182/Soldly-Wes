@@ -45,4 +45,18 @@ class ProspectFromContactTest extends TestCase
         $this->actingAs($sam)->post('http://localhost/agent/pipeline', ['name' => 'X', 'address' => '1 Road', 'contact_id' => $other->id])->assertRedirect();
         $this->assertNull(PipelineDeal::query()->sole()->contact_id);
     }
+
+    /** Sprint 50.2: "+ Add" in a column adds straight into that stage, with its next step, and stays on the board. */
+    public function test_quick_add_puts_the_prospect_in_the_column_it_was_added_to(): void
+    {
+        $agency = Agency::factory()->create();
+        $sam = User::factory()->memberOf($agency, AgencyRole::Agent)->create();
+
+        $this->actingAs($sam)->from('http://localhost/agent/pipeline')->post('http://localhost/agent/pipeline', ['name' => 'Lee Shaw', 'address' => '3 Bay Road', 'stage' => 'appraised'])
+            ->assertRedirect('http://localhost/agent/pipeline')->assertSessionHas('status', 'Lee Shaw added to Appraised.');
+        $deal = PipelineDeal::query()->sole();
+        $this->assertSame(['appraised', 'Create and send the proposal', $sam->id], [$deal->stage, $deal->next_action, $deal->agent_id]);
+
+        $this->actingAs($sam)->post('http://localhost/agent/pipeline', ['name' => 'X', 'address' => '1 Road', 'stage' => 'lost'])->assertSessionHasErrors('stage');
+    }
 }

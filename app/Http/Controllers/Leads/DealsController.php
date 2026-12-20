@@ -103,16 +103,22 @@ class DealsController extends Controller
             'property_type' => ['nullable', Rule::in(array_keys((array) config('leads.property_types')))], 'expected_price' => ['nullable', 'integer', 'min:0'],
             'source' => ['nullable', Rule::in(['manual', 'referral'])], 'message' => ['nullable', 'string', 'max:2000'],
             'contact_id' => ['nullable', 'integer'],
+            'stage' => ['nullable', Rule::in(array_diff(array_keys(PipelineDeal::STAGES), ['lost', 'settled']))], // "+ Add" in a column (Sprint 50.2)
         ]);
+        $stage = (string) ($data['stage'] ?? 'new');
+        unset($data['stage']);
         $user = $this->user($request);
         $contactId = isset($data['contact_id']) ? $this->visibleContact($request, (int) $data['contact_id'])?->id : null;
         unset($data['contact_id']);
-        $deal = PipelineDeal::query()->create([...$data, 'agency_id' => (int) $this->current->id(), 'source' => 'manual', 'stage' => 'new', 'agent_id' => $user->id,
+        $deal = PipelineDeal::query()->create([...$data, 'agency_id' => (int) $this->current->id(), 'source' => 'manual', 'stage' => $stage, 'agent_id' => $user->id,
             'email' => isset($data['email']) ? mb_strtolower((string) $data['email']) : null]);
-        $deal->forceFill(['stage_changed_at' => now(), 'first_contacted_at' => now(), 'contact_id' => $contactId])->save();
+        $next = PipelineDeal::NEXT_STEPS[$stage] ?? null;
+        $deal->forceFill(['stage_changed_at' => now(), 'first_contacted_at' => now(), 'contact_id' => $contactId,
+            'next_action' => $next, 'next_action_at' => $next !== null ? now()->addDay() : null])->save();
         app(Pipeline::class)->activity($deal, $user, 'note', $contactId !== null ? 'Added to the pipeline from their contact' : 'Added to the pipeline');
 
-        return redirect("/{$this->area($request)}/pipeline/{$deal->id}")->with('status', 'Added.');
+        // "+ Add" in a column keeps you on the board; the full form opens the new prospect (Sprint 50.2).
+        return $request->filled('stage') ? back()->with('status', "{$deal->name} added to ".PipelineDeal::STAGES[$stage].'.') : redirect("/{$this->area($request)}/pipeline/{$deal->id}")->with('status', 'Added.');
     }
 
     public function update(Request $request, int $deal): RedirectResponse
