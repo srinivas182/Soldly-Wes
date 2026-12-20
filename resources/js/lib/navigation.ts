@@ -43,6 +43,7 @@ import {
     Users,
     Wallet,
     Wrench,
+    Zap,
     type LucideIcon,
 } from 'lucide-react';
 
@@ -123,6 +124,7 @@ export const navigation: Record<AreaKey, ShellNavGroup[]> = {
         {
             items: [
                 { title: 'My day', href: '/agent', icon: LayoutGrid },
+                { title: 'New leads', href: '/agent/new-leads', icon: Zap }, // Sprint 50.4
                 { title: 'Inbox', href: '/agent/inbox', icon: Inbox },
                 { title: 'Who to call', href: '/agent/call-list', icon: PhoneCall, tool: 'contacts' },
                 { title: 'Contacts', href: '/agent/contacts', icon: Users, tool: 'contacts' },
@@ -150,6 +152,7 @@ export const navigation: Record<AreaKey, ShellNavGroup[]> = {
         {
             items: [
                 { title: 'Dashboard', href: '/agency', icon: LayoutGrid },
+                { title: 'New leads', href: '/agency/new-leads', icon: Zap }, // Sprint 50.4
                 { title: 'Approvals', href: '/agency/approvals', icon: CheckSquare, roles: ['principal', 'admin'] },
                 { title: 'Listings and pipeline', href: '/agency/pipeline', icon: Home },
                 { title: 'Inbox', href: '/agency/inbox', icon: Inbox },
