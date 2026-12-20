@@ -26,6 +26,19 @@ class MarketplaceDirectory
      */
     public function eligible(Suburb $suburb, string $taskType): Collection
     {
+        return $this->eligibleAnywhere($taskType)
+            ->filter(fn (AgencyMarketplace $m) => $this->distanceKm($m, $suburb) !== null)
+            ->values();
+    }
+
+    /**
+     * Agencies set up to take this kind of task, wherever they work. The demo site uses it when a
+     * tester's listing is in a suburb without map coordinates (QA round 4, X-05).
+     *
+     * @return Collection<int, AgencyMarketplace>
+     */
+    public function eligibleAnywhere(string $taskType): Collection
+    {
         $licensed = (bool) config("marketplace.tasks.{$taskType}.licensed", true);
 
         return AgencyMarketplace::query()
@@ -35,9 +48,7 @@ class MarketplaceDirectory
             ->whereIn('agency_id', AgencyService::query()->where('task_type', $taskType)->where('active', true)->select('agency_id'))
             ->when($licensed, fn ($q) => $q->whereIn('agency_id', AgentProfile::acrossAgencies()->where('marketplace', true)->whereNotNull('licence_number')->select('agency_id')))
             ->with(['agency', 'baseSuburb', 'suburbs'])
-            ->get()
-            ->filter(fn (AgencyMarketplace $m) => $this->distanceKm($m, $suburb) !== null)
-            ->values();
+            ->get();
     }
 
     /**

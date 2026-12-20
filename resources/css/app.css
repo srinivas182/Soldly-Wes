@@ -93,6 +93,12 @@
   color utility to any element that depends on these defaults.
 */
 @layer base {
+    /* Edge adds its own eye to password boxes; ours is the one that stays (QA round 4, J4-02). */
+    input::-ms-reveal,
+    input::-ms-clear {
+        display: none;
+    }
+
     *,
     ::after,
     ::before,

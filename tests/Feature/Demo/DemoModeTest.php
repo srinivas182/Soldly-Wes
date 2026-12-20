@@ -24,6 +24,7 @@ use App\Domain\Offer\Models\Offer;
 use App\Domain\Sale\Models\Sale;
 use App\Domain\Storefront\Models\Storefront;
 use App\Domain\Storefront\Models\StorefrontPaymentAccount;
+use App\Http\Middleware\HandleInertiaRequests;
 use App\Models\User;
 use Database\Seeders\DemoSeeder;
 use Database\Seeders\DemoWorldSeeder;
@@ -125,6 +126,27 @@ class DemoModeTest extends TestCase
             $this->post('/logout');
         }
         $this->post('/demo/sign-in', ['role' => 'admin'])->assertSessionHasErrors('role');
+    }
+
+    /** QA round 4: Try another role never opens an empty box, and Messages sent gives each email's links. */
+    public function test_role_switching_is_a_full_page_load_and_email_links_can_be_opened_or_copied(): void
+    {
+        $this->world();
+        $this->post('/demo/sign-in', ['role' => 'agent'], ['X-Inertia' => 'true', 'X-Inertia-Version' => (string) app(HandleInertiaRequests::class)->version(request())])
+            ->assertStatus(409)->assertHeader('X-Inertia-Location', '/agent');
+        User::query()->where('email', 'mia@buyer.soldly.test')->delete();
+        $this->from('/demo/messages')->post('/demo/sign-in', ['role' => 'buyer'])->assertRedirect('/demo/messages')
+            ->assertSessionHas('error', 'The demo is being rebuilt. Try again in a minute.');
+
+        $message = DemoMessage::query()->create(['kind' => 'email', 'to' => 'new@agency.test', 'subject' => 'Confirm your email', 'body' => 'Confirm', 'payload' => ['html' => '<html><head></head><body>'
+            .'<a href="https://soldsolo.test/">SoldSolo</a><a href="https://soldsolo.test/verify-email/5/abc?expires=1&signature=x">Confirm my email</a>'
+            .'<a href="https://soldsolo.test/unsubscribe">Unsubscribe</a><a href="mailto:help@soldsolo.test">Email us</a></body></html>']]);
+        $this->get('/demo/messages')->assertInertia(fn ($page) => $page->where('messages.0.links', [
+            ['label' => 'Confirm my email', 'url' => 'https://soldsolo.test/verify-email/5/abc?expires=1&signature=x'],
+        ]));
+        $email = $this->get("/demo/messages/{$message->id}/email")->assertOk();
+        $this->assertStringContainsString('<head><base target="_top">', (string) $email->getContent());
+        $this->assertStringContainsString('allow-top-navigation-by-user-activation', (string) $email->headers->get('Content-Security-Policy'));
     }
 
     public function test_the_demo_world_fills_every_role(): void

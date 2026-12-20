@@ -1,10 +1,40 @@
 import { Link, router } from '@inertiajs/react';
+import { useState } from 'react';
 
 import { PageHeader } from '@/components/soldly/page-header';
 import { PipelineTabs } from '@/components/soldly/pipeline-tabs';
 import { CoachBadge } from '@/components/soldly/price-coach';
 import { SectionCard } from '@/components/soldly/section-card';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import BackOfficeShell from '@/layouts/back-office-shell';
+
+const NO_LISTING_PERMISSION = "You don't have permission to start a new listing. Please ask your agency principal.";
+
+/** Assistants see the button greyed out, with the reason on hover, focus or tap (QA round 4, J5-07). */
+function NotAllowedButton() {
+    const [shown, setShown] = useState(false);
+    return (
+        <TooltipProvider delayDuration={100}>
+            <Tooltip>
+                <TooltipTrigger asChild>
+                    <button
+                        type="button"
+                        aria-disabled="true"
+                        aria-describedby="no-listing-permission"
+                        onClick={() => setShown(true)}
+                        className="bg-brand-ink/40 inline-flex min-h-10 cursor-not-allowed items-center rounded-full px-4 text-sm font-semibold text-white"
+                    >
+                        New listing for sale
+                    </button>
+                </TooltipTrigger>
+                <TooltipContent>{NO_LISTING_PERMISSION}</TooltipContent>
+            </Tooltip>
+            <span id="no-listing-permission" role="status" className={shown ? 'text-brand-muted w-full text-sm' : 'sr-only'}>
+                {NO_LISTING_PERMISSION}
+            </span>
+        </TooltipProvider>
+    );
+}
 
 interface ListingRow {
     id: string;
@@ -38,7 +68,17 @@ interface SellerRow {
 }
 
 /** The agency's listings, or an agent's own; for the agency, also private sellers on its storefront. */
-export default function Listings({ area, listings, sellers = [] }: { area: 'agency' | 'agent'; listings: ListingRow[]; sellers?: SellerRow[] }) {
+export default function Listings({
+    area,
+    listings,
+    sellers = [],
+    canStartListing = true,
+}: {
+    area: 'agency' | 'agent';
+    listings: ListingRow[];
+    sellers?: SellerRow[];
+    canStartListing?: boolean;
+}) {
     return (
         <BackOfficeShell area={area} title={area === 'agent' ? 'My listings' : 'Listings and pipeline'}>
             {area === 'agency' && <PipelineTabs current="Listings" />}
@@ -56,23 +96,32 @@ export default function Listings({ area, listings, sellers = [] }: { area: 'agen
                             </Link>
                         )}
                         {/* Start a sale listing in the back office (Sprint 48.25). */}
-                        <Link
-                            href={`/${area}/listings/new`}
-                            className="bg-brand-ink inline-flex min-h-10 items-center rounded-full px-4 text-sm font-semibold text-white"
-                        >
-                            New listing for sale
-                        </Link>
+                        {canStartListing ? (
+                            <Link
+                                href={`/${area}/listings/new`}
+                                className="bg-brand-ink inline-flex min-h-10 items-center rounded-full px-4 text-sm font-semibold text-white"
+                            >
+                                New listing for sale
+                            </Link>
+                        ) : (
+                            <NotAllowedButton />
+                        )}
                     </div>
                 }
             />
             <SectionCard title={`${listings.length} ${listings.length === 1 ? 'listing' : 'listings'}`}>
                 {listings.length === 0 ? (
                     <p className="text-brand-muted text-sm">
-                        No listings yet.{' '}
-                        <Link href={`/${area}/listings/new`} className="text-brand-green font-semibold underline underline-offset-4">
-                            Start your first listing
-                        </Link>
-                        .
+                        No listings yet.
+                        {canStartListing && (
+                            <>
+                                {' '}
+                                <Link href={`/${area}/listings/new`} className="text-brand-green font-semibold underline underline-offset-4">
+                                    Start your first listing
+                                </Link>
+                                .
+                            </>
+                        )}
                     </p>
                 ) : (
                     <div className="overflow-x-auto">

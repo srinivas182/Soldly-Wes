@@ -97,6 +97,9 @@ class NewSaleListingTest extends TestCase
 
         $assistant = User::factory()->memberOf($this->agency, AgencyRole::Assistant)->create();
         $this->actingAs($assistant)->post('/agency/listings/new', $this->home())->assertForbidden();
+        // QA round 4: the button is greyed out for them, with the reason, instead of leading to a 403 page.
+        $this->actingAs($assistant)->get('/agency/listings')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page->where('canStartListing', false));
+        $this->actingAs($agent)->get('/agent/listings')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page->where('canStartListing', true));
         $this->actingAs(User::factory()->create())->get('/agent/listings/new')->assertForbidden();
     }
 

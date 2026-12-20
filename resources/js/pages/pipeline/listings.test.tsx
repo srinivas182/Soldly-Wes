@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import Listings from './listings';
@@ -54,5 +54,20 @@ describe('Listings', () => {
         render(<Listings area="agent" listings={[row]} />);
         expect(screen.getByRole('link', { name: '9 Fig Tree Lane' })).toHaveAttribute('href', '/agent/listings/xyz/edit');
         expect(screen.queryByText(/Private sellers on your storefront/)).not.toBeInTheDocument();
+    });
+
+    it('greys out New listing for sale for assistants, with the reason (QA round 4)', () => {
+        render(<Listings area="agency" listings={[]} canStartListing={false} />);
+        expect(screen.queryByRole('link', { name: 'New listing for sale' })).not.toBeInTheDocument();
+        expect(screen.queryByRole('link', { name: 'Start your first listing' })).not.toBeInTheDocument();
+        const button = screen.getByRole('button', { name: 'New listing for sale' });
+        expect(button).toHaveAttribute('aria-disabled', 'true');
+        fireEvent.click(button);
+        expect(screen.getByRole('status')).toHaveTextContent("You don't have permission to start a new listing. Please ask your agency principal.");
+    });
+
+    it('keeps the link for people who can start a listing', () => {
+        render(<Listings area="agent" listings={[]} />);
+        expect(screen.getByRole('link', { name: 'New listing for sale' })).toHaveAttribute('href', '/agent/listings/new');
     });
 });

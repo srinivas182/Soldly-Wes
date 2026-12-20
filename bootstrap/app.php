@@ -100,8 +100,17 @@ return Application::configure(basePath: dirname(__DIR__))
             }
 
             return $user->hasVerifiedEmail()
-                ? redirect(route('dashboard', absolute: false).'?verified=1')
+                ? redirect(route('dashboard', absolute: false).'?verified=1')->with('status', 'Your email was already confirmed.')
                 : redirect()->route('verification.notice')->with('status', 'verification-link-expired');
+        });
+        // A confirmation link opened while signed in as someone else (QA round 4): say so instead of a bare 403.
+        $exceptions->render(function (HttpExceptionInterface $e, Request $request) {
+            if ($e->getStatusCode() !== 403 || ! $request->routeIs('verification.verify') || $request->user() === null) {
+                return null;
+            }
+
+            return redirect(route('dashboard', absolute: false))
+                ->with('error', 'That confirmation link is for a different account. Sign out, then open the link again.');
         });
         // API v2 answers every error as problem details (Sprint 13.2).
         $exceptions->render(function (ValidationException $e, Request $request) {

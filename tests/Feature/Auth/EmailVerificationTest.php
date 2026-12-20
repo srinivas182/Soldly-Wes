@@ -42,6 +42,20 @@ class EmailVerificationTest extends TestCase
         Event::assertDispatched(Verified::class);
         $this->assertTrue($user->fresh()->hasVerifiedEmail());
         $response->assertRedirect(route('dashboard', absolute: false).'?verified=1');
+        $response->assertSessionHas('status', 'Thanks, your email is confirmed.'); // QA round 4: a clear message
+    }
+
+    /** QA round 4: a link opened while signed in as someone else says so, instead of a bare 403. */
+    public function test_a_link_for_another_account_says_so()
+    {
+        $owner = User::factory()->unverified()->create();
+        $someoneElse = User::factory()->unverified()->create();
+        $url = URL::temporarySignedRoute('verification.verify', now()->addMinutes(60), ['id' => $owner->id, 'hash' => sha1($owner->email)], absolute: false);
+
+        $this->actingAs($someoneElse)->get($url)
+            ->assertRedirect(route('dashboard', absolute: false))
+            ->assertSessionHas('error', 'That confirmation link is for a different account. Sign out, then open the link again.');
+        $this->assertFalse($owner->fresh()->hasVerifiedEmail());
     }
 
     public function test_email_is_not_verified_with_invalid_hash()

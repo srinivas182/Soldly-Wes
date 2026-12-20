@@ -19,6 +19,7 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 
 /**
  * The demo site's own pages (Sprint 14.6): one-click sign-in for each role, "Messages sent", and a
@@ -61,13 +62,15 @@ class DemoController extends Controller
         ];
     }
 
-    public function signIn(Request $request): RedirectResponse
+    public function signIn(Request $request): SymfonyResponse
     {
         $this->demoOnly();
         $data = $request->validate(['role' => ['required', Rule::in(array_keys(self::ROLES))]]);
         $role = self::ROLES[$data['role']];
         $user = User::query()->where('email', $role['email'])->first();
-        abort_if($user === null, 503, 'The demo is being rebuilt. Try again in a minute.');
+        if ($user === null) {
+            return back()->with('error', 'The demo is being rebuilt. Try again in a minute.');
+        }
         Auth::login($user);
         $request->session()->regenerate();
         $agency = AgencyMembership::query()->where('user_id', $user->id)->value('agency_id');
@@ -75,7 +78,9 @@ class DemoController extends Controller
             $request->session()->put(SetCurrentAgency::SESSION_KEY, $agency);
         }
 
-        return redirect($role['home']);
+        // A full page load: the role's home can be on another address (the agency's), which a quick
+        // in-page visit can't follow and showed an empty box (QA round 4).
+        return $request->header('X-Inertia') !== null ? Inertia::location($role['home']) : redirect($role['home']);
     }
 
     public function messages(Request $request): Response
@@ -95,7 +100,7 @@ class DemoController extends Controller
             'messages' => collect($page->items())->map(fn (DemoMessage $m) => [
                 'id' => $m->id, 'kind' => $m->kind, 'kind_label' => DemoMessage::KINDS[$m->kind] ?? $m->kind, 'to' => $m->to, 'subject' => $m->subject,
                 'body' => $m->readableBody() !== null ? Str::limit((string) $m->readableBody(), 3000) : null, 'has_html' => is_string($m->payload['html'] ?? null),
-                'service' => $m->host, 'at' => $m->created_at?->toIso8601String(),
+                'service' => $m->host, 'at' => $m->created_at?->toIso8601String(), 'links' => $m->links(),
             ])->all(),
             'pagination' => ['current' => $page->currentPage(), 'last' => $page->lastPage(), 'total' => $page->total()],
         ]);
@@ -107,10 +112,13 @@ class DemoController extends Controller
         $this->demoOnly();
         $html = DemoMessage::query()->where('kind', 'email')->findOrFail($message)->payload['html'] ?? null;
         abort_unless(is_string($html), 404);
+        $base = '<base target="_top">';
+        $html = stripos($html, '<head>') !== false ? (string) preg_replace('/<head>/i', '<head>'.$base, $html, 1) : $base.$html;
 
         return response($html, 200, [
             'Content-Type' => 'text/html; charset=UTF-8',
-            'Content-Security-Policy' => "default-src 'none'; img-src * data:; style-src 'unsafe-inline'; font-src *; sandbox",
+            // No scripts; links may open the page (the confirm button), at the top of the tab (QA round 4).
+            'Content-Security-Policy' => "default-src 'none'; img-src * data:; style-src 'unsafe-inline'; font-src *; sandbox allow-popups allow-popups-to-escape-sandbox allow-top-navigation-by-user-activation",
             'X-Frame-Options' => 'SAMEORIGIN',
         ]);
     }

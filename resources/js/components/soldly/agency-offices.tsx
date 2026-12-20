@@ -125,7 +125,42 @@ export function AgencyOffices({
 
 function OfficeActions({ office, others, onEdit }: { office: AgencyOffice; others: boolean; onEdit: () => void }) {
     const [confirming, setConfirming] = useState(false);
+    const [makingHead, setMakingHead] = useState(false);
     const [error, setError] = useState<string | null>(null);
+
+    // Moving the head office is asked first (QA round 4, J3-08): the address shows on invoices and the storefront.
+    if (makingHead) {
+        return (
+            <div className="max-w-sm text-sm" role="group" aria-label={`Make ${office.name} the head office`}>
+                <p>
+                    Make {office.name} the head office? Its address is used on your tax invoices, the storefront and portal listings. The current head
+                    office stays as a normal office.
+                </p>
+                <div className="mt-2 flex gap-2">
+                    <button
+                        type="button"
+                        className="bg-brand-ink inline-flex min-h-11 items-center rounded-full px-4 font-semibold text-white"
+                        onClick={() =>
+                            router.post(
+                                `/agency/offices/${office.id}/head`,
+                                {},
+                                {
+                                    preserveScroll: true,
+                                    onError: (e) => setError(e.office ?? 'Could not change the head office.'),
+                                    onFinish: () => setMakingHead(false),
+                                },
+                            )
+                        }
+                    >
+                        Yes, make it the head office
+                    </button>
+                    <button type="button" className={quiet} onClick={() => setMakingHead(false)}>
+                        Cancel
+                    </button>
+                </div>
+            </div>
+        );
+    }
 
     if (confirming) {
         return (
@@ -162,12 +197,7 @@ function OfficeActions({ office, others, onEdit }: { office: AgencyOffice; other
                 Change
             </button>
             {!office.is_head_office && (
-                <button
-                    type="button"
-                    className={quiet}
-                    onClick={() => router.post(`/agency/offices/${office.id}/head`, {}, { preserveScroll: true })}
-                    aria-label={`Make ${office.name} the head office`}
-                >
+                <button type="button" className={quiet} onClick={() => setMakingHead(true)} aria-label={`Make ${office.name} the head office`}>
                     Make head office
                 </button>
             )}
