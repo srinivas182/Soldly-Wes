@@ -124,7 +124,7 @@ export default function AgentBrand({ profile, approveHeadshots, brand, signature
                                 value={form.data.tagline}
                                 onChange={(e) => form.setData('tagline', e.target.value)}
                                 maxLength={80}
-                                placeholder="Your Seaview specialist"
+                                placeholder="Your local specialist"
                             />
                             <InputError message={form.errors.tagline} />
                         </label>

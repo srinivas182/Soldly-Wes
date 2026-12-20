@@ -91,7 +91,7 @@ export function AddressCombobox({ initialQuery = '', onSelect, fetchSuggestions 
                     aria-invalid={error ? true : undefined}
                     aria-describedby={error ? `${id}-error` : `${id}-hint`}
                     autoComplete="off"
-                    placeholder="Start typing, e.g. 7 Elm Court, Seaview"
+                    placeholder="Start typing, e.g. 12 Smith Street"
                     className="min-h-12 w-full bg-transparent text-base outline-none"
                     value={query}
                     onChange={(e) => {
