@@ -29,6 +29,10 @@ class RevenueReport
         foreach ($this->monthStarts($months) as $start) {
             $end = $start->addMonth();
             $days = DB::table('platform_metrics')->where('day', '>=', $start->toDateString())->where('day', '<', $end->toDateString())->orderBy('day')->get();
+            // The current month includes today so far (worked out now; the nightly snapshot has up to yesterday).
+            if ($start->isSameMonth(CarbonImmutable::now(PlatformMetrics::TIMEZONE)) && ! $days->contains('day', ($today = app(PlatformMetrics::class)->today())['day'])) {
+                $days->push((object) $today);
+            }
             $sum = fn (string $column): int => (int) $days->sum($column);
             $last = fn (string $column): ?int => ($v = $days->whereNotNull($column)->last()?->{$column}) === null ? null : (int) $v;
             $refunds = $sum('refunds_cents');

@@ -39,6 +39,20 @@ class PlatformMetrics
         DB::table('platform_metrics')->updateOrInsert(['day' => $day->toDateString()], [...$row, 'updated_at' => now(), 'created_at' => now()]);
     }
 
+    /**
+     * Today so far (what happened, not MRR or active people), for the current month on Revenue and growth: the
+     * nightly snapshot only covers yesterday, so a sale today showed up tomorrow (20 Dec 2026).
+     *
+     * @return array<string, int|string|bool>
+     */
+    public function today(): array
+    {
+        $day = CarbonImmutable::now(self::TIMEZONE)->startOfDay();
+
+        // What happened today only; MRR and active people stay as the nightly snapshot recorded them.
+        return ['day' => $day->toDateString(), ...$this->flows($day)];
+    }
+
     /** Fills days with no row yet, going back $months (what happened each day only). Returns days added. */
     public function backfill(int $months): int
     {

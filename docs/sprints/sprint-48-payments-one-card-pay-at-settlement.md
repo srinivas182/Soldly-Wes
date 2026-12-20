@@ -235,3 +235,19 @@ Built:
 - **Portals on the demo**: realestate.com.au and Domain answer like their APIs through the demo
   guard, so a demo listing goes live there with an ad link (before: sign-in failed, "refused" emails).
 - Tests: `NewSaleListingTest`, `TeamAndLicenceTest`, `DemoModeTest`.
+
+## 48.26 Agent websites, the page check, amounts paid and today's revenue (20 Dec 2026)
+
+Found while making the Wes demo guide:
+
+- **Agent websites could not be saved** when the agency sets the look (the default). The editor
+  sends "" for the plain look and the server treated that as a change: "Your agency sets the look of
+  your pages." on every save. "" and no look are now the same, and agents whose agency sets the look
+  no longer see the Design choice. Test: `AgentWebsitesTest`.
+- **Page check**: a form's Send button and the featured home's button were flagged "This button has
+  no link". Only buttons that take a link are checked now. Test: `PageAiTest`.
+- **Amount paid**: a seller's "Your packages" showed the package price before GST, not what they
+  paid (GST and promo code included). It shows "$714.50 paid". Test: `packages.test.tsx`.
+- **Revenue and growth** included only the nightly snapshot (up to yesterday), so today's sales were
+  missing (on the demo, which resets every night, the page looked empty). The current month now adds
+  today so far; MRR and active people stay as recorded. Test: `RevenueReportTest`.

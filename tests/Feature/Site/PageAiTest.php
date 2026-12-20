@@ -112,6 +112,20 @@ class PageAiTest extends TestCase
         $this->assertCount(1, $this->ai->calls);
     }
 
+    /** A form's Send button and the featured home's button take no link (Wes demo guide, 20 Dec 2026). */
+    public function test_buttons_without_a_link_field_are_not_flagged(): void
+    {
+        $sections = [
+            ['id' => 'form-1', 'type' => 'contact_form', 'data' => ['heading' => 'Get in touch', 'button_label' => 'Send']],
+            ['id' => 'home-1', 'type' => 'featured_listing', 'data' => ['heading' => 'Featured home', 'button_label' => 'View this home']],
+            ['id' => 'cta-1', 'type' => 'cta', 'data' => ['heading' => 'Ready?', 'button_label' => 'Start', 'button_href' => '']],
+        ];
+        $ids = array_column($this->actingAs($this->principal)->postJson($this->url('/review'), ['sections' => $sections, 'ai' => false])->assertOk()->json('findings'), 'id');
+        $this->assertNotContains('link-form-1-button_label', $ids);
+        $this->assertNotContains('link-home-1-button_label', $ids);
+        $this->assertContains('link-cta-1-button_label', $ids);
+    }
+
     public function test_an_agency_without_a_licence_number_cannot_publish(): void
     {
         $this->agency->forceFill(['licence_number' => null])->save();

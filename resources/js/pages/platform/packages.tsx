@@ -6,7 +6,7 @@ import InputError from '@/components/input-error';
 import { EmptyState } from '@/components/soldly/empty-state';
 import { type Tone, StatusBadge } from '@/components/soldly/status-badge';
 import PlatformLayout from '@/layouts/platform-layout';
-import { formatCents } from '@/lib/money';
+import { formatCents, formatCentsExact } from '@/lib/money';
 import { type SharedData } from '@/types';
 
 interface CreditRow {
@@ -15,6 +15,7 @@ interface CreditRow {
     suburb: string;
     package: string;
     price_cents: number;
+    paid_cents?: number | null;
     includes_sre: boolean;
     status: 'available' | 'offered' | 'used' | 'refunded' | 'expired';
     agent_bought: boolean;
@@ -210,7 +211,8 @@ export default function Packages({ mine, offered, bought, canBuy }: PackagesProp
                                         <div>
                                             <p className="font-semibold">{c.address}</p>
                                             <p className="text-brand-muted text-sm">
-                                                {c.package} · {formatCents(c.price_cents)}
+                                                {c.package} ·{' '}
+                                                {c.paid_cents != null ? `${formatCentsExact(c.paid_cents)} paid` : formatCents(c.price_cents)}
                                                 {c.includes_sre ? ' · includes SRE FlexSale' : ''}
                                                 {c.rental ? ' · to rent out' : ''}
                                                 {c.agent_bought ? ' · bought for your agency' : ''}

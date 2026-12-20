@@ -77,6 +77,8 @@ class AgentWebsitesTest extends TestCase
         $this->actingAs($this->sam)->put($url, ['title' => 'Home', 'sections' => array_slice($edited, 0, 3)])->assertSessionHasErrors('sections');
         $this->actingAs($this->sam)->put($url, ['title' => 'Home', 'sections' => $edited, 'look' => 'bold'])->assertSessionHasErrors('look');
         $this->actingAs($this->sam)->put($url, ['title' => 'Home', 'sections' => $edited])->assertSessionHas('status', 'draft-saved');
+        // The editor sends "" for the plain look; that is no change (Wes demo guide, 20 Dec 2026).
+        $this->actingAs($this->sam)->put($url, ['title' => 'Home', 'sections' => $edited, 'look' => ''])->assertSessionHas('status', 'draft-saved');
         $this->assertSame('Belmont’s home-selling specialist', $home->fresh()?->draft['sections'][0]['data']['heading']);
         $this->actingAs($this->sam)->post('http://localhost/agent/website-builder/pages', ['title' => 'About'])->assertSessionHasErrors('title');
 
