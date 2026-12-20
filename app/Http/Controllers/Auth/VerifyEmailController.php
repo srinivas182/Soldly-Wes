@@ -17,6 +17,8 @@ class VerifyEmailController extends Controller
     {
         $user = $this->authUser($request);
 
+        // A clear message either way (QA round 4): shown as a toast on the page they land on.
+        $message = $user->hasVerifiedEmail() ? 'Your email was already confirmed.' : 'Thanks, your email is confirmed.';
         if (! $user->hasVerifiedEmail() && $user->markEmailAsVerified()) {
             event(new Verified($user));
         }
@@ -26,9 +28,9 @@ class VerifyEmailController extends Controller
         if ($next !== null) {
             $request->session()->forget('url.intended');
 
-            return redirect($next)->with('status', 'email-verified');
+            return redirect($next)->with('status', $message);
         }
 
-        return redirect()->intended(route('dashboard', absolute: false).'?verified=1');
+        return redirect()->intended(route('dashboard', absolute: false).'?verified=1')->with('status', $message);
     }
 }

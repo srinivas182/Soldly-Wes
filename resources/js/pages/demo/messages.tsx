@@ -1,7 +1,11 @@
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link, usePage } from '@inertiajs/react';
+import { Check, Copy, ExternalLink } from 'lucide-react';
 import { useState } from 'react';
 
+import { DemoSignIn, type DemoInfo } from '@/components/soldly/demo-banner';
 import { Logo } from '@/components/soldly/logo';
+import { toast } from '@/components/soldly/toaster';
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 
 interface DemoMessageRow {
     id: number;
@@ -13,6 +17,7 @@ interface DemoMessageRow {
     has_html: boolean;
     service: string | null;
     at: string | null;
+    links?: { label: string; url: string }[];
 }
 
 interface Props {
@@ -28,6 +33,67 @@ const when = (iso: string | null) =>
         ? new Date(iso).toLocaleString('en-AU', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Australia/Sydney' })
         : '';
 
+/** Copies text, with a fallback for browsers that block the clipboard API. */
+async function copyText(text: string): Promise<boolean> {
+    try {
+        if (navigator.clipboard?.writeText) {
+            await navigator.clipboard.writeText(text);
+            return true;
+        }
+    } catch {
+        // fall through to the old way
+    }
+    const area = document.createElement('textarea');
+    area.value = text;
+    area.setAttribute('readonly', '');
+    area.style.position = 'fixed';
+    area.style.opacity = '0';
+    document.body.appendChild(area);
+    area.select();
+    let ok = false;
+    try {
+        ok = document.execCommand('copy');
+    } catch {
+        ok = false;
+    }
+    area.remove();
+    return ok;
+}
+
+/** A link from the email (confirm, accept, reset): open it here, or copy it to paste elsewhere (QA round 4). */
+function EmailLink({ link }: { link: { label: string; url: string } }) {
+    const [copied, setCopied] = useState(false);
+    return (
+        <li className="border-brand-line rounded-xl border bg-gray-50 p-3">
+            <p className="text-sm font-semibold">{link.label}</p>
+            <p className="text-brand-muted mt-1 font-mono text-xs break-all">{link.url}</p>
+            <div className="mt-2 flex flex-wrap items-center gap-2">
+                <a
+                    href={link.url}
+                    className="bg-brand-ink inline-flex min-h-10 items-center gap-1.5 rounded-full px-4 text-sm font-semibold text-white"
+                >
+                    <ExternalLink className="size-4" aria-hidden="true" />
+                    Open the link
+                </a>
+                <button
+                    type="button"
+                    onClick={async () => {
+                        const ok = await copyText(link.url);
+                        setCopied(ok);
+                        toast(ok ? 'success' : 'error', ok ? 'Link copied' : 'Could not copy. Select the link and copy it.');
+                        if (ok) window.setTimeout(() => setCopied(false), 3000);
+                    }}
+                    className="border-brand-line inline-flex min-h-10 items-center gap-1.5 rounded-full border bg-white px-4 text-sm font-semibold"
+                    aria-label={`Copy the link: ${link.label}`}
+                >
+                    {copied ? <Check className="size-4" aria-hidden="true" /> : <Copy className="size-4" aria-hidden="true" />}
+                    {copied ? 'Link copied' : 'Copy link'}
+                </button>
+            </div>
+        </li>
+    );
+}
+
 function Message({ m }: { m: DemoMessageRow }) {
     const [open, setOpen] = useState(false);
     return (
@@ -41,6 +107,13 @@ function Message({ m }: { m: DemoMessageRow }) {
             </div>
             {m.to && <p className="text-brand-muted mt-1 text-sm">To: {m.to}</p>}
             {m.body && <p className="mt-2 line-clamp-4 text-sm whitespace-pre-wrap">{m.body}</p>}
+            {m.links && m.links.length > 0 && (
+                <ul className="mt-3 space-y-2" aria-label="Links in this email">
+                    {m.links.map((link) => (
+                        <EmailLink key={link.url} link={link} />
+                    ))}
+                </ul>
+            )}
             {m.has_html && (
                 <div className="mt-2">
                     <button type="button" className="text-sm font-semibold underline" aria-expanded={open} onClick={() => setOpen(!open)}>
@@ -50,7 +123,7 @@ function Message({ m }: { m: DemoMessageRow }) {
                         <iframe
                             title={`Email: ${m.subject ?? ''}`}
                             src={`/demo/messages/${m.id}/email`}
-                            sandbox=""
+                            sandbox="allow-popups allow-popups-to-escape-sandbox allow-top-navigation-by-user-activation"
                             className="border-brand-line mt-2 h-[32rem] w-full rounded-xl border bg-white"
                         />
                     )}
@@ -64,6 +137,8 @@ function Message({ m }: { m: DemoMessageRow }) {
 /** Demo site: everything SoldSolo would have sent, shown instead of being sent (Sprint 14.6). */
 export default function DemoMessages({ kinds, kind, counts, messages, pagination }: Props) {
     const total = Object.values(counts).reduce((a, b) => a + Number(b), 0);
+    const demo = usePage<{ demo?: DemoInfo | null }>().props.demo ?? null;
+    const [choosing, setChoosing] = useState(false);
     return (
         <>
             <Head title="Messages sent (demo)" />
@@ -72,10 +147,24 @@ export default function DemoMessages({ kinds, kind, counts, messages, pagination
                     <Link href="/" aria-label="SoldSolo home">
                         <Logo />
                     </Link>
-                    <Link href="/login" className="text-sm font-semibold underline">
-                        Try another role
-                    </Link>
+                    {demo ? (
+                        <button type="button" onClick={() => setChoosing(true)} className="min-h-10 text-sm font-semibold underline">
+                            Try another role
+                        </button>
+                    ) : (
+                        <a href="/login" className="text-sm font-semibold underline">
+                            Try another role
+                        </a>
+                    )}
                 </header>
+                {/* The roles come with the page, so the box is never empty (QA round 4). */}
+                <Dialog open={choosing} onOpenChange={setChoosing}>
+                    <DialogContent className="sm:max-w-lg">
+                        <DialogTitle>Try another role</DialogTitle>
+                        <DialogDescription>Choose who to be next. You are signed in as them straight away.</DialogDescription>
+                        <DemoSignIn demo={demo} />
+                    </DialogContent>
+                </Dialog>
                 <main id="main" className="mx-auto max-w-3xl px-4 py-6">
                     <h1 className="text-2xl font-semibold">Messages sent</h1>
                     <p className="text-brand-muted mt-1">

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Leads;
 
+use App\Domain\Agency\Enums\AgencyRole;
 use App\Domain\Enquiry\Models\Enquiry;
 use App\Domain\Inspection\InspectionTimes;
 use App\Domain\Listing\Coach\Models\ListingCoachCheck;
@@ -43,6 +44,8 @@ class ListingsController extends Controller
 
         return Inertia::render('pipeline/listings', [
             'area' => $area,
+            // Assistants can't start a listing (48.25); the button says why instead of opening an error (QA round 4).
+            'canStartListing' => $current->role() !== AgencyRole::Assistant,
             'sellers' => $area === 'agency' ? $this->storefrontSellers((int) $current->id(), $public) : [],
             'listings' => $listings->map(fn (Listing $l) => [
                 'id' => $l->public_id,

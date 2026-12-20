@@ -3,7 +3,9 @@
 namespace App\Domain\Demo;
 
 use App\Domain\Agency\Enums\AgencyRole;
+use App\Domain\Agency\Enums\SubscriptionStatus;
 use App\Domain\Agency\Models\Agency;
+use App\Domain\Agency\Models\AgencySubscription;
 use App\Domain\Agency\Models\AgentProfile;
 use App\Domain\Crm\Models\CrmConnection;
 use App\Domain\Leads\Models\PipelineView;
@@ -66,6 +68,14 @@ final class DemoFixtures
             $done[] = 'CRM connection set to active';
         }
 
+        // The CRM's Undo is offered for 7 days after the first sync; the demo's sync is older (QA round 4, X-13).
+        $undo = CrmConnection::query()->where('agency_id', $agency->id)->whereNotNull('first_sync_at')
+            ->where(fn ($q) => $q->whereNull('undo_until')->orWhere('undo_until', '<', now()->addDay()))
+            ->update(['undo_until' => now()->addDays(7)]);
+        if ($undo > 0) {
+            $done[] = 'CRM undo window opened for 7 days';
+        }
+
         if ($this->marketplace($agency)) {
             $done[] = 'full service offered to private sellers';
         }
@@ -118,10 +128,23 @@ final class DemoFixtures
             AgencyMarketplace::query()->create(['agency_id' => $agency->id, 'base_suburb_id' => $base, 'radius_km' => self::RADIUS_KM, 'active' => true,
                 'terms_accepted_at' => now(), 'full_service_terms' => self::TERMS]);
             $changed = true;
-        } elseif (! $market->active || $market->terms_accepted_at === null || $market->full_service_terms === null) {
+        } elseif (! $market->active || $market->terms_accepted_at === null || $market->full_service_terms === null
+            || (int) $market->radius_km < self::RADIUS_KM || ($market->base_suburb_id === null && $base !== null)) {
+            // A tester saving the marketplace settings can shrink the radius to a few km (QA round 4, X-05).
             $market->fill(['active' => true, 'radius_km' => self::RADIUS_KM])->forceFill([
                 'terms_accepted_at' => $market->terms_accepted_at ?? now(), 'full_service_terms' => $market->full_service_terms ?? self::TERMS,
+                'base_suburb_id' => $market->base_suburb_id ?? $base,
             ])->save();
+            $changed = true;
+        }
+        // Only licence-checked agencies on a live plan are offered to sellers.
+        if ($agency->licence_verified_at === null) {
+            $agency->forceFill(['licence_verified_at' => now()])->save();
+            $changed = true;
+        }
+        $subscription = AgencySubscription::query()->where('agency_id', $agency->id)->first();
+        if ($subscription !== null && ! in_array($subscription->status, [SubscriptionStatus::Trialing, SubscriptionStatus::Active, SubscriptionStatus::PastDue], true)) {
+            $subscription->forceFill(['status' => SubscriptionStatus::Active])->save();
             $changed = true;
         }
         $service = AgencyService::query()->where('agency_id', $agency->id)->where('task_type', 'negotiate')->first();

@@ -7,6 +7,7 @@ use App\Domain\Billing\Enums\OrderKind;
 use App\Domain\Billing\Enums\OrderStatus;
 use App\Domain\Billing\Models\Order;
 use App\Domain\Billing\Payments;
+use App\Domain\Demo\Demo;
 use App\Domain\Esign\Envelopes;
 use App\Domain\Esign\Models\Envelope;
 use App\Domain\Geo\Models\Suburb;
@@ -63,6 +64,13 @@ class FullServiceMoves
         if ($suburb !== null) {
             foreach (array_slice($this->ranking->rank($suburb, 'negotiate', false), 0, (int) config('marketplace.shortlist', 3)) as $row) {
                 $ids[] = $row['marketplace']->agency_id;
+            }
+        }
+        // Demo site: a tester's listing can be in a suburb with no map coordinates, which no radius
+        // reaches; offer the demo agencies anyway so "Give it to an agent" can be tested (QA round 4, X-05).
+        if ($ids === [] && Demo::enabled()) {
+            foreach ($this->directory->eligibleAnywhere('negotiate')->take((int) config('marketplace.shortlist', 3)) as $marketplace) {
+                $ids[] = $marketplace->agency_id;
             }
         }
         $ids = array_values(array_unique(array_map('intval', $ids)));

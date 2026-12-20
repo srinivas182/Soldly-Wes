@@ -1,3 +1,4 @@
+import { router } from '@inertiajs/react';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
@@ -56,6 +57,27 @@ describe('Offices (Sprint 48.23)', () => {
         expect(screen.getByRole('button', { name: 'Make Ocean Grove the head office' })).toBeInTheDocument();
         fireEvent.click(screen.getByRole('button', { name: 'Remove Ocean Grove' }));
         expect(screen.getByText(/Its own brand kit, if it has one, is removed\./)).toBeInTheDocument();
+    });
+
+    it('asks before moving the head office (QA round 4)', () => {
+        render(
+            <AgencyOffices
+                offices={[
+                    head,
+                    { ...head, id: 2, name: 'Ocean Grove', street_address: '64 The Terrace', is_head_office: false, members: 0, listings: 0 },
+                ]}
+                limit={3}
+                canEdit
+            />,
+        );
+        fireEvent.click(screen.getByRole('button', { name: 'Make Ocean Grove the head office' }));
+        expect(router.post).not.toHaveBeenCalled();
+        expect(screen.getByText(/Make Ocean Grove the head office\? Its address is used on your tax invoices/)).toBeInTheDocument();
+        fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+        expect(router.post).not.toHaveBeenCalled();
+        fireEvent.click(screen.getByRole('button', { name: 'Make Ocean Grove the head office' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Yes, make it the head office' }));
+        expect(router.post).toHaveBeenCalledWith('/agency/offices/2/head', {}, expect.objectContaining({ preserveScroll: true }));
     });
 
     it('points to Billing when the plan has no more offices', () => {

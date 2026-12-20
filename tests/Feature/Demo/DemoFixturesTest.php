@@ -69,4 +69,22 @@ class DemoFixturesTest extends TestCase
 
         $this->assertFalse((bool) AgentProfile::query()->withoutGlobalScopes()->where('user_id', $jess->id)->value('show_on_storefront'));
     }
+
+    /** QA round 4: a shrunken full-service radius, an unchecked licence and an expired CRM undo window are put back. */
+    public function test_full_service_reach_and_the_crm_undo_window_are_put_back(): void
+    {
+        $agency = Agency::factory()->create(['licence_verified_at' => null]);
+        $suburb = Suburb::factory()->create();
+        Office::query()->create(['agency_id' => $agency->id, 'name' => 'Northbank', 'street_address' => '1 River Street', 'suburb_id' => $suburb->id, 'is_head_office' => true]);
+        AgencyMarketplace::query()->create(['agency_id' => $agency->id, 'base_suburb_id' => $suburb->id, 'radius_km' => 10, 'active' => true,
+            'terms_accepted_at' => now(), 'full_service_terms' => DemoFixtures::TERMS]);
+        $crm = CrmConnection::query()->create(['agency_id' => $agency->id, 'uuid' => (string) Str::uuid(), 'crm' => 'vaultre', 'status' => 'active',
+            'credentials' => ['token' => 'demo-sandbox'], 'first_sync_at' => now()->subDays(6)]);
+
+        app(DemoFixtures::class)->ensure($agency);
+
+        $this->assertSame(DemoFixtures::RADIUS_KM, (int) AgencyMarketplace::query()->where('agency_id', $agency->id)->value('radius_km'));
+        $this->assertNotNull($agency->fresh()->licence_verified_at);
+        $this->assertTrue($crm->fresh()->undo_until->isAfter(now()->addDays(6)), 'Undo is on offer in the demo.');
+    }
 }

@@ -74,6 +74,20 @@ class FullServiceTest extends TestCase
         return $order;
     }
 
+    /** QA round 4 (X-05): on the demo site a listing in a suburb with no map position still gets the demo agencies. */
+    public function test_on_the_demo_site_a_listing_without_a_map_position_is_still_offered_full_service(): void
+    {
+        $this->helpAgency($this->seaview);
+        $nowhere = Suburb::factory()->create(['name' => 'Nowhere', 'postcode' => '3998', 'state' => 'VIC', 'latitude' => null, 'longitude' => null]);
+        $this->listing->forceFill(['suburb_id' => $nowhere->id])->save();
+
+        $this->assertSame([], app(FullServiceMoves::class)->options($this->listing->fresh()), 'Off the demo, distance still decides.');
+
+        config(['soldly.demo.enabled' => true]);
+        $options = app(FullServiceMoves::class)->options($this->listing->fresh());
+        $this->assertSame('Harbour Realty', $options[0]['name'] ?? null);
+    }
+
     public function test_a_seller_moves_to_full_service_with_the_referral_fee_shown_and_the_unused_package_refunded(): void
     {
         [$harbour, $principal] = $this->helpAgency($this->seaview);

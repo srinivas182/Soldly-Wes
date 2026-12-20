@@ -287,25 +287,39 @@ function ListingLoopChoice({ c }: { c: Connection }) {
     );
 }
 
+/** Undo the first sync, offered for 7 days; shown on First sync and at the top of the Sync log (QA round 4, X-13). */
+function UndoFirstSync({ c }: { c: Connection }) {
+    if (!c.first_sync_at) return null;
+    const canUndo = c.undo_until !== null && new Date(c.undo_until) > new Date();
+    if (!canUndo) {
+        return (
+            <p className="text-brand-muted mt-2 text-sm">
+                Undo is offered for 7 days after the first sync{c.undo_until ? `; it ended ${when(c.undo_until)}` : ''}. To start again, disconnect
+                and connect the CRM.
+            </p>
+        );
+    }
+    return (
+        <button
+            type="button"
+            className={`${ghost} mt-3`}
+            onClick={() =>
+                confirm('Undo the first sync? Records it added to SoldSolo are removed and changed details are put back.') &&
+                router.post(`/agency/crm/${c.id}/undo`, {}, { preserveScroll: true })
+            }
+        >
+            Undo the first sync (until {when(c.undo_until)})
+        </button>
+    );
+}
+
 function FirstSync({ c }: { c: Connection }) {
     const counts = c.preview?.counts;
     if (c.first_sync_at) {
-        const canUndo = c.undo_until !== null && new Date(c.undo_until) > new Date();
         return (
             <SectionCard title="First sync">
                 <p className="text-sm">Done {when(c.first_sync_at)}.</p>
-                {canUndo && (
-                    <button
-                        type="button"
-                        className={`${ghost} mt-3`}
-                        onClick={() =>
-                            confirm('Undo the first sync? Records it added to SoldSolo are removed and changed details are put back.') &&
-                            router.post(`/agency/crm/${c.id}/undo`, {}, { preserveScroll: true })
-                        }
-                    >
-                        Undo the first sync (until {when(c.undo_until)})
-                    </button>
-                )}
+                <UndoFirstSync c={c} />
             </SectionCard>
         );
     }
@@ -426,6 +440,11 @@ function Conflicts({ c }: { c: Connection }) {
 function Log({ c }: { c: Connection }) {
     return (
         <SectionCard title="Sync log">
+            {c.first_sync_at && (
+                <div className="mb-3">
+                    <UndoFirstSync c={c} />
+                </div>
+            )}
             {c.recheck && (
                 <div className="mb-3 rounded-xl bg-gray-50 p-3 text-sm">
                     <p className="font-medium">Re-check, {when(c.recheck.at)}</p>
