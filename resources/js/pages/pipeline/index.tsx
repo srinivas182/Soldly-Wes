@@ -2,6 +2,7 @@ import { Link, router, useForm } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
 
 import InputError from '@/components/input-error';
+import { DealPanel, type Panel } from '@/components/soldly/deal-panel';
 import { FlashStatus } from '@/components/soldly/flash-status';
 import { PageHeader } from '@/components/soldly/page-header';
 import { PipelineTabs } from '@/components/soldly/pipeline-tabs';
@@ -34,6 +35,7 @@ interface PipelineProps {
     sources: Record<string, string>;
     property_types: Record<string, string>;
     prefill?: Prefill | null;
+    panel?: Panel | null;
 }
 
 /** A new prospect filled in from a contact or conversation (Sprint 50.1). */
@@ -136,6 +138,13 @@ function moveDeal(area: string, id: number, stage: string) {
     router.post(`/${area}/pipeline/${id}/stage`, { stage }, { preserveScroll: true });
 }
 
+/** A plain click opens the side panel; Ctrl, Cmd or middle click still opens the full page (Sprint 50.3). */
+function openInPanel(e: React.MouseEvent, open: () => void) {
+    if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    open();
+}
+
 const initials = (name: string) =>
     name
         .split(/\s+/)
@@ -154,6 +163,7 @@ function Card({
     open,
     onDragStart,
     onLost,
+    onOpen,
 }: {
     d: DealRow;
     area: string;
@@ -161,6 +171,7 @@ function Card({
     open: string[];
     onDragStart: (id: number | null) => void;
     onLost: (d: DealRow) => void;
+    onOpen: (id: number) => void;
 }) {
     const [menu, setMenu] = useState<{ top: number; left: number } | null>(null);
     useEffect(() => {
@@ -188,7 +199,11 @@ function Card({
             onDragEnd={() => onDragStart(null)}
         >
             <div className="flex items-start justify-between gap-2">
-                <Link href={`/${area}/pipeline/${d.id}`} className="min-w-0 font-semibold hover:underline">
+                <Link
+                    href={`/${area}/pipeline/${d.id}`}
+                    className="min-w-0 font-semibold hover:underline"
+                    onClick={(e) => openInPanel(e, () => onOpen(d.id))}
+                >
                     {d.name}
                 </Link>
                 {d.agent && area === 'agency' && (
@@ -410,6 +425,7 @@ export default function PipelineIndex({
     sources,
     property_types,
     prefill = null,
+    panel = null,
 }: PipelineProps) {
     const view = filters.view ?? 'board';
     const filter = (key: string, value: string | boolean | null) =>
@@ -418,6 +434,8 @@ export default function PipelineIndex({
     const [dragging, setDragging] = useState<number | null>(null);
     const [over, setOver] = useState<string | null>(null);
     const [losing, setLosing] = useState<DealRow | null>(null);
+    const show = (deal: number | null) =>
+        router.get(`/${area}/pipeline`, { ...filters, deal: deal ?? undefined }, { preserveState: true, preserveScroll: true, only: ['panel'] });
     const inStage = (stage: string) => deals.filter((d) => d.stage === stage);
     const fees = (stage: string) => inStage(stage).reduce((sum, d) => sum + (d.commission ?? 0), 0);
     const drop = (stage: string, id: number | null) => {
@@ -434,6 +452,7 @@ export default function PipelineIndex({
             {area === 'agency' && <PipelineTabs current="Pipeline" />}
             <PageHeader title={area === 'agent' ? 'My pipeline' : 'Pipeline'} description="Every seller prospect from first contact to settlement." />
             <FlashStatus />
+            {panel && <DealPanel key={panel.deal.id} panel={panel} area={area} stages={stages} onClose={() => show(null)} />}
             <SectionCard title="Forecast">
                 <p className="text-sm">
                     {forecast.open} open prospects. Expected commission, weighted by how likely each stage is to sell:{' '}
@@ -549,7 +568,16 @@ export default function PipelineIndex({
                                 </h2>
                                 <ul className="grid min-h-16 grid-cols-[minmax(0,1fr)] gap-2">
                                     {inStage(s).map((d) => (
-                                        <Card key={d.id} d={d} area={area} stages={stages} open={open} onDragStart={setDragging} onLost={setLosing} />
+                                        <Card
+                                            key={d.id}
+                                            d={d}
+                                            area={area}
+                                            stages={stages}
+                                            open={open}
+                                            onDragStart={setDragging}
+                                            onLost={setLosing}
+                                            onOpen={show}
+                                        />
                                     ))}
                                 </ul>
                                 <QuickAdd area={area} stage={s} label={stages[s]} />
@@ -573,7 +601,11 @@ export default function PipelineIndex({
                             {deals.map((d) => (
                                 <tr key={d.id} className="border-brand-line border-t">
                                     <td className="py-2">
-                                        <Link href={`/${area}/pipeline/${d.id}`} className="underline">
+                                        <Link
+                                            href={`/${area}/pipeline/${d.id}`}
+                                            className="underline"
+                                            onClick={(e) => openInPanel(e, () => show(d.id))}
+                                        >
                                             {d.name}
                                         </Link>
                                         <span className="text-brand-muted block text-xs">{d.address}</span>
