@@ -9,6 +9,7 @@ use App\Domain\Listing\Enums\ListingType;
 use App\Domain\Listing\Enums\PropertyCategory;
 use App\Domain\Listing\Enums\SaleMethod;
 use App\Domain\Listing\Models\Listing;
+use App\Domain\Listing\Studio\PriceRules;
 use App\Domain\Seller\SellerStart;
 use App\Domain\Shared\Audit\AuditLogger;
 use App\Domain\Shared\Tenancy\CurrentAgency;
@@ -102,6 +103,17 @@ class NewSaleListingController extends Controller
             'sale_method' => $data['sale_method'], 'price_min' => $min, 'price_max' => $data['price_max'] ?? $min,
             'source' => 'soldly',
         ]);
+        // How buyers see the price follows what was entered, so the studio and the listing show it at once.
+        $listing->price_mode = match (true) {
+            $min === null => null,
+            $data['sale_method'] === SaleMethod::OffersOver->value => 'offers_over',
+            ($data['price_max'] ?? $min) > $min => 'range',
+            default => 'exact',
+        };
+        if ($listing->price_mode === 'exact' || $listing->price_mode === 'offers_over') {
+            $listing->price_max = null;
+        }
+        $listing->price_display = PriceRules::display($listing);
         $listing->save();
         $audit->log('listing.created', $listing, [], ['type' => 'sale', 'lead_agent_id' => $lead], $user);
 

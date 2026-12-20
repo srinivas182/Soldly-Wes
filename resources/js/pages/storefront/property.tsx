@@ -197,7 +197,11 @@ function Enquiry({ listing }: { listing: PropertyPageData }) {
             >
                 Send enquiry
             </button>
-            <p className="text-brand-muted text-xs">Your details go only to the seller of this property, who will reply by email.</p>
+            <p className="text-brand-muted text-xs">
+                {listing.private_seller
+                    ? 'Your details go only to the seller of this property, who will reply by email.'
+                    : 'Your details go only to the agent for this property, who will reply by email.'}
+            </p>
         </form>
     );
 }

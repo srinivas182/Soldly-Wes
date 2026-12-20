@@ -9,6 +9,7 @@ use App\Domain\Listing\Enums\ListingType;
 use App\Domain\Listing\Models\Listing;
 use App\Domain\Listing\Review\ListingApprovals;
 use App\Domain\Listing\Review\Notifications\ListingSubmitted;
+use App\Domain\Listing\Studio\PriceRules;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
@@ -50,6 +51,26 @@ class NewSaleListingTest extends TestCase
         $this->assertSame($agent->id, $listing->lead_agent_id); // an agent can't hand it to someone else
         $this->assertSame($this->agency->id, $listing->agency_id);
         $this->assertSame(['14', 'Pakington Street', 'Geelong West', 850000, 920000], [$listing->street_number, $listing->street_name, $listing->suburb_name, $listing->price_min, $listing->price_max]);
+    }
+
+    public function test_the_price_entered_is_how_buyers_see_it_straight_away(): void
+    {
+        $agent = User::factory()->memberOf($this->agency, AgencyRole::Agent)->create();
+        $cases = [
+            [['price_min' => 850000, 'price_max' => 920000], 'range', 920000, '$850,000 – $920,000'],
+            [['price_min' => 850000, 'price_max' => null], 'exact', null, '$850,000'],
+            [['sale_method' => 'offers_over', 'price_min' => 990000, 'price_max' => null], 'offers_over', null, 'Offers over $990,000'],
+        ];
+        foreach ($cases as [$input, $mode, $max, $display]) {
+            $this->actingAs($agent)->post('/agent/listings/new', array_merge($this->home(), $input))->assertSessionHasNoErrors();
+            $listing = Listing::query()->withoutGlobalScopes()->latest('id')->first();
+            $this->assertSame([$mode, $max, $display], [$listing->price_mode, $listing->price_max, $listing->price_display]);
+        }
+
+        $this->actingAs($agent)->post('/agent/listings/new', array_merge($this->home(), ['price_min' => null, 'price_max' => null]))->assertSessionHasNoErrors();
+        $listing = Listing::query()->withoutGlobalScopes()->latest('id')->first();
+        $listing->price_mode = 'hidden';
+        $this->assertSame('Contact agent', PriceRules::display($listing)); // an agency's own listing, not a private seller's
     }
 
     public function test_the_principal_chooses_the_lead_agent_from_the_team(): void
