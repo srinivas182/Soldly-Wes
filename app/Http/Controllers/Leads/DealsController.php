@@ -10,6 +10,7 @@ use App\Domain\Authorities\Models\ListingAuthority;
 use App\Domain\Contact\Models\Contact;
 use App\Domain\Copilot\Transcribe\Transcriber;
 use App\Domain\Inbox\Models\Conversation;
+use App\Domain\Inbox\Models\Message;
 use App\Domain\Leads\Models\Appraisal;
 use App\Domain\Leads\Models\LeadAssignment;
 use App\Domain\Leads\Models\LeadContext;
@@ -21,6 +22,7 @@ use App\Domain\Proposals\Models\Proposal;
 use App\Domain\Shared\Tenancy\CurrentAgency;
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -51,6 +53,7 @@ class DealsController extends Controller
         Route::post('pipeline/{deal}/appraisals', [static::class, 'bookAppraisal'])->defaults('area', $area)->whereNumber('deal')->name('pipeline.appraisal');
         Route::post('pipeline/{deal}/appraisals/{appraisal}', [static::class, 'completeAppraisal'])->defaults('area', $area)->whereNumber('deal')->whereNumber('appraisal')->name('pipeline.appraisal.complete');
         Route::post('pipeline/{deal}/contacted', [static::class, 'contacted'])->defaults('area', $area)->whereNumber('deal')->name('pipeline.contacted');
+        Route::put('pipeline/{deal}/next-step', [static::class, 'nextStep'])->defaults('area', $area)->whereNumber('deal')->name('pipeline.next-step'); // Sprint 50.3
     }
 
     public function index(Request $request): Response
@@ -92,6 +95,7 @@ class DealsController extends Controller
             'sources' => LeadContext::dealSources(), // seller prospects only (Sprint 24.1)
             'property_types' => config('leads.property_types'),
             'prefill' => $this->prefill($request), // "Make a seller prospect" from a contact or conversation (Sprint 50.1)
+            'panel' => fn () => $this->panel($request), // the side panel for ?deal= (Sprint 50.3)
         ]);
     }
 
@@ -226,6 +230,71 @@ class DealsController extends Controller
                 'moved' => $a->moved_at !== null ? ($a->move_reason ?? 'Moved on') : null,
             ])->values(),
         ]);
+    }
+
+    /** Change just the next step, from the side panel (Sprint 50.3). */
+    public function nextStep(Request $request, int $deal): RedirectResponse
+    {
+        $model = $this->deal($request, $deal);
+        $data = $request->validate(['next_action' => ['nullable', 'string', 'max:200'], 'next_action_at' => ['nullable', 'date_format:Y-m-d\TH:i']]);
+        $tz = (string) config('sale.timezones.'.strtoupper((string) ($model->suburb->state ?? 'NSW')), 'Australia/Sydney');
+        $model->forceFill([
+            'next_action' => ($data['next_action'] ?? '') !== '' ? $data['next_action'] : null,
+            'next_action_at' => isset($data['next_action_at']) ? Carbon::parse((string) $data['next_action_at'], $tz)->utc() : null,
+        ])->save();
+
+        return back()->with('status', 'Next step saved.');
+    }
+
+    /**
+     * A prospect for the side panel: the details, what to do next and one timeline of everything that happened,
+     * newest first: notes, calls, stage changes, appraisals, proposals, authorities and messages with them.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function panel(Request $request): ?array
+    {
+        $id = $request->integer('deal');
+        $model = $id > 0 ? $this->scope($request)->whereKey($id)->first() : null;
+        if ($model === null) {
+            return null;
+        }
+        $model->load(['agent', 'suburb', 'activities.user', 'appraisals.agent', 'listing']);
+        $tz = (string) config('sale.timezones.'.strtoupper((string) ($model->suburb->state ?? 'NSW')), 'Australia/Sydney');
+        $at = function (?CarbonInterface $c) use ($tz): array {
+            $c = ($c ?? now())->copy();
+
+            return ['at' => $c->setTimezone($tz)->format('j M, g:ia'), 'sort' => $c->getTimestamp()];
+        };
+        $items = [];
+        if ($model->message !== null && $model->message !== '') {
+            $items[] = ['kind' => 'Enquiry', 'body' => $model->message, 'by' => $model->name, ...$at($model->created_at)];
+        }
+        foreach ($model->activities as $a) {
+            $items[] = ['kind' => PipelineActivity::KINDS[$a->kind] ?? $a->kind, 'body' => $a->body, 'by' => $a->user?->name, ...$at($a->happened_at)];
+        }
+        foreach ($model->appraisals as $a) {
+            $items[] = ['kind' => 'Appraisal', 'body' => ($a->completed_at !== null ? 'Appraised' : 'Booked for '.$a->starts_at->copy()->setTimezone($tz)->format('l j F, g:ia')).' at '.$a->location, 'by' => $a->agent->name, ...$at(($a->completed_at ?? $a->created_at))];
+        }
+        foreach (Proposal::query()->where('pipeline_deal_id', $model->id)->get() as $p) {
+            $items[] = ['kind' => 'Proposal', 'body' => 'Proposal '.$p->status.($p->first_viewed_at !== null ? ', opened '.$p->view_count.' times' : ''), 'by' => null, ...$at($p->created_at)];
+        }
+        foreach (ListingAuthority::query()->where('pipeline_deal_id', $model->id)->get() as $a) {
+            $items[] = ['kind' => 'Authority', 'body' => (ListingAuthority::TYPES[$a->authority_type] ?? $a->authority_type).': '.(ListingAuthority::STATUSES[$a->status] ?? $a->status), 'by' => null, ...$at($a->created_at)];
+        }
+        if ($model->contact_id !== null) {
+            $conversations = Conversation::query()->withoutGlobalScopes()->where('agency_id', $model->agency_id)->where('contact_id', $model->contact_id)->pluck('id');
+            foreach (Message::query()->whereIn('conversation_id', $conversations)->where('direction', '!=', 'note')->latest('id')->limit(20)->get() as $m) {
+                $items[] = ['kind' => ($m->direction === 'in' ? 'From them' : 'To them').' ('.$m->channel.')', 'body' => Str::limit($m->body, 400), 'by' => null, ...$at($m->created_at)];
+            }
+        }
+        usort($items, fn (array $x, array $y) => $y['sort'] <=> $x['sort']);
+
+        return [
+            'deal' => $this->present($model),
+            'timeline' => array_map(fn (array $i) => array_diff_key($i, ['sort' => true]), array_slice($items, 0, 60)),
+            'conversation' => $model->contact_id !== null ? Conversation::query()->withoutGlobalScopes()->where('agency_id', $model->agency_id)->where('contact_id', $model->contact_id)->latest('last_message_at')->value('id') : null,
+        ];
     }
 
     public function contacted(Request $request, int $deal): RedirectResponse
