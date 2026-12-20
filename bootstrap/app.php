@@ -33,6 +33,7 @@ use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Exceptions\InvalidSignatureException;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
@@ -88,6 +89,19 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withExceptions(function (Exceptions $exceptions) {
         // Email the team about errors on the live site, at most once an hour each (Sprint 22.3).
         $exceptions->report(fn (Throwable $e) => ErrorAlerts::report($e));
+        // An old or already-used confirm-email link: say so and offer a new one, not a bare 403 (Sprint 48.28).
+        $exceptions->render(function (InvalidSignatureException $e, Request $request) {
+            if (! $request->routeIs('verification.verify')) {
+                return null;
+            }
+            if ($request->user() === null) {
+                return redirect()->guest(route('login'))->with('status', 'Please sign in to confirm your email. If the link has expired, we can send a new one.');
+            }
+
+            return $request->user()->hasVerifiedEmail()
+                ? redirect(route('dashboard', absolute: false).'?verified=1')
+                : redirect()->route('verification.notice')->with('status', 'verification-link-expired');
+        });
         // API v2 answers every error as problem details (Sprint 13.2).
         $exceptions->render(function (ValidationException $e, Request $request) {
             if ($request->is('api/v2/*')) {

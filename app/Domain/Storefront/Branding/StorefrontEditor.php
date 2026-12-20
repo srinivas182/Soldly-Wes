@@ -145,6 +145,7 @@ class StorefrontEditor
         abort_if($agency === null, 404);
         $memberIds = $agency->members()->pluck('users.id')->map(fn ($id) => (int) $id)->all();
 
+        $storefront->forceFill(['team_saved_at' => now()])->save(); // the agency chose its team (Sprint 48.28)
         foreach ($members as $position => $member) {
             if (! in_array($member['user_id'], $memberIds, true)) {
                 continue;

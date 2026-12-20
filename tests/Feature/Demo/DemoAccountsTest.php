@@ -33,6 +33,10 @@ class DemoAccountsTest extends TestCase
 
         $this->artisan('soldly:demo:accounts')->assertSuccessful(); // safe to run again
         $this->assertSame(5, $agency->memberships()->count());
+        // Sprint 48.28: the one-click buyer (Parul's 503) and seller come back if a tester removed them.
+        $this->assertTrue(User::query()->where('email', 'mia@buyer.soldly.test')->whereNotNull('email_verified_at')->exists());
+        $this->assertTrue(User::query()->where('email', 'kate@seller.soldly.test')->exists());
+        $this->post('/demo/sign-in', ['role' => 'buyer'])->assertRedirect('/buyer');
     }
 
     public function test_partner_designer_developer_and_support_sign_ins_are_added(): void

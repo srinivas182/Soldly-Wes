@@ -1,0 +1,132 @@
+<?php
+
+namespace App\Domain\Demo;
+
+use App\Domain\Agency\Enums\AgencyRole;
+use App\Domain\Agency\Models\Agency;
+use App\Domain\Agency\Models\AgentProfile;
+use App\Domain\Crm\Models\CrmConnection;
+use App\Domain\Marketing\Models\SellerPackage;
+use App\Domain\Marketplace\Models\AgencyMarketplace;
+use App\Domain\Marketplace\Models\AgencyService;
+use App\Domain\Storefront\Models\Storefront;
+use App\Domain\Storefront\Models\StorefrontPaymentAccount;
+
+/**
+ * What the shared demo agency needs for every test in the end-to-end guide to be runnable (Sprint 48.28,
+ * Parul's round 3). Testers change the shared demo while testing (switching private selling off, say), and
+ * the nightly reset can be paused, so this puts the essentials back on each deploy. It only adds or
+ * switches on; it never deletes what testers made. Demo mode only (called from soldly:demo:accounts).
+ */
+final class DemoFixtures
+{
+    /** Full service for private sellers anywhere in Australia, so "Give it to an agent" always has an agency. */
+    public const RADIUS_KM = 5000;
+
+    /**
+     * @return list<string> what was put back, in plain words
+     */
+    public function ensure(Agency $agency): array
+    {
+        $done = [];
+        $storefront = Storefront::query()->where('agency_id', $agency->id)->first();
+
+        if (! $agency->private_selling_enabled) {
+            $agency->forceFill(['private_selling_enabled' => true])->save();
+            $done[] = 'private selling switched back on';
+        }
+
+        if ($storefront !== null) {
+            $added = $this->packages($storefront);
+            if ($added > 0) {
+                $done[] = "{$added} private-selling packages put back";
+            }
+            $account = StorefrontPaymentAccount::query()->firstOrNew(['storefront_id' => $storefront->id]);
+            if (! $account->exists || ! $account->charges_enabled) {
+                $account->fill(['stripe_account_id' => $account->stripe_account_id ?? 'acct_demo_northbank', 'status' => 'active', 'charges_enabled' => true,
+                    'payouts_enabled' => true, 'details_submitted' => true, 'connected_at' => $account->connected_at ?? now()])->save();
+                $done[] = 'demo payments account connected';
+            }
+            if ($storefront->team_saved_at === null) {
+                $shown = $this->team($agency);
+                if ($shown > 0) {
+                    $done[] = "{$shown} agents shown under Our team";
+                }
+            }
+        }
+
+        // "live" was never a CRM status: the sync only runs for active, syncing or failing connections.
+        $fixed = CrmConnection::query()->where('agency_id', $agency->id)->where('status', 'live')->update(['status' => 'active']);
+        if ($fixed > 0) {
+            $done[] = 'CRM connection set to active';
+        }
+
+        if ($this->marketplace($agency)) {
+            $done[] = 'full service offered to private sellers';
+        }
+
+        return $done;
+    }
+
+    /** Copies Soldly's own packages the storefront lacks, and switches its sale packages back on. */
+    private function packages(Storefront $storefront): int
+    {
+        $have = SellerPackage::query()->where('storefront_id', $storefront->id)->pluck('slug')->all();
+        $added = 0;
+        foreach (SellerPackage::query()->whereNull('storefront_id')->orderBy('sort_order')->get() as $package) {
+            if (in_array($package->slug, $have, true)) {
+                continue;
+            }
+            $copy = $package->replicate();
+            $copy->storefront_id = $storefront->id;
+            $copy->save();
+            $added++;
+        }
+        $active = SellerPackage::query()->where('storefront_id', $storefront->id)->where('is_addon', false)->where('audience', 'sale')->where('active', true)->exists();
+        if (! $active) {
+            $added += SellerPackage::query()->where('storefront_id', $storefront->id)->where('is_addon', false)->where('audience', 'sale')->update(['active' => true]);
+        }
+
+        return $added;
+    }
+
+    /** The principal and agents appear on the storefront's Our team page until the agency picks its own team. */
+    private function team(Agency $agency): int
+    {
+        $ids = $agency->members()->wherePivotIn('role', [AgencyRole::Principal->value, AgencyRole::Agent->value])->pluck('users.id')->all();
+
+        return AgentProfile::query()->withoutGlobalScopes()->where('agency_id', $agency->id)->whereIn('user_id', $ids)
+            ->where('show_on_storefront', false)->update(['show_on_storefront' => true]);
+    }
+
+    private function marketplace(Agency $agency): bool
+    {
+        $changed = false;
+        $base = $agency->offices()->orderByDesc('is_head_office')->value('suburb_id');
+        $market = AgencyMarketplace::query()->firstOrNew(['agency_id' => $agency->id]);
+        if (! $market->exists || ! $market->active || $market->terms_accepted_at === null || $market->full_service_terms === null) {
+            $market->fill([
+                'base_suburb_id' => $market->base_suburb_id ?? $base, 'radius_km' => self::RADIUS_KM, 'active' => true,
+                'terms_accepted_at' => $market->terms_accepted_at ?? now(),
+                'full_service_terms' => $market->full_service_terms ?? '1.8% + GST of the sale price, paid at settlement. No sale, no fee.',
+            ])->save();
+            $changed = true;
+        }
+        $service = AgencyService::query()->firstOrNew(['agency_id' => $agency->id, 'task_type' => 'negotiate']);
+        if (! $service->exists || ! $service->active) {
+            $service->fill(['price_cents' => $service->price_cents ?? 49500, 'minutes' => $service->minutes ?? 120, 'active' => true,
+                'includes' => $service->includes ?? 'Reading the offers, talking to buyers and getting the contract signed.'])->save();
+            $changed = true;
+        }
+        $agent = AgentProfile::query()->withoutGlobalScopes()->where('agency_id', $agency->id)->where('marketplace', true)->whereNotNull('licence_number')->exists();
+        if (! $agent) {
+            $profile = AgentProfile::query()->withoutGlobalScopes()->where('agency_id', $agency->id)->orderBy('id')->first();
+            if ($profile !== null) {
+                $profile->forceFill(['marketplace' => true, 'licence_number' => $profile->licence_number ?? 'DEMO-'.$profile->user_id])->save();
+                $changed = true;
+            }
+        }
+
+        return $changed;
+    }
+}

@@ -49,7 +49,7 @@ class Storefront extends Model
 {
     use Auditable;
 
-    protected $fillable = ['agency_id', 'is_house', 'name', 'slug', 'domain', 'tagline', 'logo_path', 'primary_color', 'status', 'show_on_main_site', 'refund_policy', 'brochure_layout', 'hero_path', 'about', 'contact', 'social_links'];
+    protected $fillable = ['agency_id', 'is_house', 'name', 'slug', 'domain', 'tagline', 'logo_path', 'primary_color', 'status', 'show_on_main_site', 'refund_policy', 'brochure_layout', 'hero_path', 'about', 'contact', 'social_links', 'team_saved_at'];
 
     protected $attributes = [
         'is_house' => false,

@@ -8,12 +8,14 @@ use App\Domain\Agency\Models\Agency;
 use App\Domain\Agency\Models\AgentProfile;
 use App\Domain\Billing\Promo\PromoCode;
 use App\Domain\Demo\Demo;
+use App\Domain\Demo\DemoFixtures;
 use App\Domain\Developer\DeveloperApps;
 use App\Domain\Developer\Models\Developer;
 use App\Domain\Identity\Enums\PlatformRole;
 use App\Domain\Marketing\Models\TemplateDesigner;
 use App\Domain\Partners\Models\Partner;
 use App\Domain\Storefront\Models\Storefront;
+use App\Http\Controllers\Demo\DemoController;
 use App\Models\User;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Hash;
@@ -79,6 +81,15 @@ class DemoAccounts extends Command
                 ['office_id' => $office?->id, 'slug' => Str::slug($name), 'title' => $title, 'licence_state' => 'QLD']);
             $rows[] = [$role->label(), $name, $email, $added ? 'added' : 'already there'];
         }
+        // The one-click buyer and seller (Sprint 48.28): a tester who deletes or renames one breaks the button for everyone.
+        foreach (['seller', 'buyer'] as $key) {
+            $role = DemoController::ROLES[$key];
+            $user = User::query()->firstOrCreate(['email' => $role['email']], ['name' => $role['name'], 'password' => Hash::make('password')]);
+            if ($user->email_verified_at === null) {
+                $user->forceFill(['email_verified_at' => now()])->save();
+            }
+            $rows[] = [$role['label'], $role['name'], $role['email'], $user->wasRecentlyCreated ? 'added' : 'already there'];
+        }
         foreach (self::OTHERS as [$name, $email, $role]) {
             $user = User::query()->firstOrCreate(['email' => $email], ['name' => $name, 'password' => Hash::make('password')]);
             $added = $user->wasRecentlyCreated;
@@ -108,7 +119,10 @@ class DemoAccounts extends Command
             ]);
             $ended += $promo->wasRecentlyCreated ? 1 : 0;
         }
+        // Sprint 48.28: what every test in the end-to-end guide needs, put back if testers changed it.
+        $fixed = app(DemoFixtures::class)->ensure($agency);
         $this->table(['Role', 'Name', 'Email', ''], $rows);
+        $this->line($fixed === [] ? 'Demo agency set-up: all in place.' : 'Demo agency set-up put back: '.implode('; ', $fixed).'.');
         $this->line('Ended promo code for testing: '.self::ENDED_PROMO.($ended > 0 ? ' (added)' : ' (already there)').'.');
         $this->line('Demo accounts sign in with the password "password", or with the one-click buttons on the sign-in page.');
 

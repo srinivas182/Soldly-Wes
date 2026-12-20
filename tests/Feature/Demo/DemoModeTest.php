@@ -138,7 +138,7 @@ class DemoModeTest extends TestCase
         $this->assertSame(3, Offer::query()->whereHas('listing', fn ($q) => $q->where('reaxml_unique_id', 'demo-fig-tree-lane'))->where('status', 'submitted')->count());
         $this->assertSame(6, PipelineDeal::query()->count());
         $this->assertGreaterThanOrEqual(6, Conversation::query()->whereHas('messages')->count());
-        $this->assertSame('live', CrmConnection::query()->value('status'));
+        $this->assertSame('active', CrmConnection::query()->value('status'));
         $this->assertStringContainsString('demo sandbox', app(CrmConnectors::class)->for('vaultre')->label());
         $this->assertGreaterThan(0, DemoMessage::query()->where('kind', 'email')->count());
 
