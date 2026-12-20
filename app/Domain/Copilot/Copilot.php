@@ -177,6 +177,19 @@ class Copilot
         return $this->write($user, $agencyId, 'notes', $prompt, [], $sources, 900, json: true, existing: $existing, meta: ['deal_id' => $deal?->id, 'text' => Str::limit($text, 4000)]);
     }
 
+    /** What the person wants changed in the CRM, as JSON for CrmActions (Sprint 50.10). */
+    public function actionIntent(User $user, int $agencyId, string $text): CopilotRequest
+    {
+        $today = now('Australia/Sydney')->format('l j F Y');
+        $stages = implode(', ', array_keys(PipelineDeal::STAGES));
+        $prompt = "Today is {$today}. Turn the agent’s request into JSON: {\"action\": one of make_prospect, move, mark_lost, add_task, add_note, overdue, none; "
+            ."\"who\": the person's name as said, or null; \"address\": a home address if said, or null; \"stage\": one of {$stages} or null; "
+            .'"reason": why it was lost, or null; "task": the task in a few words, or null; "due": "YYYY-MM-DD" or null; "note": the note, or null}. '
+            ."Use only what was said.\n\nThe request:\n".Str::limit($text, 600);
+
+        return $this->write($user, $agencyId, 'action', $prompt, [], [], 300, json: true, meta: ['text' => Str::limit($text, 600)]);
+    }
+
     /**
      * Quick add by voice or a few words (Sprint 50.7): who the person is and what to do next, as fields for the
      * quick-add form. Nothing is saved until the agent checks the form and presses Add.
@@ -232,12 +245,22 @@ class Copilot
      * A question from the copilot panel. Database questions become a SoldSolo search (shown as
      * results the agent can save); other questions are answered from what's on the screen.
      *
-     * @return array{request: CopilotRequest, results: list<array{label: string, detail: string|null, href: string|null}>|null, query: array{type: string, listing_id: int|null, listing: string|null, days: int|null}|null}
+     * @return array{request: CopilotRequest, results: list<array{label: string, detail: string|null, href: string|null}>|null, query: array{type: string, listing_id: int|null, listing: string|null, days: int|null}|null, action?: array<string, mixed>}
      */
     public function ask(User $user, int $agencyId, string $area, string $question, ?string $page): array
     {
         if (Guard::needsAdviser($question)) {
             return ['request' => $this->record($user, $agencyId, 'ask', Guard::adviserAnswer(), [], $question, counted: false), 'results' => null, 'query' => null];
+        }
+        // Sprint 50.10: requests to change the CRM become a confirm card; nothing changes until the person confirms.
+        if (in_array($area, ['agent', 'agency'], true) && CrmActions::looksLikeAction($question)) {
+            $request = $this->actionIntent($user, $agencyId, $question);
+            $intent = (array) ($request->meta['json'] ?? []);
+            if (in_array($intent['action'] ?? 'none', CrmActions::KINDS, true)) { // otherwise it's a question after all: answer it as one
+                $card = app(CrmActions::class)->propose($user, $area, $request, [...$intent, 'text' => $question]);
+
+                return ['request' => $request->refresh(), 'results' => null, 'query' => null, 'action' => $card];
+            }
         }
         $query = $this->searches->understand($question, $user, $area);
         if ($query !== null) {

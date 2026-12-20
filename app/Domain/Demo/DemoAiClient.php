@@ -234,8 +234,55 @@ class DemoAiClient implements AiClient
 
     // ---- Copilot ---------------------------------------------------------------------------------
 
+    /**
+     * The demo's reading of an Ask Soldly request (Sprint 50.10): good enough for the phrasings in the guide.
+     *
+     * @return array<string, mixed>
+     */
+    private function crmIntent(string $said): array
+    {
+        $stages = ['new lead' => 'new', 'appraisal booked' => 'appraisal_booked', 'appraised' => 'appraised', 'proposal sent' => 'proposal_sent', 'authority signed' => 'authority_signed',
+            'listed' => 'listed', 'under offer' => 'under_offer', 'sold' => 'sold', 'settled' => 'settled', 'lost' => 'lost'];
+        $lower = mb_strtolower($said);
+        $stage = null;
+        foreach ($stages as $words => $key) {
+            if (preg_match('/\bto (the )?'.preg_quote($words, '/').'\b/', $lower) === 1) {
+                $stage = $key;
+            }
+        }
+        $due = preg_match('/\b(monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b/', $lower, $d) === 1 ? now('Australia/Sydney')->next(ucfirst($d[1]))->toDateString()
+            : (str_contains($lower, 'tomorrow') ? now('Australia/Sydney')->addDay()->toDateString() : null);
+        $address = preg_match('/\bfor (\d+[a-z]?\s+[A-Za-z ]+?(street|st|road|rd|avenue|ave|court|ct|lane|ln|parade|drive|dr|way|crescent|place))\b/i', $said, $a) === 1 ? $a[1] : null;
+        $name = fn (string $pattern) => preg_match($pattern, $said, $m) === 1 ? trim($m[1]) : null;
+        $action = match (true) {
+            preg_match('/\b(overdue|late)\b/', $lower) === 1 && preg_match('/^\s*(who|what)/', $lower) === 1 => 'overdue',
+            preg_match('/\bseller prospect|\binto (the |my )?pipeline|\bmake .+ a prospect/', $lower) === 1 => 'make_prospect',
+            preg_match('/\bmark .+ (as )?lost\b/', $lower) === 1 => 'mark_lost',
+            preg_match('/^\s*(please\s+)?move\b/', $lower) === 1 => 'move',
+            preg_match('/\b(task|remind)\b/', $lower) === 1 => 'add_task',
+            preg_match('/\bnote\b/', $lower) === 1 => 'add_note',
+            default => 'none',
+        };
+        $who = match ($action) {
+            'make_prospect' => $name('/\b(?:make|turn|add)\s+(.+?)\s+(?:a |into |to )/i'),
+            'mark_lost' => $name('/\bmark\s+(.+?)\s+(?:as\s+)?lost/i'),
+            'move' => $name('/\bmove\s+(.+?)\s+to\b/i'),
+            'add_task' => $name('/\b(?:call|email|text|ring|phone|send)\s+([A-Z][a-z]+(?: [A-Z][a-z]+)?)/') ?? $name('/\bfor\s+([A-Z][a-z]+(?: [A-Z][a-z]+)?)/'),
+            'add_note' => $name('/\b(?:to|for|on)\s+([A-Z][a-z]+(?:(?: and| &) [A-Z][a-z]+)?(?: [A-Z][a-z]+)?)/'),
+            default => null,
+        };
+
+        return ['action' => $action, 'who' => $who, 'address' => $address, 'stage' => $stage,
+            'reason' => $action === 'mark_lost' ? (trim(Str::after($said, 'lost'), " ,.:-\t") ?: null) : null,
+            'task' => $action === 'add_task' ? ucfirst(trim((string) preg_replace('/^.*?\b(?:task|remind me)\s+(?:to\s+)?/i', '', (string) preg_replace('/\s+(on|by|this)\s+\w+day.*$/i', '', $said)))) : null,
+            'due' => $due, 'note' => $action === 'add_note' ? trim(Str::after($said, ':')) : null];
+    }
+
     private function copilot(string $text): string
     {
+        if (str_contains($text, 'Turn the agent’s request into JSON')) { // Ask Soldly CRM actions (Sprint 50.10)
+            return $this->json($this->crmIntent(trim(Str::after($text, 'The request:'))));
+        }
         if (str_contains($text, 'Turn what the agent said about a new person')) { // quick add (Sprint 50.7)
             $said = Str::after($text, 'What the agent said:');
             $name = preg_match('/\b(?:Met|met|Spoke to|spoke to|Call|call)\s+([A-Z][a-z]+(?: (?:and|&) [A-Z][a-z]+)?(?: [A-Z][a-z]+)?)/', $said, $m) === 1 ? $m[1] : (preg_match('/\b([A-Z][a-z]+ [A-Z][a-z]+)\b/', $said, $m) === 1 ? $m[1] : 'New contact');
