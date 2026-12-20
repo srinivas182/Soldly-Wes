@@ -6,6 +6,7 @@ use App\Domain\Agency\Enums\AgencyRole;
 use App\Domain\Agency\Models\Agency;
 use App\Domain\Agency\Models\AgentProfile;
 use App\Domain\Crm\Models\CrmConnection;
+use App\Domain\Leads\Models\PipelineView;
 use App\Domain\Marketing\Models\SellerPackage;
 use App\Domain\Marketplace\Models\AgencyMarketplace;
 use App\Domain\Marketplace\Models\AgencyService;
@@ -67,6 +68,11 @@ final class DemoFixtures
 
         if ($this->marketplace($agency)) {
             $done[] = 'full service offered to private sellers';
+        }
+
+        // Sprint 50.11: a view the whole team shares, so saved views show on the board.
+        if (PipelineView::query()->firstOrCreate(['agency_id' => $agency->id, 'user_id' => null, 'name' => 'Team overdue'], ['filters' => ['preset' => 'overdue']])->wasRecentlyCreated) {
+            $done[] = 'a shared pipeline view added';
         }
 
         return $done;

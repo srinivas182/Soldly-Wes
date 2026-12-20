@@ -127,3 +127,19 @@ Recommendation: (a) as the default, with (b) offered only if the agency switches
 ## Done means
 Every item above built, tested and verified in code and in the browser; CI green and merged per sub-sprint; website
 and guide updated; Parul's tracker extended with the new tests.
+
+## Status (20 Dec 2026)
+
+All eleven sub-sprints built, tested and verified in the browser on the demo data (PRs #308 to #313 and the
+ones after them, each green in CI before merging).
+
+**Voice decision.** Built with option (a), the recommendation: speaking uses Amazon Transcribe in Sydney through
+the existing copilot transcription, and the mic appears only where `TRANSCRIBE_DRIVER=aws` is set. Typing a few
+words works everywhere, including the demo. Browser dictation (b) was not built; it can be added as an agency
+switch if the owner wants it.
+
+**Notes from building it.**
+- The Quick add window is placed on the page body: the top bar's blur effect would otherwise clip a full-screen
+  window to the bar (found in the browser check).
+- Menus: agents get New leads as a 17th item and agencies a 19th; the menu-size test says so.
+- Next steps already moved with the stage since Sprint 25.1; 50.6 made them the agency's own and added timing.

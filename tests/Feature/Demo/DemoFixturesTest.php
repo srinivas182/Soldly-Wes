@@ -9,6 +9,7 @@ use App\Domain\Agency\Models\Office;
 use App\Domain\Crm\Models\CrmConnection;
 use App\Domain\Demo\DemoFixtures;
 use App\Domain\Geo\Models\Suburb;
+use App\Domain\Leads\Models\PipelineView;
 use App\Domain\Marketing\Models\SellerPackage;
 use App\Domain\Marketplace\Models\AgencyMarketplace;
 use App\Domain\Marketplace\Models\AgencyService;
@@ -51,6 +52,8 @@ class DemoFixturesTest extends TestCase
         $this->assertTrue($market->active);
         $this->assertNotNull($market->full_service_terms);
         $this->assertTrue(AgencyService::query()->where('agency_id', $agency->id)->where('task_type', 'negotiate')->where('active', true)->exists());
+
+        $this->assertTrue(PipelineView::query()->where('agency_id', $agency->id)->whereNull('user_id')->where('name', 'Team overdue')->exists());
 
         $this->assertSame([], app(DemoFixtures::class)->ensure($agency), 'Safe to run on every deploy.');
     }
