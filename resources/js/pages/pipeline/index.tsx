@@ -7,6 +7,7 @@ import { FlashStatus } from '@/components/soldly/flash-status';
 import { PageHeader } from '@/components/soldly/page-header';
 import { PhoneBoard } from '@/components/soldly/phone-board';
 import { PipelineTabs } from '@/components/soldly/pipeline-tabs';
+import { PipelineViews, type SavedView } from '@/components/soldly/pipeline-views';
 import { ScrollBoard } from '@/components/soldly/scroll-board';
 import { SectionCard } from '@/components/soldly/section-card';
 import BackOfficeShell from '@/layouts/back-office-shell';
@@ -31,7 +32,7 @@ interface PipelineProps {
     deals: DealRow[];
     stages: Record<string, string>;
     forecast: { stages: { stage: string; label: string; deals: number; commission: number; weighted: number }[]; weighted: number; open: number };
-    filters: { agent?: number; office?: number; source?: string; view?: string; closed?: boolean };
+    filters: { agent?: number; office?: number; source?: string; view?: string; closed?: boolean; preset?: string };
     agents: { id: number; name: string }[];
     offices: { id: number; name: string }[];
     sources: Record<string, string>;
@@ -39,6 +40,9 @@ interface PipelineProps {
     prefill?: Prefill | null;
     panel?: Panel | null;
     nextSteps?: Record<string, { text: string; days: number }> | null;
+    presets?: Record<string, string>;
+    views?: SavedView[];
+    canShareViews?: boolean;
 }
 
 /** A new prospect filled in from a contact or conversation (Sprint 50.1). */
@@ -499,6 +503,9 @@ export default function PipelineIndex({
     prefill = null,
     panel = null,
     nextSteps = null,
+    presets = {},
+    views = [],
+    canShareViews = false,
 }: PipelineProps) {
     const view = filters.view ?? 'board';
     const filter = (key: string, value: string | boolean | null) =>
@@ -540,6 +547,7 @@ export default function PipelineIndex({
                     ))}
                 </ul>
             </SectionCard>
+            <PipelineViews base={`/${area}/pipeline`} filters={filters} presets={presets} views={views} canShare={canShareViews} />
             <div className="mb-4 flex flex-wrap items-end gap-3 text-sm">
                 <AddProspect area={area} types={property_types} prefill={prefill} />
                 {area === 'agency' && (
