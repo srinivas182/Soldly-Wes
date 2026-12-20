@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { DealPanel, type Panel } from './deal-panel';
 
-const { post, formPost, formPut } = vi.hoisted(() => ({ post: vi.fn(), formPost: vi.fn(), formPut: vi.fn() }));
+const { post, put, formPost, formPut } = vi.hoisted(() => ({ post: vi.fn(), put: vi.fn(), formPost: vi.fn(), formPut: vi.fn() }));
 
 vi.mock('@inertiajs/react', async () => {
     const { useState } = await import('react');
@@ -13,7 +13,7 @@ vi.mock('@inertiajs/react', async () => {
                 {children}
             </a>
         ),
-        router: { post },
+        router: { post, put },
         useForm: <T extends Record<string, unknown>>(initial: T) => {
             const [data, set] = useState(initial);
             return {
@@ -82,5 +82,23 @@ describe('DealPanel (Sprint 50.3)', () => {
         fireEvent.change(screen.getByLabelText('Details'), { target: { value: 'Left a message' } });
         fireEvent.click(screen.getByRole('button', { name: 'Add' }));
         expect(formPost).toHaveBeenCalledWith('/agent/pipeline/7/activities', expect.objectContaining({ preserveScroll: true }));
+    });
+
+    it('offers the suggested next step to accept in one press (Sprint 50.6)', () => {
+        render(
+            <DealPanel
+                panel={{ ...panel, suggested: { text: 'Create and send the proposal', at: '2027-01-07T09:00', when: 'Thu 7 Jan, 9:00am' } }}
+                area="agent"
+                stages={stages}
+                onClose={vi.fn()}
+            />,
+        );
+        expect(screen.getByText(/Create and send the proposal, Thu 7 Jan, 9:00am/)).toBeInTheDocument();
+        fireEvent.click(screen.getByRole('button', { name: 'Use this' }));
+        expect(put).toHaveBeenCalledWith(
+            '/agent/pipeline/7/next-step',
+            { next_action: 'Create and send the proposal', next_action_at: '2027-01-07T09:00' },
+            { preserveScroll: true, preserveState: true },
+        );
     });
 });

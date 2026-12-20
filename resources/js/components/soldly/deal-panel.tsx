@@ -23,6 +23,7 @@ export interface Panel {
     deal: PanelDeal;
     timeline: { kind: string; body: string; by: string | null; at: string }[];
     conversation: number | null;
+    suggested?: { text: string; at: string; when: string } | null;
 }
 
 const field = 'border-brand-line mt-1 block w-full rounded-xl border bg-white px-3 py-2 text-sm';
@@ -155,6 +156,26 @@ export function DealPanel({ panel, area, stages, onClose }: { panel: Panel; area
                         <h3 id="next-title" className="font-semibold">
                             Next step
                         </h3>
+                        {panel.suggested && (
+                            <div className="bg-brand-mint mt-1 flex flex-wrap items-center justify-between gap-2 rounded-xl p-3 text-sm">
+                                <p>
+                                    <span className="font-semibold">Suggested:</span> {panel.suggested.text}, {panel.suggested.when}
+                                </p>
+                                <button
+                                    type="button"
+                                    className="bg-brand-green rounded-lg px-3 py-1 text-xs font-semibold text-white"
+                                    onClick={() =>
+                                        router.put(
+                                            `${base}/next-step`,
+                                            { next_action: panel.suggested?.text, next_action_at: panel.suggested?.at },
+                                            keep,
+                                        )
+                                    }
+                                >
+                                    Use this
+                                </button>
+                            </div>
+                        )}
                         <form
                             className="mt-1 grid gap-2 sm:grid-cols-[1fr_auto]"
                             onSubmit={(e) => {

@@ -40,9 +40,12 @@ class Pipeline
         $from = $deal->stage;
         $deal->forceFill(['stage' => $stage, 'stage_changed_at' => now(), 'lost_reason' => $stage === 'lost' ? trim((string) $lostReason) : null]);
         // The next step moves on with the stage, unless the agent wrote their own (Sprint 25.1).
-        if ($deal->next_action === null || $deal->next_action === '' || in_array($deal->next_action, PipelineDeal::NEXT_STEPS, true)) {
-            $next = PipelineDeal::NEXT_STEPS[$stage] ?? null;
-            $deal->forceFill(['next_action' => $next, 'next_action_at' => $next !== null ? now()->addDay() : null]);
+        // Sprint 50.6: the agency's own next step and timing for the new stage.
+        $steps = app(NextSteps::class);
+        if ($steps->isDefault($deal->next_action, $deal->agency)) {
+            $deal->stage = $stage;
+            $next = $steps->suggest($deal);
+            $deal->forceFill(['next_action' => $next['text'] ?? null, 'next_action_at' => $next['at'] ?? null]);
         }
         $deal->save();
         $this->activity($deal, $by, 'stage', PipelineDeal::STAGES[$from].' → '.PipelineDeal::STAGES[$stage].($stage === 'lost' ? ': '.trim((string) $lostReason) : ''));
