@@ -27,6 +27,7 @@ use App\Http\Middleware\ThrottlePerRoute;
 use App\Http\Middleware\WidgetAccess;
 use App\Support\ErrorAlerts;
 use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
+use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -94,11 +95,12 @@ return Application::configure(basePath: dirname(__DIR__))
             if (! $request->routeIs('verification.verify')) {
                 return null;
             }
-            if ($request->user() === null) {
+            $user = $request->user();
+            if ($user === null) {
                 return redirect()->guest(route('login'))->with('status', 'Please sign in to confirm your email. If the link has expired, we can send a new one.');
             }
 
-            return $request->user()->hasVerifiedEmail()
+            return $user instanceof MustVerifyEmail && $user->hasVerifiedEmail()
                 ? redirect(route('dashboard', absolute: false).'?verified=1')
                 : redirect()->route('verification.notice')->with('status', 'verification-link-expired');
         });

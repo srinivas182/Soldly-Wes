@@ -23,6 +23,8 @@ final class DemoFixtures
     /** Full service for private sellers anywhere in Australia, so "Give it to an agent" always has an agency. */
     public const RADIUS_KM = 5000;
 
+    public const TERMS = '1.8% + GST of the sale price, paid at settlement. No sale, no fee.';
+
     /**
      * @return list<string> what was put back, in plain words
      */
@@ -41,10 +43,12 @@ final class DemoFixtures
             if ($added > 0) {
                 $done[] = "{$added} private-selling packages put back";
             }
-            $account = StorefrontPaymentAccount::query()->firstOrNew(['storefront_id' => $storefront->id]);
-            if (! $account->exists || ! $account->charges_enabled) {
-                $account->fill(['stripe_account_id' => $account->stripe_account_id ?? 'acct_demo_northbank', 'status' => 'active', 'charges_enabled' => true,
-                    'payouts_enabled' => true, 'details_submitted' => true, 'connected_at' => $account->connected_at ?? now()])->save();
+            $account = StorefrontPaymentAccount::query()->where('storefront_id', $storefront->id)->first();
+            if ($account === null || ! $account->charges_enabled) {
+                StorefrontPaymentAccount::query()->updateOrCreate(['storefront_id' => $storefront->id], [
+                    'stripe_account_id' => $account !== null ? $account->stripe_account_id : 'acct_demo_northbank', 'status' => 'active', 'charges_enabled' => true,
+                    'payouts_enabled' => true, 'details_submitted' => true, 'connected_at' => now(),
+                ]);
                 $done[] = 'demo payments account connected';
             }
             if ($storefront->team_saved_at === null) {
@@ -103,19 +107,24 @@ final class DemoFixtures
     {
         $changed = false;
         $base = $agency->offices()->orderByDesc('is_head_office')->value('suburb_id');
-        $market = AgencyMarketplace::query()->firstOrNew(['agency_id' => $agency->id]);
-        if (! $market->exists || ! $market->active || $market->terms_accepted_at === null || $market->full_service_terms === null) {
-            $market->fill([
-                'base_suburb_id' => $market->base_suburb_id ?? $base, 'radius_km' => self::RADIUS_KM, 'active' => true,
-                'terms_accepted_at' => $market->terms_accepted_at ?? now(),
-                'full_service_terms' => $market->full_service_terms ?? '1.8% + GST of the sale price, paid at settlement. No sale, no fee.',
+        $market = AgencyMarketplace::query()->where('agency_id', $agency->id)->first();
+        if ($market === null) {
+            AgencyMarketplace::query()->create(['agency_id' => $agency->id, 'base_suburb_id' => $base, 'radius_km' => self::RADIUS_KM, 'active' => true,
+                'terms_accepted_at' => now(), 'full_service_terms' => self::TERMS]);
+            $changed = true;
+        } elseif (! $market->active || $market->terms_accepted_at === null || $market->full_service_terms === null) {
+            $market->fill(['active' => true, 'radius_km' => self::RADIUS_KM])->forceFill([
+                'terms_accepted_at' => $market->terms_accepted_at ?? now(), 'full_service_terms' => $market->full_service_terms ?? self::TERMS,
             ])->save();
             $changed = true;
         }
-        $service = AgencyService::query()->firstOrNew(['agency_id' => $agency->id, 'task_type' => 'negotiate']);
-        if (! $service->exists || ! $service->active) {
-            $service->fill(['price_cents' => $service->price_cents ?? 49500, 'minutes' => $service->minutes ?? 120, 'active' => true,
-                'includes' => $service->includes ?? 'Reading the offers, talking to buyers and getting the contract signed.'])->save();
+        $service = AgencyService::query()->where('agency_id', $agency->id)->where('task_type', 'negotiate')->first();
+        if ($service === null) {
+            AgencyService::query()->create(['agency_id' => $agency->id, 'task_type' => 'negotiate', 'price_cents' => 49500, 'minutes' => 120, 'active' => true,
+                'includes' => 'Reading the offers, talking to buyers and getting the contract signed.']);
+            $changed = true;
+        } elseif (! $service->active) {
+            $service->forceFill(['active' => true])->save();
             $changed = true;
         }
         $agent = AgentProfile::query()->withoutGlobalScopes()->where('agency_id', $agency->id)->where('marketplace', true)->whereNotNull('licence_number')->exists();

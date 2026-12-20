@@ -18,11 +18,13 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
 
 /**
  * A public private-sale site: SoldSolo's own (the house storefront) or an agency's.
  *
+ * @property Carbon|null $team_saved_at when the agency last chose its own Our team (Sprint 48.28)
  * @property int $id
  * @property int|null $agency_id
  * @property bool $is_house
@@ -62,7 +64,7 @@ class Storefront extends Model
 
     protected function casts(): array
     {
-        return [
+        return ['team_saved_at' => 'datetime',
             'is_house' => 'boolean',
             'show_on_main_site' => 'boolean',
             'contact' => 'array',
