@@ -59,7 +59,7 @@ tests, is WCAG 2.2 AA (every drag has a keyboard and button equivalent), and is 
   overdue. No dropdown on the card.
 - Move by dragging, or with the card's "Move" button (menu of stages) for keyboard and screen-reader users.
 - Each column has "+ Add" for a one-line prospect in that stage. Column headers show count and total value.
-- Lost asks for a reason in a small dialog; Settled shows the commission earned.
+- Lost asks for a reason in a small dialog; Settled is in the Move menu (settled prospects stay under "Show closed prospects").
 
 ### 50.3 Side panel instead of a long page
 - Clicking a card opens a panel over the board (URL `?deal=<id>` so it can be shared and Back closes it).

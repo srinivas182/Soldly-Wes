@@ -1,4 +1,4 @@
-import { createEvent, fireEvent, render, screen } from '@testing-library/react';
+import { createEvent, fireEvent, render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import PipelineIndex from './index';
@@ -96,11 +96,51 @@ describe('Pipeline board', () => {
         expect(post).not.toHaveBeenCalled();
     });
 
-    it('keeps the stage dropdown for keyboard and phone users', () => {
+    it('moves a prospect with the Move menu, for keyboard and phone users (Sprint 50.2)', () => {
         renderBoard();
-        expect(screen.getByText('Drag a card to another column, or choose the stage on the card.')).toBeInTheDocument();
-        fireEvent.change(screen.getByLabelText('Move Rachel Adams to'), { target: { value: 'listed' } });
+        fireEvent.click(screen.getByRole('button', { name: 'Move Rachel Adams' }));
+        const menu = screen.getByRole('menu', { name: 'Move Rachel Adams to' });
+        expect(within(menu).queryByRole('menuitem', { name: 'New' })).not.toBeInTheDocument(); // its own stage
+        fireEvent.click(within(menu).getByRole('menuitem', { name: 'Listed' }));
         expect(post).toHaveBeenCalledWith('/agency/pipeline/7/stage', { stage: 'listed' }, { preserveScroll: true });
+    });
+
+    it('asks why before marking a prospect lost (Sprint 50.2)', () => {
+        renderBoard();
+        fireEvent.click(screen.getByRole('button', { name: 'Move Rachel Adams' }));
+        fireEvent.click(screen.getByRole('menuitem', { name: 'Mark as lost…' }));
+        const dialog = screen.getByRole('dialog');
+        fireEvent.click(within(dialog).getByRole('button', { name: 'Mark as lost' }));
+        expect(within(dialog).getByText('Say why it was lost. It helps the agency see patterns.')).toBeInTheDocument();
+        expect(post).not.toHaveBeenCalled();
+        fireEvent.change(within(dialog).getByLabelText('Why was it lost?'), { target: { value: 'Went with another agent' } });
+        fireEvent.click(within(dialog).getByRole('button', { name: 'Mark as lost' }));
+        expect(post).toHaveBeenCalledWith(
+            '/agency/pipeline/7/stage',
+            { stage: 'lost', lost_reason: 'Went with another agent' },
+            expect.objectContaining({ preserveScroll: true }),
+        );
+    });
+
+    it('shows a compact card with the agent and an overdue next step, and + Add in each column', () => {
+        render(
+            <PipelineIndex
+                area="agency"
+                deals={[{ ...deal, next_action: 'Call', next_action_at: 'Mon 21 Dec', overdue: true, commission: 2156000, expected_price: 980000 }]}
+                stages={stages}
+                forecast={{ stages: [], weighted: 0, open: 1 }}
+                filters={{}}
+                agents={[]}
+                offices={[]}
+                sources={{}}
+                property_types={{}}
+            />,
+        );
+        expect(screen.getByText('Agent: Sam Lee')).toBeInTheDocument();
+        expect(screen.getByText('$980k · $21,560 fee')).toBeInTheDocument();
+        expect(screen.getByText('Overdue:')).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Add a prospect to New' })).toBeInTheDocument();
+        expect(screen.queryByRole('combobox', { name: /Move Rachel/ })).not.toBeInTheDocument();
     });
 
     it('opens the new prospect form filled in from a contact (Sprint 50.1)', () => {
