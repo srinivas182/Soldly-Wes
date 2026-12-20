@@ -111,8 +111,8 @@ export default function Languages({ listing, locales, translations, available, b
                     )}
                     <InputError message={errors.locale} />
                     <p className="text-brand-muted mt-2 text-sm">
-                        AI drafts the translation in Australia from your English headline and description. A person checks it before it’s shown.
-                        Translate again after you change the English.
+                        AI drafts the translation from your English headline and description. A person checks it before it’s shown. Translate again
+                        after you change the English.
                     </p>
                 </SectionCard>
                 {translations.map((t) => (

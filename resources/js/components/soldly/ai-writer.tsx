@@ -395,7 +395,7 @@ function OwnWords({
                             <Mic className="size-4" aria-hidden="true" /> Speak instead
                         </button>
                     )}
-                    <span className="text-brand-muted">Up to 3 minutes. Typed out in Australia; the recording is then deleted.</span>
+                    <span className="text-brand-muted">Up to 3 minutes. The recording is deleted once it’s typed out.</span>
                 </div>
             )}
             {status && (

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Platform;
 
+use App\Domain\Ai\WhereProcessed;
 use App\Domain\Api\ApiClients;
 use App\Domain\Api\PartnerEvents;
 use App\Domain\Developer\WebhookTester;
@@ -64,7 +65,7 @@ class PageController extends Controller
     {
         $this->legalSeo('Privacy policy', 'How '.Brand::name().' collects, uses, stores and shares personal information.');
 
-        return Inertia::render('legal/privacy', ['legal' => $this->legal(), 'contact' => $this->contactDetails()]);
+        return Inertia::render('legal/privacy', ['legal' => $this->legal(), 'contact' => $this->contactDetails(), 'processing' => WhereProcessed::now()]);
     }
 
     public function terms(): Response
@@ -85,7 +86,7 @@ class PageController extends Controller
     {
         $this->legalSeo('Collection notice', 'What we do with the details you give us in '.Brand::name().' forms.');
 
-        return Inertia::render('legal/collection-notice', ['legal' => $this->legal(), 'contact' => $this->contactDetails()]);
+        return Inertia::render('legal/collection-notice', ['legal' => $this->legal(), 'contact' => $this->contactDetails(), 'processing' => WhereProcessed::now()]);
     }
 
     private function legalSeo(string $title, string $description): void

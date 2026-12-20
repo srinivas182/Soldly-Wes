@@ -1,12 +1,17 @@
 import { type LegalInfo, LegalPage } from '@/components/soldly/legal-page';
 import { useSrePartner } from '@/lib/sre-partner';
+import { describeServices, type WhereProcessed } from '@/lib/where-processed';
 
 interface Props {
     legal: LegalInfo;
     contact: { privacy_email: string };
+    processing?: WhereProcessed;
 }
 
-export default function Privacy({ legal, contact }: Props) {
+export default function Privacy({ legal, contact, processing }: Props) {
+    const ai = processing?.ai ?? null;
+    const voice = processing?.voice ?? [];
+    const countries = processing?.countries ?? [];
     const sre = useSrePartner();
 
     return (
@@ -91,8 +96,9 @@ export default function Privacy({ legal, contact }: Props) {
                 </li>
             </ul>
             <p>
-                The AI runs on Amazon Bedrock in Australia and isn't trained on your information. To ask about a decision, or to have a person look at
-                it again, contact us at the address below.
+                {ai ? `The AI is provided by ${ai.name} and runs ${ai.where}. ` : 'The AI features are switched off at the moment. '}
+                Neither SoldSolo nor our AI providers use your information to train AI models. To ask about a decision, or to have a person look at it
+                again, contact us at the address below.
             </p>
 
             <h2>Syncing with your agency's CRM</h2>
@@ -120,13 +126,32 @@ export default function Privacy({ legal, contact }: Props) {
             <p>We do not sell personal information.</p>
 
             <h2>Where it is stored</h2>
+            <p>SoldSolo's databases, files and backups are stored in Australia (Sydney).</p>
+            <p>To run some parts of SoldSolo, service providers process information on our behalf, and some of them do this overseas:</p>
+            <ul>
+                {ai && (
+                    <li>
+                        <strong>AI features</strong> (listing writing, listing checks, translations, the agent copilot and Ask SoldSolo): {ai.name},{' '}
+                        {ai.where}. Only what the feature needs is sent, such as the listing or the messages it is helping with.
+                    </li>
+                )}
+                {voice.length > 0 && (
+                    <li>
+                        <strong>Speaking instead of typing</strong> (voice notes and spoken requests by agents and sellers): the short recording is
+                        turned into text by {describeServices(voice)}. SoldSolo doesn't keep the recording.
+                    </li>
+                )}
+                <li>
+                    <strong>Email delivery and bot protection</strong> may process limited information, such as an email address or the device a form
+                    is sent from, overseas.
+                </li>
+            </ul>
             <p>
-                SoldSolo's databases and files are stored in Australia (Sydney). Some service providers, such as email delivery or bot protection, may
-                process limited information overseas; we choose providers with strong privacy protections and list them on request.
-            </p>
-            <p>
-                When an agent speaks a note or a request instead of typing it, the short recording is turned into text by OpenAI, which processes it
-                in the United States, or by Amazon Transcribe in Sydney. SoldSolo doesn't keep the recording, and it isn't used to train AI.
+                {countries.length > 0
+                    ? `The overseas providers are most likely to be in ${countries.join(', ')}. `
+                    : 'At the moment, the overseas processing above is limited to email delivery and bot protection. '}
+                Before we use a provider, we check that it is bound by contract to protect personal information and to use it only to provide its
+                service to us. You can ask us for the list of providers at any time.
             </p>
 
             <h2>Security</h2>

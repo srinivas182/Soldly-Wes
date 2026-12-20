@@ -83,6 +83,29 @@ class PlatformSiteTest extends TestCase
             ->where('legal.abn', '12 345 678 901'));
     }
 
+    /** Sprint 50.13: the privacy policy and collection notice name the AI and voice providers set up now, and where they run. */
+    public function test_the_privacy_pages_say_where_ai_and_voice_are_processed(): void
+    {
+        config(['ai.driver' => 'anthropic', 'copilot.transcribe.driver' => 'auto', 'copilot.transcribe.openai.key' => 'sk-test',
+            'copilot.transcribe.bucket' => 'voice-syd', 'copilot.transcribe.key' => 'AKIA']);
+        $this->get('/privacy')->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('processing.ai.name', 'Anthropic (Claude)')
+            ->where('processing.ai.where', 'outside Australia, mainly in the United States')
+            ->where('processing.voice.0.name', 'OpenAI')
+            ->where('processing.voice.1.name', 'Amazon Transcribe')
+            ->where('processing.countries', ['the United States']));
+        $this->get('/collection-notice')->assertInertia(fn (AssertableInertia $page) => $page->where('processing.countries', ['the United States']));
+
+        config(['ai.driver' => 'bedrock', 'copilot.transcribe.driver' => 'aws']);
+        $this->get('/privacy')->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('processing.ai.where', 'in Australia (Sydney and Melbourne)')
+            ->where('processing.voice', [['name' => 'Amazon Transcribe', 'where' => 'in Australia (Sydney)', 'overseas' => false]])
+            ->where('processing.countries', []));
+
+        config(['ai.driver' => 'none', 'copilot.transcribe.driver' => 'none']);
+        $this->get('/privacy')->assertInertia(fn (AssertableInertia $page) => $page->where('processing.ai', null)->where('processing.voice', []));
+    }
+
     public function test_demo_page_knows_whether_a_trial_or_demo_was_asked_for(): void
     {
         $this->get('/demo')->assertInertia(fn (AssertableInertia $page) => $page->component('platform/demo')->where('intent', 'demo')->where('plan', null));

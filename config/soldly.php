@@ -75,7 +75,7 @@ return [
         'reviewed' => (bool) env('SOLDLY_LEGAL_REVIEWED', false),
         /** Registered for GST: invoices are tax invoices showing GST. */
         'gst_registered' => (bool) env('SOLDLY_GST_REGISTERED', true),
-        'updated' => '9 December 2026',
+        'updated' => '21 December 2026', // AI and voice processing overseas named (Sprint 50.13)
     ],
 
     /*
