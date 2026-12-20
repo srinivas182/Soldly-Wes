@@ -168,3 +168,17 @@ once, not stored by Soldly, and OpenAI does not train on API data.
 - Settings: `OPENAI_API_KEY` (server .env only), optional `OPENAI_BASE_URL` (for example an EU or AU project
   endpoint) and `TRANSCRIBE_OPENAI_MODEL`.
 - The mic shows wherever either service is set up.
+
+## 50.13 The privacy policy says where AI and voice run (20-21 Dec 2026)
+
+Asked by Srini after 50.12. The privacy policy still said "The AI runs on Amazon Bedrock in Australia", which stopped
+being true when the owner chose the Claude API directly (13 Dec 2026), and voice now goes to OpenAI first.
+
+- `WhereProcessed` works out, from the services actually set up (Admin › Integrations and the server settings),
+  which AI and voice providers are used and where they run. The privacy policy and the collection notice show it, so
+  they stay true if the provider changes (APP 1.4(g) and APP 8: the countries overseas recipients are likely to be in).
+- Privacy policy: AI and voice providers named with where they run; "stored in Australia" kept for databases, files
+  and backups; overseas providers' likely country; no training on personal information; the date updated.
+- Wording that was no longer true changed: "Your data stays in Australia" now reads "Your data is stored in
+  Australia"; voice and translation copy no longer says the work is done in Australia.
+- The legal pages still show the draft notice until a lawyer reviews them (`SOLDLY_LEGAL_REVIEWED`).

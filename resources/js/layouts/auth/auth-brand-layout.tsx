@@ -23,7 +23,7 @@ const panels: Record<AuthPanel, { heading: string; text: string; points: string[
     'sign-in': {
         heading: 'Sell your home your way. Keep more of the price.',
         text: 'Listing studio, every major portal, offers and settlement in one place, with local agents when you want help.',
-        points: ['Listed on realestate.com.au and Domain', 'Verified buyers and written offers', 'Your data stays in Australia'],
+        points: ['Listed on realestate.com.au and Domain', 'Verified buyers and written offers', 'Your data is stored in Australia'],
     },
     'sign-up': {
         heading: 'Start free. Pay only when you are ready to list.',

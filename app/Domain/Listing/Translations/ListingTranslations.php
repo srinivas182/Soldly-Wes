@@ -12,7 +12,7 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * Listings in other languages (Sprint 18.5): Simplified Chinese first, then Vietnamese, Hindi and
- * Korean. AI on Amazon Bedrock in Australia drafts the translation; the agent checks and approves
+ * Korean. AI (the provider set in Admin › Integrations) drafts the translation; the agent checks and approves
  * it; only approved text is shown on the property page and sent to overseas portals.
  */
 class ListingTranslations

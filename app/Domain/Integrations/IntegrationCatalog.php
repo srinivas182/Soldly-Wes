@@ -62,7 +62,7 @@ final class IntegrationCatalog
                     'Or Claude API (direct): sign in at platform.claude.com, open API keys, create a key and paste it below. Requests are then processed outside Australia.',
                 ],
                 'tips' => [
-                    'Bedrock with Australian inference profiles keeps every AI request in Sydney and Melbourne, which matches "Your data stays in Australia".',
+                    'Bedrock with Australian inference profiles keeps every AI request in Sydney and Melbourne. With the Claude API, requests are processed overseas (mainly the United States); the privacy policy and collection notice say which, automatically.',
                     'The Claude API (direct) offers only worldwide or US processing. Using it sends listing details and buyer messages overseas: check the privacy policy says so (APP 8) before switching.',
                     'Expect a few cents per listing. Set a budget alert in AWS Billing or the Claude Console.',
                 ],

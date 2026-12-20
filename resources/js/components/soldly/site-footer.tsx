@@ -149,7 +149,7 @@ export function SiteFooter({ notes }: { notes?: ReactNode }) {
                 <div className="text-brand-muted mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-5 text-xs sm:px-6">
                     <span>
                         © {new Date().getFullYear()} {name}
-                        {brand?.abn ? ` · ABN ${brand.abn}` : ''} · Your data stays in Australia
+                        {brand?.abn ? ` · ABN ${brand.abn}` : ''} · Your data is stored in Australia
                         <span className="mt-1 block">
                             {srePartner?.disclosure ?? `socialrealestate.ai is a separate business. ${name} is its marketing and listing partner.`}
                         </span>

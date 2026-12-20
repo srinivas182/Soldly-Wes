@@ -1,14 +1,17 @@
 import { Link } from '@inertiajs/react';
 
 import { type LegalInfo, LegalPage } from '@/components/soldly/legal-page';
+import { type WhereProcessed } from '@/lib/where-processed';
 
 interface Props {
     legal: LegalInfo;
     contact: { privacy_email: string };
+    processing?: WhereProcessed;
 }
 
 /** Collection notice under Australian Privacy Principle 5, linked from every form. */
-export default function CollectionNotice({ legal, contact }: Props) {
+export default function CollectionNotice({ legal, contact, processing }: Props) {
+    const countries = processing?.countries ?? [];
     return (
         <LegalPage title="Collection notice" description="What we do with the details you give us in SoldSolo forms." legal={legal}>
             <p>
@@ -22,7 +25,13 @@ export default function CollectionNotice({ legal, contact }: Props) {
                     Listing details and agents' public profiles may be sent to socialrealestate.ai, our marketing and listing partner, when a package
                     includes it.
                 </li>
-                <li>Your details are stored in Australia. Some service providers may process limited details overseas.</li>
+                <li>
+                    Your details are stored in Australia.{' '}
+                    {countries.length > 0
+                        ? `Some service providers, including our AI providers, process them overseas, mainly in ${countries.join(', ')}.`
+                        : 'Some service providers may process limited details overseas.'}{' '}
+                    The privacy policy says which.
+                </li>
                 <li>We only send marketing if you tick the box to agree, and you can unsubscribe at any time.</li>
             </ul>
             <p>
