@@ -245,11 +245,6 @@ class DealsController extends Controller
     }
 
     /**
-     * Deals this person can see: their own, or the agency's for principals and admins.
-     *
-     * @return Builder<PipelineDeal>
-     */
-    /**
      * A new prospect filled in from a contact (and the conversation it came from), so nothing is retyped.
      *
      * @return array{contact_id: int, name: string, email: string, phone: string, address: string, message: string}|null
@@ -287,6 +282,11 @@ class DealsController extends Controller
         return ! $contact->private || $lead || $contact->owner_user_id === $userId || $contact->agent_id === $userId ? $contact : null;
     }
 
+    /**
+     * Deals this person can see: their own, or the agency's for principals and admins.
+     *
+     * @return Builder<PipelineDeal>
+     */
     protected function scope(Request $request): Builder
     {
         $query = PipelineDeal::query()->where('agency_id', (int) $this->current->id());

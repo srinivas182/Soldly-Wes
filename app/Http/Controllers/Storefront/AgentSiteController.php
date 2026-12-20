@@ -101,7 +101,7 @@ class AgentSiteController extends Controller
         $conversation = app(Inbox::class)->fromEnquiry($enquiry, null);
         $site->user->notify(new StorefrontEnquiryReceived($enquiry, $site->user->name.'\'s page'));
         // An appraisal request on an agent's own site is a seller prospect for that agent, like the agency site's (Sprint 50.1).
-        if ($appraisal && $site->agency !== null) {
+        if ($appraisal) {
             app(SellerLeads::class)->directAppraisal($site->agency, $site->user_id, [
                 'name' => $data['name'], 'email' => $data['email'], 'phone' => $data['phone'] ?? null, 'address' => (string) $data['address'], 'message' => $data['message'] ?? null,
             ], $request->user(), 'agent_site', $conversation->contact_id);
