@@ -269,3 +269,24 @@ easy to miss. We set it from what was typed, and the agent can still change it i
 - The enquiry form says details go to the agent, or to the seller for a private sale.
 
 **Tests:** NewSaleListingTest covers range, single price, offers over and the hidden-price wording.
+
+## 48.28 QA round 3 (Parul, end-to-end guide, 20 Dec 2026)
+
+Parul ran the 72 tests in the guide for Wes: 59 passed, 3 failed, 10 were blocked. Causes and fixes:
+
+| Test | What happened | Cause | Fix |
+|---|---|---|---|
+| J2-02 | Confirm-email link gave "403 Invalid signature" | The link was signed over the whole address. Signing in on another SoldSolo address (an agency's own site) and coming back, or opening it after 60 minutes, broke it | Link signed over the path only (`signed:relative`); works for 24 hours; an old link now shows "That link has expired..." with a button for a new one, or the sign-in page |
+| J9-01 | "Start with Essentials" ended on the buyer dashboard | Where the person was going was only kept in the browser session, so confirming in another browser (or after sign-up used it up) lost it | The confirm link carries where they were going (signed, same-site paths only); sign-up returns them there too |
+| J6-02 | No "Our team" on the storefront | The team page only listed agents switched on in Storefront > Team, which defaulted to off | An agent appears under Our team once their page is published, until the agency picks its own team (`storefronts.team_saved_at`). Existing published agents now show |
+| J7-02 | New buyer contact not synced to VaultRE | The demo saved Northbank's CRM connection as "live", which the sync never ran for (it runs for active, syncing, failing) | Seeder fixed; migration turns "live" into "active" |
+| J8-03 to J8-06, J8-05b | No private-selling packages at Northbank | Testers had changed the shared demo, and the nightly reset was paused | `DemoFixtures` puts back private selling, packages, the demo payments account, Our team, full service and the CRM status on every deploy; it only adds or switches on |
+| X-05 | "No local agencies offer full service here yet" | The demo never had an agency offering full service | `DemoFixtures`: Northbank offers full service (negotiation service, terms, a licensed marketplace agent) across Australia |
+| X-01 to X-03 | 503 on the buyer sign-in button | The one-click buyer account was missing (the button answers 503 "demo is being rebuilt" when it is) | `soldly:demo:accounts` puts the one-click buyer and seller back |
+
+**Market check.** Mantis, realestate.com.au and Domain list every agent on an agency profile by default; Rex and
+VaultRE storefronts need each agent switched on, which is the gap Parul hit. Verification links on most platforms
+last 24 hours or more and offer a new link when expired, rather than an error.
+
+**Tests:** EmailVerificationTest (any host, next path, expiry, safe paths, 24 hours, package journey),
+DemoFixturesTest, DemoAccountsTest, AgentWebsitesTest (Our team after publishing), DemoModeTest.

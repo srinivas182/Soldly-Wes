@@ -10,9 +10,11 @@ use App\Domain\Sale\Results\SaleReview;
 use App\Domain\Shared\Audit\AuditLogger;
 use App\Domain\Site\Models\SitePage;
 use App\Domain\Site\Notifications\AgentSiteNotice;
+use App\Domain\Storefront\Models\Storefront;
 use App\Models\User;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -184,6 +186,15 @@ class AgentSitePublishing
         $page->forceFill(['review_requested_at' => null, 'review_requested_by' => null, 'review_note' => null])->save();
         if (! $site->published) {
             $site->forceFill(['published' => true])->save(); // counted on the agency's plan from now (Sprint 30.1)
+            // Buyers find the agent from the storefront's Our team, until the agency picks its own team (Sprint 48.28).
+            $storefront = Storefront::query()->where('agency_id', $site->agency_id)->first();
+            if ($storefront !== null && $storefront->team_saved_at === null) {
+                $profile = AgentProfile::query()->withoutGlobalScopes()->firstOrNew(['agency_id' => $site->agency_id, 'user_id' => $site->user_id]);
+                if (! $profile->exists) {
+                    $profile->slug = Str::slug((string) $by->newQuery()->whereKey($site->user_id)->value('name')).'-'.$site->user_id;
+                }
+                $profile->forceFill(['show_on_storefront' => true])->save();
+            }
         }
         $this->audit->log('agent_site.published', $site->agency, [], ['page' => $page->id], $by);
     }

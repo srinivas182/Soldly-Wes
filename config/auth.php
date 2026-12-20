@@ -112,6 +112,11 @@ return [
     |
     */
 
+    // How long the confirm-email link works: 24 hours, so a link opened the next day still works (Sprint 48.28).
+    'verification' => [
+        'expire' => (int) env('AUTH_VERIFICATION_EXPIRE', 1440),
+    ],
+
     'password_timeout' => env('AUTH_PASSWORD_TIMEOUT', 10800),
 
 ];

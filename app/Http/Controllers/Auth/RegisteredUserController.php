@@ -86,7 +86,8 @@ class RegisteredUserController extends Controller
 
         Auth::login($user);
 
-        return isset($listing) ? to_route('seller.home') : to_route('dashboard');
+        // Someone who came to buy a package goes back to it (it asks them to confirm their email first) (Sprint 48.28).
+        return isset($listing) ? to_route('seller.home') : redirect()->intended(route('dashboard', absolute: false));
     }
 
     /** An estimate made on this storefront, by its public id. */

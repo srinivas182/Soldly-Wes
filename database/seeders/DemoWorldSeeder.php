@@ -644,7 +644,7 @@ class DemoWorldSeeder extends Seeder
     private function crm(): void
     {
         $connection = CrmConnection::query()->firstOrCreate(['agency_id' => $this->agency->id, 'crm' => 'vaultre'], [
-            'uuid' => (string) Str::uuid(), 'status' => 'live', 'credentials' => ['token' => 'demo-sandbox'], 'account_name' => 'Northbank Property (VaultRE sandbox)',
+            'uuid' => (string) Str::uuid(), 'status' => 'active', 'credentials' => ['token' => 'demo-sandbox'], 'account_name' => 'Northbank Property (VaultRE sandbox)',
             'remote_account_id' => 'demo-1001', 'directions' => CrmConnection::DEFAULT_DIRECTIONS, 'connected_by' => $this->people['jess']->id,
             'first_sync_at' => now()->subDays(6), 'last_success_at' => now()->subMinutes(4),
         ]);

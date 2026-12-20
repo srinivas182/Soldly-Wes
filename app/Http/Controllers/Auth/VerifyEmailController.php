@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Auth;
 
+use App\Domain\Identity\AccountEmails;
 use App\Http\Controllers\Controller;
 use Illuminate\Auth\Events\Verified;
 use Illuminate\Foundation\Auth\EmailVerificationRequest;
@@ -14,14 +15,18 @@ class VerifyEmailController extends Controller
      */
     public function __invoke(EmailVerificationRequest $request): RedirectResponse
     {
-        if ($this->authUser($request)->hasVerifiedEmail()) {
-            return redirect()->intended(route('dashboard', absolute: false).'?verified=1');
-        }
-
         $user = $this->authUser($request);
 
-        if ($user->markEmailAsVerified()) {
+        if (! $user->hasVerifiedEmail() && $user->markEmailAsVerified()) {
             event(new Verified($user));
+        }
+
+        // Carry on where they were going, such as buying a package (Sprint 48.28).
+        $next = AccountEmails::nextPath($request->query('next'));
+        if ($next !== null) {
+            $request->session()->forget('url.intended');
+
+            return redirect($next)->with('status', 'email-verified');
         }
 
         return redirect()->intended(route('dashboard', absolute: false).'?verified=1');

@@ -18,11 +18,13 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
 
 /**
  * A public private-sale site: SoldSolo's own (the house storefront) or an agency's.
  *
+ * @property Carbon|null $team_saved_at when the agency last chose its own Our team (Sprint 48.28)
  * @property int $id
  * @property int|null $agency_id
  * @property bool $is_house
@@ -49,7 +51,7 @@ class Storefront extends Model
 {
     use Auditable;
 
-    protected $fillable = ['agency_id', 'is_house', 'name', 'slug', 'domain', 'tagline', 'logo_path', 'primary_color', 'status', 'show_on_main_site', 'refund_policy', 'brochure_layout', 'hero_path', 'about', 'contact', 'social_links'];
+    protected $fillable = ['agency_id', 'is_house', 'name', 'slug', 'domain', 'tagline', 'logo_path', 'primary_color', 'status', 'show_on_main_site', 'refund_policy', 'brochure_layout', 'hero_path', 'about', 'contact', 'social_links', 'team_saved_at'];
 
     protected $attributes = [
         'is_house' => false,
@@ -62,7 +64,7 @@ class Storefront extends Model
 
     protected function casts(): array
     {
-        return [
+        return ['team_saved_at' => 'datetime',
             'is_house' => 'boolean',
             'show_on_main_site' => 'boolean',
             'contact' => 'array',

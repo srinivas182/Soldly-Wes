@@ -116,6 +116,9 @@ class AgentWebsitesTest extends TestCase
         $this->assertNotNull($home->fresh()?->published);
         $this->assertTrue(AgentSite::query()->where('user_id', $this->sam->id)->sole()->published);
         $this->assertSame($before + 1, app(PlanPricing::class)->billableAgents($this->agency));
+        // Sprint 48.28 (Parul, J6-02): once live, buyers find Sam from the storefront's Our team.
+        $this->get(self::SITE.'/our-team')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->component('storefront/team')->where('team.0.name', 'Sam Agent')->where('team.0.site', fn ($site) => str_starts_with((string) $site, '/agents/')));
 
         // With approval off, agents publish straight away.
         $this->actingAs($this->sam)->put('http://localhost/agency/agent-websites/rules', ['lock' => 'full', 'approval' => false])->assertForbidden();
