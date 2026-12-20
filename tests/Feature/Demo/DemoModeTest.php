@@ -203,4 +203,22 @@ class DemoModeTest extends TestCase
         $this->assertSame('active', $account->status);
         $this->assertTrue($account->charges_enabled);
     }
+
+    /** realestate.com.au and Domain answer like the real APIs on the demo (Wes demo guide, 20 Dec 2026). */
+    public function test_the_portals_answer_on_the_demo_so_listings_go_live(): void
+    {
+        $this->assertSame('demo', config('syndication.rea.client_id'));
+        $token = Http::asForm()->post((string) config('syndication.rea.token_url'), ['grant_type' => 'client_credentials'])->json('access_token');
+        $this->assertStringStartsWith('demo-', (string) $token);
+
+        $upload = Http::withBody('<propertyList><residential><uniqueID>01abc</uniqueID></residential></propertyList>', 'application/xml')->post((string) config('syndication.rea.upload_url'))->json('uploadId');
+        $report = Http::get(rtrim((string) config('syndication.rea.report_url'), '/').'/'.$upload)->json();
+        $this->assertSame('COMPLETE', $report['progress']);
+        $this->assertSame(['01abc', 'ACCEPTED'], [$report['listings'][0]['uniqueId'], $report['listings'][0]['status']]);
+        $this->assertStringStartsWith('https://www.realestate.com.au/property-demo-', $report['listings'][0]['url']);
+
+        $sent = Http::post(rtrim((string) config('syndication.domain.api_url'), '/').'/v1/listings/residential', ['x' => 1])->json();
+        $this->assertSame('Processed', Http::get(rtrim((string) config('syndication.domain.api_url'), '/').'/v1/listings/processingReports/'.$sent['id'])->json('status'));
+        $this->assertTrue(DemoMessage::query()->where('kind', 'portal')->exists());
+    }
 }

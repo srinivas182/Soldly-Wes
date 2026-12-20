@@ -26,7 +26,7 @@ class FirstListingStep implements ChecklistStep
 
     public function actionUrl(): ?string
     {
-        return '/agency/listings'; // a link on every step (Sprint 48.22)
+        return '/agency/listings/new'; // start one straight away (Sprint 48.25)
     }
 
     public function isComplete(Model $subject): bool

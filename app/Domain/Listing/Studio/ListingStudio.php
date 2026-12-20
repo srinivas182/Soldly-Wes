@@ -151,6 +151,8 @@ class ListingStudio
             'portals' => $this->portals->for($listing),
             'sre_packages' => app(SrePackages::class)->forListing($listing), // Sprint 31.2
             'has_package' => $listing->seller_package_id !== null,
+            // The agency's own listing (no private seller): the agent or principal sends it for approval (Sprint 48.25).
+            'agency_led' => $listing->seller_id === null && $listing->agency_id !== null,
             'score' => $this->score->store($listing, $this->score->for($listing)),
             'wording' => $this->wording->check($listing->headline."\n".$listing->description, $listing),
             'ai' => [

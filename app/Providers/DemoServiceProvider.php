@@ -42,6 +42,11 @@ class DemoServiceProvider extends ServiceProvider
             'settings.contracts.partner_email' => config('settings.contracts.partner_email') ?: 'contracts@wesgelong.example', // the contract bundle can be ordered (Sprint 17.1)
             'services.stripe.secret' => config('services.stripe.secret') ?: 'sk_demo',
             'services.stripe.key' => config('services.stripe.key') ?: 'pk_demo',
+            // realestate.com.au and Domain answer through the guard, so listings show as live (20 Dec 2026).
+            'syndication.rea.client_id' => config('syndication.rea.client_id') ?: 'demo',
+            'syndication.rea.client_secret' => config('syndication.rea.client_secret') ?: 'demo',
+            'syndication.domain.client_id' => config('syndication.domain.client_id') ?: 'demo',
+            'syndication.domain.client_secret' => config('syndication.domain.client_secret') ?: 'demo',
         ]);
         if (! AiClients::real()) {
             $this->app->singleton(AiClient::class, fn (): AiClient => new DemoAiClient);

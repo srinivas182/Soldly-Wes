@@ -204,3 +204,34 @@ limit (5 a minute) was already used up. Guests were keyed by IP the same way.
 - Two demo-only placeholders that every live agency saw are now generic: "Your local specialist"
   (agent tagline) and "e.g. 12 Smith Street" (address box). Seaview is the made-up demo suburb.
 - Test: `tests/Feature/Ops/ThrottlePerRouteTest.php` (fails without the fix).
+
+## 48.25 An agency's own listing, from start to the portals (20 Dec 2026)
+
+Found while making the Wes demo guide. An agency or agent could not list a home for sale in the back
+office at all: sale listings only came from private sellers, a CRM sync or an import, and a draft
+started any other way had no way to go live.
+
+What the market leaders do: Rex, VaultRE and AgentBox start a listing from the address, assign the
+lead agent, and the agent works it up before a principal or admin approves it for the portals. Their
+weakness: approval is often informal (no queue, no due time) and portal status is buried. Mantis has
+no agency listings.
+
+Built:
+
+- **New listing for sale** (`/agent/listings/new`, `/agency/listings/new`): address, suburb, state
+  (the agency's licence state first), postcode, type, bedrooms, bathrooms, car spaces, how it is
+  sold, an optional price guide, and (principal or admin) the lead agent from the team. Then the
+  Listing Studio. Buttons on My listings and Listings; the setup checklist's "First listing" step
+  opens it. Assistants can't start listings.
+- **Send for approval** in the studio's Review step for the agency's own listings (no private
+  seller). Refused with what is still missing. It goes to the agency's Approvals queue (principals
+  and admins are emailed, one business day). The seller package rule now applies only to private
+  sellers' listings.
+- **Approvals** speak to agents for agency listings: "Agent: name · email" (it showed a broken
+  "mailto:null"), "Send back to the agent", the lead agent as the default contact, and the agent is
+  told the outcome. Page wording covers sellers and agents.
+- **Licence verified sends held listings now.** Verifying the licence moved held listings to
+  "queued" but nothing sent them until the daily "stuck listings" job.
+- **Portals on the demo**: realestate.com.au and Domain answer like their APIs through the demo
+  guard, so a demo listing goes live there with an ad link (before: sign-in failed, "refused" emails).
+- Tests: `NewSaleListingTest`, `TeamAndLicenceTest`, `DemoModeTest`.

@@ -7,6 +7,7 @@ use App\Domain\Agency\Models\Agency;
 use App\Domain\Agency\Notifications\LicenceVerified;
 use App\Domain\Shared\Audit\AuditLogger;
 use App\Domain\Syndication\Enums\PortalListingStatus;
+use App\Domain\Syndication\Jobs\SendToPortal;
 use App\Domain\Syndication\Models\ListingPortalState;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -27,20 +28,28 @@ class LicenceVerification
             return;
         }
 
-        DB::transaction(function () use ($agency, $by): void {
+        $released = [];
+        DB::transaction(function () use ($agency, $by, &$released): void {
             $agency->forceFill([
                 'licence_verified_at' => now(),
                 'licence_verified_by' => $by->id,
                 'status' => $agency->status === AgencyStatus::Suspended ? AgencyStatus::Suspended : AgencyStatus::Active,
             ])->save();
 
-            ListingPortalState::query()
+            $held = ListingPortalState::query()
                 ->where('status', PortalListingStatus::OnHold->value)
-                ->whereIn('listing_id', $agency->listings()->select('id'))
-                ->update(['status' => PortalListingStatus::Queued->value, 'attempts' => 0, 'updated_at' => now()]);
+                ->whereIn('listing_id', $agency->listings()->select('id'));
+            $released = (clone $held)->pluck('id')->all();
+            $held->update(['status' => PortalListingStatus::Queued->value, 'attempts' => 0, 'updated_at' => now()]);
 
             $this->audit->log('agency.licence_verified', $agency, [], ['licence' => $agency->licence_number, 'state' => $agency->licence_state], $by);
         });
+
+        // Send them now (Wes demo guide, 20 Dec 2026): before, nothing picked them up until the daily
+        // "stuck listings" job, so a new agency's first listings missed the portals for a day.
+        foreach ($released as $id) {
+            SendToPortal::dispatch((int) $id)->afterCommit();
+        }
 
         Notification::send($agency->principals(), new LicenceVerified);
     }

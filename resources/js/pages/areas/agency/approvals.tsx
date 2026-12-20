@@ -37,6 +37,9 @@ interface PendingReview {
         package: string | null;
         seller: string | null;
         seller_email: string | null;
+        agency_led?: boolean;
+        agent?: string | null;
+        agent_email?: string | null;
         ai?: Record<string, 'ai' | 'edited'>;
         score?: number;
         portal_defaults?: string[];
@@ -114,12 +117,25 @@ function Review({
                             .filter(Boolean)
                             .join(' · ')}
                     </p>
-                    <p className="text-brand-muted text-sm">
-                        {l.seller} ·{' '}
-                        <a href={`mailto:${l.seller_email}`} className="underline">
-                            {l.seller_email}
-                        </a>
-                    </p>
+                    {(() => {
+                        // A private seller's listing shows the seller; the agency's own, its agent (Sprint 48.25).
+                        const who = l.agency_led ? l.agent : l.seller;
+                        const email = l.agency_led ? l.agent_email : l.seller_email;
+                        return (
+                            <p className="text-brand-muted text-sm">
+                                {l.agency_led ? 'Agent: ' : ''}
+                                {who ?? 'Not set'}
+                                {email && (
+                                    <>
+                                        {' · '}
+                                        <a href={`mailto:${email}`} className="underline">
+                                            {email}
+                                        </a>
+                                    </>
+                                )}
+                            </p>
+                        );
+                    })()}
                 </div>
                 <div className="text-right text-sm">
                     <StatusBadge tone={review.overdue ? 'red' : 'purple'}>{review.overdue ? 'Overdue' : 'Waiting'}</StatusBadge>
@@ -138,7 +154,8 @@ function Review({
                         <p className="mt-1 flex flex-wrap gap-1.5">
                             {Object.entries(l.ai).map(([f, how]) => (
                                 <StatusBadge key={f} tone="purple">
-                                    {f === 'headline' ? 'Headline' : 'Description'}: {how === 'ai' ? 'AI-written' : 'AI-written, edited by seller'}
+                                    {f === 'headline' ? 'Headline' : 'Description'}:{' '}
+                                    {how === 'ai' ? 'AI-written' : l.agency_led ? 'AI-written, edited' : 'AI-written, edited by seller'}
                                 </StatusBadge>
                             ))}
                         </p>
@@ -185,9 +202,9 @@ function Review({
                         type="button"
                         className="border-brand-line inline-flex min-h-11 items-center rounded-full border bg-white px-5 text-sm font-semibold"
                         onClick={() => setMode('back')}
-                        aria-label={`Send ${l.address} back to the seller`}
+                        aria-label={`Send ${l.address} back to the ${l.agency_led ? 'agent' : 'seller'}`}
                     >
-                        Send back to the seller
+                        Send back to the {l.agency_led ? 'agent' : 'seller'}
                     </button>
                 </div>
             )}
@@ -241,7 +258,9 @@ function Review({
                                     value={approve.data.contact_agent_id}
                                     onChange={(e) => approve.setData('contact_agent_id', e.target.value)}
                                 >
-                                    <option value="">The seller handles enquiries</option>
+                                    <option value="">
+                                        {l.agency_led ? `${l.agent ?? 'The lead agent'} (leads it)` : 'The seller handles enquiries'}
+                                    </option>
                                     {agents.map((a) => (
                                         <option key={a.id} value={a.id}>
                                             {a.name}
@@ -301,7 +320,9 @@ function Review({
                                     />
                                 </label>
                             ) : (
-                                <p className="mt-2">Send it back so the seller can add these, or ask a principal to approve it.</p>
+                                <p className="mt-2">
+                                    Send it back so the {l.agency_led ? 'agent' : 'seller'} can add these, or ask a principal to approve it.
+                                </p>
                             )}
                         </div>
                     )}
@@ -327,7 +348,7 @@ function Review({
             {mode === 'back' && (
                 <form onSubmit={submitBack} className="border-brand-line mt-4 space-y-3 border-t pt-4" noValidate>
                     <label htmlFor={`r-${review.id}`} className="font-medium">
-                        What should the seller change?
+                        What should the {l.agency_led ? 'agent' : 'seller'} change?
                     </label>
                     <textarea
                         id={`r-${review.id}`}
@@ -365,21 +386,21 @@ export default function Approvals({ area, base, pending, recent, agents, portals
         <BackOfficeShell area={area} title="Approvals">
             <PageHeader
                 title="Approvals"
-                description={`${pending.length} waiting${overdue ? `, ${overdue} overdue` : ''}. Sellers are told to expect a reply within one business day.`}
+                description={`${pending.length} waiting${overdue ? `, ${overdue} overdue` : ''}. Sellers and agents are told to expect a reply within one business day.`}
             />
             {flash.status === 'listing-approved' && (
                 <p role="status" className="bg-tone-green-bg text-tone-green-fg mb-5 rounded-2xl px-5 py-4 font-medium">
-                    Approved. The seller has been told their listing is live.
+                    Approved. The seller or agent has been told the listing is live.
                 </p>
             )}
             {flash.status === 'listing-sent-back' && (
                 <p role="status" className="bg-tone-blue-bg text-tone-blue-fg mb-5 rounded-2xl px-5 py-4 font-medium">
-                    Sent back. The seller has your note and can submit again.
+                    Sent back. The seller or agent has your note and can send it again.
                 </p>
             )}
             {pending.length === 0 ? (
                 <EmptyState icon={ClipboardCheck} title="Nothing waiting">
-                    Listings appear here when sellers have paid and submitted them.
+                    Listings appear here when sellers have paid and submitted them, or your agents send theirs for approval.
                 </EmptyState>
             ) : (
                 <ul className="space-y-4">

@@ -16,6 +16,7 @@ use App\Domain\Shared\Outbox\Outbox;
 use App\Domain\Shared\Outbox\OutboxEvent;
 use App\Domain\Syndication\Consumers\SyndicationConsumer;
 use App\Domain\Syndication\Enums\PortalListingStatus;
+use App\Domain\Syndication\Jobs\SendToPortal;
 use App\Domain\Syndication\Models\ListingPortalState;
 use App\Domain\Syndication\Models\Portal;
 use App\Models\User;
@@ -25,6 +26,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia;
 use Tests\TestCase;
@@ -158,7 +160,10 @@ class TeamAndLicenceTest extends TestCase
             ->where('counts.licence', 1)
             ->where('agencies.data.0.licence_verified_at', null));
 
+        Queue::fake([SendToPortal::class]);
         $this->actingAs($admin)->post('/admin/agencies/'.$this->agency->id.'/licence')->assertRedirect();
+        // Sent straight away, not left for the daily "stuck listings" job (Wes demo guide, 20 Dec 2026).
+        Queue::assertPushed(SendToPortal::class, fn (SendToPortal $job) => $job->stateId === $state->id);
 
         $this->agency->refresh();
         $this->assertTrue($this->agency->isLicenceVerified());

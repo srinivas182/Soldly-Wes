@@ -56,7 +56,7 @@ class DemoHttpGuard
             // never let recording break the page
         }
 
-        $answer = self::answer($host, $request->getMethod(), $path, $id, $payload);
+        $answer = self::answer($host, $request->getMethod(), $path, $id, $payload, $raw);
         // Reading a checkout session back gives the metadata it was created with, so the return page
         // can match it to its order or job (Sprint 24.1: Get Help cards failed in the demo).
         if (str_contains($host, 'stripe') && $request->getMethod() === 'GET' && str_contains($path, '/checkout/sessions/')) {
@@ -104,8 +104,11 @@ class DemoHttpGuard
      * @param  array<mixed>  $payload
      * @return array<string, mixed>
      */
-    private static function answer(string $host, string $method, string $path, string $id, array $payload = []): array
+    private static function answer(string $host, string $method, string $path, string $id, array $payload = [], string $raw = ''): array
     {
+        if (($portal = self::portalAnswer($host, $method, $path, $id, $raw)) !== null) {
+            return $portal;
+        }
         if (str_contains($host, 'twilio')) {
             return ['sid' => 'SM'.Str::lower(Str::random(32)), 'status' => 'queued'];
         }
@@ -134,5 +137,48 @@ class DemoHttpGuard
         }
 
         return ['id' => $id, 'ok' => true, 'success' => true, 'status' => 'ok', 'data' => [], 'value' => [], 'items' => [], 'results' => [], 'MessageId' => $id];
+    }
+
+    /**
+     * realestate.com.au and Domain answer like the real APIs, so a demo listing goes "live" on them and
+     * its ad link shows (Wes demo guide, 20 Dec 2026). Before, the sign-in failed, the listing was
+     * marked refused and the agency got "refused" emails. Nothing leaves the server either way.
+     *
+     * @return array<string, mixed>|null
+     */
+    private static function portalAnswer(string $host, string $method, string $path, string $id, string $raw): ?array
+    {
+        $rea = str_contains($host, 'realestate.com.au');
+        if (! $rea && ! str_contains($host, 'domain.com.au')) {
+            return null;
+        }
+        if (str_contains($path, 'token')) {
+            return ['access_token' => 'demo-'.$id, 'token_type' => 'Bearer', 'expires_in' => 3600];
+        }
+        if ($rea) {
+            if ($method === 'POST') {
+                // The report must name the listing, so the upload id carries its REAXML unique id.
+                $unique = preg_match('#<uniqueID>([^<]+)</uniqueID>#', $raw, $m) === 1 ? $m[1] : $id;
+
+                return ['uploadId' => 'demo-'.rtrim(strtr(base64_encode($unique), '+/', '-_'), '=')];
+            }
+            $unique = (string) base64_decode(strtr(Str::after((string) Str::afterLast($path, '/'), 'demo-'), '-_', '+/'), true);
+
+            return ['progress' => 'COMPLETE', 'listings' => [[
+                'uniqueId' => $unique, 'status' => 'ACCEPTED', 'listingId' => (string) (140000000 + crc32($unique) % 9000000),
+                'url' => 'https://www.realestate.com.au/property-demo-'.(140000000 + crc32($unique) % 9000000),
+            ]]];
+        }
+        $ad = (string) (2019000000 + crc32($path) % 900000);
+        if (str_contains($path, '/processingReports/')) {
+            return ['status' => 'Processed', 'adId' => (string) (2019000000 + crc32((string) Str::afterLast($path, '/')) % 900000)];
+        }
+        if ($method === 'POST') {
+            $report = 'demo-report-'.$id;
+
+            return ['id' => $report, 'adId' => (string) (2019000000 + crc32($report) % 900000)];
+        }
+
+        return ['id' => $id, 'adId' => $ad];
     }
 }
