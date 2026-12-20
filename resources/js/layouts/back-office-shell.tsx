@@ -22,6 +22,8 @@ interface BackOfficeShellProps {
     area: AreaKey;
     title: string;
     children: ReactNode;
+    /** Use the full width of the screen, for boards (Sprint 50.1). */
+    wide?: boolean;
 }
 
 const isSearchArea = (area: AreaKey): area is SearchArea => area === 'agency' || area === 'agent' || area === 'seller';
@@ -232,7 +234,7 @@ export function BackOfficeFooter({ helpUrl }: { helpUrl: string }) {
  * The shell for every back-office area: seller, buyer, agent, agency and platform admin.
  * Sidebar on large screens, slide-out menu on phones.
  */
-export default function BackOfficeShell({ area, title, children }: BackOfficeShellProps) {
+export default function BackOfficeShell({ area, title, children, wide = false }: BackOfficeShellProps) {
     const page = usePage<SharedData>();
     const path = page.url;
     const [open, setOpen] = useState(false);
@@ -298,7 +300,12 @@ export default function BackOfficeShell({ area, title, children }: BackOfficeShe
                     </div>
                     <SupportBanner />
                     {(area === 'agency' || area === 'agent') && <McsCardSlot area={area} />}
-                    <main id="main" tabIndex={-1} data-tour="page" className="mx-auto w-full max-w-[1400px] flex-1 px-4 pt-6 pb-24 md:px-8">
+                    <main
+                        id="main"
+                        tabIndex={-1}
+                        data-tour="page"
+                        className={`mx-auto w-full flex-1 px-4 pt-6 pb-24 md:px-8 ${wide ? 'max-w-none' : 'max-w-[1400px]'}`}
+                    >
                         {(area === 'agent' || area === 'agency') && (
                             <>
                                 {!tourPending && <RecognitionPopup area={area} onShown={() => setCelebrating(true)} />}

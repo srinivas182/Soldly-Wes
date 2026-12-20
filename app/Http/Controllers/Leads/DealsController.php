@@ -7,7 +7,9 @@ use App\Domain\Agency\Models\Agency;
 use App\Domain\Agency\Models\Office;
 use App\Domain\Agent\Models\Task;
 use App\Domain\Authorities\Models\ListingAuthority;
+use App\Domain\Contact\Models\Contact;
 use App\Domain\Copilot\Transcribe\Transcriber;
+use App\Domain\Inbox\Models\Conversation;
 use App\Domain\Leads\Models\Appraisal;
 use App\Domain\Leads\Models\LeadAssignment;
 use App\Domain\Leads\Models\LeadContext;
@@ -24,6 +26,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -88,6 +91,7 @@ class DealsController extends Controller
             'offices' => Office::query()->where('agency_id', $agencyId)->orderBy('name')->get(['id', 'name']),
             'sources' => LeadContext::dealSources(), // seller prospects only (Sprint 24.1)
             'property_types' => config('leads.property_types'),
+            'prefill' => $this->prefill($request), // "Make a seller prospect" from a contact or conversation (Sprint 50.1)
         ]);
     }
 
@@ -98,12 +102,15 @@ class DealsController extends Controller
             'address' => ['required', 'string', 'max:200'], 'suburb_id' => ['nullable', 'integer', 'exists:suburbs,id'],
             'property_type' => ['nullable', Rule::in(array_keys((array) config('leads.property_types')))], 'expected_price' => ['nullable', 'integer', 'min:0'],
             'source' => ['nullable', Rule::in(['manual', 'referral'])], 'message' => ['nullable', 'string', 'max:2000'],
+            'contact_id' => ['nullable', 'integer'],
         ]);
         $user = $this->user($request);
+        $contactId = isset($data['contact_id']) ? $this->visibleContact($request, (int) $data['contact_id'])?->id : null;
+        unset($data['contact_id']);
         $deal = PipelineDeal::query()->create([...$data, 'agency_id' => (int) $this->current->id(), 'source' => 'manual', 'stage' => 'new', 'agent_id' => $user->id,
             'email' => isset($data['email']) ? mb_strtolower((string) $data['email']) : null]);
-        $deal->forceFill(['stage_changed_at' => now(), 'first_contacted_at' => now()])->save();
-        app(Pipeline::class)->activity($deal, $user, 'note', 'Added to the pipeline');
+        $deal->forceFill(['stage_changed_at' => now(), 'first_contacted_at' => now(), 'contact_id' => $contactId])->save();
+        app(Pipeline::class)->activity($deal, $user, 'note', $contactId !== null ? 'Added to the pipeline from their contact' : 'Added to the pipeline');
 
         return redirect("/{$this->area($request)}/pipeline/{$deal->id}")->with('status', 'Added.');
     }
@@ -242,6 +249,44 @@ class DealsController extends Controller
      *
      * @return Builder<PipelineDeal>
      */
+    /**
+     * A new prospect filled in from a contact (and the conversation it came from), so nothing is retyped.
+     *
+     * @return array{contact_id: int, name: string, email: string, phone: string, address: string, message: string}|null
+     */
+    private function prefill(Request $request): ?array
+    {
+        $contact = $this->visibleContact($request, $request->integer('contact'));
+        if ($contact === null) {
+            return null;
+        }
+        $message = '';
+        if ($request->filled('conversation')) {
+            $conversation = Conversation::query()->withoutGlobalScopes()->where('agency_id', (int) $this->current->id())
+                ->where('contact_id', $contact->id)->whereKey($request->integer('conversation'))->first();
+            $message = (string) $conversation?->messages()->where('direction', 'in')->latest('id')->value('body');
+        }
+
+        return ['contact_id' => $contact->id, 'name' => (string) ($contact->name ?? ''), 'email' => (string) ($contact->email ?? ''),
+            'phone' => (string) ($contact->mobile ?? $contact->phone ?? ''), 'address' => (string) ($contact->address ?? ''), 'message' => Str::limit($message, 2000, '')];
+    }
+
+    /** A contact of this agency the person may see: shared, theirs, or any for principals and admins. */
+    private function visibleContact(Request $request, int $id): ?Contact
+    {
+        if ($id <= 0) {
+            return null;
+        }
+        $contact = Contact::query()->withoutGlobalScopes()->where('agency_id', (int) $this->current->id())->whereNull('merged_into_id')->whereKey($id)->first();
+        if ($contact === null) {
+            return null;
+        }
+        $userId = $this->user($request)->id;
+        $lead = in_array($this->current->role(), [AgencyRole::Principal, AgencyRole::Admin], true);
+
+        return ! $contact->private || $lead || $contact->owner_user_id === $userId || $contact->agent_id === $userId ? $contact : null;
+    }
+
     protected function scope(Request $request): Builder
     {
         $query = PipelineDeal::query()->where('agency_id', (int) $this->current->id());

@@ -273,6 +273,13 @@ function ConversationPane({
                         {current.contact?.opted_out && ' · opted out of marketing'}
                         {current.contact?.texts_stopped && ' · replied STOP to texts'}
                     </p>
+                    {current.contact && (area === 'agency' || area === 'agent') && (
+                        <p className="text-sm">
+                            <Link href={`/${area}/pipeline?contact=${current.contact.id}&conversation=${current.id}`} className="underline">
+                                Make a seller prospect
+                            </Link>
+                        </p>
+                    )}
                     {current.listing && (
                         <p className="text-sm">
                             About {current.listing.address} ·{' '}
