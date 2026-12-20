@@ -67,7 +67,7 @@ class NewLeadsController extends Controller
         LeadAssignment::query()->where('lead_type', 'conversation')->where('lead_id', $model->id)->whereNull('first_reply_at')->whereNull('moved_at')
             ->update(['first_reply_at' => now(), 'updated_at' => now()]);
 
-        return back()->with('status', ($model->contact?->name ?? 'The message').' is off your list.');
+        return back()->with('status', ($model->contact->name ?? 'The message').' is off your list.');
     }
 
     /** A seller prospect that isn't one: it goes to Lost with the reason, so the forecast stays true. */
@@ -87,10 +87,10 @@ class NewLeadsController extends Controller
         $due = $this->dueTimes('deal', $rows->pluck('id')->all());
         $area = $this->area($request);
 
-        return $rows->map(fn (PipelineDeal $d) => $this->item('seller', 'Seller prospect', $d->id, $d->name, $d->address, LeadContext::SOURCES[$d->source] ?? $d->source,
+        return array_values($rows->map(fn (PipelineDeal $d) => $this->item('seller', 'Seller prospect', $d->id, $d->name, $d->address, LeadContext::SOURCES[$d->source] ?? $d->source,
             $d->created_at ?? now(), $due[$d->id] ?? null, $d->agent?->name, $d->phone, $d->email, $d->message, [
                 'open' => "/{$area}/pipeline?deal={$d->id}", 'deal_id' => $d->id, 'conversation_id' => null, 'contact_id' => $d->contact_id,
-            ]))->values()->all();
+            ]))->all());
     }
 
     /** @return list<array<string, mixed>> */
@@ -100,16 +100,16 @@ class NewLeadsController extends Controller
             ->when($agent !== null, fn (Builder $q) => $q->where('assigned_to', $agent))->latest('waiting_since')->limit(200)->get();
         $due = $this->dueTimes('conversation', $rows->pluck('id')->all());
 
-        return $rows->map(function (Conversation $c) use ($due, $area) {
+        return array_values($rows->map(function (Conversation $c) use ($due, $area) {
             $buyer = $c->listing_id !== null;
             $last = $c->messages()->where('direction', 'in')->latest('id')->value('body');
 
-            return $this->item($buyer ? 'buyer' : 'message', $buyer ? 'Buyer enquiry' : 'Message', $c->id, (string) ($c->contact?->name ?? $c->contact?->email ?? 'Someone'),
+            return $this->item($buyer ? 'buyer' : 'message', $buyer ? 'Buyer enquiry' : 'Message', $c->id, (string) ($c->contact->name ?? $c->contact->email ?? 'Someone'),
                 $buyer ? (string) $c->listing?->displayAddress() : (string) ($c->subject ?? 'Website message'), self::CHANNELS[$c->last_channel] ?? ucfirst($c->last_channel), $c->waiting_since ?? $c->created_at ?? now(),
-                $due[$c->id] ?? null, $c->assignee?->name, $c->contact?->mobile ?? $c->contact?->phone, $c->contact?->email, is_string($last) ? $last : null, [
+                $due[$c->id] ?? null, $c->assignee?->name, $c->contact->mobile ?? $c->contact->phone, $c->contact->email, is_string($last) ? $last : null, [
                     'open' => "/{$area}/inbox/{$c->id}", 'deal_id' => null, 'conversation_id' => $c->id, 'contact_id' => $c->contact_id,
                 ]);
-        })->values()->all();
+        })->all());
     }
 
     /**
@@ -130,7 +130,7 @@ class NewLeadsController extends Controller
     /**
      * When the first reply is due, from the lead routing rules.
      *
-     * @param  list<int>  $ids
+     * @param  array<int, mixed>  $ids
      * @return array<int, CarbonInterface>
      */
     private function dueTimes(string $type, array $ids): array
@@ -154,12 +154,12 @@ class NewLeadsController extends Controller
      */
     private function replyTimes(int $agencyId): array
     {
-        return LeadAssignment::query()->with('user')->where('agency_id', $agencyId)->where('assigned_at', '>=', now()->subDays(30))->get()->groupBy('user_id')
+        return array_values(LeadAssignment::query()->with('user')->where('agency_id', $agencyId)->where('assigned_at', '>=', now()->subDays(30))->get()->groupBy('user_id')
             ->map(function ($rows) {
                 $times = $rows->filter(fn (LeadAssignment $a) => $a->first_reply_at !== null)->map(fn (LeadAssignment $a) => (int) $a->assigned_at->diffInMinutes($a->first_reply_at))->sort()->values();
 
                 return ['agent' => (string) $rows->first()?->user?->name, 'minutes' => $times->isEmpty() ? null : (int) $times[intdiv($times->count(), 2)], 'leads' => $rows->count()];
-            })->sortBy('agent')->values()->all();
+            })->sortBy('agent')->all());
     }
 
     /** @return Builder<PipelineDeal> */
