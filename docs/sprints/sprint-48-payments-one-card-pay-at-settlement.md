@@ -189,3 +189,18 @@ Built (principal and admin, "Offices" on Set up your agency, `/agency/setup#offi
   is removed, and the confirmation says so.
 - Agents and assistants can see nothing here (settings permission). Every change is in the audit log.
 - Tests: `tests/Feature/Agency/OfficesTest.php`, `resources/js/components/soldly/agency-offices.test.tsx`.
+
+## 48.24 Each action has its own rate limit (20 Dec 2026)
+
+Found while making the Wes demo guide: the first click on "Preview the first sync" (CRM) said
+"Too many tries in a short time".
+
+Cause: Laravel keys a plain limit such as `throttle:5,1` by the signed-in user alone, so all 197
+throttled routes shared one counter per person. After a few ordinary actions elsewhere, any strict
+limit (5 a minute) was already used up. Guests were keyed by IP the same way.
+
+- `App\Http\Middleware\ThrottlePerRoute` replaces the `throttle` alias: the key adds the route's
+  name (or method and path). Named limiters (`throttle:api`, `throttle:address-lookup`) are unchanged.
+- Two demo-only placeholders that every live agency saw are now generic: "Your local specialist"
+  (agent tagline) and "e.g. 12 Smith Street" (address box). Seaview is the made-up demo suburb.
+- Test: `tests/Feature/Ops/ThrottlePerRouteTest.php` (fails without the fix).

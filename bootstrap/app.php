@@ -23,6 +23,7 @@ use App\Http\Middleware\RouteToCell;
 use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\ServerTiming;
 use App\Http\Middleware\SetCurrentAgency;
+use App\Http\Middleware\ThrottlePerRoute;
 use App\Http\Middleware\WidgetAccess;
 use App\Support\ErrorAlerts;
 use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
@@ -66,6 +67,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->validateCsrfTokens(except: ['webhooks/stripe', 'webhooks/portals/*', 'webhooks/inbound/*', 'webhooks/twilio/*', 'webhooks/twilio/voice/*', 'webhooks/verification/*', 'webhooks/mcs/*', 'crm/webhooks/*', 'internal/cells/*', 'buyer-alerts/*/unsubscribe', 'proposals/*/views', 'mcp']);
 
         $middleware->alias([
+            'throttle' => ThrottlePerRoute::class, // each action has its own limit (Wes demo guide, 20 Dec 2026)
             'agency.role' => EnsureAgencyRole::class,
             'api.client' => AuthenticateApiClient::class,
             'area' => EnsureArea::class,
