@@ -5,6 +5,7 @@ import InputError from '@/components/input-error';
 import { DealPanel, type Panel } from '@/components/soldly/deal-panel';
 import { FlashStatus } from '@/components/soldly/flash-status';
 import { PageHeader } from '@/components/soldly/page-header';
+import { PhoneBoard } from '@/components/soldly/phone-board';
 import { PipelineTabs } from '@/components/soldly/pipeline-tabs';
 import { ScrollBoard } from '@/components/soldly/scroll-board';
 import { SectionCard } from '@/components/soldly/section-card';
@@ -12,6 +13,7 @@ import BackOfficeShell from '@/layouts/back-office-shell';
 
 interface DealRow {
     id: number;
+    phone?: string | null;
     name: string;
     address: string;
     stage: string;
@@ -529,7 +531,7 @@ export default function PipelineIndex({
                     {forecast.open} open prospects. Expected commission, weighted by how likely each stage is to sell:{' '}
                     <strong>{money(forecast.weighted)}</strong>
                 </p>
-                <ul className="mt-2 grid grid-cols-2 gap-2 text-xs sm:grid-cols-4 lg:grid-cols-8">
+                <ul className="mt-2 hidden grid-cols-2 gap-2 text-xs sm:grid sm:grid-cols-4 lg:grid-cols-8">
                     {forecast.stages.map((s) => (
                         <li key={s.stage} className="bg-brand-mint rounded-lg p-2">
                             <span className="block font-semibold">{s.label}</span>
@@ -605,56 +607,62 @@ export default function PipelineIndex({
             </div>
             {view === 'board' ? (
                 <>
-                    <p className="text-brand-muted mb-2 text-sm">Drag a card to another column, or press Move on the card.</p>
+                    <p className="text-brand-muted mb-2 hidden text-sm md:block">Drag a card to another column, or press Move on the card.</p>
+                    <p className="text-brand-muted mb-2 text-sm md:hidden">Swipe a card left or right to move it, or use the arrows.</p>
                     {losing && <LostDialog d={losing} area={area} onClose={() => setLosing(null)} />}
-                    <ScrollBoard label="Pipeline board">
-                        {open.map((s) => (
-                            <section
-                                key={s}
-                                aria-label={stages[s]}
-                                data-stage={s}
-                                className={`min-w-64 flex-1 shrink-0 basis-64 rounded-2xl p-3 transition-colors ${
-                                    over === s ? 'bg-brand-mint ring-brand-green ring-2' : 'bg-brand-mint/40'
-                                }`}
-                                onDragOver={(e) => {
-                                    if (dragging === null) return;
-                                    e.preventDefault();
-                                    e.dataTransfer.dropEffect = 'move';
-                                    if (over !== s) setOver(s);
-                                }}
-                                onDragLeave={(e) => {
-                                    if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOver(null);
-                                }}
-                                onDrop={(e) => {
-                                    e.preventDefault();
-                                    drop(s, Number(e.dataTransfer.getData('text/plain')) || dragging);
-                                }}
-                            >
-                                <h2 className="mb-2 flex items-baseline justify-between gap-2 text-sm font-semibold">
-                                    <span>{stages[s]}</span>
-                                    <span className="text-brand-muted text-xs font-medium">
-                                        {inStage(s).length}
-                                        {fees(s) > 0 ? ` · ${money(fees(s))}` : ''}
-                                    </span>
-                                </h2>
-                                <ul className="grid min-h-16 grid-cols-[minmax(0,1fr)] gap-2">
-                                    {inStage(s).map((d) => (
-                                        <Card
-                                            key={d.id}
-                                            d={d}
-                                            area={area}
-                                            stages={stages}
-                                            open={open}
-                                            onDragStart={setDragging}
-                                            onLost={setLosing}
-                                            onOpen={show}
-                                        />
-                                    ))}
-                                </ul>
-                                <QuickAdd area={area} stage={s} label={stages[s]} />
-                            </section>
-                        ))}
-                    </ScrollBoard>
+                    <div className="md:hidden">
+                        <PhoneBoard area={area} deals={deals} stages={stages} open={open} onOpen={show} />
+                    </div>
+                    <div className="hidden md:block">
+                        <ScrollBoard label="Pipeline board">
+                            {open.map((s) => (
+                                <section
+                                    key={s}
+                                    aria-label={stages[s]}
+                                    data-stage={s}
+                                    className={`min-w-64 flex-1 shrink-0 basis-64 rounded-2xl p-3 transition-colors ${
+                                        over === s ? 'bg-brand-mint ring-brand-green ring-2' : 'bg-brand-mint/40'
+                                    }`}
+                                    onDragOver={(e) => {
+                                        if (dragging === null) return;
+                                        e.preventDefault();
+                                        e.dataTransfer.dropEffect = 'move';
+                                        if (over !== s) setOver(s);
+                                    }}
+                                    onDragLeave={(e) => {
+                                        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOver(null);
+                                    }}
+                                    onDrop={(e) => {
+                                        e.preventDefault();
+                                        drop(s, Number(e.dataTransfer.getData('text/plain')) || dragging);
+                                    }}
+                                >
+                                    <h2 className="mb-2 flex items-baseline justify-between gap-2 text-sm font-semibold">
+                                        <span>{stages[s]}</span>
+                                        <span className="text-brand-muted text-xs font-medium">
+                                            {inStage(s).length}
+                                            {fees(s) > 0 ? ` · ${money(fees(s))}` : ''}
+                                        </span>
+                                    </h2>
+                                    <ul className="grid min-h-16 grid-cols-[minmax(0,1fr)] gap-2">
+                                        {inStage(s).map((d) => (
+                                            <Card
+                                                key={d.id}
+                                                d={d}
+                                                area={area}
+                                                stages={stages}
+                                                open={open}
+                                                onDragStart={setDragging}
+                                                onLost={setLosing}
+                                                onOpen={show}
+                                            />
+                                        ))}
+                                    </ul>
+                                    <QuickAdd area={area} stage={s} label={stages[s]} />
+                                </section>
+                            ))}
+                        </ScrollBoard>
+                    </div>
                 </>
             ) : (
                 <SectionCard title={`${deals.length} prospects`}>

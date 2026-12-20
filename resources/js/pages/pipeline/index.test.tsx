@@ -138,7 +138,7 @@ describe('Pipeline board', () => {
         );
         expect(screen.getByText('Agent: Sam Lee')).toBeInTheDocument();
         expect(screen.getByText('$980k · $21,560 fee')).toBeInTheDocument();
-        expect(screen.getByText('Overdue:')).toBeInTheDocument();
+        expect(screen.getAllByText('Overdue:').length).toBeGreaterThan(0);
         expect(screen.getByRole('button', { name: 'Add a prospect to New' })).toBeInTheDocument();
         expect(screen.queryByRole('combobox', { name: /Move Rachel/ })).not.toBeInTheDocument();
     });
