@@ -236,6 +236,18 @@ class DemoAiClient implements AiClient
 
     private function copilot(string $text): string
     {
+        if (str_contains($text, 'Turn what the agent said about a new person')) { // quick add (Sprint 50.7)
+            $said = Str::after($text, 'What the agent said:');
+            $name = preg_match('/\b(?:Met|met|Spoke to|spoke to|Call|call)\s+([A-Z][a-z]+(?: (?:and|&) [A-Z][a-z]+)?(?: [A-Z][a-z]+)?)/', $said, $m) === 1 ? $m[1] : (preg_match('/\b([A-Z][a-z]+ [A-Z][a-z]+)\b/', $said, $m) === 1 ? $m[1] : 'New contact');
+            $phone = preg_match('/(\+?61\s?4\d{2}|04\d{2})[\s]?\d{3}[\s]?\d{3}/', $said, $m) === 1 ? $m[0] : null;
+            $email = preg_match('/[\w.+-]+@[\w-]+\.[\w.]+/', $said, $m) === 1 ? $m[0] : null;
+            $address = preg_match('/\b\d+[A-Za-z]? [A-Z][a-z]+ (?:Street|St|Road|Rd|Avenue|Ave|Court|Ct|Lane|Ln|Parade|Drive|Dr|Way|Crescent|Place)\b(?:,? [A-Z][a-z]+)?/', $said, $m) === 1 ? $m[0] : null;
+            $buyer = preg_match('/\b(buy|buyer|looking for|wants? a)\b/i', $said) === 1 && preg_match('/\bsell/i', $said) !== 1;
+
+            return $this->json(['type' => $buyer ? 'buyer' : 'seller', 'name' => $name, 'phone' => $phone, 'email' => $email, 'address' => $address,
+                'note' => trim(preg_replace('/\s+/', ' ', $said) ?? ''), 'follow_up' => preg_match('/call (?:back|them|him|her)?\s*(on )?(\w+day)/i', $said, $f) === 1 ? 'Call back' : null,
+                'due' => preg_match('/(monday|tuesday|wednesday|thursday|friday|saturday|sunday)/i', $said, $d) === 1 ? now('Australia/Sydney')->next(ucfirst(strtolower($d[1])))->toDateString() : null]);
+        }
         $facts = trim(Str::before(Str::after($text, 'Listing facts:'), "\n\n"));
         $line = fn (string $label) => preg_match('/^'.preg_quote($label, '/').':\s*(.+)$/m', $facts, $m) === 1 ? trim($m[1]) : null;
         $agent = preg_match('/Sign it from ([^.]+)\./', $text, $m) === 1 ? trim($m[1]) : (preg_match('/from ([A-Z][a-z]+ [A-Z][a-z]+)/', $text, $m) === 1 ? $m[1] : 'Your agent');

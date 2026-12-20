@@ -178,6 +178,20 @@ class Copilot
     }
 
     /**
+     * Quick add by voice or a few words (Sprint 50.7): who the person is and what to do next, as fields for the
+     * quick-add form. Nothing is saved until the agent checks the form and presses Add.
+     */
+    public function quickAdd(User $user, int $agencyId, string $text, ?CopilotRequest $existing = null): CopilotRequest
+    {
+        $today = now('Australia/Sydney')->format('l j F Y');
+        $prompt = "Today is {$today}. Turn what the agent said about a new person into JSON: {\"type\": \"seller\" or \"buyer\", \"name\": \"…\", \"phone\": \"…\" or null, "
+            .'"email": "…" or null, "address": "the home they own or want, if said" or null, "note": "a tidy note in full sentences", "follow_up": "what to do next" or null, '
+            .'"due": "YYYY-MM-DD" or null}. Use only what was said; never guess a phone number or email.'."\n\nWhat the agent said:\n".Str::limit($text, 2000);
+
+        return $this->write($user, $agencyId, 'quick_add', $prompt, [], [], 600, json: true, existing: $existing, meta: ['text' => Str::limit($text, 2000)]);
+    }
+
+    /**
      * Saves the items the agent ticked.
      *
      * @param  array{note?: bool, tasks?: list<int>, stage?: bool, next_action?: bool}  $confirm
