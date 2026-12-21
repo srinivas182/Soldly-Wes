@@ -83,10 +83,8 @@ class AgencyStorefrontSellersTest extends TestCase
         Listing::factory()->active()->create(['agency_id' => $this->agency->id]);
         $admin = User::factory()->superAdmin()->withTwoFactor()->create();
 
-        $this->actingAs($admin)->get('/admin/listings?owner=private')->assertInertia(fn (AssertableInertia $p) => $p
-            ->where('counts.private', 1)->has('listings.data', 1)
-            ->where('listings.data.0.owner', "Private seller: Rachel Adams (on Northbank Property's storefront)")
-            ->where('listings.data.0.private', true));
-        $this->get('/admin/listings?owner=agency')->assertInertia(fn (AssertableInertia $p) => $p->has('listings.data', 1)->where('listings.data.0.owner', 'Northbank Property'));
+        // Sprint 51.1 (SaaS): a private seller on the agency's own site is the agency's, not HQ's.
+        $this->actingAs($admin)->get('/admin/listings')->assertInertia(fn (AssertableInertia $p) => $p
+            ->where('counts.private', 0)->has('listings.data', 0));
     }
 }

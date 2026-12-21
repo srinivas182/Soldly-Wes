@@ -111,6 +111,17 @@ until it's complete" rule matched to the page design; pricing that is all-or-not
    - the confirm-your-email note
    - the support contact.
 
+### 51.1 Built (21 Dec 2026)
+
+- Each listing waiting in Approvals says who approves it and why: "<Agency> approves this: the seller bought the
+  Plus package on <Agency>'s website", "<Agency> approves this: Sam Reid listed it for the agency", or
+  "SoldSolo approves this: the seller bought the Plus package on soldsolo.com.au".
+- "See the buyer page" opens the listing exactly as buyers will see it (in the agency's design, from 51.4) inside
+  the approval, at phone, tablet or desktop size, with "Open full screen". Approve and Send back stay beside it,
+  with the automatic checks.
+- HQ (SaaS, answer 4): HQ's Approvals and HQ's Listings show only SoldSolo's own private sales. A private seller
+  who bought on an agency's website is the agency's to approve, and HQ doesn't see that agency's listings.
+
 ### 51.5 Built (21 Dec 2026; owner: "Agency chooses who pays")
 
 - On the agency-fee-plus-price-per-agent plans (the live pricing), each agent has their own plan: Starter, Pro or

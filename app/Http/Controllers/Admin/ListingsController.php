@@ -13,8 +13,11 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * Every listing on SoldSolo, from agencies and private sellers, in one searchable list (Sprint 21.1).
+ * SoldSolo's own listings: private sales bought on soldsolo.com.au, in one searchable list (Sprint 21.1).
  * Read-only: decisions about a listing are made in Approvals and Trust & safety.
+ *
+ * Sprint 51.1 (owner, 21 Dec 2026: "SoldSolo is a SaaS platform"): agencies are tenants, so HQ sees no agency's
+ * listings here, including private sellers who bought on an agency's own site. Those are the agency's to approve.
  */
 class ListingsController extends Controller
 {
@@ -33,7 +36,7 @@ class ListingsController extends Controller
         $owner = $filters['owner'] ?? 'all';
         $state = $filters['state'] ?? 'all';
 
-        $query = Listing::acrossAgencies()
+        $query = Listing::acrossAgencies()->whereNull('agency_id')
             ->when($q !== '', function ($query) use ($q): void {
                 $like = '%'.mb_strtolower($q).'%';
                 $query->where(fn ($w) => $w->whereRaw("lower(concat_ws(' ', unit_number, street_number, street_name, suburb_name, state, postcode)) like ?", [$like])
@@ -41,8 +44,6 @@ class ListingsController extends Controller
             })
             ->when($status === 'live', fn ($w) => $w->whereIn('status', self::LIVE))
             ->when(! in_array($status, ['all', 'live'], true), fn ($w) => $w->where('status', $status))
-            ->when($owner === 'private', fn ($w) => $w->where(fn ($p) => $p->whereNull('agency_id')->orWhereNotNull('seller_id'))) // incl. sellers on agencies' storefronts (Sprint 23.1)
-            ->when($owner === 'agency', fn ($w) => $w->whereNotNull('agency_id')->whereNull('seller_id'))
             ->when($state !== 'all', fn ($w) => $w->where('state', $state));
 
         $page = (clone $query)->with('seller:id,name,email')->latest('id')->paginate(25)->withQueryString();
@@ -52,9 +53,9 @@ class ListingsController extends Controller
         return Inertia::render('admin/listings', [
             'filters' => ['q' => $q, 'status' => $status, 'owner' => $owner, 'state' => $state],
             'counts' => [
-                'all' => Listing::acrossAgencies()->count(),
-                'live' => Listing::acrossAgencies()->whereIn('status', self::LIVE)->count(),
-                'private' => Listing::acrossAgencies()->where(fn ($p) => $p->whereNull('agency_id')->orWhereNotNull('seller_id'))->count(),
+                'all' => Listing::acrossAgencies()->whereNull('agency_id')->count(),
+                'live' => Listing::acrossAgencies()->whereNull('agency_id')->whereIn('status', self::LIVE)->count(),
+                'private' => Listing::acrossAgencies()->whereNull('agency_id')->count(),
             ],
             'listings' => [
                 'data' => collect($page->items())->map(function (Listing $l) use ($agencies, $storefronts, $public): array {
