@@ -27,9 +27,9 @@ use Illuminate\Validation\ValidationException;
 class AgentSitePublishing
 {
     public const LOCKS = [
-        'content' => 'Agents change text and photos only',
+        'content' => 'Agents pick an agent template and change its text and photos',
         'layout' => 'Agents can also add, remove and move sections and pages',
-        'full' => 'Agents can also change the look of their pages',
+        'full' => 'Agents can also use any look, including the agency website looks',
     ];
 
     /** Pages an agent's site may have (the home page plus four). */
@@ -60,7 +60,9 @@ class AgentSitePublishing
         // "" and no look are the same: the editor sends "" for the plain look, so an agent whose agency
         // sets the look could not save anything (Wes demo guide, 20 Dec 2026).
         $current = ($page->draft['look'] ?? null) ?: null;
-        if ($agency->agent_site_lock !== 'full' && $look !== null && ($look ?: null) !== $current) {
+        // Sprint 51.8: an agent template's look is the agent's to pick (owner 21 Dec 2026); the agency's own looks stay the agency's.
+        $agentLook = $look !== null && isset(SiteLooks::forAgents()[$look]);
+        if ($agency->agent_site_lock !== 'full' && ! $agentLook && $look !== null && ($look ?: null) !== $current) {
             throw ValidationException::withMessages(['look' => 'Your agency sets the look of your pages.']);
         }
     }

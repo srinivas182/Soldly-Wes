@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Storefront;
 
 use App\Domain\Listing\Enums\MediaType;
 use App\Domain\Listing\Media\MediaStore;
+use App\Domain\Listing\Models\Listing;
 use App\Domain\Listing\Models\ListingMedia;
 use App\Domain\Listing\Public\PublicListings;
 use App\Domain\Marketing\Templates\MarketingAssets;
@@ -21,8 +22,10 @@ class ListingPhotoController extends Controller
     public function __invoke(Request $request, string $listing, int $media, string $file, CurrentStorefront $current, PublicListings $listings, MediaStore $store): Response
     {
         $storefront = $current->get();
-        abort_if($storefront === null, 404);
-        $model = $listings->owned($storefront)->where('public_id', $listing)->first();
+        // A listing that is public anywhere has public photos (they go to the portals too). Back-office pages on
+        // the main address (template previews, similar homes in a preview) show other storefronts' listings (Sprint 51.4).
+        $model = ($storefront !== null ? $listings->owned($storefront)->where('public_id', $listing)->first() : null)
+            ?? Listing::acrossAgencies()->where('public_id', $listing)->first();
         abort_if($model === null || ! in_array($model->status, PublicListings::VISIBLE, true), 404);
 
         /** @var ListingMedia|null $item */

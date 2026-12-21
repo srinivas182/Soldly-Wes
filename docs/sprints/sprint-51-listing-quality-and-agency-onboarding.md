@@ -111,6 +111,24 @@ until it's complete" rule matched to the page design; pricing that is all-or-not
    - the confirm-your-email note
    - the support contact.
 
+### 51.8 Agent website templates (owner, 21 Dec 2026: "agent template make it 10/10")
+
+Market check: Rex, VaultRE and AgentBox give agents a profile page inside the agency site (photo, phone, listings).
+realestate.com.au and Domain agent profiles add reviews, sales numbers and suburbs, but the agent cannot design them.
+None give the agent a choice of modern designs that they then edit themselves.
+
+Built:
+- Six agent templates, each with its own design and look: Curve, Split, Editorial, Dark, Minimal and Profile card.
+- A new "Agent profile" section, shown first on every template. It has the agent's photo (initials if none), name,
+  title and agency, a star rating "from N verified reviews", homes sold this year, median days to sell, homes for
+  sale now, areas, and Call / Email / Book a time buttons. "Recently sold" section added.
+- Agents choose a design in the website builder (Choose your design), preview it with their own details and use it;
+  it arrives as a draft they edit and send for approval as before. The agency's own looks stay the agency's.
+- Preview pages show example numbers, marked "Example figures in this preview", until the agent has real ones.
+- On the agency's Our team section, each agent with a published website has a "See {first}'s profile" link.
+- Demo: the Northbank agents get stock headshots (Unsplash licence, credits in public/images/agents/CREDITS.md) and a
+  template each.
+
 ## Order and size
 
 51.2 and 51.4 first (they are what testers and sellers feel most), then 51.3, 51.1, 51.6 and 51.5. Each is one
