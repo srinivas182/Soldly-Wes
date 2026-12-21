@@ -111,6 +111,18 @@ until it's complete" rule matched to the page design; pricing that is all-or-not
    - the confirm-your-email note
    - the support contact.
 
+### 51.3 Built (21 Dec 2026)
+
+- Every photo is checked in the browser before it is sent, by the same rules as the server:
+  - under 800 × 600: not added, with "tiny.jpg is too small (640 × 480) … use the original photo from your phone
+    or camera" (the other photos still upload);
+  - portrait, or not 4:3: the crop tool opens.
+- The crop tool: a 4:3 frame over the photo, dragged with the mouse or finger or moved with the arrow keys, a size
+  slider (never under 800 pixels wide), and Crop to 4:3, Keep as it is, or Don't add this photo. A portrait photo
+  can be kept but can't be the cover (51.2's cover rule).
+- Photos already uploaded that are portrait or the wrong shape have "Fix: crop to 4:3", which puts the cropped
+  photo in the same place.
+
 ### 51.1 Built (21 Dec 2026)
 
 - Each listing waiting in Approvals says who approves it and why: "<Agency> approves this: the seller bought the

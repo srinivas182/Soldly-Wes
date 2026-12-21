@@ -1,6 +1,8 @@
 import { AlertTriangle, ArrowLeft, ArrowRight, Check, Circle, FileText, ImagePlus, Sparkles, Star, Trash2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
+import { type CropRequest, PhotoCropper, imageSize, judgePhoto } from '@/components/soldly/photo-cropper';
+
 export interface MediaItem {
     id: number;
     type: 'photo' | 'floor_plan' | 'document' | 'video' | 'virtual_tour';
@@ -69,6 +71,79 @@ export function MediaManager({ base, media, limits, docKinds, state, disabled, c
     const [docKind, setDocKind] = useState('building_report');
     const [visibility, setVisibility] = useState('on_request');
     const photoInput = useRef<HTMLInputElement>(null);
+    // Sprint 51.3: the crop tool, waiting for a choice about one photo.
+    const [cropping, setCropping] = useState<(CropRequest & { decide: (choice: Blob | 'keep' | 'skip') => void }) | null>(null);
+    const [refused, setRefused] = useState<string[]>([]);
+    const askCrop = (request: CropRequest) =>
+        new Promise<Blob | 'keep' | 'skip'>((resolve) =>
+            setCropping({
+                ...request,
+                decide: (choice) => {
+                    setCropping(null);
+                    resolve(choice);
+                },
+            }),
+        );
+
+    /** Checks a photo in the browser first: too small is refused; the wrong shape opens the crop tool. */
+    const prepare = async (file: File): Promise<File | null> => {
+        let size: { width: number; height: number; url: string };
+        try {
+            size = await imageSize(file);
+        } catch {
+            return file; // the server says what is wrong with it
+        }
+        try {
+            const verdict = judgePhoto(size.width, size.height);
+            if (verdict.kind === 'too_small') {
+                setRefused((r) => [...r, `${file.name} ${verdict.message}`]);
+                return null;
+            }
+            if (verdict.kind === 'crop') {
+                const choice = await askCrop({ name: file.name, url: size.url, width: size.width, height: size.height, reason: verdict.reason });
+                if (choice === 'skip') return null;
+                if (choice === 'keep') return file;
+                return new File([choice], file.name.replace(/\.[^.]+$/, '') + '.jpg', { type: 'image/jpeg' });
+            }
+            return file;
+        } finally {
+            URL.revokeObjectURL(size.url);
+        }
+    };
+
+    /** "Crop to 4:3" on a photo already uploaded: the cropped photo takes its place. */
+    const recrop = (p: MediaItem, index: number) =>
+        run('Opening the photo…', async () => {
+            if (!p.url) return;
+            const blob = await (await fetch(p.url)).blob();
+            const size = await imageSize(blob);
+            try {
+                const choice = await askCrop({
+                    name: `photo ${index + 1}`,
+                    url: size.url,
+                    width: size.width,
+                    height: size.height,
+                    reason: 'Crop it to the 4:3 shape the portals use.',
+                });
+                if (choice === 'keep' || choice === 'skip') return;
+                const before = new Set(media.map((m) => m.id));
+                const data = new FormData();
+                data.append('type', 'photo');
+                data.append('file', new File([choice], `photo-${index + 1}.jpg`, { type: 'image/jpeg' }));
+                const added = await sendFor(data);
+                const fresh = added.find((m) => m.type === 'photo' && !before.has(m.id));
+                if (!fresh) return;
+                await send(`/${p.id}`, 'DELETE');
+                const ids = added
+                    .filter((m) => m.type === 'photo' && m.id !== p.id && m.id !== fresh.id)
+                    .sort((a, b) => a.position - b.position)
+                    .map((m) => m.id);
+                ids.splice(index, 0, fresh.id);
+                await send('/order', 'PUT', { type: 'photo', ids });
+            } finally {
+                URL.revokeObjectURL(size.url);
+            }
+        });
     const planInput = useRef<HTMLInputElement>(null);
     const docInput = useRef<HTMLInputElement>(null);
 
@@ -99,7 +174,9 @@ export function MediaManager({ base, media, limits, docKinds, state, disabled, c
             throw new Error(first ?? json.message ?? 'Something went wrong. Please try again.');
         }
         onChange(json.media as MediaItem[], json.listing);
+        return json.media as MediaItem[];
     };
+    const sendFor = (data: FormData) => send('', 'POST', data);
 
     // While new photos are being coached, check back a few times for the room labels.
     const polls = useRef(0);
@@ -118,7 +195,7 @@ export function MediaManager({ base, media, limits, docKinds, state, disabled, c
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [pending, media]);
 
-    const run = async (label: string, task: () => Promise<void>) => {
+    const run = async (label: string, task: () => Promise<unknown>) => {
         setBusy(label);
         setError(null);
         try {
@@ -132,7 +209,10 @@ export function MediaManager({ base, media, limits, docKinds, state, disabled, c
 
     const upload = (type: 'photo' | 'floor_plan' | 'document', files: FileList | null) =>
         run(`Uploading ${files?.length ?? 0} file${files?.length === 1 ? '' : 's'}…`, async () => {
-            for (const file of Array.from(files ?? [])) {
+            setRefused([]);
+            for (const picked of Array.from(files ?? [])) {
+                const file = type === 'photo' ? await prepare(picked) : picked;
+                if (file === null) continue;
                 if (file.size > limits.max_upload_kb * 1024) {
                     throw new Error(`${file.name} is over ${Math.round(limits.max_upload_kb / 1024)} MB.`);
                 }
@@ -169,6 +249,24 @@ export function MediaManager({ base, media, limits, docKinds, state, disabled, c
                 <p role="alert" className="bg-tone-red-bg text-tone-red-fg rounded-xl p-3 text-sm">
                     {error}
                 </p>
+            )}
+            {refused.length > 0 && (
+                <div role="alert" className="bg-tone-red-bg text-tone-red-fg rounded-xl p-3 text-sm">
+                    <p className="font-semibold">Not added:</p>
+                    <ul className="mt-1 list-disc pl-5">
+                        {refused.map((r) => (
+                            <li key={r}>{r}</li>
+                        ))}
+                    </ul>
+                </div>
+            )}
+            {cropping && (
+                <PhotoCropper
+                    request={cropping}
+                    onCrop={(blob) => cropping.decide(blob)}
+                    onKeep={() => cropping.decide('keep')}
+                    onSkip={() => cropping.decide('skip')}
+                />
             )}
 
             <section aria-labelledby="photos-title">
@@ -279,6 +377,11 @@ export function MediaManager({ base, media, limits, docKinds, state, disabled, c
                                         <AlertTriangle className="size-3.5 shrink-0" aria-hidden="true" /> {c.message}
                                     </p>
                                 ))}
+                                {p.checks.some((c) => c.key === 'portrait' || c.key === 'ratio') && !disabled && (
+                                    <button type="button" className={button} disabled={busy !== null} onClick={() => void recrop(p, i)}>
+                                        Fix: crop to 4:3
+                                    </button>
+                                )}
                                 {coach && (
                                     <label className="flex items-center gap-2 text-sm">
                                         <span className="shrink-0">Room</span>
