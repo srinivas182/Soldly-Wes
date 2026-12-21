@@ -100,3 +100,8 @@ only until permission is given).
 - **52.4** `LiveDemo` (`demo.booking_url`, https only) set at `PUT /admin/pricing/live-demo`; shared as
   `brand.demoUrl`; `DemoLink` opens it in a new tab from the home band, the final call to action, the menu and the
   footer. `brand.directoryOpen` for the menu and footer. Tests: `LiveDemoAndDirectoryTest`, `platform-pages.test.tsx`.
+- **52.5** (owner, 21 Dec 2026: "delete Northbank, keep only HQ"): `soldly:demo:reset --empty` and
+  `./demo-fresh-start.sh <address> --empty` keep head office only and build no demo agencies; `SOLDLY_DEMO_WORLD=false`
+  (written by the script) stops the 3am rebuild and deploys from bringing Northbank and Geelong back, while demo mode
+  keeps everything from really being sent. Why Soldly opens at the section in the address (`#listings` from the home
+  page). Tests: `DemoEmptyStartTest`, `features.test.tsx`.

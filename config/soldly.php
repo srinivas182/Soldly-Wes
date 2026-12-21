@@ -37,6 +37,10 @@ return [
         // The 3am rebuild (Sprint 27.2): set SOLDLY_DEMO_NIGHTLY_RESET=false to keep the team's test
         // data while they test on the demo site.
         'nightly_reset' => (bool) env('SOLDLY_DEMO_NIGHTLY_RESET', true),
+        // Sprint 52.5 (owner, 21 Dec 2026: "delete Northbank, keep only HQ"): false keeps demo mode's safety (nothing
+        // is really sent, the test two-step code) but builds no demo agencies: no Northbank or Geelong, no nightly
+        // rebuild, and deploys don't add them back. Testers start from an empty site with head office only.
+        'world' => (bool) env('SOLDLY_DEMO_WORLD', true),
     ],
 
     /*

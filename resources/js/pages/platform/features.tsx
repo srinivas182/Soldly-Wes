@@ -1,5 +1,5 @@
 import { Link, usePage } from '@inertiajs/react';
-import { type ReactNode } from 'react';
+import { type ReactNode, useEffect } from 'react';
 
 import { heroSlides } from '@/components/soldly/marketing/hero-carousel';
 import { FinalCta } from '@/components/soldly/marketing/home-sections';
@@ -295,9 +295,33 @@ function modules(name: string): Module[] {
     ];
 }
 
+/**
+ * Opens at the section in the address, such as /features#listings from the home page (owner, 21 Dec 2026). The
+ * browser looks for it before the page has drawn, so it is found again once the page is up and after the pictures
+ * load, which can move it.
+ */
+export function useScrollToHash() {
+    useEffect(() => {
+        const id = decodeURIComponent(window.location.hash.slice(1));
+        if (!id) {
+            return;
+        }
+        const go = () => document.getElementById(id)?.scrollIntoView({ block: 'start' });
+        const frame = window.requestAnimationFrame(go);
+        const later = window.setTimeout(go, 400);
+        window.addEventListener('load', go, { once: true });
+        return () => {
+            window.cancelAnimationFrame(frame);
+            window.clearTimeout(later);
+            window.removeEventListener('load', go);
+        };
+    }, []);
+}
+
 /** Why Soldly (Sprint 52.3): the agency's journey, every module's challenge and answer, then every feature. */
 export default function Features({ areas, count }: FeaturesProps) {
     const name = usePage<SharedData>().props.brand?.name ?? 'SoldSolo';
+    useScrollToHash();
 
     return (
         <PlatformLayout tone="dark" title={`Why ${name}`}>

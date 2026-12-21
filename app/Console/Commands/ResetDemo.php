@@ -23,7 +23,8 @@ class ResetDemo extends Command
     protected $signature = 'soldly:demo:reset {--force : Skip the confirmation}
         {--list-real : Only list the real accounts (testers\' sign-ups) that stop the rebuild, and change nothing}
         {--include-real : Also remove those accounts and everything they made; head office stays (needs --confirm)}
-        {--confirm= : The site address, typed to allow --include-real}';
+        {--confirm= : The site address, typed to allow --include-real}
+        {--empty : Start empty: head office only, no demo agencies (also when SOLDLY_DEMO_WORLD=false)}';
 
     protected $description = 'Wipe and rebuild the demo site data (demo mode only)';
 
@@ -63,7 +64,9 @@ class ResetDemo extends Command
         if (! $this->option('force') && ! $this->confirm('This deletes all data on this demo site and rebuilds it. Continue?')) {
             return self::FAILURE;
         }
-        config(['soldly.demo_data' => true]);
+        // Sprint 52.5: an empty start keeps only head office; no Northbank, Geelong or demo sign-ins.
+        $empty = (bool) $this->option('empty') || ! config('soldly.demo.world');
+        config(['soldly.demo_data' => ! $empty]);
         $this->call('down', ['--retry' => 60]);
         try {
             if (config('listing.store') !== 'spaces') {
@@ -72,18 +75,36 @@ class ResetDemo extends Command
             // SoldSolo staff keep their password and two-step login through the rebuild (Sprint 19.1).
             $staff = $snapshot->take();
             $this->call('migrate:fresh', ['--force' => true, '--seed' => true]);
-            $this->call('db:seed', ['--class' => DemoWorldSeeder::class, '--force' => true]);
+            if (! $empty) {
+                $this->call('db:seed', ['--class' => DemoWorldSeeder::class, '--force' => true]);
+            }
             $snapshot->restore($staff);
-            // The partner, designer and developer sign-ins and the test promo code come back every night too (tester report, 19 Dec 2026).
-            $this->call('soldly:demo:accounts');
+            if ($empty) {
+                $this->startEmpty();
+            } else {
+                // The partner, designer and developer sign-ins and the test promo code come back every night too (tester report, 19 Dec 2026).
+                $this->call('soldly:demo:accounts');
+            }
             Cache::flush();
             Cache::put('soldly.demo.reset_at', now()->toIso8601String(), now()->addDays(3));
         } finally {
             $this->call('up');
         }
-        $this->info('Demo site rebuilt.');
+        $this->info($empty ? 'Fresh start: only head office is left. No demo agencies were built.' : 'Demo site rebuilt.');
 
         return self::SUCCESS;
+    }
+
+    /** What a new site gets on its first deploy, for an empty start (Sprint 52.5). A failure never stops the reset. */
+    private function startEmpty(): void
+    {
+        foreach (['soldly:suburbs:refresh' => ['--if-short' => true], 'soldly:site:starter' => [], 'soldly:academy:starter' => []] as $command => $args) {
+            try {
+                $this->call($command, $args);
+            } catch (Throwable $e) {
+                $this->warn("{$command} skipped: {$e->getMessage()}");
+            }
+        }
     }
 
     /** The real accounts, with the agencies they belong to, for checking before a fresh start. */

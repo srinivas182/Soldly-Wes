@@ -163,7 +163,7 @@ Schedule::command('soldly:copilot --brief')->dailyAt('07:00')->timezone('Austral
 Schedule::command('soldly:copilot')->dailyAt('03:20')->timezone('Australia/Sydney')->onOneServer();
 // The demo site (Sprint 14.6): rebuilt every night at 3am so prospects always start fresh.
 // It can be paused while the team tests on the demo site (Sprint 27.2).
-if (config('soldly.demo.enabled') && config('soldly.demo.nightly_reset')) {
+if (config('soldly.demo.enabled') && config('soldly.demo.nightly_reset') && config('soldly.demo.world')) { // no demo world (52.5): no rebuild
     Schedule::command('soldly:demo:reset --force')->dailyAt('03:00')->timezone('Australia/Sydney')->onOneServer();
 }
 // The price and speed coach (Sprint 16.1): Monday's check runs before the 7:40 seller report, which includes it.
