@@ -111,6 +111,22 @@ until it's complete" rule matched to the page design; pricing that is all-or-not
    - the confirm-your-email note
    - the support contact.
 
+### 51.5 Built (21 Dec 2026; owner: "Agency chooses who pays")
+
+- On the agency-fee-plus-price-per-agent plans (the live pricing), each agent has their own plan: Starter, Pro or
+  Network. The agent's tools follow their own plan (HQ's tool switches per plan). On flat or per-agent plans every
+  agent stays on the agency's plan, as before.
+- Team › "Agents' plans and who pays": the principal picks each agent's plan and who pays (the agency or the
+  agent). Others see it read-only. Saved straight away, with a note.
+- Agency pays: the agent is a line on the agency's bill at their plan's price ("Network agents × 1"), with its
+  own Stripe item, pro-rated. Agent pays: the agent is off the agency's bill; Billing says how many pay for
+  themselves.
+- The agent's "My plan" page: their plan and what it includes, who pays, and when they pay, Add your card
+  (Stripe Checkout; billing starts when the agency's trial ends) or Manage card. Webhooks keep it in step.
+- During the agency's trial no one pays. After it, an agent who should pay and hasn't keeps logins, contacts and
+  listings, but their plan's tools pause with "Your plan is paused until you add your card in My plan."
+- Switching an agent back to "the agency pays" ends the agent's own subscription.
+
 ### 51.6 Built (21 Dec 2026)
 
 - The sign-up is four steps with a progress bar and a summary beside it: Your fees, Your web address, Your

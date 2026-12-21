@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Agency;
 
 use App\Domain\Agency\Enums\BillingInterval;
 use App\Domain\Agency\Models\Agency;
+use App\Domain\Agency\Models\AgencyMembership;
 use App\Domain\Agency\Subscriptions\AgencyBilling;
 use App\Domain\Agency\Subscriptions\PlanLimits;
 use App\Domain\Agency\Subscriptions\PlanPricing;
@@ -65,9 +66,11 @@ class BillingController extends Controller
                 'grace_ends_at' => $subscription->grace_ends_at?->toIso8601String(),
                 'has_card' => $subscription->hasCard(),
                 // What this period costs, part by part, for the agents billed today (Sprint 30.1).
-                'quote' => $pricing->quote($subscription->plan, $subscription->interval, $agents, $agency->sre_feed),
+                // Sprint 51.5: each agent the agency pays for, at their own plan's price.
+                'quote' => $pricing->quoteFor($agency, $subscription->plan, $subscription->interval, $agency->sre_feed),
             ],
             'agents' => $agents,
+            'agentsPayingThemselves' => AgencyMembership::query()->where('agency_id', $agency->id)->where('status', 'active')->where('paid_by', AgencyMembership::PAID_BY_AGENT)->count(), // Sprint 51.5
             'sre_feed' => $agency->sre_feed,
             'sre_feed_off_at' => $agency->sre_feed_off_at?->toIso8601String(), // Sprint 31.4
             'plans' => AgencyPlan::query()->purchasable()->ordered()->get()->map->toPublicArray()->values(),

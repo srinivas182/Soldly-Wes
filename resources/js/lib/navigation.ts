@@ -144,6 +144,7 @@ export const navigation: Record<AreaKey, ShellNavGroup[]> = {
                 { title: 'Scorecard', href: '/agent/scorecard', icon: BarChart3 },
                 { title: 'My website', href: '/agent/website', icon: Globe, tool: 'website' },
                 { title: 'My brand', href: '/agent/brand', icon: Palette },
+                { title: 'My plan', href: '/agent/my-plan', icon: CreditCard }, // Sprint 51.5
                 { title: 'Settings', href: '/settings/profile', icon: Settings },
             ],
         },
