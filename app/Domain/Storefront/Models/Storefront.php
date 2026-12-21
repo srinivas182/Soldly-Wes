@@ -187,11 +187,6 @@ class Storefront extends Model
         return $s['enabled'] ? ['name' => $s['name']] : null;
     }
 
-    /**
-     * Brand details shared with every storefront page.
-     *
-     * @return array{id: int, name: string, tagline: string|null, logo_url: string|null, primary_color: string, accent_color: string, is_house: bool, agency_name: string|null, licence: string|null, contact: array<string, string|null>, social_links: array<string, string>, has_team: bool, has_about: bool, has_results: bool, bot: array{name: string}|null}
-     */
     /** The design of the published home page (Sprint 51.4), so every page of the site looks the same. */
     public function look(): ?string
     {
@@ -200,6 +195,11 @@ class Storefront extends Model
         return $look !== null && isset(SiteLooks::LOOKS[$look]) ? $look : null;
     }
 
+    /**
+     * Brand details shared with every storefront page.
+     *
+     * @return array{id: int, name: string, tagline: string|null, logo_url: string|null, primary_color: string, accent_color: string, is_house: bool, agency_name: string|null, licence: string|null, contact: array<string, string|null>, social_links: array<string, string>, has_team: bool, has_about: bool, has_results: bool, bot: array{name: string}|null, look: string|null}
+     */
     public function toPublicArray(): array
     {
         $agency = $this->agency;
