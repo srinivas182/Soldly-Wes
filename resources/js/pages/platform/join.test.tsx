@@ -112,4 +112,35 @@ describe('Agency sign-up (Sprint 51.6)', () => {
         );
         vi.useRealTimers();
     });
+
+    it('opens each design as a full page with the agency name, and a choice made there is picked here (Sprint 51.11)', async () => {
+        render(
+            <Join
+                plans={[plan]}
+                selectedPlan="pro"
+                interval="month"
+                states={['NSW']}
+                abnLookup={false}
+                signedIn
+                templates={templates}
+                selectedTemplate="coastal"
+            />,
+        );
+        fireEvent.click(screen.getByRole('button', { name: /Next: Your web address/ }));
+        fireEvent.change(screen.getByLabelText('Agency name'), { target: { value: 'Northbank' } });
+        // jump to the website step through a choice from a preview
+        await act(async () => {
+            window.dispatchEvent(new MessageEvent('message', { origin: window.location.origin, data: { type: 'soldsolo-design', key: 'classic' } }));
+        });
+        expect(screen.getByRole('radio', { name: /Classic/ })).toBeChecked();
+        const link = screen.getByRole('link', { name: /Preview the full page of the Coastal design/ });
+        expect(link).toHaveAttribute('href', '/agencies/join/designs/coastal?name=Northbank');
+        expect(link).toHaveAttribute('target', '_blank');
+
+        // A message from another site is ignored.
+        await act(async () => {
+            window.dispatchEvent(new MessageEvent('message', { origin: 'https://evil.example', data: { type: 'soldsolo-design', key: 'coastal' } }));
+        });
+        expect(screen.getByRole('radio', { name: /Classic/ })).toBeChecked();
+    });
 });

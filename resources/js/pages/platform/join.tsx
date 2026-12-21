@@ -49,6 +49,8 @@ interface JoinProps {
     refCode?: string | null;
     addressBase?: string;
     templates?: SignUpTemplate[];
+    /** Sprint 51.11: chosen from a full-page preview. */
+    selectedTemplate?: string | null;
 }
 
 interface AddressCheck {
@@ -102,6 +104,7 @@ export default function Join({
     refCode = null,
     addressBase = 'soldsolo.com.au',
     templates = [],
+    selectedTemplate = null,
 }: JoinProps) {
     const gstPercent = usePage<{ gstPercent?: number }>().props.gstPercent ?? 0;
     const { data, setData, post, processing, errors } = useForm({
@@ -110,7 +113,7 @@ export default function Join({
         agents: 1,
         agency_name: '',
         slug: '',
-        template: templates[0]?.key ?? '',
+        template: templates.some((t) => t.key === selectedTemplate) ? (selectedTemplate as string) : (templates[0]?.key ?? ''),
         abn: '',
         legal_name: '',
         gst_registered: true as boolean,
@@ -186,6 +189,21 @@ export default function Join({
             window.clearTimeout(timer);
         };
     }, [data.slug, data.agency_name]);
+
+    // "Choose this design" on a full-page preview (Sprint 51.11) picks it here.
+    useEffect(() => {
+        const onMessage = (e: MessageEvent) => {
+            if (e.origin !== window.location.origin || (e.data as { type?: string })?.type !== 'soldsolo-design') return;
+            const key = String((e.data as { key?: string }).key ?? '');
+            if (templates.some((t) => t.key === key)) {
+                setData('template', key);
+                setStep(2);
+            }
+        };
+        window.addEventListener('message', onMessage);
+        return () => window.removeEventListener('message', onMessage);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [templates]);
 
     // A server error opens the step that has the field.
     useEffect(() => {
@@ -536,9 +554,19 @@ export default function Join({
                                                     onChange={() => setData('template', t.key)}
                                                     className="mt-1 size-4"
                                                 />
-                                                <span>
+                                                <span className="min-w-0 flex-1">
                                                     <span className="block font-semibold">{t.name}</span>
                                                     <span className="text-brand-muted block text-sm">{t.description}</span>
+                                                    <a
+                                                        href={`/agencies/join/designs/${t.key}?name=${encodeURIComponent(data.agency_name)}`}
+                                                        target="_blank"
+                                                        rel="opener"
+                                                        onClick={(e) => e.stopPropagation()}
+                                                        className="mt-2 inline-flex min-h-10 items-center gap-1 text-sm font-semibold underline"
+                                                    >
+                                                        Preview the full page{' '}
+                                                        <span className="sr-only">of the {t.name} design (opens in a new tab)</span>
+                                                    </a>
                                                 </span>
                                             </span>
                                         </label>
