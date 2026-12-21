@@ -31,7 +31,7 @@ class SellerPaymentSubmitTest extends BillingTestCase
     /** @param array<string, mixed> $overrides */
     private function listing(array $overrides = []): Listing
     {
-        return Listing::factory()->create(array_merge([
+        return Listing::factory()->complete()->create(array_merge([
             'agency_id' => null, 'seller_id' => $this->seller->id, 'status' => ListingStatus::Draft,
             'headline' => 'Room to grow in Seaview', 'description' => str_repeat('A bright family home close to the beach and shops. ', 3),
             'street_number' => '14', 'street_name' => 'Gull Street', 'price_display' => 'Offers over $1,050,000', 'bedrooms' => 4,

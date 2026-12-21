@@ -147,8 +147,39 @@ describe('Listing Studio', () => {
         fireEvent.click(screen.getByRole('button', { name: /Next: Features/ }));
         expect(screen.getByRole('checkbox', { name: 'Study' })).toBeChecked();
         fireEvent.click(screen.getByRole('button', { name: /Review/ }));
-        expect(screen.getByText('headline, description')).toBeInTheDocument();
-        expect(screen.getByRole('button', { name: 'Submit for approval' })).toBeInTheDocument();
+        expect(screen.getByText(/Everything buyers need is in/)).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Submit for approval' })).toBeEnabled();
+    });
+
+    it('lists what is still needed with Fix, and holds back Submit until it is complete (Sprint 51.2)', () => {
+        render(
+            <Studio
+                area="seller"
+                base="/seller/listings/l1"
+                listing={{
+                    ...listing,
+                    still_needed: [
+                        { key: 'details.headline', label: 'Headline', fix: 'Write a headline buyers see first.', step: 'words' },
+                        {
+                            key: 'floor_plan',
+                            label: 'Floor plan',
+                            fix: 'Add a floor plan. Homes for sale need one; buyers look for it first.',
+                            step: 'photos',
+                        },
+                    ],
+                }}
+                canEdit
+                lockReason={null}
+                media={[]}
+                mediaLimits={limits}
+                docKinds={{ disclosure: 'Disclosure document' }}
+            />,
+        );
+        fireEvent.click(screen.getByRole('button', { name: /Review/ }));
+        expect(screen.getByText('Still to add before it can be sent for approval')).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Submit for approval' })).toBeDisabled();
+        fireEvent.click(screen.getByRole('button', { name: 'Fix: Floor plan' }));
+        expect(screen.getByRole('heading', { name: 'Photos and documents' })).toBeInTheDocument();
     });
 
     it('lets a seller change a live listing but keeps the property type as approved (Sprint 26.4)', () => {

@@ -21,7 +21,16 @@ class ListingChecks
 {
     public function __construct(private readonly WordingChecks $wording) {}
 
-    public const MIN_PHOTOS = 5;
+    /** Photos the listing page's gallery shows (1 large + 4); at least one fewer is needed to send it (Sprint 51.2, owner 21 Dec 2026). */
+    public const GALLERY_SLOTS = 5;
+
+    public const MIN_PHOTOS = self::GALLERY_SLOTS - 1;
+
+    /** Homes for sale need a floor plan (owner 21 Dec 2026). */
+    public const FLOOR_PLAN_TYPES = ['house', 'unit', 'apartment', 'townhouse', 'villa', 'duplex_semi_detached', 'terrace', 'studio', 'flat', 'acreage_semi_rural', 'retirement', 'serviced_apartment'];
+
+    /** The cover photo fills the top of the page and the portals' search results. */
+    public const COVER_MIN = [1600, 1200];
 
     /** How far the asking price may sit from the estimate before it is flagged. */
     public const PRICE_GAP = 0.25;
@@ -84,13 +93,76 @@ class ListingChecks
     }
 
     /**
+     * Everything a listing needs before it can be sent for approval (Sprint 51.2): the required details, enough
+     * photos for the page's gallery, a landscape cover photo big enough for the portals, and a floor plan for homes
+     * for sale. Each item says what to do and where (the Listing Studio step to open).
+     *
+     * @return list<array{key: string, label: string, fix: string, step: string}>
+     */
+    public function stillNeeded(Listing $listing): array
+    {
+        $needed = [];
+        $details = $this->details($listing);
+        if (! $details['passed']) {
+            foreach (explode(', ', (string) preg_replace('/^Missing: /', '', (string) $details['detail'])) as $field) {
+                $needed[] = ['key' => 'details.'.str_replace(' ', '_', $field), 'label' => ucfirst($field), 'fix' => $this->fixFor($field), 'step' => match ($field) {
+                    'headline', 'description' => 'words',
+                    'price guide' => 'price',
+                    'business type' => 'business',
+                    default => 'property',
+                }];
+            }
+        }
+        $photos = $listing->media()->where('type', MediaType::Photo->value)->orderByDesc('is_hero')->orderBy('position')->get(['id', 'width', 'height', 'is_hero']);
+        if ($photos->count() < self::MIN_PHOTOS) {
+            $needed[] = ['key' => 'photos', 'label' => 'Photos', 'fix' => 'Add at least '.self::MIN_PHOTOS.' photos ('.$photos->count().' so far). The page shows '.self::GALLERY_SLOTS.' at the top.', 'step' => 'photos'];
+        }
+        $cover = $photos->first();
+        if ($cover !== null && $cover->width !== null && $cover->height !== null
+            && ($cover->height > $cover->width || $cover->width < self::COVER_MIN[0] || $cover->height < self::COVER_MIN[1])) {
+            $needed[] = ['key' => 'cover', 'label' => 'Cover photo', 'fix' => 'Choose a landscape cover photo of at least '.self::COVER_MIN[0].'×'.self::COVER_MIN[1]." (this one is {$cover->width}×{$cover->height}).", 'step' => 'photos'];
+        }
+        if ($this->needsFloorPlan($listing) && ! $listing->media()->where('type', MediaType::FloorPlan->value)->exists()) {
+            $needed[] = ['key' => 'floor_plan', 'label' => 'Floor plan', 'fix' => 'Add a floor plan. Homes for sale need one; buyers look for it first.', 'step' => 'photos'];
+        }
+
+        return $needed;
+    }
+
+    /** "Still to add: headline, photos, floor plan", or null when it can be sent. */
+    public function stillNeededText(Listing $listing): ?string
+    {
+        $needed = $this->stillNeeded($listing);
+
+        return $needed === [] ? null : 'Still to add: '.implode(', ', array_map(fn (array $n) => mb_strtolower($n['label']), $needed)).'.';
+    }
+
+    public function needsFloorPlan(Listing $listing): bool
+    {
+        return $listing->listing_type !== ListingType::Rental && $listing->category === PropertyCategory::Residential
+            && in_array((string) $listing->property_type, self::FLOOR_PLAN_TYPES, true);
+    }
+
+    private function fixFor(string $field): string
+    {
+        return match ($field) {
+            'headline' => 'Write a headline buyers see first.',
+            'description' => 'Describe the home in at least 80 characters.',
+            'street address' => 'Add the street address.',
+            'price guide' => 'Add a price guide.',
+            'bedrooms' => 'Add the number of bedrooms.',
+            default => 'Add the '.$field.'.',
+        };
+    }
+
+    /**
      * @return array{key: string, label: string, passed: bool, detail: string|null}
      */
     private function photos(Listing $listing): array
     {
         $count = $listing->media()->where('type', MediaType::Photo->value)->count();
 
-        return $this->result('photos', 'Photos', $count >= self::MIN_PHOTOS, $count >= self::MIN_PHOTOS ? null : "{$count} photos; at least ".self::MIN_PHOTOS.' recommended');
+        return $this->result('photos', 'Photos', $count >= self::MIN_PHOTOS, $count >= self::MIN_PHOTOS ? null : "{$count} photos; at least ".self::MIN_PHOTOS.' needed');
     }
 
     /**

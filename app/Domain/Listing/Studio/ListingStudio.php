@@ -128,8 +128,6 @@ class ListingStudio
         }
         $values['features'] = $listing->features ?? [];
 
-        $missing = collect($this->checks->run($listing))->firstWhere('key', 'details');
-
         return [
             'id' => $listing->public_id,
             'address' => $listing->displayAddress(),
@@ -142,7 +140,9 @@ class ListingStudio
             'values' => $values,
             'price_display' => $listing->price_display,
             'warnings' => PriceRules::warnings($listing),
-            'missing' => $missing !== null && ! $missing['passed'] ? $missing['detail'] : null,
+            // Everything still needed before it can be sent for approval (Sprint 51.2), with the step to fix it.
+            'missing' => $this->checks->stillNeededText($listing),
+            'still_needed' => $this->checks->stillNeeded($listing),
             'photos' => $listing->media()->where('type', MediaType::Photo->value)->count(),
             'photoCoach' => $this->coach->summary($listing),
             'enhance' => ($e = app(PhotoEnhancer::class))->available() ? $e->allowance($listing) : null, // Sprint 44.1
