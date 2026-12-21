@@ -42,7 +42,7 @@ class AgencySignUp
         $agency = DB::transaction(function () use ($user, $details, $plan, $interval, $abn): Agency {
             $digits = (string) AbnLookup::normalise($details['abn']);
             // Sprint 51.6: the web address they chose, if it is still free; otherwise one made from the name.
-            $chosen = isset($details['slug']) && is_string($details['slug']) ? $details['slug'] : null;
+            $chosen = $details['slug'] ?? null;
             $slug = $chosen !== null && $this->available($chosen) ? $chosen : $this->slug($details['name']);
 
             $agency = Agency::query()->create([
@@ -80,7 +80,7 @@ class AgencySignUp
         });
 
         // Sprint 51.6: the website they picked is live straight away, filled with their name.
-        $template = isset($details['template']) && is_string($details['template']) ? $details['template'] : null;
+        $template = $details['template'] ?? null;
         $storefront = Storefront::query()->where('agency_id', $agency->id)->first();
         if ($template !== null && $storefront !== null) {
             app(WebsiteStarter::class)->start($storefront, $template, $user);
