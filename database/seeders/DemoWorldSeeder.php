@@ -21,6 +21,7 @@ use App\Domain\Crm\CrmSync;
 use App\Domain\Crm\Models\CrmConflict;
 use App\Domain\Crm\Models\CrmConnection;
 use App\Domain\Crm\Models\CrmLink;
+use App\Domain\Demo\DemoFloorPlan;
 use App\Domain\Enquiry\Enums\EnquirySource;
 use App\Domain\Enquiry\Enums\EnquiryStatus;
 use App\Domain\Enquiry\Models\Enquiry;
@@ -364,6 +365,25 @@ class DemoWorldSeeder extends Seeder
             }
             $i++;
         }
+        $this->floorPlansFor($listings);
+    }
+
+    /**
+     * A floor plan for every demo home (Sprint 51.4): homes for sale need one before they go for approval.
+     *
+     * @param  array<string, Listing>  $listings
+     */
+    private function floorPlansFor(array $listings): void
+    {
+        $library = app(MediaLibrary::class);
+        foreach ($listings as $key => $listing) {
+            if ($key === 'wattle' || $listing->media()->where('type', MediaType::FloorPlan->value)->exists()) {
+                continue;
+            }
+            $by = User::query()->find($listing->lead_agent_id ?? $listing->seller_id) ?? $this->people['jess'];
+            $plan = DemoFloorPlan::draw(max(1, (int) $listing->bedrooms), max(1, (int) $listing->bathrooms), (int) $listing->car_spaces > 0);
+            $library->addBytes($listing, $plan, 'floor-plan.png', MediaType::FloorPlan, $by, mime: 'image/png', extension: 'png');
+        }
     }
 
     private function photo(string $id, string $room, string $address): string
@@ -381,7 +401,25 @@ class DemoWorldSeeder extends Seeder
             }
         }
 
-        return $this->downloaded[$id] ?? $this->drawn($room, $address);
+        return $this->downloaded[$id] ?? $this->bundled($room, $id) ?? $this->drawn($room, $address);
+    }
+
+    /** Real photos kept with the app (free-to-use Pexels photos, as in the website templates), when the download fails (Sprint 51.4). */
+    private const BUNDLED = [
+        'exterior' => ['house-dusk-blue', 'house-white-modern', 'house-garden', 'house-contemporary', 'house-timber-modern', 'house-white-gable', 'house-single-storey', 'house-bungalow', 'house-cottage', 'house-lawn-wide'],
+        'living' => ['living-bright', 'living-curved', 'living-loft'],
+        'kitchen' => ['kitchen-island', 'kitchen-open', 'kitchen-white', 'kitchen-pendants', 'kitchen-brick'],
+        'bedroom' => ['bedroom-soft', 'bedroom-twin', 'bedroom-hotel'],
+        'bathroom' => ['bathroom'],
+    ];
+
+    private function bundled(string $room, string $id): ?string
+    {
+        $names = self::BUNDLED[$room] ?? self::BUNDLED['exterior'];
+        $file = public_path('images/site-templates/library/'.$names[abs(crc32($id)) % count($names)].'.jpg');
+        $bytes = is_file($file) ? file_get_contents($file) : false;
+
+        return is_string($bytes) && $bytes !== '' ? $bytes : null;
     }
 
     /** A clean drawn picture used when the photos can't be downloaded. */

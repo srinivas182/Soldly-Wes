@@ -111,6 +111,28 @@ until it's complete" rule matched to the page design; pricing that is all-or-not
    - the confirm-your-email note
    - the support contact.
 
+### 51.4 Listing page (owner, 21 Dec 2026: "highly professional like the big portals", "no mosaic or placeholders",
+"every listing page should match the template design", "each template should have its own variant")
+
+Market check: realestate.com.au and Domain lead with a photo grid, the price and address, key facts, a section
+menu, the agent card with call and email, inspections, the floor plan, the map and similar homes. Every listing
+looks the same on a portal; agency sites built on Rex, VaultRE or AgentBox show listings in one fixed layout too.
+
+Built:
+- The page: one large photo with thumbnails and a full-screen viewer (no mosaic), Floor plan and Video buttons,
+  overview, section menu, about, inspections, property details, features grouped (Inside, Outside, Energy and
+  comfort, Accessibility, Highlights), floor plan, video and tour, location, documents, track record, the person
+  selling it (photo, call, email) and three similar homes. Sections with nothing in them are not shown.
+- Each agency template has its own top of the listing page: Classic gallery, Modern split on dark, Coastal
+  full-width photo with floating thumbnails, Prestige cinematic photo and centred title, Rural photo with a card
+  over it, Rentals first photo beside a rent card, Urban very large address then the photo, Boutique arched photo,
+  Family photo with a column of thumbnails, New homes big photo then a facts bar.
+- The whole page uses the template's design (heading font, colours, background, corners). The design comes with
+  the listing, so the approval preview, the vendor's preview link and agents' sites look the same as the site.
+- Drafts in a preview never show empty boxes; Make an offer and enquiry buttons are off until it is live.
+- Listing photos are served on every address (back-office previews show them).
+- Demo homes get a floor plan drawn to their bedrooms, bathrooms and garage.
+
 ### 51.7 Ten agency website templates (owner, 21 Dec 2026: "make it 10/10")
 
 Market check: Rex, VaultRE and AgentBox websites come from a handful of themes that mostly change colours; custom

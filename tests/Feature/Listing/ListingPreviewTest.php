@@ -4,10 +4,14 @@ namespace Tests\Feature\Listing;
 
 use App\Domain\Agency\Enums\AgencyRole;
 use App\Domain\Agency\Models\Agency;
+use App\Domain\Demo\DemoFloorPlan;
 use App\Domain\Listing\Enums\PropertyCategory;
 use App\Domain\Listing\Models\Listing;
 use App\Domain\Listing\Models\ListingMedia;
 use App\Domain\Listing\Preview\PreviewLink;
+use App\Domain\Site\Models\SitePage;
+use App\Domain\Site\SiteBuilder;
+use App\Domain\Storefront\Models\Storefront;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Routing\Middleware\ThrottleRequests;
@@ -48,6 +52,44 @@ class ListingPreviewTest extends TestCase
 
         $other = User::factory()->create();
         $this->actingAs($other)->get("/seller/listings/{$this->listing->public_id}/preview")->assertForbidden();
+    }
+
+    /** Sprint 51.4: the page says who is selling and shows similar homes; the phone view loads the page alone. */
+    public function test_the_page_shows_who_sells_it_and_similar_homes_and_the_phone_view_has_no_bar(): void
+    {
+        $this->listing->forceFill(['show_seller_phone' => true])->save();
+        $this->seller->forceFill(['phone' => '0400 111 222'])->save();
+        $similar = Listing::factory()->active()->create(['agency_id' => null, 'seller_id' => User::factory()->create()->id, 'suburb_id' => $this->listing->suburb_id,
+            'postcode' => $this->listing->postcode, 'listing_type' => $this->listing->listing_type]);
+
+        $this->actingAs($this->seller)->get("/seller/listings/{$this->listing->public_id}/preview")
+            ->assertInertia(fn (AssertableInertia $p) => $p
+                ->where('listing.contact.kind', 'seller')
+                ->where('listing.contact.phone', '0400 111 222')
+                ->where('listing.similar.0.id', $similar->public_id)
+                ->where('preview.mode', 'studio'));
+        $this->actingAs($this->seller)->get("/seller/listings/{$this->listing->public_id}/preview?frame=1")
+            ->assertInertia(fn (AssertableInertia $p) => $p->where('preview', ['mode' => 'frame', 'back' => "/seller/listings/{$this->listing->public_id}/edit"]));
+    }
+
+    /** Sprint 51.4: the listing page uses the design of the website it belongs to, here SoldSolo's own for a private sale. */
+    public function test_the_page_follows_the_website_design_in_the_preview_too(): void
+    {
+        $house = Storefront::query()->create(['name' => 'SoldSolo', 'slug' => 'home', 'is_house' => true, 'primary_color' => '#1F5C4A']);
+        $preview = fn () => $this->actingAs($this->seller)->get("/seller/listings/{$this->listing->public_id}/preview?frame=1");
+        $preview()->assertInertia(fn (AssertableInertia $p) => $p->where('listing.design.look', null)->where('listing.design.primary', '#1F5C4A'));
+
+        SitePage::query()->create(['site' => SiteBuilder::forStorefront($house), 'slug' => '', 'title' => 'Home',
+            'draft' => ['sections' => [], 'seo' => [], 'look' => 'boutique'], 'published' => ['sections' => [], 'seo' => [], 'look' => 'prestige']]);
+        $this->assertSame('prestige', $house->look()); // what visitors see, not the draft
+        $preview()->assertInertia(fn (AssertableInertia $p) => $p->where('listing.design.look', 'prestige'));
+    }
+
+    public function test_demo_floor_plans_are_drawn_to_the_home(): void
+    {
+        $plan = DemoFloorPlan::draw(4, 2, true);
+        $this->assertStringStartsWith("\x89PNG", $plan);
+        $this->assertSame([1600, 1100], array_slice((array) getimagesizefromstring($plan), 0, 2));
     }
 
     public function test_a_shared_link_works_for_seven_days_and_sellers_links_cannot_approve(): void

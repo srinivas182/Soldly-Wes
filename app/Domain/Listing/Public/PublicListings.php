@@ -3,6 +3,7 @@
 namespace App\Domain\Listing\Public;
 
 use App\Domain\Agency\Models\Agency;
+use App\Domain\Agency\Models\AgentProfile;
 use App\Domain\Ai\AiClient;
 use App\Domain\Assistant\BuyerAssistant;
 use App\Domain\Contact\Phone;
@@ -24,12 +25,14 @@ use App\Domain\Listing\Studio\ListingSchema;
 use App\Domain\Listing\Studio\PriceRules;
 use App\Domain\Offer\Offers;
 use App\Domain\Sale\Results\SaleResults;
+use App\Domain\Storefront\Branding\Colours;
 use App\Domain\Storefront\Models\Storefront;
 use App\Domain\Vault\Models\Document;
 use App\Domain\Voice\Models\ListingPhoneLine;
 use App\Support\Brand;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 /**
@@ -66,6 +69,21 @@ class PublicListings
     public function path(Listing $listing): string
     {
         return '/property/'.Str::slug("{$listing->suburb_name} {$listing->state} {$listing->postcode}").'-'.Str::lower($listing->public_id);
+    }
+
+    /**
+     * The website design the listing page uses (Sprint 51.4): the look of the agency's site (SoldSolo's for
+     * private listings) and its brand colour, the same on the site, in previews and in approvals.
+     *
+     * @return array{look: string|null, primary: string|null}
+     */
+    public function design(Listing $listing): array
+    {
+        $storefront = $listing->agency_id !== null
+            ? Storefront::query()->where('agency_id', $listing->agency_id)->first()
+            : Storefront::query()->where('is_house', true)->first();
+
+        return ['look' => $storefront?->look(), 'primary' => $storefront !== null ? Colours::accessible($storefront->primary_color) : null];
     }
 
     /** The full page address on the storefront that shows the listing. */
@@ -218,7 +236,49 @@ class PublicListings
                 ? ['number' => Phone::display($line->number), 'tel' => $line->number.($line->code !== null ? ',,,'.$line->code : ''), 'code' => $line->code] : null,
             'suburb_id' => $listing->suburb_id,
             'updated_at' => $listing->updated_at?->toIso8601String(),
+            // Sprint 51.4: who is selling it, and similar homes, for a complete listing page.
+            'contact' => $this->contact($listing),
+            'similar' => $this->similar($listing),
+            'design' => $this->design($listing), // Sprint 51.4
         ];
+    }
+
+    /**
+     * The agent or private seller buyers deal with.
+     *
+     * @return array{kind: string, name: string, title: string|null, agency: string|null, photo: string|null, phone: string|null}|null
+     */
+    private function contact(Listing $listing): ?array
+    {
+        if ($listing->seller_id !== null) {
+            return ['kind' => 'seller', 'name' => 'The owner', 'title' => 'Selling privately', 'agency' => null, 'photo' => null,
+                'phone' => $listing->show_seller_phone ? $listing->seller?->phone : null];
+        }
+        $agent = $listing->leadAgent;
+        if ($agent === null) {
+            $agency = $listing->agency_id !== null ? Agency::query()->find($listing->agency_id) : null;
+
+            return $agency !== null ? ['kind' => 'agency', 'name' => $agency->name, 'title' => null, 'agency' => null, 'photo' => null, 'phone' => null] : null;
+        }
+        $profile = AgentProfile::acrossAgencies()->where('user_id', $agent->id)->where('agency_id', $listing->agency_id)->first();
+
+        return ['kind' => 'agent', 'name' => (string) $agent->name, 'title' => $profile?->title, 'agency' => Agency::query()->whereKey($listing->agency_id)->value('name'),
+            'photo' => $profile?->photo_path !== null ? Storage::disk('public')->url($profile->photo_path) : null, 'phone' => $profile?->phone];
+    }
+
+    /**
+     * Up to three other homes from the same seller side (the agency, or private sellers), nearby first.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function similar(Listing $listing): array
+    {
+        $base = Listing::acrossAgencies()->published()->with('photos')->whereKeyNot($listing->id)->where('listing_type', $listing->listing_type->value)
+            ->when($listing->agency_id !== null, fn (Builder $q) => $q->where('agency_id', $listing->agency_id), fn (Builder $q) => $q->whereNull('agency_id'));
+        $near = (clone $base)->where(fn (Builder $q) => $q->where('suburb_id', $listing->suburb_id)->orWhere('postcode', $listing->postcode))->latest('listed_at')->limit(3)->get();
+        $more = $near->count() < 3 ? (clone $base)->whereNotIn('id', $near->modelKeys())->latest('listed_at')->limit(3 - $near->count())->get() : collect();
+
+        return array_values($near->concat($more)->map(fn (Listing $l) => $this->card($l))->all());
     }
 
     /**

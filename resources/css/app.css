@@ -277,3 +277,58 @@
         transform: translateX(-50%);
     }
 }
+
+/*
+ * Listing pages in the agency website's design (Sprint 51.4): headings in the template's font, its
+ * background, corners and accent. Only inside .listing-look, so pages without a template are unchanged.
+ */
+.listing-look {
+    background: var(--look-surface);
+}
+.listing-look :is(h1, h2, h3, .text-3xl) {
+    font-family: var(--site-heading, inherit);
+    font-weight: var(--look-heading-weight, 700);
+    letter-spacing: var(--look-heading-tracking, -0.02em);
+}
+.listing-look :is(.rounded-2xl, .sm\:rounded-2xl) {
+    border-radius: var(--look-radius);
+}
+.listing-look .bg-brand-ink {
+    background-color: var(--site-primary);
+    color: var(--site-primary-text);
+}
+.listing-look .bg-brand-green {
+    background-color: var(--look-accent);
+}
+.listing-look .text-brand-green {
+    color: var(--site-primary);
+}
+.listing-look .bg-brand-cream\/95 {
+    background-color: color-mix(in srgb, var(--look-surface) 95%, transparent);
+}
+.listing-look .hover\:bg-brand-mint:hover {
+    background-color: color-mix(in srgb, var(--look-accent) 14%, transparent);
+}
+
+/* The price and address on a dark top (Sprint 51.4: Modern, Urban, New homes). */
+.listing-on-dark {
+    color: var(--look-dark-text, #fff);
+}
+.listing-on-dark :is(.text-brand-muted, nav) {
+    color: inherit;
+    opacity: 0.8;
+}
+.listing-on-dark .bg-white {
+    color: #1a1a1a;
+}
+.listing-on-dark a.underline {
+    color: inherit;
+}
+/* Urban: the address in very large words. */
+.listing-big-title h1 {
+    font-size: clamp(2.5rem, 6vw, 5rem);
+    line-height: 0.95;
+    text-transform: uppercase;
+    letter-spacing: -0.04em;
+    font-weight: 800;
+}

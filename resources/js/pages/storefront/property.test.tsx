@@ -77,22 +77,41 @@ const listing: PropertyPageData = {
 };
 
 describe('Listing page', () => {
-    it('shows the facts, the photos one at a time and the enquiry form', () => {
-        render(<Property listing={listing} />);
+    it('shows every section: photos, facts, description, features, floor plan, location, documents and the enquiry form', () => {
+        render(
+            <Property
+                listing={{
+                    ...listing,
+                    contact: { kind: 'agent', name: 'Sam Reid', title: 'Sales agent', agency: 'Northbank', photo: null, phone: '0400 000 000' },
+                }}
+            />,
+        );
 
         expect(screen.getByRole('heading', { level: 1, name: '12 Harbour St, Manly NSW 2095' })).toBeInTheDocument();
         expect(screen.getByText('$1,500,000')).toBeInTheDocument();
         expect(screen.getByText('3 beds')).toBeInTheDocument();
         expect(screen.getByText('Second paragraph.')).toBeInTheDocument();
         expect(screen.getByText('stone benchtops')).toBeInTheDocument();
-        expect(screen.getByRole('img', { name: 'Front of the property' })).toBeInTheDocument();
+        expect(screen.getByRole('heading', { name: 'Inside' })).toBeInTheDocument();
+        expect(screen.getAllByRole('img', { name: 'Front of the property' }).length).toBeGreaterThan(0);
         expect(screen.getByText('1 of 2')).toBeInTheDocument();
+        const menu = screen.getByRole('navigation', { name: 'On this page' });
+        expect(within(menu).getByRole('link', { name: 'Floor plan' })).toHaveAttribute('href', '#floor-plan');
+        expect(within(menu).getByRole('link', { name: 'Documents' })).toHaveAttribute('href', '#documents');
 
-        fireEvent.click(screen.getByRole('button', { name: 'Next photo' }));
-        expect(screen.getByRole('img', { name: 'Kitchen' })).toBeInTheDocument();
-        expect(screen.getByText('Digitally altered')).toBeInTheDocument();
+        // All photos open full screen and step through.
+        fireEvent.click(screen.getAllByRole('button', { name: /2 photos/ })[0]);
+        const viewer = screen.getByRole('dialog', { name: 'All photos' });
+        fireEvent.click(within(viewer).getByRole('button', { name: 'Next photo' }));
+        expect(within(viewer).getByRole('img', { name: 'Kitchen' })).toBeInTheDocument();
+        expect(within(viewer).getByText('Digitally altered')).toBeInTheDocument();
+        fireEvent.click(within(viewer).getByRole('button', { name: 'Close photos' }));
+
         expect(screen.getByRole('link', { name: /Floor plan 1/ })).toHaveAttribute('href', '/p/plan.pdf');
-        expect(screen.getByRole('link', { name: 'Get alerts for Manly' })).toHaveAttribute('href', '/buyer-alerts?suburb=7');
+        expect(screen.getByRole('link', { name: 'Alerts for Manly' })).toHaveAttribute('href', '/buyer-alerts?suburb=7');
+        expect(screen.getByText('Sam Reid')).toBeInTheDocument();
+        fireEvent.click(screen.getByRole('button', { name: 'Show phone number' }));
+        expect(screen.getByRole('link', { name: '0400 000 000' })).toHaveAttribute('href', 'tel:0400000000');
 
         fireEvent.change(screen.getByLabelText('Your name'), { target: { value: 'Bea' } });
         fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'bea@example.test' } });
@@ -105,9 +124,54 @@ describe('Listing page', () => {
         );
     });
 
+    it('shows an unfinished draft without empty boxes, and the buttons stay off until it is live (Sprint 51.4)', () => {
+        const { container } = render(
+            <Property
+                listing={{
+                    ...listing,
+                    status: 'draft',
+                    status_label: 'Draft',
+                    can_enquire: false,
+                    headline: null,
+                    description: 'Short.',
+                    photos: [],
+                    floor_plans: [],
+                }}
+                preview={{ mode: 'frame', back: '/agency/listings/l1/edit' }}
+            />,
+        );
+        expect(screen.getByRole('heading', { level: 1, name: '12 Harbour St, Manly NSW 2095' })).toBeInTheDocument();
+        expect(screen.queryByRole('region', { name: 'Floor plan' })).toBeNull();
+        expect(container.querySelector('[class*="border-dashed"]')).toBeNull();
+        expect(screen.getByText('Buyers will see these buttons once it’s live.')).toBeInTheDocument();
+        expect(screen.queryByText(/has been draft/)).toBeNull();
+    });
+
+    it.each([
+        ['classic', 'gallery'],
+        ['modern', 'split'],
+        ['coastal', 'wide'],
+        ['prestige', 'cinema'],
+        ['rural', 'card'],
+        ['rentals', 'side'],
+        ['urban', 'stacked'],
+        ['boutique', 'framed'],
+        ['family', 'rail'],
+        ['newhomes', 'project'],
+    ])('the %s website design has its own top for the listing (%s)', (look, top) => {
+        const photos = [1, 2, 3].map((id) => ({ id, src: `/p${id}.jpg`, srcset: '', alt: `Photo ${id}`, altered: false }));
+        const { container } = render(<Property listing={{ ...listing, photos, design: { look, primary: '#123456' } }} />);
+        expect(container.querySelector(`[data-top="${top}"]`)).not.toBeNull();
+        expect(container.querySelector(`[data-look="${look}"]`)).not.toBeNull();
+        expect(screen.getAllByRole('heading', { level: 1, name: '12 Harbour St, Manly NSW 2095' })).toHaveLength(1); // price and address once
+        expect(screen.getByRole('button', { name: 'All 3 photos' })).toBeInTheDocument();
+        fireEvent.click(screen.getByRole('button', { name: 'Show photo 2' }));
+        expect(screen.getByRole('button', { name: 'Open photo full screen: Photo 2' })).toBeInTheDocument();
+    });
+
     it('stops enquiries once sold and thanks buyers after sending', () => {
         const { unmount } = render(<Property listing={{ ...listing, status: 'sold', status_label: 'Sold', can_enquire: false }} />);
-        expect(screen.getByText('This property has been sold.')).toBeInTheDocument();
+        expect(screen.getByText('This home has been sold.')).toBeInTheDocument();
         unmount();
 
         page.props.flash.status = 'Thanks, your enquiry has been sent. You will hear back by email.';
