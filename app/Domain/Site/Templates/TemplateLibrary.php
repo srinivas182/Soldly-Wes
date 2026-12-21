@@ -258,7 +258,11 @@ final class TemplateLibrary
         foreach ($photos as $i => $photo) {
             $tokens['{p'.$i.'}'] = $photo;
         }
-        foreach ($d['blocks'] ?? [] as $block => $data) {
+        $overrides = is_array($d['blocks'] ?? null) ? $d['blocks'] : [];
+        foreach ($overrides as $block => $data) {
+            if (! is_array($data) || ! isset($blocks[$block])) {
+                continue;
+            }
             array_walk_recursive($data, function (mixed &$value) use ($tokens): void {
                 $value = is_string($value) ? strtr($value, $tokens) : $value;
             });
