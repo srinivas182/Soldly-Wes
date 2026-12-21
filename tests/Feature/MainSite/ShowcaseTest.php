@@ -54,6 +54,7 @@ class ShowcaseTest extends TestCase
     {
         $this->get('http://localhost/features')->assertOk()
             ->assertSee('<link rel="canonical" href="http://localhost/features">', false)
+            ->assertSee('<meta property="og:title" content="Why SoldSolo · SoldSolo">', false) // Sprint 52.3
             ->assertInertia(fn (AssertableInertia $page) => $page->component('platform/features')->where('count', FeatureCatalogue::count())->has('areas', 4));
         $this->get('http://localhost/sitemap.xml')->assertSee('http://localhost/features');
     }
