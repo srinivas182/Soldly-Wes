@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Platform;
 
 use App\Domain\Agency\Enums\BillingInterval;
+use App\Domain\Agency\Models\Agency;
 use App\Domain\Agency\Onboarding\AbnLookup;
 use App\Domain\Agency\Onboarding\AgencySignUp;
 use App\Domain\Agency\Subscriptions\AgencyBilling;
@@ -10,7 +11,12 @@ use App\Domain\Geo\Models\Suburb;
 use App\Domain\Marketing\Analytics\Funnel;
 use App\Domain\Marketing\Models\AgencyPlan;
 use App\Domain\Partners\Partners;
+use App\Domain\Site\Models\SitePage;
+use App\Domain\Site\SiteBuilder;
+use App\Domain\Site\SitePages;
 use App\Domain\Site\Templates\SiteTemplate;
+use App\Domain\Site\Templates\SiteTemplates;
+use App\Domain\Storefront\Models\Storefront;
 use App\Http\Controllers\Controller;
 use App\Http\Middleware\SetCurrentAgency;
 use App\Models\User;
@@ -48,6 +54,7 @@ class JoinController extends Controller
             'refCode' => is_string($request->cookie(Partners::COOKIE)) ? $request->cookie(Partners::COOKIE) : null, // Sprint 40.1
             // Sprint 51.6: the web address and the website, chosen at sign-up.
             'addressBase' => (string) config('soldly.domains.storefront_base'),
+            'selectedTemplate' => is_string($request->query('design')) ? $request->query('design') : null, // chosen from a full-page preview (Sprint 51.11)
             'templates' => SiteTemplate::query()->where('active', true)->where('builtin', true)->ordered()->get()->map(fn (SiteTemplate $t) => [
                 'key' => $t->key,
                 'name' => $t->name,
@@ -56,6 +63,30 @@ class JoinController extends Controller
                 'plans' => $plans->filter(fn (AgencyPlan $p) => $p->allowed_templates === null || in_array($t->key, $p->allowed_templates, true))->pluck('slug')->values(),
             ])->values(),
         ]);
+    }
+
+    /**
+     * A website design, full page, before signing up (Sprint 51.11, owner 21 Dec 2026: "should have preview for every
+     * template, open url to check preview and choose"). Filled in with the agency name they typed, and SoldSolo's own
+     * homes for sale as examples. Not indexed.
+     */
+    public function previewTemplate(Request $request, string $template, SitePages $pages): \Symfony\Component\HttpFoundation\Response
+    {
+        $model = SiteTemplate::query()->where('key', $template)->where('active', true)->where('builtin', true)->firstOrFail();
+        $name = trim((string) $request->query('name', ''));
+        $house = Storefront::query()->where('is_house', true)->first();
+        $sample = new Storefront(['name' => $name !== '' ? mb_substr($name, 0, 80) : 'Your agency', 'slug' => 'preview', 'primary_color' => $house?->primary_color]);
+        // Sample contact details, so the wording reads right; their own replace them at sign-up.
+        $sample->setRelation('agency', new Agency(['name' => $sample->name, 'phone' => '02 9000 0000', 'email' => 'hello@youragency.com.au']));
+        ['sections' => $sections] = app(SiteTemplates::class)->previewHome(SiteBuilder::forStorefront($house ?? $sample), $sample, $model->key);
+        $page = new SitePage(['site' => 'platform', 'slug' => '', 'title' => "{$model->name} design"]);
+
+        $response = $pages->render($page, ['sections' => $sections, 'seo' => ['title' => "{$model->name} design preview", 'description' => ''], 'look' => $model->key], preview: true, storefront: $house)
+            ->with('design', ['key' => $model->key, 'name' => $model->name, 'agency' => $sample->name])
+            ->toResponse($request);
+        $response->headers->set('X-Robots-Tag', 'noindex, nofollow');
+
+        return $response;
     }
 
     /** The live web address check while they type (Sprint 51.6). */

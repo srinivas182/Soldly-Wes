@@ -181,6 +181,15 @@ Built:
   listings, but their plan's tools pause with "Your plan is paused until you add your card in My plan."
 - Switching an agent back to "the agency pays" ends the agent's own subscription.
 
+### 51.11 Full-page design previews at sign-up (owner, 21 Dec 2026: "should have preview for every template, open url to check preview and choose")
+
+- Each design on the sign-up's "Your website" step has "Preview the full page". It opens
+  /agencies/join/designs/<design>?name=<agency name> in a new tab: the whole home page in that design, filled in
+  with the agency name typed, sample contact details and SoldSolo's own homes as examples. Not indexed.
+- A bar on the preview says what it is, with "Back to sign-up" and "Choose this design". Choosing picks it on the
+  sign-up page (which keeps everything typed) and closes the tab; opened on its own, it starts the sign-up with
+  that design picked.
+
 ### 51.6 Built (21 Dec 2026)
 
 - The sign-up is four steps with a progress bar and a summary beside it: Your fees, Your web address, Your

@@ -102,4 +102,20 @@ class AgencySignUpStepsTest extends TestCase
         $this->assertFalse(SitePage::query()->where('site', SiteBuilder::forStorefront($storefront))->exists(), 'The standard site, until they pick a design.');
         $this->assertNotNull(User::query()->where('email', 'lee@harbour.test')->first());
     }
+
+    /** Sprint 51.11: every design opens as a full page before signing up, with the typed name, to choose from there. */
+    public function test_each_design_opens_as_a_full_page_preview_with_the_agency_name(): void
+    {
+        $this->get('http://localhost/agencies/join/designs/prestige?name=Parul%20Realty')->assertOk()
+            ->assertHeader('X-Robots-Tag', 'noindex, nofollow')
+            ->assertInertia(fn (AssertableInertia $p) => $p
+                ->component('site/page')
+                ->where('design', ['key' => 'prestige', 'name' => 'Prestige', 'agency' => 'Parul Realty'])
+                ->where('page.look', 'prestige')
+                ->where('preview', true)
+                ->where('page.sections', fn ($sections) => str_contains((string) json_encode($sections), 'Parul Realty')
+                    && ! str_contains((string) json_encode($sections), '{agency}')));
+        $this->get('http://localhost/agencies/join/designs/nope')->assertNotFound();
+        $this->get('http://localhost/agencies/join?design=urban')->assertInertia(fn (AssertableInertia $p) => $p->where('selectedTemplate', 'urban'));
+    }
 }
