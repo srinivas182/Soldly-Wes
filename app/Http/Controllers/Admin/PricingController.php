@@ -14,6 +14,7 @@ use App\Domain\Marketing\Models\AgencyPlan;
 use App\Domain\Marketing\Models\SellerPackage;
 use App\Domain\Marketing\PackageRules;
 use App\Domain\Marketing\Showcase\FoundingOffer;
+use App\Domain\Marketing\Showcase\LiveDemo;
 use App\Domain\Shared\Settings\Settings;
 use App\Domain\Site\Templates\SiteTemplate;
 use App\Domain\Sre\SreCosts;
@@ -104,6 +105,7 @@ class PricingController extends Controller
                 ])->values(),
             ],
             'founding' => app(FoundingOffer::class)->settings(), // Sprint 52.2
+            'liveDemoUrl' => (string) $settings->get(LiveDemo::SETTING, ''), // Sprint 52.4
             'savings' => [
                 'commission_rate' => $settings->float('savings.commission_rate'),
                 'compare_package' => $settings->string('savings.compare_package'),
@@ -288,6 +290,15 @@ class PricingController extends Controller
         $offer->save(['enabled' => (bool) $data['enabled'], 'places' => (int) $data['places'], 'months' => (int) $data['months']]);
 
         return back()->with('status', 'founding-saved');
+    }
+
+    /** The booking page every "Book a demo" opens, such as GoHighLevel or Calendly (Sprint 52.4). Empty: our own demo page. */
+    public function updateLiveDemo(Request $request, LiveDemo $demo): RedirectResponse
+    {
+        $data = $request->validate(['url' => ['nullable', 'url', 'starts_with:https://', 'max:300']], ['url.starts_with' => 'Use the full https address of your booking page.']);
+        $demo->save($data['url'] ?? null);
+
+        return back()->with('status', 'live-demo-saved');
     }
 
     public function updateSavings(Request $request, Settings $settings): RedirectResponse

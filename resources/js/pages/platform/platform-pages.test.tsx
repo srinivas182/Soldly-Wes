@@ -21,8 +21,10 @@ vi.mock('@inertiajs/react', () => ({
     }),
 }));
 
+import { mainNav } from '@/layouts/platform-layout';
 import CollectionNotice from '../legal/collection-notice';
 import Demo from './demo';
+
 import PlatformHome, { type AgencyPlan } from './home';
 
 const plan = (slug: string, name: string, cents: number, extra: Partial<AgencyPlan> = {}): AgencyPlan => ({
@@ -105,15 +107,19 @@ describe('SoldSolo for agencies home page (Sprint 52.2)', () => {
         expect(within(pricing).getByText(/plus \$50/)).toBeInTheDocument();
     });
 
-    it('shows the demo band and the founding offer only when they are on', () => {
+    it('books live demos on HQ’s booking page when set, and shows the founding offer only when it is on', () => {
         const { unmount } = render(<PlatformHome plans={plans} faqs={faqs} />);
-        expect(screen.queryByRole('link', { name: 'Open the demo agency' })).not.toBeInTheDocument();
+        expect(screen.getAllByRole('link', { name: 'Schedule a live demo' })[0]).toHaveAttribute('href', '/demo');
         expect(screen.queryByRole('heading', { name: /Founding agencies/ })).not.toBeInTheDocument();
         unmount();
-        render(<PlatformHome plans={plans} faqs={faqs} demoUrl="/demo-agency" founding={{ places: 10, taken: 3, months: 24 }} />);
-        expect(screen.getByRole('link', { name: 'Open the demo agency' })).toHaveAttribute('href', '/demo-agency');
+        (page.props as Record<string, unknown>).brand = { demoUrl: 'https://calendly.com/soldly/demo' };
+        render(<PlatformHome plans={plans} faqs={faqs} founding={{ places: 10, taken: 3, months: 24 }} />);
+        const booking = screen.getAllByRole('link', { name: /Schedule a live demo/ })[0];
+        expect(booking).toHaveAttribute('href', 'https://calendly.com/soldly/demo');
+        expect(booking).toHaveAttribute('target', '_blank');
         expect(screen.getByRole('heading', { name: 'Founding agencies: 10 places' })).toBeInTheDocument();
         expect(screen.getByRole('img', { name: '3 of 10 places taken, 7 left' })).toBeInTheDocument();
+        delete (page.props as Record<string, unknown>).brand;
     });
 
     it('sells to agencies only: no private-seller packages on the page', () => {
@@ -159,5 +165,20 @@ describe('Legal pages', () => {
 
         rerender(<CollectionNotice legal={{ ...legal, reviewed: true }} contact={{ privacy_email: 'privacy@soldly.test' }} />);
         expect(screen.queryByRole('note')).toBeNull();
+    });
+});
+
+describe('Main menu (Sprint 52.2, 52.4)', () => {
+    it('is about the product, with Find a SoldSolo agency only once the directory opens', () => {
+        expect(mainNav([], '').map((i) => i.label)).toEqual([
+            'Home',
+            'How it works',
+            'Designs',
+            'Why SoldSolo',
+            'Switch to SoldSolo',
+            'Pricing',
+            'Contact us',
+        ]);
+        expect(mainNav([], '', true)).toContainEqual({ label: 'Find a SoldSolo agency', href: '/agents' });
     });
 });

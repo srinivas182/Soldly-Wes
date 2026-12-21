@@ -53,8 +53,6 @@ interface PlatformHomeProps {
     fromCents?: number | null;
     /** The founding-agency offer, when HQ has it on and places are left (Sprint 52.2). */
     founding?: FoundingOffer | null;
-    /** One click into the demo agency, where the demo is on (Sprint 52.4). */
-    demoUrl?: string | null;
     /** Releases HQ leaves on the site (Sprint 36.2). */
     recent?: { id: number; title: string; body: string; date: string | null }[];
 }
@@ -176,7 +174,6 @@ export default function PlatformHome({
     trialDays = 14,
     fromCents = null,
     founding = null,
-    demoUrl = null,
     recent = [],
 }: PlatformHomeProps) {
     const name = usePage<SharedData>().props.brand?.name ?? 'SoldSolo';
@@ -190,7 +187,7 @@ export default function PlatformHome({
             <HeroCarousel name={name} trialDays={trialDays} />
             <PortalsStrip />
             <PlatformMap name={name} />
-            {demoUrl && <DemoBand name={name} url={demoUrl} />}
+            <DemoBand name={name} />
             <Pains name={name} />
             <IncomeCalculator name={name} plans={plans} />
             <Integrations name={name} />

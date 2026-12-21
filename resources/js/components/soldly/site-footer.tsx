@@ -57,7 +57,10 @@ export function SiteFooter({ notes }: { notes?: ReactNode }) {
             links: [
                 { label: 'Switch to SoldSolo', href: `${platform}/move`, external: onHouse },
                 { label: 'Start free trial', href: `${platform}/agencies/join`, external: onHouse },
-                { label: 'Book a demo', href: `${platform}/demo`, external: onHouse },
+                // Sprint 52.4: HQ's booking page (GoHighLevel or Calendly) when set, otherwise our demo page.
+                brand?.demoUrl && /^https:\/\//.test(brand.demoUrl)
+                    ? { label: 'Book a demo', href: brand.demoUrl, external: true }
+                    : { label: 'Book a demo', href: `${platform}/demo`, external: onHouse },
                 { label: 'Partners', href: `${platform}/partners`, external: onHouse },
             ],
         },
@@ -68,6 +71,7 @@ export function SiteFooter({ notes }: { notes?: ReactNode }) {
                 { label: 'Help centre', href: `${platform}/help`, external: onHouse },
                 onHouse ? { label: 'Contact us', href: '/contact-us' } : { label: 'Contact us', href: '/contact' },
                 { label: 'Selling your home?', href: `${main}/sell`, external: true },
+                ...(brand?.directoryOpen ? [{ label: 'Find a SoldSolo agency', href: `${main}/agents`, external: true }] : []),
                 { label: 'Staying safe from scams', href: `${house}/staying-safe`, external: !onHouse },
             ],
         },

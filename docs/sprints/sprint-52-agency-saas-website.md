@@ -12,7 +12,7 @@ Owner's decisions, 21 Dec 2026 (Srini, for Wes). Status: **approved 21 Dec 2026*
 3. **"Find a Soldly agency"** shows in the menu only once HQ has at least 10 agencies live on the platform.
 4. **The brand is Soldly.** soldsolo.com.au is only the domain (the server's `SOLDLY_BRAND_NAME` is set by the owner).
 5. **The home page must read like the market leader's SaaS page**, not a website builder: a carousel hero of
-   agency needs, the platform, a live demo agency, agencies' problems, the money, integrations, designs, Australian
+   agency needs, the platform, a live demo booking, agencies' problems, the money, integrations, designs, Australian
    rules, switching, pricing and a founding-agency offer. Ask Soldly is on every page.
 6. **Menu:** Home, How it works, Designs, Why Soldly, Switch to Soldly, Pricing, Contact us.
 7. **Why Soldly (the features page)** opens with the agency's journey as a curved road, then every module with
@@ -70,10 +70,11 @@ rules (state forms, altered-photo labels, data in Sydney) stated plainly.
 - `/features` becomes Why Soldly: the journey road (nine stops; a numbered list on phones), then nine modules, each
   with the challenge, the Soldly way, what's included (from FeatureCatalogue) and a product picture.
 
-### 52.4 Live demo agency and the agency directory
+### 52.4 Schedule a live demo, and the agency directory
 
-- "Open the demo agency": one click signs a visitor in as the demo principal, only where the demo is on
-  (`SOLDLY_DEMO`), rate limited, never on a real account, and with the demo bar shown.
+- Changed by the owner, 21 Dec 2026: no shared demo account (Northbank is being removed with its old data). Instead,
+  **"Schedule a live demo"** opens HQ's booking page, a GoHighLevel or Calendly link set in Admin → Plans and pricing,
+  in a new tab. Every "Book a demo" on the main site uses it; with none set they open the demo page on this site.
 - "Find a Soldly agency" in the menu and footer only when 10 or more agencies are live and listed; it opens the
   existing agent directory.
 
@@ -81,3 +82,21 @@ rules (state forms, altered-photo labels, data in Sydney) stated plainly.
 
 Customer logos, quotes and results (none exist yet); the product video; company logos for integrations (names
 only until permission is given).
+
+## Built (21 Dec 2026)
+
+- **52.1** `SOLDLY_HQ_PRIVATE_SALES` (off): `IdentifyStorefront` sends the house storefront's selling pages to `/sell`;
+  `SellerCheckout::createOrder` refuses house orders; `PackageCreditController` create/store go to `/sell`;
+  `SellPagesController::sell` renders "Selling your home? Sell with a local agency" (`directoryOpen` from
+  `AgentDirectory::isOpen()`, 10 agencies); the old seller pages redirect (301). HQ menu without Approvals, Listings
+  and Our own storefront; footer "Selling your home?". Tests: `AgenciesOnlyTest`; phpunit keeps the old house flow
+  on for its existing tests.
+- **52.2** `platform/home` rebuilt from `components/soldly/marketing/hero-carousel.tsx` and `home-sections.tsx`
+  (Bricolage Grotesque for headings, self-hosted); `FoundingOffer` with Admin → Plans and pricing → Founding-agency
+  offer (`PUT /admin/pricing/founding`); `/how-it-works`, `/designs`; new menu and footer. Tests:
+  `AgencyHomePageTest`, `platform-pages.test.tsx`.
+- **52.3** `/features` is Why Soldly: the journey road (`JOURNEY`, `roadPath`), nine modules with anchors, then every
+  feature from FeatureCatalogue. Tests: `features.test.tsx`, `ShowcaseTest`.
+- **52.4** `LiveDemo` (`demo.booking_url`, https only) set at `PUT /admin/pricing/live-demo`; shared as
+  `brand.demoUrl`; `DemoLink` opens it in a new tab from the home band, the final call to action, the menu and the
+  footer. `brand.directoryOpen` for the menu and footer. Tests: `LiveDemoAndDirectoryTest`, `platform-pages.test.tsx`.

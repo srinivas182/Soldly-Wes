@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Domain\Agency\Directory\AgentDirectory;
 use App\Domain\Agency\Models\Agency;
 use App\Domain\Agency\Move\Assist\SupportGrant;
 use App\Domain\AgentTools\AgentTools;
@@ -9,6 +10,7 @@ use App\Domain\Billing\Gst;
 use App\Domain\Ideas\Ideas;
 use App\Domain\Identity\Area;
 use App\Domain\Identity\AreaResolver;
+use App\Domain\Marketing\Showcase\LiveDemo;
 use App\Domain\Mcs\McsPartner;
 use App\Domain\Shared\Features\FeatureManager;
 use App\Domain\Shared\Security\Turnstile;
@@ -158,6 +160,8 @@ class HandleInertiaRequests extends Middleware
             'developersUrl' => $scheme.'://'.config('soldly.domains.developers'),
             'social' => is_array($links) ? array_values(array_filter($links, 'is_string')) : [],
             'mainPages' => MainSiteNav::available(), // main-site pages built so far (Sprint 29.2)
+            'directoryOpen' => app(AgentDirectory::class)->isOpen(), // "Find a Soldly agency" once 10 are listed (Sprint 52.4)
+            'demoUrl' => app(LiveDemo::class)->url(), // "Book a demo": HQ's GoHighLevel or Calendly page, or /demo (Sprint 52.4)
         ];
     }
 

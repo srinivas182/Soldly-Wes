@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { type ComponentType, useId, useState } from 'react';
 
+import { DemoLink } from '@/components/soldly/marketing/demo-link';
 import { formatCents } from '@/lib/money';
 import { quote, type TierPricing } from '@/lib/plan-pricing';
 import { cn } from '@/lib/utils';
@@ -118,23 +119,25 @@ export function PlatformMap({ name }: { name: string }) {
     );
 }
 
-/** "Look around a real agency" (Sprint 52.4): only where the one-click demo agency is on. */
-export function DemoBand({ name, url }: { name: string; url: string }) {
+/**
+ * "Schedule a live demo" (Sprint 52.4, owner 21 Dec 2026): a professional call booked on HQ's booking page
+ * (GoHighLevel or Calendly), in place of a shared demo account.
+ */
+export function DemoBand({ name }: { name: string }) {
     return (
         <section aria-labelledby="demo-title" className="bg-brand-green py-20 text-white">
             <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 sm:px-6 lg:grid-cols-[.9fr_1.1fr]">
                 <div>
-                    <SectionTitle id="demo-title">Look around a real agency before you sign up.</SectionTitle>
+                    <SectionTitle id="demo-title">See it with your agency in mind.</SectionTitle>
                     <p className="mt-5 max-w-xl text-lg text-white/80">
-                        Open Northbank Property, our demo agency, signed in as the principal. Click through everything your team would use. No form,
-                        no sales call.
+                        Book a 20-minute live demo with our team. Pick a time that suits you and we’ll walk you through {name} on a video call.
                     </p>
                     <ul className="mt-5 space-y-2 text-white/90">
                         {[
-                            'The dashboard with today’s buyers, offers and follow-ups',
-                            'The seller pipeline and private-sale packages',
-                            'Listings, portal status and the buyer board',
-                            `Ask ${name}, ready to try`,
+                            'Your website in the design you like, with your agency’s name',
+                            'Private-sale packages and what they could earn you',
+                            'How we move your data in, and what stays live while you switch',
+                            'Your questions answered, and your trial set up if you’re ready',
                         ].map((t) => (
                             <li key={t} className="flex gap-3">
                                 <span aria-hidden="true" className="border-brand-gold mt-1.5 h-3 w-1.5 shrink-0 rotate-45 border-r-2 border-b-2" />
@@ -143,10 +146,10 @@ export function DemoBand({ name, url }: { name: string; url: string }) {
                         ))}
                     </ul>
                     <div className="mt-7 flex flex-wrap items-center gap-4">
-                        <a href={url} className="text-brand-ink inline-flex min-h-12 items-center rounded-full bg-white px-6 font-semibold">
-                            Open the demo agency
-                        </a>
-                        <span className="text-sm text-white/70">Made-up people and homes. Nothing is really sent.</span>
+                        <DemoLink className="text-brand-ink inline-flex min-h-12 items-center rounded-full bg-white px-6 font-semibold">
+                            Schedule a live demo
+                        </DemoLink>
+                        <span className="text-sm text-white/70">Free, no obligation.</span>
                     </div>
                 </div>
                 <div className="relative">
@@ -155,7 +158,7 @@ export function DemoBand({ name, url }: { name: string; url: string }) {
                     </span>
                     <img
                         src="/images/marketing/app-dashboard.jpg"
-                        alt="The demo agency’s dashboard"
+                        alt="The agency dashboard you’ll see in the demo"
                         loading="lazy"
                         className="rounded-xl shadow-[0_40px_80px_-30px_rgba(0,0,0,.6)]"
                     />
@@ -589,12 +592,9 @@ export function FinalCta({ trialDays }: { trialDays: number }) {
                     >
                         Start your free trial
                     </Link>
-                    <Link
-                        href="/demo"
-                        className="inline-flex min-h-12 items-center rounded-full border border-white/55 px-6 font-semibold whitespace-nowrap"
-                    >
-                        Book a 20-minute demo
-                    </Link>
+                    <DemoLink className="inline-flex min-h-12 items-center rounded-full border border-white/55 px-6 font-semibold whitespace-nowrap">
+                        Schedule a live demo
+                    </DemoLink>
                 </div>
             </div>
         </section>
