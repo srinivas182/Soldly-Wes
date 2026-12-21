@@ -5,9 +5,25 @@ import InputError from '@/components/input-error';
 import { PageHeader } from '@/components/soldly/page-header';
 import { SectionCard } from '@/components/soldly/section-card';
 import BackOfficeShell from '@/layouts/back-office-shell';
+import { formatCents } from '@/lib/money';
 import { type SharedData } from '@/types';
 
+export interface Seat {
+    membership_id: number;
+    user_id: number;
+    name: string;
+    role: string;
+    plan: string | null;
+    plan_name: string;
+    paid_by: 'agency' | 'agent';
+    status: 'unpaid' | 'active' | 'past_due' | 'cancelled' | null;
+}
+
 interface TeamProps {
+    seats?: Seat[];
+    agentPlans?: { slug: string; name: string; price_cents: number }[];
+    interval?: 'month' | 'year';
+    trial?: boolean;
     members: { id: number; name: string; email: string; role: string; role_label: string }[];
     invitations: { id: number; email: string; role_label: string; expires_at: string }[];
     roles: { value: string; label: string }[];
@@ -16,11 +32,134 @@ interface TeamProps {
     canManage: boolean;
 }
 
+const payStatus = (seat: Seat, trial: boolean): { text: string; tone: string } | null => {
+    if (seat.paid_by === 'agency') return null;
+    if (seat.status === 'active') return { text: 'Card added', tone: 'bg-tone-green-bg text-tone-green-fg' };
+    if (seat.status === 'past_due') return { text: 'Payment failed', tone: 'bg-tone-red-bg text-tone-red-fg' };
+    return trial
+        ? { text: 'Free during your trial; card needed after', tone: 'bg-tone-amber-bg text-tone-amber-fg' }
+        : { text: 'Waiting for their card', tone: 'bg-tone-red-bg text-tone-red-fg' };
+};
+
+/**
+ * Each agent's plan and who pays for it (Sprint 51.5, owner 21 Dec 2026: "Agency chooses who pays"). The agency
+ * pays the office fee; each agent is on the plan that suits them, paid by the agency or by the agent.
+ */
+export function AgentPlans({
+    seats,
+    plans,
+    interval,
+    trial,
+    canManage,
+}: {
+    seats: Seat[];
+    plans: { slug: string; name: string; price_cents: number }[];
+    interval: 'month' | 'year';
+    trial: boolean;
+    canManage: boolean;
+}) {
+    const save = (seat: Seat, plan: string | null, paidBy: string) =>
+        router.put(`/agency/team/members/${seat.membership_id}/plan`, { plan, paid_by: paidBy }, { preserveScroll: true });
+    const per = interval === 'year' ? 'a year' : 'a month';
+    return (
+        <SectionCard title="Agents’ plans and who pays">
+            <p className="text-brand-muted text-sm">
+                Each agent is on the plan that suits them, and their tools follow it. Choose who pays for each agent: your agency, on your bill, or
+                the agent, with their own card. Prices are before GST.
+            </p>
+            <div className="mt-4 overflow-x-auto">
+                <table className="w-full text-left text-sm">
+                    <thead className="text-brand-muted">
+                        <tr>
+                            <th scope="col" className="py-2 pr-3 font-medium">
+                                Agent
+                            </th>
+                            <th scope="col" className="py-2 pr-3 font-medium">
+                                Plan
+                            </th>
+                            <th scope="col" className="py-2 pr-3 font-medium">
+                                Who pays
+                            </th>
+                            <th scope="col" className="py-2 font-medium">
+                                <span className="sr-only">Payment</span>
+                            </th>
+                        </tr>
+                    </thead>
+                    <tbody className="divide-brand-line divide-y">
+                        {seats.map((seat) => {
+                            const status = payStatus(seat, trial);
+                            return (
+                                <tr key={seat.membership_id}>
+                                    <th scope="row" className="py-3 pr-3 font-semibold">
+                                        {seat.name}
+                                        <span className="text-brand-muted block text-xs font-normal">{seat.role}</span>
+                                    </th>
+                                    <td className="py-3 pr-3">
+                                        {canManage ? (
+                                            <select
+                                                aria-label={`Plan for ${seat.name}`}
+                                                className="border-brand-line min-h-10 rounded-xl border bg-white px-3"
+                                                value={seat.plan ?? ''}
+                                                onChange={(e) => save(seat, e.target.value, seat.paid_by)}
+                                            >
+                                                {plans.map((p) => (
+                                                    <option key={p.slug} value={p.slug}>
+                                                        {p.name}, {formatCents(p.price_cents)} {per}
+                                                    </option>
+                                                ))}
+                                            </select>
+                                        ) : (
+                                            seat.plan_name
+                                        )}
+                                    </td>
+                                    <td className="py-3 pr-3">
+                                        {canManage ? (
+                                            <select
+                                                aria-label={`Who pays for ${seat.name}`}
+                                                className="border-brand-line min-h-10 rounded-xl border bg-white px-3"
+                                                value={seat.paid_by}
+                                                onChange={(e) => save(seat, seat.plan, e.target.value)}
+                                            >
+                                                <option value="agency">The agency</option>
+                                                <option value="agent">{seat.name.split(' ')[0]}</option>
+                                            </select>
+                                        ) : seat.paid_by === 'agency' ? (
+                                            'The agency'
+                                        ) : (
+                                            seat.name.split(' ')[0]
+                                        )}
+                                    </td>
+                                    <td className="py-3">
+                                        {status && (
+                                            <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${status.tone}`}>{status.text}</span>
+                                        )}
+                                    </td>
+                                </tr>
+                            );
+                        })}
+                    </tbody>
+                </table>
+            </div>
+        </SectionCard>
+    );
+}
+
 const field =
     'border-brand-line focus-visible:ring-brand-green mt-1.5 block w-full rounded-xl border bg-white px-4 py-2.5 outline-none focus-visible:ring-2';
 
 /** The agency team, pending invitations and the plan's member limit. */
-export default function Team({ members, invitations, roles, limit, used, canManage }: TeamProps) {
+export default function Team({
+    members,
+    invitations,
+    roles,
+    limit,
+    used,
+    canManage,
+    seats = [],
+    agentPlans = [],
+    interval = 'month',
+    trial = false,
+}: TeamProps) {
     const { flash } = usePage<SharedData>().props;
     const form = useForm({ email: '', role: 'agent' });
     const full = limit !== null && used >= limit;
@@ -113,6 +252,12 @@ export default function Team({ members, invitations, roles, limit, used, canMana
                         </>
                     )}
                 </SectionCard>
+
+                {agentPlans.length > 0 && seats.length > 0 && (
+                    <div className="xl:col-span-2">
+                        <AgentPlans seats={seats} plans={agentPlans} interval={interval} trial={trial} canManage={canManage} />
+                    </div>
+                )}
 
                 {canManage && (
                     <SectionCard title="Invite someone">

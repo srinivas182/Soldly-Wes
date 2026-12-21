@@ -73,6 +73,7 @@ use App\Http\Controllers\Agency\SwitchAgencyController;
 use App\Http\Controllers\Agency\TeamController;
 use App\Http\Controllers\Agency\WebsiteBotController;
 use App\Http\Controllers\Agency\WebsiteRequestsController;
+use App\Http\Controllers\Agent\AgentPlanController;
 use App\Http\Controllers\Agent\AgentWebsiteController;
 use App\Http\Controllers\Agent\AppraisalRequestsController as AgentAppraisalRequestsController;
 use App\Http\Controllers\Agent\BookingsController as AgentBookingsController;
@@ -667,6 +668,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
     });
     Route::get('agent', AgentHomeController::class)->middleware('area:agent')->name('agent.home');
     Route::middleware('area:agent')->prefix('agent')->name('agent.')->group(function () {
+        // The agent's plan and, when they pay for it, their card (Sprint 51.5).
+        Route::get('my-plan', [AgentPlanController::class, 'show'])->name('my-plan');
+        Route::post('my-plan/checkout', [AgentPlanController::class, 'checkout'])->middleware('throttle:10,1')->name('my-plan.checkout');
+        Route::post('my-plan/card', [AgentPlanController::class, 'card'])->middleware('throttle:10,1')->name('my-plan.card');
         Route::middleware('tool:contacts')->group(fn () => AgentContactsController::routes()); // contacts, timelines and who to call (Sprint 33.1); switchable (Sprint 33.9)
         ContactExportController::routes(); // a copy of their private contacts, with the principal's approval (Sprint 33.9)
         Route::middleware('tool:website')->group(fn () => AgentWebsiteBuilderController::routes()); // every agent's own website in the builder (Sprint 33.2); switchable (Sprint 33.9)
@@ -978,6 +983,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::post('webhook-deliveries/{delivery}/replay', [ApiPartnersController::class, 'replay'])->middleware('throttle:30,1')->middleware('plan.feature:api')->name('api.webhooks.replay');
             Route::post('setup/brand', [SetupController::class, 'updateBrand'])->name('setup.brand');
             Route::post('team/invitations', [TeamController::class, 'invite'])->middleware('throttle:public-forms')->name('team.invite');
+            Route::put('team/members/{membership}/plan', [TeamController::class, 'setPlan'])->whereNumber('membership')->name('team.plan'); // Sprint 51.5
             Route::delete('team/invitations/{invitation}', [TeamController::class, 'revoke'])->name('team.revoke');
 
             Route::get('packages', [PackageController::class, 'index'])->name('packages.index');

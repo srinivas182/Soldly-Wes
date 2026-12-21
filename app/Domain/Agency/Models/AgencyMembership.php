@@ -5,6 +5,7 @@ namespace App\Domain\Agency\Models;
 use App\Domain\Agency\Enums\AgencyRole;
 use App\Domain\Agency\Enums\MembershipStatus;
 use App\Domain\Agency\Jobs\SyncBilledAgents;
+use App\Domain\Marketing\Models\AgencyPlan;
 use App\Domain\Shared\Audit\Auditable;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -21,6 +22,8 @@ use Illuminate\Support\Carbon;
  * @property MembershipStatus $status
  * @property int|null $invited_by
  * @property Carbon|null $joined_at
+ * @property int|null $agent_plan_id the agent's own plan (Sprint 51.5); null is the agency's plan
+ * @property string $paid_by agency or agent (Sprint 51.5)
  */
 class AgencyMembership extends Pivot
 {
@@ -30,7 +33,11 @@ class AgencyMembership extends Pivot
 
     public $incrementing = true;
 
-    protected $fillable = ['agency_id', 'user_id', 'role', 'status', 'invited_by', 'joined_at'];
+    protected $fillable = ['agency_id', 'user_id', 'role', 'status', 'invited_by', 'joined_at', 'agent_plan_id', 'paid_by'];
+
+    public const PAID_BY_AGENCY = 'agency';
+
+    public const PAID_BY_AGENT = 'agent';
 
     protected function casts(): array
     {
@@ -39,6 +46,12 @@ class AgencyMembership extends Pivot
             'status' => MembershipStatus::class,
             'joined_at' => 'datetime',
         ];
+    }
+
+    /** @return BelongsTo<AgencyPlan, $this> */
+    public function agentPlan(): BelongsTo
+    {
+        return $this->belongsTo(AgencyPlan::class, 'agent_plan_id');
     }
 
     /**

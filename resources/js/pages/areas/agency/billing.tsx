@@ -45,6 +45,8 @@ interface BillingProps {
     plans: Plan[];
     usage: { members: number; offices: number };
     agents?: number;
+    /** Sprint 51.5: agents who pay for their own plan, not on this bill. */
+    agentsPayingThemselves?: number;
     sre_feed?: boolean;
     /** Sprint 31.4: the feed and its price stop at the next billing date. */
     sre_feed_off_at?: string | null;
@@ -65,6 +67,7 @@ export default function Billing({
     plans,
     usage,
     agents = 1,
+    agentsPayingThemselves = 0,
     sre_feed = false,
     sre_feed_off_at = null,
     invoices,
@@ -177,6 +180,16 @@ export default function Billing({
                             {agents} agent{agents === 1 ? '' : 's'} with a website switched on. Only these agents count towards a per-agent price;
                             admins and assistants are free.
                         </p>
+                        {agentsPayingThemselves > 0 && (
+                            <p>
+                                {agentsPayingThemselves} agent{agentsPayingThemselves === 1 ? ' pays' : 's pay'} for their own plan, so{' '}
+                                {agentsPayingThemselves === 1 ? 'isn’t' : 'aren’t'} on this bill. Choose each agent’s plan and who pays on the{' '}
+                                <a href="/agency/team" className="underline">
+                                    Team page
+                                </a>
+                                .
+                            </p>
+                        )}
                     </div>
                     <InputError message={errors.plan} className="mt-3" />
                     <div className="mt-5 flex flex-wrap gap-3">

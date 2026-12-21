@@ -3,11 +3,15 @@
 namespace App\Http\Controllers\Agency;
 
 use App\Domain\Agency\Enums\AgencyRole;
+use App\Domain\Agency\Enums\BillingInterval;
+use App\Domain\Agency\Enums\SubscriptionStatus;
 use App\Domain\Agency\Models\Agency;
 use App\Domain\Agency\Models\AgencyInvitation;
 use App\Domain\Agency\Models\AgencyMembership;
 use App\Domain\Agency\Onboarding\TeamInvitations;
+use App\Domain\Agency\Seats\AgentSeats;
 use App\Domain\Agency\Subscriptions\PlanLimits;
+use App\Domain\Marketing\Models\AgencyPlan;
 use App\Domain\Shared\Tenancy\CurrentAgency;
 use App\Http\Controllers\Controller;
 use App\Models\User;
@@ -46,7 +50,31 @@ class TeamController extends Controller
             'limit' => $agency->subscription?->plan->max_members,
             'used' => $limits->members($agency),
             'canManage' => $this->current->role()?->canManageTeam() === true,
+            // Sprint 51.5: each agent's plan and who pays.
+            'seats' => app(AgentSeats::class)->forAgency($agency),
+            'agentPlans' => app(AgentSeats::class)->plans($agency->subscription?->plan)->map(fn (AgencyPlan $p) => [
+                'slug' => $p->slug,
+                'name' => $p->name,
+                'price_cents' => $agency->subscription?->interval === BillingInterval::Year ? $p->extra_agent_yearly_cents : $p->extra_agent_monthly_cents,
+            ])->values(),
+            'interval' => $agency->subscription !== null ? $agency->subscription->interval->value : 'month',
+            'trial' => $agency->subscription?->status === SubscriptionStatus::Trialing,
         ]);
+    }
+
+    /** The principal sets an agent's plan and who pays for it (Sprint 51.5). */
+    public function setPlan(Request $request, AgencyMembership $membership, AgentSeats $seats): RedirectResponse
+    {
+        abort_unless($this->current->role()?->canManageTeam() === true, 403);
+        $agency = $this->agency();
+        abort_unless($membership->agency_id === $agency->id, 404);
+        $data = $request->validate(['plan' => ['nullable', 'string', 'exists:agency_plans,slug'], 'paid_by' => ['required', Rule::in([AgencyMembership::PAID_BY_AGENCY, AgencyMembership::PAID_BY_AGENT])]]);
+        $plan = isset($data['plan']) ? AgencyPlan::query()->where('slug', $data['plan'])->first() : null;
+        $user = $request->user();
+        abort_unless($user instanceof User, 403);
+        $seats->set($agency, $membership, $plan, $data['paid_by'], $user);
+
+        return back()->with('status', 'Saved. '.($data['paid_by'] === AgencyMembership::PAID_BY_AGENT ? $membership->user?->name.' will be asked to add their card.' : 'It’s on your agency’s bill.'));
     }
 
     public function invite(Request $request, TeamInvitations $invitations): RedirectResponse

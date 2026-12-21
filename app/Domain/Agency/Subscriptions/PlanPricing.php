@@ -44,7 +44,89 @@ class PlanPricing
             ->where('status', MembershipStatus::Active->value)
             ->whereIn('role', [AgencyRole::Principal->value, AgencyRole::Agent->value])
             ->whereIn('user_id', $published)
+            ->where('paid_by', AgencyMembership::PAID_BY_AGENCY) // agents who pay for themselves are not on the agency's bill (Sprint 51.5)
             ->count();
+    }
+
+    /**
+     * Whether agents can each have their own plan (Sprint 51.5): on the "agency fee plus a price per agent" plans.
+     */
+    public static function perAgentPlans(?AgencyPlan $plan): bool
+    {
+        return $plan !== null && $plan->pricing_model === AgencyPlan::PER_AGENCY && $plan->included_agents === 0;
+    }
+
+    /**
+     * The agents the agency pays for, counted by their plan (Sprint 51.5): plan id => agents.
+     *
+     * @return array<int, int>
+     */
+    public function agencyPaidByPlan(Agency $agency, AgencyPlan $agencyPlan): array
+    {
+        $published = AgentSite::query()->where('agency_id', $agency->id)->where('published', true)->select('user_id');
+
+        $counts = [];
+        AgencyMembership::query()->where('agency_id', $agency->id)->where('status', MembershipStatus::Active->value)
+            ->whereIn('role', [AgencyRole::Principal->value, AgencyRole::Agent->value])->whereIn('user_id', $published)
+            ->where('paid_by', AgencyMembership::PAID_BY_AGENCY)->get(['agent_plan_id'])
+            ->each(function (AgencyMembership $m) use (&$counts, $agencyPlan): void {
+                $id = self::perAgentPlans($agencyPlan) && $m->agent_plan_id !== null ? $m->agent_plan_id : $agencyPlan->id;
+                $counts[$id] = ($counts[$id] ?? 0) + 1;
+            });
+
+        return $counts;
+    }
+
+    /**
+     * The agency's bill with each agent at their own plan's price (Sprint 51.5). The same as quote() when
+     * every agent is on the agency's plan.
+     *
+     * @return array{lines: list<array{component: string, label: string, quantity: int, unit_cents: int, total_cents: int}>, subtotal_cents: int, gst_cents: int, gst_percent: float, total_cents: int, agents: int}
+     */
+    public function quoteFor(Agency $agency, AgencyPlan $plan, BillingInterval $interval, bool $sreFeed): array
+    {
+        $byPlan = $this->agencyPaidByPlan($agency, $plan);
+        $quote = $this->quote($plan, $interval, $byPlan[$plan->id] ?? 0, $sreFeed);
+        if (! self::perAgentPlans($plan) || count(array_diff_key($byPlan, [$plan->id => 0])) === 0) {
+            return [...$quote, 'agents' => array_sum($byPlan)];
+        }
+
+        $year = $interval === BillingInterval::Year;
+        foreach (AgencyPlan::query()->whereIn('id', array_keys(array_diff_key($byPlan, [$plan->id => 0])))->ordered()->get() as $other) {
+            $unit = $year ? $other->extra_agent_yearly_cents : $other->extra_agent_monthly_cents;
+            $quote['lines'][] = $this->line(self::agentsComponent($other), "{$other->name} agents", $byPlan[$other->id], $unit);
+        }
+        $quote['subtotal_cents'] = array_sum(array_column($quote['lines'], 'total_cents'));
+        $quote['gst_cents'] = array_sum(array_map(fn (array $l) => Gst::on($l['unit_cents']) * $l['quantity'], $quote['lines']));
+        $quote['total_cents'] = $quote['subtotal_cents'] + $quote['gst_cents'];
+        $quote['agents'] = array_sum($byPlan);
+
+        return $quote;
+    }
+
+    /**
+     * Stripe items for the agency today, with a line for each other plan its agents are on (Sprint 51.5).
+     *
+     * @return array<string, int>
+     */
+    public function quantitiesFor(Agency $agency, AgencyPlan $plan, bool $sreFeed): array
+    {
+        $byPlan = $this->agencyPaidByPlan($agency, $plan);
+        $quantities = $this->quantities($plan, self::perAgentPlans($plan) ? ($byPlan[$plan->id] ?? 0) : array_sum($byPlan), $sreFeed);
+        if (! self::perAgentPlans($plan)) {
+            return $quantities;
+        }
+        foreach (AgencyPlan::query()->where('id', '!=', $plan->id)->get() as $other) {
+            $quantities[self::agentsComponent($other)] = $byPlan[$other->id] ?? 0;
+        }
+
+        return $quantities;
+    }
+
+    /** The Stripe item for the agency's agents on another plan, e.g. "agents:network" (Sprint 51.5). */
+    public static function agentsComponent(AgencyPlan $plan): string
+    {
+        return 'agents:'.$plan->slug;
     }
 
     /**

@@ -4,6 +4,7 @@ namespace App\Domain\AgentTools;
 
 use App\Domain\Agency\Enums\AgencyRole;
 use App\Domain\Agency\Models\Agency;
+use App\Domain\Agency\Seats\AgentSeats;
 use App\Domain\Shared\Audit\AuditLogger;
 use App\Domain\Shared\Settings\Settings;
 use App\Models\User;
@@ -90,7 +91,8 @@ class AgentTools
             return false;
         }
         // What the plan leaves out stays out: the agency can switch a tool off, never past its plan (Sprint 38.2).
-        if (! $this->planDefault($agencyId, $tool)) {
+        // Each agent's tools follow their own plan, and pause while an agent who pays for themselves hasn't (Sprint 51.5).
+        if (! $this->planDefaultFor($agencyId, $userId, $tool) || app(AgentSeats::class)->unpaid($agencyId, $userId)) {
             return false;
         }
         $rows = DB::table('agent_tool_settings')->where('agency_id', $agencyId)->where('tool', $tool)
@@ -129,6 +131,9 @@ class AgentTools
     {
         if (! $this->enabled($agencyId, $userId, $tool)) {
             $why = $this->suspended($agencyId, $userId);
+            if ($why === null && app(AgentSeats::class)->unpaid($agencyId, $userId)) {
+                abort(403, 'Your plan is paused until you add your card in My plan.');
+            }
             abort(403, $why !== null ? ('Switched off by '.Brand::name().': ').$why : (self::TOOLS[$tool] ?? 'This tool').' is switched off for you by your agency.');
         }
     }
@@ -144,6 +149,16 @@ class AgentTools
             DB::table('agent_tool_settings')->updateOrInsert($key, ['enabled' => $enabled, 'updated_at' => now(), 'created_at' => now()]);
         }
         $this->audit->log('agent_tools.set', $agency, [], ['tool' => $tool, 'agent' => $agent?->id, 'enabled' => $enabled], $by);
+    }
+
+    /** The default for one agent's plan (Sprint 51.5): their own plan when they have one, else the agency's. */
+    public function planDefaultFor(int $agencyId, ?int $userId, string $tool): bool
+    {
+        $slug = (string) app(AgentSeats::class)->planFor($agencyId, $userId)?->slug;
+        /** @var array<string, list<string>> $off */
+        $off = (array) $this->settings->get('agent_tools.off_by_plan', []);
+
+        return ! in_array($tool, (array) ($off[$slug !== '' ? $slug : 'none'] ?? []), true);
     }
 
     /** The plan's default (HQ): on unless HQ switched it off for this plan. */

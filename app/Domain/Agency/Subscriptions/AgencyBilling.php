@@ -73,11 +73,11 @@ class AgencyBilling
         }
 
         $plan = $subscription->plan;
-        $quantities = $this->pricing->quantities($plan, $this->pricing->billableAgents($agency), $agency->sre_feed);
+        $quantities = $this->pricing->quantitiesFor($agency, $plan, (bool) $agency->sre_feed);
         $lineItems = [['price' => $this->plans->price($plan, $subscription->interval), 'quantity' => $quantities[PlanPricing::BASE]]];
-        foreach ([PlanPricing::EXTRA_AGENT, PlanPricing::SRE_FEED] as $component) {
-            if ($quantities[$component] > 0) {
-                $lineItems[] = ['price' => $this->plans->componentPrice($plan, $component, $subscription->interval), 'quantity' => $quantities[$component]];
+        foreach ($quantities as $component => $quantity) {
+            if ($component !== PlanPricing::BASE && $quantity > 0) {
+                $lineItems[] = ['price' => $this->componentPrice($plan, $component, $subscription->interval), 'quantity' => $quantity];
             }
         }
 
@@ -131,7 +131,7 @@ class AgencyBilling
 
         $live = $this->live($subscription);
         if ($live) {
-            $base = $this->pricing->quantities($plan, $this->pricing->billableAgents($agency), $agency->sre_feed)[PlanPricing::BASE];
+            $base = $this->pricing->quantitiesFor($agency, $plan, (bool) $agency->sre_feed)[PlanPricing::BASE];
             $this->stripe->post('/v1/subscriptions/'.$subscription->stripe_subscription_id, [
                 'items' => [['id' => $subscription->stripe_item_id, 'price' => $this->plans->price($plan, $interval), 'quantity' => $base]],
                 'proration_behavior' => 'create_prorations',
@@ -192,7 +192,7 @@ class AgencyBilling
         }
 
         $agents = $this->pricing->billableAgents($agency);
-        $quantities = $this->pricing->quantities($subscription->plan, $agents, $agency->sre_feed);
+        $quantities = $this->pricing->quantitiesFor($agency, $subscription->plan, (bool) $agency->sre_feed); // each agent at their plan (Sprint 51.5)
         $items = $subscription->stripe_items ?? [];
 
         if ($this->live($subscription)) {
@@ -227,21 +227,25 @@ class AgencyBilling
         }
         $items[PlanPricing::BASE] = ['id' => (string) $subscription->stripe_item_id, 'quantity' => $quantities[PlanPricing::BASE]];
 
-        foreach ([PlanPricing::EXTRA_AGENT, PlanPricing::SRE_FEED] as $component) {
-            $want = $quantities[$component];
+        $components = array_unique([PlanPricing::EXTRA_AGENT, PlanPricing::SRE_FEED, ...array_keys($quantities), ...array_keys($items)]);
+        foreach ($components as $component) {
+            if ($component === PlanPricing::BASE) {
+                continue;
+            }
+            $want = $quantities[$component] ?? 0;
             $have = $items[$component] ?? null;
 
             if ($want > 0 && $have === null) {
                 $item = $this->stripe->post('/v1/subscription_items', [
                     'subscription' => $subscription->stripe_subscription_id,
-                    'price' => $this->plans->componentPrice($plan, $component, $interval),
+                    'price' => $this->componentPrice($plan, $component, $interval),
                     'quantity' => $want,
                     'proration_behavior' => 'create_prorations',
                 ]);
                 $items[$component] = ['id' => (string) $item['id'], 'quantity' => $want];
             } elseif ($want > 0 && ($repriced || $have['quantity'] !== $want)) {
                 $this->stripe->post('/v1/subscription_items/'.$have['id'], [
-                    'price' => $this->plans->componentPrice($plan, $component, $interval),
+                    'price' => $this->componentPrice($plan, $component, $interval),
                     'quantity' => $want,
                     'proration_behavior' => 'create_prorations',
                 ]);
@@ -281,10 +285,9 @@ class AgencyBilling
         }
         $plan = $subscription->plan;
         $items = [['id' => (string) $subscription->stripe_item_id, 'price' => $this->plans->price($plan, $subscription->interval)]];
-        foreach ([PlanPricing::EXTRA_AGENT, PlanPricing::SRE_FEED] as $component) {
-            $have = $subscription->stripe_items[$component] ?? null;
-            if ($have !== null) {
-                $items[] = ['id' => $have['id'], 'price' => $this->plans->componentPrice($plan, $component, $subscription->interval)];
+        foreach ($subscription->stripe_items ?? [] as $component => $have) {
+            if ($component !== PlanPricing::BASE) {
+                $items[] = ['id' => $have['id'], 'price' => $this->componentPrice($plan, $component, $subscription->interval)];
             }
         }
         $this->stripe->post('/v1/subscriptions/'.$subscription->stripe_subscription_id, [
@@ -368,6 +371,11 @@ class AgencyBilling
                 continue;
             }
             $component = $this->plans->componentFromPrice($priceId, is_array($candidate['price']) ? $candidate['price'] : null);
+            // Agents on another plan than the agency's are their own item (Sprint 51.5).
+            $pricePlan = $candidate['price']['metadata']['plan'] ?? null;
+            if ($component === PlanPricing::EXTRA_AGENT && is_string($pricePlan) && $pricePlan !== $subscription->plan->slug) {
+                $component = 'agents:'.$pricePlan;
+            }
             if ($component !== null) {
                 $components[$component] = ['id' => (string) $candidate['id'], 'quantity' => (int) ($candidate['quantity'] ?? 1)];
             }
@@ -577,6 +585,18 @@ class AgencyBilling
         $agency->forceFill(['stripe_customer_id' => (string) $customer['id']])->save();
 
         return (string) $customer['id'];
+    }
+
+    /** The Stripe price for one of the plan's extra items; "agents:<plan>" is the extra-agent price of that plan (Sprint 51.5). */
+    private function componentPrice(AgencyPlan $plan, string $component, BillingInterval $interval): string
+    {
+        if (str_starts_with($component, 'agents:')) {
+            $other = AgencyPlan::query()->where('slug', substr($component, 7))->firstOrFail();
+
+            return $this->plans->componentPrice($other, PlanPricing::EXTRA_AGENT, $interval);
+        }
+
+        return $this->plans->componentPrice($plan, $component, $interval);
     }
 
     /**
