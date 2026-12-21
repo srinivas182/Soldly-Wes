@@ -50,6 +50,24 @@ class ListingPreviewTest extends TestCase
         $this->actingAs($other)->get("/seller/listings/{$this->listing->public_id}/preview")->assertForbidden();
     }
 
+    /** Sprint 51.4: the page says who is selling and shows similar homes; the phone view loads the page alone. */
+    public function test_the_page_shows_who_sells_it_and_similar_homes_and_the_phone_view_has_no_bar(): void
+    {
+        $this->listing->forceFill(['show_seller_phone' => true])->save();
+        $this->seller->forceFill(['phone' => '0400 111 222'])->save();
+        $similar = Listing::factory()->active()->create(['agency_id' => null, 'seller_id' => User::factory()->create()->id, 'suburb_id' => $this->listing->suburb_id,
+            'postcode' => $this->listing->postcode, 'listing_type' => $this->listing->listing_type]);
+
+        $this->actingAs($this->seller)->get("/seller/listings/{$this->listing->public_id}/preview")
+            ->assertInertia(fn (AssertableInertia $p) => $p
+                ->where('listing.contact.kind', 'seller')
+                ->where('listing.contact.phone', '0400 111 222')
+                ->where('listing.similar.0.id', $similar->public_id)
+                ->where('preview.mode', 'studio'));
+        $this->actingAs($this->seller)->get("/seller/listings/{$this->listing->public_id}/preview?frame=1")
+            ->assertInertia(fn (AssertableInertia $p) => $p->where('preview', ['mode' => 'frame', 'back' => "/seller/listings/{$this->listing->public_id}/edit"]));
+    }
+
     public function test_a_shared_link_works_for_seven_days_and_sellers_links_cannot_approve(): void
     {
         $res = $this->actingAs($this->seller)->postJson("/seller/listings/{$this->listing->public_id}/preview-link")->assertOk()->assertJsonPath('can_approve', false);

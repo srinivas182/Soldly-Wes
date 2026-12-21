@@ -414,7 +414,8 @@ trait EditsListings
 
         return Inertia::render('storefront/property', [
             'listing' => $preview->page($model),
-            'preview' => [
+            // Inside the preview's phone or tablet view, the page alone (Sprint 51.4).
+            'preview' => $request->boolean('frame') ? ['mode' => 'frame', 'back' => "/{$this->area()}/listings/{$model->public_id}/edit"] : [
                 'mode' => 'studio', 'back' => "/{$this->area()}/listings/{$model->public_id}/edit", 'shareUrl' => "/{$this->area()}/listings/{$model->public_id}/preview-link",
                 'card' => $preview->card($model), 'checks' => $preview->checklist($model), 'approval' => $preview->approval($model),
                 'vendorCanApprove' => $model->agency_id !== null, 'live' => in_array($model->status, PublicListings::VISIBLE, true),

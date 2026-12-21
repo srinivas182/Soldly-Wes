@@ -381,7 +381,25 @@ class DemoWorldSeeder extends Seeder
             }
         }
 
-        return $this->downloaded[$id] ?? $this->drawn($room, $address);
+        return $this->downloaded[$id] ?? $this->bundled($room, $id) ?? $this->drawn($room, $address);
+    }
+
+    /** Real photos kept with the app (free-to-use Pexels photos, as in the website templates), when the download fails (Sprint 51.4). */
+    private const BUNDLED = [
+        'exterior' => ['house-dusk-blue', 'house-white-modern', 'house-garden', 'house-contemporary', 'house-timber-modern', 'house-white-gable', 'house-single-storey', 'house-bungalow', 'house-cottage', 'house-lawn-wide'],
+        'living' => ['living-bright', 'living-curved', 'living-loft'],
+        'kitchen' => ['kitchen-island', 'kitchen-open', 'kitchen-white', 'kitchen-pendants', 'kitchen-brick'],
+        'bedroom' => ['bedroom-soft', 'bedroom-twin', 'bedroom-hotel'],
+        'bathroom' => ['bathroom'],
+    ];
+
+    private function bundled(string $room, string $id): ?string
+    {
+        $names = self::BUNDLED[$room] ?? self::BUNDLED['exterior'];
+        $file = public_path('images/site-templates/library/'.$names[abs(crc32($id)) % count($names)].'.jpg');
+        $bytes = is_file($file) ? file_get_contents($file) : false;
+
+        return is_string($bytes) && $bytes !== '' ? $bytes : null;
     }
 
     /** A clean drawn picture used when the photos can't be downloaded. */

@@ -1,6 +1,6 @@
 /** Shown above a listing's buyer-view preview (Sprint 44.3): it isn't live, the search card, the checks, and sharing. */
 import { useForm } from '@inertiajs/react';
-import { AlertTriangle, CheckCircle2, Eye, Link2 } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Eye, Link2, Monitor, Smartphone, Tablet, X } from 'lucide-react';
 import { useState } from 'react';
 
 import { PropertyCard, type PropertyCardData } from '@/components/soldly/property-card';
@@ -24,6 +24,11 @@ export type ListingPreviewInfo =
           live: boolean;
       }
     | {
+          /** Inside the phone or tablet view of the preview: the page alone, no bar (Sprint 51.4). */
+          mode: 'frame';
+          back: string;
+      }
+    | {
           mode: 'shared';
           card: PropertyCardData;
           canApprove: boolean;
@@ -37,6 +42,7 @@ function csrf(): string {
 }
 
 export function ListingPreviewBar({ preview }: { preview: ListingPreviewInfo }) {
+    if (preview.mode === 'frame') return null;
     return (
         <section aria-label="Preview" className="border-b border-amber-200 bg-amber-50">
             <div className="mx-auto max-w-6xl space-y-4 px-4 py-4 sm:px-6">
@@ -49,6 +55,64 @@ export function ListingPreviewBar({ preview }: { preview: ListingPreviewInfo }) 
                 {preview.mode === 'studio' ? <StudioPart preview={preview} /> : <SharedPart preview={preview} />}
             </div>
         </section>
+    );
+}
+
+const DEVICES = [
+    { key: 'phone', label: 'Phone', width: 390, height: 780, Icon: Smartphone },
+    { key: 'tablet', label: 'Tablet', width: 820, height: 1000, Icon: Tablet },
+] as const;
+
+/** See the page as it looks on a phone or a tablet (Sprint 51.4); this window is the desktop view. */
+export function DeviceViews() {
+    const [device, setDevice] = useState<(typeof DEVICES)[number] | null>(null);
+    const src = typeof window === 'undefined' ? '' : `${window.location.pathname}?frame=1`;
+    return (
+        <div className="flex flex-wrap items-center gap-2" role="group" aria-label="See it on">
+            <span className="text-sm font-medium">See it on:</span>
+            {DEVICES.map((d) => (
+                <button
+                    key={d.key}
+                    type="button"
+                    onClick={() => setDevice(d)}
+                    className="border-brand-line inline-flex min-h-10 items-center gap-1.5 rounded-full border bg-white px-3 text-sm font-medium"
+                >
+                    <d.Icon className="size-4" aria-hidden="true" /> {d.label}
+                </button>
+            ))}
+            <span className="text-brand-muted inline-flex items-center gap-1.5 text-sm">
+                <Monitor className="size-4" aria-hidden="true" /> Desktop is this page
+            </span>
+            {device && (
+                <div
+                    role="dialog"
+                    aria-modal="true"
+                    aria-label={`${device.label} view`}
+                    className="fixed inset-0 z-[160] flex flex-col items-center overflow-auto bg-black/70 p-4"
+                >
+                    <div className="mb-3 flex w-full max-w-[860px] items-center justify-between text-white">
+                        <p className="font-semibold">
+                            {device.label} view ({device.width} px wide)
+                        </p>
+                        <button
+                            type="button"
+                            onClick={() => setDevice(null)}
+                            className="inline-flex size-11 items-center justify-center rounded-full hover:bg-white/10"
+                            aria-label="Close"
+                            autoFocus
+                        >
+                            <X className="size-6" aria-hidden="true" />
+                        </button>
+                    </div>
+                    <iframe
+                        src={src}
+                        title={`The listing on a ${device.label.toLowerCase()}`}
+                        style={{ width: device.width, height: device.height, maxWidth: '100%' }}
+                        className="shrink-0 rounded-[28px] border-8 border-black bg-white"
+                    />
+                </div>
+            )}
+        </div>
     );
 }
 
@@ -114,6 +178,7 @@ function StudioPart({ preview }: { preview: Extract<ListingPreviewInfo, { mode: 
                         Approved by {preview.approval.name ?? 'the vendor'} on {preview.approval.at}.
                     </p>
                 )}
+                <DeviceViews />
                 <div className="flex flex-wrap items-center gap-2">
                     <a href={preview.back} className="bg-brand-ink inline-flex min-h-10 items-center rounded-full px-4 font-semibold text-white">
                         Back to editing

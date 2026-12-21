@@ -77,22 +77,41 @@ const listing: PropertyPageData = {
 };
 
 describe('Listing page', () => {
-    it('shows the facts, the photos one at a time and the enquiry form', () => {
-        render(<Property listing={listing} />);
+    it('shows every section: photos, facts, description, features, floor plan, location, documents and the enquiry form', () => {
+        render(
+            <Property
+                listing={{
+                    ...listing,
+                    contact: { kind: 'agent', name: 'Sam Reid', title: 'Sales agent', agency: 'Northbank', photo: null, phone: '0400 000 000' },
+                }}
+            />,
+        );
 
         expect(screen.getByRole('heading', { level: 1, name: '12 Harbour St, Manly NSW 2095' })).toBeInTheDocument();
         expect(screen.getByText('$1,500,000')).toBeInTheDocument();
         expect(screen.getByText('3 beds')).toBeInTheDocument();
         expect(screen.getByText('Second paragraph.')).toBeInTheDocument();
         expect(screen.getByText('stone benchtops')).toBeInTheDocument();
-        expect(screen.getByRole('img', { name: 'Front of the property' })).toBeInTheDocument();
+        expect(screen.getByRole('heading', { name: 'Inside' })).toBeInTheDocument();
+        expect(screen.getAllByRole('img', { name: 'Front of the property' }).length).toBeGreaterThan(0);
         expect(screen.getByText('1 of 2')).toBeInTheDocument();
+        const menu = screen.getByRole('navigation', { name: 'On this page' });
+        expect(within(menu).getByRole('link', { name: 'Floor plan' })).toHaveAttribute('href', '#floor-plan');
+        expect(within(menu).getByRole('link', { name: 'Documents' })).toHaveAttribute('href', '#documents');
 
-        fireEvent.click(screen.getByRole('button', { name: 'Next photo' }));
-        expect(screen.getByRole('img', { name: 'Kitchen' })).toBeInTheDocument();
-        expect(screen.getByText('Digitally altered')).toBeInTheDocument();
+        // All photos open full screen and step through.
+        fireEvent.click(screen.getAllByRole('button', { name: /2 photos/ })[0]);
+        const viewer = screen.getByRole('dialog', { name: 'All photos' });
+        fireEvent.click(within(viewer).getByRole('button', { name: 'Next photo' }));
+        expect(within(viewer).getByRole('img', { name: 'Kitchen' })).toBeInTheDocument();
+        expect(within(viewer).getByText('Digitally altered')).toBeInTheDocument();
+        fireEvent.click(within(viewer).getByRole('button', { name: 'Close photos' }));
+
         expect(screen.getByRole('link', { name: /Floor plan 1/ })).toHaveAttribute('href', '/p/plan.pdf');
-        expect(screen.getByRole('link', { name: 'Get alerts for Manly' })).toHaveAttribute('href', '/buyer-alerts?suburb=7');
+        expect(screen.getByRole('link', { name: 'Alerts for Manly' })).toHaveAttribute('href', '/buyer-alerts?suburb=7');
+        expect(screen.getByText('Sam Reid')).toBeInTheDocument();
+        fireEvent.click(screen.getByRole('button', { name: 'Show phone number' }));
+        expect(screen.getByRole('link', { name: '0400 000 000' })).toHaveAttribute('href', 'tel:0400000000');
 
         fireEvent.change(screen.getByLabelText('Your name'), { target: { value: 'Bea' } });
         fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'bea@example.test' } });
@@ -105,9 +124,36 @@ describe('Listing page', () => {
         );
     });
 
+    it('marks what is missing in the preview, with a way to add it (Sprint 51.4)', () => {
+        render(
+            <Property
+                listing={{
+                    ...listing,
+                    status: 'draft',
+                    status_label: 'Draft',
+                    can_enquire: false,
+                    headline: null,
+                    description: 'Short.',
+                    price: 'Contact agent',
+                    photos: [],
+                    floor_plans: [],
+                }}
+                preview={{ mode: 'frame', back: '/agency/listings/l1/edit' }}
+            />,
+        );
+        expect(screen.getByText('Add a headline')).toBeInTheDocument();
+        expect(screen.getByText('Write a description of at least 80 characters')).toBeInTheDocument();
+        expect(screen.getByText('Add a price guide')).toBeInTheDocument();
+        expect(screen.getByText('Add at least 4 photos. The first is the cover.')).toBeInTheDocument();
+        expect(screen.getByText('Add a floor plan. Homes for sale need one.')).toBeInTheDocument();
+        expect(screen.getAllByRole('link', { name: 'Add it in the Listing Studio' })[0]).toHaveAttribute('href', '/agency/listings/l1/edit');
+        expect(screen.getByText('Buyers will see these buttons once it’s live.')).toBeInTheDocument();
+        expect(screen.queryByText(/has been draft/)).toBeNull();
+    });
+
     it('stops enquiries once sold and thanks buyers after sending', () => {
         const { unmount } = render(<Property listing={{ ...listing, status: 'sold', status_label: 'Sold', can_enquire: false }} />);
-        expect(screen.getByText('This property has been sold.')).toBeInTheDocument();
+        expect(screen.getByText('This home has been sold.')).toBeInTheDocument();
         unmount();
 
         page.props.flash.status = 'Thanks, your enquiry has been sent. You will hear back by email.';
