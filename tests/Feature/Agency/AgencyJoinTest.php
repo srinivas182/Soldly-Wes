@@ -102,7 +102,7 @@ class AgencyJoinTest extends TestCase
 
     public function test_an_agency_starts_a_card_free_trial(): void
     {
-        $this->post('http://localhost/agencies/join', $this->form())->assertRedirect(route('agency.setup'));
+        $this->post('http://localhost/agencies/join', $this->form())->assertRedirect(route('agency.welcome'));
 
         $user = User::query()->where('email', 'pat@harbour.test')->sole();
         $this->assertAuthenticatedAs($user);
@@ -165,7 +165,7 @@ class AgencyJoinTest extends TestCase
         $form = $this->form(['agency_name' => 'Admin']);
         unset($form['name'], $form['email'], $form['password'], $form['password_confirmation']);
 
-        $this->actingAs($user)->post('http://localhost/agencies/join', $form)->assertRedirect(route('agency.setup'));
+        $this->actingAs($user)->post('http://localhost/agencies/join', $form)->assertRedirect(route('agency.welcome'));
 
         $agency = Agency::query()->sole();
         $this->assertSame('admin-agency', $agency->slug); // reserved sub-domain avoided
@@ -186,12 +186,12 @@ class AgencyJoinTest extends TestCase
         $user = User::factory()->create();
         $form = $this->form(['agency_name' => 'Homes']);
         unset($form['name'], $form['email'], $form['password'], $form['password_confirmation']);
-        $this->actingAs($user)->post('http://localhost/agencies/join', $form)->assertRedirect(route('agency.setup'));
+        $this->actingAs($user)->post('http://localhost/agencies/join', $form)->assertRedirect(route('agency.welcome'));
         $this->assertSame('homes-agency', Agency::query()->sole()->slug);
 
         $other = User::factory()->create();
         $form['agency_name'] = 'Portal Dev';
-        $this->actingAs($other)->post('http://localhost/agencies/join', $form)->assertRedirect(route('agency.setup'));
+        $this->actingAs($other)->post('http://localhost/agencies/join', $form)->assertRedirect(route('agency.welcome'));
         $this->assertSame('portal-dev-agency', Agency::query()->latest('id')->first()?->slug);
     }
 

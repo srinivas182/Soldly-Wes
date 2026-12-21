@@ -44,7 +44,7 @@ class SreAutoPublishTest extends TestCase
 
     public function test_a_new_agency_auto_publishes_to_socialrealestate_ai(): void
     {
-        $this->post('http://localhost/agencies/join', $this->form())->assertRedirect(route('agency.setup'));
+        $this->post('http://localhost/agencies/join', $this->form())->assertRedirect(route('agency.welcome'));
 
         $this->assertTrue($this->joined()->sre_feed);
         $this->assertDatabaseHas('audit_logs', ['event' => 'subscription.sre_feed_on']);
@@ -52,7 +52,7 @@ class SreAutoPublishTest extends TestCase
 
     public function test_unticking_the_box_leaves_it_off(): void
     {
-        $this->post('http://localhost/agencies/join', $this->form(['sre_feed' => false]))->assertRedirect(route('agency.setup'));
+        $this->post('http://localhost/agencies/join', $this->form(['sre_feed' => false]))->assertRedirect(route('agency.welcome'));
 
         $this->assertFalse($this->joined()->sre_feed);
     }
@@ -61,7 +61,7 @@ class SreAutoPublishTest extends TestCase
     {
         AgencyPlan::query()->where('slug', 'pro')->update(['sre_feed_monthly_cents' => 2000]);
 
-        $this->post('http://localhost/agencies/join', $this->form())->assertRedirect(route('agency.setup'));
+        $this->post('http://localhost/agencies/join', $this->form())->assertRedirect(route('agency.welcome'));
 
         $this->assertFalse($this->joined()->sre_feed);
     }

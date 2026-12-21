@@ -376,7 +376,7 @@ Route::middleware('site:platform')->group(function () {
     Route::get('agents', [FindAgentController::class, 'index'])->name('main.agents');
     Route::get('agent/{slug}', [FindAgentController::class, 'show'])->where('slug', '[0-9]+(-[a-z0-9-]*)?')->name('main.agents.show');
     AgentServicesController::routes(); // services and fees behind a verified mobile (Sprint 35.6)
-    Route::get('agencies/{slug}', [FindAgentController::class, 'agency'])->where('slug', '(?!join$|abn$)[a-z0-9-]+')->name('main.agencies.show');
+    Route::get('agencies/{slug}', [FindAgentController::class, 'agency'])->where('slug', '(?!join$|abn$|address$)[a-z0-9-]+')->name('main.agencies.show');
     Route::get('appraisal', [MainAppraisalController::class, 'create'])->name('main.appraisal');
     Route::post('appraisal', [MainAppraisalController::class, 'store'])->middleware('throttle:public-forms')->name('main.appraisal.store');
     Route::get('appraisal/sent', [MainAppraisalController::class, 'sent'])->name('main.appraisal.sent');
@@ -386,6 +386,7 @@ Route::middleware('site:platform')->group(function () {
     Route::get('agencies/join', [JoinController::class, 'create'])->name('agencies.join');
     Route::post('agencies/join', [JoinController::class, 'store'])->middleware('throttle:public-forms')->name('agencies.join.store');
     Route::get('agencies/abn', [JoinController::class, 'abn'])->middleware('throttle:address-lookup')->name('agencies.abn');
+    Route::get('agencies/address', [JoinController::class, 'address'])->middleware('throttle:address-lookup')->name('agencies.address'); // Sprint 51.6
 
     // Team invitations.
     Route::get('invitations/{token}', [InvitationController::class, 'show'])->name('invitations.show');
@@ -489,6 +490,8 @@ Route::middleware(['auth'])->group(function () {
     Route::get('calendar/{provider}/callback', [CalendarController::class, 'callback'])->where('provider', 'google|microsoft')->name('calendar.callback');
     Route::delete('calendar/{provider}', [CalendarController::class, 'destroy'])->where('provider', 'google|microsoft')->name('calendar.destroy');
     Route::get('dashboard', HomeController::class)->name('dashboard');
+    // The page after an agency signs up (Sprint 51.6): shown before the email is confirmed, which it asks for.
+    Route::get('agency/welcome', [SetupController::class, 'welcome'])->middleware('area:agency')->name('agency.welcome');
 
     Route::post('agencies/{agency}/switch', SwitchAgencyController::class)->name('agencies.switch');
     Route::get('invoices/{invoice}/pdf', InvoiceController::class)->name('invoices.pdf');
