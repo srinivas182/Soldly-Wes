@@ -1,6 +1,8 @@
 @import 'tailwindcss';
 /* Inter served from our own domain: no third-party font requests (privacy and speed). */
 @import '@fontsource-variable/inter';
+/* The main site's display face (Sprint 52.2): only downloaded where a heading uses font-display. */
+@import '@fontsource-variable/bricolage-grotesque';
 
 @plugin 'tailwindcss-animate';
 
@@ -12,7 +14,10 @@
     --font-sans:
         'Inter Variable', 'Inter', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
 
+    --font-display: 'Bricolage Grotesque Variable', 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+
     /* SoldSolo brand (approved mockups) */
+    --color-brand-gold: #f0be5a;
     --color-brand-ink: #10241f;
     --color-brand-green: #1f5c4a;
     --color-brand-green-dark: #174536;

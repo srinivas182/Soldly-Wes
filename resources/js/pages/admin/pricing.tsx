@@ -128,6 +128,8 @@ interface PricingProps {
     plans: PlanRow[];
     packages: PackageRow[];
     savings: { commission_rate: number; compare_package: string };
+    /** The founding-agency offer on the home page (Sprint 52.2). */
+    founding?: { enabled: boolean; places: number; months: number };
     aiCredits?: {
         included: Record<string, number>;
         pack: { credits: number; price_cents: number };
@@ -165,6 +167,7 @@ const statusText: Record<string, string> = {
     'plan-saved': 'Agency plan saved.',
     'package-saved': 'Seller package saved.',
     'savings-saved': 'Savings calculator saved.',
+    'founding-saved': 'Founding-agency offer saved.',
     'ai-credits-saved': 'AI credits saved. Agencies see the new amounts straight away.',
     'gst-saved': 'GST rate saved. New sign-ups pay it now; move existing subscriptions when you are ready.',
     'gst-moved': 'Subscriptions moved to the new prices from their next bill. Their principals have been emailed.',
@@ -796,6 +799,59 @@ function GstEditor({ gst }: { gst: NonNullable<PricingProps['gst']> }) {
     );
 }
 
+function FoundingEditor({ founding }: { founding: NonNullable<PricingProps['founding']> }) {
+    const { data, setData, put, processing, errors } = useForm({
+        enabled: founding.enabled,
+        places: String(founding.places),
+        months: String(founding.months),
+    });
+
+    const submit: FormEventHandler = (e) => {
+        e.preventDefault();
+        put('/admin/pricing/founding', { preserveScroll: true });
+    };
+
+    return (
+        <form onSubmit={submit} className="space-y-3">
+            <p className="text-brand-muted text-sm">
+                Shown on the home page while it is on and places are left. Places taken are the agencies live on the platform. Agree the offer before
+                switching it on: the page promises the launch price for the months you set.
+            </p>
+            <label className="flex items-center gap-3">
+                <input type="checkbox" className="size-5" checked={data.enabled} onChange={(e) => setData('enabled', e.target.checked)} />
+                <span className="font-medium">Show the founding-agency offer on the home page</span>
+            </label>
+            <div className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+                <Field id="founding-places" label="Founding places" error={errors.places}>
+                    <input
+                        id="founding-places"
+                        inputMode="numeric"
+                        className={input}
+                        value={data.places}
+                        onChange={(e) => setData('places', e.target.value)}
+                    />
+                </Field>
+                <Field id="founding-months" label="Launch price kept for (months)" error={errors.months}>
+                    <input
+                        id="founding-months"
+                        inputMode="numeric"
+                        className={input}
+                        value={data.months}
+                        onChange={(e) => setData('months', e.target.value)}
+                    />
+                </Field>
+                <button
+                    type="submit"
+                    disabled={processing}
+                    className="bg-brand-ink min-h-10 rounded-full px-5 text-sm font-semibold text-white disabled:opacity-60"
+                >
+                    Save offer
+                </button>
+            </div>
+        </form>
+    );
+}
+
 function SavingsEditor({ savings, packages }: { savings: PricingProps['savings']; packages: PackageRow[] }) {
     const { data, setData, put, processing, errors } = useForm({
         commission_percent: String(Math.round(savings.commission_rate * 10000) / 100),
@@ -1252,6 +1308,7 @@ export default function Pricing({
     plans,
     packages,
     savings,
+    founding,
     aiCredits,
     gst,
     portalLaunches,
@@ -1323,6 +1380,11 @@ export default function Pricing({
                 {portalLaunches && (
                     <SectionCard title="Launches through Soldly's portal accounts">
                         <PortalLaunchEditor rules={portalLaunches} />
+                    </SectionCard>
+                )}
+                {founding && (
+                    <SectionCard title="Founding-agency offer">
+                        <FoundingEditor founding={founding} />
                     </SectionCard>
                 )}
                 <SectionCard title="Savings calculator">

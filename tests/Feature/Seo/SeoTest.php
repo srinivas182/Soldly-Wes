@@ -58,8 +58,8 @@ class SeoTest extends TestCase
 
         $response->assertSee('<meta name="robots" content="index, follow, max-image-preview:large">', false)
             ->assertSee('<link rel="canonical" href="http://localhost/">', false)
-            ->assertSee('<meta property="og:title" content="Private-sale software for Australian agencies · SoldSolo">', false)
-            ->assertSee('<meta name="description" content="Private-sale and agency software for Australia', false) // Sprint 36.2
+            ->assertSee('<meta property="og:title" content="The private-sale platform for Australian agencies · SoldSolo">', false) // Sprint 52.2
+            ->assertSee('<meta name="description" content="Win the owners who won’t pay full commission', false)
             ->assertSee('<html lang="en-AU">', false)
             ->assertDontSee('fonts.bunny.net');
 

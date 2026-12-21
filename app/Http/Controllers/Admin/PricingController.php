@@ -13,6 +13,7 @@ use App\Domain\Compliance\Contracts\ContractOrder;
 use App\Domain\Marketing\Models\AgencyPlan;
 use App\Domain\Marketing\Models\SellerPackage;
 use App\Domain\Marketing\PackageRules;
+use App\Domain\Marketing\Showcase\FoundingOffer;
 use App\Domain\Shared\Settings\Settings;
 use App\Domain\Site\Templates\SiteTemplate;
 use App\Domain\Sre\SreCosts;
@@ -102,6 +103,7 @@ class PricingController extends Controller
                     'agency' => $s->agency->name, 'plan' => $s->plan->name, 'next_bill' => $s->current_period_ends_at?->toIso8601String(),
                 ])->values(),
             ],
+            'founding' => app(FoundingOffer::class)->settings(), // Sprint 52.2
             'savings' => [
                 'commission_rate' => $settings->float('savings.commission_rate'),
                 'compare_package' => $settings->string('savings.compare_package'),
@@ -273,6 +275,19 @@ class PricingController extends Controller
         }
 
         return back()->with('status', 'gst-moved');
+    }
+
+    /** The founding-agency offer on the home page (Sprint 52.2): off until HQ switches it on. */
+    public function updateFounding(Request $request, FoundingOffer $offer): RedirectResponse
+    {
+        $data = $request->validate([
+            'enabled' => ['required', 'boolean'],
+            'places' => ['required', 'integer', 'min:1', 'max:100'],
+            'months' => ['required', 'integer', 'min:1', 'max:60'],
+        ]);
+        $offer->save(['enabled' => (bool) $data['enabled'], 'places' => (int) $data['places'], 'months' => (int) $data['months']]);
+
+        return back()->with('status', 'founding-saved');
     }
 
     public function updateSavings(Request $request, Settings $settings): RedirectResponse

@@ -15,23 +15,26 @@ interface PlatformLayoutProps {
     description?: string;
     /** Kept for callers. Since Sprint 36.1 every main-site page sells the software, with one header. */
     audience?: 'main' | 'agents';
+    /** A dark header that runs into a dark hero (Sprint 52.2: the home page and Why Soldly). */
+    tone?: 'light' | 'dark';
     children: ReactNode;
 }
 
 /**
- * The main site's menu (Sprint 36.1): soldsolo.com.au sells the software. Listings live on each
- * agency's own site and on homes., so "Search homes" goes there; Buy, Rent, Sold and Find an
- * agent are in the footer.
+ * The main site's menu (Sprint 52.2): Soldly is sold to agencies only, so the menu is about the product. Buy, rent,
+ * the agent directory and the old seller pages keep working from their own links and the footer.
  */
 export function mainNav(pages: string[], houseUrl: string): { label: string; href: string }[] {
+    void pages;
+    void houseUrl;
     return [
-        { label: 'Features', href: '/features' },
-        { label: 'Agencies', href: '/for-agencies' },
-        { label: 'Agents', href: '/for-agents' },
-        { label: 'Private sellers', href: pages.includes('sell') ? '/sell' : `${houseUrl}/` },
-        { label: 'Pricing', href: pages.includes('pricing') ? '/pricing' : '/#pricing' },
-        { label: 'Help', href: '/help' },
-        { label: 'Search homes', href: `${houseUrl}/` },
+        { label: 'Home', href: '/' },
+        { label: 'How it works', href: '/how-it-works' },
+        { label: 'Designs', href: '/designs' },
+        { label: 'Why SoldSolo', href: '/features' },
+        { label: 'Switch to SoldSolo', href: '/move' },
+        { label: 'Pricing', href: '/pricing' },
+        { label: 'Contact us', href: '/contact' },
     ];
 }
 
@@ -48,8 +51,10 @@ export const footerLinks = [
 ];
 
 /** Header and footer for the main site and the agency pages (the platform domain). */
-export default function PlatformLayout({ title, audience = 'main', children }: PlatformLayoutProps) {
+export default function PlatformLayout({ title, audience = 'main', tone = 'light', children }: PlatformLayoutProps) {
     const { auth, siteTheme, siteMenu, brand } = usePage<SharedData>().props;
+    const dark = tone === 'dark' && !siteTheme;
+    const path = typeof window !== 'undefined' ? window.location.pathname : '';
     const [open, setOpen] = useState(false);
     void audience;
     const agents = true; // every main-site page sells the software (Sprint 36.1)
@@ -60,7 +65,10 @@ export default function PlatformLayout({ title, audience = 'main', children }: P
     const themed = siteTheme ? ({ '--color-brand-green': siteTheme.primary, fontFamily: siteTheme.body_css } as CSSProperties) : undefined;
 
     const actions = auth.user ? (
-        <Link href="/dashboard" className="bg-brand-ink inline-flex min-h-11 items-center rounded-full px-5 text-white">
+        <Link
+            href="/dashboard"
+            className={`inline-flex min-h-11 items-center rounded-full px-5 ${dark ? 'text-brand-ink bg-white' : 'bg-brand-ink text-white'}`}
+        >
             My account
         </Link>
     ) : (
@@ -68,12 +76,9 @@ export default function PlatformLayout({ title, audience = 'main', children }: P
             <Link href="/login" className="inline-flex min-h-11 items-center px-2 whitespace-nowrap">
                 Sign in
             </Link>
-            <Link href="/demo" className="border-brand-ink hidden min-h-11 items-center rounded-full border px-5 whitespace-nowrap sm:inline-flex">
-                Book a demo
-            </Link>
             <Link
                 href="/agencies/join"
-                className="bg-brand-ink inline-flex min-h-11 items-center rounded-full px-4 whitespace-nowrap text-white sm:px-5"
+                className={`inline-flex min-h-11 items-center rounded-full px-4 whitespace-nowrap sm:px-5 ${dark ? 'text-brand-ink bg-white' : 'bg-brand-ink text-white'}`}
             >
                 <span className="sm:hidden">Free trial</span>
                 <span className="hidden sm:inline">Start free trial</span>
@@ -99,45 +104,52 @@ export default function PlatformLayout({ title, audience = 'main', children }: P
                         ]}
                     />
                 )}
-                <header className="mx-auto flex w-full max-w-6xl items-center gap-6 px-4 py-4 sm:px-6 md:py-5">
-                    <Sheet open={open} onOpenChange={setOpen}>
-                        <SheetTrigger asChild>
-                            <button
-                                type="button"
-                                className="inline-flex size-11 items-center justify-center rounded-lg lg:hidden"
-                                aria-label="Open menu"
-                            >
-                                <Menu className="size-5" />
-                            </button>
-                        </SheetTrigger>
-                        <SheetContent side="left" className="bg-brand-cream w-72 p-6">
-                            <SheetTitle className="sr-only">Menu</SheetTitle>
-                            <nav aria-label="Main" className="mt-8 flex flex-col gap-1 text-lg font-medium">
-                                {nav.map((item) => (
-                                    <a key={item.href} href={item.href} onClick={() => setOpen(false)} className="rounded-lg px-3 py-3">
-                                        {item.label}
-                                    </a>
-                                ))}
-                                {agents && (
-                                    <Link href="/demo" className="rounded-lg px-3 py-3">
-                                        Book a demo
-                                    </Link>
-                                )}
-                            </nav>
-                        </SheetContent>
-                    </Sheet>
-                    <Link href="/" aria-label="SoldSolo, home" className="flex items-center gap-2">
-                        {siteTheme?.logo_url ? <img src={siteTheme.logo_url} alt="SoldSolo" className="h-9 w-auto" /> : <Logo />}
-                    </Link>
-                    <nav aria-label="Main" className="hidden flex-1 gap-5 text-sm font-medium lg:flex">
-                        {nav.map((item) => (
-                            <a key={item.href} href={item.href} className="py-2 whitespace-nowrap">
-                                {item.label}
-                            </a>
-                        ))}
-                    </nav>
-                    <div className="ml-auto flex items-center gap-2 text-sm font-medium lg:ml-0">{actions}</div>
-                </header>
+                <div className={dark ? 'bg-brand-ink text-white' : ''}>
+                    <header className="mx-auto flex w-full max-w-6xl items-center gap-6 px-4 py-4 sm:px-6 md:py-5">
+                        <Sheet open={open} onOpenChange={setOpen}>
+                            <SheetTrigger asChild>
+                                <button
+                                    type="button"
+                                    className="inline-flex size-11 items-center justify-center rounded-lg lg:hidden"
+                                    aria-label="Open menu"
+                                >
+                                    <Menu className="size-5" />
+                                </button>
+                            </SheetTrigger>
+                            <SheetContent side="left" className="bg-brand-cream w-72 p-6">
+                                <SheetTitle className="sr-only">Menu</SheetTitle>
+                                <nav aria-label="Main" className="mt-8 flex flex-col gap-1 text-lg font-medium">
+                                    {nav.map((item) => (
+                                        <a key={item.href} href={item.href} onClick={() => setOpen(false)} className="rounded-lg px-3 py-3">
+                                            {item.label}
+                                        </a>
+                                    ))}
+                                    {agents && (
+                                        <Link href="/demo" className="rounded-lg px-3 py-3">
+                                            Book a demo
+                                        </Link>
+                                    )}
+                                </nav>
+                            </SheetContent>
+                        </Sheet>
+                        <Link href="/" aria-label="SoldSolo, home" className="flex items-center gap-2">
+                            {siteTheme?.logo_url ? <img src={siteTheme.logo_url} alt="SoldSolo" className="h-9 w-auto" /> : <Logo inverted={dark} />}
+                        </Link>
+                        <nav aria-label="Main" className="hidden flex-1 gap-5 text-sm font-medium lg:flex">
+                            {nav.map((item) => (
+                                <a
+                                    key={item.href}
+                                    href={item.href}
+                                    aria-current={path === item.href ? 'page' : undefined}
+                                    className={`py-2 whitespace-nowrap ${dark ? 'text-white/80 hover:text-white' : ''} aria-[current=page]:border-brand-gold aria-[current=page]:border-b-2`}
+                                >
+                                    {item.label}
+                                </a>
+                            ))}
+                        </nav>
+                        <div className="ml-auto flex items-center gap-2 text-sm font-medium lg:ml-0">{actions}</div>
+                    </header>
+                </div>
                 <main id="main" tabIndex={-1} className="flex-1 outline-none">
                     {children}
                 </main>

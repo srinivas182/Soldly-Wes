@@ -39,46 +39,36 @@ export function SiteFooter({ notes }: { notes?: ReactNode }) {
 
     // Main-site links: on the platform they stay on the site; elsewhere they go to the platform.
     const main = onHouse ? (brand?.platformUrl ?? '') : '';
+    // Sprint 52.2: Soldly is sold to agencies only, so the footer is about the product. Owners get one link,
+    // "Selling your home?", which sends them to agencies on Soldly.
     const defaults: { title: string; links: FooterLink[] }[] = [
         {
-            title: 'Homes',
+            title: 'Product',
             links: [
-                { label: 'Buy', href: `${main}/buy`, external: true },
-                { label: 'Rent', href: `${main}/rent`, external: true },
-                { label: 'Sold', href: `${main}/sold`, external: true },
-                ...(brand?.mainPages?.includes('agents') ? [{ label: 'Find an agent', href: `${main}/agents`, external: true }] : []),
-            ],
-        },
-        {
-            title: 'Sellers',
-            links: [
-                // Sprint 52.1: Soldly sells to agencies only, so owners are sent to agencies on Soldly.
-                { label: 'Selling your home?', href: `${main}/sell`, external: true },
-                { label: 'Free appraisal', href: `${main}/appraisal`, external: true },
-                { label: 'Staying safe from scams', href: `${house}/staying-safe`, external: !onHouse },
-            ],
-        },
-        {
-            title: 'Agencies and agents',
-            links: [
-                { label: 'For agencies', href: `${platform}/for-agencies`, external: true },
-                { label: 'For agents', href: `${platform}/for-agents`, external: true },
-                ...(brand?.mainPages?.includes('websites') ? [{ label: 'Websites for agents', href: `${main}/websites`, external: true }] : []),
-                { label: 'Features', href: `${platform}/features`, external: true },
-                { label: 'Move to SoldSolo free', href: `${platform}/move`, external: true },
-                { label: 'Going independent', href: `${platform}/go-independent`, external: true },
-                { label: 'Plans and pricing', href: `${platform}/#pricing`, external: true },
-                { label: 'Book a demo', href: `${platform}/demo`, external: onHouse },
+                { label: 'How it works', href: `${platform}/how-it-works`, external: onHouse },
+                { label: 'Designs', href: `${platform}/designs`, external: onHouse },
+                { label: 'Why SoldSolo', href: `${platform}/features`, external: onHouse },
+                { label: 'Pricing', href: `${platform}/pricing`, external: onHouse },
                 { label: 'Developers', href: brand?.developersUrl ?? '/developers', external: true },
+            ],
+        },
+        {
+            title: 'Switching',
+            links: [
+                { label: 'Switch to SoldSolo', href: `${platform}/move`, external: onHouse },
+                { label: 'Start free trial', href: `${platform}/agencies/join`, external: onHouse },
+                { label: 'Book a demo', href: `${platform}/demo`, external: onHouse },
+                { label: 'Partners', href: `${platform}/partners`, external: onHouse },
             ],
         },
         {
             title: 'Company',
             links: [
                 { label: 'About', href: `${platform}/about`, external: onHouse },
-                ...(brand?.mainPages?.includes('pricing') ? [{ label: 'Prices', href: `${main}/pricing`, external: true }] : []),
                 { label: 'Help centre', href: `${platform}/help`, external: onHouse },
-                onHouse ? { label: 'Contact us', href: '/contact-us' } : { label: 'Contact', href: '/contact' },
+                onHouse ? { label: 'Contact us', href: '/contact-us' } : { label: 'Contact us', href: '/contact' },
+                { label: 'Selling your home?', href: `${main}/sell`, external: true },
+                { label: 'Staying safe from scams', href: `${house}/staying-safe`, external: !onHouse },
             ],
         },
         {
