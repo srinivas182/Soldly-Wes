@@ -389,6 +389,34 @@ final class SectionTypes
             ],
             'defaults' => ['heading' => 'What is your home worth?', 'text' => 'Get a free estimate now, then a price guide from a local agent.', 'items' => [['text' => 'Free and no obligation'], ['text' => 'Based on recent sales nearby']]],
         ],
+        // Sprint 51.8: the agent's own templates.
+        'agent_profile' => [
+            'label' => 'About the agent (top of page)',
+            'description' => 'Your photo, name, title, star rating and numbers, with Call, Email and Book a time. Filled in from your profile and verified reviews.',
+            'sites' => self::SITES_STOREFRONT,
+            'live' => true,
+            'group' => 'top',
+            'fields' => [
+                'style' => ['type' => 'select', 'label' => 'Design', 'options' => self::AGENT_STYLES],
+                'eyebrow' => ['type' => 'text', 'label' => 'Small line above your name', 'max' => 60],
+                'text' => ['type' => 'textarea', 'label' => 'A line about you', 'max' => 300],
+                'image' => ['type' => 'image', 'label' => 'Background photo'],
+                'show_numbers' => ['type' => 'bool', 'label' => 'Show your numbers (sold, days on market, reviews)'],
+            ],
+            'defaults' => ['style' => 'curve', 'eyebrow' => 'Your local agent', 'text' => 'Honest advice, a clear plan and regular updates, from the first visit to settlement.', 'show_numbers' => true],
+        ],
+        'recent_sales' => [
+            'label' => 'Recently sold',
+            'description' => 'Homes you sold in the last year, updated automatically.',
+            'sites' => self::SITES_STOREFRONT,
+            'live' => true,
+            'group' => 'listings',
+            'fields' => [
+                'heading' => ['type' => 'text', 'label' => 'Heading', 'max' => 120],
+                'text' => ['type' => 'textarea', 'label' => 'Intro', 'max' => 300],
+            ],
+            'defaults' => ['heading' => 'Recently sold', 'text' => ''],
+        ],
         'two_columns' => [
             'label' => 'Two columns',
             'description' => 'Two blocks of text side by side.',
@@ -405,6 +433,12 @@ final class SectionTypes
         ],
     ];
 
+    /** The designs of the agent's top section (Sprint 51.8). */
+    public const AGENT_STYLES = ['curve' => 'Curve', 'split' => 'Split', 'editorial' => 'Editorial', 'dark' => 'Dark', 'minimal' => 'Minimal', 'card' => 'Profile card'];
+
+    /** Sections only about one agent, left out of the agency's own site (Sprint 51.8). */
+    public const AGENTS_ONLY = ['agent_profile'];
+
     /** Sections about the whole agency, left out of agents' own sites. */
     public const NOT_FOR_AGENTS = ['team', 'pricing', 'comparison'];
 
@@ -418,7 +452,7 @@ final class SectionTypes
         $storefront = str_starts_with($site, 'storefront:');
         $agent = str_starts_with($site, 'agent:'); // Sprint 33.2: an agent's site has the storefront's sections about them, not the agency's
 
-        $types = array_filter(self::TYPES, fn (array $type, string $key) => ! ($agent && in_array($key, self::NOT_FOR_AGENTS, true))
+        $types = array_filter(self::TYPES, fn (array $type, string $key) => ! ($agent && in_array($key, self::NOT_FOR_AGENTS, true)) && ($agent || ! in_array($key, self::AGENTS_ONLY, true))
             && ($type['sites'] === self::SITES_ANY || $storefront || $agent), ARRAY_FILTER_USE_BOTH);
         foreach ($types as $key => $type) {
             $types[$key]['group'] = $type['group'] ?? self::GROUP_OF[$key] ?? 'content';

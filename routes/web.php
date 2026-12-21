@@ -311,12 +311,14 @@ Route::middleware('site:storefront')->group(function () {
     Route::delete('property/{slug}/assistant/{token}', [AssistantChatController::class, 'destroy'])->where(['slug' => '[a-z0-9-]+', 'token' => '[a-z0-9]{24}'])->middleware('throttle:10,1')->name('properties.assistant.destroy');
     Route::get('listing-share/{listing}.jpg', [ListingPhotoController::class, 'share'])->where('listing', '[0-9a-z]{26}')->name('listing-share.show');
     Route::get('listing-reels/{listing}/{version}.{ext}', [ListingReelController::class, 'show'])->where(['listing' => '[0-9a-z]{26}', 'version' => '[0-9a-f]{16}', 'ext' => 'mp4|jpg'])->name('listing-reels.show'); // Sprint 16.4
-    Route::get('listing-photos/{listing}/{media}/{file}', ListingPhotoController::class)->where(['listing' => '[0-9a-z]{26}', 'media' => '[0-9]+', 'file' => '(thumb|medium|large)\.jpg|file\.pdf'])->name('listing-photos.show');
 
     Route::get('guides', [GuideController::class, 'index'])->name('guides.index');
     Route::get('guides/selling-privately-in-{state}', [GuideController::class, 'show'])->where('state', '[a-zA-Z]{2,3}')->name('guides.show');
     Route::get('sell-privately/{state}/{slug}', SuburbPageController::class)->where(['state' => '[a-z]{2,3}', 'slug' => '[a-z0-9-]+'])->name('suburbs.page');
 });
+// Listing photos on every address (Sprint 51.4): a public listing's photos are public, and back-office pages on the
+// main address show them too (website template previews, similar homes in a preview).
+Route::get('listing-photos/{listing}/{media}/{file}', ListingPhotoController::class)->where(['listing' => '[0-9a-z]{26}', 'media' => '[0-9]+', 'file' => '(thumb|medium|large)\.jpg|file\.pdf'])->name('listing-photos.show');
 
 // SoldSolo for agencies only.
 // The developer portal (Sprint 13.1), on its own host.

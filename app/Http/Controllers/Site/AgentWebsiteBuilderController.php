@@ -11,6 +11,7 @@ use App\Domain\Site\AgentSitePublishing;
 use App\Domain\Site\Models\SitePage;
 use App\Domain\Site\SiteBuilder;
 use App\Domain\Site\SitePages;
+use App\Domain\Site\Templates\AgentTemplates;
 use App\Domain\Storefront\CurrentStorefront;
 use App\Domain\Storefront\Models\Storefront;
 use App\Models\User;
@@ -42,6 +43,9 @@ class AgentWebsiteBuilderController extends WebsiteBuilderController
             Route::post('pages/{page}/ai/draft', [self::class, 'aiDraft'])->whereNumber('page')->middleware('throttle:10,1')->name('pages.ai.draft');
             Route::post('pages/{page}/ai/rewrite', [self::class, 'aiRewrite'])->whereNumber('page')->middleware('throttle:30,1')->name('pages.ai.rewrite');
             Route::post('pages/{page}/review', [self::class, 'review'])->whereNumber('page')->middleware('throttle:30,1')->name('pages.review');
+            // Sprint 51.8: the agent's own templates.
+            Route::get('templates/{template}/preview', [self::class, 'previewTemplate'])->where('template', '[a-z]+')->name('templates.preview');
+            Route::post('templates/{template}/apply', [self::class, 'applyTemplate'])->where('template', '[a-z]+')->middleware('throttle:10,1')->name('templates.apply');
         });
     }
 
@@ -75,13 +79,14 @@ class AgentWebsiteBuilderController extends WebsiteBuilderController
         $agency = $this->agency();
         $publishing = app(AgentSitePublishing::class);
 
-        return parent::index($request)->with('agentSite', [
-            'published' => $site->published,
-            'lock' => $agency->agent_site_lock,
-            'lock_label' => AgentSitePublishing::LOCKS[$agency->agent_site_lock] ?? '',
-            'approval' => $agency->agent_site_approval && ! $publishing->canApprove($this->user($request), $agency->id),
-            'completeness' => $publishing->completeness($site),
-        ]);
+        return parent::index($request)->with('templates', array_map(fn (array $t) => [...$t, 'pages' => ['Home'], 'allowed' => true], AgentTemplates::rows()))
+            ->with('agentSite', [
+                'published' => $site->published,
+                'lock' => $agency->agent_site_lock,
+                'lock_label' => AgentSitePublishing::LOCKS[$agency->agent_site_lock] ?? '',
+                'approval' => $agency->agent_site_approval && ! $publishing->canApprove($this->user($request), $agency->id),
+                'completeness' => $publishing->completeness($site),
+            ]);
     }
 
     public function edit(Request $request, SitePage $page): Response
@@ -175,5 +180,25 @@ class AgentWebsiteBuilderController extends WebsiteBuilderController
         abort_unless($user instanceof User, 403);
 
         return $user;
+    }
+
+    /** Sprint 51.8: see an agent template with this agent's photo, rating, homes and reviews before using it. */
+    public function previewTemplate(Request $request, string $template, SitePages $pages, CurrentStorefront $current): Response
+    {
+        [$site, $storefront] = $this->agentSite($request);
+        $current->set($storefront);
+        ['title' => $title, 'look' => $look, 'sections' => $sections] = app(AgentTemplates::class)->home($site, $template);
+        $page = new SitePage(['site' => SiteBuilder::forAgent($site), 'slug' => '', 'title' => $title]);
+
+        return $pages->render($page, ['sections' => $sections, 'seo' => ['title' => $title, 'description' => ''], 'look' => $look], preview: true, storefront: $storefront);
+    }
+
+    /** Sprint 51.8: put an agent template in the home page draft; the agent edits and publishes it in the builder. */
+    public function applyTemplate(Request $request, string $template): RedirectResponse
+    {
+        [$site] = $this->agentSite($request);
+        app(AgentTemplates::class)->apply($site, $template, $this->user($request));
+
+        return back()->with('status', 'Template added to your home page as a draft. Check it, then publish.');
     }
 }

@@ -1,4 +1,4 @@
-import { Phone, UserRound } from 'lucide-react';
+import { ArrowRight, Phone, UserRound } from 'lucide-react';
 
 import { ReportButton } from '@/components/soldly/report-button';
 
@@ -44,6 +44,14 @@ export function TeamGrid({ team, reportable = false }: { team: TeamMember[]; rep
                         </a>
                     )}
                     {member.licence && <p className="text-brand-muted mt-1 text-xs">Licence {member.licence}</p>}
+                    {member.site && (
+                        <a
+                            href={member.site}
+                            className="mt-3 inline-flex min-h-11 items-center gap-1 font-semibold text-[var(--site-primary,currentColor)] hover:underline"
+                        >
+                            See {member.name.split(' ')[0]}’s profile <ArrowRight className="size-4" aria-hidden="true" />
+                        </a>
+                    )}
                     {reportable && (
                         <div className="mt-2">
                             <ReportButton url={`/our-team/${member.user_id}/report`} what="profile" />

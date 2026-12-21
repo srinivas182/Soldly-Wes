@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { useState, type FormEventHandler, type ReactNode } from 'react';
 
+import { AgentProfile, RecentSales, type AgentCardData } from '@/components/site/agent-sections';
 import {
     AppraisalSplit,
     FeaturedListing,
@@ -95,6 +96,9 @@ export interface SiteLive {
     contact_url?: string;
     /** Example homes or figures in a template preview (Sprint 30.7b). */
     examples?: boolean;
+    /** Sprint 51.8: the agent at the top of their own site, and their recent sales. */
+    agent?: AgentCardData;
+    sold?: PropertyCardData[];
 }
 
 const icons: Record<string, LucideIcon> = {
@@ -1034,6 +1038,10 @@ export function SectionView({ section, live }: { section: SiteSection; live: Sit
             return <LogoStrip d={d} />;
         case 'two_columns':
             return <TwoColumns d={d} />;
+        case 'agent_profile':
+            return <AgentProfile d={d} agent={live.agent} />;
+        case 'recent_sales':
+            return <RecentSales d={d} live={live.sold} />;
         default:
             return null;
     }

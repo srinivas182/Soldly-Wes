@@ -2,6 +2,8 @@
 
 namespace App\Domain\Site;
 
+use App\Domain\Agency\Models\AgentProfile;
+use App\Domain\Booking\BookingSetting;
 use App\Domain\Geo\PlaceQuery;
 use App\Domain\Listing\Enums\ListingStatus;
 use App\Domain\Listing\Models\Listing;
@@ -13,6 +15,7 @@ use App\Domain\Sale\Results\SaleResults;
 use App\Domain\Sale\Results\SaleReview;
 use App\Domain\Storefront\Branding\StorefrontEditor;
 use App\Domain\Storefront\Models\Storefront;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 /**
@@ -121,6 +124,53 @@ class SectionData
             }
         }
 
+        // Sprint 51.8: the agent's own top section and their recent sales.
+        if ($agent !== null && $storefront !== null && in_array('agent_profile', $types, true)) {
+            $data['agent'] = $this->agentCard($agent, $storefront, $preview);
+        }
+        if ($storefront !== null && in_array('recent_sales', $types, true)) {
+            $data['sold'] = $owned($storefront)->with('photos')->whereIn('status', [ListingStatus::Sold->value, ListingStatus::Leased->value])
+                ->where('sold_at', '>=', now()->subYear())->latest('sold_at')->limit(6)->get()
+                ->map(fn (Listing $l) => $this->listings->card($l))->values()->all();
+        }
+
         return $data;
+    }
+
+    /**
+     * The agent at the top of their site: photo, title, rating and numbers, and how to reach them (Sprint 51.8).
+     * A preview with too few sales to judge the design shows example numbers, marked as examples.
+     *
+     * @return array<string, mixed>
+     */
+    private function agentCard(AgentSite $site, Storefront $storefront, bool $preview): array
+    {
+        $user = $site->user;
+        $profile = AgentProfile::query()->withoutGlobalScopes()->where('agency_id', $site->agency_id)->where('user_id', $site->user_id)->first();
+        $mine = fn () => $this->listings->owned($storefront)->where('lead_agent_id', $site->user_id);
+        $sold = $mine()->whereIn('status', [ListingStatus::Sold->value, ListingStatus::Leased->value])->where('sold_at', '>=', now()->subYear())->get(['id', 'listed_at', 'sold_at']);
+        $days = $sold->filter(fn (Listing $l) => $l->listed_at !== null && $l->sold_at !== null)->map(fn (Listing $l) => (int) $l->listed_at?->diffInDays($l->sold_at))->sort()->values()->all();
+        $reviews = SaleReview::query()->where('status', 'live')->whereNotNull('rating')->where('agency_id', $site->agency_id)
+            ->whereHas('listing', fn ($q) => $q->where('lead_agent_id', $site->user_id));
+        $count = (clone $reviews)->count();
+        $numbers = ['for_sale' => $mine()->published()->count(), 'sold' => $sold->count(), 'median_days' => $days === [] ? null : $days[intdiv(count($days), 2)],
+            'rating' => $count > 0 ? round((float) (clone $reviews)->avg('rating'), 1) : null, 'reviews' => $count, 'examples' => false];
+        if ($preview && $count === 0 && $sold->count() < 3) {
+            $numbers = ['for_sale' => 6, 'sold' => 38, 'median_days' => 19, 'rating' => 4.9, 'reviews' => 47, 'examples' => true];
+        }
+
+        return [
+            'name' => (string) $user->name,
+            'first' => Str::before((string) $user->name, ' ') ?: (string) $user->name,
+            'title' => $profile?->title,
+            'agency' => $storefront->name,
+            'photo' => $profile?->photo_path !== null ? Storage::disk('public')->url($profile->photo_path) : null,
+            'phone' => $profile?->phone,
+            'licence' => $profile?->licence_number,
+            'areas' => array_values($site->areas ?? []),
+            'languages' => array_values($site->languages ?? []),
+            'booking_url' => BookingSetting::query()->where('agency_id', $site->agency_id)->where('user_id', $site->user_id)->value('enabled') === false ? null : $site->path().'/book',
+            'numbers' => $numbers,
+        ];
     }
 }

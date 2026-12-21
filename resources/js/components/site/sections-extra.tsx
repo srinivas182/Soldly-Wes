@@ -63,7 +63,7 @@ export function Reveal({ children, className }: { children: ReactNode; className
     );
 }
 
-function Eyebrow({ children, onDark = false }: { children: ReactNode; onDark?: boolean }) {
+export function Eyebrow({ children, onDark = false }: { children: ReactNode; onDark?: boolean }) {
     return (
         <p
             className={cn(
@@ -76,7 +76,7 @@ function Eyebrow({ children, onDark = false }: { children: ReactNode; onDark?: b
     );
 }
 
-function Title({ children, className, onDark = false }: { children: ReactNode; className?: string; onDark?: boolean }) {
+export function Title({ children, className, onDark = false }: { children: ReactNode; className?: string; onDark?: boolean }) {
     return (
         <h2
             data-field="heading"
@@ -576,7 +576,15 @@ export function TeamPortraits({ d, live }: { d: Record<string, unknown>; live?: 
                                     </div>
                                 )}
                             </div>
-                            <p className="text-brand-ink mt-4 text-xl font-semibold">{m.name}</p>
+                            <p className="text-brand-ink mt-4 text-xl font-semibold">
+                                {m.site ? (
+                                    <a href={m.site} className="hover:underline">
+                                        {m.name}
+                                    </a>
+                                ) : (
+                                    m.name
+                                )}
+                            </p>
                             {m.title && <p className="text-brand-muted">{m.title}</p>}
                             {m.phone && (
                                 <a href={`tel:${m.phone.replace(/\s/g, '')}`} className="mt-1 inline-block font-medium text-[var(--site-primary)]">
@@ -584,6 +592,14 @@ export function TeamPortraits({ d, live }: { d: Record<string, unknown>; live?: 
                                 </a>
                             )}
                             {m.licence && <p className="text-brand-muted text-sm">Licence {m.licence}</p>}
+                            {m.site && (
+                                <a
+                                    href={m.site}
+                                    className="mt-3 inline-flex min-h-11 items-center gap-1 font-semibold text-[var(--site-primary)] hover:underline"
+                                >
+                                    See {m.name.split(' ')[0]}’s profile <span aria-hidden="true">→</span>
+                                </a>
+                            )}
                         </li>
                     ))}
                 </ul>

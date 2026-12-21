@@ -322,7 +322,7 @@ export default function WebsiteIndex({
                 {shell !== 'agent' && <ThemeForm base={base} site={site.key} settings={settings} fonts={fonts} themeEditable={themeEditable} />}
             </div>
 
-            {shell !== 'agent' && templates.length > 0 && <Templates base={base} siteKey={site.key} templates={templates} />}
+            {templates.length > 0 && <Templates base={base} siteKey={site.key} templates={templates} agent={shell === 'agent'} />}
             {manageTemplates && <ManageTemplates base={base} siteKey={site.key} templates={manageTemplates} />}
         </BackOfficeShell>
     );
@@ -664,24 +664,28 @@ export function LinkRows({
 }
 
 /** Ready-made websites (Sprint 30.7): preview first, then add them as drafts. */
-function Templates({ base, siteKey, templates }: { base: string; siteKey: string; templates: TemplateRow[] }) {
+function Templates({ base, siteKey, templates, agent = false }: { base: string; siteKey: string; templates: TemplateRow[]; agent?: boolean }) {
     const { errors } = usePage<SharedData & { errors: Record<string, string> }>().props;
     const apply = (t: TemplateRow) => {
-        if (!window.confirm(`Add the ${t.name} pages as drafts? Your live pages stay as they are until you publish.`)) return;
+        const question = agent
+            ? `Use the ${t.name} design for your home page? It goes in as a draft; your live page stays as it is until you publish.`
+            : `Add the ${t.name} pages as drafts? Your live pages stay as they are until you publish.`;
+        if (!window.confirm(question)) return;
         router.post(`${base}/templates/${t.key}/apply?site=${siteKey}`, {}, { preserveScroll: true });
     };
     return (
-        <SectionCard title="Ready-made websites" className="mt-6">
+        <SectionCard title={agent ? 'Choose your design' : 'Ready-made websites'} className="mt-6">
             <p className="text-brand-muted mb-4 text-sm">
-                Each one is a full website already written for an agency: home, our story, selling, renting and contact pages, with your name, phone
-                and email filled in and your own listings, team and reviews shown live. Pages arrive as drafts for you to check and publish.
+                {agent
+                    ? 'Six designs for your own website, each already written for you: your photo, star rating and numbers at the top, then your homes for sale, recent sales, reviews, suburbs and a contact form. Your details fill in automatically. It arrives as a draft for you to edit and publish.'
+                    : 'Each one is a full website already written for an agency: home, our story, selling, renting and contact pages, with your name, phone and email filled in and your own listings, team and reviews shown live. Pages arrive as drafts for you to check and publish.'}
             </p>
             {errors.template && <InputError message={errors.template} className="mb-3" />}
             <ul className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
                 {templates.map((t) => (
                     <li key={t.key} className="border-brand-line flex flex-col overflow-hidden rounded-2xl border bg-white">
                         <img
-                            src={`/images/site-templates/previews/${t.key}.jpg`}
+                            src={agent ? `/images/agent-templates/${t.key}.jpg` : `/images/site-templates/previews/${t.key}.jpg`}
                             alt={`Preview of the ${t.name} template's home page`}
                             className="bg-brand-cream aspect-[4/3] w-full object-cover object-top"
                             loading="lazy"
