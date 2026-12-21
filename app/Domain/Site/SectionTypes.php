@@ -48,8 +48,15 @@ final class SectionTypes
                 'secondary_label' => ['type' => 'text', 'label' => 'Second button', 'max' => 40],
                 'secondary_href' => ['type' => 'url', 'label' => 'Second button goes to'],
                 'image' => ['type' => 'image', 'label' => 'Image'],
-                'style' => ['type' => 'select', 'label' => 'Style', 'options' => ['split' => 'Text beside the image', 'centered' => 'Centred text', 'dark' => 'Dark background', 'banner' => 'Photo behind the text']],
+                'style' => ['type' => 'select', 'label' => 'Style', 'options' => [
+                    'split' => 'Text beside the image', 'centered' => 'Centred text', 'dark' => 'Dark background', 'banner' => 'Photo behind the text',
+                    // Sprint 51.7: the agency templates' own designs.
+                    'split_photo' => 'Half text, half photo', 'fullscreen' => 'Full-screen photo', 'magazine' => 'Magazine cover',
+                    'card' => 'Photo with a card over it', 'stacked' => 'Very large words, then the photo', 'arch' => 'Photo in an arch',
+                    'project' => 'Big photo, then the details',
+                ]],
                 'show_search' => ['type' => 'bool', 'label' => 'Show a property search box (storefronts)'],
+                'search_default' => ['type' => 'select', 'label' => 'The search starts on', 'options' => ['buy' => 'Buy', 'rent' => 'Rent']],
             ],
             'defaults' => ['eyebrow' => 'Private sale, made professional', 'heading' => 'Sell your home your way', 'text' => 'Everything you need to sell privately, in one place.', 'primary_label' => 'Get started', 'primary_href' => '/register', 'style' => 'split'],
         ],

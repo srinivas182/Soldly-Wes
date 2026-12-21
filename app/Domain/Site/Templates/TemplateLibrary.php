@@ -3,9 +3,9 @@
 namespace App\Domain\Site\Templates;
 
 /**
- * The content of the six ready-made websites (Sprint 30.7b). Each has its own layout and photos and
+ * The content of the ten ready-made websites (Sprint 30.7b; four more and a design of their own each in 51.7). Each has its own layout and photos and
  * complete wording; {agency}, {about}, {phone} and {email} are filled in with the agency's details.
- * Photos are free-to-use Pexels photos kept on Soldly at /images/site-templates/library.
+ * Photos are free-to-use Pexels and Unsplash photos kept on Soldly at /images/site-templates/library (CREDITS.md).
  */
 final class TemplateLibrary
 {
@@ -23,47 +23,128 @@ final class TemplateLibrary
                 'band' => 'house-twilight',
                 'split' => 'house-dusk-grey',
                 'quote' => 'living-curved',
-                'order' => ['hero', 'numbers', 'listings', 'services', 'story', 'featured', 'quote', 'gallery', 'how', 'faq', 'appraisal', 'band'],
+                'order' => ['hero', 'numbers', 'listings', 'services', 'story', 'team', 'featured', 'quote', 'gallery', 'how', 'faq', 'appraisal', 'band'],
             ]),
             self::site('modern', 'Modern', 'Big bold type, high contrast and a single strong accent colour.', [
-                'hero' => ['eyebrow' => 'Real estate, made simple', 'heading' => 'Sell smarter. Move sooner.', 'text' => '{agency} combines local expertise with modern tools, so you always know where your sale stands.', 'style' => 'banner', 'image' => 'house-contemporary', 'search' => true],
+                'hero' => ['eyebrow' => 'Real estate, made simple', 'heading' => 'Sell smarter. Move sooner.', 'text' => '{agency} combines local expertise with modern tools, so you always know where your sale stands.', 'style' => 'split_photo', 'image' => 'house-contemporary', 'search' => true],
                 'photos' => ['house-white-modern', 'living-loft', 'kitchen-pendants', 'house-timber-modern', 'bathroom', 'stairs'],
                 'band' => 'pool-night',
                 'split' => 'house-white-gable',
                 'quote' => 'living-loft',
-                'order' => ['hero', 'numbers', 'services', 'listings', 'how', 'featured', 'quote', 'story', 'gallery', 'appraisal', 'band'],
+                'order' => ['hero', 'services', 'listings', 'numbers', 'how', 'featured', 'team', 'quote', 'gallery', 'appraisal', 'band'],
             ]),
             self::site('coastal', 'Coastal', 'Sand and ocean blues, soft shapes and an easy, relaxed feel.', [
-                'hero' => ['eyebrow' => '{agency}', 'heading' => 'Life is better by the water', 'text' => 'Beach houses, family homes and apartments along the coast, sold by people who live here.', 'style' => 'banner', 'image' => 'houses-waterfront', 'search' => true],
+                'hero' => ['eyebrow' => '{agency}', 'heading' => 'Life is better by the water', 'text' => 'Beach houses, family homes and apartments along the coast, sold by people who live here.', 'style' => 'fullscreen', 'image' => 'houses-waterfront', 'search' => true],
                 'photos' => ['beach-palms', 'house-bungalow', 'dining-garden', 'beach-clear', 'bedroom-soft', 'house-sunset'],
                 'band' => 'sunset-sea',
                 'split' => 'house-white-gable',
                 'quote' => 'beach-clear',
-                'order' => ['hero', 'places', 'listings', 'story', 'numbers', 'gallery', 'quote', 'services', 'faq', 'appraisal', 'band'],
+                'order' => ['hero', 'places', 'listings', 'story', 'team', 'gallery', 'quote', 'services', 'faq', 'appraisal', 'band'],
             ]),
             self::site('prestige', 'Prestige', 'Black and champagne, serif type and generous space, like a luxury magazine.', [
-                'hero' => ['eyebrow' => '{agency} · Prestige', 'heading' => 'Exceptional homes, handled with discretion', 'text' => 'A considered campaign for every home, and a private, personal service from first meeting to settlement.', 'style' => 'banner', 'image' => 'house-stone-estate', 'search' => false],
+                'hero' => ['eyebrow' => '{agency} · Prestige', 'heading' => 'Exceptional homes, handled with discretion', 'text' => 'A considered campaign for every home, and a private, personal service from first meeting to settlement.', 'style' => 'magazine', 'image' => 'house-stone-estate', 'search' => false],
                 'photos' => ['living-loft', 'pool-night', 'kitchen-island', 'bathroom', 'stairs', 'house-sunset'],
                 'band' => 'pool-night',
                 'split' => 'living-curved',
                 'quote' => 'house-stone-estate',
-                'order' => ['hero', 'featured', 'story', 'numbers', 'listings', 'gallery', 'quote', 'services', 'appraisal', 'band'],
+                'order' => ['hero', 'featured', 'listings', 'story', 'numbers', 'gallery', 'team', 'quote', 'appraisal', 'band'],
             ]),
             self::site('rural', 'Rural', 'Earthy greens and warm tones, wide landscapes and lifestyle property.', [
-                'hero' => ['eyebrow' => '{agency}', 'heading' => 'Room to breathe', 'text' => 'Acreage, farms and country homes, sold by agents who know the land, the water and the roads.', 'style' => 'banner', 'image' => 'house-lawn-long', 'search' => true],
+                'hero' => ['eyebrow' => '{agency}', 'heading' => 'Room to breathe', 'text' => 'Acreage, farms and country homes, sold by agents who know the land, the water and the roads.', 'style' => 'card', 'image' => 'house-lawn-long', 'search' => true],
                 'photos' => ['house-green-roof', 'forest', 'cabin-view', 'dining-rustic', 'kitchen-brick', 'house-lawn-wide'],
                 'band' => 'cabin-view',
                 'split' => 'house-single-storey',
                 'quote' => 'forest',
-                'order' => ['hero', 'story', 'places', 'listings', 'numbers', 'featured', 'quote', 'how', 'gallery', 'appraisal', 'band'],
+                'order' => ['hero', 'places', 'listings', 'story', 'numbers', 'featured', 'team', 'quote', 'how', 'appraisal', 'band'],
             ]),
             self::site('rentals', 'Rentals first', 'Fresh and friendly, for agencies that lead with property management.', [
-                'hero' => ['eyebrow' => '{agency} · Property management', 'heading' => 'Your investment, in good hands', 'text' => 'Careful tenant selection, fast repairs and clear statements. Homes to rent, and peace of mind for owners.', 'style' => 'banner', 'image' => 'apartments', 'search' => true],
+                'hero' => ['eyebrow' => '{agency} · Property management', 'heading' => 'Your investment, in good hands', 'text' => 'Careful tenant selection, fast repairs and clear statements. Homes to rent, and peace of mind for owners.', 'style' => 'dark', 'image' => 'apartments', 'search' => true, 'search_default' => 'rent'],
                 'photos' => ['kitchen-white', 'bedroom-hotel', 'living-bright', 'kitchen-open', 'bedroom-twin', 'house-garden'],
                 'band' => 'handshake',
                 'split' => 'kitchen-open',
                 'quote' => 'living-bright',
-                'order' => ['hero', 'numbers', 'services', 'listings', 'story', 'how', 'quote', 'faq', 'appraisal', 'band'],
+                'order' => ['hero', 'numbers', 'services', 'listings', 'story', 'how', 'team', 'quote', 'faq', 'appraisal', 'band'],
+            ]),
+            self::site('urban', 'Urban', 'Inner-city apartments and townhouses: black and white, huge type and one electric accent.', [
+                'hero' => ['eyebrow' => '{agency} · City living', 'heading' => 'Live close to everything', 'text' => 'Apartments, townhouses and terraces in the inner city, sold and leased by agents who live around the corner.', 'style' => 'stacked', 'image' => 'city-skyline', 'search' => true],
+                'photos' => ['apartment-tower', 'apartment-plants', 'apartment-living', 'living-open-modern', 'apartment-bright', 'newbuild-architect'],
+                'band' => 'apartment-tower',
+                'split' => 'living-open-modern',
+                'quote' => 'apartment-living',
+                'order' => ['hero', 'numbers', 'places', 'listings', 'story', 'team', 'gallery', 'quote', 'faq', 'appraisal', 'band'],
+                'blocks' => [
+                    'places' => ['heading' => 'Find your part of the city', 'text' => 'Every building, every street and what it is really like to live there.', 'items' => [
+                        ['image' => '{p0}', 'title' => 'Apartments', 'text' => 'Lifts, views and the city at your door.', 'href' => '/properties'],
+                        ['image' => '{p1}', 'title' => 'Townhouses', 'text' => 'Room for a family, minutes from the centre.', 'href' => '/properties'],
+                        ['image' => '{p3}', 'title' => 'Investors', 'text' => 'Strong rents and a team to manage them.', 'href' => '/renting'],
+                    ]],
+                    'story' => ['heading' => 'We know every building', 'text' => "Strata, body corporate fees, parking and the best floor plans: {agency} knows the buildings as well as the people who live in them.\n\nSelling an apartment? We show it at its best and tell you exactly how the campaign is going.", 'button_label' => 'Meet the team', 'button_href' => '/our-story'],
+                    'faq' => ['items' => [
+                        ['question' => 'What should I check in the strata report?', 'answer' => 'Levies, the sinking fund, planned works and any disputes. We help you read it before you make an offer.'],
+                        ['question' => 'How do you sell an apartment well?', 'answer' => 'Professional photos and floor plan, the best time for open homes, and buyers from our own list of people looking in your building.'],
+                        ['question' => 'Can I sell privately with your help?', 'answer' => 'Yes. Choose a fixed-price package and we help at the moments that matter, such as inspections and offers.'],
+                    ]],
+                ],
+            ]),
+            self::site('boutique', 'Boutique', 'A small family agency: warm cream and terracotta, a serif with character, and photos in soft arches.', [
+                'hero' => ['eyebrow' => 'A small agency, by choice', 'heading' => 'Every home, personally looked after', 'text' => '{agency} takes on fewer homes so each one gets our full attention, from the first coffee to the last key.', 'style' => 'arch', 'image' => 'cottage-autumn', 'search' => false],
+                'photos' => ['living-styled', 'room-minimal', 'house-red-roof', 'living-classic', 'house-cabin-dusk', 'house-porch'],
+                'band' => 'house-cabin-dusk',
+                'split' => 'living-styled',
+                'quote' => 'room-minimal',
+                'order' => ['hero', 'story', 'listings', 'quote', 'team', 'services', 'gallery', 'how', 'appraisal', 'band'],
+                'blocks' => [
+                    'story' => ['heading' => 'Why we stay small', 'text' => "We are a family business. You deal with the same person from the appraisal to settlement, and they answer their own phone.\n\nWe would rather sell fewer homes well than many homes in a hurry.", 'button_label' => 'Our story', 'button_href' => '/our-story', 'image_side' => 'left'],
+                    'quote' => ['style' => 'cards'],
+                    'listings' => ['heading' => 'Homes we are looking after'],
+                    'gallery' => ['heading' => 'The details matter'],
+                ],
+            ]),
+            self::site('family', 'Family', 'Bright and friendly for family suburbs: schools, parks and room to grow.', [
+                'hero' => ['eyebrow' => '{agency}', 'heading' => 'Room for everyone to grow', 'text' => 'Family homes near good schools, parks and sport, sold by local parents who know the area.', 'style' => 'split', 'image' => 'house-porch', 'search' => true],
+                'photos' => ['kitchen-couple', 'dining-family', 'family-sofa', 'house-pool-palms', 'family-beach', 'house-garden'],
+                'band' => 'family-beach',
+                'split' => 'dining-family',
+                'quote' => 'house-pool-palms',
+                'order' => ['hero', 'numbers', 'listings', 'places', 'team', 'services', 'how', 'quote', 'faq', 'appraisal', 'band'],
+                'blocks' => [
+                    'places' => ['heading' => 'What families ask us about', 'text' => 'Ask us about any street, school zone or park.', 'items' => [
+                        ['image' => '{p1}', 'title' => 'School zones', 'text' => 'Homes inside the zones families ask for most.', 'href' => '/properties'],
+                        ['image' => '{p3}', 'title' => 'Big backyards', 'text' => 'Pools, lawns and room for the trampoline.', 'href' => '/properties'],
+                        ['image' => '{p4}', 'title' => 'Near parks and the beach', 'text' => 'Weekends sorted, minutes from home.', 'href' => '/properties'],
+                    ]],
+                    'listings' => ['heading' => 'Family homes for sale'],
+                    'team' => ['heading' => 'Local parents, local agents'],
+                ],
+            ]),
+            self::site('newhomes', 'New homes', 'For new estates, house and land and off-the-plan projects: clean, technical and full of facts.', [
+                'hero' => ['eyebrow' => 'Now selling', 'heading' => 'Brand new homes, ready when you are', 'text' => 'House and land, townhouses and off-the-plan apartments from builders we trust, with {agency} beside you from contract to keys.', 'style' => 'project', 'image' => 'newbuild-modern', 'search' => false],
+                'photos' => ['estate-new', 'newbuild-timber', 'plans', 'newbuild-architect', 'newbuild-brick', 'site-crew'],
+                'band' => 'newbuild-timber',
+                'split' => 'plans',
+                'quote' => 'newbuild-architect',
+                'order' => ['hero', 'numbers', 'services', 'listings', 'how', 'story', 'team', 'gallery', 'faq', 'appraisal', 'band'],
+                'blocks' => [
+                    'services' => ['heading' => 'Three ways to buy new', 'text' => 'Every option comes with plans, inclusions and a clear timeline before you sign.', 'items' => [
+                        ['image' => '{p0}', 'title' => 'House and land', 'text' => 'Choose your block and your design, with a fixed-price build contract.', 'href' => '/properties'],
+                        ['image' => '{p1}', 'title' => 'Ready to move in', 'text' => 'Finished homes you can walk through today and move into this season.', 'href' => '/properties'],
+                        ['image' => '{p3}', 'title' => 'Off the plan', 'text' => 'Secure today’s price with a deposit, and settle when it is built.', 'href' => '/properties'],
+                    ]],
+                    'how' => ['heading' => 'From deposit to keys', 'items' => [
+                        ['title' => 'Choose', 'text' => 'Pick a home or a block and design, and see every inclusion in writing.'],
+                        ['title' => 'Secure it', 'text' => 'A small holding deposit, then contracts reviewed by your conveyancer.'],
+                        ['title' => 'Build updates', 'text' => 'Photos and dates at every stage, from slab to lock-up.'],
+                        ['title' => 'Handover', 'text' => 'A full inspection with you before you take the keys.'],
+                    ]],
+                    'story' => ['heading' => 'On your side, not the builder’s', 'text' => "{agency} works for buyers of new homes too. We compare builders, read the inclusions with you and make sure the price is fair.\n\nWhen the home is finished, we walk through it with you before handover.", 'button_label' => 'Talk to us', 'button_href' => '/get-in-touch'],
+                    'listings' => ['heading' => 'New homes for sale'],
+                    'faq' => ['items' => [
+                        ['question' => 'What is included in the price?', 'answer' => 'Each listing has the full inclusions list. Ask us and we will go through it line by line.'],
+                        ['question' => 'What if the build runs late?', 'answer' => 'Your contract sets out what happens. We read it with you before you sign.'],
+                        ['question' => 'Can I see a finished home?', 'answer' => 'Yes. We arrange visits to display homes and finished homes by the same builder.'],
+                    ]],
+                    'gallery' => ['heading' => 'Finishes and floor plans'],
+                ],
             ]),
         ];
     }
@@ -85,6 +166,7 @@ final class TemplateLibrary
                 'primary_label' => $rentals ? 'Rent with us' : 'Book a free appraisal', 'primary_href' => $rentals ? '/get-in-touch' : '/estimate',
                 'secondary_label' => $rentals ? 'Homes for rent' : 'Browse homes', 'secondary_href' => $rentals ? '/properties?type=rent' : '/properties',
                 'style' => $hero['style'], 'image' => self::P.$hero['image'].'.jpg', 'show_search' => $hero['search'],
+                'search_default' => $hero['search_default'] ?? 'buy',
             ]],
             'numbers' => ['type' => 'numbers', 'data' => ['heading' => '', 'style' => 'overlap']],
             'listings' => ['type' => 'listings', 'data' => ['heading' => $rentals ? 'Latest homes' : ($prestige ? 'The collection' : 'Homes for sale'), 'count' => '6']],
@@ -168,6 +250,20 @@ final class TemplateLibrary
                 'button_label' => 'Get in touch', 'button_href' => '/get-in-touch',
             ]],
         ];
+
+        // Sprint 51.7: every home page shows the team, and each agent's photo links to their own website.
+        $blocks['team'] = ['type' => 'team', 'data' => ['heading' => $rentals ? 'Your property managers' : 'Meet the team', 'style' => 'portraits']];
+        // A template's own words for a block; {p0}..{p5} are its photos.
+        $tokens = [];
+        foreach ($photos as $i => $photo) {
+            $tokens['{p'.$i.'}'] = $photo;
+        }
+        foreach ($d['blocks'] ?? [] as $block => $data) {
+            array_walk_recursive($data, function (mixed &$value) use ($tokens): void {
+                $value = is_string($value) ? strtr($value, $tokens) : $value;
+            });
+            $blocks[$block]['data'] = array_merge($blocks[$block]['data'], $data);
+        }
 
         /** @var list<array<string, mixed>> $home */
         $home = array_map(fn (string $b) => $blocks[$b], $d['order']);

@@ -47,7 +47,7 @@ export function TeamGrid({ team, reportable = false }: { team: TeamMember[]; rep
                     {member.site && (
                         <a
                             href={member.site}
-                            className="mt-3 inline-flex min-h-11 items-center gap-1 font-semibold text-[var(--site-primary,currentColor)] hover:underline"
+                            className="mt-2 flex min-h-11 w-fit items-center gap-1 font-semibold text-[var(--site-primary,currentColor)] hover:underline"
                         >
                             See {member.name.split(' ')[0]}’s profile <ArrowRight className="size-4" aria-hidden="true" />
                         </a>

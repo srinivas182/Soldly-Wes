@@ -17,6 +17,7 @@ import {
 import { useState, type FormEventHandler, type ReactNode } from 'react';
 
 import { AgentProfile, RecentSales, type AgentCardData } from '@/components/site/agent-sections';
+import { HERO_STYLES, StyledHero } from '@/components/site/hero-styles';
 import {
     AppraisalSplit,
     FeaturedListing,
@@ -288,7 +289,7 @@ function BannerHero({ d }: { d: Record<string, unknown> }) {
                         </p>
                     )}
                     {d.show_search === true ? (
-                        <HeroSearch />
+                        <HeroSearch initial={str(d.search_default) === 'rent' ? 'rent' : 'buy'} />
                     ) : (
                         <div className="mt-9 flex flex-wrap gap-3">
                             <Button href={str(d.primary_href)} label={str(d.primary_label)} onDark />
@@ -304,6 +305,7 @@ function BannerHero({ d }: { d: Record<string, unknown> }) {
 function Hero({ d }: { d: Record<string, unknown> }) {
     const style = str(d.style) || 'split';
     if (style === 'banner') return <BannerHero d={d} />;
+    if ((HERO_STYLES as readonly string[]).includes(style)) return <StyledHero d={d} />;
     const image = str(d.image);
     const dark = style === 'dark';
     const centered = style === 'centered' || (!image && style === 'split');
@@ -345,7 +347,7 @@ function Hero({ d }: { d: Record<string, unknown> }) {
                     )}
                     {d.show_search === true ? (
                         <div className={cn(centered && 'flex justify-center')}>
-                            <HeroSearch />
+                            <HeroSearch initial={str(d.search_default) === 'rent' ? 'rent' : 'buy'} />
                         </div>
                     ) : (
                         <div className={cn('mt-9 flex flex-wrap gap-3', centered && 'justify-center')}>
