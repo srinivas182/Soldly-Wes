@@ -11,6 +11,8 @@ use App\Domain\Geo\Models\Suburb;
 use App\Domain\Shared\Audit\AuditLogger;
 use App\Domain\Shared\Checklist\ChecklistRegistry;
 use App\Domain\Shared\Tenancy\CurrentAgency;
+use App\Domain\Site\Models\SitePage;
+use App\Domain\Site\SiteBuilder;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -71,6 +73,26 @@ class SetupController extends Controller
             ],
             'canEdit' => $this->current->role()?->canManageSettings() === true,
             'checklist' => $checklists->evaluate('agency_onboarding', $agency),
+        ]);
+    }
+
+    /** The welcome page after sign-up (Sprint 51.6). */
+    public function welcome(Request $request): Response
+    {
+        $agency = $this->agency()->load(['storefront', 'subscription.plan']);
+        $subscription = $agency->subscription;
+        $user = $request->user();
+
+        return Inertia::render('areas/agency/welcome', [
+            'agency' => $agency->name,
+            'url' => $agency->storefront?->url(),
+            'website' => $agency->storefront !== null && SitePage::query()->where('site', SiteBuilder::forStorefront($agency->storefront))->whereNotNull('published')->exists(),
+            'plan' => $subscription?->plan->name,
+            'trialEnds' => $subscription?->trial_ends_at?->timezone('Australia/Sydney')->format('j F Y'),
+            'agents' => (int) $request->session()->get('signup.agents', 1),
+            'emailConfirmed' => $user?->hasVerifiedEmail() === true,
+            'email' => $user?->email,
+            'support' => (string) config('soldly.contact.support_email'),
         ]);
     }
 

@@ -1,14 +1,15 @@
 import { Link, useForm, usePage } from '@inertiajs/react';
-import { Check, LoaderCircle } from 'lucide-react';
-import { type FormEventHandler, useCallback, useEffect, useState } from 'react';
+import { ArrowLeft, ArrowRight, Check, CircleAlert, CircleCheck, LoaderCircle } from 'lucide-react';
+import { type FormEventHandler, useCallback, useEffect, useMemo, useState } from 'react';
 
 import InputError from '@/components/input-error';
 import { TestAbnHint } from '@/components/soldly/test-abn-hint';
 import { Turnstile } from '@/components/soldly/turnstile';
 import { PasswordInput } from '@/components/ui/password-input';
 import PlatformLayout from '@/layouts/platform-layout';
-import { formatCents } from '@/lib/money';
-import { type TierPricing, plusGst, priceUnit } from '@/lib/plan-pricing';
+import { formatCents, formatPrice } from '@/lib/money';
+import { type TierPricing, plusGst, priceUnit, quote } from '@/lib/plan-pricing';
+import { cn } from '@/lib/utils';
 
 interface Plan extends TierPricing {
     slug: string;
@@ -30,6 +31,14 @@ interface AbnDetails {
     business_names: string[];
 }
 
+export interface SignUpTemplate {
+    key: string;
+    name: string;
+    description: string;
+    image: string;
+    plans: string[];
+}
+
 interface JoinProps {
     plans: Plan[];
     selectedPlan: string | null;
@@ -38,18 +47,70 @@ interface JoinProps {
     abnLookup: boolean;
     signedIn: boolean;
     refCode?: string | null;
+    addressBase?: string;
+    templates?: SignUpTemplate[];
+}
+
+interface AddressCheck {
+    slug: string;
+    available: boolean;
+    reason: string | null;
+    suggestion: string;
 }
 
 const field =
     'border-brand-line focus-visible:ring-brand-green mt-1.5 block w-full rounded-xl border bg-white px-4 py-3 outline-none focus-visible:ring-2';
 
-/** Agency self sign-up: choose a plan, tell us about the agency, start a card-free trial. */
-export default function Join({ plans, selectedPlan, interval, states, abnLookup, signedIn, refCode = null }: JoinProps) {
+/** The four steps (Sprint 51.6), and which fields each owns, so a server error opens the right step. */
+const STEPS = [
+    { title: 'Your fees', fields: ['plan', 'interval', 'agents'] },
+    { title: 'Your web address', fields: ['agency_name', 'slug'] },
+    { title: 'Your website', fields: ['template'] },
+    { title: 'Agency and you', fields: [] as string[] },
+] as const;
+
+/** Lower-case letters, numbers and dashes, as the address will be saved. */
+export const toAddress = (value: string): string =>
+    value
+        .toLowerCase()
+        .normalize('NFKD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/&/g, ' and ')
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '')
+        .slice(0, 40)
+        .replace(/-+$/g, '');
+
+const addDays = (days: number): string => {
+    const d = new Date();
+    d.setDate(d.getDate() + days);
+    return d.toLocaleDateString('en-AU', { day: 'numeric', month: 'long', year: 'numeric' });
+};
+
+/**
+ * Agency self sign-up in four clear steps (Sprint 51.6, owner 21 Dec 2026: "clear what their fee is, what they
+ * get, what their URL is, and whether it is available"): the fees with a live total, the web address with a live
+ * check, the website template, then the agency's details and login. Card-free trial, then a welcome page.
+ */
+export default function Join({
+    plans,
+    selectedPlan,
+    interval,
+    states,
+    abnLookup,
+    signedIn,
+    refCode = null,
+    addressBase = 'soldsolo.com.au',
+    templates = [],
+}: JoinProps) {
     const gstPercent = usePage<{ gstPercent?: number }>().props.gstPercent ?? 0;
     const { data, setData, post, processing, errors } = useForm({
         plan: selectedPlan ?? plans[0]?.slug ?? '',
         interval,
+        agents: 1,
         agency_name: '',
+        slug: '',
+        template: templates[0]?.key ?? '',
         abn: '',
         legal_name: '',
         gst_registered: true as boolean,
@@ -68,6 +129,10 @@ export default function Join({ plans, selectedPlan, interval, states, abnLookup,
     });
     const onToken = useCallback((token: string) => setData('cf-turnstile-response', token), [setData]);
     const [abn, setAbn] = useState<{ state: 'idle' | 'checking' | 'found' | 'invalid' | 'unknown'; details?: AbnDetails }>({ state: 'idle' });
+    const [step, setStep] = useState(0);
+    const [slugTouched, setSlugTouched] = useState(false);
+    const [address, setAddress] = useState<{ state: 'idle' | 'checking' | 'done'; result?: AddressCheck }>({ state: 'idle' });
+    const [stepError, setStepError] = useState<string | null>(null);
 
     // Check the ABN with the Australian Business Register once 11 digits are typed.
     useEffect(() => {
@@ -93,345 +158,667 @@ export default function Join({ plans, selectedPlan, interval, states, abnLookup,
         return () => controller.abort();
     }, [data.abn]);
 
+    // The web address follows the agency name until they edit it themselves.
+    useEffect(() => {
+        if (!slugTouched) setData('slug', toAddress(data.agency_name));
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [data.agency_name, slugTouched]);
+
+    // Live "available" check, a moment after they stop typing.
+    useEffect(() => {
+        if (data.slug === '') {
+            setAddress({ state: 'idle' });
+            return;
+        }
+        setAddress({ state: 'checking' });
+        const controller = new AbortController();
+        const timer = window.setTimeout(() => {
+            fetch(`/agencies/address?slug=${encodeURIComponent(data.slug)}&name=${encodeURIComponent(data.agency_name)}`, {
+                headers: { Accept: 'application/json' },
+                signal: controller.signal,
+            })
+                .then((r) => r.json())
+                .then((json: AddressCheck) => setAddress({ state: 'done', result: json }))
+                .catch(() => undefined);
+        }, 350);
+        return () => {
+            controller.abort();
+            window.clearTimeout(timer);
+        };
+    }, [data.slug, data.agency_name]);
+
+    // A server error opens the step that has the field.
+    useEffect(() => {
+        const keys = Object.keys(errors);
+        if (keys.length === 0) return;
+        const at = STEPS.findIndex((s) => keys.some((k) => (s.fields as readonly string[]).includes(k)));
+        setStep(at === -1 ? 3 : at);
+    }, [errors]);
+
     const plan = plans.find((p) => p.slug === data.plan);
+    const year = data.interval === 'year';
+    const priced = useMemo(
+        () => (plan ? quote(plan, data.interval, data.agents, false, gstPercent) : null),
+        [plan, data.interval, data.agents, gstPercent],
+    );
+    const trialEnds = addDays(plan?.trial_days ?? 14);
+    const offered = templates.filter((t) => t.plans.includes(data.plan));
+    const chosen = templates.find((t) => t.key === data.template);
+    const host = `${data.slug || 'your-agency'}.${addressBase}`;
+
+    // A template not on the chosen plan falls back to the first one that is.
+    useEffect(() => {
+        if (offered.length > 0 && !offered.some((t) => t.key === data.template)) setData('template', offered[0].key);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [data.plan]);
+
+    const next = () => {
+        if (step === 1) {
+            if (data.agency_name.trim() === '') return setStepError('Enter your agency’s name.');
+            if (address.state !== 'done' || !address.result?.available) return setStepError('Choose a web address that is available.');
+        }
+        setStepError(null);
+        setStep((s) => Math.min(STEPS.length - 1, s + 1));
+        window.scrollTo({ top: 0 });
+    };
+    const back = () => {
+        setStepError(null);
+        setStep((s) => Math.max(0, s - 1));
+    };
     const submit: FormEventHandler = (e) => {
         e.preventDefault();
+        if (step < STEPS.length - 1) return next();
         post('/agencies/join');
     };
+
+    const summary = (
+        <aside className="border-brand-line h-fit space-y-4 rounded-3xl border bg-white p-6 lg:sticky lg:top-24" aria-label="Your sign-up so far">
+            <h2 className="text-lg font-semibold">Your summary</h2>
+            <dl className="space-y-3 text-sm">
+                <div>
+                    <dt className="text-brand-muted">Plan</dt>
+                    <dd className="font-semibold">
+                        {plan?.name} · {data.agents} {data.agents === 1 ? 'agent' : 'agents'} · {year ? 'yearly' : 'monthly'}
+                    </dd>
+                </div>
+                {priced && (
+                    <div>
+                        <dt className="text-brand-muted">After your free trial</dt>
+                        <dd className="font-semibold">
+                            {formatPrice(priced.subtotal_cents)} {year ? 'a year' : 'a month'}
+                            {plusGst(gstPercent)}
+                        </dd>
+                        <dd className="text-brand-muted">From {trialEnds}. No card now.</dd>
+                    </div>
+                )}
+                <div>
+                    <dt className="text-brand-muted">Web address</dt>
+                    <dd className="font-semibold break-all">{data.slug ? host : 'Not chosen yet'}</dd>
+                </div>
+                <div>
+                    <dt className="text-brand-muted">Website</dt>
+                    <dd className="font-semibold">{chosen?.name ?? 'Not chosen yet'}</dd>
+                </div>
+            </dl>
+        </aside>
+    );
 
     return (
         <PlatformLayout
             audience="agents"
             title="Start your free trial"
-            description="Start a 14-day free trial of SoldSolo for your agency. No card needed, no setup fee."
+            description="Start a free trial of SoldSolo for your agency. See your fees, choose your web address and website. No card needed."
         >
-            <form onSubmit={submit} noValidate className="mx-auto grid max-w-6xl gap-10 px-4 py-10 sm:px-6 lg:grid-cols-[1fr_1.1fr]">
-                <div>
-                    <h1 className="text-4xl font-bold tracking-tight">Start your {plan?.trial_days ?? 14}-day free trial</h1>
-                    <p className="text-brand-muted mt-3 text-lg">No card needed. No setup fee. Cancel any time.</p>
+            <form onSubmit={submit} noValidate className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
+                <h1 className="text-4xl font-bold tracking-tight">Start your {plan?.trial_days ?? 14}-day free trial</h1>
+                <p className="text-brand-muted mt-3 text-lg">No card needed. No setup fee. Cancel any time.</p>
 
-                    <fieldset className="mt-8">
-                        <legend className="font-semibold">Choose a plan</legend>
-                        <div className="mt-3 inline-flex rounded-full border p-1" role="radiogroup" aria-label="Billing period">
-                            {(['month', 'year'] as const).map((i) => (
-                                <button
-                                    key={i}
-                                    type="button"
-                                    role="radio"
-                                    aria-checked={data.interval === i}
-                                    onClick={() => setData('interval', i)}
-                                    className={`min-h-10 rounded-full px-4 text-sm font-medium ${data.interval === i ? 'bg-brand-ink text-white' : ''}`}
+                <ol className="mt-8 grid grid-cols-2 gap-2 sm:grid-cols-4" aria-label="Steps">
+                    {STEPS.map((s, i) => (
+                        <li key={s.title}>
+                            <button
+                                type="button"
+                                onClick={() => i < step && setStep(i)}
+                                disabled={i > step}
+                                aria-current={i === step ? 'step' : undefined}
+                                className={cn(
+                                    'flex min-h-12 w-full items-center gap-2 rounded-2xl border px-3 text-left text-sm font-semibold',
+                                    i === step
+                                        ? 'border-brand-ink bg-brand-ink text-white'
+                                        : i < step
+                                          ? 'border-brand-line bg-white'
+                                          : 'border-brand-line text-brand-muted bg-transparent',
+                                )}
+                            >
+                                <span
+                                    className={cn(
+                                        'inline-flex size-7 shrink-0 items-center justify-center rounded-full text-xs',
+                                        i === step ? 'text-brand-ink bg-white' : i < step ? 'bg-brand-green text-white' : 'bg-brand-line',
+                                    )}
+                                    aria-hidden="true"
                                 >
-                                    {i === 'month' ? 'Monthly' : 'Yearly (2 months free)'}
-                                </button>
-                            ))}
-                        </div>
-                        <div className="mt-4 space-y-3">
-                            {plans.map((p) => (
-                                <label
-                                    key={p.slug}
-                                    className={`flex cursor-pointer gap-3 rounded-2xl border bg-white p-4 ${data.plan === p.slug ? 'border-brand-green ring-brand-green ring-2' : 'border-brand-line'}`}
-                                >
-                                    <input
-                                        type="radio"
-                                        name="plan"
-                                        value={p.slug}
-                                        checked={data.plan === p.slug}
-                                        onChange={() => setData('plan', p.slug)}
-                                        className="mt-1 size-4"
-                                    />
-                                    <span className="flex-1">
-                                        <span className="flex flex-wrap items-baseline justify-between gap-2">
-                                            <span className="font-semibold">{p.name}</span>
-                                            <span>
-                                                <span className="font-bold">
-                                                    {formatCents(data.interval === 'year' ? p.yearly_price_cents : p.monthly_price_cents)}
+                                    {i < step ? <Check className="size-4" /> : i + 1}
+                                </span>
+                                {s.title}
+                            </button>
+                        </li>
+                    ))}
+                </ol>
+
+                <div className="mt-8 grid gap-8 lg:grid-cols-[1fr_20rem]">
+                    <div className="border-brand-line rounded-3xl border bg-white p-6 sm:p-8">
+                        {step === 0 && (
+                            <fieldset>
+                                <legend className="text-2xl font-semibold">Your fees</legend>
+                                <p className="text-brand-muted mt-1">Choose a plan and how many agents. Nothing is charged until your trial ends.</p>
+                                <div className="mt-5 inline-flex rounded-full border p-1" role="radiogroup" aria-label="Billing period">
+                                    {(['month', 'year'] as const).map((i) => (
+                                        <button
+                                            key={i}
+                                            type="button"
+                                            role="radio"
+                                            aria-checked={data.interval === i}
+                                            onClick={() => setData('interval', i)}
+                                            className={`min-h-10 rounded-full px-4 text-sm font-medium ${data.interval === i ? 'bg-brand-ink text-white' : ''}`}
+                                        >
+                                            {i === 'month' ? 'Monthly' : 'Yearly (2 months free)'}
+                                        </button>
+                                    ))}
+                                </div>
+                                <div className="mt-4 space-y-3">
+                                    {plans.map((p) => (
+                                        <label
+                                            key={p.slug}
+                                            className={`flex cursor-pointer gap-3 rounded-2xl border bg-white p-4 ${data.plan === p.slug ? 'border-brand-green ring-brand-green ring-2' : 'border-brand-line'}`}
+                                        >
+                                            <input
+                                                type="radio"
+                                                name="plan"
+                                                value={p.slug}
+                                                checked={data.plan === p.slug}
+                                                onChange={() => setData('plan', p.slug)}
+                                                className="mt-1 size-4"
+                                            />
+                                            <span className="flex-1">
+                                                <span className="flex flex-wrap items-baseline justify-between gap-2">
+                                                    <span className="font-semibold">{p.name}</span>
+                                                    <span>
+                                                        <span className="font-bold">
+                                                            {formatCents(year ? p.yearly_price_cents : p.monthly_price_cents)}
+                                                        </span>
+                                                        <span className="text-brand-muted text-sm">
+                                                            {' '}
+                                                            {priceUnit(p, year ? 'year' : 'month', formatCents)}
+                                                            {plusGst(gstPercent)}
+                                                        </span>
+                                                    </span>
                                                 </span>
-                                                <span className="text-brand-muted text-sm">
-                                                    {' '}
-                                                    {priceUnit(p, data.interval === 'year' ? 'year' : 'month', formatCents)}
-                                                    {plusGst(gstPercent)}
+                                                <span className="text-brand-muted block text-sm">{p.summary}</span>
+                                            </span>
+                                        </label>
+                                    ))}
+                                </div>
+                                <InputError message={errors.plan} className="mt-2" />
+
+                                <div className="mt-6 flex flex-wrap items-end gap-4">
+                                    <label htmlFor="agents" className="font-medium">
+                                        How many agents?
+                                        <input
+                                            id="agents"
+                                            type="number"
+                                            min={1}
+                                            max={plan?.max_members ?? 500}
+                                            inputMode="numeric"
+                                            className={cn(field, 'w-32')}
+                                            value={data.agents}
+                                            onChange={(e) => setData('agents', Math.max(1, Math.min(500, Number(e.target.value) || 1)))}
+                                        />
+                                    </label>
+                                    <p className="text-brand-muted pb-3 text-sm">
+                                        Include yourself if you list homes. You can add or remove agents any time.
+                                    </p>
+                                </div>
+                                <InputError message={errors.agents} className="mt-2" />
+
+                                {priced && (
+                                    <div className="bg-brand-cream mt-6 rounded-2xl p-5" aria-live="polite">
+                                        <p className="font-semibold">Your total after the free trial</p>
+                                        <ul className="mt-3 space-y-1 text-sm">
+                                            {priced.lines.map((l) => (
+                                                <li key={l.component} className="flex justify-between gap-4">
+                                                    <span>
+                                                        {l.label}
+                                                        {l.quantity > 1 ? ` (${l.quantity} × ${formatPrice(l.unit_cents)})` : ''}
+                                                    </span>
+                                                    <span>{formatPrice(l.total_cents)}</span>
+                                                </li>
+                                            ))}
+                                            {gstPercent > 0 && (
+                                                <li className="text-brand-muted flex justify-between gap-4">
+                                                    <span>GST ({gstPercent}%)</span>
+                                                    <span>{formatPrice(priced.gst_cents)}</span>
+                                                </li>
+                                            )}
+                                        </ul>
+                                        <p className="border-brand-line mt-3 flex justify-between gap-4 border-t pt-3 text-lg font-bold">
+                                            <span>{year ? 'A year' : 'A month'}</span>
+                                            <span>{formatPrice(priced.total_cents)}</span>
+                                        </p>
+                                        <p className="text-brand-muted mt-1 text-sm">
+                                            Free until {trialEnds}. We remind you before then, and nothing is charged unless you add a card.
+                                        </p>
+                                    </div>
+                                )}
+
+                                <div className="mt-6 grid gap-6 sm:grid-cols-2">
+                                    <div>
+                                        <h3 className="font-semibold">Included</h3>
+                                        <ul className="mt-2 space-y-1.5 text-sm">
+                                            {[
+                                                ...(plan?.features.slice(0, 5) ?? []),
+                                                'Your agency website and a page for every agent',
+                                                'Your own private-sale packages, paid to you',
+                                            ].map((f) => (
+                                                <li key={f} className="flex gap-2">
+                                                    <Check className="text-brand-green mt-0.5 size-4 shrink-0" aria-hidden="true" />
+                                                    {f}
+                                                </li>
+                                            ))}
+                                        </ul>
+                                    </div>
+                                    <div>
+                                        <h3 className="font-semibold">Not included</h3>
+                                        <ul className="text-brand-muted mt-2 space-y-1.5 text-sm">
+                                            <li>realestate.com.au and Domain listing fees, which you pay to the portals</li>
+                                            <li>Paid ads and boosts you choose to buy</li>
+                                            <li>AI use above your plan’s monthly credits</li>
+                                        </ul>
+                                    </div>
+                                </div>
+                            </fieldset>
+                        )}
+
+                        {step === 1 && (
+                            <fieldset className="space-y-5">
+                                <legend className="text-2xl font-semibold">Your web address</legend>
+                                <div>
+                                    <label htmlFor="agency_name" className="font-medium">
+                                        Agency name
+                                    </label>
+                                    <input
+                                        id="agency_name"
+                                        autoComplete="organization"
+                                        className={field}
+                                        value={data.agency_name}
+                                        onChange={(e) => setData('agency_name', e.target.value)}
+                                    />
+                                    <InputError message={errors.agency_name} className="mt-1" />
+                                </div>
+                                <div>
+                                    <label htmlFor="slug" className="font-medium">
+                                        Web address
+                                    </label>
+                                    <div className="border-brand-line focus-within:ring-brand-green mt-1.5 flex items-center overflow-hidden rounded-xl border bg-white focus-within:ring-2">
+                                        <span className="text-brand-muted pl-4">https://</span>
+                                        <input
+                                            id="slug"
+                                            className="min-w-0 flex-1 bg-transparent px-1 py-3 outline-none"
+                                            value={data.slug}
+                                            aria-describedby="slug-status slug-help"
+                                            onChange={(e) => {
+                                                setSlugTouched(true);
+                                                setData('slug', toAddress(e.target.value));
+                                            }}
+                                        />
+                                        <span className="text-brand-muted pr-4">.{addressBase}</span>
+                                    </div>
+                                    <p id="slug-status" className="mt-1.5 text-sm" aria-live="polite">
+                                        {address.state === 'checking' && (
+                                            <span className="text-brand-muted inline-flex items-center gap-1">
+                                                <LoaderCircle className="size-4 animate-spin" aria-hidden="true" /> Checking…
+                                            </span>
+                                        )}
+                                        {address.state === 'done' && address.result?.available && (
+                                            <span className="text-tone-green-fg inline-flex items-center gap-1 font-semibold">
+                                                <CircleCheck className="size-4" aria-hidden="true" /> {host} is available
+                                            </span>
+                                        )}
+                                        {address.state === 'done' && address.result && !address.result.available && (
+                                            <span className="text-tone-red-fg inline-flex flex-wrap items-center gap-1">
+                                                <CircleAlert className="size-4" aria-hidden="true" /> {address.result.reason}
+                                                {address.result.suggestion !== data.slug && (
+                                                    <button
+                                                        type="button"
+                                                        className="ml-1 font-semibold underline"
+                                                        onClick={() => {
+                                                            setSlugTouched(true);
+                                                            setData('slug', address.result!.suggestion);
+                                                        }}
+                                                    >
+                                                        Use {address.result.suggestion}.{addressBase}
+                                                    </button>
+                                                )}
+                                            </span>
+                                        )}
+                                    </p>
+                                    <InputError message={errors.slug} className="mt-1" />
+                                    <p id="slug-help" className="text-brand-muted mt-3 text-sm">
+                                        This is where buyers and sellers find your website. Pick it carefully: to change it later, ask our support
+                                        team. You can also add your own domain, like youragency.com.au, on Pro and Network.
+                                    </p>
+                                </div>
+                            </fieldset>
+                        )}
+
+                        {step === 2 && (
+                            <fieldset>
+                                <legend className="text-2xl font-semibold">Your website</legend>
+                                <p className="text-brand-muted mt-1">
+                                    Pick a design. Your website goes live with it straight away, with your agency’s name and team. Change anything in
+                                    the website builder, or pick another design, any time.
+                                </p>
+                                <div className="mt-5 grid gap-4 sm:grid-cols-2" role="radiogroup" aria-label="Website design">
+                                    {offered.map((t) => (
+                                        <label
+                                            key={t.key}
+                                            className={cn(
+                                                'block cursor-pointer overflow-hidden rounded-2xl border bg-white',
+                                                data.template === t.key ? 'border-brand-green ring-brand-green ring-2' : 'border-brand-line',
+                                            )}
+                                        >
+                                            <img src={t.image} alt={`${t.name} design`} className="aspect-[4/3] w-full object-cover" loading="lazy" />
+                                            <span className="flex items-start gap-3 p-4">
+                                                <input
+                                                    type="radio"
+                                                    name="template"
+                                                    value={t.key}
+                                                    checked={data.template === t.key}
+                                                    onChange={() => setData('template', t.key)}
+                                                    className="mt-1 size-4"
+                                                />
+                                                <span>
+                                                    <span className="block font-semibold">{t.name}</span>
+                                                    <span className="text-brand-muted block text-sm">{t.description}</span>
                                                 </span>
                                             </span>
-                                        </span>
-                                        <span className="text-brand-muted block text-sm">{p.summary}</span>
-                                        <span className="text-brand-muted block text-sm">
-                                            {p.max_offices === null
-                                                ? 'Unlimited offices'
-                                                : `${p.max_offices} office${p.max_offices === 1 ? '' : 's'}`}{' '}
-                                            · {p.max_members === null ? 'unlimited team' : `${p.max_members} team members`} · unlimited sellers
-                                        </span>
+                                        </label>
+                                    ))}
+                                </div>
+                                <InputError message={errors.template} className="mt-2" />
+                            </fieldset>
+                        )}
+
+                        <div className={step === 3 ? '' : 'hidden'}>
+                            <div className="space-y-4">
+                                <h2 className="text-xl font-semibold">Your agency</h2>
+                                <div>
+                                    <label htmlFor="abn" className="font-medium">
+                                        ABN
+                                    </label>
+                                    <input
+                                        id="abn"
+                                        inputMode="numeric"
+                                        className={field}
+                                        value={data.abn}
+                                        onChange={(e) => setData('abn', e.target.value)}
+                                        aria-describedby="abn-status"
+                                    />
+                                    <p id="abn-status" className="text-brand-muted mt-1 text-sm" aria-live="polite">
+                                        {abn.state === 'checking' && (
+                                            <span className="inline-flex items-center gap-1">
+                                                <LoaderCircle className="size-4 animate-spin" aria-hidden="true" /> Checking the ABN…
+                                            </span>
+                                        )}
+                                        {abn.state === 'invalid' && <span className="text-tone-red-fg">That is not a valid ABN.</span>}
+                                        {abn.state === 'found' && abn.details && (
+                                            <span className={abn.details.active ? 'text-tone-green-fg' : 'text-tone-red-fg'}>
+                                                {abn.details.entity_name} · {abn.details.active ? 'Active' : 'Cancelled'} ·{' '}
+                                                {abn.details.gst_registered ? 'Registered for GST' : 'Not registered for GST'}
+                                            </span>
+                                        )}
+                                    </p>
+                                    <InputError message={errors.abn} className="mt-1" />
+                                    <TestAbnHint onUse={(v) => setData('abn', v)} />
+                                </div>
+                                {(!abnLookup || abn.state === 'unknown') && (
+                                    <>
+                                        <div>
+                                            <label htmlFor="legal_name" className="font-medium">
+                                                Legal business name
+                                            </label>
+                                            <input
+                                                id="legal_name"
+                                                className={field}
+                                                value={data.legal_name}
+                                                onChange={(e) => setData('legal_name', e.target.value)}
+                                            />
+                                            <InputError message={errors.legal_name} className="mt-1" />
+                                        </div>
+                                        <label htmlFor="gst_registered" className="flex items-center gap-2">
+                                            <input
+                                                id="gst_registered"
+                                                type="checkbox"
+                                                className="size-4"
+                                                checked={data.gst_registered}
+                                                onChange={(e) => setData('gst_registered', e.target.checked)}
+                                            />
+                                            Registered for GST
+                                        </label>
+                                    </>
+                                )}
+                                <div className="grid gap-4 sm:grid-cols-[1fr_9rem]">
+                                    <div>
+                                        <label htmlFor="licence_number" className="font-medium">
+                                            Agency licence number
+                                        </label>
+                                        <input
+                                            id="licence_number"
+                                            className={field}
+                                            value={data.licence_number}
+                                            onChange={(e) => setData('licence_number', e.target.value)}
+                                        />
+                                        <InputError message={errors.licence_number} className="mt-1" />
+                                    </div>
+                                    <div>
+                                        <label htmlFor="licence_state" className="font-medium">
+                                            State
+                                        </label>
+                                        <select
+                                            id="licence_state"
+                                            className={field}
+                                            value={data.licence_state}
+                                            onChange={(e) => setData('licence_state', e.target.value)}
+                                        >
+                                            <option value="">Choose</option>
+                                            {states.map((s) => (
+                                                <option key={s} value={s}>
+                                                    {s}
+                                                </option>
+                                            ))}
+                                        </select>
+                                        <InputError message={errors.licence_state} className="mt-1" />
+                                    </div>
+                                </div>
+                                <div>
+                                    <label htmlFor="phone" className="font-medium">
+                                        Office phone
+                                    </label>
+                                    <input
+                                        id="phone"
+                                        type="tel"
+                                        autoComplete="tel"
+                                        className={field}
+                                        value={data.phone}
+                                        onChange={(e) => setData('phone', e.target.value)}
+                                    />
+                                    <InputError message={errors.phone} className="mt-1" />
+                                </div>
+
+                                {!signedIn && (
+                                    <>
+                                        <h2 className="pt-2 text-xl font-semibold">You</h2>
+                                        <div>
+                                            <label htmlFor="name" className="font-medium">
+                                                Your name
+                                            </label>
+                                            <input
+                                                id="name"
+                                                autoComplete="name"
+                                                className={field}
+                                                value={data.name}
+                                                onChange={(e) => setData('name', e.target.value)}
+                                            />
+                                            <InputError message={errors.name} className="mt-1" />
+                                        </div>
+                                        <div>
+                                            <label htmlFor="email" className="font-medium">
+                                                Work email
+                                            </label>
+                                            <input
+                                                id="email"
+                                                type="email"
+                                                autoComplete="email"
+                                                className={field}
+                                                value={data.email}
+                                                onChange={(e) => setData('email', e.target.value)}
+                                            />
+                                            <InputError message={errors.email} className="mt-1" />
+                                        </div>
+                                        <div className="grid gap-4 sm:grid-cols-2">
+                                            <div>
+                                                <label htmlFor="password" className="font-medium">
+                                                    Password
+                                                </label>
+                                                <PasswordInput
+                                                    id="password"
+                                                    autoComplete="new-password"
+                                                    className={field}
+                                                    value={data.password}
+                                                    onChange={(e) => setData('password', e.target.value)}
+                                                />
+                                                <InputError message={errors.password} className="mt-1" />
+                                            </div>
+                                            <div>
+                                                <label htmlFor="password_confirmation" className="font-medium">
+                                                    Confirm password
+                                                </label>
+                                                <PasswordInput
+                                                    id="password_confirmation"
+                                                    autoComplete="new-password"
+                                                    className={field}
+                                                    value={data.password_confirmation}
+                                                    onChange={(e) => setData('password_confirmation', e.target.value)}
+                                                />
+                                            </div>
+                                        </div>
+                                    </>
+                                )}
+
+                                <div className="hidden" aria-hidden="true">
+                                    <label htmlFor="website">Website</label>
+                                    <input
+                                        id="website"
+                                        tabIndex={-1}
+                                        autoComplete="off"
+                                        value={data.website}
+                                        onChange={(e) => setData('website', e.target.value)}
+                                    />
+                                </div>
+
+                                <label htmlFor="terms" className="flex items-start gap-2 text-sm">
+                                    <input
+                                        id="terms"
+                                        type="checkbox"
+                                        className="mt-0.5 size-4"
+                                        checked={data.terms}
+                                        onChange={(e) => setData('terms', e.target.checked)}
+                                    />
+                                    <span>
+                                        I agree to the{' '}
+                                        <a href="/terms" className="underline">
+                                            terms
+                                        </a>{' '}
+                                        and{' '}
+                                        <a href="/privacy" className="underline">
+                                            privacy policy
+                                        </a>
+                                        .
                                     </span>
                                 </label>
-                            ))}
-                        </div>
-                        <InputError message={errors.plan} className="mt-2" />
-                    </fieldset>
-
-                    <ul className="mt-8 space-y-2">
-                        {[
-                            'Your branded storefront is ready straight away',
-                            'Invite your team and add your logo in minutes',
-                            'We check your licence, then your listings can go to the portals',
-                            'We remind you before your trial ends',
-                        ].map((point) => (
-                            <li key={point} className="flex gap-2">
-                                <Check className="text-brand-green mt-0.5 size-5 shrink-0" aria-hidden="true" />
-                                {point}
-                            </li>
-                        ))}
-                    </ul>
-                </div>
-
-                <div className="border-brand-line h-fit space-y-4 rounded-3xl border bg-white p-6 sm:p-8">
-                    <h2 className="text-xl font-semibold">Your agency</h2>
-                    <div>
-                        <label htmlFor="agency_name" className="font-medium">
-                            Agency name
-                        </label>
-                        <input
-                            id="agency_name"
-                            autoComplete="organization"
-                            className={field}
-                            value={data.agency_name}
-                            onChange={(e) => setData('agency_name', e.target.value)}
-                        />
-                        <InputError message={errors.agency_name} className="mt-1" />
-                    </div>
-                    <div>
-                        <label htmlFor="abn" className="font-medium">
-                            ABN
-                        </label>
-                        <input
-                            id="abn"
-                            inputMode="numeric"
-                            className={field}
-                            value={data.abn}
-                            onChange={(e) => setData('abn', e.target.value)}
-                            aria-describedby="abn-status"
-                        />
-                        <p id="abn-status" className="text-brand-muted mt-1 text-sm" aria-live="polite">
-                            {abn.state === 'checking' && (
-                                <span className="inline-flex items-center gap-1">
-                                    <LoaderCircle className="size-4 animate-spin" aria-hidden="true" /> Checking the ABN…
-                                </span>
-                            )}
-                            {abn.state === 'invalid' && <span className="text-tone-red-fg">That is not a valid ABN.</span>}
-                            {abn.state === 'found' && abn.details && (
-                                <span className={abn.details.active ? 'text-tone-green-fg' : 'text-tone-red-fg'}>
-                                    {abn.details.entity_name} · {abn.details.active ? 'Active' : 'Cancelled'} ·{' '}
-                                    {abn.details.gst_registered ? 'Registered for GST' : 'Not registered for GST'}
-                                </span>
-                            )}
-                        </p>
-                        <InputError message={errors.abn} className="mt-1" />
-                        <TestAbnHint onUse={(v) => setData('abn', v)} />
-                    </div>
-                    {(!abnLookup || abn.state === 'unknown') && (
-                        <>
-                            <div>
-                                <label htmlFor="legal_name" className="font-medium">
-                                    Legal business name
-                                </label>
-                                <input
-                                    id="legal_name"
-                                    className={field}
-                                    value={data.legal_name}
-                                    onChange={(e) => setData('legal_name', e.target.value)}
-                                />
-                                <InputError message={errors.legal_name} className="mt-1" />
-                            </div>
-                            <label htmlFor="gst_registered" className="flex items-center gap-2">
-                                <input
-                                    id="gst_registered"
-                                    type="checkbox"
-                                    className="size-4"
-                                    checked={data.gst_registered}
-                                    onChange={(e) => setData('gst_registered', e.target.checked)}
-                                />
-                                Registered for GST
-                            </label>
-                        </>
-                    )}
-                    <div className="grid gap-4 sm:grid-cols-[1fr_9rem]">
-                        <div>
-                            <label htmlFor="licence_number" className="font-medium">
-                                Agency licence number
-                            </label>
-                            <input
-                                id="licence_number"
-                                className={field}
-                                value={data.licence_number}
-                                onChange={(e) => setData('licence_number', e.target.value)}
-                            />
-                            <InputError message={errors.licence_number} className="mt-1" />
-                        </div>
-                        <div>
-                            <label htmlFor="licence_state" className="font-medium">
-                                State
-                            </label>
-                            <select
-                                id="licence_state"
-                                className={field}
-                                value={data.licence_state}
-                                onChange={(e) => setData('licence_state', e.target.value)}
-                            >
-                                <option value="">Choose</option>
-                                {states.map((s) => (
-                                    <option key={s} value={s}>
-                                        {s}
-                                    </option>
-                                ))}
-                            </select>
-                            <InputError message={errors.licence_state} className="mt-1" />
-                        </div>
-                    </div>
-                    <div>
-                        <label htmlFor="phone" className="font-medium">
-                            Office phone
-                        </label>
-                        <input
-                            id="phone"
-                            type="tel"
-                            autoComplete="tel"
-                            className={field}
-                            value={data.phone}
-                            onChange={(e) => setData('phone', e.target.value)}
-                        />
-                        <InputError message={errors.phone} className="mt-1" />
-                    </div>
-
-                    {!signedIn && (
-                        <>
-                            <h2 className="pt-2 text-xl font-semibold">You</h2>
-                            <div>
-                                <label htmlFor="name" className="font-medium">
-                                    Your name
-                                </label>
-                                <input
-                                    id="name"
-                                    autoComplete="name"
-                                    className={field}
-                                    value={data.name}
-                                    onChange={(e) => setData('name', e.target.value)}
-                                />
-                                <InputError message={errors.name} className="mt-1" />
-                            </div>
-                            <div>
-                                <label htmlFor="email" className="font-medium">
-                                    Work email
-                                </label>
-                                <input
-                                    id="email"
-                                    type="email"
-                                    autoComplete="email"
-                                    className={field}
-                                    value={data.email}
-                                    onChange={(e) => setData('email', e.target.value)}
-                                />
-                                <InputError message={errors.email} className="mt-1" />
-                            </div>
-                            <div className="grid gap-4 sm:grid-cols-2">
-                                <div>
-                                    <label htmlFor="password" className="font-medium">
-                                        Password
-                                    </label>
-                                    <PasswordInput
-                                        id="password"
-                                        autoComplete="new-password"
-                                        className={field}
-                                        value={data.password}
-                                        onChange={(e) => setData('password', e.target.value)}
+                                <InputError message={errors.terms} />
+                                <label htmlFor="ref" className="block text-sm">
+                                    <span className="font-medium">Referral code (optional)</span>
+                                    <input
+                                        id="ref"
+                                        className="border-brand-line mt-1 block min-h-11 w-full max-w-xs rounded-xl border px-3 uppercase"
+                                        maxLength={16}
+                                        value={data.ref}
+                                        onChange={(e) => setData('ref', e.target.value)}
                                     />
-                                    <InputError message={errors.password} className="mt-1" />
-                                </div>
-                                <div>
-                                    <label htmlFor="password_confirmation" className="font-medium">
-                                        Confirm password
-                                    </label>
-                                    <PasswordInput
-                                        id="password_confirmation"
-                                        autoComplete="new-password"
-                                        className={field}
-                                        value={data.password_confirmation}
-                                        onChange={(e) => setData('password_confirmation', e.target.value)}
+                                </label>
+                                <label htmlFor="sre_feed" className="flex items-start gap-2 text-sm">
+                                    <input
+                                        id="sre_feed"
+                                        type="checkbox"
+                                        className="mt-0.5 size-4"
+                                        checked={data.sre_feed}
+                                        onChange={(e) => setData('sre_feed', e.target.checked)}
                                     />
-                                </div>
+                                    <span>
+                                        <strong>Auto-publish my listings to socialrealestate.ai</strong>. Free on your plan; switch it off any time in
+                                        Billing.
+                                    </span>
+                                </label>
+                                {!signedIn && <Turnstile onToken={onToken} />}
+                                <InputError message={errors['cf-turnstile-response']} />
                             </div>
-                        </>
-                    )}
+                        </div>
 
-                    <div className="hidden" aria-hidden="true">
-                        <label htmlFor="website">Website</label>
-                        <input
-                            id="website"
-                            tabIndex={-1}
-                            autoComplete="off"
-                            value={data.website}
-                            onChange={(e) => setData('website', e.target.value)}
-                        />
+                        {stepError && (
+                            <p role="alert" className="text-tone-red-fg mt-5 font-medium">
+                                {stepError}
+                            </p>
+                        )}
+                        <div className="mt-8 flex flex-wrap items-center justify-between gap-3">
+                            {step > 0 ? (
+                                <button
+                                    type="button"
+                                    onClick={back}
+                                    className="inline-flex min-h-12 items-center gap-2 rounded-full border px-5 font-semibold"
+                                >
+                                    <ArrowLeft className="size-4" aria-hidden="true" /> Back
+                                </button>
+                            ) : (
+                                <span />
+                            )}
+                            {step < STEPS.length - 1 ? (
+                                <button
+                                    type="button"
+                                    onClick={next}
+                                    className="bg-brand-ink inline-flex min-h-12 items-center gap-2 rounded-full px-6 font-semibold text-white"
+                                >
+                                    Next: {STEPS[step + 1].title} <ArrowRight className="size-4" aria-hidden="true" />
+                                </button>
+                            ) : (
+                                <button
+                                    type="submit"
+                                    disabled={processing}
+                                    className="bg-brand-ink min-h-12 rounded-full px-6 font-semibold text-white disabled:opacity-60"
+                                >
+                                    {processing ? 'Setting up your agency…' : 'Start my free trial'}
+                                </button>
+                            )}
+                        </div>
+                        {!signedIn && step === 0 && (
+                            <p className="text-brand-muted mt-4 text-sm">
+                                Already on SoldSolo?{' '}
+                                <Link href="/login" className="underline">
+                                    Sign in first
+                                </Link>
+                            </p>
+                        )}
                     </div>
-
-                    <label htmlFor="terms" className="flex items-start gap-2 text-sm">
-                        <input
-                            id="terms"
-                            type="checkbox"
-                            className="mt-0.5 size-4"
-                            checked={data.terms}
-                            onChange={(e) => setData('terms', e.target.checked)}
-                        />
-                        <span>
-                            I agree to the{' '}
-                            <a href="/terms" className="underline">
-                                terms
-                            </a>{' '}
-                            and{' '}
-                            <a href="/privacy" className="underline">
-                                privacy policy
-                            </a>
-                            .
-                        </span>
-                    </label>
-                    <InputError message={errors.terms} />
-                    <label htmlFor="ref" className="block text-sm">
-                        <span className="font-medium">Referral code (optional)</span>
-                        <input
-                            id="ref"
-                            className="border-brand-line mt-1 block min-h-11 w-full max-w-xs rounded-xl border px-3 uppercase"
-                            maxLength={16}
-                            value={data.ref}
-                            onChange={(e) => setData('ref', e.target.value)}
-                        />
-                    </label>
-                    <label htmlFor="sre_feed" className="flex items-start gap-2 text-sm">
-                        <input
-                            id="sre_feed"
-                            type="checkbox"
-                            className="mt-0.5 size-4"
-                            checked={data.sre_feed}
-                            onChange={(e) => setData('sre_feed', e.target.checked)}
-                        />
-                        <span>
-                            <strong>Auto-publish my listings to socialrealestate.ai</strong>. Free on your plan; switch it off any time in Billing.
-                        </span>
-                    </label>
-                    {!signedIn && <Turnstile onToken={onToken} />}
-                    <InputError message={errors['cf-turnstile-response']} />
-                    <button
-                        type="submit"
-                        disabled={processing}
-                        className="bg-brand-ink min-h-12 w-full rounded-full px-6 font-semibold text-white disabled:opacity-60"
-                    >
-                        {processing ? 'Setting up your agency…' : 'Start my free trial'}
-                    </button>
-                    {!signedIn && (
-                        <p className="text-brand-muted text-center text-sm">
-                            Already on SoldSolo?{' '}
-                            <Link href="/login" className="underline">
-                                Sign in first
-                            </Link>
-                        </p>
-                    )}
+                    {summary}
                 </div>
             </form>
         </PlatformLayout>

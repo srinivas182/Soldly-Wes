@@ -10,6 +10,7 @@ use App\Domain\Geo\Models\Suburb;
 use App\Domain\Marketing\Analytics\Funnel;
 use App\Domain\Marketing\Models\AgencyPlan;
 use App\Domain\Partners\Partners;
+use App\Domain\Site\Templates\SiteTemplate;
 use App\Http\Controllers\Controller;
 use App\Http\Middleware\SetCurrentAgency;
 use App\Models\User;
@@ -45,7 +46,24 @@ class JoinController extends Controller
             'abnLookup' => $abn->configured(),
             'signedIn' => $request->user() !== null,
             'refCode' => is_string($request->cookie(Partners::COOKIE)) ? $request->cookie(Partners::COOKIE) : null, // Sprint 40.1
+            // Sprint 51.6: the web address and the website, chosen at sign-up.
+            'addressBase' => (string) config('soldly.domains.storefront_base'),
+            'templates' => SiteTemplate::query()->where('active', true)->where('builtin', true)->ordered()->get()->map(fn (SiteTemplate $t) => [
+                'key' => $t->key,
+                'name' => $t->name,
+                'description' => $t->description,
+                'image' => '/images/site-templates/previews/'.$t->key.'.jpg',
+                'plans' => $plans->filter(fn (AgencyPlan $p) => $p->allowed_templates === null || in_array($t->key, $p->allowed_templates, true))->pluck('slug')->values(),
+            ])->values(),
         ]);
+    }
+
+    /** The live web address check while they type (Sprint 51.6). */
+    public function address(Request $request, AgencySignUp $signUp): JsonResponse
+    {
+        $data = $request->validate(['slug' => ['nullable', 'string', 'max:80'], 'name' => ['nullable', 'string', 'max:120']]);
+
+        return response()->json($signUp->check((string) ($data['slug'] ?? ''), (string) ($data['name'] ?? '')));
     }
 
     /** Live ABN check while the form is being filled in. */
@@ -80,6 +98,10 @@ class JoinController extends Controller
             'licence_state' => ['required', Rule::in(Suburb::STATES)],
             'phone' => ['required', 'string', 'max:32', 'regex:/^[0-9 +()\-]{8,}$/'],
             'terms' => ['accepted'],
+            // Sprint 51.6: the web address, the website and the team size they priced.
+            'slug' => ['nullable', 'string', 'max:40', 'regex:/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/'],
+            'template' => ['nullable', 'string', Rule::exists('site_templates', 'key')->where('active', true)],
+            'agents' => ['nullable', 'integer', 'min:1', 'max:500'],
             ...($guest ? [
                 'name' => ['required', 'string', 'max:255'],
                 'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:'.User::class],
@@ -90,7 +112,11 @@ class JoinController extends Controller
             'terms.accepted' => 'Please accept the terms to start your trial.',
             'licence_number.regex' => 'Use letters, numbers, spaces, dashes or slashes only.',
             'phone.regex' => 'Please enter a valid phone number.',
+            'slug.regex' => 'Use lower-case letters, numbers and dashes.',
         ]);
+        if (is_string($data['slug'] ?? null) && ! $signUp->available($data['slug'])) {
+            return back()->withErrors(['slug' => $signUp->check($data['slug'], $data['agency_name'])['reason'] ?? 'That web address is taken.'])->withInput();
+        }
 
         $details = $lookup->lookup($data['abn']);
         if ($details !== null && ! $details->active) {
@@ -117,6 +143,8 @@ class JoinController extends Controller
             'gst_registered' => (bool) ($data['gst_registered'] ?? false),
             'licence_number' => $data['licence_number'],
             'licence_state' => $data['licence_state'],
+            'slug' => $data['slug'] ?? null,
+            'template' => $data['template'] ?? null,
         ], AgencyPlan::query()->where('slug', $data['plan'])->firstOrFail(), BillingInterval::from($data['interval']), $details);
 
         // Auto-publish to socialrealestate.ai (Sprint 38.1): ticked by default, and only switched on
@@ -133,6 +161,8 @@ class JoinController extends Controller
         $request->session()->put(SetCurrentAgency::SESSION_KEY, $agency->id);
         $funnel->record($request, 'agency_trial_started');
 
-        return to_route('agency.setup')->with('status', 'trial-started');
+        $request->session()->put('signup.agents', (int) ($data['agents'] ?? 1));
+
+        return to_route('agency.welcome'); // Sprint 51.6: the welcome page
     }
 }

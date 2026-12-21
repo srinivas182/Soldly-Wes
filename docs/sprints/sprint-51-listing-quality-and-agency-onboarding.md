@@ -111,6 +111,24 @@ until it's complete" rule matched to the page design; pricing that is all-or-not
    - the confirm-your-email note
    - the support contact.
 
+### 51.6 Built (21 Dec 2026)
+
+- The sign-up is four steps with a progress bar and a summary beside it: Your fees, Your web address, Your
+  website, Agency and you. Back and Next keep everything typed; a server error opens the step with the field.
+- Your fees: plan, monthly or yearly, and how many agents. The total is worked out live with each line (agency fee,
+  agents × price, GST) and "Free until <date>. Nothing is charged unless you add a card", plus what is and isn't
+  included (portal listing fees, paid ads, AI above the plan's credits are not).
+- Your web address: filled from the agency name, editable, checked live ("is available", "Another agency has it",
+  "kept for SoldSolo", with "Use <suggestion>"). Says how to change it later (support) and that their own domain
+  can be added on Pro and Network. The server checks again on submit.
+- Your website: the ten designs with their previews, only those on the chosen plan. The picked design is applied
+  and published at sign-up, filled with the agency's name, so the address shows a finished site.
+- Welcome page ("You're in"): web address with Open and Copy, trial end date, what was set up, three next steps
+  (logo, invite the team, first listing), the confirm-your-email note and the support email. It opens before the
+  email is confirmed.
+- Fixed: /agencies/address was caught by the agency profile route; "join", "abn" and "address" can't be web
+  addresses.
+
 ### 51.4 Listing page (owner, 21 Dec 2026: "highly professional like the big portals", "no mosaic or placeholders",
 "every listing page should match the template design", "each template should have its own variant")
 
