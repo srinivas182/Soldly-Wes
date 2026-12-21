@@ -52,15 +52,15 @@ class SiteTemplatesTest extends TestCase
         return SiteBuilder::forStorefront($this->storefront);
     }
 
-    public function test_six_templates_are_built_in_and_shown_with_what_the_tier_allows(): void
+    public function test_ten_templates_are_built_in_and_shown_with_what_the_tier_allows(): void
     {
-        $this->assertSame(['classic', 'modern', 'coastal', 'prestige', 'rural', 'rentals'], SiteTemplate::query()->ordered()->pluck('key')->all());
+        $this->assertSame(['classic', 'modern', 'coastal', 'prestige', 'rural', 'rentals', 'urban', 'boutique', 'family', 'newhomes'], SiteTemplate::query()->ordered()->pluck('key')->all());
         $this->plan->update(['allowed_templates' => ['classic', 'modern'], 'page_limit' => 25]);
 
         $this->actingAs($this->principal)->get('/agency/website-builder')->assertOk()->assertInertia(fn (AssertableInertia $p) => $p
             ->where('pageLimit', 25)
             ->where('pagesUsed', 1)
-            ->has('templates', 6)
+            ->has('templates', 10)
             ->where('templates.0.allowed', true)
             ->where('templates.2.allowed', false)
             ->where('templates.0.pages', ['Home', 'Our story', 'Selling', 'Renting', 'Get in touch'])
@@ -79,12 +79,12 @@ class SiteTemplatesTest extends TestCase
         $home->refresh();
         $this->assertSame($before, $home->published); // visitors see nothing new
         $sections = $home->draft['sections'];
-        $this->assertSame('banner', $sections[0]['data']['style']);
+        $this->assertSame('split_photo', $sections[0]['data']['style']);
         $this->assertSame('/images/site-templates/library/house-contemporary.jpg', $sections[0]['data']['image']);
         $this->assertTrue($sections[0]['data']['show_search']);
         $this->assertSame('modern', $home->draft['look']);
         $this->assertGreaterThanOrEqual(10, count($sections));
-        $this->assertSame('/our-story', collect($sections)->firstWhere('type', 'image_text')['data']['button_href']);
+        $this->assertSame('portraits', collect($sections)->firstWhere('type', 'team')['data']['style']); // Sprint 51.7: the team on the home page
         $contact = SitePage::query()->where('site', $this->site())->where('slug', 'get-in-touch')->sole();
         $this->assertSame('Call 02 9999 0000 or email hello@harbour.test. Or send a message and we will reply within one business day.', $contact->draft['sections'][0]['data']['text']);
         $this->assertNull($contact->published);
@@ -143,7 +143,7 @@ class SiteTemplatesTest extends TestCase
     public function test_hq_saves_a_site_as_a_template_and_retires_templates(): void
     {
         $admin = User::factory()->superAdmin()->withTwoFactor()->create();
-        $this->actingAs($admin)->get('/admin/website?site=house')->assertInertia(fn (AssertableInertia $p) => $p->has('manageTemplates', 6)->has('templates', 6));
+        $this->actingAs($admin)->get('/admin/website?site=house')->assertInertia(fn (AssertableInertia $p) => $p->has('manageTemplates', 10)->has('templates', 10));
 
         $this->actingAs($admin)->post('/admin/website/templates?site=house', ['name' => 'Soldly style', 'description' => 'Like our own site.'])->assertSessionHas('status', 'template-saved');
         $saved = SiteTemplate::query()->where('key', 'soldly-style')->sole();

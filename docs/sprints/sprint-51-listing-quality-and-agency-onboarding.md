@@ -111,6 +111,26 @@ until it's complete" rule matched to the page design; pricing that is all-or-not
    - the confirm-your-email note
    - the support contact.
 
+### 51.7 Ten agency website templates (owner, 21 Dec 2026: "make it 10/10")
+
+Market check: Rex, VaultRE and AgentBox websites come from a handful of themes that mostly change colours; custom
+agency sites (the big franchise groups) stand out through a distinctive home page, the team up front with photos,
+and wording written for their market. Before this sprint our six templates shared one top-of-page design and the
+same sections in a different order, and the team was only one click away.
+
+Built:
+- Ten templates: the six (Classic, Modern, Coastal, Prestige, Rural, Rentals first) plus Urban (inner city),
+  Boutique (small family agency), Family (family suburbs) and New homes (house and land, off the plan).
+- Each has a top-of-page design of its own, new hero styles in the builder: half text half photo, full-screen
+  photo, magazine cover, photo with a card over it, very large words then the photo, photo in an arch, big photo
+  then the details (plus the existing photo-behind-text, text-beside-image and dark styles).
+- Each new template has its own look (fonts, colours, corners), wording for its market and its own photos
+  (26 more free-to-use Unsplash photos; credits in the library's CREDITS.md).
+- The team (photos, title, phone, and "See {first}'s profile" to their website) is on every home page.
+- Rentals first's search starts on Rent ("The search starts on" setting on the hero).
+- A migration refreshes the built-in templates and adds the four new ones; agencies' existing pages and HQ's own
+  templates are not touched. Plans with a template list keep their list; plans with no list get all ten.
+
 ### 51.8 Agent website templates (owner, 21 Dec 2026: "agent template make it 10/10")
 
 Market check: Rex, VaultRE and AgentBox give agents a profile page inside the agency site (photo, phone, listings).

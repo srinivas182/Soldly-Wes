@@ -15,6 +15,11 @@ final class SiteLooks
         'prestige' => 'Prestige',
         'rural' => 'Rural',
         'rentals' => 'Rentals first',
+        // Sprint 51.7: four more agency designs.
+        'urban' => 'Urban',
+        'boutique' => 'Boutique',
+        'family' => 'Family',
+        'newhomes' => 'New homes',
         // Sprint 51.8: agents' own templates.
         'agent-curve' => 'Curve',
         'agent-split' => 'Split',

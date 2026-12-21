@@ -92,8 +92,8 @@ export function Title({ children, className, onDark = false }: { children: React
 }
 
 /** Buy, rent or sold, and a suburb: the search box on a photo banner. */
-export function HeroSearch() {
-    const [type, setType] = useState<'buy' | 'rent' | 'sold'>('buy');
+export function HeroSearch({ initial = 'buy' }: { initial?: 'buy' | 'rent' } = {}) {
+    const [type, setType] = useState<'buy' | 'rent' | 'sold'>(initial);
     const [suburb, setSuburb] = useState('');
     const submit: FormEventHandler = (e) => {
         e.preventDefault();
@@ -559,7 +559,7 @@ export function TeamPortraits({ d, live }: { d: Record<string, unknown>; live?: 
         <section className="bg-white">
             <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6 lg:py-28">
                 <Heading text={str(d.heading)} center />
-                <ul className="grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
+                <ul className={cn('grid gap-8 sm:grid-cols-2', live.length % 4 === 0 || live.length > 6 ? 'lg:grid-cols-4' : 'lg:grid-cols-3')}>
                     {live.map((m) => (
                         <li key={m.user_id} className="group">
                             <div className="aspect-[4/5] overflow-hidden rounded-[var(--look-radius)] bg-[var(--look-surface)]">
@@ -595,7 +595,7 @@ export function TeamPortraits({ d, live }: { d: Record<string, unknown>; live?: 
                             {m.site && (
                                 <a
                                     href={m.site}
-                                    className="mt-3 inline-flex min-h-11 items-center gap-1 font-semibold text-[var(--site-primary)] hover:underline"
+                                    className="mt-2 flex min-h-11 w-fit items-center gap-1 font-semibold text-[var(--site-primary)] hover:underline"
                                 >
                                     See {m.name.split(' ')[0]}’s profile <span aria-hidden="true">→</span>
                                 </a>
