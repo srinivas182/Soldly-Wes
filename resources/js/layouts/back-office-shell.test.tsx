@@ -65,14 +65,15 @@ describe('BackOfficeShell', () => {
         expect(screen.getAllByRole('button', { name: 'Sign out' })[0].parentElement).toHaveClass('shrink-0');
     });
 
-    it('links Listings now that it is built, with no Soon items left (Sprint 21.1)', () => {
+    it('has no Soon items left, and no HQ private-sale pages (Sprint 21.1, 52.1)', () => {
         render(
             <BackOfficeShell area="admin" title="Overview">
                 <p>Content</p>
             </BackOfficeShell>,
         );
 
-        expect(screen.getByRole('link', { name: 'Listings' })).toHaveAttribute('href', '/admin/listings');
+        expect(screen.getByRole('link', { name: 'Agencies' })).toHaveAttribute('href', '/admin/agencies');
+        expect(screen.queryByRole('link', { name: 'Listings' })).toBeNull();
         expect(screen.queryByText('Soon')).toBeNull();
     });
 

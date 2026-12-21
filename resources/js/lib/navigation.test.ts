@@ -38,7 +38,6 @@ describe('navigation', () => {
             '/admin/agent-tools',
             '/admin/academy',
             '/admin/rewards',
-            '/admin/storefront',
             '/admin/developers',
             '/admin/cells',
             '/admin/phone-apps',
@@ -53,5 +52,12 @@ describe('navigation', () => {
         ]) {
             expect(hrefs).toContain(page);
         }
+    });
+
+    it('has no private-sale pages in the HQ menu, as Soldly sells to agencies only (Sprint 52.1)', () => {
+        const hrefs = navigation.admin.flatMap((g) => g.items.map((i) => i.href));
+        expect(hrefs).not.toContain('/admin/approvals');
+        expect(hrefs).not.toContain('/admin/listings');
+        expect(hrefs).not.toContain('/admin/storefront');
     });
 });

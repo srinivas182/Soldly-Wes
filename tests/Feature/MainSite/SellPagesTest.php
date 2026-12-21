@@ -32,7 +32,7 @@ class SellPagesTest extends TestCase
 
     public function test_the_three_ways_to_sell_use_admin_prices(): void
     {
-        $this->get(self::MAIN.'/sell')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page->component('platform/sell')->where('privateFrom', 850));
+        $this->get(self::MAIN.'/sell')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page->component('platform/sell')->where('directoryOpen', false)); // Sprint 52.1
         $this->get(self::MAIN.'/sell/privately')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
             ->component('platform/sell-way')->where('way', 'privately')->has('packages', 2)->where('packages.0.name', 'Essentials')->has('tasks', 0));
         $this->get(self::MAIN.'/sell/agent-assisted')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page

@@ -159,6 +159,13 @@ return [
     /*
     | SoldSolo's own storefront. The consumer brand name is a placeholder until it is chosen.
     */
+    /*
+    | HQ's own private sales to home owners (Sprint 52.1). Off: Soldly is SaaS for agencies only, the house
+    | storefront's selling pages send owners to the main site's "sell with a local agency" page, and no new HQ
+    | seller orders or package credits can be bought. Paid orders, listings and credits keep working.
+    */
+    'hq_private_sales' => (bool) env('SOLDLY_HQ_PRIVATE_SALES', false),
+
     'house' => [
         'name' => env('SOLDLY_HOUSE_NAME', env('SOLDLY_BRAND_NAME', 'Soldly').' Homes'),
         'tagline' => env('SOLDLY_HOUSE_TAGLINE', 'Sell your home yourself. Never sell it alone.'),

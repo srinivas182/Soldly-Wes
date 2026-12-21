@@ -24,6 +24,9 @@
         <env name="APP_ENV" value="testing"/>
         <env name="APP_NAME" value="SoldSolo"/>
         <env name="SOLDLY_BRAND_NAME" value="SoldSolo"/>
+        <!-- Sprint 52.1: HQ private sales are off in production; the old house flow keeps its tests, and
+             AgenciesOnlyTest switches it off. -->
+        <env name="SOLDLY_HQ_PRIVATE_SALES" value="true"/>
         <env name="APP_MAINTENANCE_DRIVER" value="file"/>
         <env name="BCRYPT_ROUNDS" value="4"/>
         <env name="CACHE_STORE" value="array"/>

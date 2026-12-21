@@ -34,7 +34,6 @@ import {
     Shield,
     Smartphone,
     Sparkles,
-    Store,
     Tag,
     Tags,
     Ticket,
@@ -207,9 +206,8 @@ export const navigation: Record<AreaKey, ShellNavGroup[]> = {
     admin: [
         {
             items: [
+                // Sprint 52.1: Soldly sells to agencies only, so HQ has no private sales to approve or list.
                 { title: 'Overview', href: '/admin', icon: LayoutGrid },
-                { title: 'Approvals', href: '/admin/approvals', icon: CheckSquare },
-                { title: 'Listings', href: '/admin/listings', icon: Home },
                 { title: 'Agencies', href: '/admin/agencies', icon: Building2 },
                 { title: 'Trust & safety', href: '/admin/trust', icon: Shield },
             ],
@@ -241,7 +239,6 @@ export const navigation: Record<AreaKey, ShellNavGroup[]> = {
         {
             title: 'Websites and portals',
             items: [
-                { title: 'Our own storefront', href: '/admin/storefront', icon: Store },
                 { title: 'Website builder', href: '/admin/website', icon: LayoutTemplate, superAdminOnly: true },
                 { title: 'Public site funnel', href: '/admin/funnel', icon: TrendingUp },
                 { title: 'Portal directory', href: '/admin/portals', icon: Send },

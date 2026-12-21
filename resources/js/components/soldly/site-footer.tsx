@@ -46,19 +46,15 @@ export function SiteFooter({ notes }: { notes?: ReactNode }) {
                 { label: 'Buy', href: `${main}/buy`, external: true },
                 { label: 'Rent', href: `${main}/rent`, external: true },
                 { label: 'Sold', href: `${main}/sold`, external: true },
-                ...(brand?.mainPages?.includes('rent-privately')
-                    ? [{ label: 'Rent out privately', href: `${main}/rent-out-privately`, external: true }]
-                    : []),
                 ...(brand?.mainPages?.includes('agents') ? [{ label: 'Find an agent', href: `${main}/agents`, external: true }] : []),
             ],
         },
         {
             title: 'Sellers',
             links: [
-                ...(brand?.mainPages?.includes('sell') ? [{ label: 'Three ways to sell', href: `${main}/sell`, external: true }] : []),
-                { label: 'Sell privately', href: `${house}/`, external: !onHouse },
-                { label: 'Free price estimate', href: `${house}/estimate`, external: !onHouse },
-                { label: 'Selling guides', href: `${house}/guides`, external: !onHouse },
+                // Sprint 52.1: Soldly sells to agencies only, so owners are sent to agencies on Soldly.
+                { label: 'Selling your home?', href: `${main}/sell`, external: true },
+                { label: 'Free appraisal', href: `${main}/appraisal`, external: true },
                 { label: 'Staying safe from scams', href: `${house}/staying-safe`, external: !onHouse },
             ],
         },
