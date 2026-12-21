@@ -70,6 +70,10 @@ export interface BrandInfo {
     social: string[];
     /** Main-site pages built so far (Sprint 29.2): agents, sell, websites, pricing, join. */
     mainPages?: string[];
+    /** "Find a Soldly agency" shows once 10 agencies are listed (Sprint 52.4). */
+    directoryOpen?: boolean;
+    /** Where "Book a demo" goes: HQ's booking page or /demo (Sprint 52.4). */
+    demoUrl?: string;
 }
 
 /** A site's published theme and menus from the website builder (Sprint 19.4). */

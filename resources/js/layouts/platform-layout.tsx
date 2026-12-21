@@ -5,6 +5,7 @@ import { type CSSProperties, type ReactNode, useState } from 'react';
 import { BotWidget } from '@/components/soldly/bot-widget';
 import { BrandFontFaces } from '@/components/soldly/brand-fonts';
 import { Logo } from '@/components/soldly/logo';
+import { DemoLink } from '@/components/soldly/marketing/demo-link';
 import { SiteFooter } from '@/components/soldly/site-footer';
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { type SharedData } from '@/types';
@@ -24,10 +25,10 @@ interface PlatformLayoutProps {
  * The main site's menu (Sprint 52.2): Soldly is sold to agencies only, so the menu is about the product. Buy, rent,
  * the agent directory and the old seller pages keep working from their own links and the footer.
  */
-export function mainNav(pages: string[], houseUrl: string): { label: string; href: string }[] {
+export function mainNav(pages: string[], houseUrl: string, directoryOpen = false): { label: string; href: string }[] {
     void pages;
     void houseUrl;
-    return [
+    const nav = [
         { label: 'Home', href: '/' },
         { label: 'How it works', href: '/how-it-works' },
         { label: 'Designs', href: '/designs' },
@@ -36,6 +37,8 @@ export function mainNav(pages: string[], houseUrl: string): { label: string; hre
         { label: 'Pricing', href: '/pricing' },
         { label: 'Contact us', href: '/contact' },
     ];
+    // Sprint 52.4: only once at least 10 agencies are listed (owner, 21 Dec 2026).
+    return directoryOpen ? [...nav.slice(0, 6), { label: 'Find a SoldSolo agency', href: '/agents' }, ...nav.slice(6)] : nav;
 }
 
 /** @deprecated Sprint 36.1: one menu for every main-site page. */
@@ -59,7 +62,7 @@ export default function PlatformLayout({ title, audience = 'main', tone = 'light
     void audience;
     const agents = true; // every main-site page sells the software (Sprint 36.1)
     const houseUrl = brand?.houseUrl ?? '';
-    const defaults = mainNav(brand?.mainPages ?? [], houseUrl);
+    const defaults = mainNav(brand?.mainPages ?? [], houseUrl, brand?.directoryOpen === true);
     // The website builder's menu and theme, once published (Sprint 19.4); otherwise the defaults.
     const nav = [...(siteTheme?.header?.length ? siteTheme.header : defaults), ...(siteMenu ?? [])];
     const themed = siteTheme ? ({ '--color-brand-green': siteTheme.primary, fontFamily: siteTheme.body_css } as CSSProperties) : undefined;
@@ -124,11 +127,7 @@ export default function PlatformLayout({ title, audience = 'main', tone = 'light
                                             {item.label}
                                         </a>
                                     ))}
-                                    {agents && (
-                                        <Link href="/demo" className="rounded-lg px-3 py-3">
-                                            Book a demo
-                                        </Link>
-                                    )}
+                                    {agents && <DemoLink className="rounded-lg px-3 py-3">Book a demo</DemoLink>}
                                 </nav>
                             </SheetContent>
                         </Sheet>

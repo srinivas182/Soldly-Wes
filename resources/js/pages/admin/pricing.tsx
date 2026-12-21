@@ -130,6 +130,8 @@ interface PricingProps {
     savings: { commission_rate: number; compare_package: string };
     /** The founding-agency offer on the home page (Sprint 52.2). */
     founding?: { enabled: boolean; places: number; months: number };
+    /** HQ's booking page for live demos, such as GoHighLevel or Calendly (Sprint 52.4). */
+    liveDemoUrl?: string;
     aiCredits?: {
         included: Record<string, number>;
         pack: { credits: number; price_cents: number };
@@ -168,6 +170,7 @@ const statusText: Record<string, string> = {
     'package-saved': 'Seller package saved.',
     'savings-saved': 'Savings calculator saved.',
     'founding-saved': 'Founding-agency offer saved.',
+    'live-demo-saved': 'Live demo booking page saved.',
     'ai-credits-saved': 'AI credits saved. Agencies see the new amounts straight away.',
     'gst-saved': 'GST rate saved. New sign-ups pay it now; move existing subscriptions when you are ready.',
     'gst-moved': 'Subscriptions moved to the new prices from their next bill. Their principals have been emailed.',
@@ -799,6 +802,44 @@ function GstEditor({ gst }: { gst: NonNullable<PricingProps['gst']> }) {
     );
 }
 
+function LiveDemoEditor({ url }: { url: string }) {
+    const { data, setData, put, processing, errors } = useForm({ url });
+
+    const submit: FormEventHandler = (e) => {
+        e.preventDefault();
+        put('/admin/pricing/live-demo', { preserveScroll: true });
+    };
+
+    return (
+        <form onSubmit={submit} className="space-y-3">
+            <p className="text-brand-muted text-sm">
+                Every “Book a demo” and “Schedule a live demo” on the main site opens this page in a new tab, such as your GoHighLevel or Calendly
+                booking page. Leave it empty to use the demo page on this site.
+            </p>
+            <div className="grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end">
+                <Field id="live-demo-url" label="Booking page (https)" error={errors.url}>
+                    <input
+                        id="live-demo-url"
+                        type="url"
+                        inputMode="url"
+                        placeholder="https://calendly.com/your-team/demo"
+                        className={input}
+                        value={data.url}
+                        onChange={(e) => setData('url', e.target.value)}
+                    />
+                </Field>
+                <button
+                    type="submit"
+                    disabled={processing}
+                    className="bg-brand-ink min-h-10 rounded-full px-5 text-sm font-semibold text-white disabled:opacity-60"
+                >
+                    Save link
+                </button>
+            </div>
+        </form>
+    );
+}
+
 function FoundingEditor({ founding }: { founding: NonNullable<PricingProps['founding']> }) {
     const { data, setData, put, processing, errors } = useForm({
         enabled: founding.enabled,
@@ -1309,6 +1350,7 @@ export default function Pricing({
     packages,
     savings,
     founding,
+    liveDemoUrl,
     aiCredits,
     gst,
     portalLaunches,
@@ -1380,6 +1422,11 @@ export default function Pricing({
                 {portalLaunches && (
                     <SectionCard title="Launches through Soldly's portal accounts">
                         <PortalLaunchEditor rules={portalLaunches} />
+                    </SectionCard>
+                )}
+                {liveDemoUrl !== undefined && (
+                    <SectionCard title="Live demo booking page">
+                        <LiveDemoEditor url={liveDemoUrl} />
                     </SectionCard>
                 )}
                 {founding && (

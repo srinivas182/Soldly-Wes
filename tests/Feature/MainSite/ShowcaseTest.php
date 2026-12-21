@@ -24,13 +24,13 @@ class ShowcaseTest extends TestCase
 
     public function test_home_shows_the_plans_and_the_trial_from_the_admin(): void
     {
-        // Sprint 52.2: agencies only; the features are on Why Soldly, and the founding offer and demo band are off.
+        // Sprint 52.2: agencies only; the features are on Why Soldly, and the founding offer is off.
         $this->get('http://localhost/')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
             ->component('platform/home')
             ->missing('featureCount')->missing('packages')
             ->where('trialDays', 14)
             ->where('fromCents', 14900)
-            ->where('founding', null)->where('demoUrl', null)
+            ->where('founding', null)->where('brand.demoUrl', '/demo') // Sprint 52.4: the live demo booking page
             ->has('plans', 3));
     }
 

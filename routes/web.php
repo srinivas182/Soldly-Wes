@@ -1134,6 +1134,7 @@ Route::middleware(['site:platform', 'auth', 'verified', 'platform'])->prefix('ad
     Route::put('pricing/packages/{package}', [PricingController::class, 'updatePackage'])->name('pricing.packages.update');
     Route::put('pricing/savings', [PricingController::class, 'updateSavings'])->name('pricing.savings.update');
     Route::put('pricing/founding', [PricingController::class, 'updateFounding'])->name('pricing.founding.update'); // Sprint 52.2
+    Route::put('pricing/live-demo', [PricingController::class, 'updateLiveDemo'])->name('pricing.live-demo.update'); // Sprint 52.4
     Route::put('pricing/gst', [PricingController::class, 'updateGst'])->name('pricing.gst.update'); // Sprint 38.4
     Route::put('pricing/ai-credits', [PricingController::class, 'updateAiCredits'])->name('pricing.ai-credits.update'); // Sprint 39.1
     Route::post('pricing/gst/move', [PricingController::class, 'moveToGst'])->middleware('throttle:5,1')->name('pricing.gst.move'); // Sprint 38.4
