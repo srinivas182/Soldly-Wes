@@ -36,7 +36,7 @@ class AgentPlanController extends Controller
             'plan' => $plan === null ? null : [
                 'name' => $plan->name,
                 'summary' => $plan->summary,
-                'features' => array_values((array) $plan->features),
+                'features' => $plan->features,
                 'price_cents' => $year ? $plan->extra_agent_yearly_cents : $plan->extra_agent_monthly_cents,
             ],
             'interval' => $subscription !== null ? $subscription->interval->value : 'month',

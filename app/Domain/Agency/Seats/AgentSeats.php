@@ -211,7 +211,7 @@ class AgentSeats
         $agencyPlan = $agency->subscription?->plan;
         $seats = AgentSeatSubscription::query()->where('agency_id', $agency->id)->get()->keyBy('user_id');
 
-        return AgencyMembership::query()->where('agency_id', $agency->id)->where('status', MembershipStatus::Active->value)
+        return array_values(AgencyMembership::query()->where('agency_id', $agency->id)->where('status', MembershipStatus::Active->value)
             ->whereIn('role', [AgencyRole::Principal->value, AgencyRole::Agent->value])->with(['user', 'agentPlan'])->orderBy('joined_at')->get()
             ->map(function (AgencyMembership $m) use ($agencyPlan, $seats): array {
                 $plan = PlanPricing::perAgentPlans($agencyPlan) && $m->agentPlan !== null ? $m->agentPlan : $agencyPlan;
@@ -228,7 +228,7 @@ class AgentSeats
                     'status' => $m->paid_by === AgencyMembership::PAID_BY_AGENT ? ($seat !== null ? $seat->status : 'unpaid') : null,
                     'billed' => true,
                 ];
-            })->values()->all();
+            })->all());
     }
 
     private function moveSeat(AgentSeatSubscription $seat): void

@@ -587,11 +587,6 @@ class AgencyBilling
         return (string) $customer['id'];
     }
 
-    /**
-     * The agency a Stripe subscription or invoice belongs to: by customer id, then metadata.
-     *
-     * @param  array<string, mixed>  $object
-     */
     /** The Stripe price for one of the plan's extra items; "agents:<plan>" is the extra-agent price of that plan (Sprint 51.5). */
     private function componentPrice(AgencyPlan $plan, string $component, BillingInterval $interval): string
     {
@@ -604,6 +599,11 @@ class AgencyBilling
         return $this->plans->componentPrice($plan, $component, $interval);
     }
 
+    /**
+     * The agency a Stripe subscription or invoice belongs to: by customer id, then metadata.
+     *
+     * @param  array<string, mixed>  $object
+     */
     private function agencyFor(array $object): ?Agency
     {
         $customer = $object['customer'] ?? null;
