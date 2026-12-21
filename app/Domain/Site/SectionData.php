@@ -167,8 +167,8 @@ class SectionData
             'photo' => $profile?->photo_path !== null ? Storage::disk('public')->url($profile->photo_path) : null,
             'phone' => $profile?->phone,
             'licence' => $profile?->licence_number,
-            'areas' => array_values($site->areas ?? []),
-            'languages' => array_values($site->languages ?? []),
+            'areas' => $site->areas ?? [],
+            'languages' => $site->languages ?? [],
             'booking_url' => BookingSetting::query()->where('agency_id', $site->agency_id)->where('user_id', $site->user_id)->value('enabled') === false ? null : $site->path().'/book',
             'numbers' => $numbers,
         ];

@@ -35,7 +35,7 @@ final class TemplateLibrary
             ]),
             self::site('coastal', 'Coastal', 'Sand and ocean blues, soft shapes and an easy, relaxed feel.', [
                 'hero' => ['eyebrow' => '{agency}', 'heading' => 'Life is better by the water', 'text' => 'Beach houses, family homes and apartments along the coast, sold by people who live here.', 'style' => 'banner', 'image' => 'houses-waterfront', 'search' => true],
-                'photos' => ['beach-palms', 'house-bungalow', 'dining-garden', 'beach-clear', 'bedroom-soft', 'coffee'],
+                'photos' => ['beach-palms', 'house-bungalow', 'dining-garden', 'beach-clear', 'bedroom-soft', 'house-sunset'],
                 'band' => 'sunset-sea',
                 'split' => 'house-white-gable',
                 'quote' => 'beach-clear',

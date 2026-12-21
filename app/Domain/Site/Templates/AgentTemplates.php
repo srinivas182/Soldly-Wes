@@ -174,6 +174,6 @@ final class AgentTemplates
             return is_array($v) ? array_map($walk, $v) : $v;
         };
 
-        return array_values(array_map(fn (array $s) => ['type' => $s['type'], 'hidden' => false, 'data' => $walk($s['data'])], $sections));
+        return array_map(fn (array $s) => ['type' => $s['type'], 'hidden' => false, 'data' => $walk($s['data'])], $sections);
     }
 }

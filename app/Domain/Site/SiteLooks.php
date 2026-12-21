@@ -24,7 +24,11 @@ final class SiteLooks
         'agent-card' => 'Profile card',
     ];
 
-    /** The looks an agent may choose for their own site; the agency's looks stay the agency's. */
+    /**
+     * The looks an agent may choose for their own site; the agency's looks stay the agency's.
+     *
+     * @return array<string, string>
+     */
     public static function forAgents(): array
     {
         return array_filter(self::LOOKS, fn (string $key) => str_starts_with($key, 'agent-'), ARRAY_FILTER_USE_KEY);
