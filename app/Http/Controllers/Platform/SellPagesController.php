@@ -175,8 +175,8 @@ class SellPagesController extends Controller
     public function features(): Response
     {
         $this->seo->set([
-            'title' => 'Features',
-            'description' => 'Everything '.Brand::name().' does for agencies, agents and private sellers: branded sites, packages, portals, CRM, agent websites, AI and free moving in.',
+            'title' => 'Why '.Brand::name(), // Sprint 52.3: the agency's journey, then every module and feature
+            'description' => 'Why agencies choose '.Brand::name().': private-sale packages, listings on every portal, buyers and offers, CRM, websites, marketing and AI on one platform, with the challenge each one solves.',
             'indexable' => true, 'canonical' => '/features',
         ]);
 
