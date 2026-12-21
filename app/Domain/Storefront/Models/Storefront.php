@@ -11,6 +11,9 @@ use App\Domain\Marketing\Models\SellerPackage;
 use App\Domain\Network\Models\Network;
 use App\Domain\Sale\Results\SaleResults;
 use App\Domain\Shared\Audit\Auditable;
+use App\Domain\Site\Models\SitePage;
+use App\Domain\Site\SiteBuilder;
+use App\Domain\Site\SiteLooks;
 use App\Domain\Storefront\Branding\Colours;
 use App\Domain\Storefront\Enums\StorefrontStatus;
 use Illuminate\Database\Eloquent\Builder;
@@ -189,6 +192,14 @@ class Storefront extends Model
      *
      * @return array{id: int, name: string, tagline: string|null, logo_url: string|null, primary_color: string, accent_color: string, is_house: bool, agency_name: string|null, licence: string|null, contact: array<string, string|null>, social_links: array<string, string>, has_team: bool, has_about: bool, has_results: bool, bot: array{name: string}|null}
      */
+    /** The design of the published home page (Sprint 51.4), so every page of the site looks the same. */
+    public function look(): ?string
+    {
+        $look = SitePage::query()->where('site', SiteBuilder::forStorefront($this))->where('slug', '')->first()?->published['look'] ?? null;
+
+        return $look !== null && isset(SiteLooks::LOOKS[$look]) ? $look : null;
+    }
+
     public function toPublicArray(): array
     {
         $agency = $this->agency;
@@ -219,6 +230,7 @@ class Storefront extends Model
             'has_results' => (fn (array $r) => $r['ready'] || $r['reviews'] > 0)(app(SaleResults::class)->for($this->is_house ? null : $this->agency_id)), // Sprint 17.2
             'fonts' => $brand !== null ? ['heading' => $brand->headingFont, 'body' => $brand->bodyFont, 'heading_css' => Fonts::LIST[$brand->headingFont]['css'], 'body_css' => Fonts::LIST[$brand->bodyFont]['css']] : null,
             'secondary_color' => $brand?->secondary,
+            'look' => $this->look(), // Sprint 51.4: listing pages follow the website's design
         ];
     }
 }

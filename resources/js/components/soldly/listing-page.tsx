@@ -3,8 +3,12 @@
  * mosaic or placeholders). Our own design: a large photo with thumbnails and a full-screen viewer, a section menu,
  * grouped features, the person selling it and similar homes. Sections with nothing in them aren't shown.
  */
-import { Camera, ChevronLeft, ChevronRight, Grid2x2, LayoutPanelTop, Share2, Video, X } from 'lucide-react';
-import { type KeyboardEvent, useEffect, useRef, useState } from 'react';
+import { ChevronLeft, ChevronRight, Share2, X } from 'lucide-react';
+import { type CSSProperties, type KeyboardEvent, type ReactNode, useEffect, useRef, useState } from 'react';
+
+import { LOOKS, lookStyle } from '@/components/site/looks';
+import { BrandFontFaces } from '@/components/soldly/brand-fonts';
+import { readableTextOn } from '@/lib/brand';
 
 export interface PagePhoto {
     id: number;
@@ -112,113 +116,6 @@ export function PhotoViewer({ photos, start, onClose }: { photos: PagePhoto[]; s
                 ))}
             </ul>
         </div>
-    );
-}
-
-/**
- * The photos: one large photo with arrows and a counter, and a row of thumbnails under it (owner 21 Dec 2026:
- * no mosaic, no placeholders). Buttons open all photos full screen and jump to the floor plan and the video.
- */
-export function PhotoGallery({ photos, hasFloorPlan, hasVideo }: { photos: PagePhoto[]; hasFloorPlan: boolean; hasVideo: boolean }) {
-    const [open, setOpen] = useState<number | null>(null);
-    const [index, setIndex] = useState(0);
-    const startX = useRef<number | null>(null);
-    if (photos.length === 0) return null;
-    const go = (step: number) => setIndex((i) => (i + step + photos.length) % photos.length);
-    const photo = photos[index];
-    const onKey = (e: KeyboardEvent) => {
-        if (e.key === 'ArrowRight') go(1);
-        if (e.key === 'ArrowLeft') go(-1);
-    };
-    const chip = 'inline-flex min-h-10 items-center gap-1.5 rounded-full bg-white/95 px-3 text-sm font-semibold text-black shadow';
-
-    return (
-        <section aria-roledescription="carousel" aria-label="Photos" onKeyDown={onKey}>
-            <div
-                className="relative overflow-hidden bg-gray-100 sm:rounded-2xl"
-                onTouchStart={(e) => (startX.current = e.touches[0].clientX)}
-                onTouchEnd={(e) => {
-                    if (startX.current !== null) {
-                        const dx = e.changedTouches[0].clientX - startX.current;
-                        if (Math.abs(dx) > 40) go(dx < 0 ? 1 : -1);
-                        startX.current = null;
-                    }
-                }}
-            >
-                <button type="button" className="block w-full" onClick={() => setOpen(index)} aria-label={`Open photo full screen: ${photo.alt}`}>
-                    <img
-                        src={photo.src}
-                        srcSet={photo.srcset}
-                        sizes="(min-width: 1152px) 1152px, 100vw"
-                        alt={photo.alt}
-                        className="aspect-[4/3] w-full object-cover sm:aspect-[16/9]"
-                        fetchPriority={index === 0 ? 'high' : undefined}
-                    />
-                </button>
-                {photo.altered && (
-                    <span className="absolute bottom-3 left-3 rounded-full bg-white/90 px-2 py-0.5 text-xs font-semibold text-black">
-                        Digitally altered
-                    </span>
-                )}
-                {photos.length > 1 && (
-                    <>
-                        <button
-                            type="button"
-                            onClick={() => go(-1)}
-                            aria-label="Previous photo"
-                            className="absolute top-1/2 left-3 inline-flex size-11 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-black shadow"
-                        >
-                            <ChevronLeft className="size-5" aria-hidden="true" />
-                        </button>
-                        <button
-                            type="button"
-                            onClick={() => go(1)}
-                            aria-label="Next photo"
-                            className="absolute top-1/2 right-3 inline-flex size-11 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-black shadow"
-                        >
-                            <ChevronRight className="size-5" aria-hidden="true" />
-                        </button>
-                    </>
-                )}
-                <p aria-live="polite" className="absolute top-3 right-3 rounded-full bg-black/60 px-2.5 py-0.5 text-xs font-semibold text-white">
-                    <Camera className="mr-1 inline size-3" aria-hidden="true" />
-                    {index + 1} of {photos.length}
-                </p>
-                <div className="absolute right-3 bottom-3 flex flex-wrap justify-end gap-2">
-                    <button type="button" onClick={() => setOpen(index)} className={chip}>
-                        <Grid2x2 className="size-4" aria-hidden="true" /> All {photos.length} photos
-                    </button>
-                    {hasFloorPlan && (
-                        <a href="#floor-plan" className={chip}>
-                            <LayoutPanelTop className="size-4" aria-hidden="true" /> Floor plan
-                        </a>
-                    )}
-                    {hasVideo && (
-                        <a href="#video" className={chip}>
-                            <Video className="size-4" aria-hidden="true" /> Video
-                        </a>
-                    )}
-                </div>
-            </div>
-            {photos.length > 1 && (
-                <ul className="mt-2 flex gap-2 overflow-x-auto px-4 pb-1 sm:px-0" aria-label="Choose a photo">
-                    {photos.map((p, i) => (
-                        <li key={p.id} className="shrink-0">
-                            <button
-                                type="button"
-                                onClick={() => setIndex(i)}
-                                aria-label={`Show photo ${i + 1}`}
-                                aria-current={i === index ? 'true' : undefined}
-                                className={`block overflow-hidden rounded-lg ring-2 ring-offset-1 ${i === index ? 'ring-brand-ink' : 'opacity-80 ring-transparent hover:opacity-100'}`}
-                            >
-                                <img src={p.src} alt="" className="h-16 w-24 object-cover sm:h-20 sm:w-28" loading="lazy" />
-                            </button>
-                        </li>
-                    ))}
-                </ul>
-            )}
-            {open !== null && <PhotoViewer photos={photos} start={open} onClose={() => setOpen(null)} />}
-        </section>
     );
 }
 
@@ -410,5 +307,25 @@ export function ShareButton({ title, url }: { title: string; url: string }) {
         >
             <Share2 className="size-4" aria-hidden="true" /> {copied ? 'Link copied' : 'Share'}
         </button>
+    );
+}
+
+/**
+ * The agency website's design around a listing (Sprint 51.4, owner 21 Dec 2026): the same heading font,
+ * colours, background and corner shapes as the template the agency chose, here, in the approval preview
+ * and from agents' sites. Without a template the page keeps the plain storefront design.
+ */
+export function ListingLook({ look, primary, children }: { look: string | null; primary: string | null; children: ReactNode }) {
+    const design = look ? LOOKS[look] : undefined;
+    if (!design) return <>{children}</>;
+    const style = {
+        ...(primary ? { '--site-primary': primary, '--site-primary-text': readableTextOn(primary) } : {}),
+        ...lookStyle(look),
+    } as CSSProperties;
+    return (
+        <div className="listing-look" data-look={look} style={style}>
+            <BrandFontFaces fonts={[design.heading]} />
+            {children}
+        </div>
     );
 }

@@ -21,6 +21,7 @@ use App\Domain\Crm\CrmSync;
 use App\Domain\Crm\Models\CrmConflict;
 use App\Domain\Crm\Models\CrmConnection;
 use App\Domain\Crm\Models\CrmLink;
+use App\Domain\Demo\DemoFloorPlan;
 use App\Domain\Enquiry\Enums\EnquirySource;
 use App\Domain\Enquiry\Enums\EnquiryStatus;
 use App\Domain\Enquiry\Models\Enquiry;
@@ -363,6 +364,25 @@ class DemoWorldSeeder extends Seeder
                 $media->forceFill(['room' => $room])->save();
             }
             $i++;
+        }
+        $this->floorPlansFor($listings);
+    }
+
+    /**
+     * A floor plan for every demo home (Sprint 51.4): homes for sale need one before they go for approval.
+     *
+     * @param  array<string, Listing>  $listings
+     */
+    private function floorPlansFor(array $listings): void
+    {
+        $library = app(MediaLibrary::class);
+        foreach ($listings as $key => $listing) {
+            if ($key === 'wattle' || $listing->media()->where('type', MediaType::FloorPlan->value)->exists()) {
+                continue;
+            }
+            $by = User::query()->find($listing->lead_agent_id ?? $listing->seller_id) ?? $this->people['jess'];
+            $plan = DemoFloorPlan::draw(max(1, (int) $listing->bedrooms), max(1, (int) $listing->bathrooms), (int) $listing->car_spaces > 0);
+            $library->addBytes($listing, $plan, 'floor-plan.png', MediaType::FloorPlan, $by, mime: 'image/png', extension: 'png');
         }
     }
 

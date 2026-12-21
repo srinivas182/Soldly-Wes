@@ -4,10 +4,14 @@ namespace Tests\Feature\Listing;
 
 use App\Domain\Agency\Enums\AgencyRole;
 use App\Domain\Agency\Models\Agency;
+use App\Domain\Demo\DemoFloorPlan;
 use App\Domain\Listing\Enums\PropertyCategory;
 use App\Domain\Listing\Models\Listing;
 use App\Domain\Listing\Models\ListingMedia;
 use App\Domain\Listing\Preview\PreviewLink;
+use App\Domain\Site\Models\SitePage;
+use App\Domain\Site\SiteBuilder;
+use App\Domain\Storefront\Models\Storefront;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Routing\Middleware\ThrottleRequests;
@@ -66,6 +70,26 @@ class ListingPreviewTest extends TestCase
                 ->where('preview.mode', 'studio'));
         $this->actingAs($this->seller)->get("/seller/listings/{$this->listing->public_id}/preview?frame=1")
             ->assertInertia(fn (AssertableInertia $p) => $p->where('preview', ['mode' => 'frame', 'back' => "/seller/listings/{$this->listing->public_id}/edit"]));
+    }
+
+    /** Sprint 51.4: the listing page uses the design of the website it belongs to, here SoldSolo's own for a private sale. */
+    public function test_the_page_follows_the_website_design_in_the_preview_too(): void
+    {
+        $house = Storefront::query()->create(['name' => 'SoldSolo', 'slug' => 'home', 'is_house' => true, 'primary_color' => '#1F5C4A']);
+        $preview = fn () => $this->actingAs($this->seller)->get("/seller/listings/{$this->listing->public_id}/preview?frame=1");
+        $preview()->assertInertia(fn (AssertableInertia $p) => $p->where('listing.design.look', null)->where('listing.design.primary', '#1F5C4A'));
+
+        SitePage::query()->create(['site' => SiteBuilder::forStorefront($house), 'slug' => '', 'title' => 'Home',
+            'draft' => ['sections' => [], 'seo' => [], 'look' => 'boutique'], 'published' => ['sections' => [], 'seo' => [], 'look' => 'prestige']]);
+        $this->assertSame('prestige', $house->look()); // what visitors see, not the draft
+        $preview()->assertInertia(fn (AssertableInertia $p) => $p->where('listing.design.look', 'prestige'));
+    }
+
+    public function test_demo_floor_plans_are_drawn_to_the_home(): void
+    {
+        $plan = DemoFloorPlan::draw(4, 2, true);
+        $this->assertStringStartsWith("\x89PNG", $plan);
+        $this->assertSame([1600, 1100], array_slice((array) getimagesizefromstring($plan), 0, 2));
     }
 
     public function test_a_shared_link_works_for_seven_days_and_sellers_links_cannot_approve(): void

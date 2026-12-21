@@ -42,6 +42,8 @@ export interface StorefrontInfo {
     is_house: boolean;
     agency_name: string | null;
     accent_color?: string;
+    /** The website's design (Sprint 51.4): listing pages use the same fonts, colours and shapes. */
+    look?: string | null;
     licence?: string | null;
     contact?: { address?: string; phone?: string; email?: string; hours?: string };
     social_links?: Record<string, string>;

@@ -25,6 +25,7 @@ use App\Domain\Listing\Studio\ListingSchema;
 use App\Domain\Listing\Studio\PriceRules;
 use App\Domain\Offer\Offers;
 use App\Domain\Sale\Results\SaleResults;
+use App\Domain\Storefront\Branding\Colours;
 use App\Domain\Storefront\Models\Storefront;
 use App\Domain\Vault\Models\Document;
 use App\Domain\Voice\Models\ListingPhoneLine;
@@ -68,6 +69,21 @@ class PublicListings
     public function path(Listing $listing): string
     {
         return '/property/'.Str::slug("{$listing->suburb_name} {$listing->state} {$listing->postcode}").'-'.Str::lower($listing->public_id);
+    }
+
+    /**
+     * The website design the listing page uses (Sprint 51.4): the look of the agency's site (SoldSolo's for
+     * private listings) and its brand colour, the same on the site, in previews and in approvals.
+     *
+     * @return array{look: string|null, primary: string|null}
+     */
+    public function design(Listing $listing): array
+    {
+        $storefront = $listing->agency_id !== null
+            ? Storefront::query()->where('agency_id', $listing->agency_id)->first()
+            : Storefront::query()->where('is_house', true)->first();
+
+        return ['look' => $storefront?->look(), 'primary' => $storefront !== null ? Colours::accessible($storefront->primary_color) : null];
     }
 
     /** The full page address on the storefront that shows the listing. */
@@ -223,6 +239,7 @@ class PublicListings
             // Sprint 51.4: who is selling it, and similar homes, for a complete listing page.
             'contact' => $this->contact($listing),
             'similar' => $this->similar($listing),
+            'design' => $this->design($listing), // Sprint 51.4
         ];
     }
 

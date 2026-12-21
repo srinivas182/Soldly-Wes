@@ -124,8 +124,8 @@ describe('Listing page', () => {
         );
     });
 
-    it('marks what is missing in the preview, with a way to add it (Sprint 51.4)', () => {
-        render(
+    it('shows an unfinished draft without empty boxes, and the buttons stay off until it is live (Sprint 51.4)', () => {
+        const { container } = render(
             <Property
                 listing={{
                     ...listing,
@@ -134,21 +134,39 @@ describe('Listing page', () => {
                     can_enquire: false,
                     headline: null,
                     description: 'Short.',
-                    price: 'Contact agent',
                     photos: [],
                     floor_plans: [],
                 }}
                 preview={{ mode: 'frame', back: '/agency/listings/l1/edit' }}
             />,
         );
-        expect(screen.getByText('Add a headline')).toBeInTheDocument();
-        expect(screen.getByText('Write a description of at least 80 characters')).toBeInTheDocument();
-        expect(screen.getByText('Add a price guide')).toBeInTheDocument();
-        expect(screen.getByText('Add at least 4 photos. The first is the cover.')).toBeInTheDocument();
-        expect(screen.getByText('Add a floor plan. Homes for sale need one.')).toBeInTheDocument();
-        expect(screen.getAllByRole('link', { name: 'Add it in the Listing Studio' })[0]).toHaveAttribute('href', '/agency/listings/l1/edit');
+        expect(screen.getByRole('heading', { level: 1, name: '12 Harbour St, Manly NSW 2095' })).toBeInTheDocument();
+        expect(screen.queryByRole('region', { name: 'Floor plan' })).toBeNull();
+        expect(container.querySelector('[class*="border-dashed"]')).toBeNull();
         expect(screen.getByText('Buyers will see these buttons once it’s live.')).toBeInTheDocument();
         expect(screen.queryByText(/has been draft/)).toBeNull();
+    });
+
+    it.each([
+        ['classic', 'gallery'],
+        ['modern', 'split'],
+        ['coastal', 'wide'],
+        ['prestige', 'cinema'],
+        ['rural', 'card'],
+        ['rentals', 'side'],
+        ['urban', 'stacked'],
+        ['boutique', 'framed'],
+        ['family', 'rail'],
+        ['newhomes', 'project'],
+    ])('the %s website design has its own top for the listing (%s)', (look, top) => {
+        const photos = [1, 2, 3].map((id) => ({ id, src: `/p${id}.jpg`, srcset: '', alt: `Photo ${id}`, altered: false }));
+        const { container } = render(<Property listing={{ ...listing, photos, design: { look, primary: '#123456' } }} />);
+        expect(container.querySelector(`[data-top="${top}"]`)).not.toBeNull();
+        expect(container.querySelector(`[data-look="${look}"]`)).not.toBeNull();
+        expect(screen.getAllByRole('heading', { level: 1, name: '12 Harbour St, Manly NSW 2095' })).toHaveLength(1); // price and address once
+        expect(screen.getByRole('button', { name: 'All 3 photos' })).toBeInTheDocument();
+        fireEvent.click(screen.getByRole('button', { name: 'Show photo 2' }));
+        expect(screen.getByRole('button', { name: 'Open photo full screen: Photo 2' })).toBeInTheDocument();
     });
 
     it('stops enquiries once sold and thanks buyers after sending', () => {
