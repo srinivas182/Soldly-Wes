@@ -111,6 +111,26 @@ until it's complete" rule matched to the page design; pricing that is all-or-not
    - the confirm-your-email note
    - the support contact.
 
+### 51.9 Listing page extras (owner, 21 Dec 2026: "complete all")
+
+Market check: realestate.com.au and Domain have a map with schools and transport, suburb insights (median price,
+days on market, recent sales), add-to-calendar for inspections, a repayments calculator, a contact bar fixed to the
+bottom on phones, and the agency's logo on the agent card.
+
+Built:
+- Location: the map is on the page (OpenStreetMap), loaded only when the buyer taps "Show the map", so nothing goes
+  to the map service until then; "Schools nearby" and "Stations and stops nearby" searches; the state's school-zone
+  finder for NSW and VIC. Hidden addresses get no map.
+- "<Suburb> at a glance": the median price from published open data (with its period and source), homes for sale
+  on the site, the median days to sell (from at least three sales in the last year) and buyers with alerts; the
+  three latest sales, with the price only when it was disclosed and the street only when the address was shown.
+- Inspections: "Add to calendar" (.ics for any calendar) and Google Calendar for open homes.
+- Repayments guide for homes for sale with a price guide: price, deposit, rate and years, a monthly figure, and
+  "a guide only, not financial advice".
+- On phones a Call / Enquire bar stays at the bottom (not in draft previews).
+- The agency's logo on the agent card.
+- The demo agencies' websites use a template (Northbank Classic, Geelong Coastal), so their listings show the design.
+
 ### 51.3 Built (21 Dec 2026)
 
 - Every photo is checked in the browser before it is sent, by the same rules as the server:

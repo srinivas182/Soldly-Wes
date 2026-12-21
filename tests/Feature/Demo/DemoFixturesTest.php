@@ -54,6 +54,7 @@ class DemoFixturesTest extends TestCase
         $this->assertTrue(AgencyService::query()->where('agency_id', $agency->id)->where('task_type', 'negotiate')->where('active', true)->exists());
 
         $this->assertTrue(PipelineView::query()->where('agency_id', $agency->id)->whereNull('user_id')->where('name', 'Team overdue')->exists());
+        $this->assertSame('classic', $storefront->fresh()?->look(), 'Sprint 51.9: the demo site uses a template, so listings show its design.');
 
         $this->assertSame([], app(DemoFixtures::class)->ensure($agency), 'Safe to run on every deploy.');
     }

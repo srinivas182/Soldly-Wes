@@ -7,6 +7,7 @@ use App\Domain\Agency\Models\AgentProfile;
 use App\Domain\Ai\AiClient;
 use App\Domain\Assistant\BuyerAssistant;
 use App\Domain\Contact\Phone;
+use App\Domain\Geo\Models\Suburb;
 use App\Domain\Geo\PlaceQuery;
 use App\Domain\Inspection\InspectionTimes;
 use App\Domain\Listing\Enums\InspectionType;
@@ -23,6 +24,7 @@ use App\Domain\Listing\Models\ListingMedia;
 use App\Domain\Listing\Reels\ListingReels;
 use App\Domain\Listing\Studio\ListingSchema;
 use App\Domain\Listing\Studio\PriceRules;
+use App\Domain\Marketing\Seo\SuburbPages;
 use App\Domain\Offer\Offers;
 use App\Domain\Sale\Results\SaleResults;
 use App\Domain\Storefront\Branding\Colours;
@@ -224,7 +226,7 @@ class PublicListings
                     ->concat(Inspection::query()->with('listing')->where('listing_id', $listing->id)->where('bookable', true)->upcoming()->orderBy('starts_at')->limit(30)->get()
                         ->filter(fn (Inspection $i) => $i->placesLeft() !== 0)->take(12))
                     ->sortBy(fn (Inspection $i) => $i->starts_at->getTimestamp())
-                    ->map(fn (Inspection $i) => ['id' => $i->id, 'label' => InspectionTimes::label($i), 'starts_at' => $i->starts_at->toIso8601String(), 'places_left' => $i->bookable ? null : $i->placesLeft(),
+                    ->map(fn (Inspection $i) => ['id' => $i->id, 'label' => InspectionTimes::label($i), 'starts_at' => $i->starts_at->toIso8601String(), 'ends_at' => $i->ends_at->toIso8601String(), 'places_left' => $i->bookable ? null : $i->placesLeft(),
                         'registration_required' => $i->registration_required, 'running_late' => $i->running_late_minutes, 'private' => $i->bookable])->values()->all())
                 : [],
             'private_seller' => $listing->seller_id !== null,
@@ -238,6 +240,12 @@ class PublicListings
             'updated_at' => $listing->updated_at?->toIso8601String(),
             // Sprint 51.4: who is selling it, and similar homes, for a complete listing page.
             'contact' => $this->contact($listing),
+            // Sprint 51.9: the map on the page, the suburb at a glance, and a price for the repayments guide.
+            'geo' => $listing->display_street_address && $listing->latitude !== null && $listing->longitude !== null
+                ? ['lat' => round((float) $listing->latitude, 6), 'lng' => round((float) $listing->longitude, 6)] : null,
+            'snapshot' => $this->snapshot($listing),
+            'state' => $listing->state,
+            'price_guide' => $this->priceGuide($listing),
             'similar' => $this->similar($listing),
             'design' => $this->design($listing), // Sprint 51.4
         ];
@@ -258,12 +266,68 @@ class PublicListings
         if ($agent === null) {
             $agency = $listing->agency_id !== null ? Agency::query()->find($listing->agency_id) : null;
 
-            return $agency !== null ? ['kind' => 'agency', 'name' => $agency->name, 'title' => null, 'agency' => null, 'photo' => null, 'phone' => null] : null;
+            return $agency !== null ? ['kind' => 'agency', 'name' => $agency->name, 'title' => null, 'agency' => null, 'photo' => null, 'phone' => null, 'agency_logo' => $this->agencyLogo($listing)] : null;
         }
         $profile = AgentProfile::acrossAgencies()->where('user_id', $agent->id)->where('agency_id', $listing->agency_id)->first();
 
         return ['kind' => 'agent', 'name' => (string) $agent->name, 'title' => $profile?->title, 'agency' => Agency::query()->whereKey($listing->agency_id)->value('name'),
-            'photo' => $profile?->photo_path !== null ? Storage::disk('public')->url($profile->photo_path) : null, 'phone' => $profile?->phone];
+            'photo' => $profile?->photo_path !== null ? Storage::disk('public')->url($profile->photo_path) : null, 'phone' => $profile?->phone,
+            'agency_logo' => $this->agencyLogo($listing)]; // Sprint 51.9
+    }
+
+    /** The middle of the price guide, for the repayments guide (Sprint 51.9); homes for sale only. */
+    private function priceGuide(Listing $listing): ?int
+    {
+        $low = $listing->price_min ?? $listing->price_max;
+        $high = $listing->price_max ?? $listing->price_min;
+        if ($listing->listing_type !== ListingType::Sale || $low === null || $high === null) {
+            return null;
+        }
+
+        return (int) round(($low + $high) / 2);
+    }
+
+    /** The agency's logo, for the agent card (Sprint 51.9). */
+    private function agencyLogo(Listing $listing): ?string
+    {
+        return $listing->agency_id !== null ? Storefront::query()->where('agency_id', $listing->agency_id)->first()?->logoUrl() : null;
+    }
+
+    /**
+     * The suburb at a glance (Sprint 51.9): the median from published open data, homes for sale and sold here on the
+     * site, and buyers looking. Null when there is nothing to show.
+     *
+     * @return array{suburb: string, median: array{price: int, type: string, sales: int|null, period: string, source: string}|null, for_sale: int, sold: list<array{street: string, price: int|null, date: string, beds: int|null}>, median_days: int|null, buyers: int, url: string|null}|null
+     */
+    private function snapshot(Listing $listing): ?array
+    {
+        $suburb = $listing->suburb_id !== null ? Suburb::query()->find($listing->suburb_id) : null;
+        if ($suburb === null) {
+            return null;
+        }
+        $pages = app(SuburbPages::class);
+        $type = in_array(strtolower((string) $listing->property_type), ['unit', 'apartment', 'flat', 'townhouse'], true) ? 'unit' : 'house';
+        $median = $pages->latestMedian($suburb, $type);
+        $sold = Listing::acrossAgencies()->where('suburb_id', $suburb->id)->where('status', ListingStatus::Sold->value)->whereNotNull('sold_at')
+            ->where('sold_at', '>=', now()->subYear())->latest('sold_at')->limit(12)->get();
+        $days = $sold->filter(fn (Listing $l) => $l->listed_at !== null)->map(fn (Listing $l) => (int) $l->listed_at?->diffInDays($l->sold_at))->sort()->values();
+        $forSale = Listing::acrossAgencies()->published()->where('suburb_id', $suburb->id)->where('listing_type', $listing->listing_type->value)->whereKeyNot($listing->id)->count();
+        $buyers = $pages->buyersLooking($suburb);
+        if ($median === null && $sold->isEmpty() && $forSale === 0 && $buyers === 0) {
+            return null;
+        }
+
+        return [
+            'suburb' => (string) $suburb->name,
+            'median' => $median === null ? null : ['price' => $median->median_price, 'type' => $type === 'unit' ? 'units' : 'houses', 'sales' => $median->sales_count,
+                'period' => $median->period_end->format('F Y'), 'source' => $median->source],
+            'for_sale' => $forSale,
+            'sold' => array_values($sold->take(3)->map(fn (Listing $l) => ['street' => $l->display_street_address ? trim((string) $l->street_name) : '', 'price' => $l->sold_price_disclosed ? $l->sold_price : null,
+                'date' => $l->sold_at?->format('M Y') ?? '', 'beds' => $l->bedrooms])->all()),
+            'median_days' => $days->count() >= 3 ? (int) $days[intdiv($days->count(), 2)] : null,
+            'buyers' => $buyers,
+            'url' => $pages->isIndexable($suburb) ? $pages->path($suburb) : null,
+        ];
     }
 
     /**

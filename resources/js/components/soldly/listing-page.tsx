@@ -220,6 +220,8 @@ export interface ListingContact {
     agency: string | null;
     photo: string | null;
     phone: string | null;
+    /** Sprint 51.9: the agency's logo on the card. */
+    agency_logo?: string | null;
 }
 
 /** Who buyers deal with: the agent (photo, agency, phone) or the private seller. */
@@ -233,9 +235,14 @@ export function ContactCard({ contact }: { contact: ListingContact }) {
         .toUpperCase();
     return (
         <div className="border-brand-line rounded-2xl border bg-white p-5">
-            <p className="text-brand-muted text-xs font-semibold tracking-wide uppercase">
-                {contact.kind === 'seller' ? 'Sold by the owner' : 'Listed by'}
-            </p>
+            <div className="flex items-center justify-between gap-3">
+                <p className="text-brand-muted text-xs font-semibold tracking-wide uppercase">
+                    {contact.kind === 'seller' ? 'Sold by the owner' : 'Listed by'}
+                </p>
+                {contact.agency_logo && (
+                    <img src={contact.agency_logo} alt={contact.agency ?? contact.name} className="h-8 max-w-32 object-contain" />
+                )}
+            </div>
             <div className="mt-3 flex items-center gap-3">
                 {contact.photo ? (
                     <img src={contact.photo} alt="" className="size-14 rounded-full object-cover" />
