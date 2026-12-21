@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Platform;
 
+use App\Domain\Agency\Directory\AgentDirectory;
 use App\Domain\Agency\Move\AgencyMoves;
 use App\Domain\Marketing\Models\AgencyPlan;
 use App\Domain\Marketing\Models\SellerPackage;
@@ -11,6 +12,7 @@ use App\Domain\Marketing\Showcase\HouseOffer;
 use App\Domain\Shared\Settings\Settings;
 use App\Http\Controllers\Controller;
 use App\Support\Brand;
+use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -23,20 +25,32 @@ class SellPagesController extends Controller
 {
     public function __construct(private readonly Seo $seo) {}
 
-    /** The three ways to sell, side by side. */
-    public function sell(): Response
+    /**
+     * "Selling your home?" (Sprint 52.1): Soldly sells to agencies only, so owners are sent to agencies on Soldly:
+     * a free appraisal from up to three local agencies, and the directory once enough agencies are listed.
+     */
+    public function sell(AgentDirectory $directory): Response
     {
         $this->seo->set([
-            'title' => 'Three ways to sell your home',
-            'description' => 'Sell it yourself, sell with an agent\'s help, or sell with an agent. Compare what you do, what it costs and who each suits.',
+            'title' => 'Selling your home? Sell with a local agency',
+            'description' => 'Agencies on '.Brand::name().' can sell your home privately for a fixed fee, or with their full service. Ask up to three local agencies for a free appraisal.',
             'indexable' => true, 'canonical' => '/sell',
         ]);
 
-        return Inertia::render('platform/sell', ['privateFrom' => $this->cheapest(), 'houseUrl' => $this->houseUrl()]);
+        return Inertia::render('platform/sell', ['directoryOpen' => $directory->isOpen()]);
     }
 
-    public function privately(): Response
+    /** Sprint 52.1: the old private-seller pages go to "Selling your home?" while HQ doesn't sell to owners. */
+    private function closed(): ?RedirectResponse
     {
+        return config('soldly.hq_private_sales') ? null : redirect('/sell', 301);
+    }
+
+    public function privately(): Response|RedirectResponse
+    {
+        if (($closed = $this->closed()) !== null) {
+            return $closed;
+        }
         $this->seo->set([
             'title' => 'Sell your home yourself',
             'description' => 'Fixed-price packages to sell privately: listing on realestate.com.au and Domain, open homes, offers and paperwork, step by step.',
@@ -47,8 +61,11 @@ class SellPagesController extends Controller
     }
 
     /** Rent out privately (Sprint 30.8): packages for private landlords, listed until leased. */
-    public function rentPrivately(): Response
+    public function rentPrivately(): Response|RedirectResponse
     {
+        if (($closed = $this->closed()) !== null) {
+            return $closed;
+        }
         $this->seo->set([
             'title' => 'Rent out your property privately',
             'description' => 'List your rental on realestate.com.au, Domain and '.Brand::name().' until it is leased, with online applications and tenant selection in one place.',
@@ -61,8 +78,11 @@ class SellPagesController extends Controller
         ]);
     }
 
-    public function assisted(): Response
+    public function assisted(): Response|RedirectResponse
     {
+        if (($closed = $this->closed()) !== null) {
+            return $closed;
+        }
         $this->seo->set([
             'title' => 'Sell with an agent\'s help',
             'description' => 'Sell privately and book a local agent only for the parts you want: a price review, open homes, negotiating or paperwork.',
@@ -72,8 +92,11 @@ class SellPagesController extends Controller
         return Inertia::render('platform/sell-way', ['way' => 'assisted', 'packages' => $this->packages(), 'tasks' => $this->tasks(), 'houseUrl' => $this->houseUrl()]);
     }
 
-    public function withAgent(): Response
+    public function withAgent(): Response|RedirectResponse
     {
+        if (($closed = $this->closed()) !== null) {
+            return $closed;
+        }
         $this->seo->set([
             'title' => 'Sell with a local agent',
             'description' => 'Compare local agents and ask up to three for a free appraisal, or let us match you with agents who cover your suburb.',
@@ -113,8 +136,11 @@ class SellPagesController extends Controller
     }
 
     /** Pricing for private sellers (Sprint 37.2): "Sell it yourself". */
-    public function sellItYourself(): Response
+    public function sellItYourself(): Response|RedirectResponse
     {
+        if (($closed = $this->closed()) !== null) {
+            return $closed;
+        }
         $this->seo->set([
             'title' => 'Sell it yourself: packages and prices',
             'description' => 'One fixed price for your property instead of commission. Listed on socialrealestate.ai, realestate.com.au and Domain. Prices are before GST.',
@@ -213,11 +239,6 @@ class SellPagesController extends Controller
     private function packages(): array
     {
         return app(HouseOffer::class)->packages();
-    }
-
-    private function cheapest(): ?int
-    {
-        return app(HouseOffer::class)->cheapest();
     }
 
     /** @return list<array<string, mixed>> */

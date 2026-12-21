@@ -15,6 +15,7 @@ use App\Domain\Sale\Results\SaleReview;
 use App\Domain\Storefront\Models\Storefront;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -28,6 +29,21 @@ class AgentDirectory
 {
     /** At most this many agents in one appraisal request (owner decision, 13 December 2026). */
     public const MAX_PICKS = 3;
+
+    /** "Find a Soldly agency" shows on the main site once this many agencies are listed (Sprint 52.1, owner 21 Dec 2026). */
+    public const OPEN_AT = 10;
+
+    /** Agencies listed on the main site, counted for the menu (cached for ten minutes). */
+    public function agencyCount(): int
+    {
+        return (int) Cache::remember('directory:agency-count', 600, fn () => $this->storefronts()->count());
+    }
+
+    /** True once enough agencies are listed to show "Find a Soldly agency". */
+    public function isOpen(): bool
+    {
+        return $this->agencyCount() >= self::OPEN_AT;
+    }
 
     /**
      * Storefronts of agencies that appear on the main site, keyed by agency id.

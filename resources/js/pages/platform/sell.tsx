@@ -1,83 +1,79 @@
-import { Handshake, KeyRound, UserRound } from 'lucide-react';
+import { Link, usePage } from '@inertiajs/react';
+import { BadgeDollarSign, Handshake, MapPin } from 'lucide-react';
 
-import { Rich } from '@/components/soldly/listed-on';
 import PlatformLayout from '@/layouts/platform-layout';
+import { type SharedData } from '@/types';
 
 interface SellProps {
-    privateFrom: number | null;
-    houseUrl: string;
+    /** True once enough agencies are listed for "Find a Soldly agency" (Sprint 52.1). */
+    directoryOpen: boolean;
 }
 
-/** The three ways to sell, side by side (Sprint 29.7). */
-export default function Sell({ privateFrom }: SellProps) {
-    const ways = [
+/**
+ * "Selling your home?" (Sprint 52.1). Soldly sells to agencies only, so owners who come to the main site are
+ * sent to agencies on Soldly: a free appraisal from up to three local agencies, and the directory once it opens.
+ */
+export default function Sell({ directoryOpen }: SellProps) {
+    const { brand: brandInfo, flash } = usePage<SharedData>().props;
+    const brand = brandInfo?.name ?? 'Soldly';
+    const status = flash?.status;
+    const points = [
         {
-            icon: KeyRound,
-            title: 'Sell it yourself',
-            href: '/sell/privately',
-            you: 'Show buyers through, answer questions, accept the offer you like.',
-            us: 'Your listing on realestate.com.au, Domain and more, open-home bookings, online offers and the paperwork checklist.',
-            cost: privateFrom !== null ? `A fixed package, from $${privateFrom.toLocaleString('en-AU')}` : 'A fixed package',
-            suits: 'Owners who are happy to show their home and want to keep the commission.',
+            icon: BadgeDollarSign,
+            title: 'Sell privately for a fixed fee',
+            text: `Many agencies on ${brand} offer a private-sale package: you pay a fixed fee instead of commission, and your home still goes on realestate.com.au and Domain.`,
         },
         {
             icon: Handshake,
-            title: "With an agent's help",
-            href: '/sell/agent-assisted',
-            you: 'Run the sale yourself, and hand over only the parts you want.',
-            us: 'A local agent books in for a price review, open homes, negotiating or paperwork, at a fixed price for each.',
-            cost: 'Your package, plus a fixed price for each task you book',
-            suits: 'Owners who want a hand with the hard parts, without paying full commission.',
+            title: 'Or let the agent do it all',
+            text: 'Choose a package where the agent hosts the open homes and negotiates the offers, or their full service. You decide how much help you want.',
         },
         {
-            icon: UserRound,
-            title: 'With an agent',
-            href: '/sell/with-an-agent',
-            you: 'Choose your agent and agree the fee.',
-            us: 'Compare local agents and ask up to three for a free appraisal, or let us match you.',
-            cost: "The agent's commission and marketing, agreed with them",
-            suits: 'Owners who want someone else to run the whole sale.',
+            icon: MapPin,
+            title: 'An agency that knows your suburb',
+            text: 'Local agents know the buyers, the prices and the streets. Ask up to three for a free appraisal and compare.',
         },
-    ];
-    const rows: { label: string; key: 'you' | 'us' | 'cost' | 'suits' }[] = [
-        { label: 'What you do', key: 'you' },
-        { label: 'What you get', key: 'us' },
-        { label: 'What it costs', key: 'cost' },
-        { label: 'Suits', key: 'suits' },
     ];
 
     return (
-        <PlatformLayout title="Three ways to sell your home">
-            <section className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
-                <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Three ways to sell your home</h1>
-                <p className="text-brand-muted mt-2 max-w-2xl">
-                    Side by side, so you can pick the one that suits you. You can change your mind later.
+        <PlatformLayout title="Selling your home? Sell with a local agency">
+            <section className="mx-auto max-w-5xl px-4 py-12 sm:px-6">
+                {status && (
+                    <p role="status" className="bg-brand-mint text-brand-ink mb-6 rounded-xl px-4 py-3">
+                        {status}
+                    </p>
+                )}
+                <h1 className="max-w-3xl text-4xl font-bold tracking-tight sm:text-5xl">Selling your home? Sell with a local agency.</h1>
+                <p className="text-brand-muted mt-4 max-w-2xl text-lg">
+                    {brand} is the software that real estate agencies use to run private sales. We don’t sell homes ourselves, so we’ll connect you
+                    with agencies near you.
                 </p>
-
-                <div className="mt-8 grid gap-6 md:grid-cols-3">
-                    {ways.map((w) => (
-                        <article key={w.title} className="border-brand-line flex flex-col rounded-2xl border bg-white p-6">
-                            <w.icon className="text-brand-green size-8" aria-hidden="true" />
-                            <h2 className="mt-4 text-xl font-bold">{w.title}</h2>
-                            <dl className="mt-3 flex-1 space-y-3 text-sm">
-                                {rows.map((r) => (
-                                    <div key={r.key}>
-                                        <dt className="font-semibold">{r.label}</dt>
-                                        <dd className="text-brand-muted">
-                                            <Rich text={w[r.key]} />
-                                        </dd>
-                                    </div>
-                                ))}
-                            </dl>
-                            <a
-                                href={w.href}
-                                className="bg-brand-ink mt-6 inline-flex min-h-11 items-center justify-center rounded-full px-5 text-sm font-semibold text-white"
-                            >
-                                More about {w.title.charAt(0).toLowerCase() + w.title.slice(1)}
-                            </a>
-                        </article>
-                    ))}
+                <div className="mt-8 flex flex-wrap gap-3">
+                    <Link href="/appraisal" className="bg-brand-ink inline-flex min-h-12 items-center rounded-full px-6 font-semibold text-white">
+                        Ask for a free appraisal
+                    </Link>
+                    {directoryOpen && (
+                        <Link href="/agents" className="border-brand-ink inline-flex min-h-12 items-center rounded-full border px-6 font-semibold">
+                            Find a {brand} agency
+                        </Link>
+                    )}
                 </div>
+                <ul className="mt-12 grid gap-6 md:grid-cols-3">
+                    {points.map((p) => (
+                        <li key={p.title} className="border-brand-line rounded-2xl border bg-white p-6">
+                            <p.icon className="text-brand-green size-7" aria-hidden="true" />
+                            <h2 className="mt-4 text-lg font-semibold">{p.title}</h2>
+                            <p className="text-brand-muted mt-1.5 leading-relaxed">{p.text}</p>
+                        </li>
+                    ))}
+                </ul>
+                <p className="text-brand-muted mt-10">
+                    Already selling with {brand}?{' '}
+                    <Link href="/login" className="text-brand-green underline">
+                        Sign in
+                    </Link>{' '}
+                    to see your listing.
+                </p>
             </section>
         </PlatformLayout>
     );

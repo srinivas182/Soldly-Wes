@@ -12,6 +12,7 @@ use App\Domain\Seller\Credits\PackageCredit;
 use App\Domain\Seller\Credits\PackageCredits;
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Support\Brand;
 use App\Support\Leave;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -61,8 +62,11 @@ class PackageCreditController extends Controller
         ]);
     }
 
-    public function create(Request $request): Response
+    public function create(Request $request): Response|RedirectResponse
     {
+        if (! config('soldly.hq_private_sales')) {
+            return $this->closed();
+        }
         $user = $this->user($request);
         $chosen = (string) $request->query('package', '');
         $catalog = $this->credits->catalog();
@@ -82,6 +86,9 @@ class PackageCreditController extends Controller
 
     public function store(Request $request, Payments $payments): HttpResponse
     {
+        if (! config('soldly.hq_private_sales')) {
+            return $this->closed();
+        }
         $user = $this->user($request);
         $data = $request->validate([
             'package' => ['required', 'string', 'max:40'],
@@ -203,5 +210,11 @@ class PackageCreditController extends Controller
         abort_unless($user instanceof User, 403);
 
         return $user;
+    }
+
+    /** Sprint 52.1: Soldly sells to agencies only, so no new packages are bought here. Credits already bought still work. */
+    private function closed(): RedirectResponse
+    {
+        return redirect('/sell')->with('status', Brand::name().' now works with agencies only. Ask a local agency to sell your home privately.');
     }
 }

@@ -114,7 +114,7 @@ const pages: [string, ReactElement][] = [
             places={3}
         />,
     ],
-    ['sell', <Sell key="sell" privateFrom={850} houseUrl="https://homes.soldsolo.com.au" />],
+    ['sell', <Sell key="sell" directoryOpen />],
     [
         'sell privately',
         <SellWay

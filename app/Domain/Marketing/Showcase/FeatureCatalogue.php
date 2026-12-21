@@ -190,6 +190,7 @@ final class FeatureCatalogue
         '36' => 'This website.',
         '37' => 'The brand setting; the pricing pages show plans from the admin.',
         '49' => 'Cells: how the platform scales and stays isolated; nothing new on screen.',
+        '52' => 'This website: Soldly for agencies only, the new home page and Why Soldly.',
     ];
 
     /** @return list<string> every sprint the catalogue describes */

@@ -65,7 +65,7 @@ class HomeController extends Controller
             'recent' => Release::query()->whereNotNull('published_at')->where('show_on_site', true)->latest('published_at')->limit(4)
                 ->get(['id', 'title', 'body', 'published_at'])->map(fn (Release $r) => ['id' => $r->id, 'title' => $r->title,
                     'body' => Str::limit(trim((string) strtok($r->body, "\n")), 200), 'date' => $r->published_at?->toDateString()])->values(),
-            'packages' => $house->packages(),
+            'packages' => config('soldly.hq_private_sales') ? $house->packages() : [], // Sprint 52.1: agencies only
             'houseUrl' => $house->url(),
             'trialDays' => (int) ($buyable->min('trial_days') ?? 14),
             'fromCents' => is_numeric($from) ? (int) $from : null,

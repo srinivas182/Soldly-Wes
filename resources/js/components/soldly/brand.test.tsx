@@ -49,7 +49,8 @@ describe('Site footer', () => {
 
         expect(screen.getByText(/© \d{4} SoldSolo · ABN 12 345 678 901/)).toBeInTheDocument();
         expect(screen.getByRole('link', { name: 'hello@soldsolo.com.au' })).toHaveAttribute('href', 'mailto:hello@soldsolo.com.au');
-        expect(screen.getByRole('link', { name: 'Free price estimate' })).toHaveAttribute('href', 'https://homes.soldsolo.com.au/estimate');
+        expect(screen.getByRole('link', { name: 'Selling your home?' })).toHaveAttribute('href', '/sell'); // Sprint 52.1: agencies only
+        expect(screen.queryByRole('link', { name: 'Free price estimate' })).not.toBeInTheDocument();
         expect(screen.getByRole('link', { name: 'Plans and pricing' })).toHaveAttribute('href', '/#pricing');
         expect(screen.getByRole('link', { name: 'Buy' })).toHaveAttribute('href', '/buy');
         expect(screen.getByText('socialrealestate.ai is a separate business. SoldSolo is its marketing and listing partner.')).toBeInTheDocument();
@@ -58,11 +59,11 @@ describe('Site footer', () => {
         expect(screen.queryByRole('link', { name: /unknown/ })).not.toBeInTheDocument();
     });
 
-    it('keeps seller links on SoldSolo’s own storefront and sends agency links to the platform', () => {
+    it('sends sellers and agency links on SoldSolo’s own storefront to the platform', () => {
         props = { brand, storefront: { is_house: true } };
         render(<SiteFooter notes={<p>Portal listings are published through a licensed partner agency.</p>} />);
 
-        expect(screen.getByRole('link', { name: 'Free price estimate' })).toHaveAttribute('href', '/estimate');
+        expect(screen.getByRole('link', { name: 'Selling your home?' })).toHaveAttribute('href', 'https://soldsolo.com.au/sell');
         expect(screen.getByRole('link', { name: 'Plans and pricing' })).toHaveAttribute('href', 'https://soldsolo.com.au/#pricing');
         expect(screen.getByRole('link', { name: 'Rent' })).toHaveAttribute('href', 'https://soldsolo.com.au/rent');
         expect(screen.getByRole('link', { name: 'Contact us' })).toHaveAttribute('href', '/contact-us');

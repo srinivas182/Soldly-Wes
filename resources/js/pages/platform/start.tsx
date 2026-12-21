@@ -5,7 +5,7 @@ import PlatformLayout from '@/layouts/platform-layout';
 /** "I want to…" (Sprint 29.7): each person goes to the right sign-up. */
 export default function Start({ houseUrl }: { houseUrl: string }) {
     const choices = [
-        { icon: KeyRound, title: 'Sell my home', text: 'Get a free price estimate, then choose how to sell.', href: '/sell' },
+        { icon: KeyRound, title: 'Sell my home', text: 'Ask local agencies on Soldly for a free appraisal.', href: '/sell' },
         { icon: Home, title: 'Buy or rent a home', text: 'Search every home, save them and get alerts.', href: `${houseUrl}/register` },
         { icon: UserRound, title: 'Join as an agent', text: 'Your profile, website and leads on Soldly.', href: '/websites' },
         { icon: Building2, title: 'Join as an agency', text: 'Your branded site, CRM and listing distribution. Free trial.', href: '/agencies/join' },

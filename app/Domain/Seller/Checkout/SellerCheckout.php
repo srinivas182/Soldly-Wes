@@ -18,6 +18,7 @@ use App\Domain\Sre\SreCosts;
 use App\Domain\Sre\SreDiscounts;
 use App\Domain\Storefront\Models\Storefront;
 use App\Models\User;
+use App\Support\Brand;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -160,6 +161,11 @@ class SellerCheckout
     {
         ['storefront' => $storefront, 'lines' => $lines, 'subtotal' => $subtotal, 'discount' => $discount, 'total' => $total, 'promo' => $promo, 'member_discount' => $member]
             = $this->quote($listing, $packageSlug, $addonSlugs, $promoCode);
+
+        // Sprint 52.1: Soldly sells to agencies only, so HQ takes no new seller orders.
+        if ($storefront->is_house && ! config('soldly.hq_private_sales')) {
+            throw ValidationException::withMessages(['package' => Brand::name().' no longer sells packages to home owners. A local agency on '.Brand::name().' can sell your home privately for a fixed fee.']);
+        }
 
         $account = $storefront->is_house ? null : $storefront->paymentAccount;
         if ($total > 0 && ! $storefront->is_house && $account?->canTakePayments() !== true) {

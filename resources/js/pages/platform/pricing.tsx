@@ -28,14 +28,6 @@ export default function Pricing({ plans, comparison }: PricingProps) {
     return (
         <PlatformLayout title="Pricing for agencies and agents">
             <section className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
-                <nav aria-label="Pricing pages" className="mb-6 flex flex-wrap gap-2 text-sm font-medium">
-                    <span aria-current="page" className="bg-brand-ink rounded-full px-4 py-2 text-white">
-                        Agencies and agents
-                    </span>
-                    <a href="/pricing/sell-it-yourself" className="border-brand-line rounded-full border bg-white px-4 py-2">
-                        Sell it yourself
-                    </a>
-                </nav>
                 <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Pricing for agencies and agents</h1>
                 <p className="text-brand-muted mt-2 max-w-2xl">
                     A flat fee for the agency, plus a price for each agent. Every plan publishes to <ListedOn prefix="" />. {gstSentence(gstPercent)}{' '}
@@ -130,9 +122,11 @@ export default function Pricing({ plans, comparison }: PricingProps) {
 
                 <div className="border-brand-line mt-12 rounded-2xl border bg-white p-6">
                     <h2 className="text-xl font-bold">Selling your own home?</h2>
-                    <p className="text-brand-muted mt-1">See the packages for private sellers: one fixed price instead of commission.</p>
-                    <a href="/pricing/sell-it-yourself" className="text-brand-green mt-3 inline-block font-semibold underline">
-                        Sell it yourself
+                    <p className="text-brand-muted mt-1">
+                        Agencies on our platform can sell it privately for a fixed fee. Ask local agencies for a free appraisal.
+                    </p>
+                    <a href="/sell" className="text-brand-green mt-3 inline-block font-semibold underline">
+                        Sell with a local agency
                     </a>
                 </div>
                 <p className="text-brand-muted mt-6 text-sm">

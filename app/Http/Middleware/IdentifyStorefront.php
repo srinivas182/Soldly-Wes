@@ -18,6 +18,9 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class IdentifyStorefront
 {
+    /** The house storefront's pages that sell to owners (Sprint 52.1). */
+    public const HOUSE_SELLING_PAGES = ['/', 'estimate', 'estimate/*', 'guides', 'guides/*', 'sell-privately/*'];
+
     public function __construct(
         private readonly StorefrontResolver $resolver,
         private readonly CurrentStorefront $current,
@@ -50,6 +53,11 @@ class IdentifyStorefront
                 return redirect()->away($request->getScheme().'://'.$canonical.$request->getRequestUri(), 301);
             }
             $this->current->set($site);
+            // Sprint 52.1: Soldly sells to agencies only. The house storefront's selling pages send owners to
+            // the main site's "sell with a local agency" page; its listings and sellers' accounts keep working.
+            if ($site->is_house && ! config('soldly.hq_private_sales') && $request->isMethodSafe() && $request->is(...self::HOUSE_SELLING_PAGES)) {
+                return redirect()->away((parse_url((string) config('app.url'), PHP_URL_SCHEME) ?: 'https').'://'.config('soldly.domains.platform').'/sell', 302);
+            }
             // Campaign links and just-sold cards (Sprint 12.5): count the visit once per
             // session and remember the campaign, so a lead from this visit is traced to it.
             if ($request->isMethodSafe() && ($request->query->has('c') || $request->query('from') === 'just-sold') && $request->hasSession()) {

@@ -43,10 +43,14 @@ const plan = {
 };
 
 describe('Ways to sell and pricing', () => {
-    it('compares the three ways with the private price from admin', () => {
-        render(<Sell privateFrom={850} houseUrl="https://homes.soldsolo.com.au" />);
-        expect(screen.getByText('A fixed package, from $850')).toBeInTheDocument();
-        expect(screen.getByRole('link', { name: "More about with an agent's help" })).toHaveAttribute('href', '/sell/agent-assisted');
+    it('sends owners to local agencies, with the directory only once it opens (Sprint 52.1)', () => {
+        const { unmount } = render(<Sell directoryOpen={false} />);
+        expect(screen.getByRole('heading', { level: 1, name: 'Selling your home? Sell with a local agency.' })).toBeInTheDocument();
+        expect(screen.getByRole('link', { name: 'Ask for a free appraisal' })).toHaveAttribute('href', '/appraisal');
+        expect(screen.queryByRole('link', { name: /Find a .* agency/ })).not.toBeInTheDocument();
+        unmount();
+        render(<Sell directoryOpen />);
+        expect(screen.getByRole('link', { name: /Find a .* agency/ })).toHaveAttribute('href', '/agents');
     });
 
     it('lists the tasks an agent can do on the agent-assisted page', () => {
@@ -77,7 +81,7 @@ describe('Ways to sell and pricing', () => {
         expect(screen.getByText('AI copilot').closest('tr')).toContainElement(screen.getByLabelText('Included'));
         expect(screen.getByText('Paid ads').closest('tr')).toContainElement(screen.getByLabelText('Not included'));
         expect(screen.getAllByText('socialrealestate.ai')[0].tagName).toBe('STRONG');
-        expect(screen.getAllByRole('link', { name: 'Sell it yourself' })[0]).toHaveAttribute('href', '/pricing/sell-it-yourself');
+        expect(screen.getByRole('link', { name: 'Sell with a local agency' })).toHaveAttribute('href', '/sell');
     });
 
     it('shows the private-seller packages on Sell it yourself', () => {
