@@ -39,7 +39,7 @@ class AgenciesOnlyTest extends TestCase
         foreach (['/sell/privately', '/sell/agent-assisted', '/sell/with-an-agent', '/pricing/sell-it-yourself', '/rent-out-privately'] as $old) {
             $this->get(self::MAIN.$old)->assertRedirect('/sell');
         }
-        $this->get(self::MAIN.'/')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page->component('platform/home')->has('packages', 0));
+        $this->get(self::MAIN.'/')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page->component('platform/home')->missing('packages'));
     }
 
     public function test_the_house_storefront_no_longer_sells_but_its_listings_still_open(): void

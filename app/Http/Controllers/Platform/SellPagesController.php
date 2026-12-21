@@ -10,6 +10,7 @@ use App\Domain\Marketing\Seo\Seo;
 use App\Domain\Marketing\Showcase\FeatureCatalogue;
 use App\Domain\Marketing\Showcase\HouseOffer;
 use App\Domain\Shared\Settings\Settings;
+use App\Domain\Site\Templates\SiteTemplate;
 use App\Http\Controllers\Controller;
 use App\Support\Brand;
 use Illuminate\Http\RedirectResponse;
@@ -219,6 +220,37 @@ class SellPagesController extends Controller
         return Inertia::render('platform/move', [
             'systems' => array_values(array_map(fn (array $s) => $s['label'], array_filter(AgencyMoves::SOURCES, fn (string $k) => $k !== 'other', ARRAY_FILTER_USE_KEY))),
             'crms' => array_values(array_map(fn (array $s) => $s['label'], array_filter(AgencyMoves::SOURCES, fn (array $s) => $s['crm'] !== null))),
+        ]);
+    }
+
+    /** How it works (Sprint 52.2): sign up in four steps, move in free, go live. */
+    public function howItWorks(): Response
+    {
+        $this->seo->set([
+            'title' => 'How it works',
+            'description' => 'Sign up in four steps, move your data in free and go live with your website, packages and portals. A free trial and no lock-in.',
+            'indexable' => true, 'canonical' => '/how-it-works',
+        ]);
+
+        return Inertia::render('platform/how-it-works');
+    }
+
+    /** Every built-in website design, with its full-page preview (Sprint 52.2). */
+    public function designs(): Response
+    {
+        $this->seo->set([
+            'title' => 'Website designs for agencies',
+            'description' => 'Ten professional website designs for real estate agencies, with a site for every agent and listing pages in your brand. Preview any design full page.',
+            'indexable' => true, 'canonical' => '/designs',
+        ]);
+
+        return Inertia::render('platform/designs', [
+            'designs' => SiteTemplate::query()->where('active', true)->where('builtin', true)->ordered()->get()->map(fn (SiteTemplate $t) => [
+                'key' => $t->key,
+                'name' => $t->name,
+                'description' => $t->description,
+                'image' => '/images/site-templates/previews/'.$t->key.'.jpg',
+            ])->values(),
         ]);
     }
 

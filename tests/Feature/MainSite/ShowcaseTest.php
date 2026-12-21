@@ -22,15 +22,16 @@ class ShowcaseTest extends TestCase
         $this->seed(AgencyPlanSeeder::class);
     }
 
-    public function test_home_shows_every_audience_packages_plans_and_the_trial_from_the_admin(): void
+    public function test_home_shows_the_plans_and_the_trial_from_the_admin(): void
     {
+        // Sprint 52.2: agencies only; the features are on Why Soldly, and the founding offer and demo band are off.
         $this->get('http://localhost/')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
             ->component('platform/home')
-            ->has('areas.agencies')->has('areas.agents')->has('areas.sellers')->has('areas.connect')
-            ->where('featureCount', FeatureCatalogue::count())
+            ->missing('featureCount')->missing('packages')
             ->where('trialDays', 14)
             ->where('fromCents', 14900)
-            ->has('packages')->has('plans', 3));
+            ->where('founding', null)->where('demoUrl', null)
+            ->has('plans', 3));
     }
 
     public function test_recently_added_shows_published_releases_hq_leaves_on_the_site(): void

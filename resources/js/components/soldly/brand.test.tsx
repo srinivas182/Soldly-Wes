@@ -51,8 +51,11 @@ describe('Site footer', () => {
         expect(screen.getByRole('link', { name: 'hello@soldsolo.com.au' })).toHaveAttribute('href', 'mailto:hello@soldsolo.com.au');
         expect(screen.getByRole('link', { name: 'Selling your home?' })).toHaveAttribute('href', '/sell'); // Sprint 52.1: agencies only
         expect(screen.queryByRole('link', { name: 'Free price estimate' })).not.toBeInTheDocument();
-        expect(screen.getByRole('link', { name: 'Plans and pricing' })).toHaveAttribute('href', '/#pricing');
-        expect(screen.getByRole('link', { name: 'Buy' })).toHaveAttribute('href', '/buy');
+        // Sprint 52.2: the product, switching and company; no home search in the footer.
+        expect(screen.getByRole('link', { name: 'Why SoldSolo' })).toHaveAttribute('href', '/features');
+        expect(screen.getByRole('link', { name: 'Switch to SoldSolo' })).toHaveAttribute('href', '/move');
+        expect(screen.getByRole('link', { name: 'Pricing' })).toHaveAttribute('href', '/pricing');
+        expect(screen.queryByRole('link', { name: 'Buy' })).not.toBeInTheDocument();
         expect(screen.getByText('socialrealestate.ai is a separate business. SoldSolo is its marketing and listing partner.')).toBeInTheDocument();
         expect(screen.getByRole('link', { name: 'Privacy policy' })).toHaveAttribute('href', '/privacy');
         expect(screen.getByRole('link', { name: /Facebook/ })).toHaveAttribute('href', 'https://www.facebook.com/soldsolo');
@@ -64,8 +67,7 @@ describe('Site footer', () => {
         render(<SiteFooter notes={<p>Portal listings are published through a licensed partner agency.</p>} />);
 
         expect(screen.getByRole('link', { name: 'Selling your home?' })).toHaveAttribute('href', 'https://soldsolo.com.au/sell');
-        expect(screen.getByRole('link', { name: 'Plans and pricing' })).toHaveAttribute('href', 'https://soldsolo.com.au/#pricing');
-        expect(screen.getByRole('link', { name: 'Rent' })).toHaveAttribute('href', 'https://soldsolo.com.au/rent');
+        expect(screen.getByRole('link', { name: 'Pricing' })).toHaveAttribute('href', 'https://soldsolo.com.au/pricing');
         expect(screen.getByRole('link', { name: 'Contact us' })).toHaveAttribute('href', '/contact-us');
         expect(screen.getByText(/licensed partner agency/)).toBeInTheDocument();
     });

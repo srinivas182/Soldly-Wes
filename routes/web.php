@@ -371,6 +371,8 @@ Route::middleware('site:platform')->group(function () {
     Route::get('pricing/sell-it-yourself', [SellPagesController::class, 'sellItYourself'])->name('main.pricing.sell'); // Sprint 37.2
     Route::get('go-independent', [SellPagesController::class, 'independent'])->name('main.independent'); // savings calculator (Sprint 35.7)
     Route::get('features', [SellPagesController::class, 'features'])->name('main.features'); // everything in one place (Sprint 36.2)
+    Route::get('how-it-works', [SellPagesController::class, 'howItWorks'])->name('main.how'); // Sprint 52.2
+    Route::get('designs', [SellPagesController::class, 'designs'])->name('main.designs'); // Sprint 52.2
     Route::get('join', [SellPagesController::class, 'join'])->name('main.join');
 
     // Find an agent and ask for appraisals (Sprint 29.3).
@@ -1131,6 +1133,7 @@ Route::middleware(['site:platform', 'auth', 'verified', 'platform'])->prefix('ad
     Route::put('pricing/plans/{plan}', [PricingController::class, 'updatePlan'])->name('pricing.plans.update');
     Route::put('pricing/packages/{package}', [PricingController::class, 'updatePackage'])->name('pricing.packages.update');
     Route::put('pricing/savings', [PricingController::class, 'updateSavings'])->name('pricing.savings.update');
+    Route::put('pricing/founding', [PricingController::class, 'updateFounding'])->name('pricing.founding.update'); // Sprint 52.2
     Route::put('pricing/gst', [PricingController::class, 'updateGst'])->name('pricing.gst.update'); // Sprint 38.4
     Route::put('pricing/ai-credits', [PricingController::class, 'updateAiCredits'])->name('pricing.ai-credits.update'); // Sprint 39.1
     Route::post('pricing/gst/move', [PricingController::class, 'moveToGst'])->middleware('throttle:5,1')->name('pricing.gst.move'); // Sprint 38.4
