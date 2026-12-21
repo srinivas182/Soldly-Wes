@@ -36,13 +36,14 @@ log "Running migrations"
 "${COMPOSE[@]}" run --rm --no-deps app php artisan soldly:suburbs:refresh --if-short || true
 
 # The demo world is built on the first deploy, and on every deploy if asked.
-if grep -qE '^SOLDLY_DEMO=true' .env && { [ -z "$PREVIOUS" ] || grep -qE '^RESET_DEMO_ON_DEPLOY=true' .env; }; then
+# Not when the demo has no demo agencies (SOLDLY_DEMO_WORLD=false, Sprint 52.5): testers start from an empty site.
+if grep -qE '^SOLDLY_DEMO=true' .env && ! grep -qE '^SOLDLY_DEMO_WORLD=false' .env && { [ -z "$PREVIOUS" ] || grep -qE '^RESET_DEMO_ON_DEPLOY=true' .env; }; then
     log "Rebuilding the demo world"
     # Refuses (and the deploy carries on) once real accounts are on the site (Sprint 48.6).
     "${COMPOSE[@]}" run --rm --no-deps app php artisan soldly:demo:reset --force || echo "Demo rebuild skipped."
 fi
 # Sprint 48.8: a demo sign-in for every agency role; only adds what is missing, never resets.
-if grep -qE '^SOLDLY_DEMO=true' .env; then
+if grep -qE '^SOLDLY_DEMO=true' .env && ! grep -qE '^SOLDLY_DEMO_WORLD=false' .env; then
     "${COMPOSE[@]}" run --rm --no-deps app php artisan soldly:demo:accounts || echo "Demo accounts skipped."
 fi
 

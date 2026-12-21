@@ -47,6 +47,17 @@ describe('Why SoldSolo (Sprint 52.3)', () => {
         expect(screen.getByRole('heading', { name: 'Turn owners who won’t pay commission into income.' })).toBeInTheDocument();
     });
 
+    it('opens at the section named in the address, such as #listings from the home page', async () => {
+        window.history.replaceState(null, '', '/features#listings');
+        const scroll = vi.fn();
+        Element.prototype.scrollIntoView = scroll;
+        render(<Features areas={areas} count={1} />);
+        await new Promise((r) => setTimeout(r, 450));
+        expect(scroll).toHaveBeenCalled();
+        expect(scroll.mock.contexts[0]).toHaveProperty('id', 'listings');
+        window.history.replaceState(null, '', '/features');
+    });
+
     it('still lists every feature in detail', () => {
         render(<Features areas={areas} count={1} />);
         expect(screen.getByRole('heading', { name: 'Every feature, in detail' })).toBeInTheDocument();
