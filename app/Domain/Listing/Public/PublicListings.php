@@ -245,8 +245,7 @@ class PublicListings
                 ? ['lat' => round((float) $listing->latitude, 6), 'lng' => round((float) $listing->longitude, 6)] : null,
             'snapshot' => $this->snapshot($listing),
             'state' => $listing->state,
-            'price_guide' => $listing->listing_type === ListingType::Sale && ($listing->price_min ?? $listing->price_max) !== null
-                ? (int) round((($listing->price_min ?? $listing->price_max) + ($listing->price_max ?? $listing->price_min)) / 2) : null,
+            'price_guide' => $this->priceGuide($listing),
             'similar' => $this->similar($listing),
             'design' => $this->design($listing), // Sprint 51.4
         ];
@@ -274,6 +273,18 @@ class PublicListings
         return ['kind' => 'agent', 'name' => (string) $agent->name, 'title' => $profile?->title, 'agency' => Agency::query()->whereKey($listing->agency_id)->value('name'),
             'photo' => $profile?->photo_path !== null ? Storage::disk('public')->url($profile->photo_path) : null, 'phone' => $profile?->phone,
             'agency_logo' => $this->agencyLogo($listing)]; // Sprint 51.9
+    }
+
+    /** The middle of the price guide, for the repayments guide (Sprint 51.9); homes for sale only. */
+    private function priceGuide(Listing $listing): ?int
+    {
+        $low = $listing->price_min ?? $listing->price_max;
+        $high = $listing->price_max ?? $listing->price_min;
+        if ($listing->listing_type !== ListingType::Sale || $low === null || $high === null) {
+            return null;
+        }
+
+        return (int) round(($low + $high) / 2);
     }
 
     /** The agency's logo, for the agent card (Sprint 51.9). */
