@@ -5,17 +5,21 @@ namespace Tests\Feature\Listing;
 use App\Domain\Agency\Enums\AgencyRole;
 use App\Domain\Agency\Models\Agency;
 use App\Domain\Enquiry\Models\Enquiry;
+use App\Domain\Geo\Models\Suburb;
+use App\Domain\Listing\Enums\InspectionType;
 use App\Domain\Listing\Enums\ListingStatus;
 use App\Domain\Listing\Enums\ListingType;
 use App\Domain\Listing\Enums\MediaType;
 use App\Domain\Listing\Enums\PropertyCategory;
 use App\Domain\Listing\Enums\SaleMethod;
 use App\Domain\Listing\Media\MediaStore;
+use App\Domain\Listing\Models\Inspection;
 use App\Domain\Listing\Models\Listing;
 use App\Domain\Listing\Models\ListingMedia;
 use App\Domain\Listing\Notifications\ListingEnquiryReceived;
 use App\Domain\Listing\Public\PublicListings;
 use App\Domain\Storefront\Models\Storefront;
+use App\Domain\Valuation\Models\SuburbMedian;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
@@ -102,6 +106,38 @@ class PublicListingTest extends TestCase
         $this->get(self::HOUSE."/listing-photos/{$listing->public_id}/{$photo->id}/large.jpg")->assertOk()
             ->assertHeader('Content-Type', 'image/jpeg')->assertHeader('Cache-Control', 'max-age=86400, public');
         $this->get(self::HOUSE."/listing-photos/{$listing->public_id}/{$photo->id}/original.jpg")->assertNotFound();
+    }
+
+    /** Sprint 51.9: the map, the suburb at a glance, the repayments guide, calendar times and the agency logo. */
+    public function test_the_page_has_the_map_the_suburb_at_a_glance_and_a_price_for_repayments(): void
+    {
+        $suburb = Suburb::factory()->create(['name' => 'Manly', 'state' => 'NSW', 'postcode' => '2095']);
+        SuburbMedian::query()->create(['suburb_id' => $suburb->id, 'property_type' => 'house', 'median_price' => 2100000, 'sales_count' => 40,
+            'period_end' => now()->subMonth()->toDateString(), 'source' => 'NSW Valuer General']);
+        $listing = $this->listing(['suburb_id' => $suburb->id, 'latitude' => -33.797, 'longitude' => 151.288, 'price_min' => 1500000, 'price_max' => 1600000]);
+        foreach ([[10, 1400000, true], [20, 1500000, false], [30, null, false]] as $n => [$days, $price, $disclosed]) {
+            $this->listing(['suburb_id' => $suburb->id, 'status' => ListingStatus::Sold, 'listed_at' => now()->subDays(40 + $days), 'sold_at' => now()->subDays(40 - $n),
+                'sold_price' => $price, 'sold_price_disclosed' => $disclosed, 'street_name' => "Sold Street {$n}"]);
+        }
+        $at = now()->addDays(2)->setTime(10, 0);
+        Inspection::query()->create(['listing_id' => $listing->id, 'type' => InspectionType::OpenHome, 'starts_at' => $at, 'ends_at' => $at->copy()->addMinutes(30)]);
+
+        $this->get(self::HOUSE.app(PublicListings::class)->path($listing))->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('listing.geo', ['lat' => -33.797, 'lng' => 151.288])
+            ->where('listing.state', 'NSW')
+            ->where('listing.price_guide', 1550000)
+            ->where('listing.inspections.0.ends_at', $at->copy()->addMinutes(30)->toIso8601String())
+            ->where('listing.snapshot.suburb', 'Manly')
+            ->where('listing.snapshot.median.price', 2100000)
+            ->where('listing.snapshot.median.source', 'NSW Valuer General')
+            ->where('listing.snapshot.median_days', 21)
+            ->has('listing.snapshot.sold', 3)
+            ->where('listing.snapshot.sold.2.price', 1400000) // newest first
+            ->where('listing.snapshot.sold.1.price', null)); // not disclosed, so not shown
+
+        // A hidden address gives no map position.
+        $hidden = $this->listing(['suburb_id' => $suburb->id, 'display_street_address' => false, 'latitude' => -33.79, 'longitude' => 151.28]);
+        $this->get(self::HOUSE.app(PublicListings::class)->path($hidden))->assertInertia(fn (AssertableInertia $page) => $page->where('listing.geo', null));
     }
 
     public function test_hidden_addresses_never_appear_and_old_addresses_redirect(): void

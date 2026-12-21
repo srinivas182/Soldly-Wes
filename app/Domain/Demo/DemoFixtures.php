@@ -5,6 +5,7 @@ namespace App\Domain\Demo;
 use App\Domain\Agency\Enums\AgencyRole;
 use App\Domain\Agency\Enums\SubscriptionStatus;
 use App\Domain\Agency\Models\Agency;
+use App\Domain\Agency\Models\AgencyMembership;
 use App\Domain\Agency\Models\AgencySubscription;
 use App\Domain\Agency\Models\AgentProfile;
 use App\Domain\Crm\Models\CrmConnection;
@@ -16,6 +17,7 @@ use App\Domain\Network\AgentSites;
 use App\Domain\Site\Models\SitePage;
 use App\Domain\Site\SiteBuilder;
 use App\Domain\Site\Templates\AgentTemplates;
+use App\Domain\Site\Templates\WebsiteStarter;
 use App\Domain\Storefront\Models\Storefront;
 use App\Domain\Storefront\Models\StorefrontPaymentAccount;
 use Illuminate\Support\Facades\Storage;
@@ -89,6 +91,15 @@ final class DemoFixtures
         // Sprint 50.11: a view the whole team shares, so saved views show on the board.
         if (PipelineView::query()->firstOrCreate(['agency_id' => $agency->id, 'user_id' => null, 'name' => 'Team overdue'], ['filters' => ['preset' => 'overdue']])->wasRecentlyCreated) {
             $done[] = 'a shared pipeline view added';
+        }
+
+        // Sprint 51.9: the demo agency's website uses a template, so its listing pages show the matched design.
+        if ($storefront !== null && ! SitePage::query()->where('site', SiteBuilder::forStorefront($storefront))->where('slug', '')->whereNotNull('published')->exists()) {
+            $principal = AgencyMembership::query()->where('agency_id', $agency->id)->where('role', AgencyRole::Principal->value)->with('user')->first()?->user;
+            $template = str_contains(strtolower($agency->name), 'geelong') ? 'coastal' : 'classic';
+            if ($principal !== null && app(WebsiteStarter::class)->start($storefront, $template, $principal) > 0) {
+                $done[] = "website set up with the {$template} template";
+            }
         }
 
         // Sprint 51.8: every agent has a real photo and their own website, each in a different agent template.

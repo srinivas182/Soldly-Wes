@@ -5,6 +5,15 @@ import { type FormEventHandler } from 'react';
 import InputError from '@/components/input-error';
 import { InspectionBooking, type PublicInspection } from '@/components/soldly/inspection-booking';
 import { ListingChat } from '@/components/soldly/listing-chat';
+import {
+    AddToCalendar,
+    type Geo,
+    LocationMap,
+    RepaymentsGuide,
+    type Snapshot,
+    StickyContactBar,
+    SuburbSnapshot,
+} from '@/components/soldly/listing-extras';
 import { ListingMediaExtras, type ListingReel, type TourEmbed, type VideoPlayer } from '@/components/soldly/listing-media-extras';
 import {
     ContactCard,
@@ -34,6 +43,11 @@ interface Photo {
 }
 
 export interface PropertyPageData extends PropertyCardData {
+    /** Sprint 51.9: the map, the suburb at a glance and the repayments guide. */
+    geo?: Geo | null;
+    snapshot?: Snapshot | null;
+    price_guide?: number | null;
+    state?: string | null;
     /** The agency website's design (Sprint 51.4). */
     design?: { look: string | null; primary: string | null };
     description: string | null;
@@ -247,6 +261,8 @@ export default function Property({
         listing.floor_plans.length > 0 ? { id: 'floor-plan', label: 'Floor plan' } : null,
         hasVideo ? { id: 'video', label: 'Video and tour' } : null,
         { id: 'location', label: 'Location' },
+        listing.snapshot ? { id: 'suburb', label: listing.snapshot.suburb } : null,
+        isSale && listing.price_guide ? { id: 'repayments', label: 'Repayments' } : null,
         listing.documents.length > 0 ? { id: 'documents', label: 'Documents' } : null,
         (listing.similar ?? []).length > 0 ? { id: 'similar', label: 'Similar homes' } : null,
     ].filter(Boolean) as { id: string; label: string }[];
@@ -308,7 +324,7 @@ export default function Property({
                     toolbar={toolbar}
                     overview={overview}
                 />
-                <div className="mx-auto max-w-6xl sm:px-6 sm:pb-6">
+                <div className={`mx-auto max-w-6xl sm:px-6 sm:pb-6 ${listing.can_enquire ? 'pb-24 md:pb-6' : ''}`}>
                     <div className="mt-6 grid gap-8 lg:grid-cols-3">
                         <div className="min-w-0 space-y-8 px-4 sm:px-0 lg:col-span-2">
                             {!TOPS_WITH_OVERVIEW.includes(topVariant) && overview}
@@ -351,6 +367,14 @@ export default function Property({
                                             <li key={i.id} className="border-brand-line rounded-xl border bg-white p-3">
                                                 <p className="text-brand-muted text-xs">{i.private ? 'Private inspection' : 'Open home'}</p>
                                                 <p className="font-semibold">{i.label}</p>
+                                                {!i.private && (
+                                                    <AddToCalendar
+                                                        inspection={i}
+                                                        title={`Open home: ${listing.address}`}
+                                                        address={listing.address}
+                                                        url={typeof window !== 'undefined' ? window.location.href.split('?')[0] : listing.url}
+                                                    />
+                                                )}
                                             </li>
                                         ))}
                                     </ul>
@@ -431,38 +455,52 @@ export default function Property({
                                 </a>
                             )}
                             <PageSection id="location" title="Location">
-                                <div className="border-brand-line flex flex-wrap items-center justify-between gap-3 rounded-2xl border bg-white p-4">
-                                    <p className="flex items-start gap-2">
-                                        <MapPin className="mt-0.5 size-5 shrink-0" aria-hidden="true" />
-                                        <span>
-                                            <span className="block font-semibold">{listing.address}</span>
-                                            <span className="text-brand-muted text-sm">
-                                                {listing.map
-                                                    ? 'Open the map to see the street, transport and schools nearby.'
-                                                    : 'The exact address is shared when you enquire.'}
+                                {listing.geo ? (
+                                    <LocationMap geo={listing.geo} address={listing.address} state={listing.state} />
+                                ) : (
+                                    <div className="border-brand-line flex flex-wrap items-center justify-between gap-3 rounded-2xl border bg-white p-4">
+                                        <p className="flex items-start gap-2">
+                                            <MapPin className="mt-0.5 size-5 shrink-0" aria-hidden="true" />
+                                            <span>
+                                                <span className="block font-semibold">{listing.address}</span>
+                                                <span className="text-brand-muted text-sm">
+                                                    {listing.map
+                                                        ? 'Open the map to see the street, transport and schools nearby.'
+                                                        : 'The exact address is shared when you enquire.'}
+                                                </span>
                                             </span>
-                                        </span>
-                                    </p>
-                                    <div className="flex flex-wrap gap-2">
-                                        {listing.map && (
+                                        </p>
+                                        <div className="flex flex-wrap gap-2">
+                                            {listing.map && (
+                                                <a
+                                                    href={listing.map}
+                                                    target="_blank"
+                                                    rel="noreferrer nofollow"
+                                                    className="border-brand-line inline-flex min-h-10 items-center gap-1.5 rounded-full border px-4 text-sm font-semibold"
+                                                >
+                                                    Open the map <span className="sr-only">(opens in a new tab)</span>
+                                                </a>
+                                            )}
                                             <a
-                                                href={listing.map}
-                                                target="_blank"
-                                                rel="noreferrer nofollow"
-                                                className="border-brand-line inline-flex min-h-10 items-center gap-1.5 rounded-full border px-4 text-sm font-semibold"
+                                                href={`/buyer-alerts${listing.suburb_id ? `?suburb=${listing.suburb_id}` : ''}`}
+                                                className="border-brand-line inline-flex min-h-10 items-center rounded-full border px-4 text-sm font-semibold"
                                             >
-                                                Open the map <span className="sr-only">(opens in a new tab)</span>
+                                                Alerts for {listing.suburb}
                                             </a>
-                                        )}
-                                        <a
-                                            href={`/buyer-alerts${listing.suburb_id ? `?suburb=${listing.suburb_id}` : ''}`}
-                                            className="border-brand-line inline-flex min-h-10 items-center rounded-full border px-4 text-sm font-semibold"
-                                        >
-                                            Alerts for {listing.suburb}
-                                        </a>
+                                        </div>
                                     </div>
-                                </div>
+                                )}
                             </PageSection>
+                            {listing.snapshot && (
+                                <PageSection id="suburb" title={`${listing.snapshot.suburb} at a glance`}>
+                                    <SuburbSnapshot snapshot={listing.snapshot} forSaleLabel={isSale ? 'Homes for sale' : 'Homes for rent'} />
+                                </PageSection>
+                            )}
+                            {isSale && listing.price_guide ? (
+                                <PageSection id="repayments" title="Repayments guide">
+                                    <RepaymentsGuide price={listing.price_guide} />
+                                </PageSection>
+                            ) : null}
                             {listing.documents.length > 0 && (
                                 <PageSection id="documents" title="Documents">
                                     <ul className="space-y-2">
@@ -590,6 +628,13 @@ export default function Property({
                     )}
                 </div>
             </ListingLook>
+            {listing.can_enquire && (
+                <StickyContactBar
+                    phone={contact?.phone ?? listing.seller_phone ?? listing.phone_line?.number ?? null}
+                    label={contact?.kind === 'agent' ? `Email ${contact.name.split(' ')[0]}` : 'Enquire'}
+                    inert={draftPreview}
+                />
+            )}
         </StorefrontLayout>
     );
 }

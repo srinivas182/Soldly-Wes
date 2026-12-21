@@ -9,6 +9,8 @@ export interface PublicInspection {
     id: number;
     label: string;
     starts_at: string;
+    /** Sprint 51.9: for add-to-calendar. */
+    ends_at?: string | null;
     places_left: number | null;
     registration_required: boolean;
     running_late: number | null;
