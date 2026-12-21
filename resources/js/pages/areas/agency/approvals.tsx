@@ -1,5 +1,5 @@
 import { useForm, usePage } from '@inertiajs/react';
-import { AlertTriangle, CheckCircle2, ClipboardCheck } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, ClipboardCheck, Eye } from 'lucide-react';
 import { type FormEventHandler, useState } from 'react';
 
 import InputError from '@/components/input-error';
@@ -19,6 +19,10 @@ interface Check {
 
 interface PendingReview {
     id: number;
+    /** Sprint 51.1: who approves it and why. */
+    approver?: string;
+    /** Sprint 51.1: the buyer page exactly as it will look, for the frame below. */
+    preview_url?: string;
     submitted_at: string;
     due_at: string;
     overdue: boolean;
@@ -67,6 +71,77 @@ const field =
     'border-brand-line focus-visible:ring-brand-green mt-1.5 block w-full rounded-xl border bg-white px-4 py-2.5 outline-none focus-visible:ring-2';
 const when = (iso: string) =>
     new Date(iso).toLocaleString('en-AU', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+
+const DEVICES = [
+    { key: 'phone', label: 'Phone', width: 390 },
+    { key: 'tablet', label: 'Tablet', width: 820 },
+    { key: 'desktop', label: 'Desktop', width: 1280 },
+] as const;
+
+/**
+ * The buyer page, exactly as it will look, on a phone, tablet or desktop (Sprint 51.1, owner 21 Dec 2026: "in approval
+ * there should be preview to see the listing"). The page is scaled to fit; Approve and Send back stay beside it.
+ */
+export function BuyerPreview({ url, address }: { url: string; address: string }) {
+    const [open, setOpen] = useState(false);
+    const [device, setDevice] = useState<(typeof DEVICES)[number]['key']>('desktop');
+    const [box, setBox] = useState(0);
+    const d = DEVICES.find((x) => x.key === device) ?? DEVICES[2];
+    const scale = box > 0 ? Math.min(1, box / d.width) : 1;
+    const height = 760;
+    return (
+        <div className="mt-4">
+            <div className="flex flex-wrap items-center gap-2">
+                <button
+                    type="button"
+                    aria-expanded={open}
+                    onClick={() => setOpen((o) => !o)}
+                    className="bg-brand-ink inline-flex min-h-11 items-center gap-2 rounded-full px-5 text-sm font-semibold text-white"
+                >
+                    <Eye className="size-4" aria-hidden="true" /> {open ? 'Hide the buyer page' : 'See the buyer page'}
+                </button>
+                {open && (
+                    <div className="inline-flex rounded-full border p-1" role="radiogroup" aria-label="Screen size">
+                        {DEVICES.map((x) => (
+                            <button
+                                key={x.key}
+                                type="button"
+                                role="radio"
+                                aria-checked={device === x.key}
+                                onClick={() => setDevice(x.key)}
+                                className={`min-h-9 rounded-full px-3 text-sm font-medium ${device === x.key ? 'bg-brand-ink text-white' : ''}`}
+                            >
+                                {x.label}
+                            </button>
+                        ))}
+                    </div>
+                )}
+                {open && (
+                    <a href={url.replace('?frame=1', '')} target="_blank" rel="noreferrer" className="text-sm font-medium underline">
+                        Open full screen
+                    </a>
+                )}
+            </div>
+            {open && (
+                <div
+                    ref={(el) => {
+                        if (el && el.clientWidth !== box) setBox(el.clientWidth);
+                    }}
+                    className="bg-brand-cream mt-3 flex justify-center overflow-hidden rounded-2xl p-3"
+                    style={{ height: height * scale + 24 }}
+                >
+                    <iframe
+                        title={`Buyer page for ${address}, ${d.label.toLowerCase()} size`}
+                        src={url}
+                        loading="lazy"
+                        className="shrink-0 rounded-xl border bg-white shadow"
+                        style={{ width: d.width, height, transform: `scale(${scale})`, transformOrigin: 'top center' }}
+                    />
+                </div>
+            )}
+        </div>
+    );
+}
 
 function Review({
     review,
@@ -142,6 +217,14 @@ function Review({
                     <p className="text-brand-muted mt-1">Reply by {when(review.due_at)}</p>
                 </div>
             </div>
+
+            {review.approver && (
+                <p className="bg-brand-cream mt-3 rounded-xl px-3 py-2 text-sm">
+                    <strong>Who approves:</strong> {review.approver}
+                </p>
+            )}
+
+            {review.preview_url && <BuyerPreview url={review.preview_url} address={l.address} />}
 
             <div className="mt-4 grid gap-4 lg:grid-cols-[1.2fr_1fr]">
                 <div>

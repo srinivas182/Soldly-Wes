@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Concerns;
 
 use App\Domain\Agency\Enums\MembershipStatus;
+use App\Domain\Agency\Models\Agency;
 use App\Domain\Agency\Models\AgencyMembership;
 use App\Domain\Compliance\ComplianceChecklist;
 use App\Domain\Listing\Enums\MediaType;
@@ -14,6 +15,7 @@ use App\Domain\Listing\Studio\ListingStudio;
 use App\Domain\Syndication\Models\Portal;
 use App\Domain\Syndication\PortalStatus;
 use App\Models\User;
+use App\Support\Brand;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -75,6 +77,9 @@ trait ReviewsListings
                     'score' => app(ListingScore::class)->refresh($r->listing),
                     'portal_defaults' => array_map(fn (Portal $p) => $p->key, app(PortalStatus::class)->defaults($r->listing)),
                 ],
+                // Sprint 51.1: who approves it and why, and the buyer page exactly as it will look.
+                'approver' => $this->approver($r),
+                'preview_url' => '/'.$this->area().'/listings/'.$r->listing->public_id.'/preview?frame=1',
             ])->values(),
             'recent' => $recent->map(fn (ListingReview $r) => [
                 'id' => $r->id,
@@ -126,6 +131,21 @@ trait ReviewsListings
         $approvals->sendBack($model, $this->reviewer($request), $data['reason']);
 
         return back()->with('status', 'listing-sent-back');
+    }
+
+    /** Who approves this listing, and why (Sprint 51.1). */
+    private function approver(ListingReview $review): string
+    {
+        $listing = $review->listing;
+        if ($review->agency_id === null) {
+            return Brand::name().' approves this: the seller bought '.($listing->package !== null ? 'the '.$listing->package->name.' package' : 'a package').' on '.Brand::domain().'.';
+        }
+        $agency = (string) Agency::query()->whereKey($review->agency_id)->value('name');
+        if ($listing->seller_id === null) {
+            return "{$agency} approves this: ".($listing->leadAgent !== null ? $listing->leadAgent->name : 'an agent').' listed it for the agency.';
+        }
+
+        return "{$agency} approves this: the seller bought ".($listing->package !== null ? 'the '.$listing->package->name.' package' : 'a package')." on {$agency}’s website.";
     }
 
     private function reviewer(Request $request): User

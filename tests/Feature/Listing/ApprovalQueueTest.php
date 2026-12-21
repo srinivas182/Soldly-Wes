@@ -84,6 +84,13 @@ class ApprovalQueueTest extends BillingTestCase
         $this->actingAs($this->seller)->get('/seller')->assertInertia(fn (AssertableInertia $page) => $page
             ->where('listings.0.review.status', 'pending')
             ->where('listings.0.canSubmit', false));
+
+        // Sprint 51.1: HQ's queue says why HQ approves it, with the buyer page to look at.
+        $admin = User::factory()->superAdmin()->withTwoFactor()->create();
+        $this->actingAs($admin)->get('/admin/approvals')->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('pending.0.approver', fn (string $t) => str_contains($t, 'approves this: the seller bought the Plus package on '))
+            ->where('pending.0.preview_url', "/admin/listings/{$listing->public_id}/preview?frame=1"));
+        $this->actingAs($admin)->get("/admin/listings/{$listing->public_id}/preview?frame=1")->assertOk();
     }
 
     public function test_pre_checks_flag_what_the_approver_should_look_at(): void
@@ -208,7 +215,12 @@ class ApprovalQueueTest extends BillingTestCase
         $this->actingAs($principal)->get('/agency/approvals')->assertInertia(fn (AssertableInertia $page) => $page
             ->where('area', 'agency')
             ->has('pending', 1)
-            ->has('agents', 2));
+            ->has('agents', 2)
+            // Sprint 51.1: who approves and why, and the buyer page to look at before deciding.
+            ->where('pending.0.approver', $agency->name.' approves this: the seller bought the Plus package on '.$agency->name.'’s website.')
+            ->where('pending.0.preview_url', "/agency/listings/{$listing->public_id}/preview?frame=1"));
+        $this->actingAs($principal)->get("/agency/listings/{$listing->public_id}/preview?frame=1")->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page->component('storefront/property')->where('preview.mode', 'frame'));
         $this->actingAs($principal)->post("/agency/approvals/{$review->id}/approve", ['contact_agent_id' => $otherPrincipal->id])->assertSessionHasErrors('contact_agent_id');
         $this->actingAs($principal)->post("/agency/approvals/{$review->id}/approve", ['contact_agent_id' => $agent->id])->assertSessionHasNoErrors();
 

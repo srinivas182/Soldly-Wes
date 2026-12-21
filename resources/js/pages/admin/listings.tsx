@@ -40,11 +40,6 @@ const statuses = [
     ['off_market', 'Off market'],
     ['archived', 'Archived'],
 ];
-const owners = [
-    ['all', 'Agencies and private sellers'],
-    ['agency', 'Agencies'],
-    ['private', 'Private sellers'],
-];
 const states = ['all', 'NSW', 'VIC', 'QLD', 'SA', 'WA', 'TAS', 'ACT', 'NT'];
 
 const tone = (status: string): Tone =>
@@ -55,7 +50,10 @@ const date = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString('en
 
 const select = 'border-brand-line min-h-11 rounded-xl border bg-white px-3 text-sm';
 
-/** Every listing on SoldSolo, agencies and private sellers (Sprint 21.1). */
+/**
+ * SoldSolo's own listings: private sales bought on the main site (Sprint 21.1). Agencies' listings are theirs
+ * and aren't shown to HQ (Sprint 51.1, SaaS).
+ */
 export default function AdminListings({ filters, counts, listings }: ListingsProps) {
     const [q, setQ] = useState(filters.q);
     const apply = (changes: Partial<ListingsProps['filters']>) =>
@@ -69,7 +67,7 @@ export default function AdminListings({ filters, counts, listings }: ListingsPro
         <BackOfficeShell area="admin" title="Listings">
             <PageHeader
                 title="Listings"
-                description={`${plural(counts.all, 'listing')} · ${counts.live} live · ${counts.private} from private sellers. Approve in Approvals; act on problems in Trust & safety.`}
+                description={`${plural(counts.all, 'private sale')} bought on the main site · ${counts.live} live. Agencies’ listings are theirs and aren’t shown here. Approve in Approvals; act on problems in Trust & safety.`}
             />
             <form onSubmit={submit} role="search" className="mb-5 flex flex-wrap items-end gap-2">
                 <label className="min-w-64 flex-1 text-sm font-medium">
@@ -89,16 +87,6 @@ export default function AdminListings({ filters, counts, listings }: ListingsPro
                     Status
                     <select className={`${select} mt-1 block`} value={filters.status} onChange={(e) => apply({ status: e.target.value })}>
                         {statuses.map(([value, label]) => (
-                            <option key={value} value={value}>
-                                {label}
-                            </option>
-                        ))}
-                    </select>
-                </label>
-                <label className="text-sm font-medium">
-                    Listed by
-                    <select className={`${select} mt-1 block`} value={filters.owner} onChange={(e) => apply({ owner: e.target.value })}>
-                        {owners.map(([value, label]) => (
                             <option key={value} value={value}>
                                 {label}
                             </option>

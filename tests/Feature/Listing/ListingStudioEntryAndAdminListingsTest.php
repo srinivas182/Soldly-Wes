@@ -48,7 +48,7 @@ class ListingStudioEntryAndAdminListingsTest extends TestCase
         $this->actingAs($other)->get('/seller/studio')->assertRedirect();
     }
 
-    public function test_staff_see_every_listing_and_can_filter(): void
+    public function test_staff_see_soldsolos_own_listings_and_can_filter(): void
     {
         $agency = Agency::factory()->create(['name' => 'Harbour Homes']);
         $seller = User::factory()->create(['name' => 'Olivia Chen']);
@@ -56,14 +56,14 @@ class ListingStudioEntryAndAdminListingsTest extends TestCase
         Listing::factory()->create(['agency_id' => $agency->id, 'status' => ListingStatus::Draft->value, 'state' => 'NSW', 'suburb_name' => 'Newtown']);
         $admin = User::factory()->superAdmin()->withTwoFactor()->create();
 
+        // Sprint 51.1 (SaaS): HQ sees SoldSolo's own private sales, never an agency's listings.
         $this->actingAs($admin)->get('/admin/listings')->assertOk()->assertInertia(fn (AssertableInertia $p) => $p->component('admin/listings')
-            ->where('counts.all', 2)->where('counts.live', 1)->where('counts.private', 1)->has('listings.data', 2));
-        $this->get('/admin/listings?owner=private')->assertInertia(fn (AssertableInertia $p) => $p->has('listings.data', 1)
+            ->where('counts.all', 1)->where('counts.live', 1)->where('counts.private', 1)->has('listings.data', 1)
             ->where('listings.data.0.owner', 'Private seller: Olivia Chen')->where('listings.data.0.private', true));
-        $this->get('/admin/listings?owner=agency&status=draft')->assertInertia(fn (AssertableInertia $p) => $p->has('listings.data', 1)
-            ->where('listings.data.0.owner', 'Harbour Homes')->where('listings.data.0.publicUrl', null));
+        $this->get('/admin/listings?status=draft')->assertInertia(fn (AssertableInertia $p) => $p->has('listings.data', 0));
         $this->get('/admin/listings?q=banksia')->assertInertia(fn (AssertableInertia $p) => $p->has('listings.data', 1));
-        $this->get('/admin/listings?state=NSW')->assertInertia(fn (AssertableInertia $p) => $p->where('listings.data.0.state', 'NSW'));
+        $this->get('/admin/listings?state=WA')->assertInertia(fn (AssertableInertia $p) => $p->where('listings.data.0.state', 'WA'));
+        $this->get('/admin/listings?state=NSW')->assertInertia(fn (AssertableInertia $p) => $p->has('listings.data', 0)); // the agency's, not shown
         $this->get('/admin/listings?status=live')->assertInertia(fn (AssertableInertia $p) => $p->has('listings.data', 1));
         $this->get('/admin/listings?status=nonsense')->assertSessionHasErrors('status');
 
