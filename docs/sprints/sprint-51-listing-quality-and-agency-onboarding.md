@@ -1,0 +1,124 @@
+# Sprint 51: listing quality before approval, and a clear agency sign-up
+
+Wes's feedback after the 21 Dec 2026 walk-through, passed on by Srini (8 points). Status: **approved 21 Dec 2026**
+with the owner's answers below.
+
+## Owner's answers (21 Dec 2026)
+
+1. **Pricing:** the agency chooses who pays, agent by agent: the agency (on its bill) or the agent (their own card).
+   Each agent has their own plan.
+2. **Photos:** the layout's gallery minus one (the page shows 5, so at least 4). And the listing page itself must be
+   as complete and professional as the big portals, with every section; no thin layouts.
+3. **Floor plan:** required for homes for sale (houses, units, townhouses); optional for land, rural, rentals and
+   commercial.
+4. **HQ and agency approvals:** SoldSolo is a SaaS platform, so HQ approves only the private listings bought on
+   soldsolo.com.au and does not see agencies' queues or listings. Agreed: no "Waiting in agencies" tab. Agencies'
+   data stays theirs (the tenant rule in CLAUDE.md). HQ sees only counts it already has for billing and support
+   health, never the listings.
+
+## What is there today (checked in the code and on the demo, 21 Dec)
+
+| # | Point | Today |
+|---|---|---|
+| 1 | Who approves | A private seller's listing bought on an agency's site goes to that agency's Approvals; one bought on soldsolo.com.au goes to HQ (super admin). Agency and agent listings go to the agency's principal or admin. HQ can't see what is waiting in each agency. |
+| 2 | Preview in Approvals | Approvals shows the text and counts, and a link that opens the Listing Studio. No preview of the page buyers will see. |
+| 3 | Photo size | Checked after upload: under 800×600 gets "too small", under 1600×1200 "may look soft", odd shapes "will be cropped". These are warnings only; nothing stops a listing with them, and there is no crop tool. |
+| 4 | All details before submit | Headline, a description of 80+ characters, street, price guide and bedrooms are required. Photos are only "recommended" (5); a floor plan is not asked for at all. |
+| 5 | Preview | Uses the buyer page, but an incomplete draft looks broken: grey boxes, "Contact agent" as the price, and the bug "This property has been draft." No phone/desktop view, no floor plan, no agent card. |
+| 6 | Pricing | One plan for the whole agency: $50 a month for the agency plus a price for every agent on that plan (Starter $99, Pro $149, Network $249, before GST). The agency pays for everyone. |
+| 7 | Trial | The sign-up form takes the plan, agency, licence and login, then opens Setup. The website template and the web address are chosen later, in Setup. |
+| 7b | Thank-you page | None. The trial opens straight into Setup with a short message. |
+| 8 | Clarity at sign-up | The form shows the plan's price per month, but not what the trial ends at for their team size, what each plan includes, or their web address. |
+
+## Market check
+
+General practice, not verified against each product's current release:
+
+- **Mantis**: priced per office, and agents list directly; there is no approval step and no preview shared before
+  going live.
+- **Rex, MRI Vault and Agentbox**: priced per user, with a pre-publish checklist. Their preview is a basic listing
+  view; it isn't the agency's own site design.
+- **realestate.com.au and Domain**: refuse photos under 800×600 and show photos at 4:3. Floor plans are optional
+  but strongly favoured in search.
+- **Buymyplace and other private-sale sites**: listings are checked by staff; previews are the plain portal page.
+- **Website builders** (Squarespace, Wix, Shopify): sign-up asks for the name and web address first, with a live
+  "available" check, then a template with a live preview, then a welcome page with the next steps.
+
+Where they fall short: approvals without a true preview; photo problems found only after upload; no "can't submit
+until it's complete" rule matched to the page design; pricing that is all-or-nothing for the team.
+
+## Proposed sub-sprints
+
+**51.1 Approvals with a real preview, and HQ's view of the agencies**
+- Each listing waiting in Approvals opens a full preview of the buyer page, on phone or desktop, with Approve and
+  Send back right there. The checklist and any problems show beside it.
+- Each listing shows who approves it and why. For example: "Northbank approves this: the seller bought a
+  Northbank package", or "HQ approves this: bought on soldsolo.com.au".
+- HQ's Approvals stays limited to listings bought on soldsolo.com.au (answer 4).
+
+**51.2 Complete before it can be sent**
+- Send for approval (seller, agent or agency) is only possible when everything is done. The button shows what is
+  left, each item with Fix.
+- Required: headline; a description of 80+ characters; address; price guide; bedrooms for homes; at least 4
+  photos (the gallery shows 5; answer 2); a landscape cover photo of 1600×1200 or more; a floor plan for homes for
+  sale (answer 3). The state's disclosure documents stay a go-live rule, as now.
+- Checked when a seller submits, when an agent or the agency sends it, and before a paid listing is queued
+  automatically. Built in 51.2; the numbers live in `ListingChecks`.
+
+**51.3 Right photo size, checked before upload**
+- The browser checks every photo before it is sent:
+  - Under 800×600: refused, with the reason and "use the original from your phone or camera".
+  - Not 4:3: the new crop tool opens, framed at 4:3, to crop or keep.
+  - Portrait: crop it to landscape, or keep it, but it can't be the cover.
+- Photos already uploaded with these problems are marked, with a "Fix" button that opens the crop tool.
+
+**51.4 A professional listing page, and a preview that is exactly it** (answer 2: every section, like the big portals)
+- The listing page is rebuilt section by section: photo mosaic (1 large + 4) with "See all photos", floor plan and
+  video tabs; price, address and key facts bar (beds, baths, cars, land, building, property type); inspection times
+  with add-to-calendar; the full description with "Read more"; features grouped (indoor, outdoor, energy and
+  heating); floor plan section; location (map, the suburb's schools and transport where we have them); documents
+  and the statement of information; the agent or seller card with call, email and enquiry; price guide and recently
+  sold nearby where we have data; similar homes; share, save and report. Every section is hidden cleanly if it has no
+  data, with no empty boxes. Our own design, not a copy of any portal's.
+- The exact page buyers get (the agency's or HQ's design), with a phone, tablet and desktop switch.
+- Shows everything a buyer sees: the gallery as the layout shows it, floor plan, inspections, the agent or seller
+  card, map and documents.
+- Anything missing shows as a clearly marked empty spot ("Add a floor plan") with Fix, not a grey box. The search
+  card and the portal card are shown too.
+- Fixes "This property has been draft." and "Contact agent" showing where the price goes.
+
+**51.5 Pricing for the office and each agent** (depends on question 1)
+- Recommended: the agency pays the office fee ($50 a month), and each agent is on the plan that suits them
+  (Starter, Pro or Network), all on the agency's one bill.
+- A principal can move an agent between plans. The agent's tools follow their own plan, and the bill shows each
+  agent's line.
+- The prices stay editable in Admin › Pricing.
+
+**51.6 A clear sign-up, with web address, template and a welcome page**
+1. **Your fees.** Choose a plan, and enter how many agents. The total shows live: "$50 office + 3 × $149 = $497 a
+   month + GST, from 20 Jan 2027 when your free trial ends. No card now." A plain list of what is included and what
+   isn't (portal fees, SRE packages).
+2. **Your web address.** `northbank.soldsolo.com.au` is filled from the agency name and can be edited, with a live
+   "available" / "taken, try northbank-geelong" check. It says whether it can be changed later, and that their own
+   domain can be added on Pro and Network.
+3. **Your website.** Pick a template from the live previews, shown in the agency's colour and name. It can be
+   changed any time.
+4. **Agency and you.** The current details: ABN, licence and login.
+5. **Welcome page.** "You're in", with:
+   - the web address (with Open and Copy) and the trial end date
+   - what was set up (website, team page, private-sale packages)
+   - the three next steps: add your logo, invite your team, add your first listing
+   - the confirm-your-email note
+   - the support contact.
+
+## Order and size
+
+51.2 and 51.4 first (they are what testers and sellers feel most), then 51.3, 51.1, 51.6 and 51.5. Each is one
+branch and one PR, green in CI before the next. About 2–3 working days in total.
+
+## Questions for the owner
+
+1. Pricing: should each agent have their own plan, and who pays: the agency, or the agent?
+2. Photos: the minimum number of photos per listing.
+3. Floor plan: required for which listings?
+4. Approvals: should HQ only see the agencies' approvals, or also be able to approve them?

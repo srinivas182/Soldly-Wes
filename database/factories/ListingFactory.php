@@ -4,9 +4,11 @@ namespace Database\Factories;
 
 use App\Domain\Listing\Enums\ListingStatus;
 use App\Domain\Listing\Enums\ListingType;
+use App\Domain\Listing\Enums\MediaType;
 use App\Domain\Listing\Enums\PropertyCategory;
 use App\Domain\Listing\Enums\SaleMethod;
 use App\Domain\Listing\Models\Listing;
+use App\Domain\Listing\Models\ListingMedia;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -65,5 +67,17 @@ class ListingFactory extends Factory
             'rent_per_week' => 650,
             'bond' => 2600,
         ]);
+    }
+
+    /** Photos for the gallery (landscape, portal size) and a floor plan: ready to send for approval (Sprint 51.2). */
+    public function complete(): static
+    {
+        return $this->afterCreating(function (Listing $listing): void {
+            foreach (range(1, 5) as $i) {
+                ListingMedia::query()->create(['listing_id' => $listing->id, 'type' => MediaType::Photo, 'path' => "demo/photo-{$i}.jpg", 'variant_paths' => ['large' => "demo/photo-{$i}.jpg"],
+                    'position' => $i, 'is_hero' => $i === 1, 'width' => 2400, 'height' => 1800, 'checks' => []]);
+            }
+            ListingMedia::query()->create(['listing_id' => $listing->id, 'type' => MediaType::FloorPlan, 'path' => 'demo/plan.jpg', 'position' => 1, 'is_hero' => false, 'checks' => []]);
+        });
     }
 }

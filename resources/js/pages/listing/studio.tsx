@@ -50,6 +50,8 @@ export interface StudioListing {
     price_display: string | null;
     warnings: string[];
     missing: string | null;
+    /** What is still needed before it can be sent for approval, with the step to fix it (Sprint 51.2). */
+    still_needed?: { key: string; label: string; fix: string; step: string }[];
     photos: number;
     has_package: boolean;
     wording?: { key: string; message: string; found: string }[];
@@ -628,16 +630,40 @@ export default function Studio({
                             {listing.sre_packages && (area === 'agency' || area === 'agent') && (
                                 <SrePackagePicker sre={listing.sre_packages} base={base} />
                             )}
-                            {listing.missing ? (
-                                <p className="bg-tone-orange-bg text-tone-orange-fg flex gap-2 rounded-xl p-4">
-                                    <AlertTriangle className="mt-0.5 size-5 shrink-0" aria-hidden="true" />
-                                    <span>
-                                        Still to add before it goes live: <strong>{listing.missing.replace(/^Missing: /, '')}</strong>
-                                    </span>
-                                </p>
+                            {(listing.still_needed ?? []).length > 0 ? (
+                                <div className="bg-tone-orange-bg text-tone-orange-fg rounded-xl p-4" role="status">
+                                    <p className="flex gap-2 font-semibold">
+                                        <AlertTriangle className="mt-0.5 size-5 shrink-0" aria-hidden="true" />
+                                        Still to add before it can be sent for approval
+                                    </p>
+                                    <ul className="mt-2 space-y-2">
+                                        {(listing.still_needed ?? []).map((n) => (
+                                            <li
+                                                key={n.key}
+                                                className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-white/70 px-3 py-2 text-sm"
+                                            >
+                                                <span>
+                                                    <strong>{n.label}:</strong> {n.fix}
+                                                </span>
+                                                <button
+                                                    type="button"
+                                                    className="text-brand-ink min-h-9 font-semibold underline underline-offset-4"
+                                                    aria-label={`Fix: ${n.label}`}
+                                                    onClick={() => {
+                                                        const i = steps.findIndex((st) => st.key === n.step);
+                                                        if (i >= 0) go(i);
+                                                    }}
+                                                >
+                                                    Fix
+                                                </button>
+                                            </li>
+                                        ))}
+                                    </ul>
+                                </div>
                             ) : (
                                 <p className="bg-tone-green-bg text-tone-green-fg flex gap-2 rounded-xl p-4">
-                                    <CheckCircle2 className="mt-0.5 size-5 shrink-0" aria-hidden="true" /> All the details buyers need are in.
+                                    <CheckCircle2 className="mt-0.5 size-5 shrink-0" aria-hidden="true" /> Everything buyers need is in. It can be
+                                    sent for approval.
                                 </p>
                             )}
                             {listing.warnings.map((w) => (
@@ -655,7 +681,7 @@ export default function Studio({
                                     </a>
                                     <button
                                         type="button"
-                                        disabled={!canEdit}
+                                        disabled={!canEdit || (listing.still_needed ?? []).length > 0}
                                         onClick={() => router.post(`${base}/submit`, {}, { preserveScroll: true })}
                                         className="bg-brand-ink inline-flex min-h-12 items-center rounded-full px-6 font-semibold text-white disabled:opacity-60"
                                     >
@@ -679,7 +705,7 @@ export default function Studio({
                                         </a>
                                         <button
                                             type="button"
-                                            disabled={!canEdit}
+                                            disabled={!canEdit || (listing.still_needed ?? []).length > 0}
                                             onClick={() => router.post(`/seller/listings/${listing.id}/submit`)}
                                             className="bg-brand-ink inline-flex min-h-12 items-center rounded-full px-6 font-semibold text-white disabled:opacity-60"
                                         >

@@ -175,9 +175,9 @@ class CheckoutController extends Controller
     /** The required details still to add, in words ("headline, description"), or null when done. */
     private function stillToAdd(Listing $listing): ?string
     {
-        $details = app(ListingChecks::class)->details($listing);
+        $needed = app(ListingChecks::class)->stillNeeded($listing); // Sprint 51.2: photos and floor plan too
 
-        return $details['passed'] ? null : preg_replace('/^Missing: /', '', (string) $details['detail']);
+        return $needed === [] ? null : implode(', ', array_map(fn (array $n) => mb_strtolower($n['label']), $needed));
     }
 
     /** All of the seller's receipts, tax invoices and adjustment notes. */

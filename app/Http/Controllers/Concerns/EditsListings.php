@@ -622,9 +622,10 @@ trait EditsListings
     {
         $model = $this->editable($request, $listing, $access);
         abort_if($model->seller_id !== null, 403, 'The seller sends this listing for approval.');
-        $missing = app(ListingStudio::class)->state($model)['missing'] ?? null;
-        if (is_string($missing) && $missing !== '') {
-            throw ValidationException::withMessages(['listing' => 'Still to add before it goes live: '.preg_replace('/^Missing: /', '', $missing)]);
+        // Complete before it can be sent (Sprint 51.2): details, photos, cover photo and floor plan.
+        $missing = app(ListingChecks::class)->stillNeededText($model);
+        if ($missing !== null) {
+            throw ValidationException::withMessages(['listing' => $missing]);
         }
         $approvals->submit($model, $this->editor($request));
 

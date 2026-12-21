@@ -39,7 +39,7 @@ class ApplyPaidPackage
         SreFeed::sync($listing); // SRE follows the package bought (Sprint 31.2)
 
         // A newly paid, finished listing goes straight into the approval queue.
-        if ($old === null && $listing->status === ListingStatus::Draft && $this->checks->details($listing)['passed']) {
+        if ($old === null && $listing->status === ListingStatus::Draft && $this->checks->stillNeeded($listing) === []) {
             $this->approvals->submit($listing, $order->user);
         }
     }

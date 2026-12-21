@@ -45,7 +45,7 @@ class ApprovalQueueTest extends BillingTestCase
      */
     private function listing(array $attributes = []): Listing
     {
-        return Listing::factory()->create([
+        return Listing::factory()->complete()->create([
             'agency_id' => null,
             'seller_id' => $this->seller->id,
             'headline' => 'Light-filled family home near the beach',
@@ -96,6 +96,7 @@ class ApprovalQueueTest extends BillingTestCase
             'description' => 'Short. Email me at kate@example.com or see www.example.com',
             'price_estimate_id' => $estimate->id,
         ]);
+        $listing->media()->where('type', 'photo')->delete(); // no photos yet
 
         $checks = collect(app(ListingChecks::class)->run($listing))->keyBy('key');
 
@@ -240,5 +241,28 @@ class ApprovalQueueTest extends BillingTestCase
 
         $this->assertSame(1, ListingReview::query()->count());
         $this->assertSame(2, Order::query()->count());
+    }
+
+    /** Sprint 51.2 (owner 21 Dec 2026): nothing is sent for approval until it is complete, and each gap says how to fix it. */
+    public function test_a_listing_is_sent_only_when_complete(): void
+    {
+        $listing = $this->listing(['property_type' => 'house', 'category' => 'residential']);
+        $listing->media()->where('type', 'floor_plan')->delete();
+        $listing->media()->where('type', 'photo')->where('position', '>', 3)->delete();
+        $listing->media()->where('is_hero', true)->update(['width' => 900, 'height' => 1200]);
+
+        $needed = collect(app(ListingChecks::class)->stillNeeded($listing))->keyBy('key');
+        $this->assertSame(['photos', 'cover', 'floor_plan'], $needed->keys()->all());
+        $this->assertSame('Add at least 4 photos (3 so far). The page shows 5 at the top.', $needed['photos']['fix']);
+        $this->assertSame('photos', $needed['floor_plan']['step']);
+        $this->assertSame('Still to add: photos, cover photo, floor plan.', app(ListingChecks::class)->stillNeededText($listing));
+
+        $this->actingAs($this->seller)->post('/seller/listings/'.$listing->public_id.'/submit')->assertSessionHasErrors(['listing' => 'Still to add: photos, cover photo, floor plan.']);
+        $this->assertSame(ListingStatus::Draft, $listing->refresh()->status);
+
+        // Land and rentals don't need a floor plan.
+        $land = $this->listing(['property_type' => 'residential_land', 'category' => 'land', 'land_area' => 600]);
+        $land->media()->where('type', 'floor_plan')->delete();
+        $this->assertSame([], app(ListingChecks::class)->stillNeeded($land));
     }
 }
