@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Domain\Agency\Directory\AgentDirectory;
 use App\Domain\Agency\Models\Agency;
 use App\Domain\Agency\Move\Assist\SupportGrant;
 use App\Domain\AgentTools\AgentTools;
@@ -158,6 +159,7 @@ class HandleInertiaRequests extends Middleware
             'developersUrl' => $scheme.'://'.config('soldly.domains.developers'),
             'social' => is_array($links) ? array_values(array_filter($links, 'is_string')) : [],
             'mainPages' => MainSiteNav::available(), // main-site pages built so far (Sprint 29.2)
+            'directoryOpen' => app(AgentDirectory::class)->isOpen(), // "Find a Soldly agency" once 10 are listed (Sprint 52.4)
         ];
     }
 

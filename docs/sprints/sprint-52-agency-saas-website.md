@@ -81,3 +81,21 @@ rules (state forms, altered-photo labels, data in Sydney) stated plainly.
 
 Customer logos, quotes and results (none exist yet); the product video; company logos for integrations (names
 only until permission is given).
+
+## Built (21 Dec 2026)
+
+- **52.1** `SOLDLY_HQ_PRIVATE_SALES` (off): `IdentifyStorefront` sends the house storefront's selling pages to `/sell`;
+  `SellerCheckout::createOrder` refuses house orders; `PackageCreditController` create/store go to `/sell`;
+  `SellPagesController::sell` renders "Selling your home? Sell with a local agency" (`directoryOpen` from
+  `AgentDirectory::isOpen()`, 10 agencies); the old seller pages redirect (301). HQ menu without Approvals, Listings
+  and Our own storefront; footer "Selling your home?". Tests: `AgenciesOnlyTest`; phpunit keeps the old house flow
+  on for its existing tests.
+- **52.2** `platform/home` rebuilt from `components/soldly/marketing/hero-carousel.tsx` and `home-sections.tsx`
+  (Bricolage Grotesque for headings, self-hosted); `FoundingOffer` with Admin → Plans and pricing → Founding-agency
+  offer (`PUT /admin/pricing/founding`); `/how-it-works`, `/designs`; new menu and footer. Tests:
+  `AgencyHomePageTest`, `platform-pages.test.tsx`.
+- **52.3** `/features` is Why Soldly: the journey road (`JOURNEY`, `roadPath`), nine modules with anchors, then every
+  feature from FeatureCatalogue. Tests: `features.test.tsx`, `ShowcaseTest`.
+- **52.4** `GET /demo-agency` (`DemoAgencyEntry`, demo only, the demo agency's principal only, 10 a minute) and
+  `GuardDemoVisitor` on settings; `brand.directoryOpen` shared with every page for the menu and footer. Tests:
+  `DemoAgencyEntryTest`.

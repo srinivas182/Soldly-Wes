@@ -68,6 +68,7 @@ export function SiteFooter({ notes }: { notes?: ReactNode }) {
                 { label: 'Help centre', href: `${platform}/help`, external: onHouse },
                 onHouse ? { label: 'Contact us', href: '/contact-us' } : { label: 'Contact us', href: '/contact' },
                 { label: 'Selling your home?', href: `${main}/sell`, external: true },
+                ...(brand?.directoryOpen ? [{ label: 'Find a SoldSolo agency', href: `${main}/agents`, external: true }] : []),
                 { label: 'Staying safe from scams', href: `${house}/staying-safe`, external: !onHouse },
             ],
         },

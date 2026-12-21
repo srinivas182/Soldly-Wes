@@ -21,8 +21,10 @@ vi.mock('@inertiajs/react', () => ({
     }),
 }));
 
+import { mainNav } from '@/layouts/platform-layout';
 import CollectionNotice from '../legal/collection-notice';
 import Demo from './demo';
+
 import PlatformHome, { type AgencyPlan } from './home';
 
 const plan = (slug: string, name: string, cents: number, extra: Partial<AgencyPlan> = {}): AgencyPlan => ({
@@ -159,5 +161,20 @@ describe('Legal pages', () => {
 
         rerender(<CollectionNotice legal={{ ...legal, reviewed: true }} contact={{ privacy_email: 'privacy@soldly.test' }} />);
         expect(screen.queryByRole('note')).toBeNull();
+    });
+});
+
+describe('Main menu (Sprint 52.2, 52.4)', () => {
+    it('is about the product, with Find a SoldSolo agency only once the directory opens', () => {
+        expect(mainNav([], '').map((i) => i.label)).toEqual([
+            'Home',
+            'How it works',
+            'Designs',
+            'Why SoldSolo',
+            'Switch to SoldSolo',
+            'Pricing',
+            'Contact us',
+        ]);
+        expect(mainNav([], '', true)).toContainEqual({ label: 'Find a SoldSolo agency', href: '/agents' });
     });
 });

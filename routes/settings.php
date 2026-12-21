@@ -6,7 +6,8 @@ use App\Http\Controllers\Settings\ProfileController;
 use App\Http\Controllers\Settings\TwoFactorController;
 use Illuminate\Support\Facades\Route;
 
-Route::middleware('auth')->group(function () {
+// Sprint 52.4: visitors in the one-click demo agency can't change its sign-in.
+Route::middleware(['auth', 'demo.visitor'])->group(function () {
     Route::redirect('settings', 'settings/profile');
     PhoneNotificationsController::routes(); // Sprint 15B.2
 

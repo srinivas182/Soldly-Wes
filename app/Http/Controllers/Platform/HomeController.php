@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Platform;
 
+use App\Domain\Demo\DemoAgencyEntry;
 use App\Domain\Ideas\Release;
 use App\Domain\Marketing\Analytics\Funnel;
 use App\Domain\Marketing\Models\AgencyPlan;
@@ -61,7 +62,7 @@ class HomeController extends Controller
             'trialDays' => (int) ($buyable->min('trial_days') ?? 14),
             'fromCents' => is_numeric($from) ? (int) $from : null,
             'founding' => app(FoundingOffer::class)->forHomePage(),
-            'demoUrl' => null,
+            'demoUrl' => app(DemoAgencyEntry::class)->available() ? '/demo-agency' : null, // Sprint 52.4
             'recent' => Release::query()->whereNotNull('published_at')->where('show_on_site', true)->latest('published_at')->limit(4)
                 ->get(['id', 'title', 'body', 'published_at'])->map(fn (Release $r) => ['id' => $r->id, 'title' => $r->title,
                     'body' => Str::limit(trim((string) strtok($r->body, "\n")), 200), 'date' => $r->published_at?->toDateString()])->values(),

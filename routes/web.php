@@ -174,6 +174,7 @@ use App\Http\Controllers\PlansController;
 use App\Http\Controllers\PlanUnsubscribeController;
 use App\Http\Controllers\Platform\AgentServicesController;
 use App\Http\Controllers\Platform\AppraisalRequestController as MainAppraisalController;
+use App\Http\Controllers\Platform\DemoAgencyController;
 use App\Http\Controllers\Platform\EnquiryController as PlatformEnquiryController;
 use App\Http\Controllers\Platform\FindAgentController;
 use App\Http\Controllers\Platform\JoinController;
@@ -340,6 +341,7 @@ Route::middleware('site:platform')->group(function () {
         Route::get('contact', 'contact')->name('contact');
     });
     Route::get('demo', [PlatformEnquiryController::class, 'demo'])->name('demo');
+    Route::get('demo-agency', DemoAgencyController::class)->middleware('throttle:10,1')->name('demo.agency'); // Sprint 52.4
     AskSoldlyController::routes(); // Ask Soldly on the main site (Sprint 39.2)
     Route::get('partners', [PublicPartnersController::class, 'show'])->name('partners.landing'); // Sprint 40.4
     Route::post('partners/sign-up', [PublicPartnersController::class, 'signUp'])->middleware(['guest', 'throttle:5,1'])->name('partners.sign-up');

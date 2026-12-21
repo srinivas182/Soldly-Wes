@@ -27,6 +27,9 @@ use Illuminate\Support\Str;
  */
 class DemoAccounts extends Command
 {
+    /** The demo agency's email, which finds it (Sprint 52.4: the one-click demo agency uses it too). */
+    public const AGENCY_EMAIL = 'hello@northbank.soldly.test';
+
     /** The demo agency's team: name, email, role, title. */
     public const TEAM = [
         ['Jess Morgan', 'jess@northbank.soldly.test', AgencyRole::Principal, 'Principal'],
@@ -58,7 +61,7 @@ class DemoAccounts extends Command
 
             return self::FAILURE;
         }
-        $agency = Agency::query()->where('email', 'hello@northbank.soldly.test')->first();
+        $agency = Agency::query()->where('email', self::AGENCY_EMAIL)->first();
         if ($agency === null) {
             $this->warn('The demo agency is not there yet; run the demo seeder first.');
 
