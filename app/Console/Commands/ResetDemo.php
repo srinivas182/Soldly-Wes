@@ -8,6 +8,7 @@ use App\Models\User;
 use Database\Seeders\DemoWorldSeeder;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Throwable;
 
@@ -19,7 +20,10 @@ use Throwable;
  */
 class ResetDemo extends Command
 {
-    protected $signature = 'soldly:demo:reset {--force : Skip the confirmation}';
+    protected $signature = 'soldly:demo:reset {--force : Skip the confirmation}
+        {--list-real : Only list the real accounts (testers\' sign-ups) that stop the rebuild, and change nothing}
+        {--include-real : Also remove those accounts and everything they made; head office stays (needs --confirm)}
+        {--confirm= : The site address, typed to allow --include-real}';
 
     protected $description = 'Wipe and rebuild the demo site data (demo mode only)';
 
@@ -31,6 +35,24 @@ class ResetDemo extends Command
             return self::FAILURE;
         }
         $real = self::realAccounts();
+        // Sprint 51.10 (owner, 21 Dec 2026: "keep only HQ, reset all other"): see who the real accounts are, and
+        // on purpose, with the site's address typed, start fresh without them. Head office keeps its sign-ins.
+        if ($this->option('list-real')) {
+            $this->listReal();
+
+            return self::SUCCESS;
+        }
+        if ($real > 0 && $this->option('include-real')) {
+            $domain = (string) config('soldly.domains.platform');
+            if ((string) $this->option('confirm') !== $domain) {
+                $this->listReal();
+                $this->error("Not rebuilt. To remove these {$real} account(s) and everything they made, run again with --confirm={$domain}.");
+
+                return self::FAILURE;
+            }
+            $this->warn("Removing {$real} real account(s) and everything they made. Head office's sign-ins stay.");
+            $real = 0;
+        }
         if ($real > 0) {
             $this->error("Not rebuilt: {$real} real account(s) are on this site (emails that are not demo .test addresses). "
                 .'The rebuild deletes everything, so it never runs once real agencies or people are here. Turn demo mode off (SOLDLY_DEMO=false).');
@@ -62,6 +84,16 @@ class ResetDemo extends Command
         $this->info('Demo site rebuilt.');
 
         return self::SUCCESS;
+    }
+
+    /** The real accounts, with the agencies they belong to, for checking before a fresh start. */
+    private function listReal(): void
+    {
+        $rows = User::query()->whereNull('platform_role')->where('email', 'not like', '%.test')->orderBy('created_at')->get()
+            ->map(fn (User $u) => [$u->email, $u->name, $u->created_at?->timezone('Australia/Sydney')->format('j M Y'),
+                DB::table('agency_user')->join('agencies', 'agencies.id', '=', 'agency_user.agency_id')->where('agency_user.user_id', $u->id)->pluck('agencies.name')->implode(', ')]);
+        $this->table(['Email', 'Name', 'Signed up', 'Agencies'], $rows->all());
+        $this->line($rows->count().' real account(s). Head office sign-ins are not listed and are kept.');
     }
 
     /** People who are not platform staff and not on a demo ".test" address: real agents, sellers or buyers. */

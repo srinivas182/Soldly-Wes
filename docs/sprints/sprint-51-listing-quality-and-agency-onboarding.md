@@ -111,6 +111,17 @@ until it's complete" rule matched to the page design; pricing that is all-or-not
    - the confirm-your-email note
    - the support contact.
 
+### 51.10 Fresh start for the demo (owner, 21 Dec 2026: "keep only HQ, reset all other")
+
+The nightly demo rebuild refuses to run once real people have accounts (Sprint 48.6), so testers' sign-ups kept the
+demo from resetting. Now, on the server:
+- `./demo-fresh-start.sh` lists every account that isn't head office (email, name, sign-up date, agencies) and
+  changes nothing.
+- `./demo-fresh-start.sh <site address>` backs up the database and files, removes those accounts and everything
+  they made, and rebuilds the demo agencies (Northbank on Classic, Geelong on Coastal). Head office keeps its
+  sign-ins, passwords and two-step login. Demo mode stays on, so the nightly rebuild works again.
+- Behind it: `soldly:demo:reset --list-real`, and `--include-real --confirm=<site address>`.
+
 ### 51.9 Listing page extras (owner, 21 Dec 2026: "complete all")
 
 Market check: realestate.com.au and Domain have a map with schools and transport, suburb insights (median price,

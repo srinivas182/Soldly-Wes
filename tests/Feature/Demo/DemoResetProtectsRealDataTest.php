@@ -29,4 +29,22 @@ class DemoResetProtectsRealDataTest extends TestCase
         $this->assertModelExists($agent);
         $this->assertSame(3, User::query()->count());
     }
+
+    /** Sprint 51.10: list the real accounts first; removing them needs the site's address typed. */
+    public function test_real_accounts_are_listed_and_only_removed_with_the_address_typed(): void
+    {
+        config(['soldly.demo.enabled' => true, 'soldly.domains.platform' => 'soldsolo.com.au']);
+        User::factory()->create(['email' => 'hq@soldsolo.com.au', 'platform_role' => PlatformRole::SuperAdmin]);
+        $tester = User::factory()->create(['email' => 'parul@example.com', 'name' => 'Parul Tester']);
+
+        $this->artisan('soldly:demo:reset --list-real')
+            ->expectsOutputToContain('parul@example.com')
+            ->expectsOutputToContain('1 real account(s). Head office sign-ins are not listed and are kept.')
+            ->assertSuccessful();
+        $this->artisan('soldly:demo:reset --force --include-real --confirm=wrong.example')
+            ->expectsOutputToContain('run again with --confirm=soldsolo.com.au')
+            ->assertFailed();
+        $this->assertModelExists($tester);
+        $this->assertSame(2, User::query()->count());
+    }
 }
