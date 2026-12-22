@@ -6,8 +6,10 @@ use App\Domain\Agency\Enums\AgencyRole;
 use App\Domain\Agency\Enums\BillingInterval;
 use App\Domain\Agency\Enums\SubscriptionStatus;
 use App\Domain\Agency\Models\Agency;
+use App\Domain\Agency\Models\AgencyInvitation;
 use App\Domain\Agency\Models\AgencyMembership;
 use App\Domain\Agency\Models\AgencySubscription;
+use App\Domain\Agency\Notifications\TeamInvitation as TeamInvitationEmail;
 use App\Domain\Agency\Onboarding\TeamInvitations;
 use App\Domain\Agency\Seats\AgentSeats;
 use App\Domain\Agency\Seats\AgentSeatSubscription;
@@ -170,6 +172,15 @@ class AgentPlansWhoPaysTest extends BillingTestCase
         $this->actingAs($this->principal)->put('/agency/team/agents-pay', ['agents_pay' => 'agent'])
             ->assertSessionHas('status', 'Saved. Agents who join from now on pay for their own plan.');
         $this->assertSame('agent', $this->agency->refresh()->agents_pay);
+
+        // The invitation tells the agent who pays and what (Sprint 53.6).
+        $invite = new AgencyInvitation(['email' => 'new@example.com.au', 'role' => AgencyRole::Agent]);
+        $invite->setRelation('agency', $this->agency);
+        $invite->setRelation('inviter', $this->principal);
+        $lines = implode(' ', (new TeamInvitationEmail($invite, 'token'))->toMail(new \stdClass)->introLines);
+        $this->assertStringContainsString('as an agent.', $lines);
+        $this->assertStringContainsString('each agent pays for their own plan. You\'ll be on Pro. It is free until', $lines);
+        $this->assertStringContainsString('you pay $149 a month plus GST with your own card', $lines);
 
         // An agent and an assistant accept their invitations.
         $agent = User::factory()->create(['email' => 'lee@example.com.au']);

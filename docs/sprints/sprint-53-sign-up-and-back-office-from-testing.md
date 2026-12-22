@@ -142,6 +142,8 @@ using it. Soldly lets the agency decide, up front and per agent.
 - **Joining.** An agent who accepts an invitation to an agency where agents pay is set to pay their own plan
   (Sprint 51.5 seat: free during the agency's trial, then their My plan page asks for a card; tools pause if
   unpaid). Assistants and admins stay free. The principal can switch any agent on the Team page.
+- **Invite email.** Tells an agent what they get, and either that the agency pays or their plan, the free-until date
+  and the monthly price they pay with their own card. "as an agent" instead of "as Agent".
 - **Team page.** "Agents who join from now on": Our agency pays / Each agent pays their own. Agents already on
   the team keep their setting.
 - Tests: `AgentPlansWhoPaysTest` (joining sets the agent to pay, assistants free, trial free, the switch, access),
