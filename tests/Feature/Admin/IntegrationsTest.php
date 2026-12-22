@@ -135,6 +135,23 @@ class IntegrationsTest extends TestCase
             && $r['sender']['email'] === 'noreply@soldsolo.com.au' && $r['to'][0]['email'] === 'srini@mcs.example' && $r['subject'] === 'SoldSolo test email');
     }
 
+    /** Sprint 53.2 (owner, 22 Dec 2026): on the test site the page showed the capture mailer, so Brevo could not be saved. */
+    public function test_on_the_test_site_brevo_and_real_emails_are_set_on_the_page(): void
+    {
+        config(['soldly.demo.mailer' => 'log', 'mail.default' => 'demo']);
+        $this->confirmed()->get('/admin/integrations/email')->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('integration.fields.0.name', 'mailer')->where('integration.fields.0.value', 'log'));
+
+        $this->confirmed()->put('/admin/integrations/email', ['mailer' => 'brevo', 'brevo_key' => 'xkeysib-1234567890', 'from_address' => 'noreply@soldsolo.com.au', 'from_name' => 'SoldSolo', 'demo_real_email' => 'yes'])
+            ->assertSessionHasNoErrors();
+        $this->assertSame('demo', config('mail.default')); // still captured on the test site
+        $this->assertSame('brevo', config('soldly.demo.mailer'));
+        $this->assertTrue(config('soldly.demo.real_email'));
+        $this->assertSame('xkeysib-1234567890', config('mail.mailers.brevo.key'));
+        $this->confirmed()->get('/admin/integrations/email')->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('integration.fields.0.value', 'brevo')->where('integration.fields.8.name', 'demo_real_email')->where('integration.fields.8.value', 'yes'));
+    }
+
     public function test_a_failed_test_shows_on_the_list(): void
     {
         Http::fake(['api.brevo.com/*' => Http::response(['message' => 'Key not found'], 401)]);

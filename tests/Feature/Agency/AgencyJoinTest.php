@@ -50,7 +50,7 @@ class AgencyJoinTest extends TestCase
             'name' => 'Pat Principal',
             'email' => 'pat@harbour.test',
             'password' => 'a-long-Passw0rd!',
-            'password_confirmation' => 'a-long-Passw0rd!',
+            'password_confirmation' => 'a-long-Passw0rd!', 'email_code' => '123456',
             ...$overrides,
         ];
     }
@@ -102,7 +102,7 @@ class AgencyJoinTest extends TestCase
 
     public function test_an_agency_starts_a_card_free_trial(): void
     {
-        $this->post('http://localhost/agencies/join', $this->form())->assertRedirect(route('agency.welcome'));
+        $this->post('http://localhost/agencies/join', $this->form())->assertRedirect(route('agencies.join.thanks'));
 
         $user = User::query()->where('email', 'pat@harbour.test')->sole();
         $this->assertAuthenticatedAs($user);
@@ -127,7 +127,7 @@ class AgencyJoinTest extends TestCase
         $this->assertFalse($agency->canPublishToPortals());
 
         Notification::assertSentTo(new AnonymousNotifiable, NewAgencySignedUp::class);
-        $this->get('http://localhost/agency/setup')->assertRedirect(); // email not verified yet
+        $this->get('http://localhost/agency/setup')->assertOk(); // email confirmed by the code at sign-up (Sprint 53.2)
     }
 
     public function test_the_abr_fills_in_the_legal_name_and_gst(): void
@@ -165,7 +165,7 @@ class AgencyJoinTest extends TestCase
         $form = $this->form(['agency_name' => 'Admin']);
         unset($form['name'], $form['email'], $form['password'], $form['password_confirmation']);
 
-        $this->actingAs($user)->post('http://localhost/agencies/join', $form)->assertRedirect(route('agency.welcome'));
+        $this->actingAs($user)->post('http://localhost/agencies/join', $form)->assertRedirect(route('agencies.join.thanks'));
 
         $agency = Agency::query()->sole();
         $this->assertSame('admin-agency', $agency->slug); // reserved sub-domain avoided
@@ -186,12 +186,12 @@ class AgencyJoinTest extends TestCase
         $user = User::factory()->create();
         $form = $this->form(['agency_name' => 'Homes']);
         unset($form['name'], $form['email'], $form['password'], $form['password_confirmation']);
-        $this->actingAs($user)->post('http://localhost/agencies/join', $form)->assertRedirect(route('agency.welcome'));
+        $this->actingAs($user)->post('http://localhost/agencies/join', $form)->assertRedirect(route('agencies.join.thanks'));
         $this->assertSame('homes-agency', Agency::query()->sole()->slug);
 
         $other = User::factory()->create();
         $form['agency_name'] = 'Portal Dev';
-        $this->actingAs($other)->post('http://localhost/agencies/join', $form)->assertRedirect(route('agency.welcome'));
+        $this->actingAs($other)->post('http://localhost/agencies/join', $form)->assertRedirect(route('agencies.join.thanks'));
         $this->assertSame('portal-dev-agency', Agency::query()->latest('id')->first()?->slug);
     }
 

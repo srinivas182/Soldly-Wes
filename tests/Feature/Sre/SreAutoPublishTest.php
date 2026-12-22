@@ -32,7 +32,7 @@ class SreAutoPublishTest extends TestCase
             'plan' => 'pro', 'interval' => 'month', 'agency_name' => 'Harbour Realty', 'abn' => '51 824 753 556',
             'legal_name' => 'Harbour Realty Pty Ltd', 'gst_registered' => true, 'licence_number' => 'abc-12345',
             'licence_state' => 'NSW', 'phone' => '02 9000 1234', 'terms' => true, 'name' => 'Pat Principal',
-            'email' => 'pat@harbour.test', 'password' => 'a-long-Passw0rd!', 'password_confirmation' => 'a-long-Passw0rd!',
+            'email' => 'pat@harbour.test', 'password' => 'a-long-Passw0rd!', 'password_confirmation' => 'a-long-Passw0rd!', 'email_code' => '123456',
             ...$overrides,
         ];
     }
@@ -44,7 +44,7 @@ class SreAutoPublishTest extends TestCase
 
     public function test_a_new_agency_auto_publishes_to_socialrealestate_ai(): void
     {
-        $this->post('http://localhost/agencies/join', $this->form())->assertRedirect(route('agency.welcome'));
+        $this->post('http://localhost/agencies/join', $this->form())->assertRedirect(route('agencies.join.thanks'));
 
         $this->assertTrue($this->joined()->sre_feed);
         $this->assertDatabaseHas('audit_logs', ['event' => 'subscription.sre_feed_on']);
@@ -52,7 +52,7 @@ class SreAutoPublishTest extends TestCase
 
     public function test_unticking_the_box_leaves_it_off(): void
     {
-        $this->post('http://localhost/agencies/join', $this->form(['sre_feed' => false]))->assertRedirect(route('agency.welcome'));
+        $this->post('http://localhost/agencies/join', $this->form(['sre_feed' => false]))->assertRedirect(route('agencies.join.thanks'));
 
         $this->assertFalse($this->joined()->sre_feed);
     }
@@ -61,7 +61,7 @@ class SreAutoPublishTest extends TestCase
     {
         AgencyPlan::query()->where('slug', 'pro')->update(['sre_feed_monthly_cents' => 2000]);
 
-        $this->post('http://localhost/agencies/join', $this->form())->assertRedirect(route('agency.welcome'));
+        $this->post('http://localhost/agencies/join', $this->form())->assertRedirect(route('agencies.join.thanks'));
 
         $this->assertFalse($this->joined()->sre_feed);
     }

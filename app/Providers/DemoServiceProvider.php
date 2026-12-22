@@ -34,6 +34,7 @@ class DemoServiceProvider extends ServiceProvider
         // site's own mailer (Brevo, set in Admin > Integrations).
         $real = config('soldly.demo.real_email') && config('mail.default') !== 'demo' ? (string) config('mail.default') : null;
         config([
+            'soldly.demo.mailer' => config('mail.default'), // the mailer chosen in Admin > Integrations (Sprint 53.2)
             'mail.default' => 'demo',
             'mail.mailers.demo' => ['transport' => 'demo', 'real' => $real],
             // Channels need settings to think they're set up; the guard stops anything leaving.

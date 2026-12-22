@@ -1,6 +1,6 @@
 import { Link, useForm, usePage } from '@inertiajs/react';
 import { ArrowLeft, ArrowRight, Check, CircleAlert, CircleCheck, LoaderCircle } from 'lucide-react';
-import { type FormEventHandler, useCallback, useEffect, useMemo, useState } from 'react';
+import { type FormEventHandler, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import InputError from '@/components/input-error';
 import { TestAbnHint } from '@/components/soldly/test-abn-hint';
@@ -94,6 +94,37 @@ const addDays = (days: number): string => {
  * get, what their URL is, and whether it is available"): the fees with a live total, the web address with a live
  * check, the website template, then the agency's details and login. Card-free trial, then a welcome page.
  */
+/** A required field's mark (Sprint 53.2, owner test 1a): a red star, read as "required". */
+function Req() {
+    return (
+        <>
+            <span aria-hidden="true" className="text-tone-red-fg ml-0.5">
+                *
+            </span>
+            <span className="sr-only"> (required)</span>
+        </>
+    );
+}
+
+/** The fields the last step needs before anything is sent (Sprint 53.2). */
+const REQUIRED: [string, string][] = [
+    ['abn', 'Enter your ABN.'],
+    ['licence_number', 'Enter your agency licence number.'],
+    ['licence_state', 'Choose the state of your licence.'],
+    ['phone', 'Enter your office phone.'],
+];
+const REQUIRED_GUEST: [string, string][] = [
+    ['name', 'Enter your name.'],
+    ['email', 'Enter your work email.'],
+    ['password', 'Choose a password.'],
+];
+
+/** The XSRF token Laravel sets as a cookie, for the code request. */
+function xsrf(): string {
+    const match = document.cookie.split('; ').find((c) => c.startsWith('XSRF-TOKEN='));
+    return match ? decodeURIComponent(match.slice('XSRF-TOKEN='.length)) : '';
+}
+
 export default function Join({
     plans,
     selectedPlan,
@@ -107,7 +138,7 @@ export default function Join({
     selectedTemplate = null,
 }: JoinProps) {
     const gstPercent = usePage<{ gstPercent?: number }>().props.gstPercent ?? 0;
-    const { data, setData, post, processing, errors } = useForm({
+    const { data, setData, post, processing, errors, setError, clearErrors } = useForm({
         plan: selectedPlan ?? plans[0]?.slug ?? '',
         interval,
         agents: 1,
@@ -129,7 +160,23 @@ export default function Join({
         ref: refCode ?? '', // the partner who referred them (Sprint 40.1)
         website: '',
         'cf-turnstile-response': '',
+        email_code: '', // Sprint 53.2: the code emailed before the account is made
     });
+    const [code, setCode] = useState<{ state: 'idle' | 'sending' | 'sent'; testCode?: boolean; to?: string }>({ state: 'idle' });
+
+    // Sprint 53.2 (owner test 1a): an error goes as soon as its field is changed.
+    const previous = useRef(data);
+    useEffect(() => {
+        const changed = (Object.keys(data) as (keyof typeof data)[]).filter((k) => data[k] !== previous.current[k] && errors[k]);
+        previous.current = data;
+        if (changed.length > 0) clearErrors(...changed);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [data]);
+    // A new email needs a new code.
+    useEffect(() => {
+        if (code.state === 'sent' && code.to !== data.email) setCode({ state: 'idle' });
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [data.email]);
     const onToken = useCallback((token: string) => setData('cf-turnstile-response', token), [setData]);
     const [abn, setAbn] = useState<{ state: 'idle' | 'checking' | 'found' | 'invalid' | 'unknown'; details?: AbnDetails }>({ state: 'idle' });
     const [step, setStep] = useState(0);
@@ -243,9 +290,57 @@ export default function Join({
         setStepError(null);
         setStep((s) => Math.max(0, s - 1));
     };
+    /** Checks the last step's fields here first, so empty fields never reach the server (Sprint 53.2). */
+    const missing = (): boolean => {
+        const found: Record<string, string> = {};
+        for (const [k, msg] of [...REQUIRED, ...(signedIn ? [] : REQUIRED_GUEST)]) {
+            if (String(data[k as keyof typeof data] ?? '').trim() === '') found[k] = msg;
+        }
+        if (!signedIn && data.password !== '' && data.password !== data.password_confirmation) found.password = 'The two passwords don’t match.';
+        if (!data.terms) found.terms = 'Please accept the terms to start your trial.';
+        if (Object.keys(found).length === 0) return false;
+        setError(found as Record<keyof typeof data, string>);
+        const first = document.getElementById(Object.keys(found)[0]);
+        first?.focus();
+        return true;
+    };
+
+    const sendCode = async () => {
+        setCode({ state: 'sending' });
+        try {
+            const res = await fetch('/agencies/join/email-code', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-XSRF-TOKEN': xsrf() },
+                body: JSON.stringify({ email: data.email }),
+            });
+            const json = (await res.json()) as { sent?: boolean; test_code?: boolean; errors?: Record<string, string[]>; message?: string };
+            if (res.ok && json.sent) {
+                setCode({ state: 'sent', testCode: json.test_code === true, to: data.email });
+                window.setTimeout(() => document.getElementById('email_code')?.focus(), 50);
+                return;
+            }
+            setCode({ state: 'idle' });
+            setError('email', json.errors?.email?.[0] ?? json.message ?? 'We couldn’t send the code. Try again.');
+            document.getElementById('email')?.focus();
+        } catch {
+            setCode({ state: 'idle' });
+            setError('email', 'We couldn’t send the code. Check your connection and try again.');
+        }
+    };
+
     const submit: FormEventHandler = (e) => {
         e.preventDefault();
         if (step < STEPS.length - 1) return next();
+        if (missing()) return;
+        if (!signedIn && code.state !== 'sent') {
+            void sendCode();
+            return;
+        }
+        if (!signedIn && data.email_code.trim().length < 6) {
+            setError('email_code', 'Enter the 6-digit code we emailed you.');
+            document.getElementById('email_code')?.focus();
+            return;
+        }
         post('/agencies/join');
     };
 
@@ -261,12 +356,39 @@ export default function Join({
                 </div>
                 {priced && (
                     <div>
-                        <dt className="text-brand-muted">After your free trial</dt>
-                        <dd className="font-semibold">
-                            {formatPrice(priced.subtotal_cents)} {year ? 'a year' : 'a month'}
-                            {plusGst(gstPercent)}
+                        <dt className="text-brand-muted">After your free trial, {year ? 'a year' : 'a month'}</dt>
+                        {/* Sprint 53.2 (owner test 1b): every part of the price, not only the total. */}
+                        <dd>
+                            <ul className="mt-1 space-y-1">
+                                {priced.lines.map((l) => (
+                                    <li key={l.component} className="flex justify-between gap-3">
+                                        <span>
+                                            {l.component === 'extra_agent' || l.quantity > 1
+                                                ? `${l.label}: ${l.quantity} × ${formatPrice(l.unit_cents)}`
+                                                : l.label}
+                                        </span>
+                                        <span className="font-medium">{formatPrice(l.total_cents)}</span>
+                                    </li>
+                                ))}
+                                {gstPercent > 0 && (
+                                    <>
+                                        <li className="border-brand-line flex justify-between gap-3 border-t pt-1">
+                                            <span>Before GST</span>
+                                            <span className="font-medium">{formatPrice(priced.subtotal_cents)}</span>
+                                        </li>
+                                        <li className="text-brand-muted flex justify-between gap-3">
+                                            <span>GST ({gstPercent}%)</span>
+                                            <span>{formatPrice(priced.gst_cents)}</span>
+                                        </li>
+                                    </>
+                                )}
+                                <li className="border-brand-line flex justify-between gap-3 border-t pt-1 text-base font-bold">
+                                    <span>Total{gstPercent > 0 ? ', with GST' : ''}</span>
+                                    <span>{formatPrice(priced.total_cents)}</span>
+                                </li>
+                            </ul>
                         </dd>
-                        <dd className="text-brand-muted">From {trialEnds}. No card now.</dd>
+                        <dd className="text-brand-muted mt-1">Free until {trialEnds}. No card now.</dd>
                     </div>
                 )}
                 <div>
@@ -462,6 +584,7 @@ export default function Join({
                                 <div>
                                     <label htmlFor="agency_name" className="font-medium">
                                         Agency name
+                                        <Req />
                                     </label>
                                     <input
                                         id="agency_name"
@@ -579,9 +702,13 @@ export default function Join({
                         <div className={step === 3 ? '' : 'hidden'}>
                             <div className="space-y-4">
                                 <h2 className="text-xl font-semibold">Your agency</h2>
+                                <p className="text-brand-muted text-sm">
+                                    Fields marked <span className="text-tone-red-fg font-semibold">*</span> are required.
+                                </p>
                                 <div>
                                     <label htmlFor="abn" className="font-medium">
                                         ABN
+                                        <Req />
                                     </label>
                                     <input
                                         id="abn"
@@ -638,6 +765,7 @@ export default function Join({
                                     <div>
                                         <label htmlFor="licence_number" className="font-medium">
                                             Agency licence number
+                                            <Req />
                                         </label>
                                         <input
                                             id="licence_number"
@@ -650,6 +778,7 @@ export default function Join({
                                     <div>
                                         <label htmlFor="licence_state" className="font-medium">
                                             State
+                                            <Req />
                                         </label>
                                         <select
                                             id="licence_state"
@@ -670,6 +799,7 @@ export default function Join({
                                 <div>
                                     <label htmlFor="phone" className="font-medium">
                                         Office phone
+                                        <Req />
                                     </label>
                                     <input
                                         id="phone"
@@ -688,6 +818,7 @@ export default function Join({
                                         <div>
                                             <label htmlFor="name" className="font-medium">
                                                 Your name
+                                                <Req />
                                             </label>
                                             <input
                                                 id="name"
@@ -701,6 +832,7 @@ export default function Join({
                                         <div>
                                             <label htmlFor="email" className="font-medium">
                                                 Work email
+                                                <Req />
                                             </label>
                                             <input
                                                 id="email"
@@ -716,6 +848,7 @@ export default function Join({
                                             <div>
                                                 <label htmlFor="password" className="font-medium">
                                                     Password
+                                                    <Req />
                                                 </label>
                                                 <PasswordInput
                                                     id="password"
@@ -729,6 +862,7 @@ export default function Join({
                                             <div>
                                                 <label htmlFor="password_confirmation" className="font-medium">
                                                     Confirm password
+                                                    <Req />
                                                 </label>
                                                 <PasswordInput
                                                     id="password_confirmation"
@@ -762,7 +896,7 @@ export default function Join({
                                         onChange={(e) => setData('terms', e.target.checked)}
                                     />
                                     <span>
-                                        I agree to the{' '}
+                                        <Req /> I agree to the{' '}
                                         <a href="/terms" className="underline">
                                             terms
                                         </a>{' '}
@@ -799,6 +933,51 @@ export default function Join({
                                 </label>
                                 {!signedIn && <Turnstile onToken={onToken} />}
                                 <InputError message={errors['cf-turnstile-response']} />
+                                {!signedIn && code.state === 'sent' && (
+                                    <div className="bg-brand-mint rounded-2xl p-5" role="group" aria-labelledby="email-code-title">
+                                        <h3 id="email-code-title" className="font-semibold">
+                                            Confirm your email
+                                        </h3>
+                                        <p className="mt-1 text-sm">
+                                            We emailed a 6-digit code to <strong>{code.to}</strong>. Enter it to create your account.
+                                        </p>
+                                        <label htmlFor="email_code" className="mt-3 block font-medium">
+                                            6-digit code
+                                            <Req />
+                                        </label>
+                                        <input
+                                            id="email_code"
+                                            inputMode="numeric"
+                                            autoComplete="one-time-code"
+                                            maxLength={6}
+                                            className={cn(field, 'max-w-[12rem] text-lg tracking-[0.3em]')}
+                                            value={data.email_code}
+                                            onChange={(e) => setData('email_code', e.target.value.replace(/\D/g, ''))}
+                                            aria-describedby={code.testCode ? 'email-code-test' : undefined}
+                                        />
+                                        {code.testCode && (
+                                            <p id="email-code-test" className="text-brand-muted mt-1 text-sm">
+                                                Test site: you can also enter 123456.
+                                            </p>
+                                        )}
+                                        <InputError message={errors.email_code} className="mt-1" />
+                                        <p className="mt-3 flex flex-wrap gap-4 text-sm">
+                                            <button type="button" className="font-semibold underline" onClick={() => void sendCode()}>
+                                                Send a new code
+                                            </button>
+                                            <button
+                                                type="button"
+                                                className="font-semibold underline"
+                                                onClick={() => {
+                                                    setCode({ state: 'idle' });
+                                                    document.getElementById('email')?.focus();
+                                                }}
+                                            >
+                                                Change email
+                                            </button>
+                                        </p>
+                                    </div>
+                                )}
                             </div>
                         </div>
 
@@ -821,6 +1000,7 @@ export default function Join({
                             )}
                             {step < STEPS.length - 1 ? (
                                 <button
+                                    key="next"
                                     type="button"
                                     onClick={next}
                                     className="bg-brand-ink inline-flex min-h-12 items-center gap-2 rounded-full px-6 font-semibold text-white"
@@ -829,11 +1009,18 @@ export default function Join({
                                 </button>
                             ) : (
                                 <button
+                                    key="submit"
                                     type="submit"
-                                    disabled={processing}
+                                    disabled={processing || code.state === 'sending'}
                                     className="bg-brand-ink min-h-12 rounded-full px-6 font-semibold text-white disabled:opacity-60"
                                 >
-                                    {processing ? 'Setting up your agency…' : 'Start my free trial'}
+                                    {processing
+                                        ? 'Setting up your agency…'
+                                        : code.state === 'sending'
+                                          ? 'Sending your code…'
+                                          : !signedIn && code.state !== 'sent'
+                                            ? 'Email me a code'
+                                            : 'Start my free trial'}
                                 </button>
                             )}
                         </div>

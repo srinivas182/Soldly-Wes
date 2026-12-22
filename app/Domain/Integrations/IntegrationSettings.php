@@ -47,13 +47,20 @@ class IntegrationSettings
         foreach (IntegrationCatalog::all() as $key => $integration) {
             foreach ($integration['fields'] as $field) {
                 $path = (string) $field['config'];
+                if ($path === 'mail.default' && $config->get('mail.default') === 'demo') {
+                    $path = 'soldly.demo.mailer'; // demo mode keeps capturing; the choice is used for real emails (Sprint 53.2)
+                }
                 if (! array_key_exists($path, self::$server)) {
                     self::$server[$path] = $config->get($path);
                 }
                 $value = $field['readonly'] ? null : ($rows[$key][$field['name']] ?? null);
                 if (is_string($value) && $value !== '') {
                     self::$saved[$key][$field['name']] = $value;
-                    $config->set($path, $field['cast'] === 'csv' ? array_values(array_filter(array_map('trim', explode(',', $value)))) : $value);
+                    $config->set($path, match ($field['cast']) {
+                        'csv' => array_values(array_filter(array_map('trim', explode(',', $value)))),
+                        'bool' => $value === 'yes', // Sprint 53.2: a yes/no choice
+                        default => $value,
+                    });
                 } elseif (array_key_exists($path, self::$server)) {
                     $config->set($path, self::$server[$path]); // removed from the page: back to the server's value
                 }
@@ -138,7 +145,19 @@ class IntegrationSettings
     {
         $definition = self::field($integration, $field);
 
-        return $definition !== null ? self::text(config($definition['config'])) : null;
+        if ($definition === null) {
+            return null;
+        }
+        $value = config($definition['config']);
+        // Sprint 53.2 (owner, 22 Dec 2026): demo mode swaps the mailer for its capture; show the one chosen here.
+        if ($definition['config'] === 'mail.default' && $value === 'demo') {
+            $value = config('soldly.demo.mailer');
+        }
+        if ($definition['cast'] === 'bool') {
+            return $value ? 'yes' : 'no';
+        }
+
+        return self::text($value);
     }
 
     /** A config value as text: lists (webhook secrets) joined with commas; blank as null. */

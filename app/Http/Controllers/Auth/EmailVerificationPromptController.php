@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Auth;
 
+use App\Domain\Identity\EmailCodes\EmailCode;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -17,6 +18,10 @@ class EmailVerificationPromptController extends Controller
     {
         return $this->authUser($request)->hasVerifiedEmail()
                     ? redirect()->intended(route('dashboard', absolute: false))
-                    : Inertia::render('auth/verify-email', ['status' => $request->session()->get('status')]);
+                    : Inertia::render('auth/verify-email', [
+                        'status' => $request->session()->get('status'),
+                        'email' => $this->authUser($request)->email,
+                        'testCode' => app(EmailCode::class)->testCodeWorks(), // Sprint 53.2
+                    ]);
     }
 }

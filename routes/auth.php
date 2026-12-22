@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\ConfirmablePasswordController;
+use App\Http\Controllers\Auth\EmailCodeVerificationController;
 use App\Http\Controllers\Auth\EmailVerificationNotificationController;
 use App\Http\Controllers\Auth\EmailVerificationPromptController;
 use App\Http\Controllers\Auth\GoogleController;
@@ -60,6 +61,10 @@ Route::middleware('auth')->group(function () {
     Route::get('verify-email/{id}/{hash}', VerifyEmailController::class)
         ->middleware(['signed:relative', 'throttle:6,1'])
         ->name('verification.verify');
+
+    // Sprint 53.2: confirm with a six-digit code (123456 on the test site) instead of waiting for the link.
+    Route::post('verify-email/code/send', [EmailCodeVerificationController::class, 'send'])->middleware('throttle:6,1')->name('verification.code.send');
+    Route::post('verify-email/code', [EmailCodeVerificationController::class, 'verify'])->middleware('throttle:10,1')->name('verification.code');
 
     Route::post('email/verification-notification', [EmailVerificationNotificationController::class, 'store'])
         ->middleware('throttle:6,1')

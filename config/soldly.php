@@ -32,6 +32,8 @@ return [
         // Sprint 53.1 (owner, 22 Dec 2026): emails really go out through the site's mailer (Brevo) while everything
         // else stays captured, so testers get sign-up codes and alerts. Made-up .test addresses are still only captured.
         'real_email' => (bool) env('SOLDLY_DEMO_REAL_EMAIL', false),
+        // Sprint 53.2: the email code 123456 is accepted on the test site; the automated tests switch it on too.
+        'test_email_code' => (bool) env('SOLDLY_TEST_EMAIL_CODE', false),
         'allow_hosts' => array_values(array_filter(explode(',', (string) env('SOLDLY_DEMO_ALLOW_HOSTS', '')))),
         'password' => env('SOLDLY_DEMO_PASSWORD', 'demo-password'),
         // Test site only: staff sign in with this fixed six-digit code instead of an authenticator
