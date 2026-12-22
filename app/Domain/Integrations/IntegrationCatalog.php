@@ -94,7 +94,7 @@ final class IntegrationCatalog
                 'tips' => [
                     'Brevo\'s free plan sends 300 emails a day; the beta needs more once agencies join, so choose a paid plan before launch.',
                     'Use an address on your own domain as the sender. Gmail and Outlook senders are rejected.',
-                    'In demo mode every email is captured in "Messages sent" and never sent, whatever is set here.',
+                    'On the test site (demo mode) emails are kept in "Messages sent" unless "On the test site" is set to send them for real.',
                 ],
                 'fields' => [
                     ['name' => 'mailer', 'label' => 'Service', 'config' => 'mail.default', 'type' => 'select',
@@ -106,6 +106,10 @@ final class IntegrationCatalog
                     ['name' => 'smtp_password', 'label' => 'SMTP password', 'config' => 'mail.mailers.smtp.password', 'secret' => true, 'showWhen' => ['mailer' => ['smtp']]],
                     ['name' => 'from_address', 'label' => 'Sender address', 'config' => 'mail.from.address', 'type' => 'email', 'help' => 'For example noreply@'.Brand::domain().'.'],
                     ['name' => 'from_name', 'label' => 'Sender name', 'config' => 'mail.from.name', 'help' => 'For example '.Brand::name().'.'],
+                    // Sprint 53.2 (owner, 22 Dec 2026): real emails on the test site, set here instead of the server.
+                    ['name' => 'demo_real_email', 'label' => 'On the test site', 'config' => 'soldly.demo.real_email', 'type' => 'select', 'cast' => 'bool',
+                        'options' => ['no' => 'Keep emails in Messages sent only', 'yes' => 'Send emails for real (to real addresses)'],
+                        'help' => 'Only used while the site is the test site (demo mode). Made-up .test addresses are never emailed.'],
                 ],
                 'required' => ['brevo' => ['brevo_key', 'from_address'], 'smtp' => ['smtp_host', 'smtp_username', 'smtp_password', 'from_address']],
                 'switch' => 'mailer',

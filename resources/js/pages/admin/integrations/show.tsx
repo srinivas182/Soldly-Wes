@@ -164,7 +164,7 @@ export default function IntegrationShow({ integration, canEdit }: { integration:
                                             : f.source === 'page'
                                               ? 'Saved here.'
                                               : f.source === 'server'
-                                                ? 'Set on the server (.env). Saving a value here replaces it.'
+                                                ? 'Currently from the server settings. Enter a value and save to manage it here instead.'
                                                 : 'Not set.'}
                                         {canEdit && f.source === 'page' && (
                                             <label className="ml-2 inline-flex items-center gap-1">

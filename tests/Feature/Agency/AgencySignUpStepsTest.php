@@ -38,7 +38,7 @@ class AgencySignUpStepsTest extends TestCase
             'plan' => 'pro', 'interval' => 'month', 'agents' => 3, 'agency_name' => 'Harbour Realty', 'slug' => 'harbour-homes', 'template' => 'coastal',
             'abn' => '51 824 753 556', 'legal_name' => 'Harbour Realty Pty Ltd', 'gst_registered' => true, 'licence_number' => 'abc-12345', 'licence_state' => 'NSW',
             'phone' => '02 9000 1234', 'terms' => true, 'name' => 'Pat Principal', 'email' => 'pat@harbour.test', 'password' => 'a-long-Passw0rd!',
-            'password_confirmation' => 'a-long-Passw0rd!', ...$overrides,
+            'password_confirmation' => 'a-long-Passw0rd!', 'email_code' => '123456', ...$overrides,
         ];
     }
 
@@ -70,7 +70,7 @@ class AgencySignUpStepsTest extends TestCase
 
     public function test_signing_up_uses_the_address_and_puts_the_chosen_website_live_then_welcomes_them(): void
     {
-        $this->post('http://localhost/agencies/join', $this->form())->assertRedirect(route('agency.welcome'));
+        $this->post('http://localhost/agencies/join', $this->form())->assertRedirect(route('agencies.join.thanks'));
 
         $storefront = Storefront::query()->where('slug', 'harbour-homes')->sole();
         $this->assertSame('harbour-homes', $storefront->agency?->slug);
@@ -86,7 +86,7 @@ class AgencySignUpStepsTest extends TestCase
             ->where('website', true)
             ->where('plan', 'Pro')
             ->where('agents', 3)
-            ->where('emailConfirmed', false) // shown before the email is confirmed, which it asks for
+            ->where('emailConfirmed', true) // confirmed by the code at sign-up (Sprint 53.2)
             ->where('email', 'pat@harbour.test')
             ->where('trialEnds', fn (?string $d) => $d !== null && $d !== ''));
     }
@@ -97,7 +97,7 @@ class AgencySignUpStepsTest extends TestCase
         $this->post('http://localhost/agencies/join', $this->form())->assertSessionHasErrors(['slug' => 'Another agency has it.']);
         $this->assertGuest();
 
-        $this->post('http://localhost/agencies/join', $this->form(['slug' => null, 'template' => null, 'email' => 'lee@harbour.test']))->assertRedirect(route('agency.welcome'));
+        $this->post('http://localhost/agencies/join', $this->form(['slug' => null, 'template' => null, 'email' => 'lee@harbour.test']))->assertRedirect(route('agencies.join.thanks'));
         $storefront = Storefront::query()->where('slug', 'harbour-realty')->sole(); // made from the name, as before
         $this->assertFalse(SitePage::query()->where('site', SiteBuilder::forStorefront($storefront))->exists(), 'The standard site, until they pick a design.');
         $this->assertNotNull(User::query()->where('email', 'lee@harbour.test')->first());

@@ -224,7 +224,7 @@ class AgencyPrivateSaleTest extends BillingTestCase
         $this->post('http://localhost/agencies/join', [
             'plan' => 'starter', 'interval' => 'month', 'agency_name' => 'Bay Realty', 'abn' => '51 824 753 556', 'licence_number' => '123',
             'licence_state' => 'QLD', 'phone' => '07 5555 0100', 'terms' => true, 'name' => 'Bo', 'email' => 'bo@bay.test',
-            'password' => 'a-long-Passw0rd!', 'password_confirmation' => 'a-long-Passw0rd!',
+            'password' => 'a-long-Passw0rd!', 'password_confirmation' => 'a-long-Passw0rd!', 'email_code' => '123456',
         ])->assertRedirect();
 
         $this->assertSame(8, Storefront::query()->where('slug', 'bay-realty')->sole()->ownPackages()->count());

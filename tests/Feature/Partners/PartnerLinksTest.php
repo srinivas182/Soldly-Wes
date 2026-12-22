@@ -44,7 +44,7 @@ class PartnerLinksTest extends TestCase
     {
         return ['plan' => 'pro', 'interval' => 'month', 'agency_name' => 'Coastal Homes', 'abn' => '51 824 753 556', 'gst_registered' => true,
             'licence_number' => 'abc-12345', 'licence_state' => 'NSW', 'phone' => '02 9000 1234', 'terms' => true, 'name' => 'Cam Coastal',
-            'email' => 'cam@coastal.test', 'password' => 'a-long-Passw0rd!', 'password_confirmation' => 'a-long-Passw0rd!', ...$overrides];
+            'email' => 'cam@coastal.test', 'password' => 'a-long-Passw0rd!', 'password_confirmation' => 'a-long-Passw0rd!', 'email_code' => '123456', ...$overrides];
     }
 
     public function test_agencies_and_agents_have_their_own_link_and_page(): void
@@ -82,7 +82,7 @@ class PartnerLinksTest extends TestCase
         $this->assertSame('cam@coastal.test', $lead->lead_email);
 
         // Signing up later, without the cookie, still goes to the partner who brought the lead.
-        $this->post('/agencies/join', $this->join())->assertRedirect(route('agency.welcome'));
+        $this->post('/agencies/join', $this->join())->assertRedirect(route('agencies.join.thanks'));
         $lead->refresh();
         $this->assertSame('trial', $lead->stage());
         $this->assertSame('Coastal Homes', $lead->agency?->name);
@@ -94,7 +94,7 @@ class PartnerLinksTest extends TestCase
         $partner = app(Partners::class)->forAgency($this->agency);
         app(PartnerSettings::class)->save(['rates' => ['agency' => 15, 'agent' => 20, 'partner' => 20], 'term_months' => 24]);
 
-        $this->post('/agencies/join', $this->join(['ref' => strtolower($partner->code)]))->assertRedirect(route('agency.welcome'));
+        $this->post('/agencies/join', $this->join(['ref' => strtolower($partner->code)]))->assertRedirect(route('agencies.join.thanks'));
         app(PartnerSettings::class)->save(['rates' => ['agency' => 30, 'agent' => 20, 'partner' => 20], 'term_months' => null]);
 
         $referral = PartnerReferral::query()->sole();

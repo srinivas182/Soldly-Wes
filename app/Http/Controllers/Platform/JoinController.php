@@ -8,6 +8,7 @@ use App\Domain\Agency\Onboarding\AbnLookup;
 use App\Domain\Agency\Onboarding\AgencySignUp;
 use App\Domain\Agency\Subscriptions\AgencyBilling;
 use App\Domain\Geo\Models\Suburb;
+use App\Domain\Identity\EmailCodes\EmailCode;
 use App\Domain\Marketing\Analytics\Funnel;
 use App\Domain\Marketing\Models\AgencyPlan;
 use App\Domain\Partners\Partners;
@@ -28,6 +29,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 use Inertia\Inertia;
@@ -109,7 +111,37 @@ class JoinController extends Controller
         ]);
     }
 
-    public function store(Request $request, AbnLookup $lookup, AgencySignUp $signUp, Funnel $funnel): RedirectResponse
+    /** Emails the sign-up code to the work email, before anything is created (Sprint 53.2). */
+    public function sendCode(Request $request, EmailCode $codes): JsonResponse
+    {
+        $data = $request->validate([
+            'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:'.User::class],
+        ], ['email.unique' => 'There is already an account with this email. Sign in instead.']);
+        $codes->send($data['email'], 'signup');
+
+        return response()->json(['sent' => true, 'minutes' => EmailCode::MINUTES, 'test_code' => $codes->testCodeWorks()]);
+    }
+
+    /** "Welcome to Soldly": the page straight after sign-up (Sprint 53.2, owner test 1d). */
+    public function thanks(Request $request): Response|RedirectResponse
+    {
+        $user = $request->user();
+        $agency = $user?->agencies()->with(['storefront', 'subscription.plan'])->latest('agencies.created_at')->first();
+        if ($agency === null) {
+            return redirect('/dashboard');
+        }
+
+        return Inertia::render('platform/join-thanks', [
+            'name' => Str::before((string) $user->name, ' '),
+            'agency' => $agency->name,
+            'url' => $agency->storefront?->url(),
+            'plan' => $agency->subscription?->plan->name,
+            'trialEnds' => $agency->subscription?->trial_ends_at?->timezone('Australia/Sydney')->format('j F Y'),
+            'email' => $user->email,
+        ]);
+    }
+
+    public function store(Request $request, AbnLookup $lookup, AgencySignUp $signUp, Funnel $funnel, EmailCode $codes): RedirectResponse
     {
         if ($request->filled('website')) {
             return back(); // honeypot
@@ -138,13 +170,18 @@ class JoinController extends Controller
                 'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:'.User::class],
                 'password' => ['required', 'confirmed', Password::defaults()],
                 'cf-turnstile-response' => [new HumanVerified($request->ip())],
+                'email_code' => ['required', 'string', 'max:12'], // Sprint 53.2: confirmed before the account is made
             ] : []),
         ], [
             'terms.accepted' => 'Please accept the terms to start your trial.',
             'licence_number.regex' => 'Use letters, numbers, spaces, dashes or slashes only.',
             'phone.regex' => 'Please enter a valid phone number.',
             'slug.regex' => 'Use lower-case letters, numbers and dashes.',
+            'email_code.required' => 'Enter the 6-digit code we emailed you.',
         ]);
+        if ($guest && ! $codes->check((string) $data['email'], (string) $data['email_code'], 'signup')) {
+            return back()->withErrors(['email_code' => 'That code isn’t right or has expired. Check the email, or send a new code.'])->withInput();
+        }
         if (is_string($data['slug'] ?? null) && ! $signUp->available($data['slug'])) {
             return back()->withErrors(['slug' => $signUp->check($data['slug'], $data['agency_name'])['reason'] ?? 'That web address is taken.'])->withInput();
         }
@@ -160,6 +197,7 @@ class JoinController extends Controller
                 'email' => $data['email'],
                 'password' => Hash::make($data['password']),
             ]);
+            $user->forceFill(['email_verified_at' => now()])->save(); // Sprint 53.2: the emailed code confirmed it
             event(new Registered($user));
             Auth::login($user);
         } else {
@@ -194,6 +232,6 @@ class JoinController extends Controller
 
         $request->session()->put('signup.agents', (int) ($data['agents'] ?? 1));
 
-        return to_route('agency.welcome'); // Sprint 51.6: the welcome page
+        return to_route('agencies.join.thanks'); // Sprint 53.2: the thank-you page, then the welcome page (51.6)
     }
 }

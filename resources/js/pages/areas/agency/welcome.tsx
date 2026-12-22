@@ -137,7 +137,10 @@ export default function Welcome({ agency, url, website, plan, trialEnds, agents,
                         <Mail className="mt-0.5 size-5 shrink-0" aria-hidden="true" />
                         <span>
                             Please confirm your email: we sent a link to <strong>{email}</strong>. Your listings can go to the portals once it’s
-                            confirmed and we’ve checked your licence.
+                            confirmed and we’ve checked your licence.{' '}
+                            <Link href="/verify-email" className="font-semibold underline">
+                                Confirm with a code instead
+                            </Link>
                         </span>
                     </p>
                 )}

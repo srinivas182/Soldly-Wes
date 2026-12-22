@@ -27,6 +27,8 @@
         <!-- Sprint 52.1: HQ private sales are off in production; the old house flow keeps its tests, and
              AgenciesOnlyTest switches it off. -->
         <env name="SOLDLY_HQ_PRIVATE_SALES" value="true"/>
+        <!-- Sprint 53.2: sign-up tests use the test email code; EmailCodeTest switches it off. -->
+        <env name="SOLDLY_TEST_EMAIL_CODE" value="true"/>
         <env name="APP_MAINTENANCE_DRIVER" value="file"/>
         <env name="BCRYPT_ROUNDS" value="4"/>
         <env name="CACHE_STORE" value="array"/>

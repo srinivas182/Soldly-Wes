@@ -42,6 +42,26 @@ are still only captured. Every email is still listed in "Messages sent", marked 
 - **1d** After sign-up, a full-page thank-you: "Welcome to Soldly, {agency}", the website address with a link, the
   trial end date, what happens next, and "Go to my dashboard" (they are already signed in, so the button opens the
   dashboard directly).
+- **1g (follow-up)** Existing accounts that still need to confirm their email can do it with a code on the "Confirm
+  your email" page (and `123456` on the test site), not only by the link.
+- **Email settings (owner, 22 Dec 2026)** On the test site, Admin → Integrations → Email showed the capture mailer, so
+  choosing Brevo failed with "The selected mailer is invalid" and the API key box stayed hidden. The page now shows and
+  saves the real choice (Brevo, SMTP, off) while the test site keeps capturing. A new setting there, "On the test
+  site", turns real emails on without touching the server (replaces `SOLDLY_DEMO_REAL_EMAIL`, which still works as the
+  default). The note under each field says plainly that a value saved on the page takes over from the server.
+
+### Built (53.2)
+
+- `app/Domain/Identity/EmailCodes/EmailCode.php` (codes: 6 digits, hashed, 15 minutes, 5 tries, used once; `123456`
+  on the test site or with `SOLDLY_TEST_EMAIL_CODE`), `EmailCodeNotification`.
+- `JoinController`: `sendCode` (POST `/agencies/join/email-code`, unique email, throttled), `store` checks the code
+  and creates the user confirmed, `thanks` (GET `/agencies/join/thank-you`).
+- `EmailCodeVerificationController` (POST `/verify-email/code/send`, `/verify-email/code`); `verify-email.tsx`.
+- `join.tsx` (required marks, client check, code panel, full price breakdown, keyed step buttons), `join-thanks.tsx`.
+- `IntegrationSettings` / `IntegrationCatalog` / `DemoServiceProvider`: real mailer kept in `soldly.demo.mailer`
+  while the test site captures; `demo_real_email` field (yes/no cast).
+- Tests: `SignUpEmailCodeTest` (5), `IntegrationsTest::test_on_the_test_site_brevo_and_real_emails_are_set_on_the_page`,
+  sign-up tests updated for the code and the thank-you page, `join.test.tsx` (required fields, breakdown, code flow).
 
 ## 53.3 Back-office menu, grouped (1e)
 
