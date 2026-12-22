@@ -94,8 +94,8 @@ class DealsController extends Controller
 
         return Inertia::render('pipeline/index', [
             'area' => $area,
-            'deals' => $query->orderByRaw('next_action_at is null')->orderBy('next_action_at')->latest('id')->limit(500)->get()->map(fn (PipelineDeal $d) => [
-                'id' => $d->id, 'name' => $d->name, 'phone' => $d->phone, 'address' => $d->address, 'stage' => $d->stage, 'agent' => $d->agent?->name, 'source' => LeadContext::SOURCES[$d->source] ?? $d->source,
+            'deals' => $query->with('appraisalQr')->orderByRaw('next_action_at is null')->orderBy('next_action_at')->latest('id')->limit(500)->get()->map(fn (PipelineDeal $d) => [
+                'id' => $d->id, 'name' => $d->name, 'phone' => $d->phone, 'address' => $d->address, 'stage' => $d->stage, 'agent' => $d->agent?->name, 'source' => $d->sourceLabel(),
                 'expected_price' => $d->expected_price, 'commission' => $d->commissionCents(), 'next_action' => $d->next_action,
                 'next_action_at' => $d->next_action_at?->setTimezone('Australia/Sydney')->format('D j M'), 'overdue' => $d->next_action_at !== null && $d->next_action_at->isPast(),
             ])->values(),
@@ -437,7 +437,7 @@ class DealsController extends Controller
     {
         return [
             'id' => $d->id, 'name' => $d->name, 'email' => $d->email, 'phone' => $d->phone, 'address' => $d->address, 'suburb' => $d->suburb?->label(),
-            'property_type' => $d->property_type, 'source' => LeadContext::SOURCES[$d->source] ?? $d->source, 'stage' => $d->stage, 'stage_label' => $d->stageLabel(),
+            'property_type' => $d->property_type, 'source' => $d->sourceLabel(), 'stage' => $d->stage, 'stage_label' => $d->stageLabel(),
             'expected_price' => $d->expected_price, 'commission_percent' => $d->commission_percent, 'next_action' => $d->next_action,
             'next_action_at' => $d->next_action_at?->setTimezone('Australia/Sydney')->format('Y-m-d\TH:i'), 'lost_reason' => $d->lost_reason, 'message' => $d->message,
             'agent' => $d->agent?->name, 'agent_id' => $d->agent_id, 'contacted' => $d->first_contacted_at !== null, 'listing_id' => $d->listing?->public_id,

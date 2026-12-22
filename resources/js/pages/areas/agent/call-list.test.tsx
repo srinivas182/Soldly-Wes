@@ -36,4 +36,11 @@ describe('Who to call today', () => {
         render(<CallList people={[]} outcomes={{}} />);
         expect(screen.getByText(/Nobody needs a call right now/)).toBeInTheDocument();
     });
+
+    it('shows calls planned for later this week (Sprint 54.1)', () => {
+        render(<CallList people={[]} outcomes={{}} upcoming={[{ contact_id: 4, name: 'Mia Ross', when: 'Friday 25 Dec', what: 'Call back' }]} />);
+        expect(screen.getByText('Coming up this week')).toBeInTheDocument();
+        expect(screen.getByRole('link', { name: 'Mia Ross' })).toHaveAttribute('href', '/agent/contacts/4');
+        expect(screen.getByText('Friday 25 Dec')).toBeInTheDocument();
+    });
 });

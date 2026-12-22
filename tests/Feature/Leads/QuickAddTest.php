@@ -9,9 +9,12 @@ use App\Domain\Agent\Models\Task;
 use App\Domain\Ai\AiClient;
 use App\Domain\Ai\FakeAiClient;
 use App\Domain\Contact\Models\Contact;
+use App\Domain\Leads\FollowUpWords;
 use App\Domain\Leads\Models\PipelineDeal;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
+use Inertia\Testing\AssertableInertia;
 use Tests\TestCase;
 
 /** Sprint 50.7: quick add from anywhere, matched to existing contacts, and filled in from a few words. */
@@ -68,5 +71,29 @@ class QuickAddTest extends TestCase
             ->assertOk()->assertJsonPath('request.json.address', '12 Wren Street')->assertJsonPath('request.json.type', 'seller');
         $this->assertSame(0, PipelineDeal::query()->count());
         $this->assertSame(0, Contact::query()->withoutGlobalScopes()->count());
+    }
+
+    /** Sprint 54.1 (QA, 22 Dec 2026): "call back Friday" in the note becomes the follow-up, and shows as coming up. */
+    public function test_a_call_back_day_in_the_note_becomes_the_follow_up_and_shows_as_coming_up(): void
+    {
+        $this->travelTo(Carbon::parse('2026-12-22 10:00', 'Australia/Sydney')); // a Tuesday
+        $this->actingAs($this->sam)->post('http://localhost/agent/quick-add', ['type' => 'seller', 'name' => 'Mia Ross', 'phone' => '0412 555 333', 'address' => '14 Wren St',
+            'note' => 'Selling in spring, call back Friday'])->assertSessionHasNoErrors();
+        $deal = PipelineDeal::query()->sole();
+        $this->assertSame('Call back', $deal->next_action);
+        $this->assertSame('2026-12-25 09:00', $deal->next_action_at?->setTimezone('Australia/Sydney')->format('Y-m-d H:i'));
+
+        $this->actingAs($this->sam)->get('http://localhost/agent/call-list')->assertInertia(fn (AssertableInertia $p) => $p
+            ->where('upcoming.0.name', 'Mia Ross')->where('upcoming.0.what', 'Call back')->where('upcoming.0.when', 'Friday 25 Dec'));
+
+        // On Friday it is in Who to call today.
+        $this->travelTo(Carbon::parse('2026-12-25 08:00', 'Australia/Sydney'));
+        $this->actingAs($this->sam)->get('http://localhost/agent/call-list')->assertInertia(fn (AssertableInertia $p) => $p
+            ->where('people.0.contact.name', 'Mia Ross')->where('upcoming', []));
+
+        // A note without a call and a day stays a note.
+        $this->assertNull(FollowUpWords::fromNote('Selling in spring, lovely garden'));
+        $this->assertNotNull(FollowUpWords::fromNote('Ring her tomorrow about the price'));
+        $this->assertSame('2026-12-28', FollowUpWords::fromNote('phone them on Monday', Carbon::parse('2026-12-25 12:00', 'Australia/Sydney'))['due']->setTimezone('Australia/Sydney')->toDateString());
     }
 }

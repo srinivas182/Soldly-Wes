@@ -50,7 +50,10 @@ export default function IntegrationShow({ integration, canEdit }: { integration:
     const { flash } = usePage<SharedData>().props;
     const initial: Record<string, string | string[]> = { clear: [] };
     for (const f of integration.fields) {
-        initial[f.name] = f.secret ? '' : (f.value ?? (f.options ? Object.keys(f.options)[0] : ''));
+        // Sprint 54.1: a server value that isn't one of the choices (e.g. the test site's own mailer) would show the
+        // first choice while the form held the other value, hiding the fields that belong to the choice shown.
+        const known = f.value !== null && (!f.options || f.value in f.options) ? f.value : null;
+        initial[f.name] = f.secret ? '' : (known ?? (f.options ? Object.keys(f.options)[0] : ''));
     }
     const form = useForm(initial);
     const test = useForm<Record<string, string>>(integration.test_input ? { [integration.test_input.name]: '' } : {});

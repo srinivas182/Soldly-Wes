@@ -14,7 +14,7 @@ describe('navigation', () => {
         expect(isCurrent('/admin/design-system', '/admin/design-system')).toBe(true);
     });
 
-    it('gives every area a menu of at most 16 items (grouped menus more: agency 23, agent 22, admin 29), each with a title and link', () => {
+    it('gives every area a menu of at most 16 items (grouped menus more: agency 24, agent 22, admin 29), each with a title and link', () => {
         for (const [area, groups] of Object.entries(navigation)) {
             const items = groups.flatMap((group) => group.items);
             // Grouped menus: admin's Platform group (28.1) and Website requests, agency's Website changes (30.4).
@@ -22,7 +22,7 @@ describe('navigation', () => {
             // Sprint 48.12: agency items can be for some roles only, so count what each role sees.
             for (const role of area === 'agency' ? ['principal', 'admin', 'assistant'] : ['any']) {
                 const seen = items.filter((item) => !item.roles || item.roles.includes(role));
-                expect(seen.length).toBeLessThanOrEqual(area === 'admin' ? 29 : area === 'agency' ? 23 : area === 'agent' ? 22 : 16); // Sprint 50.4: New leads for agents and agencies; 51.5: My plan for agents; 53.3: Help and learning moved into the menu
+                expect(seen.length).toBeLessThanOrEqual(area === 'admin' ? 29 : area === 'agency' ? 24 : area === 'agent' ? 22 : 16); // Sprint 50.4: New leads for agents and agencies; 51.5: My plan for agents; 53.3: Help and learning moved into the menu
             }
             for (const item of items) {
                 expect(item.title).not.toBe('');

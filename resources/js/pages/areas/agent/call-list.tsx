@@ -1,4 +1,4 @@
-import { usePage } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
 
 import { type CallListPerson, CallListItem } from '@/components/soldly/call-list';
 import { PageHeader } from '@/components/soldly/page-header';
@@ -7,7 +7,22 @@ import BackOfficeShell from '@/layouts/back-office-shell';
 import { type SharedData } from '@/types';
 
 /** Who to call today, ranked, with the reason for each person (Sprint 33.1). */
-export default function CallList({ people, outcomes }: { people: CallListPerson[]; outcomes: Record<string, string> }) {
+interface Upcoming {
+    contact_id: number;
+    name: string;
+    when: string;
+    what: string;
+}
+
+export default function CallList({
+    people,
+    outcomes,
+    upcoming = [],
+}: {
+    people: CallListPerson[];
+    outcomes: Record<string, string>;
+    upcoming?: Upcoming[];
+}) {
     const { flash } = usePage<SharedData>().props;
 
     return (
@@ -32,6 +47,30 @@ export default function CallList({ people, outcomes }: { people: CallListPerson[
                     </ol>
                 )}
             </SectionCard>
+            {/* Sprint 54.1 (QA, 22 Dec 2026): calls planned for later this week, so a call-back set for Friday is visible now. */}
+            <div className="mt-6">
+                <SectionCard title="Coming up this week">
+                    {upcoming.length === 0 ? (
+                        <p className="text-sm">
+                            No calls planned for the next 7 days. Add one with <strong>Add</strong> at the top, or from a contact.
+                        </p>
+                    ) : (
+                        <ul className="divide-brand-line divide-y">
+                            {upcoming.map((u) => (
+                                <li key={`${u.contact_id}-${u.when}-${u.what}`} className="flex flex-wrap items-center justify-between gap-2 py-3">
+                                    <span>
+                                        <Link href={`/agent/contacts/${u.contact_id}`} className="font-semibold underline-offset-4 hover:underline">
+                                            {u.name}
+                                        </Link>
+                                        <span className="text-brand-muted"> · {u.what}</span>
+                                    </span>
+                                    <span className="text-sm font-medium">{u.when}</span>
+                                </li>
+                            ))}
+                        </ul>
+                    )}
+                </SectionCard>
+            </div>
         </BackOfficeShell>
     );
 }

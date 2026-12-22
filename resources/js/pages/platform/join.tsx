@@ -1,3 +1,4 @@
+import { Req } from '@/components/soldly/required-mark';
 import { Link, useForm, usePage } from '@inertiajs/react';
 import { ArrowLeft, ArrowRight, Check, CircleAlert, CircleCheck, LoaderCircle } from 'lucide-react';
 import { type FormEventHandler, useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -95,16 +96,6 @@ const addDays = (days: number): string => {
  * check, the website template, then the agency's details and login. Card-free trial, then a welcome page.
  */
 /** A required field's mark (Sprint 53.2, owner test 1a): a red star, read as "required". */
-function Req() {
-    return (
-        <>
-            <span aria-hidden="true" className="text-tone-red-fg ml-0.5">
-                *
-            </span>
-            <span className="sr-only"> (required)</span>
-        </>
-    );
-}
 
 /** The fields the last step needs before anything is sent (Sprint 53.2). */
 const REQUIRED: [string, string][] = [

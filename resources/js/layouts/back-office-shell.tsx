@@ -8,7 +8,7 @@ import { QuickAdd } from '@/components/soldly/quick-add';
 import { RecognitionPopup } from '@/components/soldly/recognition-popup';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { ChevronDown, CircleHelp, LifeBuoy, LogOut, Menu } from 'lucide-react';
-import { type ReactNode, useEffect, useState } from 'react';
+import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 import { FeedbackButton } from '@/components/soldly/feedback-button';
 import { InitialsAvatar } from '@/components/soldly/initials-avatar';
@@ -25,6 +25,23 @@ interface BackOfficeShellProps {
     children: ReactNode;
     /** Use the full width of the screen, for boards (Sprint 50.1). */
     wide?: boolean;
+}
+
+/** Where the menu was scrolled to, for this browser tab (Sprint 54.1). */
+function savedScroll(area: AreaKey): number {
+    try {
+        return Number(window.sessionStorage.getItem(`soldly:menu-scroll:${area}`) ?? 0) || 0;
+    } catch {
+        return 0;
+    }
+}
+
+function rememberScroll(area: AreaKey, top: number) {
+    try {
+        window.sessionStorage.setItem(`soldly:menu-scroll:${area}`, String(Math.round(top)));
+    } catch {
+        // storage can be off: the menu still works
+    }
 }
 
 /** Which menu groups someone opened or closed, kept in this browser (Sprint 53.3). */
@@ -108,6 +125,19 @@ const isSearchArea = (area: AreaKey): area is SearchArea => area === 'agency' ||
 const isTourArea = (area: AreaKey): area is TourKey => area === 'agency' || area === 'agent' || area === 'seller' || area === 'buyer';
 
 function SidebarContent({ area, path, onNavigate }: { area: AreaKey; path: string; onNavigate?: () => void }) {
+    // Sprint 54.1 (QA, 22 Dec 2026): the menu stays where it was scrolled to when a page opens,
+    // and the current page's item is brought into view if it would be hidden.
+    const navRef = useRef<HTMLElement>(null);
+    useLayoutEffect(() => {
+        const nav = navRef.current;
+        if (!nav) return;
+        nav.scrollTop = savedScroll(area);
+        const current = nav.querySelector<HTMLElement>('[aria-current="page"]');
+        if (current && typeof current.scrollIntoView === 'function') {
+            const top = current.offsetTop - nav.offsetTop;
+            if (top < nav.scrollTop || top + current.offsetHeight > nav.scrollTop + nav.clientHeight) current.scrollIntoView({ block: 'nearest' });
+        }
+    }, [area, path]);
     const { auth, currentAgency, areas } = usePage<SharedData>().props;
     const superAdmin = auth.isSuperAdmin === true;
     const toolsOff: string[] = Array.isArray(auth.toolsOff) ? auth.toolsOff : [];
@@ -133,7 +163,13 @@ function SidebarContent({ area, path, onNavigate }: { area: AreaKey; path: strin
                 {badge && <span className="bg-tone-green-bg text-tone-green-fg rounded-full px-2 py-0.5 text-[10px] font-semibold">{badge}</span>}
             </Link>
 
-            <nav aria-label="Main menu" data-tour="nav" className="scrollbar-menu -mr-2 min-h-0 flex-1 overflow-y-auto pr-1">
+            <nav
+                ref={navRef}
+                onScroll={(e) => rememberScroll(area, e.currentTarget.scrollTop)}
+                aria-label="Main menu"
+                data-tour="nav"
+                className="scrollbar-menu -mr-2 min-h-0 flex-1 overflow-y-auto pr-1"
+            >
                 {navigation[area].map((group, index) => {
                     const items = group.items.filter(
                         (item) =>

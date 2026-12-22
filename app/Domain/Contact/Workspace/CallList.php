@@ -30,6 +30,39 @@ class CallList
     public function __construct(private readonly ContactAccess $access) {}
 
     /**
+     * Calls planned for the next week, after today (Sprint 54.1, QA 22 Dec 2026): a call-back set for Friday shows
+     * here from the day it is planned, then moves into the list above on the day.
+     *
+     * @return list<array{contact_id: int, name: string, when: string, what: string}>
+     */
+    public function upcoming(User $user, Agency $agency, int $days = 7): array
+    {
+        $from = now('Australia/Sydney')->endOfDay()->utc();
+        $to = now('Australia/Sydney')->addDays($days)->endOfDay()->utc();
+        $rows = [];
+        foreach (DB::table('tasks')->where('agency_id', $agency->id)->where('user_id', $user->id)->whereNull('done_at')->where('about_type', 'contact')
+            ->where('due_at', '>', $from)->where('due_at', '<=', $to)->get(['about_id', 'title', 'due_at']) as $t) {
+            $rows[] = ['contact_id' => (int) $t->about_id, 'at' => (string) $t->due_at, 'what' => (string) $t->title];
+        }
+        foreach (DB::table('pipeline_deals')->where('agency_id', $agency->id)->where('agent_id', $user->id)->whereNotNull('contact_id')->whereNotIn('stage', ['lost', 'settled'])
+            ->whereNotNull('next_action')->where('next_action_at', '>', $from)->where('next_action_at', '<=', $to)->get(['contact_id', 'next_action', 'next_action_at']) as $d) {
+            $rows[] = ['contact_id' => (int) $d->contact_id, 'at' => (string) $d->next_action_at, 'what' => (string) $d->next_action];
+        }
+        if ($rows === []) {
+            return [];
+        }
+        $names = $this->access->visible($user, $agency)->whereIn('id', array_column($rows, 'contact_id'))->get()->keyBy('id');
+        usort($rows, fn ($a, $b) => strcmp($a['at'], $b['at']));
+
+        return array_values(array_filter(array_map(function (array $r) use ($names): ?array {
+            $c = $names->get($r['contact_id']);
+
+            return $c === null ? null : ['contact_id' => $c->id, 'name' => $c->displayName(),
+                'when' => Carbon::parse($r['at'])->setTimezone('Australia/Sydney')->format('l j M'), 'what' => $r['what']];
+        }, $rows)));
+    }
+
+    /**
      * @return list<array{contact: array{id: int, name: string, mobile: string|null, mobile_e164: string|null, email: string|null}, score: int, reasons: list<string>}>
      */
     public function for(User $user, Agency $agency, int $size = self::SIZE): array

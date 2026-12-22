@@ -4,6 +4,7 @@ namespace App\Domain\Leads\Models;
 
 use App\Domain\Agency\Models\Agency;
 use App\Domain\Geo\Models\Suburb;
+use App\Domain\Leads\AppraisalQr\AppraisalQrCode;
 use App\Domain\Listing\Models\Listing;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Collection;
@@ -88,6 +89,20 @@ class PipelineDeal extends Model
     public function agency(): BelongsTo
     {
         return $this->belongsTo(Agency::class);
+    }
+
+    /** @return BelongsTo<AppraisalQrCode, $this> */
+    public function appraisalQr(): BelongsTo
+    {
+        return $this->belongsTo(AppraisalQrCode::class, 'appraisal_qr_id');
+    }
+
+    /** Where the lead came from, with the Appraisal QR that brought it in (Sprint 54.1): "Appraisal request · QR: Wren Street signboard". */
+    public function sourceLabel(): string
+    {
+        $label = LeadContext::SOURCES[$this->source] ?? ucfirst(str_replace('_', ' ', (string) $this->source));
+
+        return $this->appraisal_qr_id !== null && $this->appraisalQr !== null ? $label.' · QR: '.$this->appraisalQr->label : $label;
     }
 
     /** @return BelongsTo<User, $this> */

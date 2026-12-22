@@ -1,3 +1,4 @@
+import { Req } from '@/components/soldly/required-mark';
 import { useForm, usePage } from '@inertiajs/react';
 import { type FormEventHandler, useCallback } from 'react';
 
@@ -55,10 +56,15 @@ export function EnquiryForm({ type, submitLabel, initialMessage = '' }: EnquiryF
 
     return (
         <form onSubmit={submit} className="space-y-5" noValidate>
+            {/* Sprint 54.1 (QA, 22 Dec 2026): required fields marked as on the sign-up form. */}
+            <p className="text-brand-muted text-sm">
+                Fields marked <span className="text-tone-red-fg">*</span> are required.
+            </p>
             <div className="grid gap-5 sm:grid-cols-2">
                 <div>
                     <label htmlFor="name" className="font-medium">
                         Your name
+                        <Req />
                     </label>
                     <input
                         id="name"
@@ -73,6 +79,7 @@ export function EnquiryForm({ type, submitLabel, initialMessage = '' }: EnquiryF
                 <div>
                     <label htmlFor="email" className="font-medium">
                         Email
+                        <Req />
                     </label>
                     <input
                         id="email"
@@ -87,7 +94,7 @@ export function EnquiryForm({ type, submitLabel, initialMessage = '' }: EnquiryF
                 </div>
                 <div>
                     <label htmlFor="phone" className="font-medium">
-                        Phone{partner ? '' : ' (optional)'}
+                        Phone{partner ? <Req /> : ' (optional)'}
                     </label>
                     <input
                         id="phone"
@@ -104,6 +111,7 @@ export function EnquiryForm({ type, submitLabel, initialMessage = '' }: EnquiryF
                     <div>
                         <label htmlFor="agency_name" className="font-medium">
                             Agency name
+                            <Req />
                         </label>
                         <input
                             id="agency_name"
@@ -152,7 +160,14 @@ export function EnquiryForm({ type, submitLabel, initialMessage = '' }: EnquiryF
             </div>
             <div>
                 <label htmlFor="message" className="font-medium">
-                    {partner ? 'Anything we should know? (optional)' : 'Your question'}
+                    {partner ? (
+                        'Anything we should know? (optional)'
+                    ) : (
+                        <>
+                            Your question
+                            <Req />
+                        </>
+                    )}
                 </label>
                 <textarea
                     id="message"

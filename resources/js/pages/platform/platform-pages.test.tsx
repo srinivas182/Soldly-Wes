@@ -147,6 +147,20 @@ describe('Demo page', () => {
         expect(screen.getByRole('button', { name: 'Request my free trial' })).toBeInTheDocument();
     });
 
+    it('marks the required fields with * (Sprint 54.1)', () => {
+        render(<Demo intent="demo" plan={null} />);
+        expect(screen.getByText(/Fields marked/)).toBeInTheDocument();
+        for (const name of [
+            /^Your name\s*\* \(required\)$/,
+            /^Email\s*\* \(required\)$/,
+            /^Phone\s*\* \(required\)$/,
+            /^Agency name\s*\* \(required\)$/,
+        ]) {
+            expect(screen.getByLabelText(name)).toBeInTheDocument();
+        }
+        expect(screen.getByLabelText('Number of offices (optional)')).toBeInTheDocument();
+    });
+
     it('thanks the person once the request is sent', () => {
         page.props.flash.status = 'enquiry-sent';
         render(<Demo intent="demo" plan={null} />);
