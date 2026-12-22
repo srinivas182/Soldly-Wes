@@ -49,7 +49,7 @@ export default function JoinThanks({ name, agency, url, plan, trialEnds, email }
                         <li key={r.title} className="rounded-2xl border border-white/15 bg-white/5 p-5">
                             <r.icon className="text-brand-gold size-6" aria-hidden="true" />
                             <p className="mt-3 font-semibold">{r.title}</p>
-                            <p className="mt-1 text-sm break-all text-white/70">{r.text}</p>
+                            <p className="mt-1 text-sm [overflow-wrap:anywhere] text-white/70">{r.text}</p>
                         </li>
                     ))}
                 </ul>

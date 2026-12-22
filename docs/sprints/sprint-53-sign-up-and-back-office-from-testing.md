@@ -109,3 +109,22 @@ minute, and clear when the item is opened or handled.
 ## Out of scope
 
 SMS codes at sign-up; changing who receives notifications.
+
+## 53.5 The live site keeps the deployed version; agency fee $100 (owner, 22 Dec 2026)
+
+Found while testing: after the fresh start, the live site showed the old sign-up page and flat prices.
+
+- **Cause.** `demo-fresh-start.sh` restarted the containers without a version, so Docker Compose used the
+  server's old `latest` image (pulled long ago). That old image also rebuilt the database, and its plans came
+  back flat ($149 / $229 / $399 for the agency, nothing per agent).
+- **Fix, no manual steps.** `deploy.sh` now writes `IMAGE_TAG=<version>` into `.env` (Compose reads it) and tags
+  the new image as `latest`; a rollback writes the previous version. `demo-fresh-start.sh`, `restore.sh`,
+  `backup.sh`, `go-live-reset.sh` and `create-app-db-user.sh` restart on the version in `.deployed`. The next
+  deploy switches the live site to the new version and runs the waiting migrations by itself.
+- **Pricing.** Agency fee $100 a month (AUD, before GST) plus Starter $99, Pro $149, Network $249 per agent; the
+  agency chooses per agent whether the agency or the agent pays (Sprint 51.5). A fresh install or fresh start
+  applies this after the plans are seeded. Migration `2027_06_01_000100` moves plans still on flat prices to
+  it and raises an agency fee still at the old $50 default to $100; HQ's own prices are kept.
+- **Uptime check.** Checks the home and sign-up pages; homes.soldsolo.com.au may redirect to /sell (52.1).
+- **Thank-you page.** Card text wraps between words ("needed" no longer splits).
+- Tests: `AgentPricingTest` (flat plans move over, HQ prices kept, fresh install), `AgentPlansWhoPaysTest` ($100).

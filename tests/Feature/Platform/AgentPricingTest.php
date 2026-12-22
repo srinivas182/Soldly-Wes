@@ -12,6 +12,7 @@ use App\Domain\Marketing\Models\AgencyPlan;
 use App\Domain\Shared\Settings\Settings;
 use App\Models\User;
 use Database\Seeders\AgencyPlanSeeder;
+use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia;
 use Tests\TestCase;
@@ -32,11 +33,36 @@ class AgentPricingTest extends TestCase
     {
         $this->assertSame(3, app(AgentPricing::class)->apply());
         $pro = AgencyPlan::query()->where('slug', 'pro')->firstOrFail();
-        $this->assertSame([AgencyPlan::PER_AGENCY, 5000, 0, 14900, 149000], [$pro->pricing_model, $pro->monthly_price_cents, $pro->included_agents, $pro->extra_agent_monthly_cents, $pro->extra_agent_yearly_cents]);
+        $this->assertSame([AgencyPlan::PER_AGENCY, 10000, 0, 14900, 149000], [$pro->pricing_model, $pro->monthly_price_cents, $pro->included_agents, $pro->extra_agent_monthly_cents, $pro->extra_agent_yearly_cents]);
         $this->assertSame('Auto-publish to socialrealestate.ai, plus realestate.com.au and Domain', AgencyPlan::query()->where('slug', 'starter')->firstOrFail()->features[0]);
 
-        // An agency with 4 agents on Pro: $50 + 4 × $149 a month.
-        $this->assertSame(5000 + 4 * 14900, app(PlanPricing::class)->quote($pro, BillingInterval::Month, 4, false)['subtotal_cents']);
+        // An agency with 4 agents on Pro: $100 + 4 × $149 a month (agency fee $100 from Sprint 53.5).
+        $this->assertSame(10000 + 4 * 14900, app(PlanPricing::class)->quote($pro, BillingInterval::Month, 4, false)['subtotal_cents']);
+    }
+
+    /** Sprint 53.5: the 22 Dec fresh start left flat prices; the migration and every fresh install fix that. */
+    public function test_flat_plans_move_to_an_agency_fee_plus_a_price_per_agent(): void
+    {
+        $this->assertSame(AgencyPlan::FLAT, AgencyPlan::query()->where('slug', 'starter')->value('pricing_model')); // as the seeder leaves them
+        (require base_path('database/migrations/2027_06_01_000100_agency_fee_and_per_agent_pricing.php'))->up();
+        $starter = AgencyPlan::query()->where('slug', 'starter')->firstOrFail();
+        $this->assertSame([AgencyPlan::PER_AGENCY, 10000, 0, 9900], [$starter->pricing_model, $starter->monthly_price_cents, $starter->included_agents, $starter->extra_agent_monthly_cents]);
+        // 10 agents on Starter: $100 + 10 × $99 a month, before GST.
+        $this->assertSame(10000 + 10 * 9900, app(PlanPricing::class)->quote($starter, BillingInterval::Month, 10, false)['subtotal_cents']);
+
+        // HQ's own prices are kept; only an agency fee still at the old $50 default becomes $100.
+        $starter->forceFill(['monthly_price_cents' => 5000, 'extra_agent_monthly_cents' => 12000])->save();
+        AgencyPlan::query()->where('slug', 'pro')->update(['monthly_price_cents' => 8000]);
+        (require base_path('database/migrations/2027_06_01_000100_agency_fee_and_per_agent_pricing.php'))->up();
+        $this->assertSame([10000, 12000], [AgencyPlan::query()->where('slug', 'starter')->value('monthly_price_cents'), AgencyPlan::query()->where('slug', 'starter')->value('extra_agent_monthly_cents')]);
+        $this->assertSame(8000, AgencyPlan::query()->where('slug', 'pro')->value('monthly_price_cents'));
+    }
+
+    public function test_a_fresh_install_is_priced_per_agency_and_agent(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+        $this->assertSame(0, AgencyPlan::query()->where('pricing_model', '!=', AgencyPlan::PER_AGENCY)->count());
+        $this->assertSame(10000, AgencyPlan::query()->where('slug', 'network')->value('monthly_price_cents'));
     }
 
     public function test_starter_switches_off_the_pro_tools_unless_hq_already_chose(): void

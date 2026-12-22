@@ -20,11 +20,17 @@ jobs:
       - name: Check the site and its health page
         run: |
           set -euo pipefail
-          for page in "$SITE/" "https://homes.soldsolo.com.au/"; do
+          # The home page, and the sign-up page agencies start from.
+          for page in "$SITE/" "$SITE/agencies/join"; do
             code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 "$page")
             echo "$page answered $code"
             [ "$code" = 200 ] || { echo "::error::$page answered $code"; exit 1; }
           done
+          # Head office's own storefront sends owners to /sell since Soldly sells to agencies only
+          # (Sprint 52.1), so a redirect is right there (Sprint 53.5: it failed every run on the 302).
+          code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 "https://homes.soldsolo.com.au/")
+          echo "https://homes.soldsolo.com.au/ answered $code"
+          case "$code" in 200|301|302) ;; *) echo "::error::https://homes.soldsolo.com.au/ answered $code"; exit 1 ;; esac
           body=$(curl -fsS --max-time 20 "$SITE/health")
           echo "$body" | jq .
           [ "$(echo "$body" | jq -r .status)" = ok ] || { echo "::error::Health check is not ok"; exit 1; }
