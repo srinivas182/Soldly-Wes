@@ -148,3 +148,24 @@ using it. Soldly lets the agency decide, up front and per agent.
   the team keep their setting.
 - Tests: `AgentPlansWhoPaysTest` (joining sets the agent to pay, assistants free, trial free, the switch, access),
   `AgencySignUpStepsTest` (choice saved, bad value refused), `join.test.tsx` (count hidden, fee-only total).
+
+## 53.7 Every email professional, modern and personal; agency emails in the agency's name (owner, 22 Dec 2026)
+
+**Market check.** HubSpot, Xero and Canva send short branded emails with the person's first name, one clear
+button and a quiet footer. Rex and VaultRE send buyer and vendor emails with the agency's logo and colours, but
+their own system emails are plain. Soldly does both from one design.
+
+- **One design for every email** (Laravel mail theme `soldly`, `resources/views/vendor/mail`): logo and name at the
+  top, cream background, white card with an accent line, rounded brand-colour button, "The … team" sign-off and a
+  footer with who sent it and where to get help. Works on phones (full-width button).
+- **Personal.** `PersonalMailChannel` greets people by first name ("Hi Sam,") whenever the email has no greeting of
+  its own or only "Hello", including addresses sent with a name. The sign-up code email uses the name typed on the
+  form and shows the code large in its own box. Lead alerts say "in your territory".
+- **In the agency's name.** Emails about an agency's records (a listing, booking, enquiry, offer and so on) to
+  people outside the agency (buyers, owners, visitors) carry the agency's name, logo and website colour, "The
+  Harbour & Co Realty team", the licence number and "Sent with Soldly", come from "Harbour & Co Realty via Soldly"
+  and replies go to the agency's email. The agency's own team and head office get the platform look. Head office's
+  own storefront keeps the platform look; a missing logo falls back to the agency's initial.
+- **Invite email.** "your personal AI assistant" instead of "app" (owner).
+- Tests: `tests/Feature/Mail/EmailLookTest.php` (greeting by name, code box, agency look, from and reply-to, team
+  gets the platform look).

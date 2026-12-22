@@ -49,6 +49,8 @@ use App\Domain\Seller\Credits\PackageCredits;
 use App\Domain\Shared\Audit\AuditLogger;
 use App\Domain\Shared\Features\FeatureManager;
 use App\Domain\Shared\Files\SpacesAdapter;
+use App\Domain\Shared\Mail\MailBrand;
+use App\Domain\Shared\Mail\PersonalMailChannel;
 use App\Domain\Shared\Notifications\InAppNotifications;
 use App\Domain\Shared\Outbox\Outbox;
 use App\Domain\Shared\Search\Meilisearch;
@@ -78,6 +80,7 @@ use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Http\Middleware\TrustProxies;
 use Illuminate\Http\Request;
+use Illuminate\Notifications\Channels\MailChannel;
 use Illuminate\Notifications\Events\NotificationSent;
 use Illuminate\Queue\Events\JobFailed;
 use Illuminate\Support\Facades\Event;
@@ -100,6 +103,9 @@ class AppServiceProvider extends ServiceProvider
         // A misbehaving SSR server falls back to browser rendering instead of a 500 (Sprint 18.12).
         $this->app->singleton(Gateway::class, SafeSsrGateway::class);
         $this->app->scoped(CurrentAgency::class);
+        // Every email greets the person by name (Sprint 53.7).
+        $this->app->bind(MailChannel::class, PersonalMailChannel::class);
+        $this->app->singleton(MailBrand::class); // whose look an email carries (agency or platform)
         $this->app->singleton(FeedTransports::class);
         $this->app->singleton(CrmConnectors::class); // tests swap in fake CRMs (Sprint 14)
         $this->app->singleton(CalendarProviders::class); // tests swap in fake calendars (Sprint 14.4)

@@ -26,7 +26,12 @@ class BuyerMessages
     public function email(Contact $contact, BaseNotification $notification): void
     {
         if ($contact->email !== null) {
-            Notification::route('mail', [$contact->email => $contact->displayName()])->notify($notification);
+            // Sprint 53.7: the email goes out in the agency's name and look.
+            $to = Notification::route('mail', [$contact->email => $contact->displayName()]);
+            if ($contact->agency_id !== null) {
+                $to->route('agency', $contact->agency_id);
+            }
+            $to->notify($notification);
         }
     }
 

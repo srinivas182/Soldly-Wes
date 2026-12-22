@@ -36,8 +36,16 @@ class LeadAssigned extends Notification implements ShouldQueue
         }
 
         return (new MailMessage)->subject("New lead: {$this->source}")
-            ->line("You have a new {$this->source}. Why you: {$this->assignment->reason}.")
+            ->line("You have a new {$this->source}. Why you: {$this->reasonFor($notifiable)}.")
             ->line('Please reply by '.$this->assignment->due_at->copy()->setTimezone('Australia/Sydney')->format('g:ia D j M').', or it moves to the next agent.')
             ->action('Reply now', $url);
+    }
+
+    /** "Bayview is in your territory" rather than the agent's own name (Sprint 53.7). */
+    private function reasonFor(object $notifiable): string
+    {
+        $name = $notifiable instanceof User ? (string) $notifiable->name : '';
+
+        return $name !== '' ? str_replace(["{$name}'s", $name], ['your', 'you'], $this->assignment->reason) : $this->assignment->reason;
     }
 }
