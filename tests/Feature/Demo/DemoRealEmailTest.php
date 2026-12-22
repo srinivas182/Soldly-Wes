@@ -14,9 +14,13 @@ class DemoRealEmailTest extends TestCase
 {
     use RefreshDatabase;
 
+    /** @var array<string, string|false> the values before this test, put back afterwards (other tests rely on them) */
+    private array $before = [];
+
     protected function setUp(): void
     {
         foreach (['SOLDLY_DEMO' => 'true', 'SOLDLY_DEMO_REAL_EMAIL' => 'true', 'MAIL_MAILER' => 'array'] as $k => $v) {
+            $this->before[$k] = getenv($k);
             putenv("{$k}={$v}");
             $_ENV[$k] = $_SERVER[$k] = $v;
         }
@@ -25,9 +29,14 @@ class DemoRealEmailTest extends TestCase
 
     protected function tearDown(): void
     {
-        foreach (['SOLDLY_DEMO', 'SOLDLY_DEMO_REAL_EMAIL', 'MAIL_MAILER'] as $k) {
-            putenv($k);
-            unset($_ENV[$k], $_SERVER[$k]);
+        foreach ($this->before as $k => $v) {
+            if ($v === false) {
+                putenv($k);
+                unset($_ENV[$k], $_SERVER[$k]);
+            } else {
+                putenv("{$k}={$v}");
+                $_ENV[$k] = $_SERVER[$k] = $v;
+            }
         }
         parent::tearDown();
     }
