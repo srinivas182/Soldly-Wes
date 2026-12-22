@@ -315,7 +315,7 @@ export default function Join({
             const res = await fetch('/agencies/join/email-code', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-XSRF-TOKEN': xsrf() },
-                body: JSON.stringify({ email: data.email }),
+                body: JSON.stringify({ email: data.email, name: data.name }),
             });
             const json = (await res.json()) as { sent?: boolean; test_code?: boolean; errors?: Record<string, string[]>; message?: string };
             if (res.ok && json.sent) {

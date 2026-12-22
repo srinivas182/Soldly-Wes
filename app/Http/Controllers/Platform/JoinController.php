@@ -117,8 +117,9 @@ class JoinController extends Controller
     {
         $data = $request->validate([
             'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:'.User::class],
+            'name' => ['nullable', 'string', 'max:255'], // Sprint 53.7: the code email greets them by name
         ], ['email.unique' => 'There is already an account with this email. Sign in instead.']);
-        $codes->send($data['email'], 'signup');
+        $codes->send($data['email'], 'signup', $data['name'] ?? null);
 
         return response()->json(['sent' => true, 'minutes' => EmailCode::MINUTES, 'test_code' => $codes->testCodeWorks()]);
     }

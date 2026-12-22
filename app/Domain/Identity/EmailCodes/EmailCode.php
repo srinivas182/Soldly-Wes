@@ -23,11 +23,11 @@ class EmailCode
     public const TEST_CODE = '123456';
 
     /** Emails a new code to the address, replacing any earlier one. */
-    public function send(string $email, string $purpose): void
+    public function send(string $email, string $purpose, ?string $name = null): void
     {
         $code = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
         Cache::put($this->key($email, $purpose), ['hash' => Hash::make($code), 'tries' => 0], now()->addMinutes(self::MINUTES));
-        Notification::route('mail', $email)->notify(new EmailCodeNotification($code, self::MINUTES, $purpose));
+        Notification::route('mail', $email)->notify(new EmailCodeNotification($code, self::MINUTES, $purpose, $name));
     }
 
     /** True when the code is right; a right code is used up. */

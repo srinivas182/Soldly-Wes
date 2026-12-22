@@ -18,7 +18,7 @@ class EmailCodeVerificationController extends Controller
     {
         $user = $this->authUser($request);
         if (! $user->hasVerifiedEmail()) {
-            $codes->send($user->email, 'verify');
+            $codes->send($user->email, 'verify', $user->name);
         }
 
         return back()->with('status', 'verification-code-sent');

@@ -119,4 +119,12 @@ return [
         'name' => env('MAIL_FROM_NAME', 'Example'),
     ],
 
+    /*
+    | Sprint 53.7 (owner, 22 Dec 2026): every email in the brand's look: logo, brand colours, a personal greeting.
+    */
+    'markdown' => [
+        'theme' => 'soldly',
+        'paths' => [resource_path('views/vendor/mail')],
+    ],
+
 ];
