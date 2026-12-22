@@ -72,24 +72,26 @@ class PersonalMailChannel extends MailChannel
         return $notifiable->platform_role !== null || $agency->memberships()->where('user_id', $notifiable->id)->exists();
     }
 
+    /**
+     * @param  MailMessage  $message
+     * @return string|array<string, mixed>
+     */
     protected function buildView($message)
     {
-        if ($message instanceof MailMessage) {
-            $greeting = trim((string) $message->greeting);
-            $plain = $greeting === '' || in_array(strtolower(rtrim($greeting, ',!')), ['hello', 'hi', 'hello there'], true);
-            $first = self::firstName($this->notifiable);
-            if ($plain && $first !== null) {
-                $message->greeting("Hi {$first},");
+        $greeting = trim((string) $message->greeting);
+        $plain = $greeting === '' || in_array(strtolower(rtrim($greeting, ',!')), ['hello', 'hi', 'hello there'], true);
+        $first = self::firstName($this->notifiable);
+        if ($plain && $first !== null) {
+            $message->greeting("Hi {$first},");
+        }
+        // In the agency's name: "Northbank Property via Soldly", and replies go to the agency.
+        $brand = app(MailBrand::class);
+        if ($brand->agency) {
+            if ($message->from === []) {
+                $message->from((string) config('mail.from.address'), $brand->name.' via '.Brand::name());
             }
-            // In the agency's name: "Northbank Property via Soldly", and replies go to the agency.
-            $brand = app(MailBrand::class);
-            if ($brand->agency) {
-                if ($message->from === []) {
-                    $message->from((string) config('mail.from.address'), $brand->name.' via '.Brand::name());
-                }
-                if ($message->replyTo === [] && $brand->replyTo !== null) {
-                    $message->replyTo($brand->replyTo, $brand->name);
-                }
+            if ($message->replyTo === [] && $brand->replyTo !== null) {
+                $message->replyTo($brand->replyTo, $brand->name);
             }
         }
 
