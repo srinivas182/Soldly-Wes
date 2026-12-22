@@ -132,6 +132,13 @@ describe('Integrations (Sprint 28.1)', () => {
         expect(post).toHaveBeenCalledWith('/admin/integrations/ai/test', {});
     });
 
+    it('shows the key box for the choice shown when the server value is not one of the choices (Sprint 54.1)', () => {
+        const fromServer = { ...ai, fields: ai.fields.map((f) => (f.name === 'driver' ? { ...f, value: 'demo', source: 'server' as const } : f)) };
+        render(<IntegrationShow integration={fromServer} canEdit />);
+        expect(screen.getByLabelText('Provider')).toHaveValue('bedrock');
+        expect(screen.getByLabelText('AWS secret access key')).toBeInTheDocument();
+    });
+
     it('is read-only for support staff', () => {
         render(<IntegrationShow integration={ai} canEdit={false} />);
 
