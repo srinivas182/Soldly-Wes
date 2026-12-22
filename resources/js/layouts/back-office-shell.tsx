@@ -7,7 +7,7 @@ import { NotificationBell } from '@/components/soldly/notification-bell';
 import { QuickAdd } from '@/components/soldly/quick-add';
 import { RecognitionPopup } from '@/components/soldly/recognition-popup';
 import { Head, Link, router, usePage } from '@inertiajs/react';
-import { CircleHelp, LifeBuoy, LogOut, Menu } from 'lucide-react';
+import { ChevronDown, CircleHelp, LifeBuoy, LogOut, Menu } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
 
 import { FeedbackButton } from '@/components/soldly/feedback-button';
@@ -15,7 +15,7 @@ import { InitialsAvatar } from '@/components/soldly/initials-avatar';
 import { Logo } from '@/components/soldly/logo';
 import { McsCardSlot } from '@/components/soldly/mcs-card';
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
-import { areaBadge, type AreaKey, isCurrent, navigation } from '@/lib/navigation';
+import { areaBadge, type AreaKey, collapsibleAreas, isCurrent, navigation, type ShellNavItem } from '@/lib/navigation';
 import { cn } from '@/lib/utils';
 import { type SharedData } from '@/types';
 
@@ -27,6 +27,83 @@ interface BackOfficeShellProps {
     wide?: boolean;
 }
 
+/** Which menu groups someone opened or closed, kept in this browser (Sprint 53.3). */
+function readOpenGroups(area: AreaKey): Record<string, boolean> {
+    try {
+        const saved = JSON.parse(window.localStorage.getItem(`soldly:menu:${area}`) ?? '{}') as unknown;
+        return saved && typeof saved === 'object' ? (saved as Record<string, boolean>) : {};
+    } catch {
+        return {};
+    }
+}
+
+/** The numbers waiting for each menu item (Sprint 53.4), plus What's new. */
+function menuCounts(props: SharedData): Record<string, number> {
+    const shared = (props.menuCounts ?? {}) as Record<string, unknown>;
+    const counts: Record<string, number> = {};
+    for (const [key, value] of Object.entries(shared)) {
+        const n = Number(value);
+        if (Number.isFinite(n) && n > 0) counts[key] = n;
+    }
+    const whatsNew = Number((props.auth as { whatsNew?: number }).whatsNew ?? 0);
+    if (whatsNew > 0) counts.whatsNew = whatsNew;
+
+    return counts;
+}
+
+function CountBadge({ count, current = false }: { count: number; current?: boolean }) {
+    return (
+        <span
+            className={cn(
+                'ml-auto min-w-6 rounded-full px-1.5 py-0.5 text-center text-[11px] leading-4 font-bold',
+                current ? 'text-brand-green bg-white' : 'bg-[#c8a24a] text-[#13231d]',
+            )}
+        >
+            {count > 99 ? '99+' : count}
+            <span className="sr-only"> waiting</span>
+        </span>
+    );
+}
+
+function NavLink({ item, current, count, onNavigate }: { item: ShellNavItem; current: boolean; count?: number; onNavigate?: () => void }) {
+    const Icon = item.icon;
+
+    if (item.soon) {
+        return (
+            <li>
+                <span
+                    className="flex min-h-11 items-center gap-3 rounded-lg px-2.5 text-sm text-[#a9bdb4]"
+                    aria-disabled="true"
+                    title="Coming in a later release"
+                >
+                    <Icon className="size-[18px]" aria-hidden="true" />
+                    {item.title}
+                    <span className="ml-auto rounded-full border border-[#3b5a50] px-1.5 text-[10px] font-medium">Soon</span>
+                </span>
+            </li>
+        );
+    }
+
+    return (
+        <li>
+            <Link
+                href={item.href}
+                onClick={onNavigate}
+                aria-current={current ? 'page' : undefined}
+                className={cn(
+                    'relative flex min-h-11 items-center gap-3 rounded-lg px-2.5 text-sm transition-colors',
+                    current ? 'bg-brand-green font-semibold text-white shadow-sm' : 'text-sidebar-foreground hover:bg-white/5 hover:text-white',
+                )}
+            >
+                {current && <span aria-hidden="true" className="absolute top-2 bottom-2 -left-4 w-1 rounded-r-full bg-[#c8a24a]" />}
+                <Icon className="size-[18px] shrink-0" aria-hidden="true" />
+                <span className="min-w-0">{item.title}</span>
+                {count !== undefined && count > 0 && <CountBadge count={count} current={current} />}
+            </Link>
+        </li>
+    );
+}
+
 const isSearchArea = (area: AreaKey): area is SearchArea => area === 'agency' || area === 'agent' || area === 'seller';
 const isTourArea = (area: AreaKey): area is TourKey => area === 'agency' || area === 'agent' || area === 'seller' || area === 'buyer';
 
@@ -36,6 +113,18 @@ function SidebarContent({ area, path, onNavigate }: { area: AreaKey; path: strin
     const toolsOff: string[] = Array.isArray(auth.toolsOff) ? auth.toolsOff : [];
     const badge = areaBadge[area];
     const otherAreas = areas.filter((a) => a.key !== area);
+    const collapsible = collapsibleAreas.includes(area);
+    const [openGroups, setOpenGroups] = useState<Record<string, boolean>>(() => readOpenGroups(area));
+    const toggle = (title: string, open: boolean) => {
+        const next = { ...openGroups, [title]: open };
+        setOpenGroups(next);
+        try {
+            window.localStorage.setItem(`soldly:menu:${area}`, JSON.stringify(next));
+        } catch {
+            // storage can be off (private windows): the menu still works for this page
+        }
+    };
+    const counts = menuCounts(usePage<SharedData>().props);
 
     return (
         <div className="flex h-full flex-col gap-1 px-4 py-5">
@@ -45,69 +134,71 @@ function SidebarContent({ area, path, onNavigate }: { area: AreaKey; path: strin
             </Link>
 
             <nav aria-label="Main menu" data-tour="nav" className="scrollbar-menu -mr-2 min-h-0 flex-1 overflow-y-auto pr-1">
-                {navigation[area].map((group, index) => (
-                    <div key={group.title ?? index} className="mb-2">
-                        {group.title && (
-                            <p className="mx-2.5 mt-4 mb-1.5 text-[11px] font-semibold tracking-wider text-[#a9bdb4] uppercase">{group.title}</p>
-                        )}
+                {navigation[area].map((group, index) => {
+                    const items = group.items.filter(
+                        (item) =>
+                            (!item.superAdminOnly || superAdmin) &&
+                            (!item.tool || !toolsOff.includes(item.tool)) &&
+                            (!item.roles || (area === 'agency' && item.roles.includes(String(currentAgency?.role ?? '')))),
+                    );
+                    if (items.length === 0) return null;
+                    const list = (
                         <ul className="flex flex-col gap-0.5">
-                            {group.items
-                                .filter(
-                                    (item) =>
-                                        (!item.superAdminOnly || superAdmin) &&
-                                        (!item.tool || !toolsOff.includes(item.tool)) &&
-                                        (!item.roles || (area === 'agency' && item.roles.includes(String(currentAgency?.role ?? '')))),
-                                )
-                                .map((item) => {
-                                    const current = isCurrent(item.href, path);
-                                    const Icon = item.icon;
-
-                                    if (item.soon) {
-                                        return (
-                                            <li key={item.href}>
-                                                <span
-                                                    className="flex min-h-11 items-center gap-3 rounded-lg px-2.5 text-sm text-[#a9bdb4]"
-                                                    aria-disabled="true"
-                                                    title="Coming in a later release"
-                                                >
-                                                    <Icon className="size-[18px]" aria-hidden="true" />
-                                                    {item.title}
-                                                    <span className="ml-auto rounded-full border border-[#3b5a50] px-1.5 text-[10px] font-medium">
-                                                        Soon
-                                                    </span>
-                                                </span>
-                                            </li>
-                                        );
-                                    }
-
-                                    return (
-                                        <li key={item.href}>
-                                            <Link
-                                                href={item.href}
-                                                onClick={onNavigate}
-                                                aria-current={current ? 'page' : undefined}
-                                                className={cn(
-                                                    'relative flex min-h-11 items-center gap-3 rounded-lg px-2.5 text-sm transition-colors',
-                                                    current
-                                                        ? 'bg-brand-green font-semibold text-white shadow-sm'
-                                                        : 'text-sidebar-foreground hover:bg-white/5 hover:text-white',
-                                                )}
-                                            >
-                                                {current && (
-                                                    <span
-                                                        aria-hidden="true"
-                                                        className="absolute top-2 bottom-2 -left-4 w-1 rounded-r-full bg-[#c8a24a]"
-                                                    />
-                                                )}
-                                                <Icon className="size-[18px]" aria-hidden="true" />
-                                                {item.title}
-                                            </Link>
-                                        </li>
-                                    );
-                                })}
+                            {items.map((item) => (
+                                <NavLink
+                                    key={item.href}
+                                    item={item}
+                                    current={isCurrent(item.href, path)}
+                                    count={counts[item.count ?? '']}
+                                    onNavigate={onNavigate}
+                                />
+                            ))}
                         </ul>
-                    </div>
-                ))}
+                    );
+
+                    if (collapsible && group.title) {
+                        const title = group.title;
+                        const holdsCurrent = items.some((item) => isCurrent(item.href, path));
+                        const isOpen = holdsCurrent || (openGroups[title] ?? index === 0);
+                        const waiting = items.reduce((sum, item) => sum + (counts[item.count ?? ''] ?? 0), 0);
+                        const id = `menu-${area}-${index}`;
+
+                        return (
+                            <div key={title} className="mb-1">
+                                <button
+                                    type="button"
+                                    aria-expanded={isOpen}
+                                    aria-controls={id}
+                                    disabled={holdsCurrent}
+                                    onClick={() => toggle(title, !isOpen)}
+                                    className="mt-2 flex min-h-11 w-full items-center gap-2 rounded-lg px-2.5 text-left text-[13px] font-semibold text-[#cfe0d8] hover:bg-white/5 hover:text-white disabled:cursor-default disabled:hover:bg-transparent"
+                                >
+                                    <span className="flex-1">{title}</span>
+                                    {!isOpen && waiting > 0 && <CountBadge count={waiting} />}
+                                    <ChevronDown
+                                        aria-hidden="true"
+                                        className={cn(
+                                            'size-4 text-[#a9bdb4] transition-transform motion-reduce:transition-none',
+                                            isOpen ? 'rotate-180' : '',
+                                        )}
+                                    />
+                                </button>
+                                <div id={id} hidden={!isOpen}>
+                                    {list}
+                                </div>
+                            </div>
+                        );
+                    }
+
+                    return (
+                        <div key={group.title ?? index} className="mb-2">
+                            {group.title && (
+                                <p className="mx-2.5 mt-4 mb-1.5 text-[11px] font-semibold tracking-wider text-[#a9bdb4] uppercase">{group.title}</p>
+                            )}
+                            {list}
+                        </div>
+                    );
+                })}
 
                 {otherAreas.length > 0 && (
                     <div className="mt-4">
@@ -129,7 +220,7 @@ function SidebarContent({ area, path, onNavigate }: { area: AreaKey; path: strin
                 )}
             </nav>
 
-            {(area === 'agency' || area === 'agent' || area === 'seller') && <PinnedLinks area={area} path={path} onNavigate={onNavigate} />}
+            {area === 'seller' && <PinnedLinks area={area} path={path} onNavigate={onNavigate} />}
 
             <div className="mt-auto flex shrink-0 items-center gap-2.5 border-t border-[#23443a] px-2 pt-3">
                 <InitialsAvatar name={auth.user.name} />
@@ -360,37 +451,13 @@ function SupportBanner() {
 }
 
 /** Pinned below the menu in every back office (Sprint 35.1): ideas and problems, and What's new. */
-function PinnedLinks({ area, path, onNavigate }: { area: 'agency' | 'agent' | 'seller'; path: string; onNavigate?: () => void }) {
+function PinnedLinks({ area, path, onNavigate }: { area: 'seller'; path: string; onNavigate?: () => void }) {
     const auth = usePage<SharedData>().props.auth as { whatsNew?: number };
     const unread = auth.whatsNew ?? 0;
     const link = 'text-sidebar-foreground flex min-h-11 items-center gap-2 rounded-lg px-2.5 text-sm hover:bg-white/5 hover:text-white';
 
     return (
         <ul className="mt-2 flex shrink-0 flex-col gap-0.5 border-t border-[#23443a] pt-2" aria-label="Help us build">
-            {area !== 'seller' && (
-                <li>
-                    <Link
-                        href={`/${area}/academy`}
-                        onClick={onNavigate}
-                        aria-current={path.startsWith(`/${area}/academy`) ? 'page' : undefined}
-                        className={link}
-                    >
-                        Academy
-                    </Link>
-                </li>
-            )}
-            {area !== 'seller' && (
-                <li>
-                    <Link
-                        href={`/${area}/partner`}
-                        onClick={onNavigate}
-                        aria-current={path.startsWith(`/${area}/partner`) ? 'page' : undefined}
-                        className={link}
-                    >
-                        Refer and earn
-                    </Link>
-                </li>
-            )}
             <li>
                 <Link
                     href={`/${area}/ideas`}

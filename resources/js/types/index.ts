@@ -105,6 +105,8 @@ export interface SharedData {
     name: string;
     srePartner?: SrePartnerInfo;
     auth: Auth;
+    /** Numbers waiting on the back-office menu: leads, inbox, calls, bookings, appraisals, offers, approvals (Sprint 53.4). */
+    menuCounts?: Record<string, number>;
     currentAgency: CurrentAgency | null;
     agencies: { id: number; name: string }[];
     features: Record<string, boolean>;

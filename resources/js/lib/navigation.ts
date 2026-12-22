@@ -21,6 +21,7 @@ import {
     Layers,
     LayoutGrid,
     LayoutTemplate,
+    Lightbulb,
     MapPin,
     Megaphone,
     Palette,
@@ -60,6 +61,8 @@ export interface ShellNavItem {
     tool?: string;
     /** Agency roles that see this item (Sprint 48.12); everyone when left out. */
     roles?: string[];
+    /** Shows the number waiting from the shared `menuCounts` (Sprint 53.4). */
+    count?: string;
 }
 
 export interface ShellNavGroup {
@@ -119,65 +122,112 @@ export const navigation: Record<AreaKey, ShellNavGroup[]> = {
             ],
         },
     ],
+    // Sprint 53.3 (owner test 1e): grouped menus that open and close; Academy and the other links that sat
+    // under the menu are in "Help and learning". Every link keeps its address.
     agent: [
         {
+            title: 'Work',
             items: [
                 { title: 'My day', href: '/agent', icon: LayoutGrid },
-                { title: 'New leads', href: '/agent/new-leads', icon: Zap }, // Sprint 50.4
-                { title: 'Inbox', href: '/agent/inbox', icon: Inbox },
-                { title: 'Who to call', href: '/agent/call-list', icon: PhoneCall, tool: 'contacts' },
-                { title: 'Contacts', href: '/agent/contacts', icon: Users, tool: 'contacts' },
-                { title: 'Bookings', href: '/agent/bookings', icon: CalendarClock, tool: 'booking' },
+                { title: 'New leads', href: '/agent/new-leads', icon: Zap, count: 'leads' }, // Sprint 50.4
+                { title: 'Inbox', href: '/agent/inbox', icon: Inbox, count: 'inbox' },
+                { title: 'Who to call', href: '/agent/call-list', icon: PhoneCall, tool: 'contacts', count: 'calls' },
+                { title: 'Bookings', href: '/agent/bookings', icon: CalendarClock, tool: 'booking', count: 'bookings' },
+            ],
+        },
+        {
+            title: 'Listings and buyers',
+            items: [
                 { title: 'My pipeline', href: '/agent/pipeline', icon: KanbanSquare },
                 { title: 'My listings', href: '/agent/listings', icon: Home },
-                { title: 'Campaigns', href: '/agent/campaigns', icon: Send },
-                { title: 'Job requests', href: '/agent/jobs', icon: Briefcase },
-                { title: 'Appraisal requests', href: '/agent/appraisal-requests', icon: HandCoins },
+                { title: 'Contacts', href: '/agent/contacts', icon: Users, tool: 'contacts' },
+                { title: 'Appraisal requests', href: '/agent/appraisal-requests', icon: HandCoins, count: 'appraisals' },
                 { title: 'Inspections', href: '/agent/inspections', icon: Calendar },
-                { title: 'Offers', href: '/agent/offers', icon: Tag },
+                { title: 'Offers', href: '/agent/offers', icon: Tag, count: 'offers' },
+                { title: 'Job requests', href: '/agent/jobs', icon: Briefcase },
+            ],
+        },
+        {
+            title: 'Marketing',
+            items: [
+                { title: 'Campaigns', href: '/agent/campaigns', icon: Send },
+                { title: 'My website', href: '/agent/website', icon: Globe, tool: 'website' },
+                { title: 'My brand', href: '/agent/brand', icon: Palette },
             ],
         },
         {
             title: 'Me',
             items: [
                 { title: 'Scorecard', href: '/agent/scorecard', icon: BarChart3 },
-                { title: 'My website', href: '/agent/website', icon: Globe, tool: 'website' },
-                { title: 'My brand', href: '/agent/brand', icon: Palette },
                 { title: 'My plan', href: '/agent/my-plan', icon: CreditCard }, // Sprint 51.5
                 { title: 'Settings', href: '/settings/profile', icon: Settings },
+            ],
+        },
+        {
+            title: 'Help and learning',
+            items: [
+                { title: 'Academy', href: '/agent/academy', icon: GraduationCap },
+                { title: 'Refer and earn', href: '/agent/partner', icon: Gift },
+                { title: 'Share an idea or report a problem', href: '/agent/ideas', icon: Lightbulb },
+                { title: 'What’s new', href: '/agent/whats-new', icon: Sparkles, count: 'whatsNew' },
             ],
         },
     ],
     agency: [
         {
+            title: 'Work',
             items: [
                 { title: 'Dashboard', href: '/agency', icon: LayoutGrid },
-                { title: 'New leads', href: '/agency/new-leads', icon: Zap }, // Sprint 50.4
-                { title: 'Approvals', href: '/agency/approvals', icon: CheckSquare, roles: ['principal', 'admin'] },
+                { title: 'New leads', href: '/agency/new-leads', icon: Zap, count: 'leads' }, // Sprint 50.4
+                { title: 'Inbox', href: '/agency/inbox', icon: Inbox, count: 'inbox' },
+                { title: 'Approvals', href: '/agency/approvals', icon: CheckSquare, roles: ['principal', 'admin'], count: 'approvals' },
+            ],
+        },
+        {
+            title: 'Listings and buyers',
+            items: [
                 { title: 'Listings and pipeline', href: '/agency/pipeline', icon: Home },
-                { title: 'Inbox', href: '/agency/inbox', icon: Inbox },
                 { title: 'Contacts', href: '/agency/contacts', icon: Users, roles: ['principal', 'admin'] },
                 { title: 'Inspections', href: '/agency/inspections', icon: Calendar },
-                { title: 'Offers', href: '/agency/offers', icon: HandCoins },
+                { title: 'Offers', href: '/agency/offers', icon: HandCoins, count: 'offers' },
             ],
         },
         {
             title: 'Marketing',
             items: [
-                { title: 'Storefront', href: '/agency/storefront', icon: Globe, roles: ['principal', 'admin'] },
-                { title: 'Website changes', href: '/agency/website/requests', icon: Wrench, roles: ['principal', 'admin'] },
-                { title: 'Packages & pricing', href: '/agency/packages', icon: Tag, roles: ['principal', 'admin'] },
                 { title: 'Brand and marketing', href: '/agency/marketing', icon: Layers, roles: ['principal', 'admin'] },
                 { title: 'Newsletters', href: '/agency/newsletters', icon: Layers, roles: ['assistant'] },
                 { title: 'Portals, API & CRM', href: '/agency/portals', icon: Send, roles: ['principal', 'admin'] },
+                { title: 'Packages & pricing', href: '/agency/packages', icon: Tag, roles: ['principal', 'admin'] },
             ],
         },
         {
-            title: 'Business',
+            title: 'Website',
+            items: [
+                { title: 'Storefront', href: '/agency/storefront', icon: Globe, roles: ['principal', 'admin'] },
+                { title: 'Website changes', href: '/agency/website/requests', icon: Wrench, roles: ['principal', 'admin'] },
+            ],
+        },
+        {
+            title: 'Team and reports',
             items: [
                 { title: 'Team', href: '/agency/team', icon: Users, roles: ['principal', 'admin'] },
-                { title: 'Move to SoldSolo', href: '/agency/move', icon: Truck, roles: ['principal', 'admin'] },
                 { title: 'Get Help and reports', href: '/agency/help', icon: Briefcase },
+                { title: 'Move to SoldSolo', href: '/agency/move', icon: Truck, roles: ['principal', 'admin'] },
+            ],
+        },
+        {
+            title: 'Help and learning',
+            items: [
+                { title: 'Academy', href: '/agency/academy', icon: GraduationCap },
+                { title: 'Refer and earn', href: '/agency/partner', icon: Gift },
+                { title: 'Share an idea or report a problem', href: '/agency/ideas', icon: Lightbulb },
+                { title: 'What’s new', href: '/agency/whats-new', icon: Sparkles, count: 'whatsNew' },
+            ],
+        },
+        {
+            title: 'Settings',
+            items: [
                 { title: 'Payments', href: '/agency/payments', icon: Wallet, roles: ['principal'] },
                 { title: 'Billing', href: '/agency/billing', icon: CreditCard, roles: ['principal'] },
                 { title: 'Settings', href: '/settings/profile', icon: Settings },
@@ -260,6 +310,9 @@ export const navigation: Record<AreaKey, ShellNavGroup[]> = {
         },
     ],
 };
+
+/** Areas whose menu groups open and close (Sprint 53.3). */
+export const collapsibleAreas: AreaKey[] = ['agency', 'agent'];
 
 /** True when the nav item is the current page (exact match for area homes). */
 export function isCurrent(href: string, path: string): boolean {

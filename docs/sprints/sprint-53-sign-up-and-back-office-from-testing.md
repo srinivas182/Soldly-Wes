@@ -70,6 +70,17 @@ Team and reports, Help and learning, Settings), the group holding the current pa
 remembered. Academy, Refer and earn, Share an idea and What's new move into "Help and learning" instead of a separate
 list under the menu. Nothing is removed and every link keeps its address.
 
+### Built (53.3)
+
+- `resources/js/lib/navigation.ts`: agency menu in Work, Listings and buyers, Marketing, Website, Team and reports,
+  Help and learning, Settings; the agent menu the same way (Work, Listings and buyers, Marketing, Me, Help and
+  learning). Items carry a `count` key for 53.4. `collapsibleAreas` = agency, agent; head office keeps its headings.
+- `back-office-shell.tsx`: group headings are buttons (`aria-expanded`, `aria-controls`); the group with the current
+  page is always open; Work opens the first time; choices kept per area in the browser (`soldly:menu:{area}`,
+  ignored when storage is off). Closed groups show the sum waiting. Sellers keep their links under the menu.
+- Tests: `back-office-shell.test.tsx` (grouping, remembered choice, Help and learning links, counts on items and
+  closed groups), `navigation.test.ts` limits.
+
 ## 53.4 Counts on the menu (1f)
 
 New things that need someone show as a number on the menu item that opens them: new leads (website bot, enquiries,
