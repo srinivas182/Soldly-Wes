@@ -1,0 +1,62 @@
+# Sprint 53: sign-up and back office, from the owner's fresh test (22 Dec 2026)
+
+Owner's test observations 1a–1g, 22 Dec 2026, after the agencies-only fresh start (Sprint 52). Status: **approved
+22 Dec 2026** (the owner's own list; built as asked).
+
+## Market check
+
+General practice from the vendors' public sites, not verified against each current release:
+
+- **Sign-up.** Mantis, Rex and VaultRE start with "book a demo" and a sales call; there is no self sign-up to compare.
+  The SaaS leaders agencies also use (HubSpot, Xero, Canva) mark required fields with an asterisk, show an error only
+  after a field is left or the form is sent, and confirm the email with a 6-digit code before the account exists.
+  Xero and HubSpot show the price per seat and the total before the card step.
+- **Back-office menu.** Rex and VaultRE group the menu (Listings, Contacts, Marketing, Reports, Settings); long flat
+  menus that scroll are the common complaint in reviews of older CRMs.
+- **Lead alerts.** Rex and AgentBox put a count on the menu item that holds new leads and enquiries; most website
+  chat tools notify by email only.
+
+Where Soldly goes further: the price breakdown stays beside every step of the sign-up; the email code works without
+leaving the page; counts sit on the exact menu item that opens the lead, booking or call.
+
+## 53.1 Real emails while testing (1g)
+
+Brevo was connected, but demo mode (`SOLDLY_DEMO=true`) captures every email for "Messages sent" (`/demo/messages`),
+so nothing reached Brevo. New setting `SOLDLY_DEMO_REAL_EMAIL=true`: emails go out through the site's mailer (Brevo)
+while demo mode keeps capturing texts, calls, payments and portals. Emails to made-up `.test` and `.example` addresses
+are still only captured. Every email is still listed in "Messages sent", marked "Sent for real" when it went out.
+
+## 53.2 Sign-up (1a–1d)
+
+- **1a** Required fields carry a `*` (with "required" for screen readers) and a line "Fields marked * are required".
+  An error shows only after the form is sent or the field is left, and clears as soon as the field is changed. The
+  "Start free trial" button checks every required field first and opens the first one that's missing, so the server
+  is not asked with empty fields. (The red "required" lines on filled fields in the test were left from an earlier
+  send and never cleared.)
+- **1b** The summary beside every step shows the price in full: the agency fee, the price per agent × the number of
+  agents with the subtotal, GST, and the total, per month or year, with the trial end date.
+- **1c** Before the account is created, a 6-digit code is emailed to the work email and must be entered on the same
+  page ("Resend code", "Change email"). Codes last 15 minutes, five tries, hashed, rate limited. In test mode (demo
+  mode) `123456` is also accepted. The account starts with the email confirmed, so there is no second "confirm your
+  email" step.
+- **1d** After sign-up, a full-page thank-you: "Welcome to Soldly, {agency}", the website address with a link, the
+  trial end date, what happens next, and "Go to my dashboard" (they are already signed in, so the button opens the
+  dashboard directly).
+
+## 53.3 Back-office menu, grouped (1e)
+
+The agency menu is grouped under clear headings that open and close (Work, Listings and buyers, Marketing, Website,
+Team and reports, Help and learning, Settings), the group holding the current page opens by itself, and the choice is
+remembered. Academy, Refer and earn, Share an idea and What's new move into "Help and learning" instead of a separate
+list under the menu. Nothing is removed and every link keeps its address.
+
+## 53.4 Counts on the menu (1f)
+
+New things that need someone show as a number on the menu item that opens them: new leads (website bot, enquiries,
+forms), appraisal requests and bookings, calls and voicemails waiting, and the inbox. The group heading shows the sum
+while it is closed. Counts are for the agency (or the agent's own, for agents), refresh with each page and every
+minute, and clear when the item is opened or handled.
+
+## Out of scope
+
+SMS codes at sign-up; changing who receives notifications.

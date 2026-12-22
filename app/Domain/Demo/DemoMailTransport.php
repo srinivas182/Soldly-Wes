@@ -3,16 +3,46 @@
 namespace App\Domain\Demo;
 
 use App\Domain\Demo\Models\DemoMessage;
+use Closure;
 use Symfony\Component\Mailer\SentMessage;
 use Symfony\Component\Mailer\Transport\AbstractTransport;
+use Symfony\Component\Mailer\Transport\TransportInterface;
 use Symfony\Component\Mime\Address;
 use Symfony\Component\Mime\Email;
 use Symfony\Component\Mime\Message;
 use Symfony\Component\Mime\MessageConverter;
 
-/** In demo mode, emails are kept for "Messages sent" instead of being sent (Sprint 14.6). */
+/**
+ * In demo mode, emails are kept for "Messages sent" instead of being sent (Sprint 14.6). With SOLDLY_DEMO_REAL_EMAIL
+ * (Sprint 53.1) a copy is kept and the email also goes out through the real mailer, unless it is to a made-up address.
+ */
 class DemoMailTransport extends AbstractTransport
 {
+    /** Made-up addresses the demo uses: never sent for real. */
+    private const FAKE = ['.test', '.example', '.invalid', '.localhost'];
+
+    /** @param  (Closure(): TransportInterface)|null  $real  the site's own mailer, made when first needed */
+    public function __construct(private readonly ?Closure $real = null)
+    {
+        parent::__construct();
+    }
+
+    /** True when every recipient is a real address. */
+    public static function allReal(Email $email): bool
+    {
+        $to = [...$email->getTo(), ...$email->getCc(), ...$email->getBcc()];
+        foreach ($to as $address) {
+            $domain = strtolower(substr(strrchr($address->getAddress(), '@') ?: '', 1));
+            foreach (self::FAKE as $fake) {
+                if ($domain === '' || str_ends_with($domain, $fake)) {
+                    return false;
+                }
+            }
+        }
+
+        return $to !== [];
+    }
+
     protected function doSend(SentMessage $message): void
     {
         $original = $message->getOriginalMessage();
@@ -20,6 +50,11 @@ class DemoMailTransport extends AbstractTransport
             return;
         }
         $email = MessageConverter::toEmail($original);
+        $sent = false;
+        if ($this->real !== null && self::allReal($email)) {
+            ($this->real)()->send($original, $message->getEnvelope());
+            $sent = true;
+        }
         DemoMessage::query()->create([
             'kind' => 'email',
             'to' => mb_substr(implode(', ', array_map(fn (Address $a) => $a->getAddress(), $email->getTo())), 0, 255),
@@ -27,7 +62,8 @@ class DemoMailTransport extends AbstractTransport
             'body' => $this->text($email),
             'payload' => ['html' => is_string($email->getHtmlBody()) ? mb_substr($email->getHtmlBody(), 0, 200000) : null,
                 'from' => implode(', ', array_map(fn (Address $a) => $a->toString(), $email->getFrom())),
-                'attachments' => array_map(fn ($a) => $a->getFilename(), $email->getAttachments())],
+                'attachments' => array_map(fn ($a) => $a->getFilename(), $email->getAttachments()),
+                'sent' => $sent], // Sprint 53.1: it went out for real too
         ]);
     }
 

@@ -30,9 +30,12 @@ class DemoServiceProvider extends ServiceProvider
             return;
         }
         Demo::assertAllowed();
+        // Sprint 53.1: with SOLDLY_DEMO_REAL_EMAIL the demo mailer keeps a copy and hands real addresses to the
+        // site's own mailer (Brevo, set in Admin > Integrations).
+        $real = config('soldly.demo.real_email') && config('mail.default') !== 'demo' ? (string) config('mail.default') : null;
         config([
             'mail.default' => 'demo',
-            'mail.mailers.demo' => ['transport' => 'demo'],
+            'mail.mailers.demo' => ['transport' => 'demo', 'real' => $real],
             // Channels need settings to think they're set up; the guard stops anything leaving.
             'messaging.twilio.account_sid' => config('messaging.twilio.account_sid') ?: 'ACdemo00000000000000000000000000',
             'messaging.twilio.auth_token' => config('messaging.twilio.auth_token') ?: 'demo',
@@ -58,7 +61,11 @@ class DemoServiceProvider extends ServiceProvider
         if (! Demo::enabled()) {
             return;
         }
-        Mail::extend('demo', fn () => new DemoMailTransport);
+        Mail::extend('demo', function (array $config): DemoMailTransport {
+            $real = is_string($config['real'] ?? null) && $config['real'] !== '' ? $config['real'] : null;
+
+            return new DemoMailTransport($real !== null ? fn () => Mail::mailer($real)->getSymfonyTransport() : null);
+        });
         Http::globalMiddleware(DemoHttpGuard::middleware());
         $this->app->afterResolving(FeedTransports::class, function (FeedTransports $transports): void {
             $transports->fake('sftp', new DemoFeedTransport);
