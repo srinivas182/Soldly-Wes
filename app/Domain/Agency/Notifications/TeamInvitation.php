@@ -39,7 +39,7 @@ class TeamInvitation extends Notification implements ShouldQueue
 
         // Sprint 53.6 (owner, 22 Dec 2026): an agent sees what they get and who pays for their plan.
         if ($this->invitation->role === AgencyRole::Agent) {
-            $mail->line("You'll have your own page on {$agency->name}'s website, the agency's listings and leads, and the {$brand} back office and app.");
+            $mail->line("You'll have your own page on {$agency->name}'s website, the agency's listings and leads, and your personal AI assistant.");
             $subscription = $agency->subscription()->with('plan')->first();
             $plan = $subscription?->plan;
             if ($agency->agents_pay === AgencyMembership::PAID_BY_AGENT && $plan !== null && $plan->extra_agent_monthly_cents > 0) {
