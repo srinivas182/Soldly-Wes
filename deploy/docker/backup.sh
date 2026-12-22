@@ -9,6 +9,8 @@ set -euo pipefail
 cd "$(dirname "$0")"
 
 COMPOSE=(docker compose -f compose.yml)
+# Sprint 53.5: restart on the version that was deployed, never an old "latest" copy.
+if [ -s .deployed ]; then export IMAGE_TAG="$(cat .deployed)"; fi
 STAMP="$(date -u +%Y%m%d-%H%M)"
 DIR=backups/nightly
 mkdir -p "$DIR" backups/weekly

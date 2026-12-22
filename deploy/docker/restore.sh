@@ -7,6 +7,8 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 COMPOSE=(docker compose -f compose.yml)
+# Sprint 53.5: restart on the version that was deployed, never an old "latest" copy.
+if [ -s .deployed ]; then export IMAGE_TAG="$(cat .deployed)"; fi
 
 if [ "${1:-}" = "--test" ]; then
     DUMP="$(ls -1t backups/nightly/db-*.dump backups/pre-*.dump 2>/dev/null | head -n1)"

@@ -23,6 +23,19 @@ fi
 log "Pulling image ${TAG}"
 export IMAGE_TAG="$TAG"
 "${COMPOSE[@]}" pull app
+# Sprint 53.5 (22 Dec 2026): every later restart keeps this version. The fresh-start script restarted
+# the site without a version and Docker fell back to an old "latest" copy, so testers saw old pages.
+# The version goes in .env (Docker Compose reads it for IMAGE_TAG) and the new image is also "latest".
+IMAGE_REPO="ghcr.io/srinivas182/soldly-wes"
+docker tag "${IMAGE_REPO}:${TAG}" "${IMAGE_REPO}:latest" || true
+remember_version() {
+    if grep -qE '^IMAGE_TAG=' .env; then
+        sed -i "s/^IMAGE_TAG=.*/IMAGE_TAG=$1/" .env
+    else
+        printf '\n# The running version, set by deploy.sh (Sprint 53.5)\nIMAGE_TAG=%s\n' "$1" >> .env
+    fi
+}
+remember_version "$TAG"
 "${COMPOSE[@]}" up -d --wait --wait-timeout 120 pgsql redis   # a fresh database takes a while to start
 
 log "Running migrations"
@@ -117,6 +130,7 @@ log "Health check failed"
 if [ -n "$PREVIOUS" ]; then
     log "Rolling back to ${PREVIOUS}"
     export IMAGE_TAG="$PREVIOUS"
+    remember_version "$PREVIOUS"
     "${COMPOSE[@]}" up -d --remove-orphans
     echo "Database backup from before this deploy: backups/pre-${TAG:0:12}.dump"
 fi

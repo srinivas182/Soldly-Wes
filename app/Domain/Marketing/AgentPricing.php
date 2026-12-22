@@ -6,14 +6,14 @@ use App\Domain\Marketing\Models\AgencyPlan;
 use App\Domain\Shared\Settings\Settings;
 
 /**
- * Pricing by agency and agent (Sprint 37.2, owner 14 December 2026): every plan is $50 a month
- * for the agency plus a price for each agent (Starter $99, Pro $149, Network $249), in AUD
+ * Pricing by agency and agent (Sprint 37.2, owner 14 December 2026; agency fee $100 from Sprint 53.5, owner
+ * 22 December 2026): every plan is $100 a month for the agency plus a price for each agent (Starter $99, Pro $149, Network $249), in AUD
  * before GST (Sprint 38.4: GST at HQ's rate is added when agencies pay). Uses the "per agency" model with no agents included; Admin → Pricing keeps every
  * number editable. Features differ by plan through the per-plan tool switches (Admin → Agent tools).
  */
 class AgentPricing
 {
-    public const AGENCY_MONTHLY_CENTS = 5000;
+    public const AGENCY_MONTHLY_CENTS = 10000;
 
     /** slug => [per-agent monthly cents, max offices, summary, card features, tools off by default] */
     public const PLANS = [

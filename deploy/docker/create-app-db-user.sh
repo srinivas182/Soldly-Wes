@@ -16,6 +16,8 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 COMPOSE=(docker compose -f compose.yml)
+# Sprint 53.5: restart on the version that was deployed, never an old "latest" copy.
+if [ -s .deployed ]; then export IMAGE_TAG="$(cat .deployed)"; fi
 APP_USER="${APP_DB_USER:-soldly_app}"
 
 env_value() { grep -E "^$1=" .env | tail -n1 | cut -d= -f2- | sed -e 's/^"//' -e 's/"$//'; }

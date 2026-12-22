@@ -38,7 +38,7 @@ class AgentPlansWhoPaysTest extends BillingTestCase
         parent::setUp();
         config(['inertia.ssr.enabled' => false]);
         $this->seed(AgencyPlanSeeder::class);
-        app(AgentPricing::class)->apply(); // $50 for the agency, then Starter $99, Pro $149, Network $249 per agent
+        app(AgentPricing::class)->apply(); // $100 for the agency, then Starter $99, Pro $149, Network $249 per agent
         Notification::fake();
         $this->agency = Agency::factory()->create();
         $this->principal = User::factory()->memberOf($this->agency, AgencyRole::Principal)->create(['name' => 'Jess Principal']);
@@ -86,16 +86,16 @@ class AgentPlansWhoPaysTest extends BillingTestCase
         $this->actingAs($this->principal)->put("/agency/team/members/{$this->member($aisha)->id}/plan", ['plan' => 'starter', 'paid_by' => 'agent'])
             ->assertSessionHas('status', 'Saved. Aisha Patel will be asked to add their card.');
 
-        // The agency pays: $50 + Ben on Pro $149 + Sam on Network $249. Aisha pays for herself.
+        // The agency pays: $100 + Ben on Pro $149 + Sam on Network $249. Aisha pays for herself.
         $quote = app(PlanPricing::class)->quoteFor($this->agency->refresh(), $this->plan('pro'), BillingInterval::Month, false);
-        $this->assertSame(5000 + 14900 + 24900, $quote['subtotal_cents']);
+        $this->assertSame(10000 + 14900 + 24900, $quote['subtotal_cents']);
         $this->assertSame(['Pro: agency fee', 'Agents', 'Network agents'], array_column($quote['lines'], 'label'));
         $this->assertSame(2, $this->subscription()->billed_agents);
         $this->assertSame(['base' => 1, 'extra_agent' => 1, 'sre_feed' => 0, 'agents:starter' => 0, 'agents:network' => 1], app(PlanPricing::class)->quantitiesFor($this->agency, $this->plan('pro'), false));
         $this->assertSame('unpaid', AgentSeatSubscription::query()->where('user_id', $aisha->id)->sole()->status);
 
         $this->actingAs($this->principal)->get('/agency/billing')->assertInertia(fn (AssertableInertia $p) => $p
-            ->where('subscription.quote.subtotal_cents', 5000 + 14900 + 24900)->where('agentsPayingThemselves', 1));
+            ->where('subscription.quote.subtotal_cents', 10000 + 14900 + 24900)->where('agentsPayingThemselves', 1));
 
         // Tools follow each agent's plan: Starter leaves out paid ads (HQ's switch), Network has them.
         $this->assertFalse(app(AgentTools::class)->enabled($this->agency->id, $aisha->id, 'ads'));

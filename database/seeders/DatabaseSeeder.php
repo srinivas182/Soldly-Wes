@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Domain\Identity\Enums\PlatformRole;
+use App\Domain\Marketing\AgentPricing;
 use App\Domain\Shared\Features\FeatureManager;
 use App\Models\User;
 use Illuminate\Database\Seeder;
@@ -21,6 +22,9 @@ class DatabaseSeeder extends Seeder
     {
         $features->sync();
         $this->call([PortalSeeder::class, AgencyPlanSeeder::class, SellerPackageSeeder::class, StorefrontSeeder::class]);
+        // Sprint 53.5: a fresh install or fresh start charges an agency fee plus a price per agent. The migration
+        // that does this runs before the plans exist, so the 22 Dec fresh start was left on flat prices.
+        app(AgentPricing::class)->apply();
 
         $email = (string) config('soldly.admin.email');
 
