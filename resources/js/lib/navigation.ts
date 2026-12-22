@@ -131,14 +131,14 @@ export const navigation: Record<AreaKey, ShellNavGroup[]> = {
                 { title: 'My day', href: '/agent', icon: LayoutGrid },
                 { title: 'New leads', href: '/agent/new-leads', icon: Zap, count: 'leads' }, // Sprint 50.4
                 { title: 'Inbox', href: '/agent/inbox', icon: Inbox, count: 'inbox' },
-                { title: 'Who to call', href: '/agent/call-list', icon: PhoneCall, tool: 'contacts', count: 'calls' },
+                { title: 'Who to call', href: '/agent/call-list', icon: PhoneCall, tool: 'contacts' },
                 { title: 'Bookings', href: '/agent/bookings', icon: CalendarClock, tool: 'booking', count: 'bookings' },
             ],
         },
         {
             title: 'Listings and buyers',
             items: [
-                { title: 'My pipeline', href: '/agent/pipeline', icon: KanbanSquare },
+                { title: 'My pipeline', href: '/agent/pipeline', icon: KanbanSquare, count: 'pipeline' },
                 { title: 'My listings', href: '/agent/listings', icon: Home },
                 { title: 'Contacts', href: '/agent/contacts', icon: Users, tool: 'contacts' },
                 { title: 'Appraisal requests', href: '/agent/appraisal-requests', icon: HandCoins, count: 'appraisals' },
@@ -186,7 +186,7 @@ export const navigation: Record<AreaKey, ShellNavGroup[]> = {
         {
             title: 'Listings and buyers',
             items: [
-                { title: 'Listings and pipeline', href: '/agency/pipeline', icon: Home },
+                { title: 'Listings and pipeline', href: '/agency/pipeline', icon: Home, count: 'pipeline' },
                 { title: 'Contacts', href: '/agency/contacts', icon: Users, roles: ['principal', 'admin'] },
                 { title: 'Inspections', href: '/agency/inspections', icon: Calendar },
                 { title: 'Offers', href: '/agency/offers', icon: HandCoins, count: 'offers' },

@@ -88,6 +88,24 @@ forms), appraisal requests and bookings, calls and voicemails waiting, and the i
 while it is closed. Counts are for the agency (or the agent's own, for agents), refresh with each page and every
 minute, and clear when the item is opened or handled.
 
+### Built (53.4)
+
+- `app/Domain/Dashboard/MenuCounts.php`, shared as `menuCounts` for the agency and agent areas:
+  - **New leads**: the same queue as the New leads page (seller prospects not yet contacted, messages waiting for a
+    reply, including website bot hand-overs and the enquiry each booking makes). Clears when handled.
+  - **Inbox**: conversations waiting for a reply. Clears on reply or "not a lead".
+  - **Listings and pipeline / My pipeline**: appraisals booked (website bot or booking page) since the pipeline was
+    last opened. Clears when it is opened.
+  - **Bookings** (agents): new calls, video calls and appraisals booked, still to come, since Bookings was last opened.
+  - **Appraisal requests** (agents): open requests to accept or decline. **Offers**: offers waiting for the seller's
+    side. **Approvals** (principals and admins): listings waiting for review.
+  - Principals and admins see the agency's; agents and assistants their own.
+- `menu_seen` table (when each person last opened Bookings or the Pipeline, per agency). Someone who has never
+  opened the page sees the last 7 days.
+- The menu refreshes the counts every minute while the page is on screen (a partial reload of `menuCounts` only,
+  which does not count as opening a page). Closed groups show the sum (53.3).
+- Tests: `tests/Feature/Dashboard/MenuCountsTest.php` (agency, agent, clearing on open, only in the back office).
+
 ## Out of scope
 
 SMS codes at sign-up; changing who receives notifications.

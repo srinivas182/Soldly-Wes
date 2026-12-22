@@ -8,7 +8,7 @@ import { QuickAdd } from '@/components/soldly/quick-add';
 import { RecognitionPopup } from '@/components/soldly/recognition-popup';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { ChevronDown, CircleHelp, LifeBuoy, LogOut, Menu } from 'lucide-react';
-import { type ReactNode, useState } from 'react';
+import { type ReactNode, useEffect, useState } from 'react';
 
 import { FeedbackButton } from '@/components/soldly/feedback-button';
 import { InitialsAvatar } from '@/components/soldly/initials-avatar';
@@ -334,6 +334,16 @@ export default function BackOfficeShell({ area, title, children, wide = false }:
     const tourPending = path.split('?')[0] === `/${area}` && !((page.props.toursSeen as string[] | undefined) ?? []).includes(area);
     const helpUrl = `${page.props.brand?.platformUrl ?? ''}/help`;
     const copilotOff = Array.isArray(page.props.auth.toolsOff) && page.props.auth.toolsOff.includes('copilot'); // not on the plan (Sprint 38.2)
+
+    // The menu counts refresh every minute while the page is on screen (Sprint 53.4).
+    useEffect(() => {
+        if (area !== 'agency' && area !== 'agent') return;
+        const timer = window.setInterval(() => {
+            if (document.visibilityState === 'visible') router.reload({ only: ['menuCounts'] });
+        }, 60_000);
+
+        return () => window.clearInterval(timer);
+    }, [area]);
 
     return (
         <>
