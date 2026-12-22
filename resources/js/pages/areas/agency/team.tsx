@@ -24,6 +24,7 @@ interface TeamProps {
     agentPlans?: { slug: string; name: string; price_cents: number }[];
     interval?: 'month' | 'year';
     trial?: boolean;
+    agentsPay?: 'agency' | 'agent';
     members: { id: number; name: string; email: string; role: string; role_label: string }[];
     invitations: { id: number; email: string; role_label: string; expires_at: string }[];
     roles: { value: string; label: string }[];
@@ -147,6 +148,37 @@ export function AgentPlans({
 const field =
     'border-brand-line focus-visible:ring-brand-green mt-1.5 block w-full rounded-xl border bg-white px-4 py-2.5 outline-none focus-visible:ring-2';
 
+/** Sprint 53.6: who pays for agents who join from now on, as chosen at sign-up. */
+function NewAgentsPay({ value }: { value: 'agency' | 'agent' }) {
+    const save = (next: 'agency' | 'agent') => router.put('/agency/team/agents-pay', { agents_pay: next }, { preserveScroll: true });
+
+    return (
+        <SectionCard title="Agents who join from now on">
+            <fieldset>
+                <legend className="text-brand-muted text-sm">
+                    Who pays for each new agent’s plan? Agents already on your team keep their setting.
+                </legend>
+                <div className="mt-3 flex flex-wrap gap-3">
+                    {(
+                        [
+                            ['agency', 'Our agency pays'],
+                            ['agent', 'Each agent pays their own'],
+                        ] as const
+                    ).map(([option, label]) => (
+                        <label
+                            key={option}
+                            className={`flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border px-4 ${value === option ? 'border-brand-green ring-brand-green ring-2' : 'border-brand-line'}`}
+                        >
+                            <input type="radio" name="new-agents-pay" checked={value === option} onChange={() => save(option)} className="size-4" />
+                            {label}
+                        </label>
+                    ))}
+                </div>
+            </fieldset>
+        </SectionCard>
+    );
+}
+
 /** The agency team, pending invitations and the plan's member limit. */
 export default function Team({
     members,
@@ -159,6 +191,7 @@ export default function Team({
     agentPlans = [],
     interval = 'month',
     trial = false,
+    agentsPay = 'agency',
 }: TeamProps) {
     const { flash } = usePage<SharedData>().props;
     const form = useForm({ email: '', role: 'agent' });
@@ -252,6 +285,12 @@ export default function Team({
                         </>
                     )}
                 </SectionCard>
+
+                {canManage && agentPlans.length > 0 && (
+                    <div className="xl:col-span-2">
+                        <NewAgentsPay value={agentsPay} />
+                    </div>
+                )}
 
                 {agentPlans.length > 0 && seats.length > 0 && (
                     <div className="xl:col-span-2">

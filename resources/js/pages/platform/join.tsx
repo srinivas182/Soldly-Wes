@@ -142,6 +142,7 @@ export default function Join({
         plan: selectedPlan ?? plans[0]?.slug ?? '',
         interval,
         agents: 1,
+        agents_pay: 'agency' as 'agency' | 'agent', // Sprint 53.6: who pays for the agents
         agency_name: '',
         slug: '',
         template: templates.some((t) => t.key === selectedTemplate) ? (selectedTemplate as string) : (templates[0]?.key ?? ''),
@@ -263,9 +264,12 @@ export default function Join({
     const plan = plans.find((p) => p.slug === data.plan);
     const year = data.interval === 'year';
     const priced = useMemo(
-        () => (plan ? quote(plan, data.interval, data.agents, false, gstPercent) : null),
-        [plan, data.interval, data.agents, gstPercent],
+        () => (plan ? quote(plan, data.interval, data.agents_pay === 'agent' ? 0 : data.agents, false, gstPercent) : null),
+        [plan, data.interval, data.agents, data.agents_pay, gstPercent],
     );
+    // Sprint 53.6: what each agent pays for their own plan, when the agents pay.
+    const agentsPayOwn = data.agents_pay === 'agent';
+    const perAgentCents = plan ? ((year ? plan.extra_agent_yearly_cents : plan.extra_agent_monthly_cents) ?? 0) : 0;
     const trialEnds = addDays(plan?.trial_days ?? 14);
     const offered = templates.filter((t) => t.plans.includes(data.plan));
     const chosen = templates.find((t) => t.key === data.template);
@@ -351,7 +355,8 @@ export default function Join({
                 <div>
                     <dt className="text-brand-muted">Plan</dt>
                     <dd className="font-semibold">
-                        {plan?.name} · {data.agents} {data.agents === 1 ? 'agent' : 'agents'} · {year ? 'yearly' : 'monthly'}
+                        {plan?.name} · {agentsPayOwn ? 'agents pay their own' : `${data.agents} ${data.agents === 1 ? 'agent' : 'agents'}`} ·{' '}
+                        {year ? 'yearly' : 'monthly'}
                     </dd>
                 </div>
                 {priced && (
@@ -388,6 +393,12 @@ export default function Join({
                                 </li>
                             </ul>
                         </dd>
+                        {agentsPayOwn && perAgentCents > 0 && (
+                            <dd className="mt-2">
+                                Each agent pays {formatPrice(perAgentCents)}
+                                {plusGst(gstPercent)} {year ? 'a year' : 'a month'} with their own card.
+                            </dd>
+                        )}
                         <dd className="text-brand-muted mt-1">Free until {trialEnds}. No card now.</dd>
                     </div>
                 )}
@@ -500,24 +511,67 @@ export default function Join({
                                 </div>
                                 <InputError message={errors.plan} className="mt-2" />
 
-                                <div className="mt-6 flex flex-wrap items-end gap-4">
-                                    <label htmlFor="agents" className="font-medium">
-                                        How many agents?
-                                        <input
-                                            id="agents"
-                                            type="number"
-                                            min={1}
-                                            max={plan?.max_members ?? 500}
-                                            inputMode="numeric"
-                                            className={cn(field, 'w-32')}
-                                            value={data.agents}
-                                            onChange={(e) => setData('agents', Math.max(1, Math.min(500, Number(e.target.value) || 1)))}
-                                        />
-                                    </label>
-                                    <p className="text-brand-muted pb-3 text-sm">
-                                        Include yourself if you list homes. You can add or remove agents any time.
+                                {/* Sprint 53.6 (owner, 22 Dec 2026): who pays for the agents, chosen up front. */}
+                                <fieldset className="mt-6">
+                                    <legend className="font-medium">Who pays for your agents?</legend>
+                                    <div className="mt-2 grid gap-3 sm:grid-cols-2">
+                                        {(
+                                            [
+                                                ['agency', 'Our agency pays', 'Agents are on your bill. Tell us how many.'],
+                                                ['agent', 'Each agent pays their own', 'You pay the agency fee only. Agents add their own card.'],
+                                            ] as const
+                                        ).map(([value, title, note]) => (
+                                            <label
+                                                key={value}
+                                                className={`flex cursor-pointer gap-3 rounded-2xl border bg-white p-4 ${data.agents_pay === value ? 'border-brand-green ring-brand-green ring-2' : 'border-brand-line'}`}
+                                            >
+                                                <input
+                                                    type="radio"
+                                                    name="agents_pay"
+                                                    value={value}
+                                                    checked={data.agents_pay === value}
+                                                    onChange={() => setData('agents_pay', value)}
+                                                    className="mt-1 size-4"
+                                                />
+                                                <span>
+                                                    <span className="block font-semibold">{title}</span>
+                                                    <span className="text-brand-muted block text-sm">{note}</span>
+                                                </span>
+                                            </label>
+                                        ))}
+                                    </div>
+                                    <p className="text-brand-muted mt-2 text-sm">You can change this for any agent later on the Team page.</p>
+                                </fieldset>
+
+                                {agentsPayOwn ? (
+                                    <p className="bg-brand-mint mt-4 rounded-2xl p-4 text-sm">
+                                        After sign-up, invite your agents from the Team page. Each one gets the same free trial, then pays{' '}
+                                        <strong>
+                                            {formatPrice(perAgentCents)}
+                                            {plusGst(gstPercent)} {year ? 'a year' : 'a month'}
+                                        </strong>{' '}
+                                        for {plan?.name} with their own card. Admins and assistants are free.
                                     </p>
-                                </div>
+                                ) : (
+                                    <div className="mt-6 flex flex-wrap items-end gap-4">
+                                        <label htmlFor="agents" className="font-medium">
+                                            How many agents?
+                                            <input
+                                                id="agents"
+                                                type="number"
+                                                min={1}
+                                                max={plan?.max_members ?? 500}
+                                                inputMode="numeric"
+                                                className={cn(field, 'w-32')}
+                                                value={data.agents}
+                                                onChange={(e) => setData('agents', Math.max(1, Math.min(500, Number(e.target.value) || 1)))}
+                                            />
+                                        </label>
+                                        <p className="text-brand-muted pb-3 text-sm">
+                                            Include yourself if you list homes. You can add or remove agents any time.
+                                        </p>
+                                    </div>
+                                )}
                                 <InputError message={errors.agents} className="mt-2" />
 
                                 {priced && (

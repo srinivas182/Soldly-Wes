@@ -7,6 +7,7 @@ use App\Domain\Agency\Enums\AgencyStatus;
 use App\Domain\Agency\Enums\BillingInterval;
 use App\Domain\Agency\Enums\MembershipStatus;
 use App\Domain\Agency\Models\Agency;
+use App\Domain\Agency\Models\AgencyMembership;
 use App\Domain\Agency\Notifications\NewAgencySignedUp;
 use App\Domain\Agency\Subscriptions\AgencyBilling;
 use App\Domain\Marketing\Models\AgencyPlan;
@@ -35,7 +36,7 @@ class AgencySignUp
     public function __construct(private readonly AgencyBilling $billing, private readonly PackageTemplates $templates, private readonly AuditLogger $audit) {}
 
     /**
-     * @param  array{name: string, phone?: string|null, abn: string, legal_name?: string|null, gst_registered?: bool, licence_number: string, licence_state: string, slug?: string|null, template?: string|null}  $details
+     * @param  array{name: string, phone?: string|null, abn: string, legal_name?: string|null, gst_registered?: bool, licence_number: string, licence_state: string, slug?: string|null, template?: string|null, agents_pay?: string|null}  $details
      */
     public function handle(User $user, array $details, AgencyPlan $plan, BillingInterval $interval, ?AbnDetails $abn): Agency
     {
@@ -58,6 +59,8 @@ class AgencySignUp
                 'phone' => $details['phone'] ?? null,
                 'status' => AgencyStatus::Pending,
             ]);
+            // Sprint 53.6: who pays for the agents who join, chosen at sign-up.
+            $agency->forceFill(['agents_pay' => ($details['agents_pay'] ?? null) === AgencyMembership::PAID_BY_AGENT ? AgencyMembership::PAID_BY_AGENT : AgencyMembership::PAID_BY_AGENCY])->save();
 
             $agency->memberships()->create([
                 'user_id' => $user->id,

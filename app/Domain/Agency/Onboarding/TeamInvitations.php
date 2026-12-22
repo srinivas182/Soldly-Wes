@@ -6,7 +6,9 @@ use App\Domain\Agency\Enums\AgencyRole;
 use App\Domain\Agency\Enums\MembershipStatus;
 use App\Domain\Agency\Models\Agency;
 use App\Domain\Agency\Models\AgencyInvitation;
+use App\Domain\Agency\Models\AgencyMembership;
 use App\Domain\Agency\Notifications\TeamInvitation;
+use App\Domain\Agency\Seats\AgentSeats;
 use App\Domain\Agency\Subscriptions\PlanLimits;
 use App\Domain\Listing\Import\ListingImports;
 use App\Domain\Shared\Audit\AuditLogger;
@@ -94,6 +96,13 @@ class TeamInvitations
         }
 
         $this->audit->log('team.joined', $invitation->agency, [], ['user_id' => $user->id, 'role' => $invitation->role->value], $user);
+        // Sprint 53.6: in an agency where agents pay their own plan, a new agent is set up to pay with their own card
+        // (free while the agency's trial lasts; their My plan page asks for the card).
+        $agency = $invitation->agency;
+        $member = $agency->memberships()->where('user_id', $user->id)->first();
+        if ($agency->agents_pay === AgencyMembership::PAID_BY_AGENT && $invitation->role === AgencyRole::Agent && $member !== null && $member->paid_by !== AgencyMembership::PAID_BY_AGENT) {
+            app(AgentSeats::class)->set($agency, $member, null, AgencyMembership::PAID_BY_AGENT, $user);
+        }
         // Sprint 34.1: an agent invited during a move gets the listings that were theirs in the old system.
         app(ListingImports::class)->assignToNewMember($invitation->agency_id, $user);
     }

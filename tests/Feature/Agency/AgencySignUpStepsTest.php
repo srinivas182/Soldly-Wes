@@ -118,4 +118,14 @@ class AgencySignUpStepsTest extends TestCase
         $this->get('http://localhost/agencies/join/designs/nope')->assertNotFound();
         $this->get('http://localhost/agencies/join?design=urban')->assertInertia(fn (AssertableInertia $p) => $p->where('selectedTemplate', 'urban'));
     }
+
+    /** Sprint 53.6: who pays for the agents is chosen at sign-up; "each agent pays" needs no agent count. */
+    public function test_the_agency_chooses_at_sign_up_that_each_agent_pays_their_own(): void
+    {
+        $this->post('http://localhost/agencies/join', $this->form(['agents_pay' => 'agent', 'agents' => null]))->assertRedirect(route('agencies.join.thanks'));
+        $agency = Agency::query()->where('name', 'Harbour Realty')->firstOrFail();
+        $this->assertSame('agent', $agency->agents_pay);
+
+        $this->post('http://localhost/agencies/join', $this->form(['agents_pay' => 'everyone', 'email' => 'other@harbour.test', 'slug' => 'other-harbour']))->assertSessionHasErrors('agents_pay');
+    }
 }
