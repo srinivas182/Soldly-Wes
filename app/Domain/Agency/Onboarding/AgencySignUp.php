@@ -36,7 +36,7 @@ class AgencySignUp
     public function __construct(private readonly AgencyBilling $billing, private readonly PackageTemplates $templates, private readonly AuditLogger $audit) {}
 
     /**
-     * @param  array{name: string, phone?: string|null, abn: string, legal_name?: string|null, gst_registered?: bool, licence_number: string, licence_state: string, slug?: string|null, template?: string|null}  $details
+     * @param  array{name: string, phone?: string|null, abn: string, legal_name?: string|null, gst_registered?: bool, licence_number: string, licence_state: string, slug?: string|null, template?: string|null, agents_pay?: string|null}  $details
      */
     public function handle(User $user, array $details, AgencyPlan $plan, BillingInterval $interval, ?AbnDetails $abn): Agency
     {
