@@ -189,6 +189,7 @@ class ContactsController extends Controller
     {
         return Inertia::render('areas/agent/call-list', [
             'people' => $list->for($this->authUser($request), $this->agency()),
+            'upcoming' => $list->upcoming($this->authUser($request), $this->agency()), // Sprint 54.1
             'outcomes' => ContactActivity::OUTCOMES,
         ]);
     }

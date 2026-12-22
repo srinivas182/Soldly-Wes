@@ -7,6 +7,7 @@ use App\Domain\Contact\Models\Contact;
 use App\Domain\Contact\Phone;
 use App\Domain\Contact\Workspace\ContactAccess;
 use App\Domain\Contact\Workspace\ContactWorkspace;
+use App\Domain\Leads\FollowUpWords;
 use App\Domain\Leads\Models\PipelineDeal;
 use App\Domain\Leads\NextSteps;
 use App\Domain\Leads\Pipeline;
@@ -78,6 +79,11 @@ class QuickAddController extends Controller
             throw ValidationException::withMessages(['name' => 'This person is already looked after by another agent. Ask them, or your principal, to share the contact.']);
         }
         $due = isset($data['due']) ? Carbon::parse($data['due'].' 09:00', 'Australia/Sydney')->utc() : null;
+        // Sprint 54.1 (QA): "call back Friday" written in the note becomes the follow-up when none was set.
+        if (($data['follow_up'] ?? '') === '' && ($said = FollowUpWords::fromNote($data['note'] ?? null)) !== null) {
+            $data['follow_up'] = $said['text'];
+            $due ??= $said['due'];
+        }
 
         if ($data['type'] === 'seller') {
             $deal = PipelineDeal::query()->create(['agency_id' => $agency->id, 'agent_id' => $user->id, 'contact_id' => $contact->id, 'name' => trim($data['name']),

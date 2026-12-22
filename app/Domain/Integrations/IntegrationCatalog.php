@@ -68,7 +68,7 @@ final class IntegrationCatalog
                 ],
                 'fields' => [
                     ['name' => 'driver', 'label' => 'Provider', 'config' => 'ai.driver', 'type' => 'select',
-                        'options' => ['bedrock' => 'Amazon Bedrock, Sydney (recommended)', 'anthropic' => 'Claude API (direct, outside Australia)', 'none' => 'Off']],
+                        'options' => ['anthropic' => 'Claude API (recommended)', 'bedrock' => 'Amazon Bedrock, Sydney', 'none' => 'Off']], // owner decision 13 Dec 2026: Claude API directly
                     ['name' => 'bedrock_key', 'label' => 'AWS access key ID', 'config' => 'ai.bedrock.key', 'showWhen' => ['driver' => ['bedrock']]],
                     ['name' => 'bedrock_secret', 'label' => 'AWS secret access key', 'config' => 'ai.bedrock.secret', 'secret' => true, 'showWhen' => ['driver' => ['bedrock']]],
                     ['name' => 'bedrock_region', 'label' => 'AWS region', 'config' => 'ai.bedrock.region', 'help' => 'ap-southeast-2 (Sydney).', 'showWhen' => ['driver' => ['bedrock']]],

@@ -44,6 +44,9 @@ class EnquiryController extends Controller
                 'state' => $e->state,
                 'message' => $e->message,
                 'created_at' => $e->created_at->toIso8601String(),
+                // Sprint 54.1: the demo they booked with this enquiry, if any.
+                'demo_at' => ($d = DemoBooking::query()->where('status', 'booked')->where(fn ($q) => $q->where('partner_enquiry_id', $e->id)->orWhere('email', $e->email))->latest('starts_at')->first()) !== null
+                    ? $d->starts_at->copy()->setTimezone(DemoCalendar::TZ)->format('D j M Y, g:ia') : null,
             ]);
 
         return Inertia::render('admin/enquiries', [

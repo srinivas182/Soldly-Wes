@@ -19,6 +19,7 @@ interface Enquiry {
     state: string | null;
     message: string | null;
     created_at: string;
+    demo_at?: string | null;
 }
 
 interface Paginated<T> {
@@ -240,7 +241,37 @@ export default function Enquiries({ enquiries, filters, counts, statuses, demos,
                                     </select>
                                 </label>
                             </div>
-                            {e.message && <p className="mt-3 whitespace-pre-line">{e.message}</p>}
+                            {e.message && <p className="mt-3 line-clamp-3 whitespace-pre-line">{e.message}</p>}
+                            {/* Sprint 54.1 (QA, 22 Dec 2026): everything they sent, in one place. */}
+                            <details className="group mt-3">
+                                <summary className="text-brand-green min-h-11 cursor-pointer py-2 text-sm font-semibold underline-offset-4 hover:underline">
+                                    View details
+                                </summary>
+                                <dl className="bg-brand-cream mt-2 grid gap-x-6 gap-y-3 rounded-xl p-4 text-sm sm:grid-cols-2">
+                                    {(
+                                        [
+                                            ['Type', e.type_label],
+                                            ['Name', e.name],
+                                            ['Email', e.email],
+                                            ['Phone', e.phone],
+                                            ['Agency', e.agency_name],
+                                            ['Offices', e.offices !== null ? String(e.offices) : null],
+                                            ['State', e.state],
+                                            ['Sent', new Date(e.created_at).toLocaleString('en-AU', { dateStyle: 'full', timeStyle: 'short' })],
+                                            ['Demo booked', e.demo_at],
+                                        ] as const
+                                    ).map(([label, value]) => (
+                                        <div key={label}>
+                                            <dt className="text-brand-muted">{label}</dt>
+                                            <dd className="font-medium break-words">{value ?? 'Not given'}</dd>
+                                        </div>
+                                    ))}
+                                    <div className="sm:col-span-2">
+                                        <dt className="text-brand-muted">Message</dt>
+                                        <dd className="whitespace-pre-line">{e.message ?? 'No message.'}</dd>
+                                    </div>
+                                </dl>
+                            </details>
                         </li>
                     ))}
                 </ul>

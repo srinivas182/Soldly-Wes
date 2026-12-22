@@ -84,6 +84,8 @@ class AppraisalQrTest extends TestCase
         $deal = PipelineDeal::query()->sole();
         $this->assertSame([$qr->id, $this->wes->id], [$deal->appraisal_qr_id, $deal->agent_id]);
         $this->actingAs($this->wes)->get('/agent/appraisal-qr')->assertInertia(fn (AssertableInertia $p) => $p->where('codes.0.scans', 1)->where('codes.0.requests', 1)->where('codes.0.won', 0));
+        // Sprint 54.1 (QA): the lead says which QR brought it in.
+        $this->actingAs($this->wes)->get('/agent/new-leads')->assertInertia(fn (AssertableInertia $p) => $p->where('items.0.source', 'Appraisal request · QR: My Appraisal QR'));
     }
 
     public function test_codes_only_work_on_their_own_agency_site_and_removed_codes_stop(): void

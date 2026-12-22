@@ -20,15 +20,36 @@ interface StorefrontLayoutProps {
     bot?: boolean | { agent: string };
 }
 
-function navFor(storefront: StorefrontInfo) {
+/**
+ * The links before the website's own pages. A site made in the website builder has its own selling and contact
+ * pages, so the old home page's "Sell privately" and "Pricing" sections and the default Contact page are left
+ * out: they pointed at sections that site doesn't have (Sprint 54.1, QA 22 Dec 2026).
+ */
+export function navFor(storefront: StorefrontInfo, builtSite = false) {
     return [
         { label: 'Properties', href: '/properties' },
-        { label: 'Sell privately', href: '/#how' },
-        { label: 'Pricing', href: '/#pricing' },
+        ...(builtSite
+            ? []
+            : [
+                  { label: 'Sell privately', href: '/#how' },
+                  { label: 'Pricing', href: '/#pricing' },
+              ]),
         ...(storefront.has_results ? [{ label: 'Results', href: '/results' }] : []),
         ...(storefront.has_team ? [{ label: 'Our team', href: '/our-team' }] : []),
-        ...(storefront.is_house ? [{ label: 'Buyer alerts', href: '/buyer-alerts' }] : [{ label: 'Contact', href: '/contact-us' }]),
+        ...(storefront.is_house ? [{ label: 'Buyer alerts', href: '/buyer-alerts' }] : builtSite ? [] : [{ label: 'Contact', href: '/contact-us' }]),
     ];
+}
+
+/** One link per address and per name, the website's own pages after the defaults. */
+export function siteNav<T extends { label: string; href: string }>(items: T[]): T[] {
+    const seen = new Set<string>();
+
+    return items.filter((item) => {
+        const keys = [item.href.replace(/\/$/, '') || '/', item.label.trim().toLowerCase()];
+        if (keys.some((k) => seen.has(k))) return false;
+        keys.forEach((k) => seen.add(k));
+        return true;
+    });
 }
 
 const socialLabels: Record<string, string> = { facebook: 'Facebook', instagram: 'Instagram', linkedin: 'LinkedIn', youtube: 'YouTube' };
@@ -70,7 +91,8 @@ export default function StorefrontLayout({ title, startUrl = '/estimate', childr
         ...(storefront.fonts ? { fontFamily: storefront.fonts.body_css, '--brand-heading': storefront.fonts.heading_css } : {}),
     } as CSSProperties;
     // Header menu from the website builder when published (Sprint 19.4), then its extra pages.
-    const nav = [...(siteTheme?.header?.length ? siteTheme.header : navFor(storefront)), ...(siteMenu ?? [])];
+    const builtSite = (siteMenu ?? []).length > 0;
+    const nav = siteNav([...(siteTheme?.header?.length ? siteTheme.header : navFor(storefront, builtSite)), ...(siteMenu ?? [])]);
     const contact = storefront.contact ?? {};
 
     return (

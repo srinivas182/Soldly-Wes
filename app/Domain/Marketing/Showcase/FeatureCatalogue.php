@@ -192,6 +192,7 @@ final class FeatureCatalogue
         '49' => 'Cells: how the platform scales and stays isolated; nothing new on screen.',
         '52' => 'This website: agencies only, the new home page and the Why page.',
         '53' => 'Fixes from testing to sign-up, the menu and alerts; the features themselves are already listed.',
+        '54' => 'Fixes from the first round of agency testing (required marks, menus, lead sources, call-backs); the features themselves are already listed.',
     ];
 
     /** @return list<string> every sprint the catalogue describes */

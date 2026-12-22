@@ -36,9 +36,9 @@ export default function WebsiteBot({ settings, team, credits, chats }: Props) {
     };
 
     return (
-        <BackOfficeShell area="agency" title="Website bot">
+        <BackOfficeShell area="agency" title="Website assistant">
             <PageHeader
-                title="Website bot"
+                title="Website assistant"
                 description="Answers visitors on your website and your agents’ sites at any hour, books calls and appraisals into the right calendar, and passes people to your team."
                 actions={
                     <Link

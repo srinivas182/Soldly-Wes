@@ -218,4 +218,24 @@ describe('BackOfficeShell', () => {
         state.counts = {};
         state.url = '/agency';
     });
+
+    it('keeps the menu where it was scrolled to when the next page opens (Sprint 54.1)', () => {
+        window.sessionStorage.clear();
+        const { unmount } = render(
+            <BackOfficeShell area="agency" title="Dashboard">
+                <p>Content</p>
+            </BackOfficeShell>,
+        );
+        const menu = screen.getByRole('navigation', { name: 'Main menu' });
+        menu.scrollTop = 240;
+        fireEvent.scroll(menu);
+        unmount();
+        render(
+            <BackOfficeShell area="agency" title="Dashboard">
+                <p>Content</p>
+            </BackOfficeShell>,
+        );
+        expect(screen.getByRole('navigation', { name: 'Main menu' }).scrollTop).toBe(240);
+        window.sessionStorage.clear();
+    });
 });

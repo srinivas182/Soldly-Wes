@@ -2,10 +2,12 @@
 
 namespace Tests\Feature\Platform;
 
+use App\Domain\Ai\Bot\Models\DemoBooking;
 use App\Domain\Marketing\Enums\EnquiryStatus;
 use App\Domain\Marketing\Models\PartnerEnquiry;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Inertia\Testing\AssertableInertia;
 use Tests\TestCase;
 
@@ -56,5 +58,17 @@ class AdminEnquiriesTest extends TestCase
         $this->assertSame(EnquiryStatus::Converted, $enquiry->refresh()->status);
 
         $this->actingAs($admin)->patch("/admin/enquiries/{$enquiry->id}", ['status' => 'lost'])->assertSessionHasErrors('status');
+    }
+
+    /** Sprint 54.1 (QA, 22 Dec 2026): everything sent, including the demo they booked, shows in the details. */
+    public function test_the_details_include_the_message_and_the_demo_they_booked(): void
+    {
+        $e = $this->enquiry('partner');
+        DemoBooking::query()->create(['partner_enquiry_id' => $e->id, 'name' => $e->name, 'email' => $e->email, 'starts_at' => Carbon::parse('2027-01-07 10:00', 'Australia/Sydney')->utc(),
+            'ends_at' => Carbon::parse('2027-01-07 10:20', 'Australia/Sydney')->utc(), 'token' => str_repeat('a', 40)]);
+        $admin = User::factory()->superAdmin()->withTwoFactor()->create();
+
+        $this->actingAs($admin)->get('/admin/enquiries')->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('enquiries.data.0.message', 'Hello')->where('enquiries.data.0.agency_name', 'Agency')->where('enquiries.data.0.demo_at', 'Thu 7 Jan 2027, 10:00am'));
     }
 }

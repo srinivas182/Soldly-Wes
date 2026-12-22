@@ -48,11 +48,60 @@ class DemoAiClient implements AiClient
             str_contains($system, 'weekly note') => $this->vendorNote($text),
             str_contains($system, 'social media post') => $this->socialPost($text),
             str_contains($system, 'Classify a real estate agent') => $this->json(['type' => null, 'listing' => null, 'days' => null]),
+            str_contains($system, 'the AI assistant on this website') => $this->websiteBot($system, $text),
             str_contains($system, 'copilot') => $this->copilot($text),
             default => 'This is a sample AI answer on the '.Brand::name().' demo site.',
         };
 
         return new AiResult($reply, self::MODEL, (int) (mb_strlen($system.$text) / 4), (int) (mb_strlen($reply) / 4));
+    }
+
+    // ---- Website assistant (Sprint 54.1, QA 22 Dec 2026) --------------------------------------------
+
+    /**
+     * A useful answer from the agency's own facts, in the shape the website assistant expects: plain sentences and
+     * at most two button markers at the end. Selling, buying, recent sales and "talk to a person" each get a real answer.
+     */
+    private function websiteBot(string $system, string $text): string
+    {
+        $facts = (string) Str::after($system, 'FACTS:');
+        $agency = preg_match('/AGENCY: ([^,.\n]+)/', $facts, $m) === 1 ? trim($m[1]) : 'the agency';
+        $agentHere = preg_match('/Bookings go to ([^.\n]+)\./', $facts, $m) === 1 ? trim($m[1]) : null;
+        $homes = preg_match_all('/^- (.+?): (.+?); (.+?); (.+?); page (\S+)$/m', $facts, $h, PREG_SET_ORDER) > 0 ? $h : [];
+        $packages = preg_match('/SELL IT YOURSELF PACKAGES[^\n]*\n((?:- [^\n]+\n?)+)/', $facts, $m) === 1 ? array_values(array_filter(array_map('trim', explode("\n", $m[1])))) : [];
+        $results = preg_match('/VERIFIED RESULTS[^:]*: ([^\n]+)/', $facts, $m) === 1 ? trim($m[1]) : null;
+        $lines = array_values(array_filter(explode("\n", $text), fn (string $l) => str_starts_with($l, 'Visitor: ')));
+        $asked = mb_strtolower((string) Str::after((string) end($lines), 'Visitor: '));
+        $first = count($lines) <= 1;
+        $bot = preg_match('/You are (.+?), the AI assistant/', $system, $m) === 1 ? trim($m[1]) : null;
+        $hi = $first ? 'Hi, I\'m '.($bot !== null ? "{$bot}, the " : 'the ')."AI assistant for {$agency}. " : '';
+        $who = $agentHere ?? 'one of our agents';
+
+        if (preg_match('/\b(sold|sale price|sold for|recent sales|what.*(went|sold))\b/', $asked) === 1) {
+            return $hi."I can't see individual sold prices from here, but {$who} can take you through recent sales near you and what they mean for your home at a free appraisal."
+                .($results !== null ? " Our recent results: {$results}" : '')."\n\n[[BOOK_APPRAISAL]]\n[[TALK_TO_PERSON]]";
+        }
+        if (preg_match('/\b(sell|selling|appraisal|apprais|worth|value|valuation|list my|price my)\b/', $asked) === 1) {
+            $reply = $hi."Happy to help you sell. The best first step is a free, no-obligation appraisal: {$who} visits, looks through the home and talks you through the price and the best way to sell.";
+            if ($packages !== []) {
+                $reply .= "\n\nIf you'd like to sell it yourself with our support, our packages start from:\n".$packages[0];
+            }
+
+            return $reply."\n\nYou can pick a time for the appraisal, or book a quick call first.\n\n[[BOOK_APPRAISAL]]\n[[BOOK_CALL]]";
+        }
+        if (preg_match('/\b(buy|buying|for sale|homes?|house|houses|listing|listings|bedroom|inspect)\b/', $asked) === 1) {
+            if ($homes === []) {
+                return $hi."We don't have homes listed on the website right now. Leave your details and we'll tell you as soon as one comes up that suits you.\n\n[[TALK_TO_PERSON]]";
+            }
+            $list = implode("\n", array_map(fn (array $x) => '- **'.$x[1].'**: '.$x[2].', '.$x[3], array_slice($homes, 0, 3)));
+
+            return $hi."Here's what we have on the market now:\n{$list}\n\nWant to book a time to see one, or talk to the agent?\n\n[[BOOK_CALL]]\n[[TALK_TO_PERSON]]";
+        }
+        if (preg_match('/\b(person|human|agent|someone|call me|speak|talk)\b/', $asked) === 1) {
+            return $hi."Of course. Leave your details and {$who} will get back to you, or book a call at a time that suits you.\n\n[[TALK_TO_PERSON]]\n[[BOOK_CALL]]";
+        }
+
+        return $hi."I can tell you about our homes for sale, how we help owners sell, or book a call or a free appraisal with {$who}. What would you like to do?\n\n[[BOOK_APPRAISAL]]\n[[TALK_TO_PERSON]]";
     }
 
     // ---- Listing Studio -------------------------------------------------------------------------

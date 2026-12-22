@@ -7,7 +7,6 @@ use App\Domain\Agency\Models\Agency;
 use App\Domain\Inbox\InboxAccess;
 use App\Domain\Inbox\Models\Conversation;
 use App\Domain\Leads\Models\LeadAssignment;
-use App\Domain\Leads\Models\LeadContext;
 use App\Domain\Leads\Models\PipelineDeal;
 use App\Domain\Leads\Pipeline;
 use App\Domain\Shared\Tenancy\CurrentAgency;
@@ -82,12 +81,12 @@ class NewLeadsController extends Controller
     /** @return list<array<string, mixed>> */
     private function deals(Request $request, ?int $agent): array
     {
-        $rows = $this->dealScope($request)->with('agent')->where('stage', 'new')->whereNull('first_contacted_at')
+        $rows = $this->dealScope($request)->with(['agent', 'appraisalQr'])->where('stage', 'new')->whereNull('first_contacted_at')
             ->where('created_at', '>=', now()->subDays(60))->when($agent !== null, fn (Builder $q) => $q->where('agent_id', $agent))->latest('id')->limit(200)->get();
         $due = $this->dueTimes('deal', $rows->pluck('id')->all());
         $area = $this->area($request);
 
-        return array_values($rows->map(fn (PipelineDeal $d) => $this->item('seller', 'Seller prospect', $d->id, $d->name, $d->address, LeadContext::SOURCES[$d->source] ?? $d->source,
+        return array_values($rows->map(fn (PipelineDeal $d) => $this->item('seller', 'Seller prospect', $d->id, $d->name, $d->address, $d->sourceLabel(),
             $d->created_at ?? now(), $due[$d->id] ?? null, $d->agent?->name, $d->phone, $d->email, $d->message, [
                 'open' => "/{$area}/pipeline?deal={$d->id}", 'deal_id' => $d->id, 'conversation_id' => null, 'contact_id' => $d->contact_id,
             ]))->all());
