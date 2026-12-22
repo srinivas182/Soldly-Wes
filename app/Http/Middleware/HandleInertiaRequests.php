@@ -7,6 +7,7 @@ use App\Domain\Agency\Models\Agency;
 use App\Domain\Agency\Move\Assist\SupportGrant;
 use App\Domain\AgentTools\AgentTools;
 use App\Domain\Billing\Gst;
+use App\Domain\Dashboard\MenuCounts;
 use App\Domain\Ideas\Ideas;
 use App\Domain\Identity\Area;
 use App\Domain\Identity\AreaResolver;
@@ -60,6 +61,7 @@ class HandleInertiaRequests extends Middleware
     {
         $user = $request->user();
         $currentAgency = app(CurrentAgency::class);
+        $area = in_array($request->segment(1), ['agency', 'agent'], true) ? (string) $request->segment(1) : null;
 
         return [
             ...parent::share($request),
@@ -125,6 +127,19 @@ class HandleInertiaRequests extends Middleware
             'ziggy' => fn (): array => [...(new Ziggy)->toArray(), 'location' => $request->url()],
             'demo' => fn () => DemoController::shared(),
             // The notification bell and guided tours (Sprint 14.7).
+            // The numbers on the back-office menu (Sprint 53.4).
+            // Opening Bookings or the Pipeline clears its count; the minute refresh asks for the counts alone.
+            'menuCounts' => function () use ($user, $area, $request): array {
+                if (! $user instanceof User || $area === null) {
+                    return [];
+                }
+                $counts = app(MenuCounts::class);
+                if ($request->isMethod('GET') && $request->header('X-Inertia-Partial-Data') === null) {
+                    $counts->opened($user, $request->path());
+                }
+
+                return $counts->for($user, $area);
+            },
             'notificationsUnread' => fn () => $user instanceof User ? $user->unreadNotifications()->count() : 0,
             'toursSeen' => fn () => $user instanceof User ? $user->tours_seen ?? [] : [],
             'gnafCredit' => config('valuation.address.driver') === 'gnaf',
