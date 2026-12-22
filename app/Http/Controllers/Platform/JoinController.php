@@ -132,12 +132,12 @@ class JoinController extends Controller
         }
 
         return Inertia::render('platform/join-thanks', [
-            'name' => Str::before((string) $user?->name, ' '),
+            'name' => Str::before((string) $user->name, ' '),
             'agency' => $agency->name,
             'url' => $agency->storefront?->url(),
             'plan' => $agency->subscription?->plan->name,
             'trialEnds' => $agency->subscription?->trial_ends_at?->timezone('Australia/Sydney')->format('j F Y'),
-            'email' => $user?->email,
+            'email' => $user->email,
         ]);
     }
 
