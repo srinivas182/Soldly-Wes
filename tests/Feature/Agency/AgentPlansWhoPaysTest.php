@@ -8,6 +8,7 @@ use App\Domain\Agency\Enums\SubscriptionStatus;
 use App\Domain\Agency\Models\Agency;
 use App\Domain\Agency\Models\AgencyMembership;
 use App\Domain\Agency\Models\AgencySubscription;
+use App\Domain\Agency\Onboarding\TeamInvitations;
 use App\Domain\Agency\Seats\AgentSeats;
 use App\Domain\Agency\Seats\AgentSeatSubscription;
 use App\Domain\Agency\Subscriptions\AgencyBilling;
@@ -160,5 +161,34 @@ class AgentPlansWhoPaysTest extends BillingTestCase
         $sam = $this->agent('Sam Reid');
         $this->actingAs($this->principal)->get('/agency/team')->assertInertia(fn (AssertableInertia $p) => $p->where('agentPlans', []));
         $this->actingAs($this->principal)->put("/agency/team/members/{$this->member($sam)->id}/plan", ['plan' => 'network', 'paid_by' => 'agency'])->assertSessionHasErrors('plan');
+    }
+
+    /** Sprint 53.6 (owner, 22 Dec 2026): the agency chooses, for agents who join, that each agent pays their own plan. */
+    public function test_agents_who_join_an_agency_where_agents_pay_are_set_up_to_pay_their_own(): void
+    {
+        $this->actingAs($this->principal)->get('/agency/team')->assertInertia(fn (AssertableInertia $p) => $p->where('agentsPay', 'agency'));
+        $this->actingAs($this->principal)->put('/agency/team/agents-pay', ['agents_pay' => 'agent'])
+            ->assertSessionHas('status', 'Saved. Agents who join from now on pay for their own plan.');
+        $this->assertSame('agent', $this->agency->refresh()->agents_pay);
+
+        // An agent and an assistant accept their invitations.
+        $agent = User::factory()->create(['email' => 'lee@example.com.au']);
+        $assistant = User::factory()->create(['email' => 'max@example.com.au']);
+        foreach ([[$agent, AgencyRole::Agent], [$assistant, AgencyRole::Assistant]] as [$user, $role]) {
+            $invitation = app(TeamInvitations::class)->invite($this->agency, $user->email, $role, $this->principal);
+            app(TeamInvitations::class)->accept($invitation, $user);
+        }
+        $this->assertSame(AgencyMembership::PAID_BY_AGENT, $this->member($agent)->paid_by);
+        $this->assertSame('unpaid', AgentSeatSubscription::query()->where('user_id', $agent->id)->sole()->status);
+        $this->assertSame(AgencyMembership::PAID_BY_AGENCY, $this->member($assistant)->paid_by); // assistants are free
+        $this->assertFalse(AgentSeatSubscription::query()->where('user_id', $assistant->id)->exists());
+        // Free while the agency's trial lasts.
+        $this->assertFalse(app(AgentSeats::class)->unpaid($this->agency->id, $agent->id));
+
+        // Back to the agency paying: agents already on the team keep their setting.
+        $this->actingAs($this->principal)->put('/agency/team/agents-pay', ['agents_pay' => 'agency'])->assertSessionHasNoErrors();
+        $this->assertSame(AgencyMembership::PAID_BY_AGENT, $this->member($agent)->paid_by);
+        $this->actingAs($this->principal)->put('/agency/team/agents-pay', ['agents_pay' => 'nobody'])->assertSessionHasErrors('agents_pay');
+        $this->actingAs($agent)->put('/agency/team/agents-pay', ['agents_pay' => 'agent'])->assertForbidden();
     }
 }

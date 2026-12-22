@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Platform;
 
 use App\Domain\Agency\Enums\BillingInterval;
 use App\Domain\Agency\Models\Agency;
+use App\Domain\Agency\Models\AgencyMembership;
 use App\Domain\Agency\Onboarding\AbnLookup;
 use App\Domain\Agency\Onboarding\AgencySignUp;
 use App\Domain\Agency\Subscriptions\AgencyBilling;
@@ -165,6 +166,7 @@ class JoinController extends Controller
             'slug' => ['nullable', 'string', 'max:40', 'regex:/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/'],
             'template' => ['nullable', 'string', Rule::exists('site_templates', 'key')->where('active', true)],
             'agents' => ['nullable', 'integer', 'min:1', 'max:500'],
+            'agents_pay' => ['nullable', Rule::in([AgencyMembership::PAID_BY_AGENCY, AgencyMembership::PAID_BY_AGENT])], // Sprint 53.6
             ...($guest ? [
                 'name' => ['required', 'string', 'max:255'],
                 'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:'.User::class],
@@ -214,6 +216,7 @@ class JoinController extends Controller
             'licence_state' => $data['licence_state'],
             'slug' => $data['slug'] ?? null,
             'template' => $data['template'] ?? null,
+            'agents_pay' => $data['agents_pay'] ?? AgencyMembership::PAID_BY_AGENCY,
         ], AgencyPlan::query()->where('slug', $data['plan'])->firstOrFail(), BillingInterval::from($data['interval']), $details);
 
         // Auto-publish to socialrealestate.ai (Sprint 38.1): ticked by default, and only switched on
@@ -230,7 +233,7 @@ class JoinController extends Controller
         $request->session()->put(SetCurrentAgency::SESSION_KEY, $agency->id);
         $funnel->record($request, 'agency_trial_started');
 
-        $request->session()->put('signup.agents', (int) ($data['agents'] ?? 1));
+        $request->session()->put('signup.agents', ($data['agents_pay'] ?? null) === AgencyMembership::PAID_BY_AGENT ? 1 : (int) ($data['agents'] ?? 1));
 
         return to_route('agencies.join.thanks'); // Sprint 53.2: the thank-you page, then the welcome page (51.6)
     }

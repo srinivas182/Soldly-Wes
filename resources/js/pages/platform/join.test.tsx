@@ -207,4 +207,26 @@ describe('Agency sign-up (Sprint 51.6)', () => {
         expect(post).toHaveBeenCalledWith('/agencies/join', expect.objectContaining({ email: 'pat@northbank.com.au', email_code: '123456' }));
         vi.useRealTimers();
     });
+
+    it('lets the agency choose that each agent pays their own, with the agency fee alone in the total (Sprint 53.6)', () => {
+        render(
+            <Join
+                plans={[plan]}
+                selectedPlan="pro"
+                interval="month"
+                states={['NSW']}
+                abnLookup={false}
+                signedIn
+                templates={templates}
+                addressBase="soldsolo.com.au"
+            />,
+        );
+        fireEvent.change(screen.getByLabelText('How many agents?'), { target: { value: '3' } });
+        fireEvent.click(screen.getByRole('radio', { name: /Each agent pays their own/ }));
+        expect(screen.queryByLabelText('How many agents?')).toBeNull();
+        // $50 agency fee + 10% GST = $55; each agent pays $149 + GST themselves.
+        expect(screen.getAllByText('$55').length).toBeGreaterThan(0);
+        expect(screen.getByText(/agents pay their own/)).toBeInTheDocument();
+        expect(screen.getByText(/Each agent pays \$149/)).toBeInTheDocument();
+    });
 });

@@ -27,6 +27,7 @@ use Illuminate\Support\Carbon;
  * @property string $slug
  * @property string|null $legal_name
  * @property string|null $abn
+ * @property string $agents_pay who pays for agents who join: agency or agent (Sprint 53.6)
  * @property string|null $licence_number
  * @property string|null $licence_state
  * @property string|null $email

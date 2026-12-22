@@ -59,7 +59,20 @@ class TeamController extends Controller
             ])->values(),
             'interval' => $agency->subscription !== null ? $agency->subscription->interval->value : 'month',
             'trial' => $agency->subscription?->status === SubscriptionStatus::Trialing,
+            'agentsPay' => $agency->agents_pay, // Sprint 53.6: who pays for agents who join from now on
         ]);
+    }
+
+    /** Sprint 53.6: who pays for agents who join from now on. Agents already on the team keep their setting. */
+    public function setAgentsPay(Request $request): RedirectResponse
+    {
+        abort_unless($this->current->role()?->canManageTeam() === true, 403);
+        $data = $request->validate(['agents_pay' => ['required', Rule::in([AgencyMembership::PAID_BY_AGENCY, AgencyMembership::PAID_BY_AGENT])]]);
+        $this->agency()->forceFill(['agents_pay' => $data['agents_pay']])->save();
+
+        return back()->with('status', $data['agents_pay'] === AgencyMembership::PAID_BY_AGENT
+            ? 'Saved. Agents who join from now on pay for their own plan.'
+            : 'Saved. Agents who join from now on are on your agency’s bill.');
     }
 
     /** The principal sets an agent's plan and who pays for it (Sprint 51.5). */

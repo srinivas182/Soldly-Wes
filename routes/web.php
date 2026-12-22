@@ -989,6 +989,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::post('setup/brand', [SetupController::class, 'updateBrand'])->name('setup.brand');
             Route::post('team/invitations', [TeamController::class, 'invite'])->middleware('throttle:public-forms')->name('team.invite');
             Route::put('team/members/{membership}/plan', [TeamController::class, 'setPlan'])->whereNumber('membership')->name('team.plan'); // Sprint 51.5
+            Route::put('team/agents-pay', [TeamController::class, 'setAgentsPay'])->name('team.agents-pay'); // Sprint 53.6
             Route::delete('team/invitations/{invitation}', [TeamController::class, 'revoke'])->name('team.revoke');
 
             Route::get('packages', [PackageController::class, 'index'])->name('packages.index');

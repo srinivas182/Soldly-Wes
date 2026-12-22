@@ -128,3 +128,21 @@ Found while testing: after the fresh start, the live site showed the old sign-up
 - **Uptime check.** Checks the home and sign-up pages; homes.soldsolo.com.au may redirect to /sell (52.1).
 - **Thank-you page.** Card text wraps between words ("needed" no longer splits).
 - Tests: `AgentPricingTest` (flat plans move over, HQ prices kept, fresh install), `AgentPlansWhoPaysTest` ($100).
+
+## 53.6 Who pays for the agents, chosen at sign-up (owner, 22 Dec 2026)
+
+**Market check.** Rex, VaultRE and AgentBox bill the office per user; agencies whose agents pay their own desk or
+tech fees settle it outside the CRM. HubSpot and Xero let a business add seats but never bill a seat to the person
+using it. Soldly lets the agency decide, up front and per agent.
+
+- **Sign-up, step 1.** "Who pays for your agents?": *Our agency pays* (default: plan, number of agents, the full
+  breakdown) or *Each agent pays their own* (no agent count; the total is the agency fee alone; a note says each
+  agent pays the plan's per-agent price with their own card, after the same free trial). The summary shows the
+  same. Stored as `agencies.agents_pay`.
+- **Joining.** An agent who accepts an invitation to an agency where agents pay is set to pay their own plan
+  (Sprint 51.5 seat: free during the agency's trial, then their My plan page asks for a card; tools pause if
+  unpaid). Assistants and admins stay free. The principal can switch any agent on the Team page.
+- **Team page.** "Agents who join from now on": Our agency pays / Each agent pays their own. Agents already on
+  the team keep their setting.
+- Tests: `AgentPlansWhoPaysTest` (joining sets the agent to pay, assistants free, trial free, the switch, access),
+  `AgencySignUpStepsTest` (choice saved, bad value refused), `join.test.tsx` (count hidden, fee-only total).
