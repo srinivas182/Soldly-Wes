@@ -1,7 +1,7 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
-const state = vi.hoisted(() => ({ role: 'principal' }));
+const state = vi.hoisted(() => ({ role: 'principal', url: '/agency', counts: {} as Record<string, number> }));
 
 vi.mock('@inertiajs/react', () => ({
     Head: () => null,
@@ -12,9 +12,10 @@ vi.mock('@inertiajs/react', () => ({
     ),
     router: { post: vi.fn() },
     usePage: () => ({
-        url: '/agency',
+        url: state.url,
         props: {
-            auth: { user: { name: 'Jess Morgan', email: 'jess@example.com' } },
+            auth: { user: { name: 'Jess Morgan', email: 'jess@example.com' }, whatsNew: 2 },
+            menuCounts: state.counts,
             currentAgency: { id: 1, name: 'Northbank Property', role: state.role },
             name: 'SoldSolo',
             brand: { name: 'SoldSolo', platformUrl: 'https://soldsolo.com.au' },
@@ -84,7 +85,7 @@ describe('BackOfficeShell', () => {
             </BackOfficeShell>,
         );
 
-        expect(screen.getByRole('link', { name: /Brand and marketing/ }).getAttribute('href')).toBe('/agency/marketing');
+        expect(screen.getByRole('link', { name: /Brand and marketing/, hidden: true }).getAttribute('href')).toBe('/agency/marketing');
     });
 
     it('lets people switch to their other areas', () => {
@@ -136,10 +137,10 @@ describe('BackOfficeShell', () => {
             </BackOfficeShell>,
         );
         for (const hidden of ['Billing', 'Payments', 'Packages & pricing', 'Team', 'Storefront', 'Approvals', 'Contacts', 'Brand and marketing']) {
-            expect(screen.queryByRole('link', { name: hidden })).toBeNull();
+            expect(screen.queryByRole('link', { name: hidden, hidden: true })).toBeNull();
         }
-        expect(screen.getByRole('link', { name: 'Newsletters' })).toBeInTheDocument();
-        expect(screen.getByRole('link', { name: 'Inbox' })).toBeInTheDocument();
+        expect(screen.getByRole('link', { name: 'Newsletters', hidden: true })).toBeInTheDocument();
+        expect(screen.getByRole('link', { name: 'Inbox', hidden: true })).toBeInTheDocument();
         state.role = 'principal';
     });
 
@@ -150,8 +151,8 @@ describe('BackOfficeShell', () => {
                 <p>Content</p>
             </BackOfficeShell>,
         );
-        expect(screen.queryByRole('link', { name: 'Billing' })).toBeNull();
-        expect(screen.getByRole('link', { name: 'Team' })).toBeInTheDocument();
+        expect(screen.queryByRole('link', { name: 'Billing', hidden: true })).toBeNull();
+        expect(screen.getByRole('link', { name: 'Team', hidden: true })).toBeInTheDocument();
         unmount();
         state.role = 'principal';
         render(
@@ -159,6 +160,62 @@ describe('BackOfficeShell', () => {
                 <p>Content</p>
             </BackOfficeShell>,
         );
-        expect(screen.getByRole('link', { name: 'Billing' })).toBeInTheDocument();
+        expect(screen.getByRole('link', { name: 'Billing', hidden: true })).toBeInTheDocument();
+    });
+
+    it('groups the agency menu under headings that open and close, and remembers the choice (Sprint 53.3)', () => {
+        window.localStorage.clear();
+        state.url = '/agency/storefront';
+        const { unmount } = render(
+            <BackOfficeShell area="agency" title="Storefront">
+                <p>Content</p>
+            </BackOfficeShell>,
+        );
+        const menu = screen.getByRole('navigation', { name: 'Main menu' });
+        // The group with the current page is open; Work is open the first time; the rest are closed.
+        expect(within(menu).getByRole('button', { name: 'Website' })).toHaveAttribute('aria-expanded', 'true');
+        expect(within(menu).getByRole('link', { name: 'Storefront' })).toHaveAttribute('aria-current', 'page');
+        expect(within(menu).getByRole('button', { name: 'Work' })).toHaveAttribute('aria-expanded', 'true');
+        const learning = within(menu).getByRole('button', { name: /Help and learning/ });
+        expect(learning).toHaveAttribute('aria-expanded', 'false');
+        expect(within(menu).queryByRole('link', { name: 'Academy' })).toBeNull();
+
+        // Academy and the links that sat under the menu are in Help and learning.
+        fireEvent.click(learning);
+        expect(within(menu).getByRole('link', { name: 'Academy' })).toHaveAttribute('href', '/agency/academy');
+        expect(within(menu).getByRole('link', { name: 'Refer and earn' })).toHaveAttribute('href', '/agency/partner');
+        expect(within(menu).getByRole('link', { name: 'Share an idea or report a problem' })).toHaveAttribute('href', '/agency/ideas');
+        expect(within(menu).getByRole('link', { name: /What’s new/ })).toHaveTextContent('2 waiting');
+        fireEvent.click(within(menu).getByRole('button', { name: 'Work' }));
+        unmount();
+
+        render(
+            <BackOfficeShell area="agency" title="Storefront">
+                <p>Content</p>
+            </BackOfficeShell>,
+        );
+        const again = screen.getByRole('navigation', { name: 'Main menu' });
+        expect(within(again).getByRole('button', { name: /Help and learning/ })).toHaveAttribute('aria-expanded', 'true');
+        expect(within(again).getByRole('button', { name: 'Work' })).toHaveAttribute('aria-expanded', 'false');
+        state.url = '/agency';
+        window.localStorage.clear();
+    });
+
+    it('shows the numbers waiting on the item, and the sum on a closed group (Sprint 53.4)', () => {
+        window.localStorage.clear();
+        state.url = '/agency/storefront';
+        state.counts = { leads: 3, inbox: 2, offers: 1 };
+        render(
+            <BackOfficeShell area="agency" title="Storefront">
+                <p>Content</p>
+            </BackOfficeShell>,
+        );
+        const menu = screen.getByRole('navigation', { name: 'Main menu' });
+        expect(within(menu).getByRole('link', { name: /New leads/ })).toHaveTextContent('3 waiting');
+        expect(within(menu).getByRole('link', { name: /Inbox/ })).toHaveTextContent('2 waiting');
+        // Listings and buyers is closed, so its heading carries the offer waiting.
+        expect(within(menu).getByRole('button', { name: /Listings and buyers/ })).toHaveTextContent('1 waiting');
+        state.counts = {};
+        state.url = '/agency';
     });
 });
