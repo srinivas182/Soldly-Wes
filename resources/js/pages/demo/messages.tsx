@@ -15,6 +15,8 @@ interface DemoMessageRow {
     subject: string | null;
     body: string | null;
     has_html: boolean;
+    /** Sprint 53.1: it went out for real too */
+    sent?: boolean;
     service: string | null;
     at: string | null;
     links?: { label: string; url: string }[];
@@ -102,6 +104,7 @@ function Message({ m }: { m: DemoMessageRow }) {
                 <p className="font-semibold">
                     <span className="bg-brand-cream mr-2 rounded-full px-2 py-0.5 text-xs">{m.kind_label}</span>
                     {m.subject ?? 'Message'}
+                    {m.sent && <span className="bg-tone-green-bg text-tone-green-fg ml-2 rounded-full px-2 py-0.5 text-xs">Sent for real</span>}
                 </p>
                 <span className="text-brand-muted text-xs">{when(m.at)}</span>
             </div>

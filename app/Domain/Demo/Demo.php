@@ -44,6 +44,9 @@ class Demo
                 return true;
             }
         }
+        if ($host === 'api.brevo.com' && config('soldly.demo.real_email')) {
+            return true; // Sprint 53.1: real emails while testing
+        }
         if ($host === 'api.stripe.com') {
             return str_starts_with((string) config('services.stripe.secret'), 'sk_test_'); // Stripe's own test mode is safe
         }
