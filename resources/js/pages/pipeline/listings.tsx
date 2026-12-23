@@ -197,10 +197,12 @@ export default function Listings({
                                         </Link>
                                         {l.price && <span className="text-brand-muted block text-xs">{l.price}</span>}
                                     </td>
-                                    <td>
+                                    <td className="pr-3 whitespace-nowrap">
                                         <Pill tone={statusTone(l.status)}>{l.status}</Pill>
                                     </td>
-                                    {area === 'agency' && <td>{l.agent ?? <span className="text-brand-muted">Not set</span>}</td>}
+                                    {area === 'agency' && (
+                                        <td className="pr-3 whitespace-nowrap">{l.agent ?? <span className="text-brand-muted">Not set</span>}</td>
+                                    )}
                                     <td>{l.days ?? <span className="text-brand-muted">Not listed</span>}</td>
                                     <td>{l.enquiries}</td>
                                     <td>{l.next_inspection ?? <span className="text-brand-muted">None booked</span>}</td>
@@ -208,7 +210,7 @@ export default function Listings({
                                         <CoachBadge coach={l.coach} />
                                     </td>
                                     <td className="px-4 py-2">
-                                        <div className="flex flex-wrap justify-end gap-1.5 text-xs">
+                                        <div className="flex justify-end gap-1.5 text-xs whitespace-nowrap">
                                             <Link href={`/${area}/listings/${l.id}/vendor-report`} className={`${outline} min-h-8 px-2.5 text-xs`}>
                                                 Vendor report
                                             </Link>

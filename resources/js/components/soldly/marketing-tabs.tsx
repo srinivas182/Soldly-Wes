@@ -20,7 +20,7 @@ export function MarketingTabs({ current }: { current: string }) {
                     key={t.href}
                     href={t.href}
                     aria-current={t.label === current ? 'page' : undefined}
-                    className={`-mb-px border-b-2 px-4 py-2 text-sm font-medium whitespace-nowrap ${t.label === current ? 'border-brand-green' : 'text-brand-muted border-transparent'}`}
+                    className={`-mb-px shrink-0 border-b-2 px-4 py-2 text-sm font-medium whitespace-nowrap ${t.label === current ? 'border-brand-green' : 'text-brand-muted border-transparent'}`}
                 >
                     {t.label}
                 </Link>

@@ -14,13 +14,13 @@ const tabs = [
  */
 export function StorefrontTabs({ current }: { current: 'Storefront' | 'Pages and menus' | 'Domain' | 'Your website' | 'Agent websites' }) {
     return (
-        <nav aria-label="Storefront" className="border-brand-line mb-5 flex gap-1 border-b">
+        <nav aria-label="Storefront" className="border-brand-line mb-5 flex gap-1 overflow-x-auto border-b">
             {tabs.map((t) => (
                 <Link
                     key={t.href}
                     href={t.href}
                     aria-current={t.label === current ? 'page' : undefined}
-                    className={`-mb-px border-b-2 px-4 py-2 text-sm font-medium ${t.label === current ? 'border-brand-green' : 'text-brand-muted border-transparent'}`}
+                    className={`-mb-px shrink-0 border-b-2 px-4 py-2 text-sm font-medium ${t.label === current ? 'border-brand-green' : 'text-brand-muted border-transparent'}`}
                 >
                     {t.label}
                 </Link>
