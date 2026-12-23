@@ -91,7 +91,7 @@ class IntegrationsController extends Controller
         abort_if($definition === null || $definition['test'] === null, 404);
         $user = $request->user();
         abort_unless($user instanceof User, 403);
-        $input = $request->validate(['mobile' => ['nullable', 'string', 'max:32']]);
+        $input = $request->validate(['mobile' => ['nullable', 'string', 'max:32'], 'to' => ['nullable', 'email', 'max:190']]);
 
         /** @var IntegrationTest $test */
         $test = app($definition['test']);

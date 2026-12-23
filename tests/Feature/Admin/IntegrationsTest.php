@@ -156,7 +156,7 @@ class IntegrationsTest extends TestCase
     {
         Http::fake(['api.brevo.com/*' => Http::response(['message' => 'Key not found'], 401)]);
         $this->confirmed()->put('/admin/integrations/email', ['mailer' => 'brevo', 'brevo_key' => 'xkeysib-wrong-000000', 'from_address' => 'noreply@soldsolo.com.au']);
-        $this->confirmed()->post('/admin/integrations/email/test')->assertSessionHas('status', fn ($s) => str_starts_with((string) $s, 'Test failed. Brevo did not accept the API key (401)'));
+        $this->confirmed()->post('/admin/integrations/email/test')->assertSessionHas('status', fn ($s) => str_starts_with((string) $s, 'Test failed. Brevo did not accept the API key (401: Key not found)'));
 
         $this->actingAs($this->admin)->get('/admin/integrations')->assertInertia(fn (AssertableInertia $page) => $page->where('integrations.1.key', 'email')->where('integrations.1.status', 'failed'));
     }

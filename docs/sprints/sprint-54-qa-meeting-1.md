@@ -36,3 +36,21 @@ Source: the testers' "Agency Journey Observations" (6 notes) and the "Meeting 1 
 
 - PHP: AdminEnquiriesTest (details), DemoWebsiteAssistantTest, QuickAddTest (call-back), AppraisalQrTest (source label).
 - JS: storefront-nav, platform-pages (required marks), call-list (coming up), back-office-shell (menu scroll), navigation.
+
+## Sprint 54.2: real emails on the test site, checked from Admin (23 Dec 2026)
+
+Owner: the super admin's sign-in address is not a real inbox, and the email test said "in Messages sent, not
+delivered" even with "On the test site: Send emails for real" on. With that setting on, emails to real
+addresses were already being sent; the test's message was wrong, and there was no way to test another inbox.
+
+Market check: Rex, VaultRE and AgentBox let an admin send a test email to any address; Mantis has no email
+test. None shows the email provider's own reason when a key is refused.
+
+- The email test has "Send the test email to (optional)"; blank uses the sign-in email.
+- On the test site it says whether the test went out for real, was only kept (made-up address), or the
+  setting is off.
+- A refused Brevo key shows Brevo's reason (for example an unrecognised IP address) and points to
+  Security, Authorised IPs.
+- The super admin keeps signing in with the test code 123456 while the site is the test site.
+
+Tests: DemoRealEmailTest (test email to a chosen inbox), IntegrationsTest (Brevo's reason).
