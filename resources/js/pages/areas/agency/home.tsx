@@ -78,9 +78,11 @@ export default function AgencyHome({
                     <Globe className="text-brand-green size-5 shrink-0" aria-hidden />
                     {website.live ? (
                         <>
-                            <span className="min-w-0 flex-1">
+                            <span className="min-w-0 flex-1 basis-[calc(100%-2.5rem)] sm:basis-auto">
                                 <span className="text-brand-muted block text-xs">Your website</span>
-                                <span className="block truncate font-semibold">{website.url.replace(/^https?:\/\//, '').replace(/\/$/, '')}</span>
+                                <span className="block font-semibold break-all sm:truncate sm:break-normal">
+                                    {website.url.replace(/^https?:\/\//, '').replace(/\/$/, '')}
+                                </span>
                             </span>
                             <a href={website.url} target="_blank" rel="noreferrer" className={buttonPrimary}>
                                 View website<span className="sr-only"> (opens in a new tab)</span>

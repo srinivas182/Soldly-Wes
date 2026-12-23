@@ -98,6 +98,37 @@ export default function Payments({ account, returned, successFees = [] }: Paymen
                 )}
             </SectionCard>
 
+            <SectionCard title="How the money works" className="mt-5">
+                <ul className="grid gap-4 text-sm sm:grid-cols-3">
+                    <li>
+                        <p className="font-semibold">What sellers buy</p>
+                        <p className="text-brand-muted mt-1">Your packages and add-ons, with your prices. Sellers pay you at checkout.</p>
+                        <a href="/agency/packages" className="text-brand-green mt-2 inline-block font-medium underline">
+                            Packages and pricing
+                        </a>
+                    </li>
+                    <li>
+                        <p className="font-semibold">Pay at settlement</p>
+                        <p className="text-brand-muted mt-1">Let a seller pay from the sale proceeds instead of up front.</p>
+                        <a href="/agency/payments/pay-later" className="text-brand-green mt-2 inline-block font-medium underline">
+                            Set up pay at settlement
+                        </a>
+                    </li>
+                    <li>
+                        <p className="font-semibold">Your own plan</p>
+                        <p className="text-brand-muted mt-1">What your agency pays for the platform is separate, on your card.</p>
+                        <a href="/agency/billing" className="text-brand-green mt-2 inline-block font-medium underline">
+                            Billing
+                        </a>
+                    </li>
+                </ul>
+                {successFees.length === 0 && (
+                    <p className="text-brand-muted border-brand-line mt-4 border-t pt-4 text-sm">
+                        No success fees yet. They show here when a home on a package with a success fee is marked sold.
+                    </p>
+                )}
+            </SectionCard>
+
             {successFees.length > 0 && (
                 <SectionCard title="Success fees" className="mt-5">
                     <p className="text-brand-muted mb-3 text-sm">

@@ -43,3 +43,17 @@ Tests: ErrorPagesTest.
 
 Market check: Rex and VaultRE menus run to 20+ flat items; Mantis mixes settings into work. Ours is seven
 short groups, work first. Every address is unchanged.
+
+## Sprint 58.4: phone and polish (after the final rating, 23 Dec 2026)
+
+From the final rating of every page for every role:
+
+1. **Dashboard on a phone.** The website address was cut to a few letters. It now gets its own line on a phone and is shown in full; the buttons sit below it.
+2. **Team, for the assistant.** "Change plan" links showed to people who can't change plans. They now show only to the principal and admins.
+3. **Payments.** One card on a big page. Added "How the money works": what sellers buy (Packages and pricing), Pay at settlement, and your own plan (Billing), and a line saying there are no success fees yet.
+4. **Seller receipts.** Added a short description, totals (payments, paid in all, refunded, invoices) and where to ask about a payment.
+5. **Get Help prices.** Each task shows its price and "What's included" only when "Offer this task" is ticked, so the page is a short list of tick boxes until you offer something.
+
+Market check: Mantis and Rex keep payments and invoices on separate settings screens with no explanation of who pays whom; Buymyplace shows the seller a receipt list with no totals. These changes give both sides a one-glance view.
+
+Tests: `payments.test.tsx`, `receipts.test.tsx`.

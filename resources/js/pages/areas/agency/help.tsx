@@ -110,38 +110,6 @@ export default function AgencyHelp({ settings, services, agents, checks, card, f
                                 <fieldset key={s.task} className="border-brand-line grid gap-2 rounded-xl border p-3" disabled={!can_edit}>
                                     <legend className="px-1 font-semibold">{s.label}</legend>
                                     <p className="text-brand-muted text-sm">{s.help}</p>
-                                    <div className="grid gap-3 sm:grid-cols-[10rem_1fr]">
-                                        <label className="text-sm font-medium">
-                                            Price incl. GST ($)
-                                            <input
-                                                inputMode="decimal"
-                                                className={field}
-                                                value={menu.data.services[i].price}
-                                                onChange={(e) =>
-                                                    menu.setData(
-                                                        'services',
-                                                        menu.data.services.map((x, j) =>
-                                                            j === i ? { ...x, price: e.target.value.replace(/[^0-9.]/g, '') } : x,
-                                                        ),
-                                                    )
-                                                }
-                                            />
-                                        </label>
-                                        <label className="text-sm font-medium">
-                                            What's included
-                                            <input
-                                                className={field}
-                                                value={menu.data.services[i].includes}
-                                                maxLength={500}
-                                                onChange={(e) =>
-                                                    menu.setData(
-                                                        'services',
-                                                        menu.data.services.map((x, j) => (j === i ? { ...x, includes: e.target.value } : x)),
-                                                    )
-                                                }
-                                            />
-                                        </label>
-                                    </div>
                                     <label className="flex min-h-11 items-center gap-2 text-sm">
                                         <input
                                             type="checkbox"
@@ -156,6 +124,40 @@ export default function AgencyHelp({ settings, services, agents, checks, card, f
                                         />
                                         Offer this task
                                     </label>
+                                    {menu.data.services[i].active && (
+                                        <div className="grid gap-3 sm:grid-cols-[10rem_1fr]">
+                                            <label className="text-sm font-medium">
+                                                Price incl. GST ($)
+                                                <input
+                                                    inputMode="decimal"
+                                                    className={field}
+                                                    value={menu.data.services[i].price}
+                                                    onChange={(e) =>
+                                                        menu.setData(
+                                                            'services',
+                                                            menu.data.services.map((x, j) =>
+                                                                j === i ? { ...x, price: e.target.value.replace(/[^0-9.]/g, '') } : x,
+                                                            ),
+                                                        )
+                                                    }
+                                                />
+                                            </label>
+                                            <label className="text-sm font-medium">
+                                                What's included
+                                                <input
+                                                    className={field}
+                                                    value={menu.data.services[i].includes}
+                                                    maxLength={500}
+                                                    onChange={(e) =>
+                                                        menu.setData(
+                                                            'services',
+                                                            menu.data.services.map((x, j) => (j === i ? { ...x, includes: e.target.value } : x)),
+                                                        )
+                                                    }
+                                                />
+                                            </label>
+                                        </div>
+                                    )}
                                     <InputError message={(menu.errors as Record<string, string | undefined>)[`services.${i}.price`]} />
                                 </fieldset>
                             ))}

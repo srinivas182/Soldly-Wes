@@ -340,7 +340,7 @@ export default function Team({
                                         )}
                                     </td>
                                     <td className="px-4 text-right">
-                                        {seat && (
+                                        {seat && canManage && (
                                             <a href="#plans" className="text-brand-green text-sm font-semibold hover:underline">
                                                 Change plan
                                             </a>
