@@ -107,7 +107,7 @@ export default function AcademyIndex({ area, enabled, courses, topics, home = nu
 
                     {home && (
                         <div className="mb-6 grid gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-                            <ContinueCard area={area} home={home} />
+                            <ContinueCard area={area} home={home} none={courses.length === 0} />
                             <ProgressCard area={area} home={home} />
                         </div>
                     )}
@@ -148,14 +148,19 @@ export default function AcademyIndex({ area, enabled, courses, topics, home = nu
     );
 }
 
-function ContinueCard({ area, home }: { area: AreaKey; home: Home }) {
+function ContinueCard({ area, home, none = false }: { area: AreaKey; home: Home; none?: boolean }) {
     const c = home.continue;
     if (!c) {
         return (
             <section className="border-brand-line flex flex-col justify-center rounded-3xl border bg-white p-6">
                 <Trophy className="mb-2 size-8 text-amber-500" aria-hidden="true" />
-                <h2 className="text-xl font-bold">You've finished every course</h2>
-                <p className="text-brand-muted mt-1 text-sm">Keep sharp with AI practice. New courses appear here as HQ adds them.</p>
+                {/* Sprint 58.1: with no courses yet, don't say they are all finished. */}
+                <h2 className="text-xl font-bold">{none ? 'Courses are on their way' : 'You’ve finished every course'}</h2>
+                <p className="text-brand-muted mt-1 text-sm">
+                    {none
+                        ? 'Practise with the AI in the meantime. New courses appear here as they are added.'
+                        : 'Keep sharp with AI practice. New courses appear here as HQ adds them.'}
+                </p>
             </section>
         );
     }

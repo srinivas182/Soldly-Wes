@@ -7,6 +7,7 @@ import { PageHeader } from '@/components/soldly/page-header';
 import { SectionCard } from '@/components/soldly/section-card';
 import { type SrePackageOption } from '@/components/soldly/sre-package-picker';
 import { SrePanel, type SrePanelData } from '@/components/soldly/sre-panel';
+import { buttonPrimary, PageNote, StatStrip } from '@/components/soldly/workspace';
 import BackOfficeShell from '@/layouts/back-office-shell';
 import { type SharedData } from '@/types';
 
@@ -382,42 +383,24 @@ export default function Portals({ area, agency, portals, groups, sre = null, lau
             <PageHeader
                 title={area === 'agency' ? 'Portals' : `Portals for SoldSolo's storefront (${agency})`}
                 description={`${portals.length} destinations. Connect the ones you use; new listings go to the ticked ones, and you can untick any for a listing.`}
+                actions={
+                    <a href={area === 'agency' ? '/agency/portal-health' : '/admin/portal-health'} className={buttonPrimary}>
+                        Portal health
+                    </a>
+                }
             />
-            {area === 'agency' && (
-                <p className="mb-4 text-sm">
-                    {!off.includes('api') && (
-                        <>
-                            Another website or app wants your listings?{' '}
-                            <a href="/agency/api" className="text-brand-green font-semibold underline">
-                                Approve partners on Partners and API
-                            </a>
-                            {' · '}
-                        </>
-                    )}
-                    Your website needs a file of listings?{' '}
-                    <a href="/agency/feeds" className="text-brand-green font-semibold underline">
-                        Scheduled feeds
-                    </a>
-                    {!off.includes('crm') && (
-                        <>
-                            {' · '}Keep Rex, VaultRE, AgentBox or Eagle in step?{' '}
-                            <a href="/agency/crm" className="text-brand-green font-semibold underline">
-                                Your CRM
-                            </a>
-                        </>
-                    )}
-                    {' · '}Moving from another CRM?{' '}
-                    <a href="/agency/import" className="text-brand-green font-semibold underline">
-                        Switch to SoldSolo
-                    </a>
-                </p>
-            )}
-            <p className="mb-4 text-sm">
-                <a href={area === 'agency' ? '/agency/portal-health' : '/admin/portal-health'} className="text-brand-green font-semibold underline">
-                    Portal health
-                </a>
-                : what is live, waiting or refused on each portal, and how to fix it.
-            </p>
+            <StatStrip
+                stats={[
+                    { label: 'Connected', value: portals.filter((p) => p.connected || p.via === 'soldly').length },
+                    { label: 'Listings live on portals', value: portals.reduce((n, p) => n + p.live, 0) },
+                    { label: 'Waiting to go live', value: portals.reduce((n, p) => n + p.waiting, 0) },
+                    {
+                        label: 'Need fixing',
+                        value: portals.reduce((n, p) => n + p.needs_fix, 0),
+                        tone: portals.some((p) => p.needs_fix > 0) ? 'alert' : 'normal',
+                    },
+                ]}
+            />
             {typeof flash.status === 'string' && (
                 <p role="status" className="bg-tone-green-bg text-tone-green-fg mb-4 rounded-xl p-3 text-sm">
                     {flash.status}
@@ -523,6 +506,47 @@ export default function Portals({ area, agency, portals, groups, sre = null, lau
                     </SectionCard>
                 )}
             </div>
+            {/* Sprint 58.1: related tools at the foot of the page, not above the portals. */}
+            <PageNote>
+                {area === 'agency' && (
+                    <p className="text-sm">
+                        {!off.includes('api') && (
+                            <>
+                                Another website or app wants your listings?{' '}
+                                <a href="/agency/api" className="text-brand-green font-semibold underline">
+                                    Approve partners on Partners and API
+                                </a>
+                                {' · '}
+                            </>
+                        )}
+                        Your website needs a file of listings?{' '}
+                        <a href="/agency/feeds" className="text-brand-green font-semibold underline">
+                            Scheduled feeds
+                        </a>
+                        {!off.includes('crm') && (
+                            <>
+                                {' · '}Keep Rex, VaultRE, AgentBox or Eagle in step?{' '}
+                                <a href="/agency/crm" className="text-brand-green font-semibold underline">
+                                    Your CRM
+                                </a>
+                            </>
+                        )}
+                        {' · '}Moving from another CRM?{' '}
+                        <a href="/agency/import" className="text-brand-green font-semibold underline">
+                            Switch to SoldSolo
+                        </a>
+                    </p>
+                )}
+                <p className="text-sm">
+                    <a
+                        href={area === 'agency' ? '/agency/portal-health' : '/admin/portal-health'}
+                        className="text-brand-green font-semibold underline"
+                    >
+                        Portal health
+                    </a>
+                    : what is live, waiting or refused on each portal, and how to fix it.
+                </p>
+            </PageNote>
         </BackOfficeShell>
     );
 }

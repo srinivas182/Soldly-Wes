@@ -194,6 +194,9 @@ final class FeatureCatalogue
         '53' => 'Fixes from testing to sign-up, the menu and alerts; the features themselves are already listed.',
         '54' => 'Fixes from the first round of agency testing (required marks, menus, lead sources, call-backs); the features themselves are already listed.',
         '55' => 'A redesign of the back-office pages; the features themselves are already listed.',
+        '56' => 'Polish of the back-office redesign; the features themselves are already listed.',
+        '57' => 'Back-office redesign, wave 2; the features themselves are already listed.',
+        '58' => 'Back-office redesign, wave 3; the features themselves are already listed.',
     ];
 
     /** @return list<string> every sprint the catalogue describes */

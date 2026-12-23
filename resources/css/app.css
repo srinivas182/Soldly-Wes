@@ -207,6 +207,27 @@
         cursor: pointer;
     }
 
+    /* Sprint 58.1 (owner, 23 Dec 2026): every file box looks like the rest of the buttons, not the browser's
+       "Choose File, No file chosen". */
+    input[type='file'] {
+        font-size: 0.875rem;
+        color: var(--color-brand-muted, #5a6661);
+    }
+
+    input[type='file']::file-selector-button {
+        margin-right: 0.75rem;
+        border: 1px solid var(--color-brand-line);
+        border-radius: 0.75rem;
+        background: #ffffff;
+        padding: 0.5rem 0.9rem;
+        font-weight: 600;
+        color: var(--color-brand-ink);
+    }
+
+    input[type='file']:not(:disabled)::file-selector-button:hover {
+        background: var(--color-brand-mint);
+    }
+
     button:disabled,
     [role='button'][aria-disabled='true'] {
         cursor: not-allowed;
