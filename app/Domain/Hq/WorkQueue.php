@@ -41,6 +41,18 @@ class WorkQueue
 
     private const LIMIT = 100;
 
+    /** "NSW 12345", or just "NSW-12345" when the number already starts with the state. */
+    public static function licence(?string $state, ?string $number): string
+    {
+        $state = trim((string) $state);
+        $number = trim((string) $number);
+        if ($number === '') {
+            return $state === '' ? '–' : $state.', no number yet';
+        }
+
+        return $state === '' || str_starts_with(strtoupper($number), strtoupper($state)) ? $number : $state.' '.$number;
+    }
+
     /**
      * Every item waiting, most urgent first.
      *
@@ -126,10 +138,10 @@ class WorkQueue
         foreach (Agency::query()->where('is_sandbox', false)->whereNull('licence_verified_at')->with('subscription')->oldest('id')->limit(self::LIMIT)->get() as $a) {
             $since = $a->created_at;
             $out[] = $this->item('agency-licence-'.$a->id, 'licences', 'licence', 'Check the licence for '.$a->name,
-                trim(($a->licence_state ? $a->licence_state.' ' : '').($a->licence_number ?? 'no licence number yet')).($a->subscription?->trialDaysLeft() !== null ? ' · trial, '.$a->subscription->trialDaysLeft().' days left' : ''),
+                self::licence($a->licence_state, $a->licence_number).($a->subscription?->trialDaysLeft() !== null ? ' · trial, '.$a->subscription->trialDaysLeft().' days left' : ''),
                 $since, $since?->copy()->addDay(), '/admin/agencies?filter=licence',
                 'Look the licence up on the state register, check the name matches, then mark it verified. Their listings can’t go to the portals until you do.',
-                [['label' => 'Licence', 'value' => trim(($a->licence_state ?? '').' '.($a->licence_number ?? '–'))], ['label' => 'Legal name', 'value' => $a->legal_name ?? '–'], ['label' => 'ABN', 'value' => $a->abn ?? '–'], ['label' => 'GST', 'value' => $a->gst_registered ? 'Registered' : 'Not registered']],
+                [['label' => 'Licence', 'value' => self::licence($a->licence_state, $a->licence_number)], ['label' => 'Legal name', 'value' => $a->legal_name ?? '–'], ['label' => 'ABN', 'value' => $a->abn ?? '–'], ['label' => 'GST', 'value' => $a->gst_registered ? 'Registered' : 'Not registered']],
                 $a->id, $a->licence_number ? ['label' => 'Mark licence verified', 'url' => '/admin/agencies/'.$a->id.'/licence'] : null);
         }
         foreach (BuyerBrief::query()->where('posted_as', 'agent')->whereNull('licence_verified_at')->whereIn('status', ['live', 'paused'])->with('user')->oldest('id')->limit(self::LIMIT)->get() as $b) {
