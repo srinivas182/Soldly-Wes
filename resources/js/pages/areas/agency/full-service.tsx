@@ -1,7 +1,8 @@
-import { Link, router } from '@inertiajs/react';
+import { router } from '@inertiajs/react';
 import { useState } from 'react';
 
 import { FlashStatus } from '@/components/soldly/flash-status';
+import { helpTabs, LinkTabs } from '@/components/soldly/link-tabs';
 import { PageHeader } from '@/components/soldly/page-header';
 import { SectionCard } from '@/components/soldly/section-card';
 import BackOfficeShell from '@/layouts/back-office-shell';
@@ -111,11 +112,7 @@ export default function AgencyFullService({
                 description={`Private sellers who want you to take over. When the property sells you pay SoldSolo ${referral_percent}% of your commission; the seller sees this before signing.`}
             />
             <FlashStatus />
-            <p>
-                <Link href="/agency/help" className="underline">
-                    Get Help settings
-                </Link>
-            </p>
+            <LinkTabs label="Get Help" tabs={helpTabs(true)} current="Full service requests" />
             <SectionCard title={`Requests (${requests.length})`}>
                 {requests.length === 0 ? (
                     <p className="text-brand-muted text-sm">No requests yet.</p>

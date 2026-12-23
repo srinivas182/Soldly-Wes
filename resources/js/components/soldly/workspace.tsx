@@ -165,5 +165,5 @@ export function DetailCard({ children, label }: { children: ReactNode; label: st
 
 /** A quiet line at the bottom of a page: a setting and where to change it. */
 export function PageNote({ children }: { children: ReactNode }) {
-    return <p className="border-brand-line text-brand-muted mt-8 border-t pt-3 text-xs">{children}</p>;
+    return <div className="border-brand-line text-brand-muted mt-8 border-t pt-3 text-xs">{children}</div>;
 }

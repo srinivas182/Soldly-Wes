@@ -1,10 +1,11 @@
-import { Link, router, useForm, usePage } from '@inertiajs/react';
+import { router, useForm, usePage } from '@inertiajs/react';
 import { CheckCircle2, Circle } from 'lucide-react';
 import { type FormEventHandler, useState } from 'react';
 
 import InputError from '@/components/input-error';
 import { AgencyCard, type AgencyCardData } from '@/components/soldly/agency-card';
 import { FlashStatus } from '@/components/soldly/flash-status';
+import { helpTabs, LinkTabs } from '@/components/soldly/link-tabs';
 import { PageHeader } from '@/components/soldly/page-header';
 import { SectionCard } from '@/components/soldly/section-card';
 import { type SuburbOption, SuburbPicker } from '@/components/soldly/suburb-picker';
@@ -99,24 +100,7 @@ export default function AgencyHelp({ settings, services, agents, checks, card, f
                 description={`Fixed-price tasks for private sellers near you. No lead fees and no paid placement: SoldSolo takes ${fee_percent}% of each job you complete.`}
             />
             <FlashStatus />
-            <nav aria-label="Get Help" className="flex flex-wrap gap-4">
-                <Link href="/agency/help/jobs" className="underline">
-                    Jobs
-                </Link>
-                {can_edit && (
-                    <>
-                        <Link href="/agency/help/reports" className="underline">
-                            Reports
-                        </Link>
-                        <Link href="/agency/reviews" className="underline">
-                            Results and verified reviews
-                        </Link>
-                        <Link href="/agency/help/full-service" className="underline">
-                            Full service requests
-                        </Link>
-                    </>
-                )}
-            </nav>
+            <LinkTabs label="Get Help" tabs={helpTabs(can_edit)} current="Prices" />
 
             <div className="grid gap-5 xl:grid-cols-[1.5fr_1fr]">
                 <div className="grid content-start gap-5">

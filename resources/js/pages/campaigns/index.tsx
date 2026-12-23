@@ -1,5 +1,7 @@
 import { Link } from '@inertiajs/react';
+import { Megaphone } from 'lucide-react';
 
+import { EmptyState } from '@/components/soldly/empty-state';
 import { FlashStatus } from '@/components/soldly/flash-status';
 import { PageHeader } from '@/components/soldly/page-header';
 import { SectionCard } from '@/components/soldly/section-card';
@@ -36,9 +38,10 @@ export default function CampaignList({ area, campaigns }: Props) {
             )}
             <SectionCard title="All campaigns">
                 {campaigns.length === 0 ? (
-                    <p className="text-brand-muted text-sm">
-                        None yet. A campaign is ready when a listing goes live, changes price, has an open home or sells.
-                    </p>
+                    <EmptyState icon={Megaphone} title="No campaigns yet">
+                        A campaign is drafted for you when a listing goes live, changes price, has an open home or sells. You check the words, then
+                        approve.
+                    </EmptyState>
                 ) : (
                     <ul className="divide-y">
                         {campaigns.map((c) => (

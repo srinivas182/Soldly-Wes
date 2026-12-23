@@ -1,7 +1,8 @@
-import { Link, router } from '@inertiajs/react';
+import { router } from '@inertiajs/react';
 import { useState } from 'react';
 
 import { FlashStatus } from '@/components/soldly/flash-status';
+import { helpTabs, LinkTabs } from '@/components/soldly/link-tabs';
 import { PageHeader } from '@/components/soldly/page-header';
 import { type PublicReview, ReviewList } from '@/components/soldly/review-list';
 import { SectionCard } from '@/components/soldly/section-card';
@@ -114,15 +115,7 @@ export default function HelpReports({ totals, agents, reviews, ranking, ranking_
         <BackOfficeShell area="agency" title="Get Help reports">
             <PageHeader title="Get Help reports" description={`The last 12 months. Earnings are after SoldSolo's ${fee_percent}% fee.`} />
             <FlashStatus />
-            <p>
-                <Link href="/agency/help" className="underline">
-                    Get Help settings and prices
-                </Link>{' '}
-                ·{' '}
-                <Link href="/agency/help/jobs" className="underline">
-                    Jobs
-                </Link>
-            </p>
+            <LinkTabs label="Get Help" tabs={helpTabs(true)} current="Reports" />
             <SectionCard title="Your agency">
                 <FigureRow f={totals} />
                 {totals.by_task.length > 0 && (

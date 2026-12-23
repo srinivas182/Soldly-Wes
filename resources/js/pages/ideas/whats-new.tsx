@@ -1,3 +1,6 @@
+import { Sparkles } from 'lucide-react';
+
+import { EmptyState } from '@/components/soldly/empty-state';
 import { PageHeader } from '@/components/soldly/page-header';
 import { SectionCard } from '@/components/soldly/section-card';
 import BackOfficeShell from '@/layouts/back-office-shell';
@@ -25,7 +28,14 @@ export default function WhatsNew({ area, releases, wall = [] }: WhatsNewProps) {
                 </SectionCard>
             )}
             {releases.length === 0 ? (
-                <p className="text-brand-muted text-sm">Nothing yet. The first update will show here.</p>
+                <div className="border-brand-line rounded-2xl border bg-white">
+                    <EmptyState icon={Sparkles} title="No updates yet">
+                        New features are listed here as they go live, with the ideas they came from.{' '}
+                        <a href={`/${area}/ideas`} className="text-brand-green font-semibold underline">
+                            Share an idea
+                        </a>
+                    </EmptyState>
+                </div>
             ) : (
                 <div className="space-y-4">
                     {releases.map((r) => (

@@ -2,6 +2,7 @@ import { Link, router } from '@inertiajs/react';
 import { useState } from 'react';
 
 import { FlashStatus } from '@/components/soldly/flash-status';
+import { helpTabs, LinkTabs } from '@/components/soldly/link-tabs';
 import { PageHeader } from '@/components/soldly/page-header';
 import { SectionCard } from '@/components/soldly/section-card';
 import BackOfficeShell from '@/layouts/back-office-shell';
@@ -104,13 +105,7 @@ export default function HelpJobs({ area, base, requests, jobs }: JobsProps) {
                 description="Accept, decline or suggest another time before the time runs out, or the job goes to the next agency."
             />
             <FlashStatus />
-            {area === 'agency' && (
-                <p>
-                    <Link href="/agency/help" className="underline">
-                        Your Get Help settings and prices
-                    </Link>
-                </p>
-            )}
+            {area === 'agency' && <LinkTabs label="Get Help" tabs={helpTabs(true)} current="Jobs" />}
             <SectionCard title={`Requests (${requests.length})`}>
                 {requests.length === 0 ? (
                     <p className="text-brand-muted">No requests waiting.</p>
