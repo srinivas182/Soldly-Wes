@@ -17,6 +17,7 @@ use App\Http\Controllers\Admin\DevelopersController as AdminDevelopersController
 use App\Http\Controllers\Admin\EnquiryController as AdminEnquiryController;
 use App\Http\Controllers\Admin\FunnelController;
 use App\Http\Controllers\Admin\HqAskController;
+use App\Http\Controllers\Admin\HqSearchController;
 use App\Http\Controllers\Admin\IdeasController as AdminIdeasController;
 use App\Http\Controllers\Admin\IntegrationsController as AdminIntegrationsController;
 use App\Http\Controllers\Admin\LetterboxPartnersController;
@@ -1060,6 +1061,7 @@ Route::middleware(['site:platform', 'auth', 'platform'])->post('support/leave', 
 
 Route::middleware(['site:platform', 'auth', 'verified', 'platform'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('/', AdminDashboardController::class)->name('dashboard');
+    Route::get('search', HqSearchController::class)->middleware('throttle:60,1')->name('search'); // Sprint 59.1
     // Website builder (Sprint 19.4): SoldSolo's own site and storefront. Super admins only.
     Route::middleware('platform:super_admin')->prefix('website')->name('website.')->group(function () {
         Route::get('/', [WebsiteBuilderController::class, 'index'])->name('index');

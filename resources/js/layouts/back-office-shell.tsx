@@ -121,7 +121,7 @@ function NavLink({ item, current, count, onNavigate }: { item: ShellNavItem; cur
     );
 }
 
-const isSearchArea = (area: AreaKey): area is SearchArea => area === 'agency' || area === 'agent' || area === 'seller';
+const isSearchArea = (area: AreaKey): area is SearchArea => area === 'agency' || area === 'agent' || area === 'seller' || area === 'admin';
 const isTourArea = (area: AreaKey): area is TourKey => area === 'agency' || area === 'agent' || area === 'seller' || area === 'buyer';
 
 function SidebarContent({ area, path, onNavigate }: { area: AreaKey; path: string; onNavigate?: () => void }) {

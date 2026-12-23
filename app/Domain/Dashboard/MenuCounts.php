@@ -3,12 +3,16 @@
 namespace App\Domain\Dashboard;
 
 use App\Domain\Agency\Enums\AgencyRole;
+use App\Domain\Agency\Models\Agency;
 use App\Domain\Booking\Booking;
+use App\Domain\Developer\Models\DeveloperApp;
+use App\Domain\Hq\WorkQueue;
 use App\Domain\Inbox\InboxAccess;
 use App\Domain\Inspection\InspectionAccess;
 use App\Domain\Leads\Models\AppraisalMatchAgent;
 use App\Domain\Leads\Models\PipelineDeal;
 use App\Domain\Listing\Review\ListingReview;
+use App\Domain\Marketing\Models\MarketingTemplate;
 use App\Domain\Offer\Models\Offer;
 use App\Domain\Shared\Tenancy\CurrentAgency;
 use App\Models\User;
@@ -38,6 +42,9 @@ class MenuCounts
     /** @return array<string, int> only the counts above zero */
     public function for(User $user, string $area): array
     {
+        if ($area === 'admin') {
+            return $user->isPlatformStaff() ? $this->hq() : [];
+        }
         $agencyId = $this->current->id();
         if ($agencyId === null || ! in_array($area, ['agency', 'agent'], true)) {
             return [];
@@ -67,6 +74,28 @@ class MenuCounts
             $counts['appraisals'] = AppraisalMatchAgent::query()->where('user_id', $user->id)->where('status', 'offered')
                 ->whereHas('appraisalMatch', fn (Builder $q) => $q->where('status', 'open'))->count();
         }
+
+        return array_filter($counts, fn (int $n) => $n > 0);
+    }
+
+    /**
+     * HQ's menu (Sprint 59.1): what is waiting on each page, the same numbers as the work queue.
+     *
+     * @return array<string, int>
+     */
+    private function hq(): array
+    {
+        $queue = app(WorkQueue::class)->counts();
+        $counts = [
+            'queue' => $queue['total'],
+            'licences' => Agency::query()->where('is_sandbox', false)->whereNull('licence_verified_at')->count(),
+            'enquiries' => $queue['enquiries'],
+            'websiteRequests' => $queue['website'],
+            'payments' => $queue['payments'],
+            'trust' => $queue['trust'],
+            'apps' => DeveloperApp::query()->where('review_status', 'pending')->count(),
+            'templates' => MarketingTemplate::query()->where('owner', 'designer')->where('status', 'in_review')->count(),
+        ];
 
         return array_filter($counts, fn (int $n) => $n > 0);
     }

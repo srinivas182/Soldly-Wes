@@ -3,7 +3,7 @@ import { router } from '@inertiajs/react';
 import { Search } from 'lucide-react';
 import { type KeyboardEvent, useEffect, useMemo, useRef, useState } from 'react';
 
-export type SearchArea = 'agency' | 'agent' | 'seller';
+export type SearchArea = 'agency' | 'agent' | 'seller' | 'admin';
 
 interface Group {
     group: string;
@@ -46,7 +46,9 @@ export function GlobalSearch({ area, compact = false }: { area: SearchArea; comp
             setBusy(true);
             setError(null);
             try {
-                const response = await fetch(`/search?area=${area}&q=${encodeURIComponent(q.trim())}`, {
+                const url =
+                    area === 'admin' ? `/admin/search?q=${encodeURIComponent(q.trim())}` : `/search?area=${area}&q=${encodeURIComponent(q.trim())}`;
+                const response = await fetch(url, {
                     headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
                 });
                 if (!response.ok) throw new Error();
@@ -63,7 +65,9 @@ export function GlobalSearch({ area, compact = false }: { area: SearchArea; comp
     const go = (href: string) => {
         setOpen(false);
         setQ('');
-        router.visit(href);
+        if (href.endsWith('/pdf'))
+            window.location.assign(href); // a file, not a page
+        else router.visit(href);
     };
 
     const onKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
@@ -119,7 +123,7 @@ export function GlobalSearch({ area, compact = false }: { area: SearchArea; comp
                             value={q}
                             onChange={(e) => setQ(e.target.value)}
                             onKeyDown={onKeyDown}
-                            placeholder="Address, name, email or phone"
+                            placeholder={area === 'admin' ? 'Agency, licence, ABN, person or invoice' : 'Address, name, email or phone'}
                             aria-label="Search"
                             role="combobox"
                             aria-expanded={flat.length > 0}
