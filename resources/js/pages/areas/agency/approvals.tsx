@@ -7,6 +7,7 @@ import { EmptyState } from '@/components/soldly/empty-state';
 import { PageHeader } from '@/components/soldly/page-header';
 import { SectionCard } from '@/components/soldly/section-card';
 import { StatusBadge } from '@/components/soldly/status-badge';
+import { StatStrip } from '@/components/soldly/workspace';
 import BackOfficeShell from '@/layouts/back-office-shell';
 import { type SharedData } from '@/types';
 
@@ -481,6 +482,14 @@ export default function Approvals({ area, base, pending, recent, agents, portals
                     Sent back. The seller or agent has your note and can send it again.
                 </p>
             )}
+            <StatStrip
+                stats={[
+                    { label: 'Waiting for you', value: pending.length },
+                    { label: 'Overdue (over one business day)', value: overdue, tone: overdue > 0 ? 'alert' : 'normal' },
+                    { label: 'With checks to fix', value: pending.filter((p) => p.checks.some((c) => !c.passed)).length },
+                    { label: 'Reviewed recently', value: recent.length },
+                ]}
+            />
             {pending.length === 0 ? (
                 <EmptyState icon={ClipboardCheck} title="Nothing waiting">
                     Listings appear here when sellers have paid and submitted them, or your agents send theirs for approval.

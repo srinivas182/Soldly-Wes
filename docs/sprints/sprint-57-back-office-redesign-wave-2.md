@@ -21,3 +21,15 @@ status pill and small row buttons (Vendor report, Phone line or Applications, Pr
 Offers: "Record an offer" in the header, numbers (listings with offers open, offers so far, to answer or
 waiting, sealed), each listing shows whether it takes online offers and its closing date beside "Open the
 offers room"; the offer settings fold away under "How this listing takes offers".
+
+## 57.3 Who to call, Bookings, Approvals, Appraisal requests, Lead routing
+
+- Who to call: numbers (to call today, planned this week, with a mobile, email only); the list beside
+  "Coming up this week"; each person with initials and the main reason first.
+- Bookings: numbers (coming up, appraisals, need marking, booking link live); bookings first, "Your booking
+  times" opens on demand.
+- Approvals and Appraisal requests: numbers at the top.
+- Lead routing: numbers (agents taking leads, rules, leads in 30 days, time to reply) and one part at a time
+  (Agents, Rules, Test the rules, Recent leads, Last 30 days, Appraisal requests) instead of one long page.
+
+Tests: bookings.test.tsx, routing.test.tsx.
