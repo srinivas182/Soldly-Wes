@@ -7,6 +7,7 @@ import { EmptyState } from '@/components/soldly/empty-state';
 import { PageHeader } from '@/components/soldly/page-header';
 import { SectionCard } from '@/components/soldly/section-card';
 import { StatusBadge } from '@/components/soldly/status-badge';
+import { StatStrip } from '@/components/soldly/workspace';
 import BackOfficeShell from '@/layouts/back-office-shell';
 import { formatCentsExact } from '@/lib/money';
 import { requestTone } from '@/pages/areas/agency/website-requests';
@@ -166,6 +167,18 @@ export default function AdminWebsiteRequests({ show, requests, addons }: { show:
     return (
         <BackOfficeShell area="admin" title="Website requests">
             <PageHeader title="Website requests" description="Agencies' paid website changes. Quote, then start work once it's paid." />
+            <StatStrip
+                stats={[
+                    {
+                        label: 'To quote',
+                        value: requests.filter((r) => r.status === 'requested').length,
+                        tone: requests.some((r) => r.status === 'requested') ? 'alert' : 'normal',
+                    },
+                    { label: 'Waiting on the agency', value: requests.filter((r) => r.status === 'quoted').length },
+                    { label: 'Paid, to start', value: requests.filter((r) => r.status === 'paid').length },
+                    { label: 'In progress', value: requests.filter((r) => r.status === 'in_progress').length },
+                ]}
+            />
             {flash.status && statusText[flash.status] && (
                 <p role="status" className="bg-tone-green-bg text-tone-green-fg mb-4 rounded-xl px-4 py-3 text-sm font-medium">
                     {statusText[flash.status]}

@@ -4,6 +4,7 @@ import { Inbox } from 'lucide-react';
 
 import { EmptyState } from '@/components/soldly/empty-state';
 import { PageHeader } from '@/components/soldly/page-header';
+import { StatStrip } from '@/components/soldly/workspace';
 import BackOfficeShell from '@/layouts/back-office-shell';
 
 interface Enquiry {
@@ -168,7 +169,17 @@ export default function Enquiries({ enquiries, filters, counts, statuses, demos,
 
     return (
         <BackOfficeShell area="admin" title="Enquiries">
-            <PageHeader title="Enquiries" description={`${counts.new} new · ${enquiries.total} shown`} />
+            <PageHeader
+                title="Enquiries and demos"
+                description="Demo bookings and questions from the website. Reply to new ones within one business day."
+            />
+            <StatStrip
+                stats={[
+                    { label: 'New', value: counts.new, tone: counts.new > 0 ? 'alert' : 'normal' },
+                    { label: 'Shown', value: enquiries.total },
+                    { label: 'Demos coming up', value: demos?.filter((d) => new Date(d.at).getTime() >= Date.now()).length ?? 0 },
+                ]}
+            />
             {demos && demoCalendar && <DemoCalendarCard demos={demos} calendar={demoCalendar} />}
             <nav aria-label="Filter enquiries" className="mb-5 flex flex-wrap gap-2">
                 <Link href="/admin/enquiries" className={filterClass(!filters.status && !filters.type)}>

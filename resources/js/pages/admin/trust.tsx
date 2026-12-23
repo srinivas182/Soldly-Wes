@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { FlashStatus } from '@/components/soldly/flash-status';
 import { PageHeader } from '@/components/soldly/page-header';
 import { SectionCard } from '@/components/soldly/section-card';
+import { StatStrip } from '@/components/soldly/workspace';
 import BackOfficeShell from '@/layouts/back-office-shell';
 
 interface BriefRow {
@@ -326,12 +327,24 @@ export default function Trust({
     const post = (url: string, data: Record<string, string> = {}) => router.post(url, data, { preserveScroll: true });
 
     return (
-        <BackOfficeShell area="admin" title="Trust & safety">
+        <BackOfficeShell area="admin" title="Trust and safety">
             <PageHeader
-                title="Trust & safety"
+                title="Trust and safety"
                 description="Get Help problems to settle, buyer's agent licences to check, and briefs and replies people reported."
             />
             <FlashStatus />
+            <StatStrip
+                stats={[
+                    {
+                        label: 'Reports',
+                        value: reports.length + duplicates.length,
+                        tone: reports.length + duplicates.length > 0 ? 'alert' : 'normal',
+                    },
+                    { label: 'Reported reviews', value: sale_reviews?.reported.length ?? 0 },
+                    { label: 'Get Help problems', value: disputes.length, tone: disputes.length > 0 ? 'alert' : 'normal' },
+                    { label: 'Licences to check', value: licences.length },
+                ]}
+            />
             <div className="grid gap-5">
                 <SectionCard title={`Reports (${reports.length})`}>
                     {reports.length === 0 ? (
