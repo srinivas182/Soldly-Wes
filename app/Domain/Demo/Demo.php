@@ -21,6 +21,18 @@ class Demo
         return (bool) config('soldly.demo.enabled');
     }
 
+    /**
+     * The mailer that sends real emails on the test site, or null when emails are only kept (Sprint 54.3):
+     * "On the test site: Send emails for real" is on and a real mailer is chosen in Admin > Integrations.
+     */
+    public static function realMailer(): ?string
+    {
+        $mailer = config('soldly.demo.mailer');
+
+        return config('soldly.demo.real_email') && is_string($mailer) && ! in_array($mailer, ['', 'demo', 'log'], true)
+            && is_array(config("mail.mailers.{$mailer}")) ? $mailer : null;
+    }
+
     /** Stops demo mode starting on a production server unless that was meant. */
     public static function assertAllowed(): void
     {

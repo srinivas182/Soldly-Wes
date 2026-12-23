@@ -38,7 +38,7 @@ class EmailTest implements IntegrationTest
         if (! Demo::enabled()) {
             return ['ok' => true, 'message' => "Sent a test email to {$to}. Check the inbox (and spam)."];
         }
-        $real = filled(config('mail.mailers.demo.real'));
+        $real = Demo::realMailer() !== null;
         $madeUp = ! DemoMailTransport::isReal($to);
 
         return ['ok' => true, 'message' => match (true) {
