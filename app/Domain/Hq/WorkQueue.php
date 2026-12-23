@@ -44,7 +44,7 @@ class WorkQueue
     /**
      * Every item waiting, most urgent first.
      *
-     * @return list<array{key: string, group: string, kind: string, title: string, detail: string, since: string|null, due: string|null, state: string, href: string, todo: string, facts: list<array{label: string, value: string}>, agency_id: int|null, action: array{label: string, url: string}|null, assignee: array{id: int, name: string}|null}>
+     * @return list<array<string, mixed>>
      */
     public function items(): array
     {
@@ -57,13 +57,13 @@ class WorkQueue
             ...$this->website(),
             ...$this->apps(),
         ];
-        $assigned = $this->assignments(array_column($items, 'key'));
+        $assigned = $this->assignments(array_values(array_map(fn (array $i): string => (string) $i['key'], $items)));
         foreach ($items as &$item) {
-            $item['assignee'] = $assigned[$item['key']] ?? null;
+            $item['assignee'] = $assigned[(string) $item['key']] ?? null;
         }
         unset($item);
         $rank = ['overdue' => 0, 'today' => 1, 'soon' => 2, 'later' => 3];
-        usort($items, fn (array $a, array $b) => [$rank[$a['state']], $a['due'] ?? '9999'] <=> [$rank[$b['state']], $b['due'] ?? '9999']);
+        usort($items, fn (array $a, array $b) => [$rank[(string) $a['state']] ?? 3, (string) ($a['due'] ?? '9999')] <=> [$rank[(string) $b['state']] ?? 3, (string) ($b['due'] ?? '9999')]);
 
         return $items;
     }
@@ -152,7 +152,7 @@ class WorkQueue
             'Reply within one business day: offer a demo or answer the question, then mark it contacted on Enquiries.',
             array_values(array_filter([['label' => 'Name', 'value' => $e->name], ['label' => 'Email', 'value' => $e->email], $e->phone ? ['label' => 'Phone', 'value' => $e->phone] : null,
                 $e->offices ? ['label' => 'Offices', 'value' => (string) $e->offices] : null, $e->message ? ['label' => 'Message', 'value' => mb_strimwidth($e->message, 0, 300, '…')] : null])),
-        ))->all();
+        ))->values()->all();
     }
 
     /** @return list<array<string, mixed>> */
@@ -164,7 +164,7 @@ class WorkQueue
             'Get ready for the demo: look at their website and listings, and join on time. The calendar invite has the link.',
             array_values(array_filter([['label' => 'When', 'value' => $d->starts_at->copy()->setTimezone('Australia/Sydney')->format('l j F, g:ia')], ['label' => 'Name', 'value' => $d->name],
                 ['label' => 'Email', 'value' => $d->email], $d->phone ? ['label' => 'Phone', 'value' => $d->phone] : null, $d->notes ? ['label' => 'Notes', 'value' => mb_strimwidth($d->notes, 0, 300, '…')] : null])),
-        ))->all();
+        ))->values()->all();
     }
 
     /** @return list<array<string, mixed>> */
@@ -174,7 +174,7 @@ class WorkQueue
         foreach (TrustReport::query()->where('status', 'open')->oldest('id')->limit(self::LIMIT)->get() as $r) {
             $what = $r->kind === 'duplicate_listing' ? 'Possible duplicate listing' : 'Report about a '.str_replace('_', ' ', $r->kind);
             $out[] = $this->item('trust-'.$r->id, 'trust', 'report', $what, trim(($r->evidence['address'] ?? '').' '.($r->reason ? '· '.$r->reason : '')) ?: 'From '.($r->reporter_email ?? 'someone'),
-                $r->created_at, $r->created_at?->copy()->addDays(2), '/admin/trust',
+                $r->created_at, $r->created_at->copy()->addDays(2), '/admin/trust',
                 $r->kind === 'duplicate_listing' ? 'Compare the listings on Trust and safety. Keep one, or mark them as not a duplicate.' : 'Read the report and the evidence on Trust and safety, then dismiss, warn, pause or remove.',
                 array_values(array_filter([$r->details ? ['label' => 'Details', 'value' => mb_strimwidth($r->details, 0, 300, '…')] : null, $r->reporter_email ? ['label' => 'Reported by', 'value' => $r->reporter_email] : null])));
         }
@@ -186,12 +186,12 @@ class WorkQueue
             $out[] = $this->item('dispute-'.$t->id, 'trust', 'dispute', 'Get Help problem: '.$t->label(), trim(($t->address ?? '').($t->agency ? ' · '.$t->agency->name : '')),
                 $t->disputed_at, $t->disputed_at?->copy()->addDays(3), '/admin/trust',
                 'Nothing is charged until you settle it. Read both sides on Trust and safety, then charge, part-charge or cancel.',
-                array_values(array_filter([$t->dispute_reason ? ['label' => 'Seller says', 'value' => mb_strimwidth($t->dispute_reason, 0, 300, '…')] : null])), $t->agency_id);
+                $t->dispute_reason ? [['label' => 'Seller says', 'value' => mb_strimwidth($t->dispute_reason, 0, 300, '…')]] : [], $t->agency_id);
         }
         foreach (AgencyReview::query()->where('status', 'reported')->with('agency')->oldest('reported_at')->limit(self::LIMIT)->get() as $r) {
             $out[] = $this->item('agency-review-'.$r->id, 'trust', 'review', 'Reported Get Help review', $r->agency->name ?? '', $r->reported_at, $r->reported_at?->copy()->addDays(2), '/admin/marketplace',
                 'Read the review and the agency’s reason on the Get Help marketplace page, then keep it or remove it.',
-                array_values(array_filter([$r->report_reason ? ['label' => 'Agency says', 'value' => mb_strimwidth($r->report_reason, 0, 300, '…')] : null])), $r->agency_id);
+                $r->report_reason ? [['label' => 'Agency says', 'value' => mb_strimwidth($r->report_reason, 0, 300, '…')]] : [], $r->agency_id);
         }
 
         return $out;
@@ -204,7 +204,7 @@ class WorkQueue
             ->map(fn (AgencySubscription $s) => $this->item('payment-'.$s->id, 'payments', 'payment', ($s->status === SubscriptionStatus::Paused ? 'Paused: ' : 'Payment failed: ').($s->agency->name ?? 'an agency'),
                 ($s->plan->name ?? 'Plan').' · '.$s->status->label(), $s->updated_at, $s->updated_at?->copy()->addDays(3), '/admin/billing',
                 'Contact the principal about their card. Stripe tries again by itself; the agency is paused if it keeps failing.',
-                [['label' => 'Plan', 'value' => $s->plan->name ?? '–'], ['label' => 'Status', 'value' => $s->status->label()]], $s->agency_id))->all();
+                [['label' => 'Plan', 'value' => $s->plan->name ?? '–'], ['label' => 'Status', 'value' => $s->status->label()]], $s->agency_id))->values()->all();
     }
 
     /** @return list<array<string, mixed>> */
@@ -212,9 +212,9 @@ class WorkQueue
     {
         return WebsiteChangeRequest::query()->whereIn('status', ['requested', 'paid'])->with('agency:id,name')->oldest('id')->limit(self::LIMIT)->get()
             ->map(fn (WebsiteChangeRequest $r) => $this->item('website-'.$r->id, 'website', 'website', 'Website change: '.($r->agency->name ?? 'an agency'), $r->title.($r->urgent ? ' · urgent' : ''),
-                $r->created_at, $r->created_at?->copy()->addDays($r->status === 'paid' ? 5 : ($r->urgent ? 1 : 2)), '/admin/website-requests',
+                $r->created_at, $r->created_at->copy()->addDays($r->status === 'paid' ? 5 : ($r->urgent ? 1 : 2)), '/admin/website-requests',
                 $r->status === 'paid' ? 'Paid: start the work on Website requests and mark it done when it’s live.' : 'Send a price on Website requests. Work starts when they pay.',
-                array_values(array_filter([['label' => 'Asked for', 'value' => $r->title], $r->page ? ['label' => 'Page', 'value' => $r->page] : null, $r->details ? ['label' => 'Details', 'value' => mb_strimwidth($r->details, 0, 300, '…')] : null])), $r->agency_id))->all();
+                array_values(array_filter([['label' => 'Asked for', 'value' => $r->title], $r->page ? ['label' => 'Page', 'value' => $r->page] : null, $r->details ? ['label' => 'Details', 'value' => mb_strimwidth($r->details, 0, 300, '…')] : null])), $r->agency_id))->values()->all();
     }
 
     /** @return list<array<string, mixed>> */

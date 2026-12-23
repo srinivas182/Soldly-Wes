@@ -15,7 +15,7 @@ class HqSearch
 {
     private const PER_GROUP = 6;
 
-    /** @return list<array{group: string, items: list<array{label: string, detail: string|null, href: string}>}> */
+    /** @return list<array{group: string, items: list<array<string, mixed>>}> */
     public function search(string $q): array
     {
         $q = trim($q);
@@ -33,7 +33,7 @@ class HqSearch
                     $w->orWhereRaw("replace(coalesce(abn, ''), ' ', '') like ?", ['%'.$digits.'%']);
                 }
             })->orderBy('name')->limit(self::PER_GROUP)->get()
-            ->map(fn (Agency $a) => ['label' => $a->name, 'detail' => trim(($a->licence_state ?? '').' '.($a->licence_number ?? '')) ?: null, 'href' => '/admin/agencies?agency='.$a->id])->all();
+            ->map(fn (Agency $a): array => ['label' => $a->name, 'detail' => trim(($a->licence_state ?? '').' '.($a->licence_number ?? '')) ?: null, 'href' => '/admin/agencies?agency='.$a->id])->values()->all();
 
         $people = User::query()->where(fn (Builder $w) => $w->whereRaw('lower(name) like ?', [$like])->orWhereRaw('lower(email) like ?', [$like]))
             ->orderBy('name')->limit(self::PER_GROUP)->get()
@@ -41,16 +41,19 @@ class HqSearch
                 $agencyId = $u->memberships()->value('agency_id');
 
                 return ['label' => $u->name, 'detail' => $u->email, 'href' => $agencyId !== null ? '/admin/agencies?agency='.$agencyId : '/admin/privacy?q='.urlencode($u->email)];
-            })->all();
+            })->values()->all();
 
         $invoices = Invoice::query()->where(fn (Builder $w) => $w->whereRaw('lower(number) like ?', [$like])->orWhereRaw('lower(buyer_email) like ?', [$like]))
             ->latest('id')->limit(self::PER_GROUP)->get()
-            ->map(fn (Invoice $i) => ['label' => 'Invoice '.$i->number, 'detail' => $i->buyer_name.' · $'.number_format($i->total_cents / 100, 2), 'href' => '/invoices/'.$i->public_id.'/pdf'])->all();
+            ->map(fn (Invoice $i): array => ['label' => 'Invoice '.$i->number, 'detail' => $i->buyer_name.' · $'.number_format($i->total_cents / 100, 2), 'href' => '/invoices/'.$i->public_id.'/pdf'])->values()->all();
 
-        return array_values(array_filter([
-            ['group' => 'Agencies', 'items' => $agencies],
-            ['group' => 'People', 'items' => $people],
-            ['group' => 'Invoices', 'items' => $invoices],
-        ], fn (array $g) => $g['items'] !== []));
+        $groups = [];
+        foreach (['Agencies' => $agencies, 'People' => $people, 'Invoices' => $invoices] as $group => $items) {
+            if ($items !== []) {
+                $groups[] = ['group' => $group, 'items' => $items];
+            }
+        }
+
+        return $groups;
     }
 }
