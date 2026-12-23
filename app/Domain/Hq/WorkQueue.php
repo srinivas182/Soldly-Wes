@@ -57,7 +57,7 @@ class WorkQueue
             ...$this->website(),
             ...$this->apps(),
         ];
-        $assigned = $this->assignments(array_values(array_map(fn (array $i): string => (string) $i['key'], $items)));
+        $assigned = $this->assignments(array_map(fn (array $i): string => (string) $i['key'], $items));
         foreach ($items as &$item) {
             $item['assignee'] = $assigned[(string) $item['key']] ?? null;
         }
@@ -146,25 +146,25 @@ class WorkQueue
     /** @return list<array<string, mixed>> */
     private function enquiries(): array
     {
-        return PartnerEnquiry::query()->where('status', EnquiryStatus::New)->oldest('id')->limit(self::LIMIT)->get()->map(fn (PartnerEnquiry $e) => $this->item(
+        return array_values(PartnerEnquiry::query()->where('status', EnquiryStatus::New)->oldest('id')->limit(self::LIMIT)->get()->map(fn (PartnerEnquiry $e) => $this->item(
             'enquiry-'.$e->id, 'enquiries', 'enquiry', 'Enquiry: '.($e->agency_name ?: $e->name), trim($e->name.' · '.$e->email.($e->state ? ' · '.$e->state : '')),
             $e->created_at, $e->created_at->copy()->addDay(), '/admin/enquiries',
             'Reply within one business day: offer a demo or answer the question, then mark it contacted on Enquiries.',
             array_values(array_filter([['label' => 'Name', 'value' => $e->name], ['label' => 'Email', 'value' => $e->email], $e->phone ? ['label' => 'Phone', 'value' => $e->phone] : null,
                 $e->offices ? ['label' => 'Offices', 'value' => (string) $e->offices] : null, $e->message ? ['label' => 'Message', 'value' => mb_strimwidth($e->message, 0, 300, '…')] : null])),
-        ))->values()->all();
+        ))->all());
     }
 
     /** @return list<array<string, mixed>> */
     private function demos(): array
     {
-        return DemoBooking::query()->where('status', 'booked')->whereBetween('starts_at', [now(), now()->addDays(7)])->orderBy('starts_at')->limit(self::LIMIT)->get()->map(fn (DemoBooking $d) => $this->item(
+        return array_values(DemoBooking::query()->where('status', 'booked')->whereBetween('starts_at', [now(), now()->addDays(7)])->orderBy('starts_at')->limit(self::LIMIT)->get()->map(fn (DemoBooking $d) => $this->item(
             'demo-'.$d->id, 'enquiries', 'demo', 'Demo: '.($d->agency_name ?: $d->name), $d->starts_at->copy()->setTimezone('Australia/Sydney')->format('D j M, g:ia').' Sydney · '.$d->name,
             $d->created_at, $d->starts_at, '/admin/enquiries',
             'Get ready for the demo: look at their website and listings, and join on time. The calendar invite has the link.',
             array_values(array_filter([['label' => 'When', 'value' => $d->starts_at->copy()->setTimezone('Australia/Sydney')->format('l j F, g:ia')], ['label' => 'Name', 'value' => $d->name],
                 ['label' => 'Email', 'value' => $d->email], $d->phone ? ['label' => 'Phone', 'value' => $d->phone] : null, $d->notes ? ['label' => 'Notes', 'value' => mb_strimwidth($d->notes, 0, 300, '…')] : null])),
-        ))->values()->all();
+        ))->all());
     }
 
     /** @return list<array<string, mixed>> */
@@ -200,21 +200,21 @@ class WorkQueue
     /** @return list<array<string, mixed>> */
     private function payments(): array
     {
-        return AgencySubscription::query()->whereIn('status', [SubscriptionStatus::PastDue->value, SubscriptionStatus::Paused->value])->with(['agency', 'plan'])->oldest('updated_at')->limit(self::LIMIT)->get()
+        return array_values(AgencySubscription::query()->whereIn('status', [SubscriptionStatus::PastDue->value, SubscriptionStatus::Paused->value])->with(['agency', 'plan'])->oldest('updated_at')->limit(self::LIMIT)->get()
             ->map(fn (AgencySubscription $s) => $this->item('payment-'.$s->id, 'payments', 'payment', ($s->status === SubscriptionStatus::Paused ? 'Paused: ' : 'Payment failed: ').($s->agency->name ?? 'an agency'),
                 ($s->plan->name ?? 'Plan').' · '.$s->status->label(), $s->updated_at, $s->updated_at?->copy()->addDays(3), '/admin/billing',
                 'Contact the principal about their card. Stripe tries again by itself; the agency is paused if it keeps failing.',
-                [['label' => 'Plan', 'value' => $s->plan->name ?? '–'], ['label' => 'Status', 'value' => $s->status->label()]], $s->agency_id))->values()->all();
+                [['label' => 'Plan', 'value' => $s->plan->name ?? '–'], ['label' => 'Status', 'value' => $s->status->label()]], $s->agency_id))->all());
     }
 
     /** @return list<array<string, mixed>> */
     private function website(): array
     {
-        return WebsiteChangeRequest::query()->whereIn('status', ['requested', 'paid'])->with('agency:id,name')->oldest('id')->limit(self::LIMIT)->get()
+        return array_values(WebsiteChangeRequest::query()->whereIn('status', ['requested', 'paid'])->with('agency:id,name')->oldest('id')->limit(self::LIMIT)->get()
             ->map(fn (WebsiteChangeRequest $r) => $this->item('website-'.$r->id, 'website', 'website', 'Website change: '.($r->agency->name ?? 'an agency'), $r->title.($r->urgent ? ' · urgent' : ''),
                 $r->created_at, $r->created_at->copy()->addDays($r->status === 'paid' ? 5 : ($r->urgent ? 1 : 2)), '/admin/website-requests',
                 $r->status === 'paid' ? 'Paid: start the work on Website requests and mark it done when it’s live.' : 'Send a price on Website requests. Work starts when they pay.',
-                array_values(array_filter([['label' => 'Asked for', 'value' => $r->title], $r->page ? ['label' => 'Page', 'value' => $r->page] : null, $r->details ? ['label' => 'Details', 'value' => mb_strimwidth($r->details, 0, 300, '…')] : null])), $r->agency_id))->values()->all();
+                array_values(array_filter([['label' => 'Asked for', 'value' => $r->title], $r->page ? ['label' => 'Page', 'value' => $r->page] : null, $r->details ? ['label' => 'Details', 'value' => mb_strimwidth($r->details, 0, 300, '…')] : null])), $r->agency_id))->all());
     }
 
     /** @return list<array<string, mixed>> */

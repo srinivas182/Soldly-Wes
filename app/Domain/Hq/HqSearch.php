@@ -15,7 +15,7 @@ class HqSearch
 {
     private const PER_GROUP = 6;
 
-    /** @return list<array{group: string, items: list<array<string, mixed>>}> */
+    /** @return list<array{group: string, items: array<int, array<string, mixed>>}> */
     public function search(string $q): array
     {
         $q = trim($q);
