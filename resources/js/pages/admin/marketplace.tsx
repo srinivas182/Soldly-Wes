@@ -5,6 +5,7 @@ import { FlashStatus } from '@/components/soldly/flash-status';
 import { PageHeader } from '@/components/soldly/page-header';
 import { type PublicReview, ReviewList } from '@/components/soldly/review-list';
 import { SectionCard } from '@/components/soldly/section-card';
+import { StatStrip } from '@/components/soldly/workspace';
 import BackOfficeShell from '@/layouts/back-office-shell';
 
 interface MarketplaceProps {
@@ -65,13 +66,21 @@ export default function Marketplace({ by_state, unanswered, disputes, month, mon
     return (
         <BackOfficeShell area="admin" title="Get Help marketplace">
             <PageHeader title="Get Help marketplace" description="Jobs, requests nobody answered, problems, statements and reviews to look at." />
+            <StatStrip
+                stats={[
+                    { label: 'Waiting for an agency', value: unanswered.waiting },
+                    { label: 'Missed (30 days)', value: unanswered.missed, tone: unanswered.missed > 0 ? 'alert' : 'normal' },
+                    { label: 'Problems to settle', value: disputes, tone: disputes > 0 ? 'alert' : 'normal' },
+                    { label: 'Reviews to look at', value: reviews.length },
+                ]}
+            />
             <p className="mb-4 text-sm">
                 <a href="/admin/letterbox-partners" className="font-medium underline">
                     Letterbox partners
                 </a>{' '}
                 print and deliver agencies' letterbox drops.{' '}
                 <a href="/admin/developers" className="font-medium underline">
-                    Developers and apps
+                    Apps and developers
                 </a>{' '}
                 build on SoldSolo's API.
             </p>

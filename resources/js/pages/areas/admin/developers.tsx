@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { FlashStatus } from '@/components/soldly/flash-status';
 import { PageHeader } from '@/components/soldly/page-header';
 import { SectionCard } from '@/components/soldly/section-card';
+import { StatStrip } from '@/components/soldly/workspace';
 import BackOfficeShell from '@/layouts/back-office-shell';
 
 type AdminApp = {
@@ -92,10 +93,18 @@ export default function AdminDevelopers({ apps }: { apps: AdminApp[] }) {
     const pending = apps.filter((a) => a.review_status === 'pending');
 
     return (
-        <BackOfficeShell area="admin" title="Developers">
+        <BackOfficeShell area="admin" title="Apps and developers">
             <PageHeader
-                title="Developers and apps"
+                title="Apps and developers"
                 description="Apps that ask for buyers' or contacts' details wait here for a check before agencies can connect them."
+            />
+            <StatStrip
+                stats={[
+                    { label: 'Waiting for review', value: pending.length, tone: pending.length > 0 ? 'alert' : 'normal' },
+                    { label: 'Approved', value: apps.filter((a) => a.review_status === 'approved' && !a.suspended).length },
+                    { label: 'Suspended', value: apps.filter((a) => a.suspended).length },
+                    { label: 'All apps', value: apps.length },
+                ]}
             />
             <FlashStatus />
             <SectionCard title={`Waiting for review (${pending.length})`}>
