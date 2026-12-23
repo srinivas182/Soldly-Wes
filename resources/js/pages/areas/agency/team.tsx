@@ -1,9 +1,11 @@
-import { Link, router, useForm, usePage } from '@inertiajs/react';
-import { type FormEventHandler } from 'react';
+import { router, useForm, usePage } from '@inertiajs/react';
+import { type FormEventHandler, useState } from 'react';
 
 import InputError from '@/components/input-error';
 import { PageHeader } from '@/components/soldly/page-header';
 import { SectionCard } from '@/components/soldly/section-card';
+import { TeamTabs } from '@/components/soldly/team-tabs';
+import { buttonDanger, buttonPrimary, Initials, PageNote, Pill, StatStrip } from '@/components/soldly/workspace';
 import BackOfficeShell from '@/layouts/back-office-shell';
 import { formatCents } from '@/lib/money';
 import { type SharedData } from '@/types';
@@ -179,7 +181,11 @@ function NewAgentsPay({ value }: { value: 'agency' | 'agent' }) {
     );
 }
 
-/** The agency team, pending invitations and the plan's member limit. */
+/**
+ * The agency team, pending invitations and the plan's member limit. Redesigned (Sprint 55.6, owner, 23 Dec 2026):
+ * the Team pages as tabs, numbers at the top, one table of people with their role and plan, invitations in the
+ * same table, the invite form on demand, and the new-agent setting at the foot of the page.
+ */
 export default function Team({
     members,
     invitations,
@@ -196,6 +202,9 @@ export default function Team({
     const { flash } = usePage<SharedData>().props;
     const form = useForm({ email: '', role: 'agent' });
     const full = limit !== null && used >= limit;
+    const [inviting, setInviting] = useState(flash.status === 'invitation-sent' || Object.keys(form.errors).length > 0);
+    const seatFor = (id: number) => seats.find((s) => s.membership_id === id);
+    const agents = members.filter((m) => m.role === 'agent').length;
 
     const invite: FormEventHandler = (e) => {
         e.preventDefault();
@@ -206,99 +215,27 @@ export default function Team({
         <BackOfficeShell area="agency" title="Team">
             <PageHeader
                 title="Team"
-                description={limit === null ? `${used} people` : `${used} of ${limit} places on your plan used`}
+                description="Who is in your agency, who gets leads and who pays."
                 actions={
-                    <span className="flex flex-wrap gap-2">
-                        <Link
-                            className="border-brand-line inline-flex min-h-11 items-center rounded-full border px-4 text-sm font-medium"
-                            href="/agency/agent-numbers"
-                        >
-                            Text numbers
-                        </Link>
-                        <a
-                            className="border-brand-line inline-flex min-h-11 items-center rounded-full border px-4 text-sm font-medium"
-                            href="/agency/network"
-                        >
-                            Network agents
-                        </a>
-                        <a
-                            className="border-brand-line inline-flex min-h-11 items-center rounded-full border px-4 text-sm font-medium"
-                            href="/agency/earnings"
-                        >
-                            Earnings and splits
-                        </a>
-                        <a
-                            className="border-brand-line inline-flex min-h-11 items-center rounded-full border px-4 text-sm font-medium"
-                            href="/agency/ai-credits"
-                        >
-                            AI credits
-                        </a>
-                    </span>
+                    canManage && (
+                        <button type="button" className={buttonPrimary} aria-expanded={inviting} onClick={() => setInviting(!inviting)}>
+                            + Invite people
+                        </button>
+                    )
                 }
             />
-            <p className="mb-4">
-                <Link href="/agency/team/routing" className="underline">
-                    Lead routing: who gets each enquiry and seller lead
-                </Link>
-            </p>
-            <div className="grid gap-5 xl:grid-cols-[1.3fr_1fr]">
-                <SectionCard title="Members">
-                    <ul className="divide-brand-line divide-y">
-                        {members.map((m) => (
-                            <li key={m.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
-                                <span>
-                                    <span className="block font-semibold">{m.name}</span>
-                                    <span className="text-brand-muted text-sm">{m.email}</span>
-                                </span>
-                                <span className="bg-tone-gray-bg text-tone-gray-fg rounded-full px-2.5 py-0.5 text-xs font-medium">
-                                    {m.role_label}
-                                </span>
-                            </li>
-                        ))}
-                    </ul>
-                    {invitations.length > 0 && (
-                        <>
-                            <h3 className="mt-5 mb-2 text-sm font-semibold">Waiting to accept</h3>
-                            <ul className="divide-brand-line divide-y">
-                                {invitations.map((i) => (
-                                    <li key={i.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
-                                        <span>
-                                            <span className="block">{i.email}</span>
-                                            <span className="text-brand-muted text-sm">
-                                                {i.role_label} · link works until{' '}
-                                                {new Date(i.expires_at).toLocaleDateString('en-AU', { day: 'numeric', month: 'short' })}
-                                            </span>
-                                        </span>
-                                        {canManage && (
-                                            <button
-                                                aria-label={`Cancel invitation for ${i.email}`}
-                                                type="button"
-                                                className="text-tone-red-fg min-h-10 text-sm font-medium underline"
-                                                onClick={() => router.delete(`/agency/team/invitations/${i.id}`, { preserveScroll: true })}
-                                            >
-                                                Cancel invitation
-                                            </button>
-                                        )}
-                                    </li>
-                                ))}
-                            </ul>
-                        </>
-                    )}
-                </SectionCard>
+            <TeamTabs current="People" />
+            <StatStrip
+                stats={[
+                    { label: 'People', value: limit === null ? used : `${used} of ${limit}` },
+                    { label: 'Agents', value: agents },
+                    { label: 'Waiting to accept', value: invitations.length },
+                    { label: 'Places left on your plan', value: limit === null ? 'No limit' : Math.max(0, limit - used) },
+                ]}
+            />
 
-                {canManage && agentPlans.length > 0 && (
-                    <div className="xl:col-span-2">
-                        <NewAgentsPay value={agentsPay} />
-                    </div>
-                )}
-
-                {agentPlans.length > 0 && seats.length > 0 && (
-                    <div className="xl:col-span-2">
-                        <AgentPlans seats={seats} plans={agentPlans} interval={interval} trial={trial} canManage={canManage} />
-                    </div>
-                )}
-
-                {canManage && (
+            {canManage && inviting && (
+                <div className="mb-5">
                     <SectionCard title="Invite someone">
                         {full ? (
                             <p>
@@ -309,7 +246,7 @@ export default function Team({
                                 to add more.
                             </p>
                         ) : (
-                            <form onSubmit={invite} className="space-y-4" noValidate>
+                            <form onSubmit={invite} className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_220px_auto] sm:items-end" noValidate>
                                 <div>
                                     <label htmlFor="invite-email" className="font-medium">
                                         Email
@@ -341,23 +278,125 @@ export default function Team({
                                     </select>
                                     <InputError message={form.errors.role} className="mt-1" />
                                 </div>
-                                <button
-                                    type="submit"
-                                    disabled={form.processing}
-                                    className="bg-brand-ink inline-flex min-h-11 items-center rounded-full px-5 text-sm font-semibold text-white disabled:opacity-60"
-                                >
+                                <button type="submit" disabled={form.processing} className={`${buttonPrimary} min-h-11`}>
                                     Send invitation
                                 </button>
                                 {flash.status === 'invitation-sent' && (
-                                    <p role="status" className="text-tone-green-fg text-sm">
+                                    <p role="status" className="text-tone-green-fg text-sm sm:col-span-3">
                                         Invitation sent. The link works for 7 days.
                                     </p>
                                 )}
                             </form>
                         )}
                     </SectionCard>
-                )}
+                </div>
+            )}
+
+            <div className="border-brand-line overflow-x-auto rounded-2xl border bg-white">
+                <table className="w-full text-left text-sm">
+                    <caption className="sr-only">Members</caption>
+                    <thead>
+                        <tr className="text-brand-muted text-xs">
+                            <th scope="col" className="px-4 py-2.5 font-medium">
+                                Person
+                            </th>
+                            <th scope="col" className="font-medium">
+                                Role
+                            </th>
+                            <th scope="col" className="font-medium">
+                                Plan
+                            </th>
+                            <th scope="col" className="font-medium">
+                                Who pays
+                            </th>
+                            <th scope="col" className="px-4 font-medium">
+                                <span className="sr-only">Actions</span>
+                            </th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {members.map((m) => {
+                            const seat = seatFor(m.id);
+                            const status = seat ? payStatus(seat, trial) : null;
+                            return (
+                                <tr key={m.id} className="border-brand-line border-t">
+                                    <td className="px-4 py-3">
+                                        <span className="flex items-center gap-3">
+                                            <Initials name={m.name} />
+                                            <span className="min-w-0">
+                                                <span className="block font-semibold">{m.name}</span>
+                                                <span className="text-brand-muted block truncate text-xs">{m.email}</span>
+                                            </span>
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <Pill tone={m.role === 'principal' ? 'green' : 'grey'}>{m.role_label}</Pill>
+                                    </td>
+                                    <td>{seat ? seat.plan_name : <span className="text-brand-muted">No seat needed</span>}</td>
+                                    <td>
+                                        {seat ? (seat.paid_by === 'agency' ? 'The agency' : seat.name.split(' ')[0]) : ''}
+                                        {status && (
+                                            <span className={`ml-2 rounded-full px-2 py-0.5 text-xs font-medium ${status.tone}`}>{status.text}</span>
+                                        )}
+                                    </td>
+                                    <td className="px-4 text-right">
+                                        {seat && (
+                                            <a href="#plans" className="text-brand-green text-sm font-semibold hover:underline">
+                                                Change plan
+                                            </a>
+                                        )}
+                                    </td>
+                                </tr>
+                            );
+                        })}
+                        {invitations.map((i) => (
+                            <tr key={`i-${i.id}`} className="border-brand-line border-t bg-amber-50/60">
+                                <td className="px-4 py-3">
+                                    <span className="flex items-center gap-3">
+                                        <Initials name="?" />
+                                        <span className="min-w-0">
+                                            <span className="block font-semibold [overflow-wrap:anywhere]">{i.email}</span>
+                                            <span className="text-brand-muted block text-xs">
+                                                Invited · link works until{' '}
+                                                {new Date(i.expires_at).toLocaleDateString('en-AU', { day: 'numeric', month: 'short' })}
+                                            </span>
+                                        </span>
+                                    </span>
+                                </td>
+                                <td>
+                                    <Pill tone="amber">{i.role_label}: waiting to accept</Pill>
+                                </td>
+                                <td />
+                                <td />
+                                <td className="px-4 text-right">
+                                    {canManage && (
+                                        <button
+                                            aria-label={`Cancel invitation for ${i.email}`}
+                                            type="button"
+                                            className={buttonDanger}
+                                            onClick={() => router.delete(`/agency/team/invitations/${i.id}`, { preserveScroll: true })}
+                                        >
+                                            Cancel invitation
+                                        </button>
+                                    )}
+                                </td>
+                            </tr>
+                        ))}
+                    </tbody>
+                </table>
             </div>
+
+            {agentPlans.length > 0 && seats.length > 0 && (
+                <div id="plans" className="mt-6 scroll-mt-4">
+                    <AgentPlans seats={seats} plans={agentPlans} interval={interval} trial={trial} canManage={canManage} />
+                </div>
+            )}
+
+            {canManage && agentPlans.length > 0 && (
+                <PageNote>
+                    <NewAgentsPay value={agentsPay} />
+                </PageNote>
+            )}
         </BackOfficeShell>
     );
 }

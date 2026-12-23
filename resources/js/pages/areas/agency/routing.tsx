@@ -1,4 +1,4 @@
-import { Link, router, useForm } from '@inertiajs/react';
+import { router, useForm } from '@inertiajs/react';
 import { useState } from 'react';
 
 import InputError from '@/components/input-error';
@@ -6,6 +6,8 @@ import { FlashStatus } from '@/components/soldly/flash-status';
 import { PageHeader } from '@/components/soldly/page-header';
 import { SectionCard } from '@/components/soldly/section-card';
 import { type SuburbOption, SuburbPicker } from '@/components/soldly/suburb-picker';
+import { TeamTabs } from '@/components/soldly/team-tabs';
+import { Initials, Pill } from '@/components/soldly/workspace';
 import BackOfficeShell from '@/layouts/back-office-shell';
 
 interface AgentRow {
@@ -121,9 +123,22 @@ function AgentForm({
     });
 
     return (
-        <details className="border-brand-line rounded-xl border p-3">
-            <summary className="cursor-pointer font-medium">
-                {agent.name} · {agent.available ? 'taking leads' : 'away'} · {agent.suburbs.length} suburbs
+        <details className="border-brand-line group rounded-xl border bg-white p-3">
+            <summary className="flex cursor-pointer list-none flex-wrap items-center gap-3">
+                <Initials name={agent.name} />
+                <span className="min-w-40 font-semibold">{agent.name}</span>
+                <Pill tone={agent.available ? 'green' : 'amber'}>{agent.available ? 'Taking leads' : 'Away'}</Pill>
+                <span className="text-brand-muted min-w-0 flex-1 truncate text-sm">
+                    {agent.suburbs.length === 0
+                        ? 'No suburbs yet'
+                        : `${agent.suburbs
+                              .slice(0, 3)
+                              .map((x) => x.label)
+                              .join(', ')}${agent.suburbs.length > 3 ? ` and ${agent.suburbs.length - 3} more` : ''}`}
+                    {agent.lead_cap ? ` · at most ${agent.lead_cap} unanswered` : ''}
+                </span>
+                <span className="text-brand-green text-sm font-semibold group-open:hidden">Edit</span>
+                <span className="text-brand-green hidden text-sm font-semibold group-open:inline">Close</span>
             </summary>
             <form
                 className="mt-3 grid gap-3 sm:grid-cols-2"
@@ -548,12 +563,8 @@ export default function Routing({
                 title="Lead routing"
                 description={`Every enquiry and seller lead goes to one agent, who has ${reply_minutes} business minutes to reply before it moves to the next agent and the principal is told.`}
             />
+            <TeamTabs current="Lead routing" />
             <FlashStatus />
-            <p>
-                <Link href="/agency/team" className="underline">
-                    Back to the team
-                </Link>
-            </p>
             <SectionCard title="Agents">
                 <div className="grid gap-3">
                     {agents.map((a) => (

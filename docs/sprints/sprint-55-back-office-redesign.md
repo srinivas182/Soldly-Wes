@@ -59,3 +59,12 @@ up and Last two weeks tabs; inspections grouped by day as rows with the time, ho
 Run sheet (or Follow up) button; requests and "helping at today's opens" beside them; the add form opens
 from "+ Add inspection times" (open by default when there are none); "who manages the times" at the foot of
 the page. Used by agency, agent and seller.
+
+## 55.6 Team and lead routing
+
+The Team pages as one row of tabs (People, Lead routing, Earnings and splits, Text numbers, Network agents,
+AI credits) instead of loose buttons and a link; numbers at the top (people, agents, waiting to accept,
+places left); one table of people with role, plan and who pays, with pending invitations in the same table;
+"+ Invite people" opens the form; agents' plans below; "agents who join from now on" at the foot of the
+page. Lead routing: the same tabs, and each agent's row shows whether they take leads, their suburbs and
+their limit at a glance, with Edit to open it.
