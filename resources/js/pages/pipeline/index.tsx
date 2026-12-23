@@ -10,7 +10,7 @@ import { PipelineTabs } from '@/components/soldly/pipeline-tabs';
 import { PipelineViews, type SavedView } from '@/components/soldly/pipeline-views';
 import { ScrollBoard } from '@/components/soldly/scroll-board';
 import { SectionCard } from '@/components/soldly/section-card';
-import { button as outline, PageNote, StatStrip } from '@/components/soldly/workspace';
+import { buttonPrimary, button as outline, PageNote, StatStrip } from '@/components/soldly/workspace';
 import BackOfficeShell from '@/layouts/back-office-shell';
 
 interface DealRow {
@@ -59,8 +59,19 @@ interface Prefill {
 const money = (cents: number) => `$${Math.round(cents / 100).toLocaleString('en-AU')}`;
 const input = 'border-brand-line mt-1 block w-full rounded-xl border bg-white px-3 py-2';
 
-function AddProspect({ area, types, prefill }: { area: string; types: Record<string, string>; prefill?: Prefill | null }) {
-    const [open, setOpen] = useState(Boolean(prefill));
+function AddProspect({
+    area,
+    types,
+    prefill,
+    open,
+    setOpen,
+}: {
+    area: string;
+    types: Record<string, string>;
+    prefill?: Prefill | null;
+    open: boolean;
+    setOpen: (open: boolean) => void;
+}) {
     const form = useForm({
         name: prefill?.name ?? '',
         email: prefill?.email ?? '',
@@ -134,11 +145,7 @@ function AddProspect({ area, types, prefill }: { area: string; types: Record<str
                 </button>
             </div>
         </form>
-    ) : (
-        <button type="button" className="bg-brand-green rounded-xl px-4 py-2 font-semibold text-white" onClick={() => setOpen(true)}>
-            Add a prospect
-        </button>
-    );
+    ) : null;
 }
 
 /** Moves a prospect to another stage: from the card's dropdown, or by dropping it on a column. */
@@ -525,6 +532,7 @@ export default function PipelineIndex({
     const [over, setOver] = useState<string | null>(null);
     const [losing, setLosing] = useState<DealRow | null>(null);
     const [showSold, setShowSold] = useState(false);
+    const [adding, setAdding] = useState(Boolean(prefill));
     const show = (deal: number | null) =>
         router.get(`/${area}/pipeline`, { ...filters, deal: deal ?? undefined }, { preserveState: true, preserveScroll: true, only: ['panel'] });
     const inStage = (stage: string) => deals.filter((d) => d.stage === stage);
@@ -545,18 +553,25 @@ export default function PipelineIndex({
                 title={area === 'agent' ? 'My pipeline' : 'Seller pipeline'}
                 description="From first contact to sold. Drag a card, or use Move on it."
                 actions={
-                    <div role="group" aria-label="View" className="flex gap-1">
-                        {(['board', 'list'] as const).map((v) => (
-                            <button
-                                key={v}
-                                type="button"
-                                aria-pressed={view === v}
-                                onClick={() => view !== v && filter('view', v)}
-                                className={view === v ? outline : `${outline} opacity-60`}
-                            >
-                                {v === 'board' ? 'Board' : 'List'}
+                    <div className="flex flex-wrap gap-2">
+                        <div role="group" aria-label="View" className="flex gap-1">
+                            {(['board', 'list'] as const).map((v) => (
+                                <button
+                                    key={v}
+                                    type="button"
+                                    aria-pressed={view === v}
+                                    onClick={() => view !== v && filter('view', v)}
+                                    className={view === v ? outline : `${outline} opacity-60`}
+                                >
+                                    {v === 'board' ? 'Board' : 'List'}
+                                </button>
+                            ))}
+                        </div>
+                        {!adding && (
+                            <button type="button" className={buttonPrimary} onClick={() => setAdding(true)}>
+                                + Add a prospect
                             </button>
-                        ))}
+                        )}
                     </div>
                 }
             />
@@ -574,65 +589,76 @@ export default function PipelineIndex({
                     },
                 ]}
             />
-            <PipelineViews base={`/${area}/pipeline`} filters={filters} presets={presets} views={views} canShare={canShareViews} />
-            <div className="mb-4 flex flex-wrap items-center gap-2 text-sm">
-                <AddProspect area={area} types={property_types} prefill={prefill} />
-                <span className="flex-1" />
-                {area === 'agency' && (
-                    <label>
-                        Agent
-                        <select
-                            className="border-brand-line ml-2 min-h-9 rounded-xl border bg-white px-2.5"
-                            value={filters.agent ?? ''}
-                            onChange={(e) => filter('agent', e.target.value)}
-                        >
-                            <option value="">Everyone</option>
-                            {agents.map((a) => (
-                                <option key={a.id} value={a.id}>
-                                    {a.name}
-                                </option>
-                            ))}
-                        </select>
-                    </label>
-                )}
-                {offices.length > 1 && (
-                    <label>
-                        Office
-                        <select
-                            className="border-brand-line ml-2 min-h-9 rounded-xl border bg-white px-2.5"
-                            value={filters.office ?? ''}
-                            onChange={(e) => filter('office', e.target.value)}
-                        >
-                            <option value="">All</option>
-                            {offices.map((o) => (
-                                <option key={o.id} value={o.id}>
-                                    {o.name}
-                                </option>
-                            ))}
-                        </select>
-                    </label>
-                )}
-                <label>
-                    Source
-                    <select
-                        className="border-brand-line ml-2 min-h-9 rounded-xl border bg-white px-2.5"
-                        value={filters.source ?? ''}
-                        onChange={(e) => filter('source', e.target.value)}
-                    >
-                        <option value="">All</option>
-                        {Object.entries(sources).map(([k, v]) => (
-                            <option key={k} value={k}>
-                                {v}
-                            </option>
-                        ))}
-                    </select>
-                </label>
-                {view === 'board' && (
-                    <button type="button" className={outline} aria-pressed={showSold} onClick={() => setShowSold(!showSold)}>
-                        {showSold ? 'Hide Sold' : 'Show Sold'}
-                    </button>
-                )}
-            </div>
+            {adding && (
+                <div className="border-brand-line mb-5 rounded-2xl border bg-white p-5">
+                    <AddProspect area={area} types={property_types} prefill={prefill} open={adding} setOpen={setAdding} />
+                </div>
+            )}
+            <PipelineViews
+                base={`/${area}/pipeline`}
+                filters={filters}
+                presets={presets}
+                views={views}
+                canShare={canShareViews}
+                end={
+                    <>
+                        {area === 'agency' && (
+                            <label>
+                                <span className="sr-only">Agent</span>
+                                <select
+                                    className="border-brand-line min-h-9 max-w-48 rounded-xl border bg-white px-2.5"
+                                    value={filters.agent ?? ''}
+                                    onChange={(e) => filter('agent', e.target.value)}
+                                >
+                                    <option value="">Agent: everyone</option>
+                                    {agents.map((a) => (
+                                        <option key={a.id} value={a.id}>
+                                            Agent: {a.name}
+                                        </option>
+                                    ))}
+                                </select>
+                            </label>
+                        )}
+                        {offices.length > 1 && (
+                            <label>
+                                <span className="sr-only">Office</span>
+                                <select
+                                    className="border-brand-line min-h-9 max-w-48 rounded-xl border bg-white px-2.5"
+                                    value={filters.office ?? ''}
+                                    onChange={(e) => filter('office', e.target.value)}
+                                >
+                                    <option value="">Office: all</option>
+                                    {offices.map((o) => (
+                                        <option key={o.id} value={o.id}>
+                                            {o.name}
+                                        </option>
+                                    ))}
+                                </select>
+                            </label>
+                        )}
+                        <label>
+                            <span className="sr-only">Source</span>
+                            <select
+                                className="border-brand-line min-h-9 max-w-48 rounded-xl border bg-white px-2.5"
+                                value={filters.source ?? ''}
+                                onChange={(e) => filter('source', e.target.value)}
+                            >
+                                <option value="">Source: all</option>
+                                {Object.entries(sources).map(([k, v]) => (
+                                    <option key={k} value={k}>
+                                        {v}
+                                    </option>
+                                ))}
+                            </select>
+                        </label>
+                        {view === 'board' && (
+                            <button type="button" className={outline} aria-pressed={showSold} onClick={() => setShowSold(!showSold)}>
+                                {showSold ? 'Hide Sold' : 'Show Sold'}
+                            </button>
+                        )}
+                    </>
+                }
+            />
             {view === 'board' ? (
                 <>
                     <p className="text-brand-muted mb-2 text-sm md:hidden">Swipe a card left or right to move it, or use the arrows.</p>

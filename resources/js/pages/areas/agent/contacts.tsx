@@ -2,11 +2,11 @@ import { Link, router, useForm, usePage } from '@inertiajs/react';
 import { type FormEventHandler, useState } from 'react';
 
 import InputError from '@/components/input-error';
-import { type CallListPerson, CallListItem } from '@/components/soldly/call-list';
+import { type CallListPerson } from '@/components/soldly/call-list';
 import { PageHeader } from '@/components/soldly/page-header';
 import { SectionCard } from '@/components/soldly/section-card';
 import { TagsInput } from '@/components/soldly/tags-input';
-import { FilterTabs, Initials, button as outline, Pill } from '@/components/soldly/workspace';
+import { buttonPrimary, FilterTabs, Initials, button as outline, PageNote, Pill } from '@/components/soldly/workspace';
 import BackOfficeShell from '@/layouts/back-office-shell';
 import { type SharedData } from '@/types';
 
@@ -70,6 +70,7 @@ export default function AgentContacts({
 }: AgentContactsProps) {
     const { flash } = usePage<SharedData>().props;
     const [q, setQ] = useState(filters.q);
+    const [panel, setPanel] = useState<'add' | 'import' | null>(null);
     const [adding, setAdding] = useState(false);
     const [reading, setReading] = useState(false);
     const [cardError, setCardError] = useState<string | null>(null);
@@ -139,31 +140,33 @@ export default function AgentContacts({
                         : 'The people you look after. Your principal sees them too.'
                 }
                 actions={
-                    <span className="flex flex-wrap gap-2">
-                        <Link
-                            href="/agent/plans"
-                            className="border-brand-line inline-flex min-h-10 items-center rounded-full border bg-white px-4 text-sm font-medium"
-                        >
+                    <>
+                        <Link href="/agent/call-list" className={outline}>
+                            Who to call{call_list.length > 0 ? ` (${call_list.length})` : ''}
+                        </Link>
+                        <Link href="/agent/plans" className={outline}>
                             Follow-up plans
                         </Link>
-                        {exportStatus === 'approved' ? (
-                            <a
-                                href="/agent/contacts-export"
-                                className="border-brand-line inline-flex min-h-10 items-center rounded-full border bg-white px-4 text-sm font-medium"
-                            >
-                                Download my private contacts
-                            </a>
-                        ) : (
-                            <button
-                                type="button"
-                                disabled={exportStatus === 'waiting'}
-                                onClick={() => router.post('/agent/contacts-export', {}, { preserveScroll: true })}
-                                className="border-brand-line inline-flex min-h-10 items-center rounded-full border bg-white px-4 text-sm font-medium disabled:opacity-60"
-                            >
-                                {exportStatus === 'waiting' ? 'Export asked for' : 'Ask for a copy of my private contacts'}
-                            </button>
-                        )}
-                    </span>
+                        <button
+                            type="button"
+                            className={outline}
+                            aria-expanded={panel === 'import'}
+                            onClick={() => setPanel(panel === 'import' ? null : 'import')}
+                        >
+                            Import
+                        </button>
+                        <button
+                            type="button"
+                            className={buttonPrimary}
+                            aria-expanded={panel === 'add'}
+                            onClick={() => {
+                                setPanel(panel === 'add' ? null : 'add');
+                                setAdding(true);
+                            }}
+                        >
+                            + Add a contact
+                        </button>
+                    </>
                 }
             />
             {typeof flash.status === 'string' && (
@@ -172,7 +175,7 @@ export default function AgentContacts({
                 </p>
             )}
 
-            <div className="grid gap-5 xl:grid-cols-[1.4fr_1fr]">
+            <div className="grid gap-5">
                 <div className="grid content-start gap-5">
                     <div className="grid gap-3">
                         <form
@@ -273,198 +276,209 @@ export default function AgentContacts({
                     </SectionCard>
                 </div>
 
-                <div className="grid content-start gap-5">
-                    <SectionCard title="Who to call today">
-                        {call_list.length === 0 ? (
-                            <p className="text-sm">Nobody needs a call right now.</p>
-                        ) : (
-                            <ul className="divide-brand-line divide-y">
-                                {call_list.map((p) => (
-                                    <CallListItem key={p.contact.id} person={p} />
-                                ))}
-                            </ul>
-                        )}
-                        <Link href="/agent/call-list" className="text-brand-green mt-2 inline-block text-sm font-semibold underline">
-                            See the full list
-                        </Link>
-                    </SectionCard>
-
-                    <SectionCard title="Add someone">
-                        <div className="grid gap-3">
-                            <div className="flex flex-wrap gap-2">
-                                <button type="button" className={button} onClick={() => setAdding((a) => !a)} aria-expanded={adding}>
-                                    {adding ? 'Close' : 'Add a contact'}
-                                </button>
-                                {card_reader && (
-                                    <label className={`${ghost} cursor-pointer`}>
-                                        {reading ? 'Reading the card…' : 'Scan a business card'}
-                                        <input
-                                            type="file"
-                                            accept="image/*"
-                                            capture="environment"
-                                            className="sr-only"
-                                            onChange={(e) => void readCard(e.target.files?.[0])}
-                                        />
-                                    </label>
+                <div className="order-first grid content-start gap-5 empty:hidden">
+                    {panel === 'add' && (
+                        <SectionCard title="Add someone">
+                            <div className="grid gap-3">
+                                <div className="flex flex-wrap gap-2">
+                                    <button type="button" className={button} onClick={() => setAdding((a) => !a)} aria-expanded={adding}>
+                                        {adding ? 'Close' : 'Add a contact'}
+                                    </button>
+                                    {card_reader && (
+                                        <label className={`${ghost} cursor-pointer`}>
+                                            {reading ? 'Reading the card…' : 'Scan a business card'}
+                                            <input
+                                                type="file"
+                                                accept="image/*"
+                                                capture="environment"
+                                                className="sr-only"
+                                                onChange={(e) => void readCard(e.target.files?.[0])}
+                                            />
+                                        </label>
+                                    )}
+                                </div>
+                                {cardError && (
+                                    <p role="alert" className="text-sm text-red-700">
+                                        {cardError}
+                                    </p>
                                 )}
-                            </div>
-                            {cardError && (
-                                <p role="alert" className="text-sm text-red-700">
-                                    {cardError}
-                                </p>
-                            )}
-                            {adding && (
-                                <form onSubmit={save} className="grid gap-3">
-                                    <label className="text-sm font-medium">
-                                        Name
-                                        <input className={field} value={add.data.name} onChange={(e) => add.setData('name', e.target.value)} />
-                                    </label>
-                                    <label className="text-sm font-medium">
-                                        Mobile
-                                        <input
-                                            type="tel"
-                                            className={field}
-                                            value={add.data.mobile}
-                                            onChange={(e) => add.setData('mobile', e.target.value)}
-                                        />
-                                        <InputError message={add.errors.mobile} />
-                                    </label>
-                                    <label className="text-sm font-medium">
-                                        Email
-                                        <input
-                                            type="email"
-                                            className={field}
-                                            value={add.data.email}
-                                            onChange={(e) => add.setData('email', e.target.value)}
-                                        />
-                                        <InputError message={add.errors.email} />
-                                    </label>
-                                    <label className="text-sm font-medium">
-                                        Type
-                                        <select className={field} value={add.data.kind} onChange={(e) => add.setData('kind', e.target.value)}>
-                                            {Object.entries(kinds).map(([k, v]) => (
-                                                <option key={k} value={k}>
-                                                    {v}
-                                                </option>
-                                            ))}
-                                        </select>
-                                    </label>
-                                    <label className="text-sm font-medium" htmlFor="add-tags">
-                                        Tags
-                                    </label>
-                                    <TagsInput id="add-tags" className={field} value={add.data.tags} onChange={(t) => add.setData('tags', t)} />
-                                    <label className="text-sm font-medium">
-                                        Address
-                                        <input className={field} value={add.data.address} onChange={(e) => add.setData('address', e.target.value)} />
-                                    </label>
-                                    <label className="text-sm font-medium">
-                                        Note
-                                        <textarea
-                                            rows={2}
-                                            className={field}
-                                            value={add.data.notes}
-                                            onChange={(e) => add.setData('notes', e.target.value)}
-                                        />
-                                    </label>
-                                    {sharing === 'team' && (
+                                {adding && (
+                                    <form onSubmit={save} className="grid gap-3">
+                                        <label className="text-sm font-medium">
+                                            Name
+                                            <input className={field} value={add.data.name} onChange={(e) => add.setData('name', e.target.value)} />
+                                        </label>
+                                        <label className="text-sm font-medium">
+                                            Mobile
+                                            <input
+                                                type="tel"
+                                                className={field}
+                                                value={add.data.mobile}
+                                                onChange={(e) => add.setData('mobile', e.target.value)}
+                                            />
+                                            <InputError message={add.errors.mobile} />
+                                        </label>
+                                        <label className="text-sm font-medium">
+                                            Email
+                                            <input
+                                                type="email"
+                                                className={field}
+                                                value={add.data.email}
+                                                onChange={(e) => add.setData('email', e.target.value)}
+                                            />
+                                            <InputError message={add.errors.email} />
+                                        </label>
+                                        <label className="text-sm font-medium">
+                                            Type
+                                            <select className={field} value={add.data.kind} onChange={(e) => add.setData('kind', e.target.value)}>
+                                                {Object.entries(kinds).map(([k, v]) => (
+                                                    <option key={k} value={k}>
+                                                        {v}
+                                                    </option>
+                                                ))}
+                                            </select>
+                                        </label>
+                                        <label className="text-sm font-medium" htmlFor="add-tags">
+                                            Tags
+                                        </label>
+                                        <TagsInput id="add-tags" className={field} value={add.data.tags} onChange={(t) => add.setData('tags', t)} />
+                                        <label className="text-sm font-medium">
+                                            Address
+                                            <input
+                                                className={field}
+                                                value={add.data.address}
+                                                onChange={(e) => add.setData('address', e.target.value)}
+                                            />
+                                        </label>
+                                        <label className="text-sm font-medium">
+                                            Note
+                                            <textarea
+                                                rows={2}
+                                                className={field}
+                                                value={add.data.notes}
+                                                onChange={(e) => add.setData('notes', e.target.value)}
+                                            />
+                                        </label>
+                                        {sharing === 'team' && (
+                                            <label className="flex items-start gap-2 text-sm">
+                                                <input
+                                                    type="checkbox"
+                                                    className="mt-1"
+                                                    checked={add.data.private}
+                                                    onChange={(e) => add.setData('private', e.target.checked)}
+                                                />
+                                                Private (only you and your principal see them)
+                                            </label>
+                                        )}
                                         <label className="flex items-start gap-2 text-sm">
                                             <input
                                                 type="checkbox"
                                                 className="mt-1"
-                                                checked={add.data.private}
-                                                onChange={(e) => add.setData('private', e.target.checked)}
+                                                checked={add.data.marketing}
+                                                onChange={(e) => add.setData('marketing', e.target.checked)}
                                             />
-                                            Private (only you and your principal see them)
+                                            They agreed to receive marketing from us
                                         </label>
-                                    )}
-                                    <label className="flex items-start gap-2 text-sm">
+                                        {add.data.marketing && (
+                                            <label className="flex items-start gap-2 pl-6 text-sm">
+                                                <input
+                                                    type="checkbox"
+                                                    className="mt-1"
+                                                    checked={add.data.confirm_marketing}
+                                                    onChange={(e) => add.setData('confirm_marketing', e.target.checked)}
+                                                />
+                                                I confirm they told me so
+                                            </label>
+                                        )}
+                                        <InputError message={add.errors.confirm_marketing} />
+                                        <div>
+                                            <button type="submit" className={button} disabled={add.processing}>
+                                                Save contact
+                                            </button>
+                                        </div>
+                                    </form>
+                                )}
+                            </div>
+                        </SectionCard>
+                    )}
+
+                    {(panel === 'import' || pending) && (
+                        <SectionCard title="Bring contacts across">
+                            {pending ? (
+                                <div className="grid gap-3 text-sm">
+                                    <p>
+                                        <span className="font-medium break-all">{pending.source}</span>: {pending.counts.new} new,{' '}
+                                        {pending.counts.merge} already in your contacts (details are added), {pending.counts.skip} skipped of{' '}
+                                        {pending.total}. Nothing has changed yet.
+                                    </p>
+                                    <div className="flex flex-wrap gap-2">
+                                        <button
+                                            type="button"
+                                            className={button}
+                                            onClick={() => router.post(`/agent/contacts/import/${pending.id}/run`, {}, { preserveScroll: true })}
+                                        >
+                                            Import {pending.counts.new + pending.counts.merge} contacts
+                                        </button>
+                                        <button
+                                            type="button"
+                                            className={ghost}
+                                            onClick={() => router.delete(`/agent/contacts/import/${pending.id}`, { preserveScroll: true })}
+                                        >
+                                            Start again
+                                        </button>
+                                    </div>
+                                </div>
+                            ) : (
+                                <form
+                                    className="grid gap-3"
+                                    onSubmit={(e) => {
+                                        e.preventDefault();
+                                        upload.post('/agent/contacts/import', { forceFormData: true, preserveScroll: true });
+                                    }}
+                                >
+                                    <p className="text-sm">
+                                        Export your phone’s contacts (a .vcf file) or a spreadsheet (.csv) and upload it. You check what will happen
+                                        first; the contacts become yours. People without marketing consent are kept, but not marketed to.
+                                    </p>
+                                    <label className="text-sm font-medium">
+                                        Contacts file
                                         <input
-                                            type="checkbox"
-                                            className="mt-1"
-                                            checked={add.data.marketing}
-                                            onChange={(e) => add.setData('marketing', e.target.checked)}
+                                            type="file"
+                                            accept=".vcf,.csv,text/vcard,text/csv"
+                                            className={field}
+                                            onChange={(e) => upload.setData('file', e.target.files?.[0] ?? null)}
                                         />
-                                        They agreed to receive marketing from us
+                                        <InputError message={upload.errors.file} />
                                     </label>
-                                    {add.data.marketing && (
-                                        <label className="flex items-start gap-2 pl-6 text-sm">
-                                            <input
-                                                type="checkbox"
-                                                className="mt-1"
-                                                checked={add.data.confirm_marketing}
-                                                onChange={(e) => add.setData('confirm_marketing', e.target.checked)}
-                                            />
-                                            I confirm they told me so
-                                        </label>
-                                    )}
-                                    <InputError message={add.errors.confirm_marketing} />
                                     <div>
-                                        <button type="submit" className={button} disabled={add.processing}>
-                                            Save contact
+                                        <button type="submit" className={ghost} disabled={!upload.data.file || upload.processing}>
+                                            Check the file
                                         </button>
                                     </div>
                                 </form>
                             )}
-                        </div>
-                    </SectionCard>
-
-                    <SectionCard title="Bring contacts across">
-                        {pending ? (
-                            <div className="grid gap-3 text-sm">
-                                <p>
-                                    <span className="font-medium break-all">{pending.source}</span>: {pending.counts.new} new, {pending.counts.merge}{' '}
-                                    already in your contacts (details are added), {pending.counts.skip} skipped of {pending.total}. Nothing has
-                                    changed yet.
-                                </p>
-                                <div className="flex flex-wrap gap-2">
-                                    <button
-                                        type="button"
-                                        className={button}
-                                        onClick={() => router.post(`/agent/contacts/import/${pending.id}/run`, {}, { preserveScroll: true })}
-                                    >
-                                        Import {pending.counts.new + pending.counts.merge} contacts
-                                    </button>
-                                    <button
-                                        type="button"
-                                        className={ghost}
-                                        onClick={() => router.delete(`/agent/contacts/import/${pending.id}`, { preserveScroll: true })}
-                                    >
-                                        Start again
-                                    </button>
-                                </div>
-                            </div>
-                        ) : (
-                            <form
-                                className="grid gap-3"
-                                onSubmit={(e) => {
-                                    e.preventDefault();
-                                    upload.post('/agent/contacts/import', { forceFormData: true, preserveScroll: true });
-                                }}
-                            >
-                                <p className="text-sm">
-                                    Export your phone’s contacts (a .vcf file) or a spreadsheet (.csv) and upload it. You check what will happen
-                                    first; the contacts become yours. People without marketing consent are kept, but not marketed to.
-                                </p>
-                                <label className="text-sm font-medium">
-                                    Contacts file
-                                    <input
-                                        type="file"
-                                        accept=".vcf,.csv,text/vcard,text/csv"
-                                        className={field}
-                                        onChange={(e) => upload.setData('file', e.target.files?.[0] ?? null)}
-                                    />
-                                    <InputError message={upload.errors.file} />
-                                </label>
-                                <div>
-                                    <button type="submit" className={ghost} disabled={!upload.data.file || upload.processing}>
-                                        Check the file
-                                    </button>
-                                </div>
-                            </form>
-                        )}
-                    </SectionCard>
+                        </SectionCard>
+                    )}
                 </div>
             </div>
+            <PageNote>
+                {exportStatus === 'approved' ? (
+                    <a href="/agent/contacts-export" className="underline">
+                        Download my private contacts
+                    </a>
+                ) : (
+                    <button
+                        type="button"
+                        disabled={exportStatus === 'waiting'}
+                        onClick={() => router.post('/agent/contacts-export', {}, { preserveScroll: true })}
+                        className="underline disabled:no-underline"
+                    >
+                        {exportStatus === 'waiting'
+                            ? 'You asked for a copy of your private contacts.'
+                            : 'Ask your principal for a copy of your private contacts'}
+                    </button>
+                )}
+            </PageNote>
         </BackOfficeShell>
     );
 }

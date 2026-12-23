@@ -187,7 +187,7 @@ export default function Contacts({ filters, kinds, contacts, preview, history, t
             </Toolbar>
 
             <div className={`grid items-start gap-4 ${person ? 'xl:grid-cols-[minmax(0,1fr)_360px]' : ''}`}>
-                <div className="border-brand-line min-w-0 overflow-x-auto rounded-2xl border bg-white">
+                <div className="border-brand-line relative min-w-0 overflow-x-auto rounded-2xl border bg-white">
                     {contacts.data.length === 0 ? (
                         <p className="text-brand-muted p-6 text-sm">
                             No contacts here. Buyers are added when they enquire, or import them from your old CRM.

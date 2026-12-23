@@ -155,7 +155,7 @@ export default function InboxPage(props: InboxProps) {
                     ]}
                 />
             )}
-            <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(280px,360px)_minmax(0,1fr)]">
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(260px,320px)_minmax(0,1fr)]">
                 <section aria-label="Conversations" className={current ? 'hidden min-w-0 lg:block' : 'min-w-0'}>
                     <div className="flex flex-wrap gap-1" role="tablist" aria-label="Show">
                         {tabs.map(([key, label, count]) => (
@@ -194,7 +194,7 @@ export default function InboxPage(props: InboxProps) {
                     {conversations.length === 0 ? (
                         <p className="text-brand-muted mt-6 text-sm">Nothing here. New enquiries appear as soon as they arrive.</p>
                     ) : (
-                        <ul className="mt-3 grid gap-2">
+                        <ul className="mt-3 grid grid-cols-1 gap-2">
                             {conversations.map((c) => {
                                 const late = c.waiting_minutes !== null && c.waiting_minutes > target;
                                 const on = current?.id === c.id;
@@ -282,7 +282,7 @@ function ConversationPane({
     const patch = (data: Record<string, string | number | null>) => router.patch(`${base}/${current.id}`, data, { preserveScroll: true });
 
     return (
-        <div className={`grid gap-4 ${area !== 'seller' ? 'xl:grid-cols-[minmax(0,1fr)_280px]' : ''}`}>
+        <div className={`grid gap-4 ${area !== 'seller' ? 'xl:grid-cols-[minmax(0,1fr)_250px]' : ''}`}>
             <section
                 aria-label={`Conversation with ${current.contact?.name ?? 'buyer'}`}
                 className="border-brand-line flex min-h-[60vh] min-w-0 flex-col overflow-hidden rounded-2xl border bg-white"
