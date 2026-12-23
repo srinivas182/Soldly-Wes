@@ -41,9 +41,9 @@ class CommandCentre
         $rows = $this->revenue->monthly(12);
 
         return [
-            'months' => array_values(array_map(fn (array $r): string => (string) $r['month'], $rows)),
-            'mrr' => array_values(array_map(fn (array $r): ?int => $r['mrr_cents'] === null ? null : (int) $r['mrr_cents'], $rows)),
-            'paying' => array_values(array_map(fn (array $r): ?int => $r['paying_agencies'] === null ? null : (int) $r['paying_agencies'], $rows)),
+            'months' => array_map(fn (array $r): string => (string) $r['month'], $rows),
+            'mrr' => array_map(fn (array $r): ?int => $r['mrr_cents'] === null ? null : (int) $r['mrr_cents'], $rows),
+            'paying' => array_map(fn (array $r): ?int => $r['paying_agencies'] === null ? null : (int) $r['paying_agencies'], $rows),
         ];
     }
 
@@ -57,7 +57,7 @@ class CommandCentre
         return [
             'ending_7_days' => $week->count(),
             'no_card' => $week->filter(fn (AgencySubscription $s) => ! $s->hasCard())->count(),
-            'list' => $soon->take(5)->map(fn (AgencySubscription $s): array => [
+            'list' => array_values($soon->take(5)->map(fn (AgencySubscription $s): array => [
                 'agency_id' => $s->agency_id,
                 'name' => $s->agency->name ?? '–',
                 'plan' => $s->plan->name ?? null,
@@ -65,7 +65,7 @@ class CommandCentre
                 'has_card' => $s->hasCard(),
                 'people' => DB::table('agency_user')->where('agency_id', $s->agency_id)->count(),
                 'listings' => DB::table('listings')->where('agency_id', $s->agency_id)->count(),
-            ])->values()->all(),
+            ])->all()),
         ];
     }
 
