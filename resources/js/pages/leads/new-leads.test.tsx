@@ -76,20 +76,45 @@ describe('New leads (Sprint 50.4)', () => {
                 ]}
             />,
         );
-        const [buyer, seller] = screen.getAllByRole('listitem');
-        expect(within(buyer).getByRole('link', { name: /Call/ })).toHaveAttribute('href', 'tel:0412555019');
-        expect(within(buyer).getByRole('link', { name: /Reply/ })).toHaveAttribute('href', '/agent/inbox/3');
-        expect(within(buyer).getByRole('link', { name: 'Make a seller prospect' })).toHaveAttribute(
+        // The first lead is open on the right; the list holds both.
+        expect(screen.getAllByRole('listitem')).toHaveLength(2);
+        const detail = () => screen.getByRole('region', { name: /^Lead:/ });
+        expect(within(detail()).getByRole('link', { name: /Call 0412 555 019/ })).toHaveAttribute('href', 'tel:0412555019');
+        expect(within(detail()).getByRole('link', { name: /Reply/ })).toHaveAttribute('href', '/agent/inbox/3');
+        expect(within(detail()).getByRole('link', { name: 'Make a seller prospect' })).toHaveAttribute(
             'href',
             '/agent/pipeline?contact=4&conversation=3',
         );
-        fireEvent.click(within(buyer).getByRole('button', { name: 'Spam' }));
+        expect(within(detail()).getByText('Answer their question, then offer an inspection time.')).toBeInTheDocument();
+        fireEvent.click(within(detail()).getByRole('button', { name: 'Spam' }));
         expect(post).toHaveBeenCalledWith('/agent/new-leads/conversations/3/not-a-lead', { spam: true }, { preserveScroll: true });
 
-        fireEvent.click(within(seller).getByRole('button', { name: 'I’ve been in touch' }));
+        fireEvent.click(screen.getByRole('button', { name: /Kim Park/ }));
+        expect(detail()).toHaveAccessibleName('Lead: Kim Park');
+        fireEvent.click(within(detail()).getByRole('button', { name: 'I’ve been in touch' }));
         expect(post).toHaveBeenCalledWith('/agent/pipeline/9/contacted', {}, { preserveScroll: true });
-        fireEvent.click(within(seller).getByRole('button', { name: 'Not a lead' }));
+        fireEvent.click(within(detail()).getByRole('button', { name: 'Not a lead' }));
         expect(post).toHaveBeenCalledWith('/agent/new-leads/deals/9/not-a-lead', {}, { preserveScroll: true });
+
+        // Filter tabs (Sprint 55.1).
+        fireEvent.click(screen.getByRole('button', { name: /^Sellers/ }));
+        expect(screen.getAllByRole('listitem')).toHaveLength(1);
+        expect(screen.getByRole('button', { name: /^Sellers/ })).toHaveAttribute('aria-pressed', 'true');
+    });
+
+    it('shows the numbers at the top', () => {
+        render(
+            <NewLeads
+                area="agency"
+                agents={[]}
+                agent={null}
+                replyTimes={[]}
+                items={[]}
+                stats={{ waiting: 3, due_soon: 1, overdue: 0, typical_reply: 18 }}
+            />,
+        );
+        expect(screen.getByText('Due within an hour').nextSibling).toHaveTextContent('1');
+        expect(screen.getByText('Team’s typical first reply').nextSibling).toHaveTextContent('18 min');
     });
 
     it('says when everyone is caught up', () => {

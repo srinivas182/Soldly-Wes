@@ -58,7 +58,10 @@ class NewLeadsTest extends TestCase
         $this->actingAs($this->sam)->get('http://localhost/agent/new-leads')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
             ->component('leads/new-leads')->has('items', 2)
             ->where('items.0.name', 'Chloe Martin')->where('items.0.type', 'buyer')->where('items.0.overdue', true)
-            ->where('items.1.name', 'Kim Park')->where('items.1.type', 'seller')->where('items.1.open', "/agent/pipeline?deal={$fresh->id}"));
+            ->where('items.1.name', 'Kim Park')->where('items.1.type', 'seller')->where('items.1.open', "/agent/pipeline?deal={$fresh->id}")
+            // Sprint 55.1: the numbers at the top and each lead's history.
+            ->where('stats.waiting', 2)->where('stats.overdue', 1)
+            ->where('items.0.history.1.text', 'Given to '.$this->sam->name.' (x)')->has('items.0.history', 2));
     }
 
     public function test_principals_see_everyone_filter_by_agent_and_see_reply_times(): void

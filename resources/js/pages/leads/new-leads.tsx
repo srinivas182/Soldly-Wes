@@ -1,12 +1,27 @@
 import { Link, router } from '@inertiajs/react';
 import { Clock, Mail, MessageSquare, Phone } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
 import { EmptyState } from '@/components/soldly/empty-state';
 import { FlashStatus } from '@/components/soldly/flash-status';
 import { PageHeader } from '@/components/soldly/page-header';
 import { SectionCard } from '@/components/soldly/section-card';
+import {
+    button,
+    buttonDanger,
+    buttonPrimary,
+    DetailCard,
+    Fact,
+    FilterTabs,
+    Initials,
+    MasterDetail,
+    Pill,
+    StatStrip,
+    Toolbar,
+    type PillTone,
+} from '@/components/soldly/workspace';
 import BackOfficeShell from '@/layouts/back-office-shell';
+import { cn } from '@/lib/utils';
 
 interface LeadItem {
     key: string;
@@ -27,6 +42,8 @@ interface LeadItem {
     deal_id: number | null;
     conversation_id: number | null;
     contact_id: number | null;
+    estimate?: string | null;
+    history?: { at: string; text: string }[];
 }
 
 interface NewLeadsProps {
@@ -35,17 +52,11 @@ interface NewLeadsProps {
     agents: { id: number; name: string }[];
     agent: number | null;
     replyTimes: { agent: string; minutes: number | null; leads: number }[];
+    stats?: { waiting: number; due_soon: number; overdue: number; typical_reply: number | null };
 }
 
-const tone: Record<LeadItem['type'], string> = {
-    seller: 'bg-amber-100 text-amber-900',
-    buyer: 'bg-sky-100 text-sky-900',
-    message: 'bg-gray-100 text-gray-800',
-};
-const action =
-    'border-brand-line hover:bg-brand-mint inline-flex min-h-10 items-center gap-1.5 rounded-xl border bg-white px-3 py-1.5 text-sm font-medium';
-const primary =
-    'bg-brand-green border-brand-green inline-flex min-h-10 items-center gap-1.5 rounded-xl border px-3 py-1.5 text-sm font-semibold text-white hover:opacity-90';
+const tone: Record<LeadItem['type'], PillTone> = { seller: 'seller', buyer: 'buyer', message: 'message' };
+const short: Record<LeadItem['type'], string> = { seller: 'Seller', buyer: 'Buyer', message: 'Message' };
 
 /** "Reply in 12 min", "Reply in 3 h" or "Overdue by 5 min", from the routing rules' due time. */
 export function countdown(dueAt: string | null, now: number): { text: string; late: boolean } | null {
@@ -58,40 +69,50 @@ export function countdown(dueAt: string | null, now: number): { text: string; la
 
 const tel = (phone: string) => phone.replace(/\s/g, '');
 
-/** Every new lead in one queue, newest and most urgent first (Sprint 50.4). */
-export default function NewLeads({ area, items, agents, agent, replyTimes }: NewLeadsProps) {
+const minutes = (m: number | null) => (m === null ? 'No replies yet' : m < 60 ? `${m} min` : `${Math.round(m / 60)} h`);
+
+/** What to do next, by kind of lead (Sprint 55.1). */
+export function nextStep(i: LeadItem): string {
+    if (i.type === 'seller') return i.phone ? 'Call them today, then book the appraisal.' : 'Email them today and offer a time for the appraisal.';
+    if (i.type === 'buyer') return 'Answer their question, then offer an inspection time.';
+    return 'Reply, and ask whether they are buying or selling.';
+}
+
+type Filter = 'all' | 'seller' | 'buyer' | 'message' | 'overdue';
+
+/**
+ * Every new lead in one queue (Sprint 50.4), redesigned (Sprint 55.1, owner, 23 Dec 2026): numbers at the top,
+ * filter tabs, a short list on the left and the chosen lead in full on the right, with its next step and history.
+ */
+export default function NewLeads({ area, items, agents, agent, replyTimes, stats }: NewLeadsProps) {
     const [now, setNow] = useState(() => Date.now());
     useEffect(() => {
         const t = window.setInterval(() => setNow(Date.now()), 30_000);
         return () => window.clearInterval(t);
     }, []);
-    const keep = { preserveScroll: true };
+    const [filter, setFilter] = useState<Filter>('all');
+    const [sort, setSort] = useState<'due' | 'newest'>('due');
+    const shown = useMemo(() => {
+        const list = items.filter((i) => (filter === 'all' ? true : filter === 'overdue' ? i.overdue : i.type === filter));
+        return sort === 'newest' ? [...list].sort((a, b) => b.received_at.localeCompare(a.received_at)) : list;
+    }, [items, filter, sort]);
+    const [chosen, setChosen] = useState<string | null>(null);
+    const current = shown.find((i) => i.key === chosen) ?? shown[0] ?? null;
+    const count = (t: Filter) => items.filter((i) => (t === 'overdue' ? i.overdue : i.type === t)).length;
 
     return (
         <BackOfficeShell area={area} title="New leads">
-            <PageHeader
-                title="New leads"
-                description="Every new buyer enquiry, seller prospect and website message, in one place. Reply before the timer runs out, or the lead moves to the next agent."
-            />
+            <PageHeader title="New leads" description="Reply before the timer runs out, or the lead moves to the next agent." />
             <FlashStatus />
-            {area === 'agency' && agents.length > 0 && (
-                <div className="mb-4 flex flex-wrap items-end gap-4">
-                    <label className="text-sm font-medium">
-                        Agent
-                        <select
-                            className="border-brand-line ml-2 rounded-lg border px-2 py-1"
-                            value={agent ?? ''}
-                            onChange={(e) => router.get(`/${area}/new-leads`, { agent: e.target.value || undefined }, { preserveScroll: true })}
-                        >
-                            <option value="">Everyone</option>
-                            {agents.map((a) => (
-                                <option key={a.id} value={a.id}>
-                                    {a.name}
-                                </option>
-                            ))}
-                        </select>
-                    </label>
-                </div>
+            {stats && (
+                <StatStrip
+                    stats={[
+                        { label: 'Waiting for a reply', value: stats.waiting },
+                        { label: 'Due within an hour', value: stats.due_soon, tone: stats.due_soon > 0 ? 'alert' : 'normal' },
+                        { label: 'Overdue', value: stats.overdue, tone: stats.overdue > 0 ? 'alert' : 'normal' },
+                        { label: area === 'agency' ? 'Team’s typical first reply' : 'Your typical first reply', value: minutes(stats.typical_reply) },
+                    ]}
+                />
             )}
 
             {items.length === 0 ? (
@@ -99,133 +120,128 @@ export default function NewLeads({ area, items, agents, agent, replyTimes }: New
                     New enquiries, appraisal requests and website messages appear here the moment they arrive.
                 </EmptyState>
             ) : (
-                <ul className="grid gap-3" aria-label={`${items.length} new leads`}>
-                    {items.map((i) => {
-                        const due = countdown(i.due_at, now);
-                        return (
-                            <li
-                                key={i.key}
-                                className={`rounded-2xl border bg-white p-4 ${i.overdue || due?.late ? 'border-red-300' : 'border-brand-line'}`}
-                            >
-                                <div className="flex flex-wrap items-start justify-between gap-3">
-                                    <div className="min-w-0">
-                                        <p className="flex flex-wrap items-center gap-2 text-xs">
-                                            <span className={`rounded-full px-2 py-0.5 font-semibold ${tone[i.type]}`}>{i.label}</span>
-                                            <span className="text-brand-muted">
-                                                {i.source} · {i.received}
-                                                {area === 'agency' && i.agent ? ` · ${i.agent}` : ''}
-                                                {area === 'agency' && !i.agent ? ' · Not assigned' : ''}
-                                            </span>
-                                        </p>
-                                        <h2 className="mt-1 text-lg font-semibold">
-                                            <Link href={i.open} className="hover:underline">
-                                                {i.name}
-                                            </Link>
-                                        </h2>
-                                        <p className="text-brand-muted text-sm">{i.about}</p>
-                                        {i.message && <p className="mt-1 line-clamp-2 text-sm">“{i.message}”</p>}
-                                    </div>
-                                    {due && (
-                                        <p
-                                            className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-sm font-semibold ${due.late ? 'bg-red-100 text-red-800' : 'bg-brand-mint text-brand-green'}`}
+                <>
+                    <Toolbar
+                        end={
+                            <>
+                                {area === 'agency' && agents.length > 0 && (
+                                    <label className="text-sm font-medium">
+                                        <span className="sr-only">Agent</span>
+                                        <select
+                                            className="border-brand-line min-h-9 rounded-xl border bg-white px-2.5 text-sm"
+                                            value={agent ?? ''}
+                                            onChange={(e) =>
+                                                router.get(`/${area}/new-leads`, { agent: e.target.value || undefined }, { preserveScroll: true })
+                                            }
                                         >
-                                            <Clock className="size-4" aria-hidden="true" /> {due.text}
-                                        </p>
-                                    )}
-                                </div>
-                                <div className="mt-3 flex flex-wrap gap-2">
-                                    {i.phone && (
-                                        <a href={`tel:${tel(i.phone)}`} className={action}>
-                                            <Phone className="size-4" aria-hidden="true" /> Call
-                                        </a>
-                                    )}
-                                    {i.phone && (
-                                        <a href={`sms:${tel(i.phone)}`} className={action}>
-                                            <MessageSquare className="size-4" aria-hidden="true" /> Text
-                                        </a>
-                                    )}
-                                    {i.conversation_id ? (
-                                        <Link href={i.open} className={primary}>
-                                            <Mail className="size-4" aria-hidden="true" /> Reply
-                                        </Link>
-                                    ) : (
-                                        i.email && (
-                                            <a href={`mailto:${i.email}`} className={action}>
-                                                <Mail className="size-4" aria-hidden="true" /> Email
-                                            </a>
-                                        )
-                                    )}
-                                    {i.deal_id !== null && (
-                                        <>
-                                            <Link href={i.open} className={action}>
-                                                Open and book an appraisal
-                                            </Link>
-                                            <button
-                                                type="button"
-                                                className={primary}
-                                                onClick={() => router.post(`/${area}/pipeline/${i.deal_id}/contacted`, {}, keep)}
-                                            >
-                                                I&rsquo;ve been in touch
-                                            </button>
-                                            <button
-                                                type="button"
-                                                className={action}
-                                                onClick={() => router.post(`/${area}/new-leads/deals/${i.deal_id}/not-a-lead`, {}, keep)}
-                                            >
-                                                Not a lead
-                                            </button>
-                                        </>
-                                    )}
-                                    {i.conversation_id !== null && (
-                                        <>
-                                            {i.contact_id !== null && (
-                                                <Link
-                                                    href={`/${area}/pipeline?contact=${i.contact_id}&conversation=${i.conversation_id}`}
-                                                    className={action}
+                                            <option value="">Agent: everyone</option>
+                                            {agents.map((a) => (
+                                                <option key={a.id} value={a.id}>
+                                                    Agent: {a.name}
+                                                </option>
+                                            ))}
+                                        </select>
+                                    </label>
+                                )}
+                                <label className="text-sm font-medium">
+                                    <span className="sr-only">Sort</span>
+                                    <select
+                                        className="border-brand-line min-h-9 rounded-xl border bg-white px-2.5 text-sm"
+                                        value={sort}
+                                        onChange={(e) => setSort(e.target.value as 'due' | 'newest')}
+                                    >
+                                        <option value="due">Sort: due first</option>
+                                        <option value="newest">Sort: newest first</option>
+                                    </select>
+                                </label>
+                            </>
+                        }
+                    >
+                        <FilterTabs<Filter>
+                            label="Show"
+                            value={filter}
+                            onChange={setFilter}
+                            tabs={[
+                                { key: 'all', label: 'All', count: items.length },
+                                { key: 'seller', label: 'Sellers', count: count('seller') },
+                                { key: 'buyer', label: 'Buyers', count: count('buyer') },
+                                { key: 'message', label: 'Messages', count: count('message') },
+                                { key: 'overdue', label: 'Overdue', count: count('overdue') },
+                            ]}
+                        />
+                    </Toolbar>
+                    <MasterDetail
+                        list={
+                            shown.length === 0 ? (
+                                <p className="border-brand-line text-brand-muted rounded-2xl border bg-white p-6 text-center text-sm">
+                                    Nothing here. Try All.
+                                </p>
+                            ) : (
+                                <ul className="grid gap-2" aria-label={`${shown.length} new leads`}>
+                                    {shown.map((i) => {
+                                        const due = countdown(i.due_at, now);
+                                        const on = current?.key === i.key;
+                                        return (
+                                            <li key={i.key}>
+                                                <button
+                                                    type="button"
+                                                    aria-current={on ? 'true' : undefined}
+                                                    onClick={() => setChosen(i.key)}
+                                                    className={cn(
+                                                        'hover:border-brand-green w-full rounded-2xl border bg-white p-3.5 text-left',
+                                                        on
+                                                            ? 'border-brand-green ring-brand-green ring-1'
+                                                            : i.overdue || due?.late
+                                                              ? 'border-red-300'
+                                                              : 'border-brand-line',
+                                                    )}
                                                 >
-                                                    Make a seller prospect
-                                                </Link>
-                                            )}
-                                            <button
-                                                type="button"
-                                                className={action}
-                                                onClick={() =>
-                                                    router.post(`/${area}/new-leads/conversations/${i.conversation_id}/not-a-lead`, {}, keep)
-                                                }
-                                            >
-                                                Not a lead
-                                            </button>
-                                            <button
-                                                type="button"
-                                                className={`${action} text-red-700`}
-                                                onClick={() =>
-                                                    router.post(
-                                                        `/${area}/new-leads/conversations/${i.conversation_id}/not-a-lead`,
-                                                        { spam: true },
-                                                        keep,
-                                                    )
-                                                }
-                                            >
-                                                Spam
-                                            </button>
-                                        </>
-                                    )}
-                                </div>
-                            </li>
-                        );
-                    })}
-                </ul>
+                                                    <span className="flex items-start gap-3">
+                                                        <Initials name={i.name} />
+                                                        <span className="min-w-0 flex-1">
+                                                            <span className="flex items-start justify-between gap-2">
+                                                                <span className="min-w-0">
+                                                                    <span className="font-semibold">{i.name}</span>{' '}
+                                                                    <Pill tone={tone[i.type]}>{short[i.type]}</Pill>
+                                                                </span>
+                                                                {due && (
+                                                                    <Pill tone={due.late ? 'red' : 'amber'} className="shrink-0">
+                                                                        <Clock className="size-3" aria-hidden="true" /> {due.text}
+                                                                    </Pill>
+                                                                )}
+                                                            </span>
+                                                            <span className="text-brand-muted block truncate text-xs">
+                                                                {i.source}
+                                                                {i.about ? ` · ${i.about}` : ''}
+                                                            </span>
+                                                            {i.message && <span className="mt-1 line-clamp-1 text-sm">“{i.message}”</span>}
+                                                            <span className="text-brand-muted mt-1 flex justify-between text-xs">
+                                                                <span>{area === 'agency' ? (i.agent ?? 'Not assigned') : ''}</span>
+                                                                <span>{i.received}</span>
+                                                            </span>
+                                                        </span>
+                                                    </span>
+                                                </button>
+                                            </li>
+                                        );
+                                    })}
+                                </ul>
+                            )
+                        }
+                        detail={current && <LeadDetail lead={current} area={area} now={now} />}
+                    />
+                </>
             )}
 
             {replyTimes.length > 0 && (
-                <SectionCard title="How fast the team replies" className="mt-6">
+                <SectionCard title="How fast each agent replies" className="mt-8">
                     <p className="text-brand-muted mb-2 text-sm">Typical time to the first reply over the last 30 days.</p>
                     <table className="w-full text-left text-sm">
                         <thead>
-                            <tr>
-                                <th className="py-1">Agent</th>
-                                <th>Leads</th>
-                                <th>Typical first reply</th>
+                            <tr className="text-brand-muted">
+                                <th className="py-1 font-medium">Agent</th>
+                                <th className="font-medium">Leads</th>
+                                <th className="font-medium">Typical first reply</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -233,13 +249,7 @@ export default function NewLeads({ area, items, agents, agent, replyTimes }: New
                                 <tr key={r.agent} className="border-brand-line border-t">
                                     <td className="py-2">{r.agent}</td>
                                     <td>{r.leads}</td>
-                                    <td>
-                                        {r.minutes === null
-                                            ? 'No replies yet'
-                                            : r.minutes < 60
-                                              ? `${r.minutes} min`
-                                              : `${Math.round(r.minutes / 60)} h`}
-                                    </td>
+                                    <td>{minutes(r.minutes)}</td>
                                 </tr>
                             ))}
                         </tbody>
@@ -247,5 +257,130 @@ export default function NewLeads({ area, items, agents, agent, replyTimes }: New
                 </SectionCard>
             )}
         </BackOfficeShell>
+    );
+}
+
+function LeadDetail({ lead: i, area, now }: { lead: LeadItem; area: 'agency' | 'agent'; now: number }) {
+    const keep = { preserveScroll: true };
+    const due = countdown(i.due_at, now);
+    return (
+        <DetailCard label={`Lead: ${i.name}`}>
+            <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="flex min-w-0 items-center gap-3">
+                    <Initials name={i.name} size="lg" />
+                    <div className="min-w-0">
+                        <h2 className="text-xl font-bold">
+                            <Link href={i.open} className="hover:underline">
+                                {i.name}
+                            </Link>{' '}
+                            <Pill tone={tone[i.type]}>{i.label}</Pill>
+                        </h2>
+                        <p className="text-brand-muted text-sm [overflow-wrap:anywhere]">
+                            {[i.phone, i.email].filter(Boolean).join(' · ') || 'No phone or email given'}
+                        </p>
+                    </div>
+                </div>
+                {due && (
+                    <Pill tone={due.late ? 'red' : 'amber'} className="px-3 py-1 text-sm">
+                        <Clock className="size-4" aria-hidden="true" /> {due.text}
+                    </Pill>
+                )}
+            </div>
+
+            <div className="mt-5 grid gap-2.5 sm:grid-cols-3">
+                <Fact label="Where from">{i.source}</Fact>
+                <Fact label={i.type === 'buyer' ? 'Home they asked about' : i.type === 'seller' ? 'Their home' : 'About'}>
+                    {i.about || 'Not given'}
+                </Fact>
+                {i.estimate ? <Fact label="Expected price">{i.estimate}</Fact> : <Fact label="Looked after by">{i.agent ?? 'Not assigned'}</Fact>}
+            </div>
+
+            <div className="mt-5">
+                <h3 className="text-brand-muted text-xs font-semibold">What they said</h3>
+                <p className="mt-1 [overflow-wrap:anywhere] whitespace-pre-line">{i.message ?? 'No message.'}</p>
+            </div>
+
+            <div className="bg-brand-mint mt-5 rounded-xl px-4 py-3">
+                <p className="font-semibold">Suggested next step</p>
+                <p className="text-brand-green-dark text-sm">{nextStep(i)}</p>
+            </div>
+
+            <div className="mt-5 flex flex-wrap gap-2">
+                {i.phone && (
+                    <a href={`tel:${tel(i.phone)}`} className={buttonPrimary}>
+                        <Phone className="size-4" aria-hidden="true" /> Call {i.phone}
+                    </a>
+                )}
+                {i.phone && (
+                    <a href={`sms:${tel(i.phone)}`} className={button}>
+                        <MessageSquare className="size-4" aria-hidden="true" /> Text
+                    </a>
+                )}
+                {i.conversation_id ? (
+                    <Link href={i.open} className={i.phone ? button : buttonPrimary}>
+                        <Mail className="size-4" aria-hidden="true" /> Reply
+                    </Link>
+                ) : (
+                    i.email && (
+                        <a href={`mailto:${i.email}`} className={button}>
+                            <Mail className="size-4" aria-hidden="true" /> Email
+                        </a>
+                    )
+                )}
+                {i.deal_id !== null && (
+                    <>
+                        <Link href={i.open} className={button}>
+                            Open and book an appraisal
+                        </Link>
+                        <button type="button" className={button} onClick={() => router.post(`/${area}/pipeline/${i.deal_id}/contacted`, {}, keep)}>
+                            I&rsquo;ve been in touch
+                        </button>
+                        <button
+                            type="button"
+                            className={buttonDanger}
+                            onClick={() => router.post(`/${area}/new-leads/deals/${i.deal_id}/not-a-lead`, {}, keep)}
+                        >
+                            Not a lead
+                        </button>
+                    </>
+                )}
+                {i.conversation_id !== null && (
+                    <>
+                        {i.contact_id !== null && (
+                            <Link href={`/${area}/pipeline?contact=${i.contact_id}&conversation=${i.conversation_id}`} className={button}>
+                                Make a seller prospect
+                            </Link>
+                        )}
+                        <button
+                            type="button"
+                            className={button}
+                            onClick={() => router.post(`/${area}/new-leads/conversations/${i.conversation_id}/not-a-lead`, {}, keep)}
+                        >
+                            Not a lead
+                        </button>
+                        <button
+                            type="button"
+                            className={buttonDanger}
+                            onClick={() => router.post(`/${area}/new-leads/conversations/${i.conversation_id}/not-a-lead`, { spam: true }, keep)}
+                        >
+                            Spam
+                        </button>
+                    </>
+                )}
+            </div>
+
+            {i.history && i.history.length > 0 && (
+                <div className="mt-6">
+                    <h3 className="text-brand-muted text-xs font-semibold">History</h3>
+                    <ol className="mt-1.5 space-y-1 text-sm">
+                        {i.history.map((h, n) => (
+                            <li key={n}>
+                                <span className="text-brand-muted">{h.at}</span> · {h.text}
+                            </li>
+                        ))}
+                    </ol>
+                </div>
+            )}
+        </DetailCard>
     );
 }

@@ -16,6 +16,7 @@ use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -48,9 +49,19 @@ class NewLeadsController extends Controller
         $items = [...$this->deals($request, $agentFilter), ...$this->conversations($user, $area, $agentFilter)];
         usort($items, fn (array $a, array $b) => [$b['overdue'], $a['due_ts'] ?? PHP_INT_MAX, -$a['received_ts']] <=> [$a['overdue'], $b['due_ts'] ?? PHP_INT_MAX, -$b['received_ts']]);
 
+        $history = $this->history($items);
+        $items = array_map(fn (array $i) => [...array_diff_key($i, ['due_ts' => 1, 'received_ts' => 1]), 'history' => $history[$i['key']] ?? []], $items);
+
         return Inertia::render('leads/new-leads', [
             'area' => $area,
-            'items' => array_map(fn (array $i) => array_diff_key($i, ['due_ts' => 1, 'received_ts' => 1]), $items),
+            'items' => $items,
+            // Sprint 55.1 (owner, 23 Dec 2026): the numbers at the top of the page.
+            'stats' => [
+                'waiting' => count($items),
+                'due_soon' => count(array_filter($items, fn (array $i) => $i['due_at'] !== null && ! $i['overdue'] && strtotime((string) $i['due_at']) <= now()->addHour()->getTimestamp())),
+                'overdue' => count(array_filter($items, fn (array $i) => $i['overdue'])),
+                'typical_reply' => $this->typicalReply($agencyId, $lead && $area === 'agency' ? null : $user->id),
+            ],
             'agents' => $lead && $area === 'agency' ? Agency::query()->findOrFail($agencyId)->members()->orderBy('name')->get(['users.id', 'users.name']) : [],
             'agent' => $agentFilter,
             'replyTimes' => $lead && $area === 'agency' ? $this->replyTimes($agencyId) : [],
@@ -89,6 +100,7 @@ class NewLeadsController extends Controller
         return array_values($rows->map(fn (PipelineDeal $d) => $this->item('seller', 'Seller prospect', $d->id, $d->name, $d->address, $d->sourceLabel(),
             $d->created_at ?? now(), $due[$d->id] ?? null, $d->agent?->name, $d->phone, $d->email, $d->message, [
                 'open' => "/{$area}/pipeline?deal={$d->id}", 'deal_id' => $d->id, 'conversation_id' => null, 'contact_id' => $d->contact_id,
+                'estimate' => $d->expected_price !== null ? '$'.number_format((int) $d->expected_price) : null,
             ]))->all());
     }
 
@@ -106,7 +118,7 @@ class NewLeadsController extends Controller
             return $this->item($buyer ? 'buyer' : 'message', $buyer ? 'Buyer enquiry' : 'Message', $c->id, (string) ($c->contact->name ?? $c->contact->email ?? 'Someone'),
                 $buyer ? (string) $c->listing?->displayAddress() : (string) ($c->subject ?? 'Website message'), self::CHANNELS[$c->last_channel] ?? ucfirst($c->last_channel), $c->waiting_since ?? $c->created_at ?? now(),
                 $due[$c->id] ?? null, $c->assignee?->name, $c->contact->mobile ?? $c->contact->phone ?? null, $c->contact->email ?? null, is_string($last) ? $last : null, [
-                    'open' => "/{$area}/inbox/{$c->id}", 'deal_id' => null, 'conversation_id' => $c->id, 'contact_id' => $c->contact_id,
+                    'open' => "/{$area}/inbox/{$c->id}", 'deal_id' => null, 'conversation_id' => $c->id, 'contact_id' => $c->contact_id, 'estimate' => null,
                 ]);
         })->all());
     }
@@ -124,6 +136,57 @@ class NewLeadsController extends Controller
             'received' => $received->diffForHumans(), 'received_at' => $received->toIso8601String(), 'due_at' => $due?->toIso8601String(),
             'overdue' => $due !== null && $due->isPast(), 'due_ts' => $due?->getTimestamp(), 'received_ts' => $received->getTimestamp(), ...$links,
         ];
+    }
+
+    /**
+     * What happened to each lead so far: when it came in and who it went to (Sprint 55.1).
+     *
+     * @param  list<array<string, mixed>>  $items
+     * @return array<string, list<array{at: string, text: string}>>
+     */
+    private function history(array $items): array
+    {
+        $out = [];
+        $byType = ['deal' => [], 'conversation' => []];
+        foreach ($items as $i) {
+            $out[$i['key']] = [['at' => $this->when((string) $i['received_at']), 'text' => 'Came in from '.$i['source']]];
+            if ($i['deal_id'] !== null) {
+                $byType['deal'][(int) $i['deal_id']] = $i['key'];
+            } elseif ($i['conversation_id'] !== null) {
+                $byType['conversation'][(int) $i['conversation_id']] = $i['key'];
+            }
+        }
+        foreach ($byType as $type => $keys) {
+            if ($keys === []) {
+                continue;
+            }
+            foreach (LeadAssignment::query()->with('user')->where('lead_type', $type)->whereIn('lead_id', array_keys($keys))->orderBy('assigned_at')->get() as $a) {
+                $key = $keys[(int) $a->lead_id];
+                $out[$key][] = ['at' => $this->when($a->assigned_at->toIso8601String()), 'text' => 'Given to '.($a->user->name ?? 'an agent').($a->reason !== '' ? " ({$a->reason})" : '')];
+                if ($a->moved_at !== null) {
+                    $out[$key][] = ['at' => $this->when($a->moved_at->toIso8601String()), 'text' => 'Not answered in time, so it moved on'];
+                }
+            }
+        }
+
+        return $out;
+    }
+
+    private function when(string $iso): string
+    {
+        $t = Carbon::parse($iso)->timezone('Australia/Sydney');
+
+        return ($t->isToday() ? 'Today' : ($t->isYesterday() ? 'Yesterday' : $t->format('D j M'))).' '.$t->format('g:ia');
+    }
+
+    /** The typical (median) first reply in minutes over 30 days: the agency's, or one agent's. */
+    private function typicalReply(int $agencyId, ?int $userId): ?int
+    {
+        $times = LeadAssignment::query()->where('agency_id', $agencyId)->when($userId !== null, fn ($q) => $q->where('user_id', $userId))
+            ->where('assigned_at', '>=', now()->subDays(30))->whereNotNull('first_reply_at')->get(['assigned_at', 'first_reply_at'])
+            ->map(fn (LeadAssignment $a) => max(0, (int) $a->assigned_at->diffInMinutes($a->first_reply_at)))->sort()->values();
+
+        return $times->isEmpty() ? null : (int) $times[intdiv($times->count(), 2)];
     }
 
     /**
@@ -155,7 +218,7 @@ class NewLeadsController extends Controller
     {
         return array_values(LeadAssignment::query()->with('user')->where('agency_id', $agencyId)->where('assigned_at', '>=', now()->subDays(30))->get()->groupBy('user_id')
             ->map(function ($rows) {
-                $times = $rows->filter(fn (LeadAssignment $a) => $a->first_reply_at !== null)->map(fn (LeadAssignment $a) => (int) $a->assigned_at->diffInMinutes($a->first_reply_at))->sort()->values();
+                $times = $rows->filter(fn (LeadAssignment $a) => $a->first_reply_at !== null)->map(fn (LeadAssignment $a) => max(0, (int) $a->assigned_at->diffInMinutes($a->first_reply_at)))->sort()->values();
 
                 return ['agent' => (string) $rows->first()?->user?->name, 'minutes' => $times->isEmpty() ? null : (int) $times[intdiv($times->count(), 2)], 'leads' => $rows->count()];
             })->sortBy('agent')->all());
