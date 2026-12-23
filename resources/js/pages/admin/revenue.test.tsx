@@ -72,6 +72,33 @@ describe('Revenue and growth (Sprint 15A.2)', () => {
         expect(put).toHaveBeenCalledWith('/admin/revenue/summary', { on: false }, { preserveScroll: true });
     });
 
+    it('shows where this month’s money came from and payments that need a hand (Sprint 59.5)', () => {
+        render(
+            <Revenue
+                months={3}
+                choices={[3]}
+                monthly={[month('2026-12', { subscriptions_cents: 842000, ai_credits_cents: 59000, net_cents: 901000 })]}
+                plans={[]}
+                packages={[]}
+                states={[]}
+                now_since={null}
+                marketplace={{ sold: 0, median_days_to_sell: null, enquiries_per_listing: null, offers_per_sale: null }}
+                top_agencies={[]}
+                monthly_summary={false}
+                payment_problems={2}
+            />,
+        );
+        expect(screen.getByText('Where it came from, Dec 26')).toBeInTheDocument();
+        expect(screen.getByText('Agency plans')).toBeInTheDocument();
+        expect(screen.getByText('AI credit packs')).toBeInTheDocument();
+        expect(screen.queryByText('Website work')).toBeNull();
+        expect(screen.getByText('2 agencies’ payments need a hand')).toBeInTheDocument();
+        expect(screen.getByRole('link', { name: 'See failed payments' })).toHaveAttribute(
+            'href',
+            '/admin/billing?view=subscriptions&filter=past_due',
+        );
+    });
+
     it('formats rates', () => {
         expect(pct(null)).toBe('–');
         expect(pct(0.125)).toBe('12.5%');

@@ -47,6 +47,8 @@ export interface RevenueProps {
     marketplace: { sold: number; median_days_to_sell: number | null; enquiries_per_listing: number | null; offers_per_sale: number | null };
     top_agencies: { agency: string; listed: number; sold: number; paid_cents: number }[];
     monthly_summary: boolean;
+    /** Sprint 59.5: failed or paused agency plans. */
+    payment_problems?: number;
 }
 
 export function monthLabel(month: string): string {
@@ -63,11 +65,11 @@ function MonthlyColumns({ rows }: { rows: MonthRow[] }) {
     const max = Math.max(1, ...rows.map((r) => r.net_cents));
     return (
         <div className="flex h-48 items-end gap-0.5" role="img" aria-label="Net revenue by month; the same figures are in the table below.">
-            {rows.map((r) => (
+            {rows.map((r, i) => (
                 <div key={r.month} className="group relative flex h-full flex-1 flex-col items-center justify-end">
                     <div
                         tabIndex={0}
-                        className="bg-brand-green w-full max-w-10 rounded-t outline-offset-2"
+                        className={`${i === rows.length - 1 ? 'bg-brand-green' : 'bg-brand-green/45'} w-full max-w-10 rounded-t outline-offset-2`}
                         style={{ height: `${Math.max(0, (r.net_cents / max) * 100)}%`, minHeight: r.net_cents > 0 ? 2 : 0 }}
                         aria-label={`${monthLabel(r.month)}: ${money(r.net_cents)}`}
                     />
@@ -124,6 +126,7 @@ export default function Revenue({
     marketplace,
     top_agencies,
     monthly_summary,
+    payment_problems = 0,
 }: RevenueProps) {
     const total = monthly.reduce((sum, r) => sum + r.net_cents, 0);
     const latest = monthly[monthly.length - 1];
@@ -163,9 +166,40 @@ export default function Revenue({
                     : `MRR and active people are recorded each night from ${now_since}; earlier months show “–”, never an estimate.`}
             </p>
 
-            <SectionCard title="Net revenue by month" className="mt-5">
-                <MonthlyColumns rows={monthly} />
-            </SectionCard>
+            <div className="mt-5 grid items-start gap-5 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+                <SectionCard title="Net revenue by month">
+                    <MonthlyColumns rows={monthly} />
+                </SectionCard>
+                <SectionCard title={latest ? `Where it came from, ${monthLabel(latest.month)}` : 'Where it came from'}>
+                    {latest ? (
+                        <Breakdown
+                            empty="Nothing collected this month yet."
+                            rows={[
+                                { name: 'Agency plans', cents: latest.subscriptions_cents },
+                                { name: 'Seller packages', cents: latest.packages_cents },
+                                { name: 'Website work', cents: latest.website_work_cents },
+                                { name: 'AI credit packs', cents: latest.ai_credits_cents },
+                            ].filter((r) => r.cents > 0)}
+                        />
+                    ) : (
+                        <p className="text-sm text-neutral-600">Nothing recorded yet.</p>
+                    )}
+                    {payment_problems > 0 && (
+                        <div className="mt-4 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3">
+                            <p className="font-semibold">
+                                {payment_problems === 1 ? '1 agency’s payment needs a hand' : `${payment_problems} agencies’ payments need a hand`}
+                            </p>
+                            <p className="mt-1 text-sm text-neutral-700">Their card failed or their plan is paused. Stripe tries again by itself.</p>
+                            <a
+                                href="/admin/billing?view=subscriptions&filter=past_due"
+                                className="text-brand-green mt-2 inline-block text-sm font-semibold underline"
+                            >
+                                See failed payments
+                            </a>
+                        </div>
+                    )}
+                </SectionCard>
+            </div>
 
             <SectionCard title="Month by month" className="mt-5">
                 <div className="mb-2 text-right">

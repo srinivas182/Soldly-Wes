@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Console\Commands\MetricsMonthlySummary;
 use App\Domain\Analytics\RevenueReport;
+use App\Domain\Hq\WorkQueue;
 use App\Domain\Shared\Audit\AuditLogger;
 use App\Domain\Shared\Settings\Settings;
 use App\Http\Controllers\Controller;
@@ -45,6 +46,7 @@ class RevenueController extends Controller
             'marketplace' => $report->marketplace($months),
             'top_agencies' => $report->topAgencies($months),
             'monthly_summary' => (bool) $this->settings->get(MetricsMonthlySummary::SETTING, true),
+            'payment_problems' => app(WorkQueue::class)->counts()['payments'], // Sprint 59.5
         ]);
     }
 
