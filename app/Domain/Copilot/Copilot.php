@@ -456,7 +456,7 @@ class Copilot
             $last = Conversation::query()->withoutGlobalScopes()->where('agency_id', $agencyId)->where('contact_id', $c->id)->latest('last_message_at')->first();
             $msg = $last?->messages()->where('direction', '!=', 'note')->latest('id')->first();
             $lines[] = "Contact: {$c->displayName()} (".(Contact::KINDS[$c->kind] ?? $c->kind).'), '.implode(', ', array_filter([$c->email, $c->mobile])).'. '
-                .($msg !== null ? 'Last message ('.($msg->direction === 'in' ? 'from them' : 'from the agency').', '.$msg->created_at?->timezone('Australia/Sydney')->format('j M').'): '.Str::limit((string) $msg->body, 200).'. Inbox status: '.str_replace('_', ' ', (string) $last->status).'.' : 'No messages yet.');
+                .($msg !== null ? 'Last message ('.($msg->direction === 'in' ? 'from them' : 'from the agency').', '.$msg->created_at->timezone('Australia/Sydney')->format('j M').'): '.Str::limit((string) $msg->body, 200).'. Inbox status: '.str_replace('_', ' ', (string) $last->status).'.' : 'No messages yet.');
             $sources[] = ['type' => 'contact', 'label' => 'Contact: '.$c->displayName(), 'href' => "/{$area}/contacts/{$c->id}"];
         }
 
