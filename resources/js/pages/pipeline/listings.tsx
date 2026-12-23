@@ -1,12 +1,22 @@
 import { Link, router } from '@inertiajs/react';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 
 import { PageHeader } from '@/components/soldly/page-header';
 import { PipelineTabs } from '@/components/soldly/pipeline-tabs';
 import { CoachBadge } from '@/components/soldly/price-coach';
 import { SectionCard } from '@/components/soldly/section-card';
+import { buttonPrimary, FilterTabs, button as outline, Pill, StatStrip, Toolbar, type PillTone } from '@/components/soldly/workspace';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import BackOfficeShell from '@/layouts/back-office-shell';
+
+function statusTone(status: string): PillTone {
+    const s = status.toLowerCase();
+    if (s.includes('sold') || s.includes('leased')) return 'grey';
+    if (s.includes('draft') || s.includes('review') || s.includes('waiting')) return 'amber';
+    if (s.includes('offer') || s.includes('contract')) return 'seller';
+    if (s.includes('withdrawn') || s.includes('off')) return 'red';
+    return 'green';
+}
 
 const NO_LISTING_PERMISSION = "You don't have permission to start a new listing. Please ask your agency principal.";
 
@@ -79,6 +89,21 @@ export default function Listings({
     sellers?: SellerRow[];
     canStartListing?: boolean;
 }) {
+    // Sprint 57.2 (owner, 23 Dec 2026): numbers, status tabs and search above one tidy table.
+    const [tab, setTab] = useState('all');
+    const [q, setQ] = useState('');
+    const statuses = useMemo(() => [...new Set(listings.map((l) => l.status))], [listings]);
+    const tabs = [
+        { key: 'all', label: 'All', count: listings.length },
+        ...statuses.map((st) => ({ key: st, label: st, count: listings.filter((l) => l.status === st).length })),
+        ...(listings.some((l) => l.rental) ? [{ key: 'rentals', label: 'Rentals', count: listings.filter((l) => l.rental).length }] : []),
+    ];
+    const needAttention = listings.filter((l) => l.coach && l.coach.recommendation !== 'hold');
+    const shown = listings.filter(
+        (l) =>
+            (tab === 'all' || (tab === 'rentals' ? l.rental : l.status === tab)) &&
+            (q.trim() === '' || `${l.address} ${l.agent ?? ''}`.toLowerCase().includes(q.trim().toLowerCase())),
+    );
     return (
         <BackOfficeShell area={area} title={area === 'agent' ? 'My listings' : 'Listings and pipeline'}>
             {area === 'agency' && <PipelineTabs current="Listings" />}
@@ -88,19 +113,13 @@ export default function Listings({
                 actions={
                     <div className="flex flex-wrap gap-2">
                         {area === 'agency' && (
-                            <Link
-                                href="/agency/rentals/new"
-                                className="border-brand-line inline-flex min-h-10 items-center rounded-full border bg-white px-4 text-sm font-semibold"
-                            >
+                            <Link href="/agency/rentals/new" className={outline}>
                                 New rental listing
                             </Link>
                         )}
                         {/* Start a sale listing in the back office (Sprint 48.25). */}
                         {canStartListing ? (
-                            <Link
-                                href={`/${area}/listings/new`}
-                                className="bg-brand-ink inline-flex min-h-10 items-center rounded-full px-4 text-sm font-semibold text-white"
-                            >
+                            <Link href={`/${area}/listings/new`} className={buttonPrimary}>
                                 New listing for sale
                             </Link>
                         ) : (
@@ -109,9 +128,37 @@ export default function Listings({
                     </div>
                 }
             />
-            <SectionCard title={`${listings.length} ${listings.length === 1 ? 'listing' : 'listings'}`}>
+            <StatStrip
+                stats={[
+                    { label: 'Listings', value: listings.length },
+                    { label: 'Enquiries this week', value: listings.reduce((n, l) => n + l.enquiries, 0) },
+                    { label: 'With an inspection booked', value: listings.filter((l) => l.next_inspection).length },
+                    {
+                        label: 'Need attention',
+                        value: needAttention.length,
+                        tone: needAttention.length > 0 ? 'alert' : 'normal',
+                    },
+                ]}
+            />
+            <Toolbar
+                end={
+                    <label className="text-sm">
+                        <span className="sr-only">Search listings</span>
+                        <input
+                            type="search"
+                            className="border-brand-line min-h-9 w-64 rounded-xl border bg-white px-3 text-sm"
+                            placeholder="Search address or agent"
+                            value={q}
+                            onChange={(e) => setQ(e.target.value)}
+                        />
+                    </label>
+                }
+            >
+                <FilterTabs<string> label="Status" value={tab} onChange={setTab} tabs={tabs} />
+            </Toolbar>
+            <div className="border-brand-line relative overflow-x-auto rounded-2xl border bg-white">
                 {listings.length === 0 ? (
-                    <p className="text-brand-muted text-sm">
+                    <p className="text-brand-muted p-6 text-sm">
                         No listings yet.
                         {canStartListing && (
                             <>
@@ -123,75 +170,77 @@ export default function Listings({
                             </>
                         )}
                     </p>
+                ) : shown.length === 0 ? (
+                    <p className="text-brand-muted p-6 text-sm">Nothing matches. Try All.</p>
                 ) : (
-                    <div className="overflow-x-auto">
-                        <table className="w-full text-left text-sm">
-                            <thead>
-                                <tr>
-                                    <th className="py-1">Property</th>
-                                    <th>Status</th>
-                                    {area === 'agency' && <th>Agent</th>}
-                                    <th>Days</th>
-                                    <th>Enquiries this week</th>
-                                    <th>Next inspection</th>
-                                    <th>Coach</th>
-                                    <th>
-                                        <span className="sr-only">Phone line</span>
-                                    </th>
-                                    <th>
-                                        <span className="sr-only">Vendor report</span>
-                                    </th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {listings.map((l) => (
-                                    <tr key={l.id} className="border-brand-line border-t">
-                                        <td className="py-2">
-                                            <Link href={`/${area}/listings/${l.id}/edit`} className="underline">
-                                                {l.address}
+                    <table className="w-full text-left text-sm">
+                        <thead>
+                            <tr className="text-brand-muted text-xs">
+                                <th className="px-4 py-2.5 font-medium">Property</th>
+                                <th className="font-medium">Status</th>
+                                {area === 'agency' && <th className="font-medium">Agent</th>}
+                                <th className="font-medium">Days</th>
+                                <th className="font-medium">Enquiries this week</th>
+                                <th className="font-medium">Next inspection</th>
+                                <th className="font-medium">Coach</th>
+                                <th className="px-4 font-medium">
+                                    <span className="sr-only">Actions</span>
+                                </th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {shown.map((l) => (
+                                <tr key={l.id} className="border-brand-line hover:bg-brand-cream border-t">
+                                    <td className="px-4 py-3">
+                                        <Link href={`/${area}/listings/${l.id}/edit`} className="font-semibold hover:underline">
+                                            {l.address}
+                                        </Link>
+                                        {l.price && <span className="text-brand-muted block text-xs">{l.price}</span>}
+                                    </td>
+                                    <td>
+                                        <Pill tone={statusTone(l.status)}>{l.status}</Pill>
+                                    </td>
+                                    {area === 'agency' && <td>{l.agent ?? <span className="text-brand-muted">Not set</span>}</td>}
+                                    <td>{l.days ?? <span className="text-brand-muted">Not listed</span>}</td>
+                                    <td>{l.enquiries}</td>
+                                    <td>{l.next_inspection ?? <span className="text-brand-muted">None booked</span>}</td>
+                                    <td>
+                                        <CoachBadge coach={l.coach} />
+                                    </td>
+                                    <td className="px-4 py-2">
+                                        <div className="flex flex-wrap justify-end gap-1.5 text-xs">
+                                            <Link href={`/${area}/listings/${l.id}/vendor-report`} className={`${outline} min-h-8 px-2.5 text-xs`}>
+                                                Vendor report
                                             </Link>
-                                            {l.price && <span className="text-brand-muted block text-xs">{l.price}</span>}
-                                        </td>
-                                        <td>{l.status}</td>
-                                        {area === 'agency' && <td>{l.agent ?? 'Not set'}</td>}
-                                        <td>{l.days ?? 'Not listed'}</td>
-                                        <td>{l.enquiries}</td>
-                                        <td>{l.next_inspection ?? 'None booked'}</td>
-                                        <td>
-                                            <CoachBadge coach={l.coach} />
-                                        </td>
-                                        <td>
                                             {l.rental ? (
-                                                <Link href={`/${area}/listings/${l.id}/applications`} className="underline">
+                                                <Link href={`/${area}/listings/${l.id}/applications`} className={`${outline} min-h-8 px-2.5 text-xs`}>
                                                     Applications ({l.applications ?? 0})
                                                 </Link>
                                             ) : (
-                                                <Link href={`/${area}/listings/${l.id}/phone-line`} className="underline">
-                                                    Phone line
-                                                </Link>
+                                                <>
+                                                    <Link
+                                                        href={`/${area}/listings/${l.id}/phone-line`}
+                                                        className={`${outline} min-h-8 px-2.5 text-xs`}
+                                                    >
+                                                        Phone line
+                                                    </Link>
+                                                    <button
+                                                        type="button"
+                                                        className={`${outline} min-h-8 px-2.5 text-xs`}
+                                                        onClick={() => router.post(`/${area}/ads`, { listing: l.id })}
+                                                    >
+                                                        Promote
+                                                    </button>
+                                                </>
                                             )}
-                                        </td>
-                                        <td>
-                                            <Link href={`/${area}/listings/${l.id}/vendor-report`} className="underline">
-                                                Vendor report
-                                            </Link>
-                                            {!l.rental && (
-                                                <button
-                                                    type="button"
-                                                    className="ml-3 underline"
-                                                    onClick={() => router.post(`/${area}/ads`, { listing: l.id })}
-                                                >
-                                                    Promote
-                                                </button>
-                                            )}
-                                        </td>
-                                    </tr>
-                                ))}
-                            </tbody>
-                        </table>
-                    </div>
+                                        </div>
+                                    </td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
                 )}
-            </SectionCard>
+            </div>
             {area === 'agency' && <StorefrontSellers sellers={sellers} />}
         </BackOfficeShell>
     );
