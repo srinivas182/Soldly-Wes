@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 const { router } = vi.hoisted(() => ({ router: { post: vi.fn(), put: vi.fn(), delete: vi.fn(), patch: vi.fn() } }));
@@ -164,8 +164,11 @@ describe('Agency team', () => {
             />,
         );
 
-        expect(screen.getByText('2 of 2 places on your plan used')).toBeInTheDocument();
+        expect(screen.getByText('People', { selector: 'dt' }).nextSibling).toHaveTextContent('2 of 2');
+        expect(screen.getByText('Places left on your plan').nextSibling).toHaveTextContent('0');
+        fireEvent.click(screen.getByRole('button', { name: '+ Invite people' })); // Sprint 55.6: the form opens on demand
         expect(screen.getByRole('link', { name: 'Change plan' })).toHaveAttribute('href', '/agency/billing');
+        expect(screen.getByRole('link', { name: 'Lead routing' })).toHaveAttribute('href', '/agency/team/routing');
         expect(screen.queryByRole('button', { name: 'Send invitation' })).not.toBeInTheDocument();
         screen.getByRole('button', { name: 'Cancel invitation for sam@example.com' }).click();
         expect(router.delete).toHaveBeenCalledWith('/agency/team/invitations/9', expect.anything());
