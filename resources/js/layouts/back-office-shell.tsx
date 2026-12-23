@@ -295,7 +295,7 @@ function SidebarContent({ area, path, onNavigate }: { area: AreaKey; path: strin
 }
 
 const areaNames: Record<AreaKey, string> = {
-    admin: 'SoldSolo admin',
+    admin: 'SoldSolo HQ',
     agency: 'Agency',
     agent: 'Agent',
     seller: 'My sale',

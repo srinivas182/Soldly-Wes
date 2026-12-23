@@ -105,9 +105,9 @@ function Kpi({
     children?: React.ReactNode;
 }) {
     return (
-        <div className="border-brand-line rounded-2xl border bg-white px-5 py-4">
+        <div className="border-brand-line min-w-0 rounded-2xl border bg-white px-4 py-4 sm:px-5">
             <p className="text-brand-muted text-sm">{label}</p>
-            <p className="font-display mt-1 flex flex-wrap items-baseline gap-2 text-3xl font-bold">
+            <p className="font-display mt-1 flex flex-wrap items-baseline gap-2 text-2xl font-bold sm:text-3xl">
                 {value}
                 {badge && <Pill tone={badgeTone}>{badge}</Pill>}
             </p>
@@ -150,7 +150,7 @@ export default function AdminDashboard({ stats, billing, name, queue, centre }: 
                 }
             />
 
-            <div className="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-2 md:gap-4 xl:grid-cols-4">
+            <div className="mb-5 grid grid-cols-2 gap-3 md:gap-4 xl:grid-cols-4">
                 <Kpi
                     label="Monthly recurring revenue"
                     value={formatCents(billing.mrr_cents)}
@@ -202,7 +202,7 @@ export default function AdminDashboard({ stats, billing, name, queue, centre }: 
                         <ul className="divide-brand-line divide-y">
                             {queue.top.map((i) => (
                                 <li key={i.key} className="flex flex-wrap items-center gap-3 py-3">
-                                    <div className="min-w-0 flex-1">
+                                    <div className="min-w-0 flex-1 basis-full sm:basis-auto">
                                         <p className="font-semibold">{i.title}</p>
                                         <p className="text-brand-muted truncate text-sm">{i.detail}</p>
                                     </div>

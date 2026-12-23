@@ -89,7 +89,7 @@ class AgencyInsights
             'legal_name' => $agency->legal_name,
             'state' => $agency->licence_state,
             'since' => $agency->created_at?->toIso8601String(),
-            'licence' => trim(($agency->licence_state ?? '').' '.($agency->licence_number ?? '')) ?: null,
+            'licence' => $agency->licence_number === null ? null : WorkQueue::licence($agency->licence_state, $agency->licence_number),
             'licence_verified' => $agency->licence_verified_at !== null,
             'abn' => $agency->abn,
             'plan' => $sub?->plan->name,
@@ -106,9 +106,34 @@ class AgencyInsights
             'principal' => $principal === null ? null : ['name' => (string) $principal->name, 'email' => (string) $principal->email, 'phone' => $principal->phone === null ? null : (string) $principal->phone],
             'website' => $agency->storefront?->url(),
             'support_grant' => $grant === null ? null : ['id' => $grant->id, 'until' => $grant->access_until->toIso8601String()],
-            'activity' => DB::table('audit_logs')->where('agency_id', $agency->id)->latest('id')->limit(6)->get(['event', 'created_at'])
-                ->map(fn (object $r): array => ['what' => self::describe((string) $r->event), 'at' => date(DATE_ATOM, (int) strtotime((string) $r->created_at))])->values()->all(),
+            'activity' => $this->activity($agency->id),
         ];
+    }
+
+    /**
+     * The latest things that happened, with repeats of the same thing on the same day folded into one line.
+     *
+     * @return list<array{what: string, at: string, times: int}>
+     */
+    private function activity(int $agencyId): array
+    {
+        $out = [];
+        foreach (DB::table('audit_logs')->where('agency_id', $agencyId)->latest('id')->limit(60)->get(['event', 'created_at']) as $r) {
+            $at = date(DATE_ATOM, (int) strtotime((string) $r->created_at));
+            $what = self::describe((string) $r->event);
+            $last = count($out) - 1;
+            if ($last >= 0 && $out[$last]['what'] === $what && substr($out[$last]['at'], 0, 10) === substr($at, 0, 10)) {
+                $out[$last]['times']++;
+
+                continue;
+            }
+            if (count($out) === 6) {
+                break;
+            }
+            $out[] = ['what' => $what, 'at' => $at, 'times' => 1];
+        }
+
+        return $out;
     }
 
     /** "listings.published" reads as "Listings published". */

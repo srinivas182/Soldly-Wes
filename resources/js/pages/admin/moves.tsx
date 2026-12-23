@@ -2,6 +2,7 @@ import { router } from '@inertiajs/react';
 
 import { PageHeader } from '@/components/soldly/page-header';
 import { SectionCard } from '@/components/soldly/section-card';
+import { StatStrip } from '@/components/soldly/workspace';
 import BackOfficeShell from '@/layouts/back-office-shell';
 
 type StepKey = 'source' | 'team' | 'listings' | 'contacts' | 'live' | 'switch';
@@ -37,10 +38,21 @@ export interface AssistedRow {
 /** Every agency moving to SoldSolo, soonest deadline first (Sprint 34.1), and the assisted moves queue (Sprint 34.5). */
 export default function Moves({ moves, labels, assisted = [] }: { moves: MoveRow[]; labels: Record<StepKey, string>; assisted?: AssistedRow[] }) {
     return (
-        <BackOfficeShell area="admin" title="Agency moves">
+        <BackOfficeShell area="admin" title="Moves to SoldSolo">
             <PageHeader
-                title="Agency moves"
+                title="Moves to SoldSolo"
                 description="Agencies moving from MRI and other systems: how far each has got and how long until its old system ends. Principals and the team are emailed three days before the end date if steps are still open."
+            />
+            <StatStrip
+                stats={[
+                    { label: 'Moving now', value: moves.filter((m) => m.status === 'moving').length },
+                    { label: 'Done', value: moves.filter((m) => m.status === 'done').length },
+                    {
+                        label: 'Old system ends this week',
+                        value: moves.filter((m) => m.status === 'moving' && m.days_left !== null && m.days_left <= 7).length,
+                    },
+                    { label: 'Assisted moves open', value: assisted.filter((a) => a.status === 'active').length },
+                ]}
             />
             <SectionCard title={`Assisted moves: ${assisted.filter((a) => a.status === 'active').length} open`} className="mb-5">
                 {assisted.length === 0 ? (

@@ -69,7 +69,7 @@ export interface Panel {
     principal: { name: string; email: string; phone: string | null } | null;
     website: string | null;
     support_grant: { id: number; until: string } | null;
-    activity: { what: string; at: string }[];
+    activity: { what: string; at: string; times?: number }[];
 }
 
 interface AgenciesProps {
@@ -187,17 +187,17 @@ export default function Agencies({ agencies, filter, q = '', counts, panel = nul
             ) : (
                 <div className={cn('grid items-start gap-5', panel && 'xl:grid-cols-[minmax(0,1fr)_360px]')}>
                     <div className="border-brand-line relative overflow-x-auto rounded-2xl border bg-white">
-                        <table className="w-full min-w-[760px] text-sm">
+                        <table className={cn('w-full text-sm', panel ? 'min-w-[560px]' : 'min-w-[760px]')}>
                             <caption className="sr-only">Agencies</caption>
                             <thead className="bg-brand-cream/60 text-brand-muted text-left text-xs">
                                 <tr>
                                     <th className="px-4 py-3 font-semibold">Agency</th>
                                     <th className="px-3 py-3 font-semibold">Plan</th>
                                     <th className="px-3 py-3 font-semibold">Status</th>
-                                    <th className="px-3 py-3 text-right font-semibold">People</th>
+                                    {!panel && <th className="px-3 py-3 text-right font-semibold">People</th>}
                                     <th className="px-3 py-3 text-right font-semibold">Live listings</th>
                                     <th className="px-3 py-3 text-right font-semibold">A month</th>
-                                    <th className="px-3 py-3 font-semibold">Last sign-in</th>
+                                    {!panel && <th className="px-3 py-3 font-semibold">Last sign-in</th>}
                                     <th className="px-3 py-3 font-semibold">Health</th>
                                 </tr>
                             </thead>
@@ -234,14 +234,14 @@ export default function Agencies({ agencies, filter, q = '', counts, panel = nul
                                                 <Pill tone="grey">No plan</Pill>
                                             )}
                                         </td>
-                                        <td className="px-3 py-3 text-right tabular-nums">{a.health?.people ?? '–'}</td>
+                                        {!panel && <td className="px-3 py-3 text-right tabular-nums">{a.health?.people ?? '–'}</td>}
                                         <td className="px-3 py-3 text-right tabular-nums">{a.health?.listings ?? '–'}</td>
                                         <td className="px-3 py-3 text-right whitespace-nowrap tabular-nums">
                                             {a.subscription_status === 'active' || a.subscription_status === 'past_due'
                                                 ? formatCents(a.monthly_cents ?? 0)
                                                 : '–'}
                                         </td>
-                                        <td className="px-3 py-3 whitespace-nowrap">{ago(a.health?.last_active ?? null)}</td>
+                                        {!panel && <td className="px-3 py-3 whitespace-nowrap">{ago(a.health?.last_active ?? null)}</td>}
                                         <td className="px-3 py-3">
                                             <HealthBar health={a.health} callBelow={callBelow} />
                                         </td>
@@ -355,6 +355,7 @@ export function AgencyPanel({ panel, row, onClose }: { panel: Panel; row: Agency
                         {panel.activity.map((a, i) => (
                             <li key={i}>
                                 {date(a.at)} · {a.what}
+                                {a.times && a.times > 1 ? ` (${a.times} times)` : ''}
                             </li>
                         ))}
                     </ul>
