@@ -178,4 +178,16 @@ class ActionDashboardTest extends TestCase
             ->where('actions', fn ($actions) => collect($actions)->every(fn ($a) => ! str_starts_with($a['title'], 'Fix ') && ! str_starts_with($a['title'], 'Approve')))
             ->where('week.enquiries', 1));
     }
+
+    /** Sprint 58.3 (owner, 23 Dec 2026): the agency's website link on the dashboard. */
+    public function test_the_dashboard_links_to_the_agencys_website(): void
+    {
+        $agency = Agency::factory()->create();
+        $principal = User::factory()->memberOf($agency, AgencyRole::Principal)->create();
+        $this->actingAs($principal)->get('/agency')->assertInertia(fn (AssertableInertia $p) => $p->where('website', null));
+
+        $sf = Storefront::query()->create(['agency_id' => $agency->id, 'name' => 'Bay Homes', 'slug' => 'bay-homes']);
+        $this->actingAs($principal)->get('/agency')->assertInertia(fn (AssertableInertia $p) => $p
+            ->where('website.url', $sf->url())->where('website.live', $sf->isActive()));
+    }
 }

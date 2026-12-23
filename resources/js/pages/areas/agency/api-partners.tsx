@@ -3,6 +3,7 @@ import { Copy, KeyRound } from 'lucide-react';
 import { type FormEventHandler, useState } from 'react';
 
 import InputError from '@/components/input-error';
+import { IntegrationTabs } from '@/components/soldly/link-tabs';
 import { PageHeader } from '@/components/soldly/page-header';
 import { SectionCard } from '@/components/soldly/section-card';
 import BackOfficeShell from '@/layouts/back-office-shell';
@@ -102,6 +103,7 @@ export default function ApiPartners({ clients, scopes, events, newWebhookSecret,
                 title="Partners and API"
                 description="Let a partner’s website or app read your listings. You choose what each partner can do and can switch any of them off at once."
             />
+            <IntegrationTabs current="Partners and API" />
             <p className="mb-4 text-sm">
                 Need a file of listings on a schedule instead?{' '}
                 <a href="/agency/feeds" className="underline">

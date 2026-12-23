@@ -1,6 +1,7 @@
-import { Link } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
 
 import { cn } from '@/lib/utils';
+import { type SharedData } from '@/types';
 
 /** A row of pages that belong together, as tabs (Sprint 58.1). The same look as the Team tabs. */
 export function LinkTabs({ label, tabs, current }: { label: string; tabs: { label: string; href: string }[]; current: string }) {
@@ -36,4 +37,19 @@ export function helpTabs(canEdit: boolean) {
               ]
             : []),
     ];
+}
+
+/** Portals and the other ways listings leave or arrive, as tabs (Sprint 58.3). Tabs the plan leaves out are hidden. */
+export function IntegrationTabs({ current }: { current: string }) {
+    const { auth } = usePage<SharedData>().props;
+    const off: string[] = Array.isArray(auth?.toolsOff) ? auth.toolsOff : [];
+    const tabs = [
+        { label: 'Portals', href: '/agency/portals' },
+        { label: 'Portal health', href: '/agency/portal-health' },
+        { label: 'Feeds', href: '/agency/feeds' },
+        ...(off.includes('crm') ? [] : [{ label: 'Your CRM', href: '/agency/crm' }]),
+        ...(off.includes('api') ? [] : [{ label: 'Partners and API', href: '/agency/api' }]),
+        { label: 'Switch to SoldSolo', href: '/agency/import' },
+    ];
+    return <LinkTabs label="Portals and integrations" tabs={tabs} current={current} />;
 }

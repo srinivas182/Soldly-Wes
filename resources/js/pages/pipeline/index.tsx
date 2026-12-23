@@ -547,7 +547,7 @@ export default function PipelineIndex({
     };
 
     return (
-        <BackOfficeShell area={area} title={area === 'agent' ? 'My pipeline' : 'Listings and pipeline'} wide={view === 'board'}>
+        <BackOfficeShell area={area} title={area === 'agent' ? 'My pipeline' : 'Pipeline and listings'} wide={view === 'board'}>
             {area === 'agency' && <PipelineTabs current="Pipeline" />}
             <PageHeader
                 title={area === 'agent' ? 'My pipeline' : 'Seller pipeline'}

@@ -105,7 +105,7 @@ export default function Listings({
             (q.trim() === '' || `${l.address} ${l.agent ?? ''}`.toLowerCase().includes(q.trim().toLowerCase())),
     );
     return (
-        <BackOfficeShell area={area} title={area === 'agent' ? 'My listings' : 'Listings and pipeline'}>
+        <BackOfficeShell area={area} title={area === 'agent' ? 'My listings' : 'Pipeline and listings'}>
             {area === 'agency' && <PipelineTabs current="Listings" />}
             <PageHeader
                 title={area === 'agent' ? 'My listings' : 'Listings'}

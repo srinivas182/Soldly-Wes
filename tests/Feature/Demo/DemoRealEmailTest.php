@@ -5,6 +5,7 @@ namespace Tests\Feature\Demo;
 use App\Domain\Demo\Demo;
 use App\Domain\Demo\Models\DemoMessage;
 use App\Models\User;
+use App\Providers\DemoServiceProvider;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Mail\Message;
 use Illuminate\Support\Facades\Mail;
@@ -26,6 +27,12 @@ class DemoRealEmailTest extends TestCase
             $_ENV[$k] = $_SERVER[$k] = $v;
         }
         parent::setUp();
+        // Under parallel CI an earlier test in the same worker can leave the environment read differently,
+        // so switch demo mode on here as well rather than relying on the environment alone.
+        if (config('mail.default') !== 'demo') {
+            config(['soldly.demo.enabled' => true, 'soldly.demo.real_email' => true, 'mail.default' => 'array']);
+            $this->app->register(DemoServiceProvider::class, true);
+        }
     }
 
     protected function tearDown(): void

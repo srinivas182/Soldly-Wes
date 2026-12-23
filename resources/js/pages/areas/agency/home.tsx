@@ -1,5 +1,6 @@
 import { useForm } from '@inertiajs/react';
-import { Send } from 'lucide-react';
+import { Globe, Send } from 'lucide-react';
+import { useState } from 'react';
 
 import {
     type DashboardAction,
@@ -39,6 +40,7 @@ interface AgencyHomeProps {
     today?: TodayGroup[];
     week?: WeekNumbers;
     sreOffer?: { plan: string } | null;
+    website?: { url: string; live: boolean } | null;
 }
 
 export default function AgencyHome({
@@ -52,7 +54,9 @@ export default function AgencyHome({
     today = [],
     week,
     sreOffer = null,
+    website = null,
 }: AgencyHomeProps) {
+    const [copied, setCopied] = useState(false);
     return (
         <BackOfficeShell area="agency" title="Agency dashboard">
             <PageHeader
@@ -69,6 +73,39 @@ export default function AgencyHome({
                     </>
                 }
             />
+            {website && (
+                <div className="border-brand-line mb-5 flex flex-wrap items-center gap-3 rounded-2xl border bg-white px-4 py-3">
+                    <Globe className="text-brand-green size-5 shrink-0" aria-hidden />
+                    {website.live ? (
+                        <>
+                            <span className="min-w-0 flex-1">
+                                <span className="text-brand-muted block text-xs">Your website</span>
+                                <span className="block truncate font-semibold">{website.url.replace(/^https?:\/\//, '').replace(/\/$/, '')}</span>
+                            </span>
+                            <a href={website.url} target="_blank" rel="noreferrer" className={buttonPrimary}>
+                                View website<span className="sr-only"> (opens in a new tab)</span>
+                            </a>
+                            <button
+                                type="button"
+                                className={outline}
+                                onClick={() => {
+                                    void navigator.clipboard?.writeText(website.url);
+                                    setCopied(true);
+                                }}
+                            >
+                                {copied ? 'Copied' : 'Copy link'}
+                            </button>
+                        </>
+                    ) : (
+                        <>
+                            <span className="min-w-0 flex-1 text-sm">Your website isn’t live yet.</span>
+                            <a href="/agency/storefront" className={buttonPrimary}>
+                                Set up your website
+                            </a>
+                        </>
+                    )}
+                </div>
+            )}
             <NoticeBanner notice={notice} />
             {sreOffer && <SreAutoPublishCard />}
             <SetupChecklist checklist={checklist} />

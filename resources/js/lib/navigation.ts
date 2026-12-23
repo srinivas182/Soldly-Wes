@@ -127,7 +127,7 @@ export const navigation: Record<AreaKey, ShellNavGroup[]> = {
     // under the menu are in "Help and learning". Every link keeps its address.
     agent: [
         {
-            title: 'Work',
+            title: 'Today',
             items: [
                 { title: 'My day', href: '/agent', icon: LayoutGrid },
                 { title: 'New leads', href: '/agent/new-leads', icon: Zap, count: 'leads' }, // Sprint 50.4
@@ -137,14 +137,14 @@ export const navigation: Record<AreaKey, ShellNavGroup[]> = {
             ],
         },
         {
-            title: 'Listings and buyers',
+            title: 'Sales',
             items: [
                 { title: 'My pipeline', href: '/agent/pipeline', icon: KanbanSquare, count: 'pipeline' },
                 { title: 'My listings', href: '/agent/listings', icon: Home },
                 { title: 'Contacts', href: '/agent/contacts', icon: Users, tool: 'contacts' },
-                { title: 'Appraisal requests', href: '/agent/appraisal-requests', icon: HandCoins, count: 'appraisals' },
                 { title: 'Inspections', href: '/agent/inspections', icon: Calendar },
                 { title: 'Offers', href: '/agent/offers', icon: Tag, count: 'offers' },
+                { title: 'Appraisal requests', href: '/agent/appraisal-requests', icon: HandCoins, count: 'appraisals' },
                 { title: 'Job requests', href: '/agent/jobs', icon: Briefcase },
             ],
         },
@@ -168,15 +168,17 @@ export const navigation: Record<AreaKey, ShellNavGroup[]> = {
             title: 'Help and learning',
             items: [
                 { title: 'Academy', href: '/agent/academy', icon: GraduationCap },
-                { title: 'Refer and earn', href: '/agent/partner', icon: Gift },
-                { title: 'Share an idea or report a problem', href: '/agent/ideas', icon: Lightbulb },
                 { title: 'What’s new', href: '/agent/whats-new', icon: Sparkles, count: 'whatsNew' },
+                { title: 'Share an idea or report a problem', href: '/agent/ideas', icon: Lightbulb },
+                { title: 'Refer and earn', href: '/agent/partner', icon: Gift },
             ],
         },
     ],
+    // Sprint 58.3 (owner, 23 Dec 2026): regrouped to the point. Today's work first, then selling, marketing,
+    // the website, the team and the account. Portals, feeds, CRM and API are one item with tabs inside.
     agency: [
         {
-            title: 'Work',
+            title: 'Today',
             items: [
                 { title: 'Dashboard', href: '/agency', icon: LayoutGrid },
                 { title: 'New leads', href: '/agency/new-leads', icon: Zap, count: 'leads' }, // Sprint 50.4
@@ -185,9 +187,9 @@ export const navigation: Record<AreaKey, ShellNavGroup[]> = {
             ],
         },
         {
-            title: 'Listings and buyers',
+            title: 'Sales',
             items: [
-                { title: 'Listings and pipeline', href: '/agency/pipeline', icon: Home, count: 'pipeline' },
+                { title: 'Pipeline and listings', href: '/agency/pipeline', icon: Home, count: 'pipeline' },
                 { title: 'Contacts', href: '/agency/contacts', icon: Users, roles: ['principal', 'admin'] },
                 { title: 'Inspections', href: '/agency/inspections', icon: Calendar },
                 { title: 'Offers', href: '/agency/offers', icon: HandCoins, count: 'offers' },
@@ -198,42 +200,42 @@ export const navigation: Record<AreaKey, ShellNavGroup[]> = {
             items: [
                 { title: 'Brand and marketing', href: '/agency/marketing', icon: Layers, roles: ['principal', 'admin'] },
                 { title: 'Newsletters', href: '/agency/newsletters', icon: Layers, roles: ['assistant'] },
-                { title: 'Portals, API & CRM', href: '/agency/portals', icon: Send, roles: ['principal', 'admin'] },
-                { title: 'Packages & pricing', href: '/agency/packages', icon: Tag, roles: ['principal', 'admin'] },
+                { title: 'Portals and integrations', href: '/agency/portals', icon: Send, roles: ['principal', 'admin'] },
             ],
         },
         {
             title: 'Website',
             items: [
-                { title: 'Storefront', href: '/agency/storefront', icon: Globe, roles: ['principal', 'admin'] },
-                { title: 'Website changes', href: '/agency/website/requests', icon: Wrench, roles: ['principal', 'admin'] },
+                { title: 'Website', href: '/agency/storefront', icon: Globe, roles: ['principal', 'admin'] },
+                { title: 'Packages and pricing', href: '/agency/packages', icon: Tag, roles: ['principal', 'admin'] },
                 // Sprint 54.1 (QA, 22 Dec 2026): the website's AI assistant had no menu item.
                 { title: 'Website assistant', href: '/agency/website-bot', icon: MessageCircle, roles: ['principal', 'admin'] },
+                { title: 'Website changes', href: '/agency/website/requests', icon: Wrench, roles: ['principal', 'admin'] },
             ],
         },
         {
-            title: 'Team and reports',
+            title: 'Team',
             items: [
                 { title: 'Team', href: '/agency/team', icon: Users, roles: ['principal', 'admin'] },
-                { title: 'Get Help and reports', href: '/agency/help', icon: Briefcase },
+                { title: 'Get Help', href: '/agency/help', icon: Briefcase },
                 { title: 'Move to SoldSolo', href: '/agency/move', icon: Truck, roles: ['principal', 'admin'] },
+            ],
+        },
+        {
+            title: 'Account',
+            items: [
+                { title: 'Billing', href: '/agency/billing', icon: CreditCard, roles: ['principal'] },
+                { title: 'Payments', href: '/agency/payments', icon: Wallet, roles: ['principal'] },
+                { title: 'Settings', href: '/settings/profile', icon: Settings },
             ],
         },
         {
             title: 'Help and learning',
             items: [
                 { title: 'Academy', href: '/agency/academy', icon: GraduationCap },
-                { title: 'Refer and earn', href: '/agency/partner', icon: Gift },
-                { title: 'Share an idea or report a problem', href: '/agency/ideas', icon: Lightbulb },
                 { title: 'What’s new', href: '/agency/whats-new', icon: Sparkles, count: 'whatsNew' },
-            ],
-        },
-        {
-            title: 'Settings',
-            items: [
-                { title: 'Payments', href: '/agency/payments', icon: Wallet, roles: ['principal'] },
-                { title: 'Billing', href: '/agency/billing', icon: CreditCard, roles: ['principal'] },
-                { title: 'Settings', href: '/settings/profile', icon: Settings },
+                { title: 'Share an idea or report a problem', href: '/agency/ideas', icon: Lightbulb },
+                { title: 'Refer and earn', href: '/agency/partner', icon: Gift },
             ],
         },
     ],

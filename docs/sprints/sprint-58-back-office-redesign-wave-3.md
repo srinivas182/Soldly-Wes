@@ -28,3 +28,18 @@ an empty page is waiting for.
   phone instead of making the page wider than the screen.
 
 Tests: ErrorPagesTest.
+
+## 58.3 Website link, integrations as tabs, the menu regrouped (owner, 23 Dec 2026)
+
+- Dashboard: the agency's website address under the name, with View website and Copy link; "Set up your
+  website" when it isn't live yet.
+- Portals, Portal health, Feeds, Your CRM, Partners and API and Switch to Soldly as one row of tabs on each of
+  those pages (tabs the plan leaves out are hidden). One menu item: "Portals and integrations".
+- Agency menu: Today (Dashboard, New leads, Inbox, Approvals) · Sales (Pipeline and listings, Contacts,
+  Inspections, Offers) · Marketing (Brand and marketing, Portals and integrations) · Website (Website,
+  Packages and pricing, Website assistant, Website changes) · Team (Team, Get Help, Move to Soldly) ·
+  Account (Billing, Payments, Settings) · Help and learning.
+- Agent menu: Today · Sales · Marketing · Me · Help and learning, in the same order of importance.
+
+Market check: Rex and VaultRE menus run to 20+ flat items; Mantis mixes settings into work. Ours is seven
+short groups, work first. Every address is unchanged.
