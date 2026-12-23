@@ -28,3 +28,11 @@ foot of a page), and the button styles.
 - 55.2 Inbox. 55.3 Pipeline. 55.4 Contacts. 55.5 Inspections. 55.6 Team and lead routing.
 
 Tests: new-leads.test.tsx, NewLeadsTest (stats and history).
+
+## 55.2 Inbox
+
+Numbers at the top (needs a reply, waiting on the buyer, longest wait, reply target); the response target
+and AI buyer assistant settings moved to the foot of the page; conversations as cards with initials and the
+wait; the open conversation has a clear header (type, what it's about, status, assignee, Mark done); an
+"About" panel beside it with email, mobile, marketing consent and actions (Call, Make a seller prospect,
+Record an offer, Open contact). Seller inbox unchanged apart from the shared styles.
