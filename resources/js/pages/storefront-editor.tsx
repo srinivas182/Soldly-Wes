@@ -232,7 +232,10 @@ export default function StorefrontEditor({ area, storefront, layouts, social, te
                         <div className="mt-4 grid gap-4 sm:grid-cols-2">
                             <div className="text-sm">
                                 <label className="font-medium">
-                                    Logo <span className="text-brand-muted font-normal">(PNG, JPEG or WebP)</span>
+                                    Logo{' '}
+                                    <span className="text-brand-muted font-normal">
+                                        (a wide PNG with a clear background, at least 600 pixels wide; JPEG or WebP also work)
+                                    </span>
                                     <input
                                         type="file"
                                         accept="image/png,image/jpeg,image/webp"
