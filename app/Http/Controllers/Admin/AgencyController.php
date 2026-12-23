@@ -32,7 +32,7 @@ class AgencyController extends Controller
             ->latest()
             ->paginate(25)
             ->withQueryString();
-        $health = $insights->health(collect($agencies->items()));
+        $health = $insights->health($agencies->getCollection());
         $agencies->through(fn (Agency $a) => [
             'id' => $a->id,
             'name' => $a->name,

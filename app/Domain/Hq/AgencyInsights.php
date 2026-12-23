@@ -96,7 +96,7 @@ class AgencyInsights
             'status' => $sub?->status->value,
             'status_label' => $sub?->status->label(),
             'monthly_cents' => $sub?->monthlyCents(),
-            'next_invoice' => ($sub?->status === SubscriptionStatus::Trialing ? $sub->trial_ends_at : $sub?->current_period_ends_at)?->toIso8601String(),
+            'next_invoice' => $sub === null ? null : ($sub->status === SubscriptionStatus::Trialing ? $sub->trial_ends_at : $sub->current_period_ends_at)?->toIso8601String(),
             'trial_days_left' => $sub?->trialDaysLeft(),
             'has_card' => $sub?->hasCard() ?? false,
             'health' => $health,
