@@ -2,6 +2,7 @@ import { router, usePage } from '@inertiajs/react';
 
 import { PageHeader } from '@/components/soldly/page-header';
 import { SectionCard } from '@/components/soldly/section-card';
+import { button as outline, StatStrip } from '@/components/soldly/workspace';
 import BackOfficeShell from '@/layouts/back-office-shell';
 import { type SharedData } from '@/types';
 
@@ -59,13 +60,18 @@ export default function AppraisalRequests({ requests, places, toClaim }: Props) 
                 title="Appraisal requests"
                 description={`Owners near you asking for a free appraisal. The first ${places} agents to accept get the owner's details and the lead in their Pipeline.`}
                 actions={
-                    <a
-                        href="/agent/appraisal-qr"
-                        className="border-brand-line inline-flex min-h-10 items-center rounded-full border bg-white px-4 text-sm font-medium"
-                    >
+                    <a href="/agent/appraisal-qr" className={outline}>
                         My Appraisal QR
                     </a>
                 }
+            />
+            <StatStrip
+                stats={[
+                    { label: 'Waiting for an agent', value: open.length, tone: open.length > 0 ? 'alert' : 'normal' },
+                    { label: 'For your agency to claim', value: toClaim.length },
+                    { label: 'You accepted', value: accepted.length },
+                    { label: 'Closed', value: past.length },
+                ]}
             />
             {status && (
                 <p role="status" className="mb-4 rounded-xl bg-emerald-50 px-4 py-3 text-sm text-emerald-900">

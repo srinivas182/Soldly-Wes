@@ -5,6 +5,7 @@ import InputError from '@/components/input-error';
 import { type LeadBrief, LeadBriefCard } from '@/components/soldly/lead-brief';
 import { PageHeader } from '@/components/soldly/page-header';
 import { SectionCard } from '@/components/soldly/section-card';
+import { button as outline, StatStrip } from '@/components/soldly/workspace';
 import BackOfficeShell from '@/layouts/back-office-shell';
 import { type SharedData } from '@/types';
 
@@ -60,6 +61,8 @@ const statusLabel: Record<string, string> = { booked: 'Booked', cancelled: 'Canc
 export default function AgentBookings({ settings, kinds, link, upcoming }: AgentBookingsProps) {
     const { flash } = usePage<SharedData>().props;
     const [copied, setCopied] = useState(false);
+    const [setting, setSetting] = useState(false);
+    const booked = upcoming.filter((u) => u.status === 'booked' && !u.past);
     const form = useForm({ ...settings, video_link: settings.video_link ?? '' });
     const save: FormEventHandler = (e) => {
         e.preventDefault();
@@ -72,15 +75,32 @@ export default function AgentBookings({ settings, kinds, link, upcoming }: Agent
         <BackOfficeShell area="agent" title="Bookings">
             <PageHeader
                 title="Bookings"
-                description="People book a call, a video call or an appraisal into your free times. Your open homes, appraisals and the busy times in your connected calendar are always kept free."
+                description="People book a call, a video call or an appraisal into your free times. Open homes and busy times in your calendar stay free."
+                actions={
+                    <button type="button" className={outline} aria-expanded={setting} onClick={() => setSetting(!setting)}>
+                        {setting ? 'Close booking times' : 'Your booking times'}
+                    </button>
+                }
+            />
+            <StatStrip
+                stats={[
+                    { label: 'Coming up', value: booked.length },
+                    { label: 'Appraisals booked', value: booked.filter((b) => /apprais/i.test(b.kind)).length },
+                    {
+                        label: 'Need marking',
+                        value: upcoming.filter((u) => u.status === 'booked' && u.past).length,
+                        tone: upcoming.some((u) => u.status === 'booked' && u.past) ? 'alert' : 'normal',
+                    },
+                    { label: 'Booking link', value: link ? 'Live' : 'Not live yet' },
+                ]}
             />
             {typeof flash.status === 'string' && (
                 <p role="status" className="bg-tone-green-bg text-tone-green-fg mb-4 rounded-xl p-3 text-sm">
                     {flash.status}
                 </p>
             )}
-            <div className="grid gap-5 xl:grid-cols-[1.2fr_1fr]">
-                <SectionCard title={`Coming up (${upcoming.filter((u) => u.status === 'booked' && !u.past).length})`}>
+            <div className={`grid items-start gap-5 ${setting ? 'xl:grid-cols-[1.2fr_1fr]' : ''}`}>
+                <SectionCard title={`Coming up (${booked.length})`}>
                     {link && (
                         <div className="mb-4 flex flex-wrap items-center gap-2 text-sm">
                             <span className="font-medium">Your booking link:</span>
@@ -186,140 +206,142 @@ export default function AgentBookings({ settings, kinds, link, upcoming }: Agent
                     )}
                 </SectionCard>
 
-                <SectionCard title="Your booking times">
-                    <form onSubmit={save} className="grid gap-4 text-sm">
-                        <label className="flex items-start gap-2">
-                            <input
-                                type="checkbox"
-                                className="mt-1"
-                                checked={form.data.enabled}
-                                onChange={(e) => form.setData('enabled', e.target.checked)}
-                            />
-                            Let people book with me online
-                        </label>
-                        <fieldset>
-                            <legend className="font-medium">What people can book</legend>
-                            {Object.entries(kinds).map(([key, label]) => (
-                                <label key={key} className="mt-1 flex items-center gap-2">
+                {setting && (
+                    <SectionCard title="Your booking times">
+                        <form onSubmit={save} className="grid gap-4 text-sm">
+                            <label className="flex items-start gap-2">
+                                <input
+                                    type="checkbox"
+                                    className="mt-1"
+                                    checked={form.data.enabled}
+                                    onChange={(e) => form.setData('enabled', e.target.checked)}
+                                />
+                                Let people book with me online
+                            </label>
+                            <fieldset>
+                                <legend className="font-medium">What people can book</legend>
+                                {Object.entries(kinds).map(([key, label]) => (
+                                    <label key={key} className="mt-1 flex items-center gap-2">
+                                        <input
+                                            type="checkbox"
+                                            checked={form.data.kinds.includes(key)}
+                                            onChange={(e) =>
+                                                form.setData(
+                                                    'kinds',
+                                                    e.target.checked ? [...form.data.kinds, key] : form.data.kinds.filter((k) => k !== key),
+                                                )
+                                            }
+                                        />
+                                        {label}
+                                    </label>
+                                ))}
+                            </fieldset>
+                            <fieldset className="grid gap-2">
+                                <legend className="font-medium">Hours ({settings.timezone.replace('Australia/', '').replace('_', ' ')} time)</legend>
+                                {DAYS.map(([key, name]) => {
+                                    const range = form.data.hours[key]?.[0];
+                                    return (
+                                        <div key={key} className="flex flex-wrap items-center gap-2">
+                                            <label className="flex w-32 items-center gap-2">
+                                                <input
+                                                    type="checkbox"
+                                                    checked={range !== undefined}
+                                                    onChange={(e) => setDay(key, e.target.checked ? [['09:00', '17:00']] : [])}
+                                                />
+                                                {name}
+                                            </label>
+                                            {range && (
+                                                <>
+                                                    <label>
+                                                        <span className="sr-only">{name} from</span>
+                                                        <input
+                                                            type="time"
+                                                            className="border-brand-line rounded-lg border px-2 py-1"
+                                                            value={range[0]}
+                                                            onChange={(e) => setDay(key, [[e.target.value, range[1]]])}
+                                                        />
+                                                    </label>
+                                                    <span aria-hidden>to</span>
+                                                    <label>
+                                                        <span className="sr-only">{name} until</span>
+                                                        <input
+                                                            type="time"
+                                                            className="border-brand-line rounded-lg border px-2 py-1"
+                                                            value={range[1]}
+                                                            onChange={(e) => setDay(key, [[range[0], e.target.value]])}
+                                                        />
+                                                    </label>
+                                                </>
+                                            )}
+                                        </div>
+                                    );
+                                })}
+                            </fieldset>
+                            <div className="grid gap-3 sm:grid-cols-2">
+                                <label className="font-medium">
+                                    Gap between bookings (minutes)
                                     <input
-                                        type="checkbox"
-                                        checked={form.data.kinds.includes(key)}
-                                        onChange={(e) =>
-                                            form.setData(
-                                                'kinds',
-                                                e.target.checked ? [...form.data.kinds, key] : form.data.kinds.filter((k) => k !== key),
-                                            )
-                                        }
+                                        type="number"
+                                        min={0}
+                                        max={120}
+                                        className={field}
+                                        value={form.data.buffer_minutes}
+                                        onChange={(e) => form.setData('buffer_minutes', Number(e.target.value))}
                                     />
-                                    {label}
                                 </label>
-                            ))}
-                        </fieldset>
-                        <fieldset className="grid gap-2">
-                            <legend className="font-medium">Hours ({settings.timezone.replace('Australia/', '').replace('_', ' ')} time)</legend>
-                            {DAYS.map(([key, name]) => {
-                                const range = form.data.hours[key]?.[0];
-                                return (
-                                    <div key={key} className="flex flex-wrap items-center gap-2">
-                                        <label className="flex w-32 items-center gap-2">
-                                            <input
-                                                type="checkbox"
-                                                checked={range !== undefined}
-                                                onChange={(e) => setDay(key, e.target.checked ? [['09:00', '17:00']] : [])}
-                                            />
-                                            {name}
-                                        </label>
-                                        {range && (
-                                            <>
-                                                <label>
-                                                    <span className="sr-only">{name} from</span>
-                                                    <input
-                                                        type="time"
-                                                        className="border-brand-line rounded-lg border px-2 py-1"
-                                                        value={range[0]}
-                                                        onChange={(e) => setDay(key, [[e.target.value, range[1]]])}
-                                                    />
-                                                </label>
-                                                <span aria-hidden>to</span>
-                                                <label>
-                                                    <span className="sr-only">{name} until</span>
-                                                    <input
-                                                        type="time"
-                                                        className="border-brand-line rounded-lg border px-2 py-1"
-                                                        value={range[1]}
-                                                        onChange={(e) => setDay(key, [[range[0], e.target.value]])}
-                                                    />
-                                                </label>
-                                            </>
-                                        )}
-                                    </div>
-                                );
-                            })}
-                        </fieldset>
-                        <div className="grid gap-3 sm:grid-cols-2">
+                                <label className="font-medium">
+                                    Travel time for appraisals (minutes)
+                                    <input
+                                        type="number"
+                                        min={0}
+                                        max={180}
+                                        className={field}
+                                        value={form.data.travel_minutes}
+                                        onChange={(e) => form.setData('travel_minutes', Number(e.target.value))}
+                                    />
+                                </label>
+                                <label className="font-medium">
+                                    Notice I need (hours)
+                                    <input
+                                        type="number"
+                                        min={0}
+                                        max={168}
+                                        className={field}
+                                        value={form.data.notice_hours}
+                                        onChange={(e) => form.setData('notice_hours', Number(e.target.value))}
+                                    />
+                                </label>
+                                <label className="font-medium">
+                                    How far ahead (days)
+                                    <input
+                                        type="number"
+                                        min={1}
+                                        max={90}
+                                        className={field}
+                                        value={form.data.days_ahead}
+                                        onChange={(e) => form.setData('days_ahead', Number(e.target.value))}
+                                    />
+                                </label>
+                            </div>
                             <label className="font-medium">
-                                Gap between bookings (minutes)
+                                My video call room (Zoom, Teams or Meet link)
                                 <input
-                                    type="number"
-                                    min={0}
-                                    max={120}
+                                    type="url"
                                     className={field}
-                                    value={form.data.buffer_minutes}
-                                    onChange={(e) => form.setData('buffer_minutes', Number(e.target.value))}
+                                    value={form.data.video_link}
+                                    onChange={(e) => form.setData('video_link', e.target.value)}
+                                    placeholder="https://"
                                 />
+                                <InputError message={form.errors.video_link} />
                             </label>
-                            <label className="font-medium">
-                                Travel time for appraisals (minutes)
-                                <input
-                                    type="number"
-                                    min={0}
-                                    max={180}
-                                    className={field}
-                                    value={form.data.travel_minutes}
-                                    onChange={(e) => form.setData('travel_minutes', Number(e.target.value))}
-                                />
-                            </label>
-                            <label className="font-medium">
-                                Notice I need (hours)
-                                <input
-                                    type="number"
-                                    min={0}
-                                    max={168}
-                                    className={field}
-                                    value={form.data.notice_hours}
-                                    onChange={(e) => form.setData('notice_hours', Number(e.target.value))}
-                                />
-                            </label>
-                            <label className="font-medium">
-                                How far ahead (days)
-                                <input
-                                    type="number"
-                                    min={1}
-                                    max={90}
-                                    className={field}
-                                    value={form.data.days_ahead}
-                                    onChange={(e) => form.setData('days_ahead', Number(e.target.value))}
-                                />
-                            </label>
-                        </div>
-                        <label className="font-medium">
-                            My video call room (Zoom, Teams or Meet link)
-                            <input
-                                type="url"
-                                className={field}
-                                value={form.data.video_link}
-                                onChange={(e) => form.setData('video_link', e.target.value)}
-                                placeholder="https://"
-                            />
-                            <InputError message={form.errors.video_link} />
-                        </label>
-                        <div>
-                            <button type="submit" className={button} disabled={form.processing}>
-                                Save
-                            </button>
-                        </div>
-                    </form>
-                </SectionCard>
+                            <div>
+                                <button type="submit" className={button} disabled={form.processing}>
+                                    Save
+                                </button>
+                            </div>
+                        </form>
+                    </SectionCard>
+                )}
             </div>
         </BackOfficeShell>
     );

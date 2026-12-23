@@ -7,7 +7,7 @@ import { PageHeader } from '@/components/soldly/page-header';
 import { SectionCard } from '@/components/soldly/section-card';
 import { type SuburbOption, SuburbPicker } from '@/components/soldly/suburb-picker';
 import { TeamTabs } from '@/components/soldly/team-tabs';
-import { Initials, Pill } from '@/components/soldly/workspace';
+import { FilterTabs, Initials, Pill, StatStrip } from '@/components/soldly/workspace';
 import BackOfficeShell from '@/layouts/back-office-shell';
 
 interface AgentRow {
@@ -543,6 +543,8 @@ function AppraisalSharing({ initial, agents, canEdit }: { initial: RoutingProps[
     );
 }
 
+type Section = 'agents' | 'rules' | 'test' | 'recent' | 'report' | 'appraisal';
+
 /** Lead routing: agents, rules, a tester, recent leads and reports. */
 export default function Routing({
     agents,
@@ -557,6 +559,8 @@ export default function Routing({
     can_edit,
     appraisal_sharing,
 }: RoutingProps) {
+    // Sprint 57.3 (owner, 23 Dec 2026): one part at a time, with the numbers above, instead of one long page.
+    const [section, setSection] = useState<Section>('agents');
     return (
         <BackOfficeShell area="agency" title="Lead routing">
             <PageHeader
@@ -565,44 +569,79 @@ export default function Routing({
             />
             <TeamTabs current="Lead routing" />
             <FlashStatus />
-            <SectionCard title="Agents">
-                <div className="grid gap-3">
-                    {agents.map((a) => (
-                        <AgentForm key={a.user_id} agent={a} agents={agents} offices={offices} types={property_types} canEdit={can_edit} />
-                    ))}
-                </div>
-            </SectionCard>
-            <SectionCard title="Appraisal requests sent to the agency">
-                <AppraisalSharing initial={appraisal_sharing} agents={agents} canEdit={can_edit} />
-            </SectionCard>
-            <SectionCard title="Rules">
-                <Rules initial={rules} agents={agents} sources={sources} types={property_types} canEdit={can_edit} />
-            </SectionCard>
-            <SectionCard title="Test the rules">
-                <Tester sources={sources} types={property_types} />
-            </SectionCard>
-            <SectionCard title="Recent leads">
-                {recent.length === 0 ? (
-                    <p className="text-brand-muted text-sm">No leads in the last 30 days.</p>
-                ) : (
-                    <ul className="divide-brand-line divide-y text-sm">
-                        {recent.map((r) => (
-                            <li key={r.id} className="py-2">
-                                <span className="font-medium">{r.agent}</span> · {r.source} · {r.assigned} · {r.state}
-                                <p className="text-brand-muted">
-                                    {r.rule}: {r.reason}
-                                </p>
-                            </li>
+            <StatStrip
+                stats={[
+                    { label: 'Agents taking leads', value: agents.filter((x) => x.available).length },
+                    { label: 'Rules', value: rules.length },
+                    { label: 'Leads in the last 30 days', value: recent.length },
+                    { label: 'Time to reply', value: `${reply_minutes} min` },
+                ]}
+            />
+            <div className="mb-4">
+                <FilterTabs<Section>
+                    label="Lead routing"
+                    value={section}
+                    onChange={setSection}
+                    tabs={[
+                        { key: 'agents', label: 'Agents' },
+                        { key: 'rules', label: 'Rules' },
+                        { key: 'test', label: 'Test the rules' },
+                        { key: 'recent', label: 'Recent leads' },
+                        { key: 'report', label: 'Last 30 days' },
+                        { key: 'appraisal', label: 'Appraisal requests' },
+                    ]}
+                />
+            </div>
+            {section === 'agents' && (
+                <SectionCard title="Agents">
+                    <div className="grid gap-3">
+                        {agents.map((a) => (
+                            <AgentForm key={a.user_id} agent={a} agents={agents} offices={offices} types={property_types} canEdit={can_edit} />
                         ))}
-                    </ul>
-                )}
-            </SectionCard>
-            <SectionCard title="Last 30 days">
-                <div className="grid gap-6">
-                    <StatTable rows={by_source} caption="By source" />
-                    <StatTable rows={by_agent} caption="By agent" />
-                </div>
-            </SectionCard>
+                    </div>
+                </SectionCard>
+            )}
+            {section === 'rules' && (
+                <SectionCard title="Rules">
+                    <Rules initial={rules} agents={agents} sources={sources} types={property_types} canEdit={can_edit} />
+                </SectionCard>
+            )}
+            {section === 'test' && (
+                <SectionCard title="Test the rules">
+                    <Tester sources={sources} types={property_types} />
+                </SectionCard>
+            )}
+            {section === 'recent' && (
+                <SectionCard title="Recent leads">
+                    {recent.length === 0 ? (
+                        <p className="text-brand-muted text-sm">No leads in the last 30 days.</p>
+                    ) : (
+                        <ul className="divide-brand-line divide-y text-sm">
+                            {recent.map((r) => (
+                                <li key={r.id} className="py-2">
+                                    <span className="font-medium">{r.agent}</span> · {r.source} · {r.assigned} · {r.state}
+                                    <p className="text-brand-muted">
+                                        {r.rule}: {r.reason}
+                                    </p>
+                                </li>
+                            ))}
+                        </ul>
+                    )}
+                </SectionCard>
+            )}
+            {section === 'report' && (
+                <SectionCard title="Last 30 days">
+                    <div className="grid gap-6">
+                        <StatTable rows={by_source} caption="By source" />
+                        <StatTable rows={by_agent} caption="By agent" />
+                    </div>
+                </SectionCard>
+            )}
+            {section === 'appraisal' && (
+                <SectionCard title="Appraisal requests sent to the agency">
+                    <AppraisalSharing initial={appraisal_sharing} agents={agents} canEdit={can_edit} />
+                </SectionCard>
+            )}
         </BackOfficeShell>
     );
 }
