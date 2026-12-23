@@ -8,9 +8,10 @@ vi.mock('@inertiajs/react', () => ({
         </a>
     ),
     router: { get: vi.fn(), post: vi.fn() },
+    usePage: () => ({ props: { storefront: { name: 'Real Estate Geelong', contact: { phone: '03 5221 0000' } } } }),
 }));
 
-import { RichText, SiteSections, videoEmbed } from './sections';
+import { MessageSent, RichText, SiteSections, videoEmbed } from './sections';
 
 describe('Website builder sections', () => {
     it('renders sections in order and leaves hidden ones out', () => {
@@ -184,5 +185,13 @@ describe('Website builder sections', () => {
         expect(screen.getByRole('heading', { level: 1, name: 'Selling homes, made simple' })).toBeInTheDocument();
         expect(container.querySelector('img')).toHaveAttribute('src', '/images/site-templates/modern-hero.jpg');
         expect(screen.getByRole('link', { name: 'Go' }).className).toContain('bg-white');
+    });
+
+    it('thanks the visitor by name and says what happens next (Sprint 54.4)', () => {
+        render(<MessageSent name="Srini Rao" email="srini@example.com" message="Test" />);
+        expect(screen.getByRole('status')).toHaveTextContent('Thank you, Srini. Your message is with Real Estate Geelong.');
+        expect(screen.getByText(/reply to srini@example.com, usually within one business day/)).toBeInTheDocument();
+        expect(screen.getByRole('link', { name: 'See homes for sale' })).toHaveAttribute('href', '/properties');
+        expect(screen.getByRole('link', { name: 'Need us sooner? Call 03 5221 0000' })).toHaveAttribute('href', 'tel:0352210000');
     });
 });

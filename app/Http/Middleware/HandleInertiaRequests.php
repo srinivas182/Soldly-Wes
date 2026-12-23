@@ -6,6 +6,7 @@ use App\Domain\Agency\Directory\AgentDirectory;
 use App\Domain\Agency\Models\Agency;
 use App\Domain\Agency\Move\Assist\SupportGrant;
 use App\Domain\AgentTools\AgentTools;
+use App\Domain\Ai\Credits\AiCredits;
 use App\Domain\Billing\Gst;
 use App\Domain\Dashboard\MenuCounts;
 use App\Domain\Ideas\Ideas;
@@ -139,6 +140,16 @@ class HandleInertiaRequests extends Middleware
                 }
 
                 return $counts->for($user, $area);
+            },
+            // Sprint 54.4 (owner, 23 Dec 2026): the agency's AI credits, shown at the foot of the back-office menu.
+            'aiCredits' => function () use ($user, $area, $currentAgency): ?array {
+                $agencyId = $currentAgency->id();
+                if (! $user instanceof User || $area === null || $agencyId === null) {
+                    return null;
+                }
+                $s = app(AiCredits::class)->summary($agencyId);
+
+                return ['left' => $s['left'], 'included' => $s['included'], 'used' => $s['used'], 'percent_used' => $s['percent_used'], 'href' => $area === 'agency' ? '/agency/ai-credits' : null];
             },
             'notificationsUnread' => fn () => $user instanceof User ? $user->unreadNotifications()->count() : 0,
             'toursSeen' => fn () => $user instanceof User ? $user->tours_seen ?? [] : [],

@@ -299,4 +299,20 @@ class CopilotTest extends TestCase
             ->where('summary.included', 300)->where('summary.used', 1)->where('byPerson.0.name', 'Amy Agent')->where('byPerson.0.used', 1)->where('outcomes.used', 1));
         $this->actingAs($this->agent)->get('/agency/ai-credits')->assertForbidden();
     }
+
+    /** Sprint 54.4 (owner, 23 Dec 2026): Ask Soldly finds the prospect named in the question from any page, and only what the person may see. */
+    public function test_a_question_about_a_named_prospect_is_answered_from_their_record_on_any_page(): void
+    {
+        $mine = PipelineDeal::query()->create(['agency_id' => $this->agency->id, 'agent_id' => $this->agent->id, 'name' => 'Srini Seller', 'address' => '4 Bay Road, Manly', 'source' => 'booking', 'stage' => 'appraisal_booked',
+            'next_action' => 'Prepare comparable sales', 'next_action_at' => now()->addDays(2)]);
+        PipelineDeal::query()->create(['agency_id' => $this->agency->id, 'agent_id' => $this->other->id, 'name' => 'Srini Hidden', 'address' => '9 Other St', 'source' => 'manual', 'stage' => 'new']);
+        $this->ai->push('Srini Seller has an appraisal booked.');
+
+        $response = $this->actingAs($this->agent)->postJson('/agent/copilot/ask', ['question' => 'what is status of lead: srini seller', 'page' => '/agent/new-leads'])->assertOk();
+        $prompt = (string) json_encode(end($this->ai->calls)['content'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        $this->assertStringContainsString('Seller prospect: Srini Seller, 4 Bay Road, Manly. Stage: Appraisal booked', $prompt);
+        $this->assertStringContainsString('Next step: Prepare comparable sales', $prompt);
+        $this->assertStringNotContainsString('Srini Hidden', $prompt); // another agent's prospect
+        $this->assertSame("/agent/pipeline/{$mine->id}", $response->json('request.sources.0.href'));
+    }
 }

@@ -1,7 +1,12 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
-const state = vi.hoisted(() => ({ role: 'principal', url: '/agency', counts: {} as Record<string, number> }));
+const state = vi.hoisted(() => ({
+    role: 'principal',
+    url: '/agency',
+    counts: {} as Record<string, number>,
+    credits: null as null | { left: number; included: number; used: number; percent_used: number; href: string | null },
+}));
 
 vi.mock('@inertiajs/react', () => ({
     Head: () => null,
@@ -16,6 +21,7 @@ vi.mock('@inertiajs/react', () => ({
         props: {
             auth: { user: { name: 'Jess Morgan', email: 'jess@example.com' }, whatsNew: 2 },
             menuCounts: state.counts,
+            aiCredits: state.credits,
             currentAgency: { id: 1, name: 'Northbank Property', role: state.role },
             name: 'SoldSolo',
             brand: { name: 'SoldSolo', platformUrl: 'https://soldsolo.com.au' },
@@ -237,5 +243,24 @@ describe('BackOfficeShell', () => {
         );
         expect(screen.getByRole('navigation', { name: 'Main menu' }).scrollTop).toBe(240);
         window.sessionStorage.clear();
+    });
+
+    it('shows the AI credits left above the name, amber when running low (Sprint 54.4)', () => {
+        state.credits = { left: 997, included: 1000, used: 3, percent_used: 0, href: '/agency/ai-credits' };
+        const { unmount } = render(
+            <BackOfficeShell area="agency" title="Dashboard">
+                <p>Content</p>
+            </BackOfficeShell>,
+        );
+        expect(screen.getAllByRole('link', { name: 'AI credits: 997 left, 3 used this month' })[0]).toHaveAttribute('href', '/agency/ai-credits');
+        unmount();
+        state.credits = { left: 50, included: 1000, used: 950, percent_used: 95, href: null };
+        render(
+            <BackOfficeShell area="agent" title="Dashboard">
+                <p>Content</p>
+            </BackOfficeShell>,
+        );
+        expect(screen.getAllByText(/Running low/)[0]).toBeInTheDocument();
+        state.credits = null;
     });
 });

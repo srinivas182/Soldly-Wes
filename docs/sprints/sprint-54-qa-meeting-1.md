@@ -67,3 +67,24 @@ started, not when each email went out.
 - "Off (write to the log only)" never counts as sent for real.
 
 Tests: DemoRealEmailTest (setting applies at once; "demo" is never the real mailer).
+
+## Sprint 54.4: owner's notes from agency testing (23 Dec 2026)
+
+Market check: Rex and VaultRE show the account's usage on a settings page only; AgentBox has no AI
+credits. Mantis's assistant answers about the page only; Rex's search finds records but doesn't answer
+questions. Most agency websites end a contact form with a one-line "thanks".
+
+- AI credits at the foot of the back-office menu, above the person's name: credits left, used this
+  month, amber below 20%. Principals open the AI credits page from it.
+- Ask Soldly answers any question: prospects, contacts and homes named in the question are looked up
+  across the agency (agents see their own prospects and the contacts they may open), and how-to
+  questions get a general answer without invented records.
+- "Make a seller prospect" pressed again opens the prospect already made; the server refuses a second
+  open prospect for the same contact.
+- A contact with a seller prospect, or who books an appraisal, is a Seller in Contacts, even if they
+  first came as a buyer.
+- "Send us a message" on agency websites ends with a proper thank-you: the person's name, who has the
+  message, when to expect a reply, a copy of what they sent, and links to homes for sale and to call.
+
+Tests: ProspectFromContactTest, CopilotTest (named prospect, others' hidden), back-office-shell (credits
+strip), sections (thank-you).

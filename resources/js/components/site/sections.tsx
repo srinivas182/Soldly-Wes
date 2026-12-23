@@ -1,8 +1,9 @@
-import { Link, router } from '@inertiajs/react';
+import { Link, router, usePage } from '@inertiajs/react';
 import {
     BarChart3,
     Camera,
     Check,
+    CheckCircle2,
     Clock,
     FileText,
     Globe,
@@ -37,6 +38,7 @@ import { type PropertyCardData } from '@/components/soldly/property-card';
 import { TeamGrid, type TeamMember } from '@/components/soldly/team-grid';
 import { formatCents } from '@/lib/money';
 import { cn } from '@/lib/utils';
+import { type SharedData } from '@/types';
 
 /** A section as stored by the website builder (Sprint 19.4). */
 export interface SiteSection {
@@ -829,6 +831,55 @@ function MapSection({ d }: { d: Record<string, unknown> }) {
     );
 }
 
+/** Sprint 54.4 (owner, 23 Dec 2026): a proper thank-you after "Send us a message": who has it, what happens next, where to go. */
+export function MessageSent({ name, email, message }: { name: string; email: string; message: string }) {
+    const site = usePage<SharedData>().props.storefront;
+    const agency = site?.name ?? 'our team';
+    const first = name.trim().split(/\s+/)[0] ?? '';
+    const phone = site?.contact?.phone;
+    return (
+        <div role="status" className="rounded-[var(--look-radius)] border border-[var(--site-primary)]/20 bg-white p-6 shadow-sm sm:p-8">
+            <div className="flex items-start gap-4">
+                <CheckCircle2 className="mt-1 size-8 shrink-0 text-[var(--site-primary)]" aria-hidden />
+                <div className="min-w-0">
+                    <h3 className="text-brand-ink font-[family-name:var(--site-heading)] text-2xl font-semibold">
+                        Thank you{first ? `, ${first}` : ''}. Your message is with {agency}.
+                    </h3>
+                    <p className="text-brand-muted mt-2">
+                        A member of the team will reply{email ? ` to ${email}` : ''}, usually within one business day.
+                    </p>
+                </div>
+            </div>
+            {message.trim() !== '' && (
+                <div className="mt-6 rounded-xl bg-[var(--look-surface)] p-4">
+                    <p className="text-brand-muted text-xs font-semibold">Your message</p>
+                    <p className="mt-1 [overflow-wrap:anywhere] whitespace-pre-line">{message}</p>
+                </div>
+            )}
+            <h4 className="mt-6 font-semibold">While you wait</h4>
+            <div className="mt-3 flex flex-wrap gap-3">
+                <Link
+                    href="/properties"
+                    className="inline-flex min-h-11 items-center rounded-[var(--look-radius)] bg-[var(--site-primary)] px-5 font-semibold text-white"
+                >
+                    See homes for sale
+                </Link>
+                <Link
+                    href="/"
+                    className="border-brand-line inline-flex min-h-11 items-center rounded-[var(--look-radius)] border bg-white px-5 font-semibold"
+                >
+                    Back to the home page
+                </Link>
+                {phone && (
+                    <a href={`tel:${phone.replace(/\s+/g, '')}`} className="inline-flex min-h-11 items-center px-2 font-semibold underline">
+                        Need us sooner? Call {phone}
+                    </a>
+                )}
+            </div>
+        </div>
+    );
+}
+
 function ContactForm({ d, url }: { d: Record<string, unknown>; url?: string }) {
     const [data, setData] = useState({ name: '', email: '', phone: '', message: '', website: '' });
     const [state, setState] = useState<'idle' | 'sending' | 'sent'>('idle');
@@ -851,9 +902,7 @@ function ContactForm({ d, url }: { d: Record<string, unknown>; url?: string }) {
             <div className="mx-auto max-w-2xl">
                 <Heading text={str(d.heading)} sub={str(d.text)} center />
                 {state === 'sent' ? (
-                    <p role="status" className="rounded-2xl bg-[var(--look-surface)] p-6 text-center font-medium">
-                        Thanks, we've got your message and will be in touch soon.
-                    </p>
+                    <MessageSent name={data.name} email={data.email} message={data.message} />
                 ) : (
                     <form onSubmit={submit} className="space-y-4" noValidate>
                         <div className="grid gap-4 sm:grid-cols-2">

@@ -3,6 +3,7 @@
 namespace App\Domain\Leads\Models;
 
 use App\Domain\Agency\Models\Agency;
+use App\Domain\Contact\Models\Contact;
 use App\Domain\Geo\Models\Suburb;
 use App\Domain\Leads\AppraisalQr\AppraisalQrCode;
 use App\Domain\Listing\Models\Listing;
@@ -76,6 +77,16 @@ class PipelineDeal extends Model
         'settled' => 'Settled',
         'lost' => 'Lost',
     ];
+
+    /** Sprint 54.4 (owner, 23 Dec 2026): a contact with a seller prospect is a seller in Contacts, however the prospect was made. */
+    protected static function booted(): void
+    {
+        static::saved(function (PipelineDeal $deal): void {
+            if ($deal->contact_id !== null && ($deal->wasRecentlyCreated || $deal->wasChanged('contact_id'))) {
+                Contact::query()->withoutGlobalScopes()->whereKey($deal->contact_id)->where('kind', '!=', 'vendor')->update(['kind' => 'vendor']);
+            }
+        });
+    }
 
     protected $fillable = ['agency_id', 'office_id', 'agent_id', 'contact_id', 'name', 'email', 'phone', 'address', 'suburb_id', 'property_type', 'source', 'stage',
         'expected_price', 'commission_percent', 'next_action', 'next_action_at', 'lost_reason', 'listing_id', 'price_estimate_id', 'full_service_move_id', 'message'];

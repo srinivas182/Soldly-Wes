@@ -65,9 +65,13 @@ class DealsController extends Controller
         }
     }
 
-    public function index(Request $request): Response
+    public function index(Request $request): Response|RedirectResponse
     {
         $area = $this->area($request);
+        // Sprint 54.4 (owner, 23 Dec 2026): "Make a seller prospect" twice opens the one already made.
+        if ($request->filled('contact') && ($open = $this->openDealFor($request, $request->integer('contact'))) !== null) {
+            return redirect("/{$area}/pipeline/{$open->id}")->with('status', "{$open->name} is already in the pipeline.");
+        }
         $query = $this->scope($request)->with(['agent']);
         $filters = $request->validate([
             'agent' => ['nullable', 'integer'], 'office' => ['nullable', 'integer'], 'source' => ['nullable', Rule::in(LeadContext::DEAL_SOURCES)],
@@ -131,8 +135,15 @@ class DealsController extends Controller
         $stage = (string) ($data['stage'] ?? 'new');
         unset($data['stage']);
         $user = $this->user($request);
-        $contactId = isset($data['contact_id']) ? $this->visibleContact($request, (int) $data['contact_id'])?->id : null;
+        $contact = isset($data['contact_id']) ? $this->visibleContact($request, (int) $data['contact_id']) : null;
+        $contactId = $contact?->id;
         unset($data['contact_id']);
+        if ($contactId !== null && ($open = $this->openDealFor($request, $contactId)) !== null) {
+            return redirect("/{$this->area($request)}/pipeline/{$open->id}")->with('status', "{$open->name} is already in the pipeline.");
+        }
+        if ($contact !== null && $contact->kind !== 'vendor') {
+            $contact->forceFill(['kind' => 'vendor'])->save(); // a seller prospect is a seller (Sprint 54.4)
+        }
         $deal = PipelineDeal::query()->create([...$data, 'agency_id' => (int) $this->current->id(), 'source' => 'manual', 'stage' => $stage, 'agent_id' => $user->id,
             'email' => isset($data['email']) ? mb_strtolower((string) $data['email']) : null]);
         $next = app(NextSteps::class)->suggest($deal); // the agency's own next step for this stage (Sprint 50.6)
@@ -465,6 +476,15 @@ class DealsController extends Controller
 
         return ['contact_id' => $contact->id, 'name' => (string) ($contact->name ?? ''), 'email' => (string) ($contact->email ?? ''),
             'phone' => (string) ($contact->mobile ?? $contact->phone ?? ''), 'address' => (string) ($contact->address ?? ''), 'message' => Str::limit($message, 2000, '')];
+    }
+
+    /** The contact's seller prospect that is still open (not lost or settled), if any (Sprint 54.4). */
+    private function openDealFor(Request $request, int $contactId): ?PipelineDeal
+    {
+        $contact = $this->visibleContact($request, $contactId);
+
+        return $contact === null ? null : PipelineDeal::query()->where('agency_id', (int) $this->current->id())->where('contact_id', $contact->id)
+            ->whereNotIn('stage', ['lost', 'settled'])->latest('id')->first();
     }
 
     /** A contact of this agency the person may see: shared, theirs, or any for principals and admins. */
