@@ -41,6 +41,11 @@ class Copilot
         .'Never give legal, tax or financial advice; say a conveyancer or adviser should answer. Never promise anything on the seller’s behalf. '
         .'Never write a price lower than the listing’s advertised price or range.';
 
+    /** Words in a question that never name a person or home (Sprint 54.4). */
+    private const QUESTION_WORDS = ['what', 'whats', 'what\'s', 'where', 'when', 'who', 'how', 'why', 'which', 'the', 'and', 'for', 'with', 'about', 'status', 'lead', 'leads',
+        'prospect', 'seller', 'buyer', 'contact', 'show', 'tell', 'give', 'find', 'are', 'was', 'has', 'have', 'did', 'does', 'can', 'could', 'should', 'this', 'that', 'from',
+        'any', 'all', 'our', 'his', 'her', 'their', 'there', 'last', 'next', 'stage', 'deal', 'home', 'house', 'property', 'listing', 'please', 'update', 'latest', 'into', 'been'];
+
     public function __construct(
         private readonly AiClient $ai,
         private readonly CopilotUsage $usage,
@@ -270,7 +275,14 @@ class Copilot
             return ['request' => $request, 'results' => $results, 'query' => $query];
         }
         [$facts, $amounts, $sources] = $this->pageFacts($user, $agencyId, $area, $page);
-        $answer = $this->write($user, $agencyId, 'ask', "Answer the agent’s question in at most 120 words, from these facts only. If the facts don’t answer it, say so.\n\nFacts:\n".($facts ?: 'None on this page.')."\n\nQuestion: ".Str::limit($question, 600), $amounts, $sources, 500);
+        // Sprint 54.4 (owner, 23 Dec 2026): any question, not only about this page. People, prospects and homes named
+        // in the question are looked up across the agency (what this person may see), and how-to questions are answered.
+        [$found, $foundAmounts, $foundSources] = $this->recordFacts($user, $agencyId, $area, $question);
+        $answer = $this->write($user, $agencyId, 'ask', 'Answer the agent’s question in at most 150 words. For anything about their buyers, sellers, prospects, homes or figures, '
+            .'use only the records and page facts below, and say plainly when they don’t hold the answer. For how-to questions about '.Brand::name().' or general Australian '
+            .'real estate practice, answer helpfully in general terms, without inventing records, prices or settings.'
+            ."\n\nRecords found for this question:\n".($found ?: 'None.')."\n\nOn the page they are looking at:\n".($facts ?: 'Nothing specific.')
+            ."\n\nQuestion: ".Str::limit($question, 600), [...$amounts, ...$foundAmounts], [...$foundSources, ...$sources], 600);
 
         return ['request' => $answer, 'results' => null, 'query' => null];
     }
@@ -391,6 +403,76 @@ class Copilot
         }
 
         return ['', [], []];
+    }
+
+    /**
+     * Prospects, contacts and homes the question names, across the agency, limited to what this person may
+     * see (Sprint 54.4): agents see their own prospects and the contacts they may open.
+     *
+     * @return array{0: string, 1: list<int|float>, 2: list<array{type: string, label: string, href: string|null}>}
+     */
+    private function recordFacts(User $user, int $agencyId, string $area, string $question): array
+    {
+        if (! in_array($area, ['agent', 'agency'], true)) {
+            return ['', [], []];
+        }
+        $words = collect(preg_split('/[^\p{L}\p{N}@.\-]+/u', mb_strtolower($question)) ?: [])
+            ->filter(fn (string $w) => mb_strlen($w) >= 3 && ! in_array($w, self::QUESTION_WORDS, true))->unique()->take(6)->values();
+        if ($words->isEmpty()) {
+            return ['', [], []];
+        }
+        $rank = fn (string $text) => $words->filter(fn (string $w) => str_contains(mb_strtolower($text), $w))->count();
+        $any = function ($q, array $columns) use ($words): void {
+            $q->where(function ($w) use ($words, $columns): void {
+                foreach ($words as $word) {
+                    foreach ($columns as $col) {
+                        $w->orWhereRaw("lower(coalesce({$col}, '')) like ?", ['%'.addcslashes($word, '%_\\').'%']);
+                    }
+                }
+            });
+        };
+        $lines = [];
+        $amounts = [];
+        $sources = [];
+
+        $deals = PipelineDeal::query()->where('agency_id', $agencyId)->when($area === 'agent', fn ($q) => $q->where('agent_id', $user->id));
+        $any($deals, ['name', 'address', 'email']);
+        foreach ($deals->with('agent')->latest('updated_at')->limit(20)->get()->sortByDesc(fn (PipelineDeal $d) => $rank("{$d->name} {$d->address} {$d->email}"))->take(3) as $d) {
+            $acts = $d->activities()->limit(4)->get()->map(fn ($a) => $a->happened_at->timezone('Australia/Sydney')->format('j M').': '.Str::limit((string) $a->body, 160))->implode('; ');
+            $lines[] = "Seller prospect: {$d->name}, {$d->address}. Stage: ".(PipelineDeal::STAGES[$d->stage] ?? $d->stage).'. Agent: '.($d->agent->name ?? 'not assigned').'. '
+                .'Expected price: '.($d->expected_price !== null ? '$'.number_format((int) $d->expected_price) : 'not set').'. '
+                .'Next step: '.($d->next_action !== null ? $d->next_action.($d->next_action_at !== null ? ' by '.$d->next_action_at->timezone('Australia/Sydney')->format('D j M') : '') : 'none').'. '
+                .'Recent: '.($acts ?: 'nothing logged').'.';
+            if ($d->expected_price !== null) {
+                $amounts[] = (int) $d->expected_price;
+            }
+            $sources[] = ['type' => 'deal', 'label' => 'Prospect: '.$d->name, 'href' => "/{$area}/pipeline/{$d->id}"];
+        }
+
+        $contacts = Contact::query()->withoutGlobalScopes()->where('agency_id', $agencyId)->whereNull('merged_into_id')
+            ->when($area === 'agent', fn ($q) => $q->where(fn ($v) => $v->where('private', false)->orWhere('owner_user_id', $user->id)->orWhere('agent_id', $user->id)));
+        $any($contacts, ['name', 'email']);
+        foreach ($contacts->latest('updated_at')->limit(20)->get()->sortByDesc(fn (Contact $c) => $rank("{$c->name} {$c->email}"))->take(3) as $c) {
+            $last = Conversation::query()->withoutGlobalScopes()->where('agency_id', $agencyId)->where('contact_id', $c->id)->latest('last_message_at')->first();
+            $msg = $last?->messages()->where('direction', '!=', 'note')->latest('id')->first();
+            $lines[] = "Contact: {$c->displayName()} (".(Contact::KINDS[$c->kind] ?? $c->kind).'), '.implode(', ', array_filter([$c->email, $c->mobile])).'. '
+                .($msg !== null ? 'Last message ('.($msg->direction === 'in' ? 'from them' : 'from the agency').', '.$msg->created_at->timezone('Australia/Sydney')->format('j M').'): '.Str::limit((string) $msg->body, 200).'. Inbox status: '.str_replace('_', ' ', (string) $last->status).'.' : 'No messages yet.');
+            $sources[] = ['type' => 'contact', 'label' => 'Contact: '.$c->displayName(), 'href' => "/{$area}/contacts/{$c->id}"];
+        }
+
+        foreach ($words as $word) {
+            foreach (app(GlobalSearch::class)->search($user, $area, $word) as $group) {
+                if ($group['group'] !== 'Listings') {
+                    continue;
+                }
+                foreach (array_slice($group['items'], 0, 2) as $item) {
+                    $lines[] = "Listing: {$item['label']} ({$item['detail']}).";
+                    $sources[] = ['type' => 'listing', 'label' => $item['label'], 'href' => $item['href']];
+                }
+            }
+        }
+
+        return [implode("\n", array_unique($lines)), $amounts, array_values(array_unique($sources, SORT_REGULAR))];
     }
 
     /** @param  array{kind: string, title: string, href: string|null}  $item */

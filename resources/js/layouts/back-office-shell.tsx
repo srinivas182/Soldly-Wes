@@ -257,6 +257,7 @@ function SidebarContent({ area, path, onNavigate }: { area: AreaKey; path: strin
             </nav>
 
             {area === 'seller' && <PinnedLinks area={area} path={path} onNavigate={onNavigate} />}
+            {(area === 'agency' || area === 'agent') && <CreditsStrip onNavigate={onNavigate} />}
 
             <div className="mt-auto flex shrink-0 items-center gap-2.5 border-t border-[#23443a] px-2 pt-3">
                 <InitialsAvatar name={auth.user.name} />
@@ -304,6 +305,46 @@ const areaNames: Record<AreaKey, string> = {
 };
 
 /** Where you are: the area and, for agency staff, which agency. */
+/** Sprint 54.4 (owner, 23 Dec 2026): the agency's AI credits left this month, above the person's name. Amber below 20%. */
+export function CreditsStrip({ onNavigate }: { onNavigate?: () => void }) {
+    const credits = usePage<SharedData>().props.aiCredits;
+    if (!credits) {
+        return null;
+    }
+    const pool = credits.left + credits.used;
+    const leftPercent = pool > 0 ? Math.round((credits.left * 100) / pool) : 0;
+    const low = leftPercent < 20;
+    const body = (
+        <>
+            <span className="flex items-center justify-between text-xs">
+                <span className="text-[#cfe0d8]">AI credits</span>
+                <span className={cn('font-semibold', low ? 'text-amber-300' : 'text-white')}>{credits.left.toLocaleString('en-AU')} left</span>
+            </span>
+            <span className="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-white/10" aria-hidden>
+                <span className={cn('block h-full rounded-full', low ? 'bg-amber-300' : 'bg-[#7fc8a9]')} style={{ width: `${leftPercent}%` }} />
+            </span>
+            <span className="mt-1 block text-[11px] text-[#a9bdb4]">
+                {credits.used.toLocaleString('en-AU')} used this month{low ? '. Running low.' : ''}
+            </span>
+        </>
+    );
+    const label = `AI credits: ${credits.left} left, ${credits.used} used this month`;
+    return credits.href ? (
+        <Link
+            href={credits.href}
+            onClick={onNavigate}
+            aria-label={label}
+            className="mx-2 mb-2 block shrink-0 rounded-lg px-2.5 py-2 hover:bg-white/5"
+        >
+            {body}
+        </Link>
+    ) : (
+        <div role="group" aria-label={label} className="mx-2 mb-2 shrink-0 px-2.5 py-2">
+            {body}
+        </div>
+    );
+}
+
 function AreaLabel({ area }: { area: AreaKey }) {
     const { currentAgency } = usePage<SharedData>().props;
     const agency = currentAgency && (area === 'agency' || area === 'agent') ? currentAgency.name : null;

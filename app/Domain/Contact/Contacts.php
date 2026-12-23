@@ -51,6 +51,8 @@ class Contacts
                 'name' => $contact->name ?? $name,
                 'email' => $contact->email ?? $email,
                 'mobile' => $contact->mobile ?? $mobile,
+                // Sprint 54.4 (owner, 23 Dec 2026): someone who asks to sell is a seller, even if they first came as a buyer.
+                'kind' => $kind === 'vendor' ? 'vendor' : $contact->kind,
             ])->save();
         }
         app(TrustSignals::class)->contact($contact, $phone); // fake-buyer warnings (Sprint 17.5)
