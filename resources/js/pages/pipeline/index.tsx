@@ -10,6 +10,7 @@ import { PipelineTabs } from '@/components/soldly/pipeline-tabs';
 import { PipelineViews, type SavedView } from '@/components/soldly/pipeline-views';
 import { ScrollBoard } from '@/components/soldly/scroll-board';
 import { SectionCard } from '@/components/soldly/section-card';
+import { button as outline, PageNote, StatStrip } from '@/components/soldly/workspace';
 import BackOfficeShell from '@/layouts/back-office-shell';
 
 interface DealRow {
@@ -264,7 +265,7 @@ function Card({
 
     return (
         <li
-            className="border-brand-line group relative min-w-0 cursor-grab rounded-xl border bg-white p-3 text-sm shadow-xs hover:shadow-md active:cursor-grabbing"
+            className={`group relative min-w-0 cursor-grab rounded-xl border border-l-4 bg-white p-3 text-sm shadow-xs hover:shadow-md active:cursor-grabbing ${d.overdue ? 'border-brand-line border-l-red-600' : 'border-brand-line'}`}
             draggable
             data-deal={d.id}
             onDragStart={(e) => {
@@ -294,7 +295,16 @@ function Card({
             </div>
             <p className="text-brand-muted truncate">{d.address}</p>
             {(price || d.commission !== null) && (
-                <p className="mt-1 text-xs">{[price, d.commission !== null ? `${money(d.commission)} fee` : null].filter(Boolean).join(' · ')}</p>
+                <p className="mt-1 text-xs">
+                    {price && <strong className="text-sm">{price}</strong>}
+                    {price && <span className="text-brand-muted"> expected</span>}
+                    {d.commission !== null && (
+                        <span className="text-brand-muted">
+                            {price ? ' · ' : ''}
+                            {money(d.commission)} fee
+                        </span>
+                    )}
+                </p>
             )}
             <div className="mt-2 flex min-w-0 items-end justify-between gap-2">
                 <span
@@ -304,7 +314,7 @@ function Card({
                     title={d.next_action ?? undefined}
                 >
                     {d.overdue && <span className="sr-only">Overdue: </span>}
-                    {d.next_action ? `${d.next_action}${d.next_action_at ? ` · ${d.next_action_at}` : ''}` : 'No next step'}
+                    {d.next_action ? `Next: ${d.next_action}${d.next_action_at ? ` · ${d.next_action_at}` : ''}` : 'No next step'}
                 </span>
                 <div className="relative shrink-0">
                     <button
@@ -514,6 +524,7 @@ export default function PipelineIndex({
     const [dragging, setDragging] = useState<number | null>(null);
     const [over, setOver] = useState<string | null>(null);
     const [losing, setLosing] = useState<DealRow | null>(null);
+    const [showSold, setShowSold] = useState(false);
     const show = (deal: number | null) =>
         router.get(`/${area}/pipeline`, { ...filters, deal: deal ?? undefined }, { preserveState: true, preserveScroll: true, only: ['panel'] });
     const inStage = (stage: string) => deals.filter((d) => d.stage === stage);
@@ -530,41 +541,48 @@ export default function PipelineIndex({
     return (
         <BackOfficeShell area={area} title={area === 'agent' ? 'My pipeline' : 'Listings and pipeline'} wide={view === 'board'}>
             {area === 'agency' && <PipelineTabs current="Pipeline" />}
-            <PageHeader title={area === 'agent' ? 'My pipeline' : 'Pipeline'} description="Every seller prospect from first contact to settlement." />
+            <PageHeader
+                title={area === 'agent' ? 'My pipeline' : 'Seller pipeline'}
+                description="From first contact to sold. Drag a card, or use Move on it."
+                actions={
+                    <div role="group" aria-label="View" className="flex gap-1">
+                        {(['board', 'list'] as const).map((v) => (
+                            <button
+                                key={v}
+                                type="button"
+                                aria-pressed={view === v}
+                                onClick={() => view !== v && filter('view', v)}
+                                className={view === v ? outline : `${outline} opacity-60`}
+                            >
+                                {v === 'board' ? 'Board' : 'List'}
+                            </button>
+                        ))}
+                    </div>
+                }
+            />
             <FlashStatus />
             {panel && <DealPanel key={panel.deal.id} panel={panel} area={area} stages={stages} onClose={() => show(null)} />}
-            <SectionCard title="Forecast">
-                <p className="text-sm">
-                    {forecast.open} open prospects. Expected commission, weighted by how likely each stage is to sell:{' '}
-                    <strong>{money(forecast.weighted)}</strong>
-                </p>
-                <ul className="mt-2 hidden grid-cols-2 gap-2 text-xs sm:grid sm:grid-cols-4 lg:grid-cols-8">
-                    {forecast.stages.map((s) => (
-                        <li key={s.stage} className="bg-brand-mint rounded-lg p-2">
-                            <span className="block font-semibold">{s.label}</span>
-                            {s.deals} · {money(s.weighted)}
-                        </li>
-                    ))}
-                </ul>
-            </SectionCard>
+            <StatStrip
+                stats={[
+                    { label: 'Open prospects', value: forecast.open },
+                    { label: 'Expected commission (weighted)', value: money(forecast.weighted) },
+                    { label: 'Appraisals booked', value: inStage('appraisal_booked').length },
+                    {
+                        label: 'Next step overdue',
+                        value: deals.filter((d) => d.overdue).length,
+                        tone: deals.some((d) => d.overdue) ? 'alert' : 'normal',
+                    },
+                ]}
+            />
             <PipelineViews base={`/${area}/pipeline`} filters={filters} presets={presets} views={views} canShare={canShareViews} />
-            <div className="mb-4 flex flex-wrap items-end gap-3 text-sm">
+            <div className="mb-4 flex flex-wrap items-center gap-2 text-sm">
                 <AddProspect area={area} types={property_types} prefill={prefill} />
-                {area === 'agency' && (
-                    <>
-                        <Link href="/agency/proposal-template" className="underline">
-                            Proposal template
-                        </Link>
-                        <Link href="/agency/authorities" className="underline">
-                            Authority register
-                        </Link>
-                    </>
-                )}
+                <span className="flex-1" />
                 {area === 'agency' && (
                     <label>
                         Agent
                         <select
-                            className="border-brand-line ml-2 rounded-lg border px-2 py-1"
+                            className="border-brand-line ml-2 min-h-9 rounded-xl border bg-white px-2.5"
                             value={filters.agent ?? ''}
                             onChange={(e) => filter('agent', e.target.value)}
                         >
@@ -581,7 +599,7 @@ export default function PipelineIndex({
                     <label>
                         Office
                         <select
-                            className="border-brand-line ml-2 rounded-lg border px-2 py-1"
+                            className="border-brand-line ml-2 min-h-9 rounded-xl border bg-white px-2.5"
                             value={filters.office ?? ''}
                             onChange={(e) => filter('office', e.target.value)}
                         >
@@ -597,7 +615,7 @@ export default function PipelineIndex({
                 <label>
                     Source
                     <select
-                        className="border-brand-line ml-2 rounded-lg border px-2 py-1"
+                        className="border-brand-line ml-2 min-h-9 rounded-xl border bg-white px-2.5"
                         value={filters.source ?? ''}
                         onChange={(e) => filter('source', e.target.value)}
                     >
@@ -609,13 +627,14 @@ export default function PipelineIndex({
                         ))}
                     </select>
                 </label>
-                <button type="button" className="underline" onClick={() => filter('view', view === 'board' ? 'list' : 'board')}>
-                    {view === 'board' ? 'Show as a list' : 'Show as a board'}
-                </button>
+                {view === 'board' && (
+                    <button type="button" className={outline} aria-pressed={showSold} onClick={() => setShowSold(!showSold)}>
+                        {showSold ? 'Hide Sold' : 'Show Sold'}
+                    </button>
+                )}
             </div>
             {view === 'board' ? (
                 <>
-                    <p className="text-brand-muted mb-2 hidden text-sm md:block">Drag a card to another column, or press Move on the card.</p>
                     <p className="text-brand-muted mb-2 text-sm md:hidden">Swipe a card left or right to move it, or use the arrows.</p>
                     {losing && <LostDialog d={losing} area={area} onClose={() => setLosing(null)} />}
                     <div className="md:hidden">
@@ -623,52 +642,54 @@ export default function PipelineIndex({
                     </div>
                     <div className="hidden md:block">
                         <ScrollBoard label="Pipeline board">
-                            {open.map((s) => (
-                                <section
-                                    key={s}
-                                    aria-label={stages[s]}
-                                    data-stage={s}
-                                    className={`min-w-64 flex-1 shrink-0 basis-64 rounded-2xl p-3 transition-colors ${
-                                        over === s ? 'bg-brand-mint ring-brand-green ring-2' : 'bg-brand-mint/40'
-                                    }`}
-                                    onDragOver={(e) => {
-                                        if (dragging === null) return;
-                                        e.preventDefault();
-                                        e.dataTransfer.dropEffect = 'move';
-                                        if (over !== s) setOver(s);
-                                    }}
-                                    onDragLeave={(e) => {
-                                        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOver(null);
-                                    }}
-                                    onDrop={(e) => {
-                                        e.preventDefault();
-                                        drop(s, Number(e.dataTransfer.getData('text/plain')) || dragging);
-                                    }}
-                                >
-                                    <h2 className="mb-2 flex items-baseline justify-between gap-2 text-sm font-semibold">
-                                        <span>{stages[s]}</span>
-                                        <span className="text-brand-muted text-xs font-medium">
-                                            {inStage(s).length}
-                                            {fees(s) > 0 ? ` · ${money(fees(s))}` : ''}
-                                        </span>
-                                    </h2>
-                                    <ul className="grid min-h-16 grid-cols-[minmax(0,1fr)] gap-2">
-                                        {inStage(s).map((d) => (
-                                            <Card
-                                                key={d.id}
-                                                d={d}
-                                                area={area}
-                                                stages={stages}
-                                                open={open}
-                                                onDragStart={setDragging}
-                                                onLost={setLosing}
-                                                onOpen={show}
-                                            />
-                                        ))}
-                                    </ul>
-                                    <QuickAdd area={area} stage={s} label={stages[s]} />
-                                </section>
-                            ))}
+                            {open
+                                .filter((s) => showSold || s !== 'sold')
+                                .map((s) => (
+                                    <section
+                                        key={s}
+                                        aria-label={stages[s]}
+                                        data-stage={s}
+                                        className={`min-w-64 flex-1 shrink-0 basis-64 rounded-2xl p-3 transition-colors ${
+                                            over === s ? 'bg-brand-mint ring-brand-green ring-2' : 'bg-[#efede8]'
+                                        }`}
+                                        onDragOver={(e) => {
+                                            if (dragging === null) return;
+                                            e.preventDefault();
+                                            e.dataTransfer.dropEffect = 'move';
+                                            if (over !== s) setOver(s);
+                                        }}
+                                        onDragLeave={(e) => {
+                                            if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOver(null);
+                                        }}
+                                        onDrop={(e) => {
+                                            e.preventDefault();
+                                            drop(s, Number(e.dataTransfer.getData('text/plain')) || dragging);
+                                        }}
+                                    >
+                                        <h2 className="mb-2 flex items-baseline justify-between gap-2 text-sm font-semibold">
+                                            <span>{stages[s]}</span>
+                                            <span className="text-brand-muted text-xs font-medium">
+                                                {inStage(s).length}
+                                                {fees(s) > 0 ? ` · ${money(fees(s))}` : ''}
+                                            </span>
+                                        </h2>
+                                        <ul className="grid min-h-16 grid-cols-[minmax(0,1fr)] gap-2">
+                                            {inStage(s).map((d) => (
+                                                <Card
+                                                    key={d.id}
+                                                    d={d}
+                                                    area={area}
+                                                    stages={stages}
+                                                    open={open}
+                                                    onDragStart={setDragging}
+                                                    onLost={setLosing}
+                                                    onOpen={show}
+                                                />
+                                            ))}
+                                        </ul>
+                                        <QuickAdd area={area} stage={s} label={stages[s]} />
+                                    </section>
+                                ))}
                         </ScrollBoard>
                     </div>
                 </>
@@ -717,6 +738,21 @@ export default function PipelineIndex({
                     <NextStepDefaults steps={nextSteps} stages={stages} />
                 </div>
             )}
+            <PageNote>
+                {view === 'board' && !showSold ? 'Sold is folded away; Settled and Lost are in the list view. ' : ''}
+                {area === 'agency' && (
+                    <>
+                        Agency documents:{' '}
+                        <Link href="/agency/proposal-template" className="underline">
+                            Proposal template
+                        </Link>{' '}
+                        ·{' '}
+                        <Link href="/agency/authorities" className="underline">
+                            Authority register
+                        </Link>
+                    </>
+                )}
+            </PageNote>
         </BackOfficeShell>
     );
 }
