@@ -21,7 +21,7 @@ class DemoMailTransport extends AbstractTransport
     /** Made-up addresses the demo uses: never sent for real. */
     private const FAKE = ['.test', '.example', '.invalid', '.localhost'];
 
-    /** @param  (Closure(): TransportInterface)|null  $real  the site's own mailer, made when first needed */
+    /** @param  (Closure(): (TransportInterface|null))|null  $real  the site's own mailer when emails go out for real, else null */
     public function __construct(private readonly ?Closure $real = null)
     {
         parent::__construct();
@@ -61,8 +61,9 @@ class DemoMailTransport extends AbstractTransport
         }
         $email = MessageConverter::toEmail($original);
         $sent = false;
-        if ($this->real !== null && self::allReal($email)) {
-            ($this->real)()->send($original, $message->getEnvelope());
+        $real = $this->real !== null && self::allReal($email) ? ($this->real)() : null;
+        if ($real !== null) {
+            $real->send($original, $message->getEnvelope());
             $sent = true;
         }
         DemoMessage::query()->create([

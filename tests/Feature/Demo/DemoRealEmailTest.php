@@ -69,4 +69,22 @@ class DemoRealEmailTest extends TestCase
         $session()->post('/admin/integrations/email/test', ['to' => 'jess@northbank.soldly.test'])->assertSessionHas('status', fn (string $s) => str_contains($s, 'made-up address'));
         $session()->post('/admin/integrations/email/test', ['to' => 'not an email'])->assertSessionHasErrors('to');
     }
+
+    /** Sprint 54.3 (23 Dec 2026): the Admin setting applies at once, and the server's MAIL_MAILER=demo can't hide the chosen mailer. */
+    public function test_sending_for_real_follows_the_admin_setting_at_once(): void
+    {
+        config(['soldly.demo.real_email' => false]);
+        Mail::raw('Kept only', fn (Message $m) => $m->to('srini@rightally.io')->subject('Kept'));
+        config(['soldly.demo.real_email' => true]);
+        Mail::raw('Sent', fn (Message $m) => $m->to('srini@rightally.io')->subject('Sent'));
+
+        $subjects = collect(Mail::mailer('array')->getSymfonyTransport()->messages())->map(fn ($m) => $m->getOriginalMessage()->getSubject())->all();
+        $this->assertSame(['Sent'], $subjects);
+        $this->assertSame([false, true], DemoMessage::query()->orderBy('id')->get()->map(fn (DemoMessage $m) => $m->payload['sent'])->all());
+
+        config(['soldly.demo.mailer' => 'demo']);
+        $this->assertNull(Demo::realMailer());
+        config(['soldly.demo.mailer' => 'brevo']);
+        $this->assertSame('brevo', Demo::realMailer());
+    }
 }

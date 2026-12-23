@@ -32,11 +32,13 @@ class DemoServiceProvider extends ServiceProvider
         Demo::assertAllowed();
         // Sprint 53.1: with SOLDLY_DEMO_REAL_EMAIL the demo mailer keeps a copy and hands real addresses to the
         // site's own mailer (Brevo, set in Admin > Integrations).
-        $real = config('soldly.demo.real_email') && config('mail.default') !== 'demo' ? (string) config('mail.default') : null;
+        // Sprint 54.3: when the server itself says MAIL_MAILER=demo, the mailer chosen in Admin > Integrations was
+        // already laid onto soldly.demo.mailer; keep it instead of overwriting it with "demo".
+        $chosen = config('mail.default') !== 'demo' ? config('mail.default') : config('soldly.demo.mailer');
         config([
-            'soldly.demo.mailer' => config('mail.default'), // the mailer chosen in Admin > Integrations (Sprint 53.2)
+            'soldly.demo.mailer' => $chosen, // the mailer chosen in Admin > Integrations (Sprint 53.2)
             'mail.default' => 'demo',
-            'mail.mailers.demo' => ['transport' => 'demo', 'real' => $real],
+            'mail.mailers.demo' => ['transport' => 'demo'],
             // Channels need settings to think they're set up; the guard stops anything leaving.
             'messaging.twilio.account_sid' => config('messaging.twilio.account_sid') ?: 'ACdemo00000000000000000000000000',
             'messaging.twilio.auth_token' => config('messaging.twilio.auth_token') ?: 'demo',
@@ -62,11 +64,12 @@ class DemoServiceProvider extends ServiceProvider
         if (! Demo::enabled()) {
             return;
         }
-        Mail::extend('demo', function (array $config): DemoMailTransport {
-            $real = is_string($config['real'] ?? null) && $config['real'] !== '' ? $config['real'] : null;
+        // Sprint 54.3: decided when each email is sent, so the Admin setting applies at once.
+        Mail::extend('demo', fn (): DemoMailTransport => new DemoMailTransport(function () {
+            $real = Demo::realMailer();
 
-            return new DemoMailTransport($real !== null ? fn () => Mail::mailer($real)->getSymfonyTransport() : null);
-        });
+            return $real !== null ? Mail::mailer($real)->getSymfonyTransport() : null;
+        }));
         Http::globalMiddleware(DemoHttpGuard::middleware());
         $this->app->afterResolving(FeedTransports::class, function (FeedTransports $transports): void {
             $transports->fake('sftp', new DemoFeedTransport);

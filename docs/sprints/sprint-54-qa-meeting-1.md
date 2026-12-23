@@ -54,3 +54,16 @@ test. None shows the email provider's own reason when a key is refused.
 - The super admin keeps signing in with the test code 123456 while the site is the test site.
 
 Tests: DemoRealEmailTest (test email to a chosen inbox), IntegrationsTest (Brevo's reason).
+
+## Sprint 54.3: the test site really sends when told to (23 Dec 2026)
+
+Found while checking 54.2: when the server's own setting is `MAIL_MAILER=demo`, the test site overwrote the
+mailer chosen in Admin with "demo". Emails were then only kept in Messages sent, the email page showed
+"Not set up" and the key box was hidden. The choice of sending for real was also fixed when the site
+started, not when each email went out.
+
+- The mailer chosen in Admin is kept whatever the server's MAIL_MAILER says.
+- Whether an email goes out for real is decided as it is sent (`Demo::realMailer()`).
+- "Off (write to the log only)" never counts as sent for real.
+
+Tests: DemoRealEmailTest (setting applies at once; "demo" is never the real mailer).
