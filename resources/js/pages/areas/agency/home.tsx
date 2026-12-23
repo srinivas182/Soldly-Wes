@@ -1,5 +1,5 @@
 import { useForm } from '@inertiajs/react';
-import { FilePen, Home, MessageSquare, Send, Users } from 'lucide-react';
+import { Send } from 'lucide-react';
 
 import {
     type DashboardAction,
@@ -12,12 +12,12 @@ import {
     WeekTiles,
 } from '@/components/soldly/action-dashboard';
 import { EmptyState } from '@/components/soldly/empty-state';
-import { KpiTile } from '@/components/soldly/kpi-tile';
 import { type Notice, NoticeBanner } from '@/components/soldly/notice-banner';
 import { PageHeader } from '@/components/soldly/page-header';
 import { SectionCard } from '@/components/soldly/section-card';
 import { type Checklist, SetupChecklist } from '@/components/soldly/setup-checklist';
 import { listingStatusTone, portalStatusTone, StatusBadge } from '@/components/soldly/status-badge';
+import { buttonPrimary, button as outline, StatStrip } from '@/components/soldly/workspace';
 import BackOfficeShell from '@/layouts/back-office-shell';
 
 interface PortalRow {
@@ -55,29 +55,42 @@ export default function AgencyHome({
 }: AgencyHomeProps) {
     return (
         <BackOfficeShell area="agency" title="Agency dashboard">
-            <PageHeader title={agencyName} description="Your agency at a glance." />
+            <PageHeader
+                title={agencyName}
+                description={new Date().toLocaleDateString('en-AU', { weekday: 'long', day: 'numeric', month: 'long' })}
+                actions={
+                    <>
+                        <a href="/agency/new-leads" className={outline}>
+                            New leads
+                        </a>
+                        <a href="/agency/inbox" className={buttonPrimary}>
+                            Open the inbox
+                        </a>
+                    </>
+                }
+            />
             <NoticeBanner notice={notice} />
             {sreOffer && <SreAutoPublishCard />}
             <SetupChecklist checklist={checklist} />
-            <TodayActions actions={actions} />
-            <div className="mb-5 grid gap-5 xl:grid-cols-2">
-                <WaitingList waiting={waiting} area="agency" />
-                <TodayInspections groups={today} />
+            {/* Sprint 57.1 (owner, 23 Dec 2026): numbers first, then today's work beside what's on. */}
+            <StatStrip
+                stats={[
+                    { label: 'Needs a reply', value: stats.newEnquiries, tone: stats.newEnquiries > 0 ? 'alert' : 'normal' },
+                    { label: 'Active listings', value: stats.activeListings },
+                    { label: 'Drafts', value: stats.drafts },
+                    { label: 'Team members', value: stats.team },
+                ]}
+            />
+            <div className="mb-5 grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_400px]">
+                <div className="grid min-w-0 content-start gap-5">
+                    <TodayActions actions={actions} />
+                    <WaitingList waiting={waiting} area="agency" />
+                </div>
+                <div className="grid min-w-0 content-start gap-5">
+                    <TodayInspections groups={today} />
+                </div>
             </div>
             {week && <WeekTiles week={week} />}
-
-            <div className="mb-5 grid grid-cols-2 gap-3 md:gap-4 xl:grid-cols-4">
-                <KpiTile label="Active listings" icon={Home} value={stats.activeListings} />
-                <KpiTile label="Drafts" icon={FilePen} value={stats.drafts} />
-                <KpiTile
-                    label="Needs a reply"
-                    icon={MessageSquare}
-                    value={stats.newEnquiries}
-                    trend={stats.newEnquiries > 0 ? 'up' : 'neutral'}
-                    note={stats.newEnquiries > 0 ? 'In your inbox' : undefined}
-                />
-                <KpiTile label="Team members" icon={Users} value={stats.team} />
-            </div>
 
             <SectionCard title="Portal syndication">
                 {portalRows.length === 0 ? (
