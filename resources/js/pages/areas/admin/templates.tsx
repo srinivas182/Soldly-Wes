@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { FlashStatus } from '@/components/soldly/flash-status';
 import { PageHeader } from '@/components/soldly/page-header';
 import { SectionCard } from '@/components/soldly/section-card';
+import { StatStrip } from '@/components/soldly/workspace';
 import BackOfficeShell from '@/layouts/back-office-shell';
 import { price } from '@/pages/areas/agency/marketing/library';
 
@@ -66,9 +67,9 @@ export default function AdminTemplates({ queue, published, designers, sales, sam
         router.post(`/admin/templates/${t.id}/review`, { decision, note }, { preserveScroll: true });
 
     return (
-        <BackOfficeShell area="admin" title="Design system and templates">
+        <BackOfficeShell area="admin" title="Design and templates">
             <PageHeader
-                title="Design system and templates"
+                title="Design and templates"
                 description="Review designers' templates before agencies see them, and look after designers and template sales."
                 actions={
                     <span className="flex gap-4">
@@ -82,6 +83,14 @@ export default function AdminTemplates({ queue, published, designers, sales, sam
                 }
             />
             <FlashStatus />
+            <StatStrip
+                stats={[
+                    { label: 'Waiting for review', value: queue.length, tone: queue.length > 0 ? 'alert' : 'normal' },
+                    { label: 'In the library', value: published.length },
+                    { label: 'Designers', value: designers.length },
+                    { label: 'Templates sold', value: sales.length },
+                ]}
+            />
             <SectionCard title={`Waiting for review (${queue.length})`}>
                 {queue.length === 0 ? (
                     <p className="text-brand-muted text-sm">Nothing to review.</p>
