@@ -3,6 +3,7 @@ import { useState } from 'react';
 
 import InputError from '@/components/input-error';
 import { FlashStatus } from '@/components/soldly/flash-status';
+import { IntegrationTabs } from '@/components/soldly/link-tabs';
 import { PageHeader } from '@/components/soldly/page-header';
 import { SectionCard } from '@/components/soldly/section-card';
 import { PasswordInput } from '@/components/ui/password-input';
@@ -386,6 +387,7 @@ export default function Feeds(props: FeedsProps) {
                 title="Scheduled feeds"
                 description="A complete file of your listings on a schedule, for your website or any system that can't use the API. Listings that would be refused are left out and listed here."
             />
+            <IntegrationTabs current="Feeds" />
             <FlashStatus />
             <p className="mb-4 text-sm">
                 <a href="/agency/portals" className="underline">

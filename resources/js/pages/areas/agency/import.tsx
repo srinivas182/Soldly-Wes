@@ -2,6 +2,7 @@ import { router, useForm, usePage } from '@inertiajs/react';
 import { type FormEventHandler, useState } from 'react';
 
 import InputError from '@/components/input-error';
+import { IntegrationTabs } from '@/components/soldly/link-tabs';
 import { PageHeader } from '@/components/soldly/page-header';
 import { SectionCard } from '@/components/soldly/section-card';
 import BackOfficeShell from '@/layouts/back-office-shell';
@@ -85,6 +86,7 @@ export default function Import({ preview, team, history }: ImportProps) {
                 title="Switch to SoldSolo"
                 description="Bring your listings, photos and agents from your current CRM. Check what will happen first; listings arrive as drafts and nothing goes to the portals until you approve each one."
             />
+            <IntegrationTabs current="Switch to SoldSolo" />
             {typeof flash.status === 'string' && (
                 <p role="status" className="bg-tone-green-bg text-tone-green-fg mb-4 rounded-xl p-3 text-sm">
                     {flash.status}

@@ -1,5 +1,6 @@
 import { AlertTriangle, CheckCircle2 } from 'lucide-react';
 
+import { IntegrationTabs } from '@/components/soldly/link-tabs';
 import { PageHeader } from '@/components/soldly/page-header';
 import { SectionCard } from '@/components/soldly/section-card';
 import BackOfficeShell from '@/layouts/back-office-shell';
@@ -45,6 +46,7 @@ export default function PortalHealth({ area, portals, refused, soldly = null }: 
                         : "Every portal across Soldly, and Soldly's own realestate.com.au and Domain accounts."
                 }
             />
+            {area === 'agency' && <IntegrationTabs current="Portal health" />}
             <div className="space-y-6">
                 {soldly && soldly.length > 0 && (
                     <SectionCard title="Soldly's own portal accounts">

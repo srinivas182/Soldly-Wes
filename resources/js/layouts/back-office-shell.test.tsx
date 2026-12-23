@@ -142,7 +142,7 @@ describe('BackOfficeShell', () => {
                 <p>Content</p>
             </BackOfficeShell>,
         );
-        for (const hidden of ['Billing', 'Payments', 'Packages & pricing', 'Team', 'Storefront', 'Approvals', 'Contacts', 'Brand and marketing']) {
+        for (const hidden of ['Billing', 'Payments', 'Packages and pricing', 'Team', 'Website', 'Approvals', 'Contacts', 'Brand and marketing']) {
             expect(screen.queryByRole('link', { name: hidden, hidden: true })).toBeNull();
         }
         expect(screen.getByRole('link', { name: 'Newsletters', hidden: true })).toBeInTheDocument();
@@ -178,10 +178,10 @@ describe('BackOfficeShell', () => {
             </BackOfficeShell>,
         );
         const menu = screen.getByRole('navigation', { name: 'Main menu' });
-        // The group with the current page is open; Work is open the first time; the rest are closed.
+        // The group with the current page is open; Today is open the first time; the rest are closed.
         expect(within(menu).getByRole('button', { name: 'Website' })).toHaveAttribute('aria-expanded', 'true');
-        expect(within(menu).getByRole('link', { name: 'Storefront' })).toHaveAttribute('aria-current', 'page');
-        expect(within(menu).getByRole('button', { name: 'Work' })).toHaveAttribute('aria-expanded', 'true');
+        expect(within(menu).getByRole('link', { name: 'Website' })).toHaveAttribute('aria-current', 'page');
+        expect(within(menu).getByRole('button', { name: 'Today' })).toHaveAttribute('aria-expanded', 'true');
         const learning = within(menu).getByRole('button', { name: /Help and learning/ });
         expect(learning).toHaveAttribute('aria-expanded', 'false');
         expect(within(menu).queryByRole('link', { name: 'Academy' })).toBeNull();
@@ -192,7 +192,7 @@ describe('BackOfficeShell', () => {
         expect(within(menu).getByRole('link', { name: 'Refer and earn' })).toHaveAttribute('href', '/agency/partner');
         expect(within(menu).getByRole('link', { name: 'Share an idea or report a problem' })).toHaveAttribute('href', '/agency/ideas');
         expect(within(menu).getByRole('link', { name: /What’s new/ })).toHaveTextContent('2 waiting');
-        fireEvent.click(within(menu).getByRole('button', { name: 'Work' }));
+        fireEvent.click(within(menu).getByRole('button', { name: 'Today' }));
         unmount();
 
         render(
@@ -202,7 +202,7 @@ describe('BackOfficeShell', () => {
         );
         const again = screen.getByRole('navigation', { name: 'Main menu' });
         expect(within(again).getByRole('button', { name: /Help and learning/ })).toHaveAttribute('aria-expanded', 'true');
-        expect(within(again).getByRole('button', { name: 'Work' })).toHaveAttribute('aria-expanded', 'false');
+        expect(within(again).getByRole('button', { name: 'Today' })).toHaveAttribute('aria-expanded', 'false');
         state.url = '/agency';
         window.localStorage.clear();
     });
@@ -219,8 +219,8 @@ describe('BackOfficeShell', () => {
         const menu = screen.getByRole('navigation', { name: 'Main menu' });
         expect(within(menu).getByRole('link', { name: /New leads/ })).toHaveTextContent('3 waiting');
         expect(within(menu).getByRole('link', { name: /Inbox/ })).toHaveTextContent('2 waiting');
-        // Listings and buyers is closed, so its heading carries the offer waiting.
-        expect(within(menu).getByRole('button', { name: /Listings and buyers/ })).toHaveTextContent('1 waiting');
+        // Sales is closed, so its heading carries the offer waiting.
+        expect(within(menu).getByRole('button', { name: /Sales/ })).toHaveTextContent('1 waiting');
         state.counts = {};
         state.url = '/agency';
     });

@@ -3,11 +3,12 @@ import { CheckCircle2, Copy, ExternalLink } from 'lucide-react';
 import { type FormEventHandler, useState } from 'react';
 
 import InputError from '@/components/input-error';
+import { IntegrationTabs } from '@/components/soldly/link-tabs';
 import { PageHeader } from '@/components/soldly/page-header';
 import { SectionCard } from '@/components/soldly/section-card';
 import { type SrePackageOption } from '@/components/soldly/sre-package-picker';
 import { SrePanel, type SrePanelData } from '@/components/soldly/sre-panel';
-import { buttonPrimary, PageNote, StatStrip } from '@/components/soldly/workspace';
+import { buttonPrimary, StatStrip } from '@/components/soldly/workspace';
 import BackOfficeShell from '@/layouts/back-office-shell';
 import { type SharedData } from '@/types';
 
@@ -370,8 +371,7 @@ function PortalCard({ portal, base, area, feeCents = 0 }: { portal: PortalConnec
 
 /** Portals: connect each portal, choose the defaults, and see how sending is going. */
 export default function Portals({ area, agency, portals, groups, sre = null, launches = null, srePackages = null, sreInvite = false }: PortalsProps) {
-    const { flash, auth, name: brandName } = usePage<SharedData>().props;
-    const off: string[] = Array.isArray(auth.toolsOff) ? auth.toolsOff : []; // features the plan leaves out (Sprint 38.2)
+    const { flash, name: brandName } = usePage<SharedData>().props;
     const base = area === 'agency' ? '/agency/portals' : '/admin/storefront/portals';
     const request = useForm({ name: '', website: '' });
     const grouped = Object.entries(groups)
@@ -384,11 +384,14 @@ export default function Portals({ area, agency, portals, groups, sre = null, lau
                 title={area === 'agency' ? 'Portals' : `Portals for SoldSolo's storefront (${agency})`}
                 description={`${portals.length} destinations. Connect the ones you use; new listings go to the ticked ones, and you can untick any for a listing.`}
                 actions={
-                    <a href={area === 'agency' ? '/agency/portal-health' : '/admin/portal-health'} className={buttonPrimary}>
-                        Portal health
-                    </a>
+                    area !== 'agency' && (
+                        <a href="/admin/portal-health" className={buttonPrimary}>
+                            Portal health
+                        </a>
+                    )
                 }
             />
+            {area === 'agency' && <IntegrationTabs current="Portals" />}
             <StatStrip
                 stats={[
                     { label: 'Connected', value: portals.filter((p) => p.connected || p.via === 'soldly').length },
@@ -506,47 +509,6 @@ export default function Portals({ area, agency, portals, groups, sre = null, lau
                     </SectionCard>
                 )}
             </div>
-            {/* Sprint 58.1: related tools at the foot of the page, not above the portals. */}
-            <PageNote>
-                {area === 'agency' && (
-                    <p className="text-sm">
-                        {!off.includes('api') && (
-                            <>
-                                Another website or app wants your listings?{' '}
-                                <a href="/agency/api" className="text-brand-green font-semibold underline">
-                                    Approve partners on Partners and API
-                                </a>
-                                {' · '}
-                            </>
-                        )}
-                        Your website needs a file of listings?{' '}
-                        <a href="/agency/feeds" className="text-brand-green font-semibold underline">
-                            Scheduled feeds
-                        </a>
-                        {!off.includes('crm') && (
-                            <>
-                                {' · '}Keep Rex, VaultRE, AgentBox or Eagle in step?{' '}
-                                <a href="/agency/crm" className="text-brand-green font-semibold underline">
-                                    Your CRM
-                                </a>
-                            </>
-                        )}
-                        {' · '}Moving from another CRM?{' '}
-                        <a href="/agency/import" className="text-brand-green font-semibold underline">
-                            Switch to SoldSolo
-                        </a>
-                    </p>
-                )}
-                <p className="text-sm">
-                    <a
-                        href={area === 'agency' ? '/agency/portal-health' : '/admin/portal-health'}
-                        className="text-brand-green font-semibold underline"
-                    >
-                        Portal health
-                    </a>
-                    : what is live, waiting or refused on each portal, and how to fix it.
-                </p>
-            </PageNote>
         </BackOfficeShell>
     );
 }

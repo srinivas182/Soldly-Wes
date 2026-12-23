@@ -3,6 +3,7 @@ import { useState } from 'react';
 
 import InputError from '@/components/input-error';
 import { FlashStatus } from '@/components/soldly/flash-status';
+import { IntegrationTabs } from '@/components/soldly/link-tabs';
 import { PageHeader } from '@/components/soldly/page-header';
 import { SectionCard } from '@/components/soldly/section-card';
 import BackOfficeShell from '@/layouts/back-office-shell';
@@ -559,6 +560,7 @@ export default function CrmPage(props: CrmProps) {
                 title="Your CRM"
                 description="Keep SoldSolo and your CRM in step: contacts both ways, listings the way you choose, and everything that happens in SoldSolo logged in your CRM."
             />
+            <IntegrationTabs current="Your CRM" />
             <FlashStatus />
             <div className="space-y-6">
                 {props.connections.map((c) => (

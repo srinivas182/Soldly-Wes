@@ -47,6 +47,8 @@ class AgencyHomeController extends Controller
 
         return Inertia::render('areas/agency/home', [
             'agencyName' => $agency->name,
+            // Sprint 58.3 (owner, 23 Dec 2026): the agency's public website, one tap from the dashboard.
+            'website' => ($sf = $agency->storefront) !== null ? ['url' => $sf->url(), 'live' => $sf->isActive()] : null,
             'actions' => $dashboard->actions($user, 'agency'),
             'waiting' => $dashboard->waiting($user, 'agency'),
             'today' => $dashboard->today($user, 'agency'),
