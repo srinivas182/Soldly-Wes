@@ -71,6 +71,8 @@ describe('Inspection times (Sprint 47.1)', () => {
                 requests={[]}
             />,
         );
+        const add = screen.queryByRole('button', { name: '+ Add inspection times' });
+        if (add && add.getAttribute('aria-expanded') === 'false') fireEvent.click(add); // Sprint 55.5: the form opens on demand
         expect(screen.getByText(/Private time, booked online/)).toHaveTextContent('added by the seller');
         expect(screen.getByText('Free')).toBeInTheDocument();
         fireEvent.click(screen.getByLabelText('Private times (one buyer each)'));
@@ -171,6 +173,8 @@ describe('Inspections', () => {
                 ]}
             />,
         );
+        const add = screen.queryByRole('button', { name: '+ Add inspection times' });
+        if (add && add.getAttribute('aria-expanded') === 'false') fireEvent.click(add); // Sprint 55.5: the form opens on demand
         expect(screen.getByText('3 booked of 10')).toBeInTheDocument();
         expect(screen.getByText('mobile verified')).toBeInTheDocument();
         fireEvent.change(screen.getByLabelText('Date'), { target: { value: '2026-12-13' } });
