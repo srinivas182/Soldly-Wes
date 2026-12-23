@@ -1,6 +1,6 @@
 import { router } from '@inertiajs/react';
 import { X } from 'lucide-react';
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 
 export interface SavedView {
     id: number;
@@ -26,7 +26,9 @@ export function PipelineViews({
     presets,
     views,
     canShare,
+    end,
 }: {
+    end?: ReactNode;
     base: string;
     filters: Filters;
     presets: Record<string, string>;
@@ -46,59 +48,68 @@ export function PipelineViews({
 
     return (
         <nav aria-label="Views" className="mb-4">
-            <ul className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
-                <li>
-                    <button type="button" className={chip(none)} aria-current={none ? 'true' : undefined} onClick={() => go({})}>
-                        All
-                    </button>
-                </li>
-                {Object.entries(presets).map(([k, v]) => {
-                    const active = filters.preset === k && !filters.agent && !filters.office && !filters.source;
-                    return (
-                        <li key={k}>
-                            <button
-                                type="button"
-                                className={chip(active)}
-                                aria-current={active ? 'true' : undefined}
-                                onClick={() => go({ preset: k })}
-                            >
-                                {v}
-                            </button>
-                        </li>
-                    );
-                })}
-                {views.map((v) => {
-                    const active = same(filters, v.filters);
-                    return (
-                        <li key={v.id} className="flex shrink-0 items-center">
-                            <button type="button" className={chip(active)} aria-current={active ? 'true' : undefined} onClick={() => go(v.filters)}>
-                                {v.name}
-                                {v.agency && <span className="text-xs opacity-75">· agency</span>}
-                            </button>
-                            {(!v.agency || canShare) && (
+            {/* Sprint 56.1: views on the left and the filters on the right, in one row. */}
+            <div className="flex flex-wrap items-center justify-between gap-2">
+                <ul className="-mx-1 flex min-w-0 gap-2 overflow-x-auto px-1 pb-1">
+                    <li>
+                        <button type="button" className={chip(none)} aria-current={none ? 'true' : undefined} onClick={() => go({})}>
+                            All
+                        </button>
+                    </li>
+                    {Object.entries(presets).map(([k, v]) => {
+                        const active = filters.preset === k && !filters.agent && !filters.office && !filters.source;
+                        return (
+                            <li key={k}>
                                 <button
                                     type="button"
-                                    aria-label={`Remove the view ${v.name}`}
-                                    className="text-brand-muted hover:text-brand-ink ml-0.5 rounded-full p-1"
-                                    onClick={() => router.delete(`${base}/views/${v.id}`, { preserveScroll: true })}
+                                    className={chip(active)}
+                                    aria-current={active ? 'true' : undefined}
+                                    onClick={() => go({ preset: k })}
                                 >
-                                    <X className="size-3.5" aria-hidden="true" />
+                                    {v}
                                 </button>
-                            )}
-                        </li>
-                    );
-                })}
-                <li>
-                    <button
-                        type="button"
-                        className="text-brand-green min-h-9 shrink-0 px-2 text-sm font-semibold underline"
-                        aria-expanded={saving}
-                        onClick={() => setSaving((s) => !s)}
-                    >
-                        Save this view
-                    </button>
-                </li>
-            </ul>
+                            </li>
+                        );
+                    })}
+                    {views.map((v) => {
+                        const active = same(filters, v.filters);
+                        return (
+                            <li key={v.id} className="flex shrink-0 items-center">
+                                <button
+                                    type="button"
+                                    className={chip(active)}
+                                    aria-current={active ? 'true' : undefined}
+                                    onClick={() => go(v.filters)}
+                                >
+                                    {v.name}
+                                    {v.agency && <span className="text-xs opacity-75">· agency</span>}
+                                </button>
+                                {(!v.agency || canShare) && (
+                                    <button
+                                        type="button"
+                                        aria-label={`Remove the view ${v.name}`}
+                                        className="text-brand-muted hover:text-brand-ink ml-0.5 rounded-full p-1"
+                                        onClick={() => router.delete(`${base}/views/${v.id}`, { preserveScroll: true })}
+                                    >
+                                        <X className="size-3.5" aria-hidden="true" />
+                                    </button>
+                                )}
+                            </li>
+                        );
+                    })}
+                    <li>
+                        <button
+                            type="button"
+                            className="text-brand-green min-h-9 shrink-0 px-2 text-sm font-semibold underline"
+                            aria-expanded={saving}
+                            onClick={() => setSaving((s) => !s)}
+                        >
+                            Save this view
+                        </button>
+                    </li>
+                </ul>
+                {end && <div className="flex flex-wrap items-center gap-2 text-sm">{end}</div>}
+            </div>
             {saving && (
                 <form
                     className="mt-2 flex flex-wrap items-end gap-2 text-sm"

@@ -70,7 +70,7 @@ export function AgentPlans({
                 Each agent is on the plan that suits them, and their tools follow it. Choose who pays for each agent: your agency, on your bill, or
                 the agent, with their own card. Prices are before GST.
             </p>
-            <div className="mt-4 overflow-x-auto">
+            <div className="relative mt-4 overflow-x-auto">
                 <table className="w-full text-left text-sm">
                     <thead className="text-brand-muted">
                         <tr>
@@ -292,7 +292,7 @@ export default function Team({
                 </div>
             )}
 
-            <div className="border-brand-line overflow-x-auto rounded-2xl border bg-white">
+            <div className="border-brand-line relative overflow-x-auto rounded-2xl border bg-white">
                 <table className="w-full text-left text-sm">
                     <caption className="sr-only">Members</caption>
                     <thead>

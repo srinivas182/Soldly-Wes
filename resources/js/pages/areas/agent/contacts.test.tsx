@@ -75,7 +75,8 @@ describe('Agent contacts', () => {
         expect(screen.getByRole('link', { name: 'Bea Buyer' })).toHaveAttribute('href', '/agent/contacts/3');
         expect(screen.getByText('Private')).toBeInTheDocument();
         expect(screen.getByRole('link', { name: 'Call Bea Buyer' })).toHaveAttribute('href', 'tel:+61412345678');
-        expect(screen.getByText('Enquired 3 hours ago and hasn’t had a reply')).toBeInTheDocument();
+        expect(screen.getByRole('link', { name: 'Who to call (1)' })).toHaveAttribute('href', '/agent/call-list'); // Sprint 56.1: the list is one tap away
+        fireEvent.click(screen.getByRole('button', { name: '+ Add a contact' }));
         expect(screen.getByText(/Scan a business card/)).toBeInTheDocument();
     });
 
@@ -89,7 +90,7 @@ describe('Agent contacts', () => {
 
     it('adds a contact with consent confirmed separately', () => {
         render(<AgentContacts {...props} />);
-        fireEvent.click(screen.getByRole('button', { name: 'Add a contact' }));
+        fireEvent.click(screen.getByRole('button', { name: '+ Add a contact' }));
         fireEvent.change(screen.getByLabelText('Mobile'), { target: { value: '0412 555 111' } });
         fireEvent.click(screen.getByLabelText('They agreed to receive marketing from us'));
         expect(screen.getByLabelText('I confirm they told me so')).toBeInTheDocument();

@@ -343,7 +343,7 @@ function InspectionList({ items, base }: { items: InspectionRow[]; base: string 
             {days.map(([day, rows]) => (
                 <section key={day} aria-label={day}>
                     <h3 className="mb-2 text-sm font-bold">{day}</h3>
-                    <ul className="grid gap-2">
+                    <ul className="grid grid-cols-1 gap-2">
                         {rows.map((i) => {
                             const time = i.label.includes(', ') ? i.label.slice(i.label.indexOf(', ') + 2) : '';
                             const fill = i.capacity ? Math.min(100, Math.round((i.booked * 100) / i.capacity)) : Math.min(100, i.booked * 10);

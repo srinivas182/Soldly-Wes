@@ -1,6 +1,6 @@
 import { Link, router } from '@inertiajs/react';
 import { Clock, Mail, MessageSquare, Phone } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { EmptyState } from '@/components/soldly/empty-state';
 import { FlashStatus } from '@/components/soldly/flash-status';
@@ -97,6 +97,12 @@ export default function NewLeads({ area, items, agents, agent, replyTimes, stats
         return sort === 'newest' ? [...list].sort((a, b) => b.received_at.localeCompare(a.received_at)) : list;
     }, [items, filter, sort]);
     const [chosen, setChosen] = useState<string | null>(null);
+    const detailRef = useRef<HTMLDivElement>(null);
+    // Sprint 56.1: on a phone the lead opens below the list, so bring it into view.
+    const choose = (key: string) => {
+        setChosen(key);
+        if (window.innerWidth < 1024) window.setTimeout(() => detailRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 0);
+    };
     const current = shown.find((i) => i.key === chosen) ?? shown[0] ?? null;
     const count = (t: Filter) => items.filter((i) => (t === 'overdue' ? i.overdue : i.type === t)).length;
 
@@ -177,7 +183,7 @@ export default function NewLeads({ area, items, agents, agent, replyTimes, stats
                                     Nothing here. Try All.
                                 </p>
                             ) : (
-                                <ul className="grid gap-2" aria-label={`${shown.length} new leads`}>
+                                <ul className="grid grid-cols-1 gap-2" aria-label={`${shown.length} new leads`}>
                                     {shown.map((i) => {
                                         const due = countdown(i.due_at, now);
                                         const on = current?.key === i.key;
@@ -186,7 +192,7 @@ export default function NewLeads({ area, items, agents, agent, replyTimes, stats
                                                 <button
                                                     type="button"
                                                     aria-current={on ? 'true' : undefined}
-                                                    onClick={() => setChosen(i.key)}
+                                                    onClick={() => choose(i.key)}
                                                     className={cn(
                                                         'hover:border-brand-green w-full rounded-2xl border bg-white p-3.5 text-left',
                                                         on
@@ -228,7 +234,13 @@ export default function NewLeads({ area, items, agents, agent, replyTimes, stats
                                 </ul>
                             )
                         }
-                        detail={current && <LeadDetail lead={current} area={area} now={now} />}
+                        detail={
+                            current && (
+                                <div ref={detailRef} className="scroll-mt-4">
+                                    <LeadDetail lead={current} area={area} now={now} />
+                                </div>
+                            )
+                        }
                     />
                 </>
             )}
