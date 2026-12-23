@@ -12,3 +12,12 @@ Agent My day: a greeting with the date, Who to call and Open the inbox in the he
 waiting, people to call, tasks due, inspections); the work in one column (next inspection, actions, waiting
 buyers, who to call, tasks, timeline) with the helpers beside it (morning brief, notes, today's inspections,
 availability); pipeline, earnings and calendars below.
+
+## 57.2 Listings and Offers
+
+Listings: numbers (listings, enquiries this week, with an inspection booked, need attention from the coach),
+status tabs built from the listings themselves plus Rentals, search by address or agent, one table with a
+status pill and small row buttons (Vendor report, Phone line or Applications, Promote).
+Offers: "Record an offer" in the header, numbers (listings with offers open, offers so far, to answer or
+waiting, sealed), each listing shows whether it takes online offers and its closing date beside "Open the
+offers room"; the offer settings fold away under "How this listing takes offers".

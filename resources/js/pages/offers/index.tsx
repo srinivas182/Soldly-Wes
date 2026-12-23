@@ -7,6 +7,7 @@ import { EmptyState } from '@/components/soldly/empty-state';
 import { emptyTerms, field, type OfferTermsData, OfferTermsFields, type PresentedTerms, TermsSummary } from '@/components/soldly/offer-terms';
 import { PageHeader } from '@/components/soldly/page-header';
 import { SectionCard } from '@/components/soldly/section-card';
+import { buttonPrimary, Pill, StatStrip } from '@/components/soldly/workspace';
 import BackOfficeShell from '@/layouts/back-office-shell';
 import { type SharedData } from '@/types';
 
@@ -57,25 +58,37 @@ export default function OffersPage({ area, listings, prefill, conditions }: Offe
             <PageHeader
                 title="Offers"
                 description="Every written offer, with its terms and history. Nothing is binding until a contract is signed."
+                actions={
+                    listings.length > 0 &&
+                    !adding && (
+                        <button type="button" onClick={() => setAdding(true)} className={buttonPrimary}>
+                            <Plus className="size-4" aria-hidden /> Record an offer made by phone or email
+                        </button>
+                    )
+                }
             />
             {typeof flash.status === 'string' && (
                 <p role="status" className="bg-tone-green-bg text-tone-green-fg mb-4 rounded-xl p-3 text-sm">
                     {flash.status}
                 </p>
             )}
-            {listings.length > 0 && (
+            {listings.length > 0 && area !== 'seller' && (
+                <StatStrip
+                    stats={[
+                        { label: 'Listings with offers open', value: listings.filter((l) => l.settings.accepting).length },
+                        { label: 'Offers so far', value: listings.reduce((n, l) => n + l.count, 0) },
+                        {
+                            label: 'To answer or waiting',
+                            value: listings.reduce((n, l) => n + l.open_count, 0),
+                            tone: listings.some((l) => l.open_count > 0) ? 'alert' : 'normal',
+                        },
+                        { label: 'Sealed until a date', value: listings.filter((l) => l.sealed_until).length },
+                    ]}
+                />
+            )}
+            {listings.length > 0 && adding && (
                 <div className="mb-5">
-                    {adding ? (
-                        <EnterOffer area={area} listings={listings} prefill={prefill} conditions={conditions} onDone={() => setAdding(false)} />
-                    ) : (
-                        <button
-                            type="button"
-                            onClick={() => setAdding(true)}
-                            className="border-brand-line inline-flex min-h-10 items-center gap-1 rounded-full border bg-white px-4 text-sm font-semibold"
-                        >
-                            <Plus className="size-4" aria-hidden /> Record an offer made by phone or email
-                        </button>
-                    )}
+                    <EnterOffer area={area} listings={listings} prefill={prefill} conditions={conditions} onDone={() => setAdding(false)} />
                 </div>
             )}
             {listings.length === 0 ? (
@@ -121,37 +134,18 @@ function ListingOffers({ area, listing }: { area: OffersArea; listing: OffersLis
                     )}
                 </p>
             )}
-            <div className="mb-4 flex flex-wrap gap-4 text-sm">
-                <label className="flex items-center gap-2">
-                    <input type="checkbox" checked={listing.settings.accepting} onChange={(e) => save({ accepting: e.target.checked })} />
-                    Take online offers
-                </label>
-                {listing.settings.auction && (
-                    <label className="flex items-center gap-2">
-                        <input type="checkbox" checked={listing.settings.pre_auction} onChange={(e) => save({ pre_auction: e.target.checked })} />
-                        Take offers before the auction
-                    </label>
-                )}
-                <label className="flex items-center gap-2">
-                    Closing date (tender or EOI)
-                    <input
-                        type="datetime-local"
-                        className="border-brand-line rounded-lg border px-2 py-1"
-                        defaultValue={listing.settings.closes_at ? listing.settings.closes_at.slice(0, 16) : ''}
-                        onBlur={(e) => save({ closes_at: e.target.value })}
-                    />
-                </label>
-            </div>
-            {listing.room && (
-                <p className="mb-3">
-                    <Link
-                        href={`/${area}/offers/${listing.id}`}
-                        className="bg-brand-ink inline-flex min-h-10 items-center rounded-full px-4 text-sm font-semibold text-white"
-                    >
+            <div className="mb-3 flex flex-wrap items-center gap-2">
+                <Pill tone={listing.settings.accepting ? 'green' : 'grey'}>
+                    {listing.settings.accepting ? 'Taking online offers' : 'Not taking online offers'}
+                </Pill>
+                {listing.settings.closes_at && <Pill tone="amber">Closes {when(listing.settings.closes_at)}</Pill>}
+                <span className="flex-1" />
+                {listing.room && (
+                    <Link href={`/${area}/offers/${listing.id}`} className={buttonPrimary}>
                         Open the offers room{listing.open_count > 0 ? ` (${listing.open_count} to answer or waiting)` : ''}
                     </Link>
-                </p>
-            )}
+                )}
+            </div>
             {listing.closed && <p className="text-brand-muted mb-3 text-sm">{listing.closed}</p>}
             {listing.sealed_until && (
                 <p className="bg-tone-blue-bg text-tone-blue-fg mb-3 flex items-center gap-2 rounded-xl p-3 text-sm">
@@ -203,6 +197,31 @@ function ListingOffers({ area, listing }: { area: OffersArea; listing: OffersLis
                     ))}
                 </ul>
             )}
+            {/* Sprint 57.2: how the listing takes offers, folded away under the offers. */}
+            <details className="border-brand-line mt-4 border-t pt-3 text-sm">
+                <summary className="text-brand-green cursor-pointer font-semibold">How this listing takes offers</summary>
+                <div className="mt-3 flex flex-wrap gap-4 text-sm">
+                    <label className="flex items-center gap-2">
+                        <input type="checkbox" checked={listing.settings.accepting} onChange={(e) => save({ accepting: e.target.checked })} />
+                        Take online offers
+                    </label>
+                    {listing.settings.auction && (
+                        <label className="flex items-center gap-2">
+                            <input type="checkbox" checked={listing.settings.pre_auction} onChange={(e) => save({ pre_auction: e.target.checked })} />
+                            Take offers before the auction
+                        </label>
+                    )}
+                    <label className="flex items-center gap-2">
+                        Closing date (tender or EOI)
+                        <input
+                            type="datetime-local"
+                            className="border-brand-line rounded-lg border px-2 py-1"
+                            defaultValue={listing.settings.closes_at ? listing.settings.closes_at.slice(0, 16) : ''}
+                            onBlur={(e) => save({ closes_at: e.target.value })}
+                        />
+                    </label>
+                </div>
+            </details>
         </SectionCard>
     );
 }
