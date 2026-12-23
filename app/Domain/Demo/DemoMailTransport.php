@@ -27,16 +27,26 @@ class DemoMailTransport extends AbstractTransport
         parent::__construct();
     }
 
+    /** True when the address is not one of the demo's made-up ones (Sprint 54.2). */
+    public static function isReal(string $address): bool
+    {
+        $domain = strtolower(substr(strrchr($address, '@') ?: '', 1));
+        foreach (self::FAKE as $fake) {
+            if ($domain === '' || str_ends_with($domain, $fake)) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
     /** True when every recipient is a real address. */
     public static function allReal(Email $email): bool
     {
         $to = [...$email->getTo(), ...$email->getCc(), ...$email->getBcc()];
         foreach ($to as $address) {
-            $domain = strtolower(substr(strrchr($address->getAddress(), '@') ?: '', 1));
-            foreach (self::FAKE as $fake) {
-                if ($domain === '' || str_ends_with($domain, $fake)) {
-                    return false;
-                }
+            if (! self::isReal($address->getAddress())) {
+                return false;
             }
         }
 

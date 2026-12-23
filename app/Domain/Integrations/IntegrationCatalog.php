@@ -114,7 +114,7 @@ final class IntegrationCatalog
                 'required' => ['brevo' => ['brevo_key', 'from_address'], 'smtp' => ['smtp_host', 'smtp_username', 'smtp_password', 'from_address']],
                 'switch' => 'mailer',
                 'test' => EmailTest::class,
-                'test_input' => null,
+                'test_input' => ['name' => 'to', 'label' => 'Send the test email to (optional)', 'placeholder' => 'Your own inbox; blank sends to your sign-in email'],
             ],
             [
                 'key' => 'sms',

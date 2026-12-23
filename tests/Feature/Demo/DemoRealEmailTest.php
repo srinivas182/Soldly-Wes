@@ -4,6 +4,7 @@ namespace Tests\Feature\Demo;
 
 use App\Domain\Demo\Demo;
 use App\Domain\Demo\Models\DemoMessage;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Mail\Message;
 use Illuminate\Support\Facades\Mail;
@@ -54,5 +55,18 @@ class DemoRealEmailTest extends TestCase
         $this->assertSame([true, false], DemoMessage::query()->orderBy('id')->get()->map(fn (DemoMessage $m) => $m->payload['sent'])->all());
         $this->assertTrue(Demo::mayReach('POST', 'api.brevo.com'));
         $this->assertFalse(Demo::mayReach('POST', 'api.twilio.com'));
+    }
+
+    /** Sprint 54.2 (owner, 23 Dec 2026): the test email can go to any inbox and says whether it went out for real. */
+    public function test_the_integrations_test_email_goes_to_the_inbox_entered_and_says_it_was_sent_for_real(): void
+    {
+        $admin = User::factory()->superAdmin()->withTwoFactor()->create(['email' => 'admin@soldsolo.com.au']);
+        $session = fn () => $this->actingAs($admin)->withSession(['auth.password_confirmed_at' => time()]);
+
+        $session()->post('/admin/integrations/email/test', ['to' => 'srini@rightally.io'])->assertSessionHas('status', fn (string $s) => str_contains($s, 'sent a test email for real to srini@rightally.io'));
+        $this->assertSame(['srini@rightally.io'], collect(Mail::mailer('array')->getSymfonyTransport()->messages())->map(fn ($m) => $m->getEnvelope()->getRecipients()[0]->getAddress())->all());
+
+        $session()->post('/admin/integrations/email/test', ['to' => 'jess@northbank.soldly.test'])->assertSessionHas('status', fn (string $s) => str_contains($s, 'made-up address'));
+        $session()->post('/admin/integrations/email/test', ['to' => 'not an email'])->assertSessionHasErrors('to');
     }
 }
