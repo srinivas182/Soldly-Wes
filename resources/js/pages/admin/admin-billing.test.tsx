@@ -33,15 +33,69 @@ const metrics = {
     refunds_cents: 10000,
 };
 
-describe('Platform overview', () => {
-    it('shows MRR, trial conversion, churn and what needs attention', () => {
-        render(<AdminDashboard stats={{ agencies: 4, users: 20, new_enquiries: 2, licences_to_check: 1, approvals_waiting: 3 }} billing={metrics} />);
+describe('Command centre (Sprint 59.3)', () => {
+    it('shows the trends, what is waiting, trials ending, platform health and the funnel', () => {
+        render(
+            <AdminDashboard
+                stats={{ agencies: 4, users: 20, new_enquiries: 2, licences_to_check: 1, approvals_waiting: 3 }}
+                billing={metrics}
+                name="Wes"
+                queue={{
+                    total: 2,
+                    overdue: 1,
+                    groups: { licences: 'Licences' },
+                    top: [
+                        {
+                            key: 'agency-licence-1',
+                            group: 'licences',
+                            kind: 'licence',
+                            title: 'Check the licence for Harbour Homes',
+                            detail: 'NSW NSW-12345',
+                            since: null,
+                            due: new Date(Date.now() - 2 * 86_400_000).toISOString(),
+                            state: 'overdue',
+                            href: '/admin/agencies?filter=licence',
+                            todo: 'Check it.',
+                            facts: [],
+                            agency_id: 1,
+                            action: null,
+                            assignee: null,
+                        },
+                    ],
+                }}
+                centre={{
+                    trend: { months: ['2026-11', '2026-12'], mrr: [60000, 71050], paying: [2, 3] },
+                    trials: {
+                        ending_7_days: 1,
+                        no_card: 1,
+                        list: [{ agency_id: 2, name: 'Bay Realty', plan: 'Starter', days_left: 6, has_card: false, people: 2, listings: 4 }],
+                    },
+                    health: [{ label: 'Email', ok: true, text: 'Sending with Brevo', href: '/admin/integrations' }],
+                    funnel: [
+                        { label: 'Agency site visits', value: 120 },
+                        { label: 'Trials started', value: 6 },
+                    ],
+                }}
+            />,
+        );
 
+        expect(screen.getByRole('heading', { name: /, Wes$/ })).toBeInTheDocument();
+        expect(screen.getByText(/2 things are waiting for you, 1 overdue/)).toBeInTheDocument();
         expect(screen.getByText('$711')).toBeInTheDocument();
-        expect(screen.getByText('80%')).toBeInTheDocument();
-        expect(screen.getByText('25%')).toBeInTheDocument();
-        expect(screen.getByText('$1,424')).toBeInTheDocument(); // collected less refunds
-        expect(screen.getByRole('link', { name: 'Listings waiting for approval' })).toHaveAttribute('href', '/admin/approvals');
+        expect(screen.getByText('+18.4%')).toBeInTheDocument();
+        expect(screen.getByRole('img', { name: 'Monthly recurring revenue over the last 12 months' })).toBeInTheDocument();
+        expect(screen.getByText('Check the licence for Harbour Homes')).toBeInTheDocument();
+        expect(screen.getAllByText('Overdue by 2 days').length).toBeGreaterThan(0);
+        expect(screen.getByRole('link', { name: 'Bay Realty' })).toHaveAttribute('href', '/admin/agencies?agency=2');
+        expect(screen.getByText('No card · 6 days')).toBeInTheDocument();
+        expect(screen.getByText('Sending with Brevo')).toBeInTheDocument();
+        expect(screen.getByText('Agency site visits')).toBeInTheDocument();
+    });
+
+    it('still works without the command centre data', () => {
+        render(<AdminDashboard stats={{ agencies: 4, users: 20, new_enquiries: 2, licences_to_check: 1, approvals_waiting: 3 }} billing={metrics} />);
+        expect(screen.getByText('$711')).toBeInTheDocument();
+        expect(screen.getByText('Nothing waiting')).toBeInTheDocument();
     });
 });
 
