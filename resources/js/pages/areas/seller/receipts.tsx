@@ -4,6 +4,7 @@ import { EmptyState } from '@/components/soldly/empty-state';
 import { PageHeader } from '@/components/soldly/page-header';
 import { SectionCard } from '@/components/soldly/section-card';
 import { StatusBadge } from '@/components/soldly/status-badge';
+import { PageNote, StatStrip } from '@/components/soldly/workspace';
 import BackOfficeShell from '@/layouts/back-office-shell';
 import { formatCentsExact } from '@/lib/money';
 
@@ -22,9 +23,24 @@ interface ReceiptsProps {
 
 /** Every payment the seller has made, with its tax invoice and any adjustment notes. */
 export default function Receipts({ orders }: ReceiptsProps) {
+    const paid = orders.reduce((sum, o) => sum + o.total_cents, 0);
+    const refunded = orders.reduce((sum, o) => sum + o.refunded_cents, 0);
     return (
         <BackOfficeShell area="seller" title="Receipts">
-            <PageHeader title="Receipts and tax invoices" />
+            <PageHeader
+                title="Receipts and tax invoices"
+                description="Every payment for your sale, with a tax invoice you can download for your records or your accountant."
+            />
+            {orders.length > 0 && (
+                <StatStrip
+                    stats={[
+                        { label: 'Payments', value: orders.length },
+                        { label: 'Paid in all', value: formatCentsExact(paid) },
+                        { label: 'Refunded', value: formatCentsExact(refunded) },
+                        { label: 'Invoices', value: orders.reduce((n, o) => n + o.documents.length, 0) },
+                    ]}
+                />
+            )}
             <SectionCard title="Payments">
                 {orders.length === 0 ? (
                     <EmptyState icon={Receipt} title="No payments yet">
@@ -66,6 +82,13 @@ export default function Receipts({ orders }: ReceiptsProps) {
                     </ul>
                 )}
             </SectionCard>
+            <PageNote>
+                A question about a payment? Send a message from your{' '}
+                <a href="/seller/inbox" className="text-brand-green font-medium underline">
+                    inbox
+                </a>{' '}
+                and your agency will reply.
+            </PageNote>
         </BackOfficeShell>
     );
 }
