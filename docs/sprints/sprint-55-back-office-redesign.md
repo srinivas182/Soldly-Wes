@@ -36,3 +36,10 @@ and AI buyer assistant settings moved to the foot of the page; conversations as 
 wait; the open conversation has a clear header (type, what it's about, status, assignee, Mark done); an
 "About" panel beside it with email, mobile, marketing consent and actions (Call, Make a seller prospect,
 Record an offer, Open contact). Seller inbox unchanged apart from the shared styles.
+
+## 55.3 Pipeline
+
+Board and List as one switch in the header; the forecast box replaced by four numbers (open prospects,
+weighted commission, appraisals booked, next step overdue); filters on one line; Sold folded away on the
+board ("Show Sold"); cards show the expected price, a "Next:" step and a red edge when overdue; columns on a
+quiet grey; Proposal template and Authority register moved to the foot of the page.

@@ -137,7 +137,9 @@ describe('Pipeline board', () => {
             />,
         );
         expect(screen.getByText('Agent: Sam Lee')).toBeInTheDocument();
-        expect(screen.getByText('$980k · $21,560 fee')).toBeInTheDocument();
+        expect(screen.getAllByText('$980k')[0].parentElement).toHaveTextContent('$980k expected · $21,560 fee');
+        expect(screen.getByText(/Next: Call · Mon 21 Dec/)).toBeInTheDocument();
+        expect(screen.getByText('Next step overdue').nextSibling).toHaveTextContent('1'); // Sprint 55.3
         expect(screen.getAllByText('Overdue:').length).toBeGreaterThan(0);
         expect(screen.getByRole('button', { name: 'Add a prospect to New' })).toBeInTheDocument();
         expect(screen.queryByRole('combobox', { name: /Move Rachel/ })).not.toBeInTheDocument();
