@@ -25,6 +25,7 @@ use App\Http\Controllers\Leads\DealsController;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
@@ -52,19 +53,26 @@ class ContactsController extends Controller
             ->when(ctype_digit($agent), fn (Builder $q) => $q->where('agent_id', (int) $agent))
             ->when($search !== '', fn (Builder $q) => $q->where(fn (Builder $q) => $q->where('name', 'like', "%{$search}%")->orWhere('email', 'like', '%'.mb_strtolower($search).'%')->orWhere('mobile', 'like', '%'.(Phone::normalise($search) ?? $search).'%')))
             ->withCount(['consents as marketing_count' => fn ($q) => $q->where('purpose', 'marketing')->whereNull('withdrawn_at')])
+            ->withMax('conversations as last_message_at', 'last_message_at')
             ->orderBy('name')->paginate(50)->withQueryString();
+        $teamNames = collect($this->team())->pluck('name', 'id');
         $imports = ContactImport::query()->where('agency_id', $this->agencyId())->latest('id')->limit(5)->get();
         $preview = $imports->firstWhere('status', 'preview');
 
         return Inertia::render('areas/agency/contacts', [
             'filters' => ['q' => $search, 'kind' => $kind, 'agent' => $agent],
             'kinds' => Contact::KINDS,
+            'kind_counts' => $this->owned()->selectRaw('kind, count(*) as n')->groupBy('kind')->pluck('n', 'kind'), // Sprint 55.4
             'team' => $this->team(), // Sprint 33.1
             'sharing' => ['value' => $this->agency()->contact_sharing, 'options' => ContactAccess::SHARING, 'can_change' => $this->authUser($request)->roleIn($this->agencyId()) === AgencyRole::Principal],
             'contacts' => [
                 'data' => collect($contacts->items())->map(fn (Contact $c) => [
                     'id' => $c->id, 'name' => $c->displayName(), 'email' => $c->email, 'mobile' => Phone::display($c->mobile), 'kind' => $c->kind, 'agent_id' => $c->agent_id, 'private' => $c->private,
                     'marketing' => (int) $c->getAttribute('marketing_count') > 0 && $c->opted_out_at === null, 'opted_out' => $c->opted_out_at !== null,
+                    // Sprint 55.4: who looks after them and when they were last in touch.
+                    'agent' => $c->agent_id !== null ? ($teamNames[$c->agent_id] ?? null) : null,
+                    'last_at' => ($last = $c->getAttribute('last_message_at')) !== null ? Carbon::parse((string) $last)->diffForHumans() : null,
+                    'added' => $c->created_at?->diffForHumans(),
                 ])->values(),
                 'total' => $contacts->total(),
                 'next' => $contacts->nextPageUrl(),

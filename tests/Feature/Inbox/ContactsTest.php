@@ -115,7 +115,8 @@ class ContactsTest extends TestCase
     public function test_the_contacts_pages_consent_export_and_permissions(): void
     {
         $c = Contact::query()->create([...$this->owner(), 'name' => 'Bea Buyer', 'email' => 'bea@buyer.test']);
-        $this->actingAs($this->principal)->get('/agency/contacts?q=bea')->assertInertia(fn (AssertableInertia $p) => $p->component('areas/agency/contacts')->where('contacts.total', 1));
+        $this->actingAs($this->principal)->get('/agency/contacts?q=bea')->assertInertia(fn (AssertableInertia $p) => $p->component('areas/agency/contacts')->where('contacts.total', 1)
+            ->where('contacts.data.0.added', fn ($v) => is_string($v))->has('kind_counts')); // Sprint 55.4
         $this->actingAs($this->principal)->get("/agency/contacts/{$c->id}")->assertInertia(fn (AssertableInertia $p) => $p->component('areas/agency/contact')->where('contact.email', 'bea@buyer.test'));
 
         $this->actingAs($this->principal)->post("/agency/contacts/{$c->id}/consent", ['marketing' => true])->assertSessionHasErrors('confirm');
