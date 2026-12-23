@@ -51,3 +51,11 @@ search and agent on one line, a table with who looks after each person, when the
 marketing consent, a side panel with Call, Email, Open full page and Make a seller prospect, and the "who
 sees which contacts" setting at the foot of the page. Agent: the same tabs (Mine, Whole team), inline
 search and the same rows with initials and type.
+
+## 55.5 Inspections
+
+Numbers at the top (coming up, buyers booked, came in the last two weeks, private requests waiting); Coming
+up and Last two weeks tabs; inspections grouped by day as rows with the time, home, kind, booked bar and a
+Run sheet (or Follow up) button; requests and "helping at today's opens" beside them; the add form opens
+from "+ Add inspection times" (open by default when there are none); "who manages the times" at the foot of
+the page. Used by agency, agent and seller.

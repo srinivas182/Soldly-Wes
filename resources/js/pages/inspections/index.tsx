@@ -4,6 +4,7 @@ import { type FormEventHandler, useState } from 'react';
 import InputError from '@/components/input-error';
 import { PageHeader } from '@/components/soldly/page-header';
 import { SectionCard } from '@/components/soldly/section-card';
+import { buttonPrimary, FilterTabs, button as outline, PageNote, Pill, StatStrip, Toolbar } from '@/components/soldly/workspace';
 import BackOfficeShell from '@/layouts/back-office-shell';
 import { type SharedData } from '@/types';
 
@@ -49,7 +50,7 @@ interface IndexProps {
 
 const field =
     'border-brand-line focus-visible:ring-brand-green mt-1 block w-full rounded-lg border bg-white px-3 py-2 text-sm outline-none focus-visible:ring-2';
-const button = 'bg-brand-ink inline-flex min-h-10 items-center rounded-full px-4 text-sm font-semibold text-white disabled:opacity-60';
+const button = buttonPrimary;
 const ghost = 'border-brand-line inline-flex min-h-10 items-center rounded-full border bg-white px-4 text-sm font-medium';
 
 /** Open homes and private inspections: add times, answer requests, open each register. */
@@ -79,6 +80,8 @@ export default function InspectionsIndex({
     const base = `/${area}`;
     const upcoming = inspections.filter((i) => !i.past);
     const past = inspections.filter((i) => i.past);
+    const [tab, setTab] = useState<'upcoming' | 'past'>('upcoming');
+    const [adding, setAdding] = useState(inspections.length === 0);
 
     const add: FormEventHandler = (e) => {
         e.preventDefault();
@@ -91,16 +94,21 @@ export default function InspectionsIndex({
                 title="Inspections"
                 description="Open homes show on the listing page and the portals. Buyers book online and get reminders."
                 actions={
-                    <span className="flex gap-4">
-                        <a href={`/${area}/buyer-leads`} className="text-brand-green font-medium underline">
+                    <>
+                        <a href={`/${area}/buyer-leads`} className={outline}>
                             Buyer leads
                         </a>
                         {sellerDefault !== null && (
-                            <a href="/agency/agent-activity" className="text-brand-green font-medium underline">
+                            <a href="/agency/agent-activity" className={outline}>
                                 Agent activity
                             </a>
                         )}
-                    </span>
+                        {listings.length > 0 && (
+                            <button type="button" className={buttonPrimary} aria-expanded={adding} onClick={() => setAdding(!adding)}>
+                                + Add inspection times
+                            </button>
+                        )}
+                    </>
                 }
             />
             {typeof flash.status === 'string' && (
@@ -108,7 +116,46 @@ export default function InspectionsIndex({
                     {flash.status}
                 </p>
             )}
-            <div className="grid gap-5 xl:grid-cols-[1.4fr_1fr]">
+            <StatStrip
+                stats={[
+                    { label: 'Coming up', value: upcoming.length },
+                    { label: 'Buyers booked', value: upcoming.reduce((n, i) => n + i.booked, 0) },
+                    { label: 'Came in the last two weeks', value: past.reduce((n, i) => n + i.attended, 0) },
+                    { label: 'Private requests waiting', value: requests.length, tone: requests.length > 0 ? 'alert' : 'normal' },
+                ]}
+            />
+            <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_380px]">
+                <div className="grid min-w-0 content-start gap-4">
+                    <Toolbar>
+                        <FilterTabs<'upcoming' | 'past'>
+                            label="Show"
+                            value={tab}
+                            onChange={setTab}
+                            tabs={[
+                                { key: 'upcoming', label: 'Coming up', count: upcoming.length },
+                                { key: 'past', label: 'Last two weeks', count: past.length },
+                            ]}
+                        />
+                    </Toolbar>
+                    {tab === 'upcoming' ? (
+                        upcoming.length === 0 ? (
+                            <p className="border-brand-line text-brand-muted rounded-2xl border bg-white p-6 text-sm">
+                                No inspections booked. Add an open home or private times.
+                            </p>
+                        ) : (
+                            <>
+                                <InspectionList items={upcoming} base={base} />
+                                <FreeWindows items={upcoming} base={base} />
+                            </>
+                        )
+                    ) : past.length === 0 ? (
+                        <p className="border-brand-line text-brand-muted rounded-2xl border bg-white p-6 text-sm">
+                            No inspections in the last two weeks.
+                        </p>
+                    ) : (
+                        <InspectionList items={past} base={base} />
+                    )}
+                </div>
                 <div className="grid content-start gap-5">
                     {requests.length > 0 && (
                         <SectionCard title={`Private inspection requests (${requests.length})`}>
@@ -136,188 +183,213 @@ export default function InspectionsIndex({
                             </ul>
                         </SectionCard>
                     )}
-                    <SectionCard title="Coming up">
-                        {upcoming.length === 0 ? (
-                            <p className="text-brand-muted text-sm">No inspections booked. Add an open home.</p>
-                        ) : (
-                            <InspectionList items={upcoming} base={base} />
-                        )}
-                        <FreeWindows items={upcoming} base={base} />
-                    </SectionCard>
-                    {past.length > 0 && (
-                        <SectionCard title="Last two weeks">
-                            <InspectionList items={past} base={base} />
+                    {(adding || listings.length === 0) && (
+                        <SectionCard title="Add inspection times">
+                            {listings.length === 0 ? (
+                                <p className="text-brand-muted text-sm">Open homes can be added once you have a listing.</p>
+                            ) : (
+                                <form onSubmit={add} className="grid gap-3">
+                                    <label className="text-sm font-medium">
+                                        Property
+                                        <select className={field} value={form.data.listing} onChange={(e) => form.setData('listing', e.target.value)}>
+                                            {listings.map((l) => (
+                                                <option key={l.id} value={l.id}>
+                                                    {l.address}
+                                                </option>
+                                            ))}
+                                        </select>
+                                    </label>
+                                    <fieldset className="text-sm">
+                                        <legend className="font-medium">What kind</legend>
+                                        <div className="mt-1 flex flex-wrap gap-4">
+                                            <label className="flex items-center gap-2">
+                                                <input
+                                                    type="radio"
+                                                    name="kind"
+                                                    checked={form.data.kind === 'open_home'}
+                                                    onChange={() => form.setData('kind', 'open_home')}
+                                                />
+                                                Open home (any number of people)
+                                            </label>
+                                            <label className="flex items-center gap-2">
+                                                <input
+                                                    type="radio"
+                                                    name="kind"
+                                                    checked={form.data.kind === 'private_slots'}
+                                                    onChange={() => form.setData('kind', 'private_slots')}
+                                                />
+                                                Private times (one buyer each)
+                                            </label>
+                                        </div>
+                                    </fieldset>
+                                    <label className="text-sm font-medium">
+                                        Date
+                                        <input
+                                            type="date"
+                                            className={field}
+                                            value={form.data.date}
+                                            onChange={(e) => form.setData('date', e.target.value)}
+                                            required
+                                        />
+                                        <InputError message={form.errors.date ?? (form.errors as Record<string, string>).starts_at} />
+                                    </label>
+                                    <div className="grid grid-cols-2 gap-3">
+                                        <label className="text-sm font-medium">
+                                            Starts
+                                            <input
+                                                type="time"
+                                                className={field}
+                                                value={form.data.start}
+                                                onChange={(e) => form.setData('start', e.target.value)}
+                                                required
+                                            />
+                                        </label>
+                                        <label className="text-sm font-medium">
+                                            Ends
+                                            <input
+                                                type="time"
+                                                className={field}
+                                                value={form.data.end}
+                                                onChange={(e) => form.setData('end', e.target.value)}
+                                                required
+                                            />
+                                            <InputError message={(form.errors as Record<string, string>).ends_at} />
+                                        </label>
+                                    </div>
+                                    {form.data.kind === 'private_slots' && (
+                                        <div className="grid grid-cols-2 gap-3">
+                                            <label className="text-sm font-medium">
+                                                Each time lasts
+                                                <select
+                                                    className={field}
+                                                    value={form.data.minutes}
+                                                    onChange={(e) => form.setData('minutes', e.target.value)}
+                                                >
+                                                    {slotLengths.map((m) => (
+                                                        <option key={m} value={m}>
+                                                            {m} minutes
+                                                        </option>
+                                                    ))}
+                                                </select>
+                                            </label>
+                                            <label className="text-sm font-medium">
+                                                Gap between buyers
+                                                <select className={field} value={form.data.gap} onChange={(e) => form.setData('gap', e.target.value)}>
+                                                    {slotGaps.map((g) => (
+                                                        <option key={g} value={g}>
+                                                            {g === 0 ? 'No gap' : `${g} minutes`}
+                                                        </option>
+                                                    ))}
+                                                </select>
+                                            </label>
+                                            <p className="text-brand-muted col-span-2 text-xs">
+                                                The window is cut into times buyers book online. Each time is for one buyer and is taken by the first
+                                                booking.
+                                            </p>
+                                        </div>
+                                    )}
+                                    {form.data.kind === 'open_home' && (
+                                        <>
+                                            <label className="text-sm font-medium">
+                                                Most people (optional)
+                                                <input
+                                                    inputMode="numeric"
+                                                    className={field}
+                                                    value={form.data.capacity}
+                                                    onChange={(e) => form.setData('capacity', e.target.value)}
+                                                />
+                                            </label>
+                                            <label className="flex items-center gap-2 text-sm">
+                                                <input
+                                                    type="checkbox"
+                                                    checked={form.data.registration_required}
+                                                    onChange={(e) => form.setData('registration_required', e.target.checked)}
+                                                />
+                                                Buyers must book a place
+                                            </label>
+                                        </>
+                                    )}
+                                    <div>
+                                        <button type="submit" className={button} disabled={form.processing || form.data.date === ''}>
+                                            {form.data.kind === 'private_slots' ? 'Add private times' : 'Add open home'}
+                                        </button>
+                                        <InputError message={(form.errors as Record<string, string>).minutes} />
+                                    </div>
+                                </form>
+                            )}
                         </SectionCard>
                     )}
                 </div>
-                <div className="grid content-start gap-5">
-                    <SectionCard title="Add inspection times">
-                        {listings.length === 0 ? (
-                            <p className="text-brand-muted text-sm">Open homes can be added once you have a listing.</p>
-                        ) : (
-                            <form onSubmit={add} className="grid gap-3">
-                                <label className="text-sm font-medium">
-                                    Property
-                                    <select className={field} value={form.data.listing} onChange={(e) => form.setData('listing', e.target.value)}>
-                                        {listings.map((l) => (
-                                            <option key={l.id} value={l.id}>
-                                                {l.address}
-                                            </option>
-                                        ))}
-                                    </select>
-                                </label>
-                                <fieldset className="text-sm">
-                                    <legend className="font-medium">What kind</legend>
-                                    <div className="mt-1 flex flex-wrap gap-4">
-                                        <label className="flex items-center gap-2">
-                                            <input
-                                                type="radio"
-                                                name="kind"
-                                                checked={form.data.kind === 'open_home'}
-                                                onChange={() => form.setData('kind', 'open_home')}
-                                            />
-                                            Open home (any number of people)
-                                        </label>
-                                        <label className="flex items-center gap-2">
-                                            <input
-                                                type="radio"
-                                                name="kind"
-                                                checked={form.data.kind === 'private_slots'}
-                                                onChange={() => form.setData('kind', 'private_slots')}
-                                            />
-                                            Private times (one buyer each)
-                                        </label>
-                                    </div>
-                                </fieldset>
-                                <label className="text-sm font-medium">
-                                    Date
-                                    <input
-                                        type="date"
-                                        className={field}
-                                        value={form.data.date}
-                                        onChange={(e) => form.setData('date', e.target.value)}
-                                        required
-                                    />
-                                    <InputError message={form.errors.date ?? (form.errors as Record<string, string>).starts_at} />
-                                </label>
-                                <div className="grid grid-cols-2 gap-3">
-                                    <label className="text-sm font-medium">
-                                        Starts
-                                        <input
-                                            type="time"
-                                            className={field}
-                                            value={form.data.start}
-                                            onChange={(e) => form.setData('start', e.target.value)}
-                                            required
-                                        />
-                                    </label>
-                                    <label className="text-sm font-medium">
-                                        Ends
-                                        <input
-                                            type="time"
-                                            className={field}
-                                            value={form.data.end}
-                                            onChange={(e) => form.setData('end', e.target.value)}
-                                            required
-                                        />
-                                        <InputError message={(form.errors as Record<string, string>).ends_at} />
-                                    </label>
-                                </div>
-                                {form.data.kind === 'private_slots' && (
-                                    <div className="grid grid-cols-2 gap-3">
-                                        <label className="text-sm font-medium">
-                                            Each time lasts
-                                            <select
-                                                className={field}
-                                                value={form.data.minutes}
-                                                onChange={(e) => form.setData('minutes', e.target.value)}
-                                            >
-                                                {slotLengths.map((m) => (
-                                                    <option key={m} value={m}>
-                                                        {m} minutes
-                                                    </option>
-                                                ))}
-                                            </select>
-                                        </label>
-                                        <label className="text-sm font-medium">
-                                            Gap between buyers
-                                            <select className={field} value={form.data.gap} onChange={(e) => form.setData('gap', e.target.value)}>
-                                                {slotGaps.map((g) => (
-                                                    <option key={g} value={g}>
-                                                        {g === 0 ? 'No gap' : `${g} minutes`}
-                                                    </option>
-                                                ))}
-                                            </select>
-                                        </label>
-                                        <p className="text-brand-muted col-span-2 text-xs">
-                                            The window is cut into times buyers book online. Each time is for one buyer and is taken by the first
-                                            booking.
-                                        </p>
-                                    </div>
-                                )}
-                                {form.data.kind === 'open_home' && (
-                                    <>
-                                        <label className="text-sm font-medium">
-                                            Most people (optional)
-                                            <input
-                                                inputMode="numeric"
-                                                className={field}
-                                                value={form.data.capacity}
-                                                onChange={(e) => form.setData('capacity', e.target.value)}
-                                            />
-                                        </label>
-                                        <label className="flex items-center gap-2 text-sm">
-                                            <input
-                                                type="checkbox"
-                                                checked={form.data.registration_required}
-                                                onChange={(e) => form.setData('registration_required', e.target.checked)}
-                                            />
-                                            Buyers must book a place
-                                        </label>
-                                    </>
-                                )}
-                                <div>
-                                    <button type="submit" className={button} disabled={form.processing || form.data.date === ''}>
-                                        {form.data.kind === 'private_slots' ? 'Add private times' : 'Add open home'}
-                                    </button>
-                                    <InputError message={(form.errors as Record<string, string>).minutes} />
-                                </div>
-                            </form>
-                        )}
-                    </SectionCard>
-                    {agencyListings.length > 0 && <SellerTimes area={area} listings={agencyListings} sellerDefault={sellerDefault} />}
-                </div>
             </div>
+            {agencyListings.length > 0 && (
+                <PageNote>
+                    <SellerTimes area={area} listings={agencyListings} sellerDefault={sellerDefault} />
+                </PageNote>
+            )}
         </BackOfficeShell>
     );
 }
 
 function InspectionList({ items, base }: { items: InspectionRow[]; base: string }) {
+    const days: [string, InspectionRow[]][] = [];
+    for (const i of items) {
+        const day = i.label.includes(', ') ? i.label.slice(0, i.label.indexOf(', ')) : i.label;
+        const last = days[days.length - 1];
+        if (last && last[0] === day) last[1].push(i);
+        else days.push([day, [i]]);
+    }
     return (
-        <ul className="divide-brand-line divide-y">
-            {items.map((i) => (
-                <li key={i.id}>
-                    <Link href={`${base}/inspections/${i.id}`} className="flex flex-wrap items-center justify-between gap-2 py-3">
-                        <span>
-                            <span className="block font-semibold">{i.label}</span>
-                            <span className="text-brand-muted text-sm">
-                                {i.address} · {i.bookable ? 'Private time, booked online' : i.type === 'private' ? 'Private inspection' : 'Open home'}
-                                {i.by_seller && ' · added by the seller'}
-                            </span>
-                        </span>
-                        <span className="text-sm">
-                            {i.past
-                                ? `${i.attended} came`
-                                : i.bookable
-                                  ? i.booked > 0
-                                      ? 'Booked'
-                                      : 'Free'
-                                  : `${i.booked} booked${i.capacity ? ` of ${i.capacity}` : ''}`}
-                        </span>
-                    </Link>
-                </li>
+        <div className="grid gap-4">
+            {days.map(([day, rows]) => (
+                <section key={day} aria-label={day}>
+                    <h3 className="mb-2 text-sm font-bold">{day}</h3>
+                    <ul className="grid gap-2">
+                        {rows.map((i) => {
+                            const time = i.label.includes(', ') ? i.label.slice(i.label.indexOf(', ') + 2) : '';
+                            const fill = i.capacity ? Math.min(100, Math.round((i.booked * 100) / i.capacity)) : Math.min(100, i.booked * 10);
+                            return (
+                                <li key={i.id}>
+                                    <Link
+                                        href={`${base}/inspections/${i.id}`}
+                                        className="border-brand-line hover:border-brand-green grid items-center gap-3 rounded-2xl border bg-white p-3.5 sm:grid-cols-[120px_minmax(0,1fr)_150px_auto]"
+                                    >
+                                        <span className="font-semibold">{time || i.label}</span>
+                                        <span className="min-w-0">
+                                            <span className="block truncate font-semibold">{i.address}</span>
+                                            <span className="text-brand-muted text-xs">
+                                                {i.bookable
+                                                    ? 'Private time, booked online'
+                                                    : i.type === 'private'
+                                                      ? 'Private inspection'
+                                                      : 'Open home'}
+                                                {i.by_seller && ' · added by the seller'}
+                                            </span>
+                                        </span>
+                                        <span className="text-sm">
+                                            {i.past ? (
+                                                `${i.attended} came`
+                                            ) : i.bookable ? (
+                                                <Pill tone={i.booked > 0 ? 'green' : 'grey'}>{i.booked > 0 ? 'Booked' : 'Free'}</Pill>
+                                            ) : (
+                                                <>
+                                                    {`${i.booked} booked${i.capacity ? ` of ${i.capacity}` : ''}`}
+                                                    <span className="mt-1 block h-1.5 overflow-hidden rounded-full bg-[#efede8]" aria-hidden>
+                                                        <span className="bg-brand-green block h-full rounded-full" style={{ width: `${fill}%` }} />
+                                                    </span>
+                                                </>
+                                            )}
+                                        </span>
+                                        <span className={`${i.past ? outline : buttonPrimary} justify-self-start sm:justify-self-end`}>
+                                            {i.past ? 'Follow up' : 'Run sheet'}
+                                        </span>
+                                    </Link>
+                                </li>
+                            );
+                        })}
+                    </ul>
+                </section>
             ))}
-        </ul>
+        </div>
     );
 }
 
