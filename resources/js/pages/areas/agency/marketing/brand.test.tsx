@@ -116,6 +116,13 @@ describe('brand kit page', () => {
         );
     });
 
+    it('says what logo files work best (Sprint 60.1)', () => {
+        page();
+        expect(screen.getByText('For the sharpest result')).toBeTruthy();
+        expect(screen.getByText(/at least 600 pixels wide/)).toBeTruthy();
+        expect(screen.getByText(/at least 512 × 512 pixels/)).toBeTruthy();
+    });
+
     it('warns about colours that are hard to see', () => {
         page();
         fireEvent.change(screen.getAllByRole('textbox')[0], { target: { value: '#FFFF66' } });

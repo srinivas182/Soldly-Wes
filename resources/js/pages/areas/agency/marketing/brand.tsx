@@ -307,9 +307,18 @@ export default function BrandKitPage({ kit, brand, office, offices, officesAllow
                                 disabled={locked('logos')}
                             />
                         </div>
-                        <p className="text-brand-muted mt-3 text-xs">
-                            PNG, JPEG or WebP, up to 2 MB. The reversed logo is used on coloured backgrounds.
-                        </p>
+                        <div className="bg-brand-cream mt-3 rounded-xl px-3 py-2.5 text-xs">
+                            <p className="font-semibold">For the sharpest result</p>
+                            <ul className="text-brand-muted mt-1 list-disc space-y-0.5 pl-4">
+                                <li>
+                                    Main logo: a wide logo (about three times as wide as it is tall), at least 600 pixels wide, as a PNG with a clear
+                                    (transparent) background.
+                                </li>
+                                <li>Reversed logo: the same logo in white, for your colour. Without one, the main logo sits on a white panel.</li>
+                                <li>Icon: a square version, at least 512 × 512 pixels, for small places like browser tabs and app icons.</li>
+                                <li>PNG, JPEG or WebP, up to 2 MB each. Ask your designer for these three files; they usually have them.</li>
+                            </ul>
+                        </div>
                         {icon && <img src={icon} alt="Icon preview" className="mt-2 size-10 rounded" />}
                     </SectionCard>
 
