@@ -131,6 +131,9 @@ class HandleInertiaRequests extends Middleware
             // The numbers on the back-office menu (Sprint 53.4).
             // Opening Bookings or the Pipeline clears its count; the minute refresh asks for the counts alone.
             'menuCounts' => function () use ($user, $area, $request): array {
+                if ($user instanceof User && $request->segment(1) === 'admin') {
+                    return app(MenuCounts::class)->for($user, 'admin'); // HQ's menu (Sprint 59.1)
+                }
                 if (! $user instanceof User || $area === null) {
                     return [];
                 }

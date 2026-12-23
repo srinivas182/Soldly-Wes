@@ -79,8 +79,8 @@ describe('BackOfficeShell', () => {
             </BackOfficeShell>,
         );
 
-        expect(screen.getByRole('link', { name: 'Agencies' })).toHaveAttribute('href', '/admin/agencies');
-        expect(screen.queryByRole('link', { name: 'Listings' })).toBeNull();
+        expect(screen.getByRole('link', { name: 'Agencies', hidden: true })).toHaveAttribute('href', '/admin/agencies');
+        expect(screen.queryByRole('link', { name: 'Listings', hidden: true })).toBeNull();
         expect(screen.queryByText('Soon')).toBeNull();
     });
 
@@ -128,11 +128,11 @@ describe('BackOfficeShell', () => {
         );
 
         // The mocked user is not a super admin.
-        expect(screen.queryByRole('link', { name: 'Website builder' })).toBeNull();
-        expect(screen.queryByRole('link', { name: 'Revenue and growth' })).toBeNull();
-        expect(screen.queryByRole('link', { name: 'Cells' })).toBeNull();
-        expect(screen.getByRole('link', { name: 'Billing and payments' })).toHaveAttribute('href', '/admin/billing');
-        expect(screen.getByRole('link', { name: 'Agent tools' })).toHaveAttribute('href', '/admin/agent-tools');
+        expect(screen.queryByRole('link', { name: 'Website builder', hidden: true })).toBeNull();
+        expect(screen.queryByRole('link', { name: 'Revenue and growth', hidden: true })).toBeNull();
+        expect(screen.queryByRole('link', { name: 'Cells', hidden: true })).toBeNull();
+        expect(screen.getByRole('link', { name: 'Billing and payments', hidden: true })).toHaveAttribute('href', '/admin/billing');
+        expect(screen.getByRole('link', { name: 'Agent tools', hidden: true })).toHaveAttribute('href', '/admin/agent-tools');
     });
 
     it('shows assistants only the agency pages they use (Sprint 48.12)', () => {

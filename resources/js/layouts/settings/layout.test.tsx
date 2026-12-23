@@ -33,7 +33,7 @@ describe('SettingsLayout (Sprint 20.1)', () => {
         );
 
         // The admin menu is there, so there is a way back.
-        expect(screen.getByRole('link', { name: 'Overview' })).toHaveAttribute('href', '/admin');
+        expect(screen.getByRole('link', { name: 'Command centre', hidden: true })).toHaveAttribute('href', '/admin');
         expect(screen.getByRole('link', { name: 'Password' })).toHaveAttribute('aria-current', 'page');
         expect(screen.getByRole('main')).toHaveTextContent('Form');
         // No starter-kit links.

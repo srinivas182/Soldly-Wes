@@ -197,6 +197,7 @@ final class FeatureCatalogue
         '56' => 'Polish of the back-office redesign; the features themselves are already listed.',
         '57' => 'Back-office redesign, wave 2; the features themselves are already listed.',
         '58' => 'Back-office redesign, wave 3; the features themselves are already listed.',
+        '59' => 'HQ back office redesign: pages for head office staff, not something agencies or agents use.',
     ];
 
     /** @return list<string> every sprint the catalogue describes */

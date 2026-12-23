@@ -22,6 +22,7 @@ import {
     LayoutGrid,
     LayoutTemplate,
     Lightbulb,
+    Lock,
     MapPin,
     Megaphone,
     MessageCircle,
@@ -72,7 +73,7 @@ export interface ShellNavGroup {
 }
 
 export const areaBadge: Record<AreaKey, string | null> = {
-    admin: 'Admin',
+    admin: 'HQ',
     agency: 'Agency',
     agent: 'Agent',
     seller: null,
@@ -259,57 +260,63 @@ export const navigation: Record<AreaKey, ShellNavGroup[]> = {
         },
     ],
     admin: [
+        // Sprint 59.1 (owner, 23 Dec 2026): seven groups that open and close, each with a count of what is waiting.
         {
+            title: 'Today',
+            items: [{ title: 'Command centre', href: '/admin', icon: LayoutGrid }],
+        },
+        {
+            title: 'Customers',
             items: [
-                // Sprint 52.1: Soldly sells to agencies only, so HQ has no private sales to approve or list.
-                { title: 'Overview', href: '/admin', icon: LayoutGrid },
-                { title: 'Agencies', href: '/admin/agencies', icon: Building2 },
-                { title: 'Trust & safety', href: '/admin/trust', icon: Shield },
+                { title: 'Agencies', href: '/admin/agencies', icon: Building2, count: 'licences' },
+                { title: 'Enquiries and demos', href: '/admin/enquiries', icon: Inbox, count: 'enquiries' },
+                { title: 'Moves to SoldSolo', href: '/admin/moves', icon: Truck },
+                { title: 'Website requests', href: '/admin/website-requests', icon: Wrench, count: 'websiteRequests' },
             ],
         },
         {
-            // Every head office page is in the menu (tester report, 19 Dec 2026); money pages share
-            // tabs under "Billing and payments".
-            title: 'Business',
+            title: 'Money',
             items: [
-                { title: 'Enquiries', href: '/admin/enquiries', icon: Inbox },
-                { title: 'Privacy requests', href: '/admin/privacy', icon: Shield },
-                { title: 'Plans & pricing', href: '/admin/pricing', icon: Tags },
-                { title: 'Promo codes', href: '/admin/promo-codes', icon: Ticket },
-                { title: 'Billing and payments', href: '/admin/billing', icon: CreditCard },
+                { title: 'Billing and payments', href: '/admin/billing', icon: CreditCard, count: 'payments' },
                 { title: 'Revenue and growth', href: '/admin/revenue', icon: BarChart3, superAdminOnly: true },
-                { title: 'Get Help marketplace', href: '/admin/marketplace', icon: Briefcase },
-                { title: 'Website requests', href: '/admin/website-requests', icon: Wrench },
-                { title: 'Agency moves', href: '/admin/moves', icon: Truck },
+                { title: 'Plans and pricing', href: '/admin/pricing', icon: Tags },
+                { title: 'Promo codes', href: '/admin/promo-codes', icon: Ticket },
             ],
         },
         {
-            title: 'Agents',
+            title: 'Trust',
+            items: [
+                { title: 'Trust and safety', href: '/admin/trust', icon: Shield, count: 'trust' },
+                { title: 'Privacy requests', href: '/admin/privacy', icon: Lock },
+            ],
+        },
+        {
+            title: 'Product',
             items: [
                 { title: 'Agent tools', href: '/admin/agent-tools', icon: Sparkles },
                 { title: 'Academy', href: '/admin/academy', icon: GraduationCap },
                 { title: 'Rewards', href: '/admin/rewards', icon: Gift },
-            ],
-        },
-        {
-            title: 'Websites and portals',
-            items: [
-                { title: 'Website builder', href: '/admin/website', icon: LayoutTemplate, superAdminOnly: true },
-                { title: 'Public site funnel', href: '/admin/funnel', icon: TrendingUp },
-                { title: 'Portal directory', href: '/admin/portals', icon: Send },
+                { title: 'Get Help marketplace', href: '/admin/marketplace', icon: Briefcase },
                 { title: 'AI assistants', href: '/admin/ai-assistants', icon: Bot },
             ],
         },
         {
-            // Sprint 28.1: the platform's own set-up in one group.
+            title: 'Website and growth',
+            items: [
+                { title: 'Website builder', href: '/admin/website', icon: LayoutTemplate, superAdminOnly: true },
+                { title: 'Site funnel', href: '/admin/funnel', icon: TrendingUp },
+                { title: 'Portal directory', href: '/admin/portals', icon: Send },
+                { title: 'Suburbs', href: '/admin/suburbs', icon: MapPin },
+            ],
+        },
+        {
             title: 'Platform',
             items: [
                 { title: 'Integrations', href: '/admin/integrations', icon: Plug },
-                { title: 'Suburbs', href: '/admin/suburbs', icon: MapPin },
-                { title: 'Developers and apps', href: '/admin/developers', icon: Code },
+                { title: 'Apps and developers', href: '/admin/developers', icon: Code, count: 'apps' },
                 { title: 'Phone apps', href: '/admin/phone-apps', icon: Smartphone, superAdminOnly: true },
                 { title: 'Cells', href: '/admin/cells', icon: Server, superAdminOnly: true },
-                { title: 'Design system and templates', href: '/admin/templates', icon: Palette },
+                { title: 'Design and templates', href: '/admin/templates', icon: Palette, count: 'templates' },
                 { title: 'Settings', href: '/settings/profile', icon: Settings },
             ],
         },
@@ -317,7 +324,7 @@ export const navigation: Record<AreaKey, ShellNavGroup[]> = {
 };
 
 /** Areas whose menu groups open and close (Sprint 53.3). */
-export const collapsibleAreas: AreaKey[] = ['agency', 'agent'];
+export const collapsibleAreas: AreaKey[] = ['agency', 'agent', 'admin'];
 
 /** True when the nav item is the current page (exact match for area homes). */
 export function isCurrent(href: string, path: string): boolean {

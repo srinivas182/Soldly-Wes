@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { isCurrent, navigation } from './navigation';
+import { collapsibleAreas, isCurrent, navigation } from './navigation';
 
 describe('navigation', () => {
     it('marks the area home as current only on an exact match', () => {
@@ -29,6 +29,11 @@ describe('navigation', () => {
                 expect(item.href.startsWith('/')).toBe(true);
             }
         }
+    });
+
+    it('groups HQ into seven groups that open and close (Sprint 59.1)', () => {
+        expect(navigation.admin.map((g) => g.title)).toEqual(['Today', 'Customers', 'Money', 'Trust', 'Product', 'Website and growth', 'Platform']);
+        expect(collapsibleAreas).toContain('admin');
     });
 
     it('links every head office page from the admin menu or the Billing and payments tabs', async () => {
