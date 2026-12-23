@@ -17,3 +17,14 @@ Owner, 23 Dec 2026: the remaining agency and agent pages, using the wave 1 build
 
 Market check: Rex, VaultRE and Mantis all leave the browser's own file box and link lists; none says what
 an empty page is waiting for.
+
+## 58.2 Error pages, tables and tabs on phones
+
+- Error pages (403, 404, 419, 429, 500, 503) in the product's look: a plain title, the reason (for a refused
+  page, the real reason in sentence case rather than capitals), and "Back to your dashboard" or "Go to the
+  home page" plus "Go back". Rex and Mantis show the framework's bare error page.
+- Listings: status, agent and the row buttons stay on one line.
+- The underlined section tabs (Listings and pipeline, Storefront, Brand and marketing) scroll sideways on a
+  phone instead of making the page wider than the screen.
+
+Tests: ErrorPagesTest.
