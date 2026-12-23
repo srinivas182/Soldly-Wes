@@ -22,6 +22,7 @@ import {
     LayoutGrid,
     LayoutTemplate,
     Lightbulb,
+    ListChecks,
     Lock,
     MapPin,
     Megaphone,
@@ -263,7 +264,10 @@ export const navigation: Record<AreaKey, ShellNavGroup[]> = {
         // Sprint 59.1 (owner, 23 Dec 2026): seven groups that open and close, each with a count of what is waiting.
         {
             title: 'Today',
-            items: [{ title: 'Command centre', href: '/admin', icon: LayoutGrid }],
+            items: [
+                { title: 'Command centre', href: '/admin', icon: LayoutGrid },
+                { title: 'Work queue', href: '/admin/queue', icon: ListChecks, count: 'queue' },
+            ],
         },
         {
             title: 'Customers',

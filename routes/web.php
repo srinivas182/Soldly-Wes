@@ -44,6 +44,7 @@ use App\Http\Controllers\Admin\SuburbsController as AdminSuburbsController;
 use App\Http\Controllers\Admin\TemplateReviewController;
 use App\Http\Controllers\Admin\TrustController as AdminTrustController;
 use App\Http\Controllers\Admin\WebsiteRequestsController as AdminWebsiteRequestsController;
+use App\Http\Controllers\Admin\WorkQueueController;
 use App\Http\Controllers\AdPublicController;
 use App\Http\Controllers\AdsController;
 use App\Http\Controllers\Agency\AgentNumbersController;
@@ -1062,6 +1063,7 @@ Route::middleware(['site:platform', 'auth', 'platform'])->post('support/leave', 
 Route::middleware(['site:platform', 'auth', 'verified', 'platform'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('/', AdminDashboardController::class)->name('dashboard');
     Route::get('search', HqSearchController::class)->middleware('throttle:60,1')->name('search'); // Sprint 59.1
+    WorkQueueController::routes(); // Sprint 59.2
     // Website builder (Sprint 19.4): SoldSolo's own site and storefront. Super admins only.
     Route::middleware('platform:super_admin')->prefix('website')->name('website.')->group(function () {
         Route::get('/', [WebsiteBuilderController::class, 'index'])->name('index');
