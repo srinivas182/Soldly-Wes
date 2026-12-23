@@ -43,3 +43,11 @@ Board and List as one switch in the header; the forecast box replaced by four nu
 weighted commission, appraisals booked, next step overdue); filters on one line; Sold folded away on the
 board ("Show Sold"); cards show the expected price, a "Next:" step and a red edge when overdue; columns on a
 quiet grey; Proposal template and Authority register moved to the foot of the page.
+
+## 55.4 Contacts
+
+Agency: Import and Export in the header (import opens on demand), Sellers/Buyers/Others tabs with counts,
+search and agent on one line, a table with who looks after each person, when they were last in touch and
+marketing consent, a side panel with Call, Email, Open full page and Make a seller prospect, and the "who
+sees which contacts" setting at the foot of the page. Agent: the same tabs (Mine, Whole team), inline
+search and the same rows with initials and type.

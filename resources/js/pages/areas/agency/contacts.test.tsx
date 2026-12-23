@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('@inertiajs/react', async () => {
@@ -60,8 +60,12 @@ describe('Contacts', () => {
             />,
         );
         expect(screen.getByText('Bea Buyer')).toBeInTheDocument();
-        expect(screen.getByText(/^1 person: buyers, vendors and others/)).toBeInTheDocument();
-        expect(screen.getByText('Marketing', { selector: 'span.rounded-full' })).toBeInTheDocument();
+        expect(screen.getByText(/^1 person: buyers, sellers and others/)).toBeInTheDocument();
+        expect(screen.getByText('Agreed')).toBeInTheDocument();
+        // Sprint 55.4: choosing a person opens the side panel with their actions.
+        fireEvent.click(screen.getByText('Bea Buyer'));
+        expect(screen.getByRole('region', { name: 'Contact: Bea Buyer' })).toBeInTheDocument();
+        expect(screen.getByRole('link', { name: 'Open full page' })).toHaveAttribute('href', expect.stringMatching(/^\/agency\/contacts\/\d+$/));
         expect(screen.getByRole('link', { name: /Export/ })).toHaveAttribute('href', '/agency/contacts/export');
     });
 

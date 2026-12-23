@@ -6,6 +6,7 @@ import { type CallListPerson, CallListItem } from '@/components/soldly/call-list
 import { PageHeader } from '@/components/soldly/page-header';
 import { SectionCard } from '@/components/soldly/section-card';
 import { TagsInput } from '@/components/soldly/tags-input';
+import { FilterTabs, Initials, button as outline, Pill } from '@/components/soldly/workspace';
 import BackOfficeShell from '@/layouts/back-office-shell';
 import { type SharedData } from '@/types';
 
@@ -173,45 +174,41 @@ export default function AgentContacts({
 
             <div className="grid gap-5 xl:grid-cols-[1.4fr_1fr]">
                 <div className="grid content-start gap-5">
-                    <SectionCard title="Find someone">
+                    <div className="grid gap-3">
                         <form
-                            className="flex flex-wrap gap-2"
+                            className="flex flex-wrap items-center gap-2"
                             onSubmit={(e) => {
                                 e.preventDefault();
                                 go({ q });
                             }}
                         >
-                            <label className="min-w-0 flex-1 text-sm">
+                            {sharing === 'team' && (
+                                <FilterTabs<'mine' | 'team'>
+                                    label="Whose contacts"
+                                    value={filters.scope === 'team' ? 'team' : 'mine'}
+                                    onChange={(scope) => go({ scope })}
+                                    tabs={[
+                                        { key: 'mine', label: 'Mine' },
+                                        { key: 'team', label: 'Whole team' },
+                                    ]}
+                                />
+                            )}
+                            <label className="min-w-48 flex-1 text-sm">
                                 <span className="sr-only">Search contacts</span>
                                 <input
                                     type="search"
-                                    className={field}
-                                    placeholder="Name, email, mobile or address"
+                                    className="border-brand-line min-h-9 w-full rounded-xl border bg-white px-3 text-sm"
+                                    placeholder="Search name, email, mobile or address"
                                     value={q}
                                     onChange={(e) => setQ(e.target.value)}
                                 />
                             </label>
-                            <button type="submit" className={ghost}>
+                            <button type="submit" className={outline}>
                                 Search
                             </button>
                         </form>
-                        {sharing === 'team' && (
-                            <div className="mt-3 flex gap-2" role="group" aria-label="Whose contacts">
-                                {(['mine', 'team'] as const).map((s) => (
-                                    <button
-                                        key={s}
-                                        type="button"
-                                        aria-pressed={filters.scope === s}
-                                        className={`${ghost} ${filters.scope === s ? 'bg-brand-ink text-white' : ''}`}
-                                        onClick={() => go({ scope: s })}
-                                    >
-                                        {s === 'mine' ? 'Mine' : 'Whole team'}
-                                    </button>
-                                ))}
-                            </div>
-                        )}
                         {tags.length > 0 && (
-                            <div className="mt-3 flex flex-wrap gap-1.5" role="group" aria-label="Filter by tag">
+                            <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filter by tag">
                                 {tags.map((t) => (
                                     <button
                                         key={t}
@@ -225,29 +222,33 @@ export default function AgentContacts({
                                 ))}
                             </div>
                         )}
-                    </SectionCard>
+                    </div>
 
                     <SectionCard title={`${contacts.total} ${contacts.total === 1 ? 'contact' : 'contacts'}`}>
                         {contacts.data.length === 0 ? (
                             <p className="text-sm">No contacts here yet. Add someone, scan a card, or bring your phone contacts across.</p>
                         ) : (
-                            <ul className="divide-brand-line divide-y text-sm">
+                            <ul className="divide-brand-line -mx-2 divide-y text-sm">
                                 {contacts.data.map((c) => (
-                                    <li key={c.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
-                                        <span className="min-w-0">
-                                            <Link href={`/agent/contacts/${c.id}`} className="font-medium underline">
-                                                {c.name}
-                                            </Link>
-                                            {c.private && <span className="text-brand-muted ml-2 text-xs">Private</span>}
-                                            <span className="text-brand-muted block text-xs">
-                                                {kinds[c.kind] ?? c.kind}
-                                                {c.mobile && ` · ${c.mobile}`}
-                                                {c.email && ` · ${c.email}`}
-                                                {c.tags.length > 0 && ` · ${c.tags.join(', ')}`}
+                                    <li key={c.id} className="flex items-center justify-between gap-3 px-2 py-2.5">
+                                        <span className="flex min-w-0 items-center gap-3">
+                                            <Initials name={c.name} />
+                                            <span className="min-w-0">
+                                                <Link href={`/agent/contacts/${c.id}`} className="font-semibold hover:underline">
+                                                    {c.name}
+                                                </Link>{' '}
+                                                <Pill tone={c.kind === 'vendor' ? 'seller' : c.kind === 'buyer' ? 'buyer' : 'grey'}>
+                                                    {c.kind === 'vendor' ? 'Seller' : (kinds[c.kind] ?? c.kind)}
+                                                </Pill>
+                                                {c.private && <span className="text-brand-muted ml-2 text-xs">Private</span>}
+                                                <span className="text-brand-muted block truncate text-xs">
+                                                    {[c.mobile, c.email].filter(Boolean).join(' · ')}
+                                                    {c.tags.length > 0 && ` · ${c.tags.join(', ')}`}
+                                                </span>
                                             </span>
                                         </span>
                                         {c.mobile_e164 && (
-                                            <a className={ghost} href={`tel:${c.mobile_e164}`} aria-label={`Call ${c.name}`}>
+                                            <a className={outline} href={`tel:${c.mobile_e164}`} aria-label={`Call ${c.name}`}>
                                                 Call
                                             </a>
                                         )}
