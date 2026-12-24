@@ -78,10 +78,10 @@ class OAuthServer
      * @param  array{client: AppClient, app: DeveloperApp, redirect_uri: string, scopes: list<string>, state: string|null, challenge: string}  $request
      * @param  list<string>  $scopes
      */
-    public function approve(array $request, ?Agency $agency, array $scopes, User $by): string
+    public function approve(array $request, ?Agency $agency, array $scopes, User $by, ?User $agent = null): string
     {
         $scopes = array_values(array_intersect($request['scopes'], $scopes));
-        $grant = $request['client']->isSandbox() ? $this->sandbox->ensure($request['app']) : $this->apps->grant($agency ?? throw new \InvalidArgumentException('An agency is needed.'), $request['app'], $scopes, $by);
+        $grant = $request['client']->isSandbox() ? $this->sandbox->ensure($request['app']) : $this->apps->grant($agency ?? throw new \InvalidArgumentException('An agency is needed.'), $request['app'], $scopes, $by, $agent);
         $code = Str::random(48);
         DB::table('oauth_codes')->insert([
             'developer_app_id' => $request['app']->id, 'api_client_id' => $grant->id, 'environment' => $request['client']->environment,
@@ -185,6 +185,14 @@ class OAuthServer
         DB::table('api_tokens')->insert(['api_client_id' => $grant->id, 'token_hash' => hash('sha256', $token), 'scopes' => json_encode($scopes), 'expires_at' => now()->addMinutes(ApiClients::TOKEN_MINUTES), 'created_at' => now()]);
         DB::table('api_tokens')->where('api_client_id', $grant->id)->where('expires_at', '<', now())->delete();
         $body = ['access_token' => $token, 'token_type' => 'Bearer', 'expires_in' => ApiClients::TOKEN_MINUTES * 60, 'scope' => implode(' ', $scopes), 'agency_id' => $grant->agency?->slug];
+        // Sprint 63.1: who the connection is for, so the partner can show "Connected" with the right name.
+        $agency = $grant->agency;
+        $body['connection'] = [
+            'id' => $grant->client_id,
+            'type' => $grant->user_id === null ? 'agency' : 'agent',
+            'agency' => $agency === null ? null : ['id' => $agency->slug, 'name' => $agency->name, 'abn' => $agency->abn, 'licence' => $agency->licence_number, 'licence_state' => $agency->licence_state],
+            'agent' => $grant->user === null ? null : ['name' => $grant->user->name, 'email' => $grant->user->email],
+        ];
         if ($withRefresh) {
             $refresh = Str::random(64);
             DB::table('api_refresh_tokens')->insert(['api_client_id' => $grant->id, 'token_hash' => hash('sha256', $refresh), 'scopes' => json_encode($scopes), 'expires_at' => now()->addDays(self::REFRESH_DAYS), 'created_at' => now()]);

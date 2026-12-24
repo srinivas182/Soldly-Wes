@@ -30,7 +30,9 @@ class ApiListings
     {
         $query = Listing::acrossAgencies();
         if ($client->agency_id !== null) {
-            return $query->where('agency_id', $client->agency_id);
+            // An agent's own connection (Sprint 63.1) covers only the listings that agent leads.
+            return $query->where('agency_id', $client->agency_id)
+                ->when($client->user_id !== null, fn (Builder $q) => $q->where('lead_agent_id', $client->user_id));
         }
         // Platform partners see the agencies (and private sellers) that linked their account.
         $agencies = DB::table('api_client_grants')->where('api_client_id', $client->id)->whereNotNull('agency_id')->pluck('agency_id');

@@ -23,6 +23,7 @@ const tone: Record<string, string> = {
     on_hold: 'bg-tone-orange-bg text-tone-orange-fg',
     queued: 'bg-tone-blue-bg text-tone-blue-fg',
     sending: 'bg-tone-blue-bg text-tone-blue-fg',
+    draft: 'bg-tone-orange-bg text-tone-orange-fg', // Sprint 63.1: on socialrealestate.ai, waiting for a package
 };
 
 /** A portal's status as a small coloured label. */

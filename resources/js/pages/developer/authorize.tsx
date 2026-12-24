@@ -10,12 +10,24 @@ export type AuthorizeProps = {
     developer?: { name: string; country: string; overseas: boolean; abn: string | null; privacy_email: string | null } | null;
     scopes?: { scope: string; label: string; personal: boolean }[];
     agencies?: { id: number; name: string }[];
+    /** Sprint 63.1: an agent connects only the listings they lead (socialrealestate.ai). */
+    forAgent?: boolean;
     query?: Record<string, string>;
     termsUrl?: string;
 };
 
 /** "Connect to SoldSolo" (Sprint 13.1): a principal approves an app for their agency. */
-export default function Authorize({ problem, sandbox, app, developer, scopes = [], agencies = [], query = {}, termsUrl }: AuthorizeProps) {
+export default function Authorize({
+    problem,
+    sandbox,
+    app,
+    developer,
+    scopes = [],
+    agencies = [],
+    forAgent = false,
+    query = {},
+    termsUrl,
+}: AuthorizeProps) {
     const [chosen, setChosen] = useState(scopes.map((s) => s.scope));
     const [agency, setAgency] = useState(agencies[0]?.id ?? null);
     const [busy, setBusy] = useState(false);
@@ -91,7 +103,10 @@ export default function Authorize({ problem, sandbox, app, developer, scopes = [
                     </select>
                 </label>
             )}
-            {agencies.length === 1 && <p className="mt-4 text-sm">For {agencies[0].name}.</p>}
+            {agencies.length === 1 && (
+                <p className="mt-4 text-sm">{forAgent ? `For the listings you lead at ${agencies[0].name}.` : `For ${agencies[0].name}.`}</p>
+            )}
+            {forAgent && agencies.length > 1 && <p className="mt-2 text-sm">Only the listings you lead are shared.</p>}
             <p className="text-brand-muted mt-4 text-sm">
                 The developer agreed to SoldSolo's{' '}
                 <a href={termsUrl} className="underline" target="_blank" rel="noreferrer">

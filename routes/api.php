@@ -9,6 +9,7 @@ use App\Http\Controllers\Api\V2\ChangesController as V2Changes;
 use App\Http\Controllers\Api\V2\EnquiriesController as V2Enquiries;
 use App\Http\Controllers\Api\V2\InspectionsController as V2Inspections;
 use App\Http\Controllers\Api\V2\ListingsController as V2Listings;
+use App\Http\Controllers\Api\V2\RevokeController;
 use App\Http\Controllers\Widget\WidgetController;
 use Illuminate\Support\Facades\Route;
 
@@ -43,6 +44,7 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
 */
 Route::prefix('v2')->name('api.v2.')->group(function () {
     Route::post('oauth/token', TokenController::class)->middleware('throttle:30,1')->name('token');
+    Route::post('oauth/revoke', RevokeController::class)->middleware('throttle:30,1')->name('revoke'); // Sprint 63.1
 
     Route::middleware('api.etag')->group(function () {
         Route::get('listings', [V2Listings::class, 'index'])->middleware('api.client:listings:read')->name('listings.index');

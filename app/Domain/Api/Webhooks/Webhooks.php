@@ -150,6 +150,9 @@ class Webhooks
         if ($event['listing'] !== null) {
             return $this->listings->scope($client)->withTrashed()->whereKey($event['listing']->id)->exists();
         }
+        if ($client->user_id !== null) {
+            return false; // an agent's own connection gets only its listings' events (Sprint 63.1)
+        }
         $agencyId = $event['model'] instanceof AgentProfile ? $event['model']->agency_id : null;
 
         return $agencyId !== null && ($client->agency_id === $agencyId

@@ -30,6 +30,10 @@ class SreFeed
 
     public static function wants(Listing $listing): bool
     {
+        // Sprint 63.1: connected from socialrealestate.ai, SRE reads it itself; sending it too would double it.
+        if (app(SreConnect::class)->covers($listing)) {
+            return false;
+        }
         $package = self::package($listing);
         if ($package !== null) {
             return self::packageIncludes($package);

@@ -109,7 +109,7 @@ class ListingsController extends Controller
             return response()->json(['error' => 'not_found'], 404);
         }
         $data = $request->validate([
-            'status' => ['required', 'in:accepted,live,refused,removed'],
+            'status' => ['required', 'in:accepted,draft,live,refused,removed'], // draft: stored, waiting for a package (Sprint 63.1)
             'reason' => ['nullable', 'required_if:status,refused', 'string', 'max:500'],
             'ad_url' => ['nullable', 'url:https', 'max:300'],
         ]);
@@ -119,6 +119,7 @@ class ListingsController extends Controller
                 'live' => PortalListingStatus::Live,
                 'refused' => PortalListingStatus::Rejected,
                 'removed' => PortalListingStatus::Removed,
+                'draft' => PortalListingStatus::Draft,
                 default => PortalListingStatus::Sending,
             },
             'last_error' => $data['status'] === 'refused' ? $data['reason'] : null,

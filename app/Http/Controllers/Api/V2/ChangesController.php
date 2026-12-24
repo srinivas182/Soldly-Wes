@@ -28,8 +28,11 @@ class ChangesController extends ApiV2Controller
         }
         $agencies = $this->agencyIds($client);
         $sellerListings = $client->agency_id === null ? $this->listings->scope($client)->withTrashed()->whereNull('agency_id')->pluck('id')->all() : [];
+        // An agent's own connection (Sprint 63.1): only that agent's listings, nothing else of the agency's.
+        $agentListings = $client->user_id !== null ? $this->listings->scope($client)->withTrashed()->pluck('id')->all() : null;
         $events = DB::table('outbox_events')->where('id', '>', $since)->whereIn('aggregate_type', V2Events::AGGREGATES)
-            ->where(fn ($q) => $q->whereIn('agency_id', $agencies)->orWhere(fn ($q) => $q->where('aggregate_type', 'listing')->whereIn('aggregate_id', $sellerListings)))
+            ->when($agentListings !== null, fn ($q) => $q->where('aggregate_type', 'listing')->whereIn('aggregate_id', $agentListings ?? []))
+            ->when($agentListings === null, fn ($q) => $q->where(fn ($q) => $q->whereIn('agency_id', $agencies)->orWhere(fn ($q) => $q->where('aggregate_type', 'listing')->whereIn('aggregate_id', $sellerListings))))
             ->orderBy('id')->limit($limit)->get();
 
         $out = [];

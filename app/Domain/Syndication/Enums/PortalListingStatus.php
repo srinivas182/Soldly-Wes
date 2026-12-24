@@ -12,6 +12,8 @@ enum PortalListingStatus: string
     case OnHold = 'on_hold';
     case Queued = 'queued';
     case Sending = 'sending';
+    /** Stored on the portal, waiting for the agency to choose how to list it there (socialrealestate.ai, Sprint 63.1). */
+    case Draft = 'draft';
     case Live = 'live';
     case Rejected = 'rejected';
     case Removed = 'removed';
@@ -23,6 +25,7 @@ enum PortalListingStatus: string
             self::OnHold => 'Waiting for licence check',
             self::Queued => 'Queued',
             self::Sending => 'Sending',
+            self::Draft => 'Draft on the portal',
             self::Live => 'Live',
             self::Rejected => 'Rejected',
             self::Removed => 'Removed',

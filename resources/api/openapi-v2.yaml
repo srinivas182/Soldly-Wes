@@ -43,11 +43,40 @@ paths:
           $ref: '#/components/responses/Problem'
         429:
           $ref: '#/components/responses/Problem'
+  /oauth/revoke:
+    post:
+      operationId: post_oauth_revoke
+      summary: 'End a connection (RFC 7009)'
+      description: 'Send a refresh or access token of the connection. Answers 200 even when the token is unknown.'
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RevokeRequest'
+      responses:
+        200:
+          description: Done
+          content:
+            application/json:
+              schema:
+                type: object
+        401:
+          $ref: '#/components/responses/Problem'
+        403:
+          $ref: '#/components/responses/Problem'
+        404:
+          $ref: '#/components/responses/Problem'
+        422:
+          $ref: '#/components/responses/Problem'
+        429:
+          $ref: '#/components/responses/Problem'
   /listings:
     get:
       operationId: get_listings
       summary: 'List listings as buyers see them'
-      description: 'Live, under offer, sold and leased listings, oldest first, in pages.'
+      description: 'Live, under offer, sold and leased listings, oldest first, in pages. status=all adds off-market and withdrawn listings; reading all of them from the start is allowed once every 5 minutes (429 full_sync_too_soon).'
       security:
         -
           oauth:
@@ -57,7 +86,7 @@ paths:
           name: status
           in: query
           required: false
-          description: 'active, under_offer, sold or leased'
+          description: 'active, under_offer, sold, leased, or all (adds off_market and withdrawn)'
           schema:
             type: string
         -
@@ -966,12 +995,24 @@ components:
           type: string
           enum:
             - accepted
+            - draft
             - live
             - refused
             - removed
         reason:
           type: string
         ad_url:
+          type: string
+    RevokeRequest:
+      type: object
+      required:
+        - token
+      properties:
+        token:
+          type: string
+        client_id:
+          type: string
+        client_secret:
           type: string
     WebhookRequest:
       type: object
