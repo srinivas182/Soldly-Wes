@@ -79,6 +79,12 @@ again, and the connection shown on both sides.
 3. Member discount off until SRE has paid plans (HQ can switch it back on in Admin → Pricing).
 4. "Order an SRE package" hidden for agencies; private sellers on Soldly's own storefront keep it.
 
+## 63.3 Connection ID on the page
+
+Owner request (24 Dec): each connection card on the socialrealestate.ai page (agency and agent) shows its
+connection ID, the same ID SRE sees on every token and webhook, with a Copy button, so either support team
+can name the exact connection. It was already on the Partners and API page.
+
 ## Tests
 
 Install command; agency and agent approval; agent connections see only their listings (API, changes,

@@ -1,5 +1,6 @@
 import { Link, router } from '@inertiajs/react';
-import { AlertTriangle, CheckCircle2, ExternalLink, RefreshCw } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Copy, ExternalLink, RefreshCw } from 'lucide-react';
+import { useState } from 'react';
 
 import { IntegrationTabs } from '@/components/soldly/link-tabs';
 import { PageHeader } from '@/components/soldly/page-header';
@@ -10,6 +11,8 @@ import BackOfficeShell from '@/layouts/back-office-shell';
 export interface SreConnectionRow {
     id: number;
     type: 'agency' | 'agent';
+    /** Sprint 63.3: the ID socialrealestate.ai also sees, to quote to either support team. */
+    connection_id: string;
     name: string;
     connected_by: string | null;
     connected_at: string | null;
@@ -116,6 +119,24 @@ function Steps({ area, connectUrl, feedsUrl }: { area: 'agency' | 'agent'; conne
     );
 }
 
+function CopyButton({ value }: { value: string }) {
+    const [copied, setCopied] = useState(false);
+    return (
+        <button
+            type="button"
+            className="text-brand-green inline-flex min-h-8 items-center gap-1 text-sm font-semibold hover:underline"
+            onClick={() => {
+                void navigator.clipboard?.writeText(value);
+                setCopied(true);
+                window.setTimeout(() => setCopied(false), 2000);
+            }}
+        >
+            <Copy className="size-3.5" aria-hidden />
+            {copied ? 'Copied' : 'Copy'}
+        </button>
+    );
+}
+
 function ConnectionCard({ c, area }: { c: SreConnectionRow; area: 'agency' | 'agent' }) {
     const base = area === 'agency' ? '/agency' : '/agent';
     const counts = COUNT_LABELS.filter(([key]) => (c.counts[key] ?? 0) > 0);
@@ -136,6 +157,13 @@ function ConnectionCard({ c, area }: { c: SreConnectionRow; area: 'agency' | 'ag
                 <div>
                     <dt className="text-brand-muted">socialrealestate.ai last read your listings</dt>
                     <dd>{when(c.last_read_at)}</dd>
+                </div>
+                <div className="sm:col-span-2">
+                    <dt className="text-brand-muted">Connection ID (quote it to either support team)</dt>
+                    <dd className="flex items-center gap-2">
+                        <code className="bg-brand-mint rounded-md px-2 py-0.5 font-mono text-sm">{c.connection_id}</code>
+                        <CopyButton value={c.connection_id} />
+                    </dd>
                 </div>
                 <div>
                     <dt className="text-brand-muted">Listings shared</dt>

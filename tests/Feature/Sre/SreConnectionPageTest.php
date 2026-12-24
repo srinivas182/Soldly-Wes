@@ -82,7 +82,7 @@ class SreConnectionPageTest extends TestCase
 
         $this->actingAs($this->principal)->get('/agency/connect-socialrealestate')->assertOk()
             ->assertInertia(fn (AssertableInertia $p) => $p->has('connections', 2)
-                ->where('connections.0.type', 'agency')->where('connections.0.name', 'Harbour Realty')->where('connections.0.connected_by', 'Jess Principal')
+                ->where('connections.0.type', 'agency')->where('connections.0.name', 'Harbour Realty')->where('connections.0.connection_id', $agency->client_id)->where('connections.0.connected_by', 'Jess Principal')
                 ->where('connections.0.can_change', true)
                 ->where('connections.1.type', 'agent')->where('connections.1.name', 'Sam Agent'));
 

@@ -29,6 +29,7 @@ import SreConnection, { type SreConnectionRow, when } from './sre-connection';
 const row: SreConnectionRow = {
     id: 7,
     type: 'agency',
+    connection_id: 'grt_abc123',
     name: 'Harbour Realty',
     connected_by: 'Jess Principal',
     connected_at: '2026-12-20T02:00:00Z',
@@ -69,6 +70,8 @@ describe('socialrealestate.ai page (Sprint 63.2)', () => {
         render(<SreConnection area="agency" configured connectUrl="x" connections={[row]} canManage feedsUrl="/agency/feeds" status={null} />);
 
         expect(screen.getByText('Connected')).toBeInTheDocument();
+        expect(screen.getByText('grt_abc123')).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Copy' })).toBeInTheDocument();
         expect(screen.getByText(/Jess Principal/)).toBeInTheDocument();
         expect(screen.getByText('Drafts waiting for a package: 9, Live: 3')).toBeInTheDocument();
         expect(screen.queryByText('Press Connect socialrealestate.ai')).toBeNull();
