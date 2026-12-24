@@ -5,7 +5,8 @@ import InputError from '@/components/input-error';
 import { PageHeader } from '@/components/soldly/page-header';
 import { SectionCard } from '@/components/soldly/section-card';
 import { TeamTabs } from '@/components/soldly/team-tabs';
-import { buttonDanger, buttonPrimary, Initials, PageNote, Pill, StatStrip } from '@/components/soldly/workspace';
+import { button, buttonDanger, buttonPrimary, Initials, PageNote, Pill, StatStrip } from '@/components/soldly/workspace';
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import BackOfficeShell from '@/layouts/back-office-shell';
 import { formatCents } from '@/lib/money';
 import { type SharedData } from '@/types';
@@ -202,13 +203,19 @@ export default function Team({
     const { flash } = usePage<SharedData>().props;
     const form = useForm({ email: '', role: 'agent' });
     const full = limit !== null && used >= limit;
-    const [inviting, setInviting] = useState(flash.status === 'invitation-sent' || Object.keys(form.errors).length > 0);
+    const [inviting, setInviting] = useState(Object.keys(form.errors).length > 0);
     const seatFor = (id: number) => seats.find((s) => s.membership_id === id);
     const agents = members.filter((m) => m.role === 'agent').length;
 
     const invite: FormEventHandler = (e) => {
         e.preventDefault();
-        form.post('/agency/team/invitations', { preserveScroll: true, onSuccess: () => form.reset('email') });
+        form.post('/agency/team/invitations', {
+            preserveScroll: true,
+            onSuccess: () => {
+                form.reset('email');
+                setInviting(false);
+            },
+        });
     };
 
     return (
@@ -234,9 +241,18 @@ export default function Team({
                 ]}
             />
 
-            {canManage && inviting && (
-                <div className="mb-5">
-                    <SectionCard title="Invite someone">
+            {flash.status === 'invitation-sent' && !inviting && (
+                <p role="status" className="bg-tone-green-bg text-tone-green-fg mb-5 rounded-xl px-4 py-3 text-sm">
+                    Invitation sent. The link works for 7 days.
+                </p>
+            )}
+
+            {/* Sprint 61.1 (QA v13): inviting happens in a focused dialog, not inline above the list. */}
+            {canManage && (
+                <Dialog open={inviting} onOpenChange={setInviting}>
+                    <DialogContent className="sm:max-w-md">
+                        <DialogTitle>Invite someone</DialogTitle>
+                        <DialogDescription>They get an email with a link to join your agency. The link works for 7 days.</DialogDescription>
                         {full ? (
                             <p>
                                 Your plan includes {limit} team members.{' '}
@@ -246,7 +262,7 @@ export default function Team({
                                 to add more.
                             </p>
                         ) : (
-                            <form onSubmit={invite} className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_220px_auto] sm:items-end" noValidate>
+                            <form onSubmit={invite} className="grid gap-4" noValidate>
                                 <div>
                                     <label htmlFor="invite-email" className="font-medium">
                                         Email
@@ -254,6 +270,7 @@ export default function Team({
                                     <input
                                         id="invite-email"
                                         type="email"
+                                        autoFocus
                                         className={field}
                                         value={form.data.email}
                                         onChange={(e) => form.setData('email', e.target.value)}
@@ -278,18 +295,18 @@ export default function Team({
                                     </select>
                                     <InputError message={form.errors.role} className="mt-1" />
                                 </div>
-                                <button type="submit" disabled={form.processing} className={`${buttonPrimary} min-h-11`}>
-                                    Send invitation
-                                </button>
-                                {flash.status === 'invitation-sent' && (
-                                    <p role="status" className="text-tone-green-fg text-sm sm:col-span-3">
-                                        Invitation sent. The link works for 7 days.
-                                    </p>
-                                )}
+                                <div className="flex flex-wrap justify-end gap-2">
+                                    <button type="button" className={button} onClick={() => setInviting(false)}>
+                                        Cancel
+                                    </button>
+                                    <button type="submit" disabled={form.processing} className={buttonPrimary}>
+                                        Send invitation
+                                    </button>
+                                </div>
                             </form>
                         )}
-                    </SectionCard>
-                </div>
+                    </DialogContent>
+                </Dialog>
             )}
 
             <div className="border-brand-line relative overflow-x-auto rounded-2xl border bg-white">

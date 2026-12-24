@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Demo;
 
 use App\Domain\Agency\Models\AgencyMembership;
+use App\Domain\Ai\AiClients;
 use App\Domain\Billing\Models\StripeEvent;
 use App\Domain\Billing\Stripe\StripeEventRouter;
 use App\Domain\Demo\Demo;
@@ -57,7 +58,7 @@ class DemoController extends Controller
 
         return [
             'roles' => array_map(fn (array $r) => ['label' => $r['label'], 'name' => $r['name']], self::ROLES),
-            'ai_samples' => config('ai.driver') !== 'bedrock',
+            'ai_samples' => ! AiClients::real(), // Sprint 61.1 (QA v13): Claude counts as real AI too, not only Bedrock
             'resets_at' => config('soldly.demo.nightly_reset', true) ? ($reset->isPast() ? $reset->addDay() : $reset)->toIso8601String() : null, // null when the nightly reset is paused (Sprint 29.2)
         ];
     }

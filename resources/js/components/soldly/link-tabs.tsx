@@ -1,26 +1,45 @@
 import { Link, usePage } from '@inertiajs/react';
+import { ArrowRight } from 'lucide-react';
+import { type ReactNode } from 'react';
 
 import { cn } from '@/lib/utils';
 import { type SharedData } from '@/types';
 
-/** A row of pages that belong together, as tabs (Sprint 58.1). The same look as the Team tabs. */
-export function LinkTabs({ label, tabs, current }: { label: string; tabs: { label: string; href: string }[]; current: string }) {
+/**
+ * A row of pages that belong together, as tabs (Sprint 58.1). Sprint 61.1 (QA v13): the same underline tabs as
+ * Brand and marketing and Pipeline and listings everywhere, scrolling sideways on a phone. `end` holds a link that
+ * leaves the section (like Switch to SoldSolo), set apart from the tabs.
+ */
+export function LinkTabs({
+    label,
+    tabs,
+    current,
+    end,
+}: {
+    label: string;
+    tabs: { label: string; href: string }[];
+    current: string;
+    end?: ReactNode;
+}) {
     return (
-        <nav aria-label={label} className="border-brand-line mb-5 flex flex-wrap gap-2 border-b pb-3">
-            {tabs.map((t) => (
-                <Link
-                    key={t.href}
-                    href={t.href}
-                    aria-current={t.label === current ? 'page' : undefined}
-                    className={cn(
-                        'inline-flex min-h-9 items-center rounded-full border px-3.5 text-sm font-semibold',
-                        t.label === current ? 'border-brand-ink bg-brand-ink text-white' : 'border-brand-line hover:bg-brand-mint bg-white',
-                    )}
-                >
-                    {t.label}
-                </Link>
-            ))}
-        </nav>
+        <div className="border-brand-line mb-5 flex items-end justify-between gap-3 border-b">
+            <nav aria-label={label} className="no-scrollbar -mb-px flex min-w-0 gap-1 overflow-x-auto overflow-y-hidden">
+                {tabs.map((t) => (
+                    <Link
+                        key={t.href}
+                        href={t.href}
+                        aria-current={t.label === current ? 'page' : undefined}
+                        className={cn(
+                            'shrink-0 border-b-2 px-4 py-2 text-sm font-medium whitespace-nowrap',
+                            t.label === current ? 'border-brand-green' : 'text-brand-muted hover:text-brand-ink border-transparent',
+                        )}
+                    >
+                        {t.label}
+                    </Link>
+                ))}
+            </nav>
+            {end && <div className="shrink-0 pb-2">{end}</div>}
+        </div>
     );
 }
 
@@ -49,7 +68,22 @@ export function IntegrationTabs({ current }: { current: string }) {
         { label: 'Feeds', href: '/agency/feeds' },
         ...(off.includes('crm') ? [] : [{ label: 'Your CRM', href: '/agency/crm' }]),
         ...(off.includes('api') ? [] : [{ label: 'Partners and API', href: '/agency/api' }]),
-        { label: 'Switch to SoldSolo', href: '/agency/import' },
     ];
-    return <LinkTabs label="Portals and integrations" tabs={tabs} current={current} />;
+    // Sprint 61.1 (QA v13): moving from another system is a separate job, so it sits apart from the tabs.
+    if (current === 'Switch to SoldSolo') tabs.push({ label: 'Switch to SoldSolo', href: '/agency/import' });
+    return (
+        <LinkTabs
+            label="Portals and integrations"
+            tabs={tabs}
+            current={current}
+            end={
+                current === 'Switch to SoldSolo' ? undefined : (
+                    <Link href="/agency/import" className="text-brand-green inline-flex items-center gap-1 text-sm font-semibold hover:underline">
+                        Switch to SoldSolo
+                        <ArrowRight className="size-3.5" aria-hidden />
+                    </Link>
+                )
+            }
+        />
+    );
 }

@@ -9,6 +9,7 @@ use App\Domain\Inbox\Models\Conversation;
 use App\Domain\Leads\Models\LeadAssignment;
 use App\Domain\Leads\Models\PipelineDeal;
 use App\Domain\Listing\Models\Listing;
+use App\Http\Controllers\Leads\NewLeadsController;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
@@ -94,5 +95,31 @@ class NewLeadsTest extends TestCase
         // Another agent's lead can't be cleared.
         $hers = PipelineDeal::query()->create(['agency_id' => $this->agency->id, 'agent_id' => $this->aisha->id, 'name' => 'Hers', 'address' => '4 Road', 'source' => 'manual', 'stage' => 'new']);
         $this->actingAs($this->sam)->post("http://localhost/agent/new-leads/deals/{$hers->id}/not-a-lead")->assertNotFound();
+    }
+
+    public function test_buyers_sellers_and_people_already_on_the_pipeline_get_the_right_action(): void
+    {
+        $buyer = $this->conversation($this->sam, null, 'Rahul Mehta');
+        $buyer->contact->forceFill(['kind' => 'other'])->save();
+        $buyer->messages()->create(['direction' => 'in', 'channel' => 'web', 'sender_kind' => 'contact', 'body' => 'I am interested in buying a property. Please contact me.']);
+        $seller = $this->conversation($this->sam, null, 'Sam Seller');
+        $deal = PipelineDeal::query()->create(['agency_id' => $this->agency->id, 'agent_id' => $this->sam->id, 'contact_id' => $seller->contact_id, 'name' => 'Sam Seller', 'address' => '14 Wren St', 'source' => 'manual', 'stage' => 'appraisal_booked']);
+
+        $this->actingAs($this->jess)->get('http://localhost/agency/new-leads')->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('agents', fn ($agents) => collect($agents)->firstWhere('name', 'Jess')['role'] === 'principal')
+            ->where('items', fn ($items) => collect($items)->firstWhere('name', 'Rahul Mehta')['intent'] === 'buyer'
+                && collect($items)->firstWhere('name', 'Sam Seller')['prospect_deal_id'] === $deal->id));
+
+        $this->actingAs($this->jess)->post("http://localhost/agency/new-leads/conversations/{$buyer->id}/buyer")->assertRedirect();
+        $this->assertSame('buyer', $buyer->contact->fresh()->kind);
+        $this->assertContains('buyer', $buyer->contact->fresh()->tags);
+    }
+
+    public function test_intent_is_read_from_what_they_wrote(): void
+    {
+        $this->assertSame('buyer', NewLeadsController::intent('I am interested in buying a property. Please contact me.'));
+        $this->assertSame('seller', NewLeadsController::intent('Booked: Appraisal at your home, Friday'));
+        $this->assertSame('seller', NewLeadsController::intent('How much is my house worth?'));
+        $this->assertNull(NewLeadsController::intent('Test enquiry'));
     }
 }

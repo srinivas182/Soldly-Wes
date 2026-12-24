@@ -24,6 +24,7 @@ use App\Domain\Offer\Models\Offer;
 use App\Domain\Sale\Models\Sale;
 use App\Domain\Storefront\Models\Storefront;
 use App\Domain\Storefront\Models\StorefrontPaymentAccount;
+use App\Http\Controllers\Demo\DemoController;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Models\User;
 use Database\Seeders\DemoSeeder;
@@ -242,5 +243,13 @@ class DemoModeTest extends TestCase
         $sent = Http::post(rtrim((string) config('syndication.domain.api_url'), '/').'/v1/listings/residential', ['x' => 1])->json();
         $this->assertSame('Processed', Http::get(rtrim((string) config('syndication.domain.api_url'), '/').'/v1/listings/processingReports/'.$sent['id'])->json('status'));
         $this->assertTrue(DemoMessage::query()->where('kind', 'portal')->exists());
+    }
+
+    public function test_the_banner_only_says_ai_answers_are_samples_when_ai_is_off(): void
+    {
+        config(['ai.driver' => 'anthropic']);
+        $this->assertFalse(DemoController::shared()['ai_samples'] ?? true);
+        config(['ai.driver' => 'none']);
+        $this->assertTrue(DemoController::shared()['ai_samples'] ?? false);
     }
 }

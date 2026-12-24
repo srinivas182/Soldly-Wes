@@ -245,7 +245,7 @@ describe('BackOfficeShell', () => {
         window.sessionStorage.clear();
     });
 
-    it('shows the AI credits left above the name, amber when running low (Sprint 54.4)', () => {
+    it('shows the AI credits left in the top bar, amber when running low (Sprint 54.4, moved in 61.1)', () => {
         state.credits = { left: 997, included: 1000, used: 3, percent_used: 0, href: '/agency/ai-credits' };
         const { unmount } = render(
             <BackOfficeShell area="agency" title="Dashboard">
@@ -260,7 +260,10 @@ describe('BackOfficeShell', () => {
                 <p>Content</p>
             </BackOfficeShell>,
         );
-        expect(screen.getAllByText(/Running low/)[0]).toBeInTheDocument();
+        expect(screen.getByRole('img', { name: 'AI credits: 50 left, 950 used this month' })).toHaveAttribute(
+            'title',
+            '950 used this month. Running low.',
+        );
         state.credits = null;
     });
 });

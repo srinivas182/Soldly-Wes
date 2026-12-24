@@ -1,6 +1,4 @@
-import { Link } from '@inertiajs/react';
-
-import { cn } from '@/lib/utils';
+import { LinkTabs } from '@/components/soldly/link-tabs';
 
 /** The Team area's pages as one row of tabs (Sprint 55.6), instead of loose buttons and links. */
 export const TEAM_TABS: { label: string; href: string }[] = [
@@ -12,22 +10,7 @@ export const TEAM_TABS: { label: string; href: string }[] = [
     { label: 'AI credits', href: '/agency/ai-credits' },
 ];
 
+/** Sprint 61.1 (QA v13): the same underline tabs as the rest of the back office. */
 export function TeamTabs({ current }: { current: string }) {
-    return (
-        <nav aria-label="Team" className="border-brand-line mb-5 flex flex-wrap gap-2 border-b pb-3">
-            {TEAM_TABS.map((t) => (
-                <Link
-                    key={t.href}
-                    href={t.href}
-                    aria-current={t.label === current ? 'page' : undefined}
-                    className={cn(
-                        'inline-flex min-h-9 items-center rounded-full border px-3.5 text-sm font-semibold',
-                        t.label === current ? 'border-brand-ink bg-brand-ink text-white' : 'border-brand-line hover:bg-brand-mint bg-white',
-                    )}
-                >
-                    {t.label}
-                </Link>
-            ))}
-        </nav>
-    );
+    return <LinkTabs label="Team" tabs={TEAM_TABS} current={current} />;
 }

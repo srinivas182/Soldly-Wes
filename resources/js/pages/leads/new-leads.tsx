@@ -44,12 +44,17 @@ interface LeadItem {
     contact_id: number | null;
     estimate?: string | null;
     history?: { at: string; text: string }[];
+    /** Sprint 61.1: buying or selling, read from what they wrote. */
+    intent?: 'buyer' | 'seller' | null;
+    /** Sprint 61.1: already on the pipeline. */
+    prospect_deal_id?: number | null;
+    is_buyer?: boolean;
 }
 
 interface NewLeadsProps {
     area: 'agency' | 'agent';
     items: LeadItem[];
-    agents: { id: number; name: string }[];
+    agents: { id: number; name: string; role?: string }[];
     agent: number | null;
     replyTimes: { agent: string; minutes: number | null; leads: number }[];
     stats?: { waiting: number; due_soon: number; overdue: number; typical_reply: number | null };
@@ -71,10 +76,26 @@ const tel = (phone: string) => phone.replace(/\s/g, '');
 
 const minutes = (m: number | null) => (m === null ? 'No replies yet' : m < 60 ? `${m} min` : `${Math.round(m / 60)} h`);
 
+const time = (iso: string | null) => (iso ? new Date(iso).getTime() : Number.POSITIVE_INFINITY);
+
+/**
+ * Sprint 61.1 (QA): both orders are worked out here, so changing the sort always reorders the list.
+ * Due first: overdue, then the nearest reply time, then the newest. Newest first: by when it came in.
+ */
+export function sortLeads<T extends Pick<LeadItem, 'overdue' | 'due_at' | 'received_at'>>(list: T[], sort: 'due' | 'newest'): T[] {
+    const newest = (a: T, b: T) => time(b.received_at) - time(a.received_at);
+    if (sort === 'newest') return [...list].sort(newest);
+    return [...list].sort((a, b) => Number(b.overdue) - Number(a.overdue) || time(a.due_at) - time(b.due_at) || newest(a, b));
+}
+
+/** "Priya Shah (principal)": the person, with their role when it isn't agent (Sprint 61.1, QA). */
+export const personLabel = (a: { name: string; role?: string }) => (a.role && a.role !== 'agent' ? `${a.name} (${a.role})` : a.name);
+
 /** What to do next, by kind of lead (Sprint 55.1). */
 export function nextStep(i: LeadItem): string {
     if (i.type === 'seller') return i.phone ? 'Call them today, then book the appraisal.' : 'Email them today and offer a time for the appraisal.';
-    if (i.type === 'buyer') return 'Answer their question, then offer an inspection time.';
+    if (i.type === 'buyer' || i.intent === 'buyer') return 'Answer their question, then offer an inspection time.';
+    if (i.intent === 'seller') return 'Reply today and offer a time for the appraisal.';
     return 'Reply, and ask whether they are buying or selling.';
 }
 
@@ -94,7 +115,7 @@ export default function NewLeads({ area, items, agents, agent, replyTimes, stats
     const [sort, setSort] = useState<'due' | 'newest'>('due');
     const shown = useMemo(() => {
         const list = items.filter((i) => (filter === 'all' ? true : filter === 'overdue' ? i.overdue : i.type === filter));
-        return sort === 'newest' ? [...list].sort((a, b) => b.received_at.localeCompare(a.received_at)) : list;
+        return sortLeads(list, sort);
     }, [items, filter, sort]);
     const [chosen, setChosen] = useState<string | null>(null);
     const detailRef = useRef<HTMLDivElement>(null);
@@ -121,7 +142,7 @@ export default function NewLeads({ area, items, agents, agent, replyTimes, stats
                 />
             )}
 
-            {items.length === 0 ? (
+            {items.length === 0 && agent === null ? (
                 <EmptyState icon={Clock} title="You’re all caught up">
                     New enquiries, appraisal requests and website messages appear here the moment they arrive.
                 </EmptyState>
@@ -132,7 +153,7 @@ export default function NewLeads({ area, items, agents, agent, replyTimes, stats
                             <>
                                 {area === 'agency' && agents.length > 0 && (
                                     <label className="text-sm font-medium">
-                                        <span className="sr-only">Agent</span>
+                                        <span className="sr-only">Whose leads</span>
                                         <select
                                             className="border-brand-line min-h-9 rounded-xl border bg-white px-2.5 text-sm"
                                             value={agent ?? ''}
@@ -140,10 +161,10 @@ export default function NewLeads({ area, items, agents, agent, replyTimes, stats
                                                 router.get(`/${area}/new-leads`, { agent: e.target.value || undefined }, { preserveScroll: true })
                                             }
                                         >
-                                            <option value="">Agent: everyone</option>
+                                            <option value="">Everyone</option>
                                             {agents.map((a) => (
                                                 <option key={a.id} value={a.id}>
-                                                    Agent: {a.name}
+                                                    {personLabel(a)}
                                                 </option>
                                             ))}
                                         </select>
@@ -180,7 +201,16 @@ export default function NewLeads({ area, items, agents, agent, replyTimes, stats
                         list={
                             shown.length === 0 ? (
                                 <p className="border-brand-line text-brand-muted rounded-2xl border bg-white p-6 text-center text-sm">
-                                    Nothing here. Try All.
+                                    {items.length === 0 && agent !== null ? (
+                                        <>
+                                            No leads waiting for {personLabel(agents.find((a) => a.id === agent) ?? { name: 'this person' })}.{' '}
+                                            <Link href={`/${area}/new-leads`} className="text-brand-green font-semibold underline">
+                                                Show everyone
+                                            </Link>
+                                        </>
+                                    ) : (
+                                        'Nothing here. Try All.'
+                                    )}
                                 </p>
                             ) : (
                                 <ul className="grid grid-cols-1 gap-2" aria-label={`${shown.length} new leads`}>
@@ -358,11 +388,36 @@ function LeadDetail({ lead: i, area, now }: { lead: LeadItem; area: 'agency' | '
                 )}
                 {i.conversation_id !== null && (
                     <>
-                        {i.contact_id !== null && (
-                            <Link href={`/${area}/pipeline?contact=${i.contact_id}&conversation=${i.conversation_id}`} className={button}>
-                                Make a seller prospect
+                        {/* Sprint 61.1 (QA): the right next action for a buyer or a seller, and no "make" once they're already on the pipeline. */}
+                        {i.prospect_deal_id ? (
+                            <Link href={`/${area}/pipeline?deal=${i.prospect_deal_id}`} className={button}>
+                                Open seller prospect
                             </Link>
+                        ) : (
+                            i.contact_id !== null &&
+                            i.intent !== 'buyer' &&
+                            i.type !== 'buyer' && (
+                                <Link href={`/${area}/pipeline?contact=${i.contact_id}&conversation=${i.conversation_id}`} className={button}>
+                                    Make a seller prospect
+                                </Link>
+                            )
                         )}
+                        {i.contact_id !== null &&
+                            i.intent !== 'seller' &&
+                            !i.prospect_deal_id &&
+                            (i.is_buyer ? (
+                                <Link href={`/${area}/contacts/${i.contact_id}`} className={button}>
+                                    Open buyer
+                                </Link>
+                            ) : (
+                                <button
+                                    type="button"
+                                    className={button}
+                                    onClick={() => router.post(`/${area}/new-leads/conversations/${i.conversation_id}/buyer`, {}, keep)}
+                                >
+                                    Save as a buyer
+                                </button>
+                            ))}
                         <button
                             type="button"
                             className={button}

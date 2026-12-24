@@ -358,3 +358,11 @@
     letter-spacing: -0.04em;
     font-weight: 800;
 }
+
+/* Sprint 61.1 (QA v13): tab rows scroll sideways on small screens without showing a scrollbar or its arrows. */
+.no-scrollbar {
+    scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+    display: none;
+}

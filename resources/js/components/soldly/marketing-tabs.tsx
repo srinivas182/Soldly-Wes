@@ -14,7 +14,7 @@ export const marketingTabs = [
 /** "Brand and marketing" for the agency: one menu item, a tab for each part (Sprint 12). */
 export function MarketingTabs({ current }: { current: string }) {
     return (
-        <nav aria-label="Brand and marketing" className="border-brand-line mb-5 flex gap-1 overflow-x-auto border-b">
+        <nav aria-label="Brand and marketing" className="border-brand-line no-scrollbar mb-5 flex gap-1 overflow-x-auto overflow-y-hidden border-b">
             {marketingTabs.map((t) => (
                 <Link
                     key={t.href}

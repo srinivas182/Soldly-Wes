@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import NewLeads, { countdown } from './new-leads';
+import NewLeads, { countdown, personLabel, sortLeads } from './new-leads';
 
 const { post, get } = vi.hoisted(() => ({ post: vi.fn(), get: vi.fn() }));
 
@@ -35,6 +35,56 @@ describe('New leads (Sprint 50.4)', () => {
         expect(countdown('2026-12-20T13:00:00Z', now)).toEqual({ text: 'Reply in 3 h', late: false });
         expect(countdown('2026-12-20T09:55:00Z', now)).toEqual({ text: 'Overdue by 5 min', late: true });
         expect(countdown(null, now)).toBeNull();
+    });
+
+    it('sorts by due time or by newest, and labels people by role (Sprint 61.1)', () => {
+        const a = { overdue: false, due_at: '2026-12-24T10:00:00Z', received_at: '2026-12-24T01:00:00Z', key: 'a' };
+        const b = { overdue: false, due_at: '2026-12-24T09:00:00Z', received_at: '2026-12-23T01:00:00Z', key: 'b' };
+        const c = { overdue: true, due_at: '2026-12-24T11:00:00Z', received_at: '2026-12-22T01:00:00Z', key: 'c' };
+        expect(sortLeads([a, b, c], 'due').map((x) => x.key)).toEqual(['c', 'b', 'a']);
+        expect(sortLeads([a, b, c], 'newest').map((x) => x.key)).toEqual(['a', 'b', 'c']);
+        expect(personLabel({ name: 'Priya Shah', role: 'principal' })).toBe('Priya Shah (principal)');
+        expect(personLabel({ name: 'Sam Doyle', role: 'agent' })).toBe('Sam Doyle');
+    });
+
+    it('keeps the filters when one person has no leads, and offers the right next action (Sprint 61.1)', () => {
+        render(<NewLeads area="agency" agents={[{ id: 5, name: 'Aisha Khan', role: 'agent' }]} agent={5} replyTimes={[]} items={[]} />);
+        expect(screen.getByText(/No leads waiting for Aisha Khan/)).toBeInTheDocument();
+        expect(screen.getByRole('link', { name: 'Show everyone' })).toHaveAttribute('href', '/agency/new-leads');
+        expect(screen.getByRole('option', { name: 'Everyone' })).toBeInTheDocument();
+    });
+
+    it('opens the existing prospect instead of making another (Sprint 61.1)', () => {
+        render(
+            <NewLeads
+                area="agency"
+                agents={[]}
+                agent={null}
+                replyTimes={[]}
+                items={[
+                    {
+                        ...base,
+                        key: 'message-8',
+                        phone: null,
+                        message: null,
+                        due_at: null,
+                        type: 'message',
+                        label: 'Message',
+                        name: 'Sam Seller',
+                        about: 'Website message',
+                        open: '/agency/inbox/8',
+                        deal_id: null,
+                        conversation_id: 8,
+                        contact_id: 4,
+                        intent: 'seller',
+                        prospect_deal_id: 12,
+                    },
+                ]}
+            />,
+        );
+        expect(screen.getByRole('link', { name: 'Open seller prospect' })).toHaveAttribute('href', '/agency/pipeline?deal=12');
+        expect(screen.queryByRole('link', { name: 'Make a seller prospect' })).toBeNull();
+        expect(screen.queryByRole('button', { name: 'Save as a buyer' })).toBeNull();
     });
 
     it('lists buyer enquiries and seller prospects with one-tap actions', () => {
@@ -81,10 +131,10 @@ describe('New leads (Sprint 50.4)', () => {
         const detail = () => screen.getByRole('region', { name: /^Lead:/ });
         expect(within(detail()).getByRole('link', { name: /Call 0412 555 019/ })).toHaveAttribute('href', 'tel:0412555019');
         expect(within(detail()).getByRole('link', { name: /Reply/ })).toHaveAttribute('href', '/agent/inbox/3');
-        expect(within(detail()).getByRole('link', { name: 'Make a seller prospect' })).toHaveAttribute(
-            'href',
-            '/agent/pipeline?contact=4&conversation=3',
-        );
+        // Sprint 61.1 (QA): a buyer is offered "Save as a buyer", not "Make a seller prospect".
+        expect(within(detail()).queryByRole('link', { name: 'Make a seller prospect' })).toBeNull();
+        fireEvent.click(within(detail()).getByRole('button', { name: 'Save as a buyer' }));
+        expect(post).toHaveBeenCalledWith('/agent/new-leads/conversations/3/buyer', {}, { preserveScroll: true });
         expect(within(detail()).getByText('Answer their question, then offer an inspection time.')).toBeInTheDocument();
         fireEvent.click(within(detail()).getByRole('button', { name: 'Spam' }));
         expect(post).toHaveBeenCalledWith('/agent/new-leads/conversations/3/not-a-lead', { spam: true }, { preserveScroll: true });

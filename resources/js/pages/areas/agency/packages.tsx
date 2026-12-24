@@ -578,8 +578,9 @@ export default function Packages({
                                             {editing === p.id ? (
                                                 <PackageForm initial={p} onDone={() => setEditing(null)} rules={rules} />
                                             ) : (
-                                                <div className="flex flex-wrap items-start justify-between gap-3">
-                                                    <div>
+                                                // Sprint 61.1 (QA v13): the actions always sit in one row under the details, so they line up on every package.
+                                                <div className="grid gap-2">
+                                                    <div className="min-w-0">
                                                         <p className="font-semibold">
                                                             {p.name} · {formatCentsExact(p.price_cents)}
                                                             <span className="text-brand-muted text-sm font-normal"> {p.billing_note}</span>
@@ -605,7 +606,7 @@ export default function Packages({
                                                             {sales[p.id] ? ` (${formatCentsExact(sales[p.id].cents)})` : ''}
                                                         </p>
                                                     </div>
-                                                    <div className="flex flex-wrap gap-3">
+                                                    <div className="border-brand-line flex flex-wrap gap-x-4 border-t pt-1">
                                                         {rows.indexOf(p) > 1 && (
                                                             <button
                                                                 type="button"

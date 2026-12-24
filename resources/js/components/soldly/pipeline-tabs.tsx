@@ -9,7 +9,7 @@ const tabs = [
 /** "Listings and pipeline" for the agency: one menu item, three tabs (Sprint 11.2). */
 export function PipelineTabs({ current }: { current: 'Pipeline' | 'Listings' | 'Buyers' }) {
     return (
-        <nav aria-label="Listings and pipeline" className="border-brand-line mb-5 flex gap-1 overflow-x-auto border-b">
+        <nav aria-label="Listings and pipeline" className="border-brand-line no-scrollbar mb-5 flex gap-1 overflow-x-auto overflow-y-hidden border-b">
             {tabs.map((t) => (
                 <Link
                     key={t.href}

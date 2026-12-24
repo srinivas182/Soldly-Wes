@@ -199,6 +199,7 @@ final class FeatureCatalogue
         '58' => 'Back-office redesign, wave 3; the features themselves are already listed.',
         '59' => 'HQ back office redesign: pages for head office staff, not something agencies or agents use.',
         '60' => 'Wrap-up: logo guidance, What\'s new drafts for HQ to publish, and head office page polish.',
+        '61' => 'QA round (v13): fixes to existing pages, nothing new to show on the website.',
     ];
 
     /** @return list<string> every sprint the catalogue describes */
