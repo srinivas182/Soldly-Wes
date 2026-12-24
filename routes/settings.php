@@ -3,12 +3,14 @@
 use App\Http\Controllers\Settings\PasswordController;
 use App\Http\Controllers\Settings\PhoneNotificationsController;
 use App\Http\Controllers\Settings\ProfileController;
+use App\Http\Controllers\Settings\SecurityController;
 use App\Http\Controllers\Settings\TwoFactorController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('auth')->group(function () {
     Route::redirect('settings', 'settings/profile');
     PhoneNotificationsController::routes(); // Sprint 15B.2
+    SecurityController::routes(); // Sprint 62.2
 
     Route::get('settings/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('settings/profile', [ProfileController::class, 'update'])->name('profile.update');

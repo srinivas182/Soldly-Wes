@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Settings;
 
+use App\Domain\Identity\Devices\Devices;
 use App\Http\Controllers\Controller;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Http\RedirectResponse;
@@ -34,10 +35,13 @@ class PasswordController extends Controller
             'password' => ['required', Password::defaults(), 'confirmed'],
         ]);
 
-        $this->authUser($request)->update([
+        $user = $this->authUser($request);
+        $user->update([
             'password' => Hash::make($validated['password']),
         ]);
+        // Sprint 62.2: a new password signs out every other device.
+        $others = app(Devices::class)->signOutOthers($user, $request);
 
-        return back();
+        return back()->with('status', $others > 0 ? 'Password changed. Your other devices were signed out.' : 'Password changed.');
     }
 }

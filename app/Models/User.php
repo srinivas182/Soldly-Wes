@@ -42,6 +42,7 @@ use Illuminate\Support\Carbon;
  * @property int|null $storefront_id Storefront the account signed up on
  * @property string|null $google_id
  * @property Carbon|null $listing_reminder_sent_at
+ * @property Carbon|null $signed_out_everywhere_at sessions that began before this were ended (Sprint 62.2)
  * @property list<string>|null $tours_seen guided tours finished or skipped (Sprint 14.7)
  * @property array<string, bool>|null $push_preferences phone notification kinds on or off (Sprint 15B.2)
  */
@@ -97,6 +98,7 @@ class User extends Authenticatable implements MustVerifyEmail
             'last_login_at' => 'datetime',
             'tours_seen' => 'array',
             'listing_reminder_sent_at' => 'datetime',
+            'signed_out_everywhere_at' => 'datetime',
         ];
     }
 

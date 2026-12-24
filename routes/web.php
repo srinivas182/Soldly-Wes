@@ -37,6 +37,7 @@ use App\Http\Controllers\Admin\PromoCodeController as AdminPromoCodeController;
 use App\Http\Controllers\Admin\ReelMusicController;
 use App\Http\Controllers\Admin\RevenueController;
 use App\Http\Controllers\Admin\RewardsController as AdminRewardsController;
+use App\Http\Controllers\Admin\SecurityLogController;
 use App\Http\Controllers\Admin\SrePaymentsController;
 use App\Http\Controllers\Admin\SreStatementController;
 use App\Http\Controllers\Admin\StudioController as AdminStudioController;
@@ -1064,6 +1065,7 @@ Route::middleware(['site:platform', 'auth', 'verified', 'platform'])->prefix('ad
     Route::get('/', AdminDashboardController::class)->name('dashboard');
     Route::get('search', HqSearchController::class)->middleware('throttle:60,1')->name('search'); // Sprint 59.1
     WorkQueueController::routes(); // Sprint 59.2
+    SecurityLogController::routes(); // Sprint 62.2
     // Website builder (Sprint 19.4): SoldSolo's own site and storefront. Super admins only.
     Route::middleware('platform:super_admin')->prefix('website')->name('website.')->group(function () {
         Route::get('/', [WebsiteBuilderController::class, 'index'])->name('index');

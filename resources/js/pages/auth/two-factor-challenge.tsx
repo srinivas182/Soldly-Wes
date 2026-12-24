@@ -4,6 +4,7 @@ import { FormEventHandler, useState } from 'react';
 
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import AuthLayout from '@/layouts/auth-layout';
@@ -11,23 +12,32 @@ import AuthLayout from '@/layouts/auth-layout';
 type ChallengeForm = {
     code: string;
     recovery_code: string;
+    trust_device: boolean;
 };
 
-export default function TwoFactorChallenge({ testSite = false }: { testSite?: boolean }) {
+interface ChallengeProps {
+    testSite?: boolean;
+    /** Sprint 62.2: trust this device so it skips the code (never for HQ staff). */
+    canTrust?: boolean;
+    trustDays?: number;
+}
+
+export default function TwoFactorChallenge({ testSite = false, canTrust = false, trustDays = 30 }: ChallengeProps) {
     const [useRecovery, setUseRecovery] = useState(false);
     const { data, setData, post, processing, errors, reset } = useForm<ChallengeForm>({
         code: '',
         recovery_code: '',
+        trust_device: false,
     });
 
     const submit: FormEventHandler = (e) => {
         e.preventDefault();
-        post(route('two-factor.login.store'), { onFinish: () => reset() });
+        post(route('two-factor.login.store'), { onFinish: () => reset('code', 'recovery_code') });
     };
 
     const toggle = () => {
         setUseRecovery(!useRecovery);
-        reset();
+        reset('code', 'recovery_code');
     };
 
     return (
@@ -72,6 +82,22 @@ export default function TwoFactorChallenge({ testSite = false }: { testSite?: bo
                             placeholder="123456"
                         />
                         <InputError message={errors.code} />
+                    </div>
+                )}
+
+                {canTrust && (
+                    <div className="flex items-start gap-3">
+                        <Checkbox
+                            id="trust_device"
+                            checked={data.trust_device}
+                            onCheckedChange={(checked) => setData('trust_device', checked === true)}
+                        />
+                        <Label htmlFor="trust_device" className="leading-snug font-normal">
+                            Trust this device for {trustDays} days
+                            <span className="text-muted-foreground block text-sm">
+                                Only on a device you don't share. It won't ask for a code here until then.
+                            </span>
+                        </Label>
                     </div>
                 )}
 

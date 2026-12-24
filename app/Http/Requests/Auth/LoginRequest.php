@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Auth;
 
+use App\Domain\Identity\Devices\Devices;
 use App\Domain\Identity\TwoFactor\TestTwoFactorCode;
 use App\Models\User;
 use Illuminate\Auth\Events\Failed;
@@ -73,7 +74,8 @@ class LoginRequest extends FormRequest
             throw ValidationException::withMessages(['email' => __('auth.failed')]);
         }
 
-        if (TestTwoFactorCode::required($user)) {
+        // Sprint 62.2: a device trusted at the two-step step skips the code for 30 days (never HQ staff).
+        if (TestTwoFactorCode::required($user) && ! app(Devices::class)->trusted($user, $this)) {
             $this->session()->put(self::SESSION_USER, $user->id);
             $this->session()->put(self::SESSION_REMEMBER, $this->boolean('remember'));
 

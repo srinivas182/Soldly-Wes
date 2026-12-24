@@ -36,6 +36,7 @@ import {
     Server,
     Settings,
     Shield,
+    ShieldAlert,
     Smartphone,
     Sparkles,
     Tag,
@@ -292,6 +293,7 @@ export const navigation: Record<AreaKey, ShellNavGroup[]> = {
             items: [
                 { title: 'Trust and safety', href: '/admin/trust', icon: Shield, count: 'trust' },
                 { title: 'Privacy requests', href: '/admin/privacy', icon: Lock },
+                { title: 'Security', href: '/admin/security', icon: ShieldAlert, superAdminOnly: true }, // Sprint 62.2
             ],
         },
         {

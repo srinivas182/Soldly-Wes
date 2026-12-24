@@ -5,6 +5,7 @@ use App\Http\Middleware\ApiEtag;
 use App\Http\Middleware\ApiIdempotency;
 use App\Http\Middleware\AuthenticateApiClient;
 use App\Http\Middleware\DemoHeaders;
+use App\Http\Middleware\EndSignedOutSessions;
 use App\Http\Middleware\EnsureAgencyRole;
 use App\Http\Middleware\EnsureArea;
 use App\Http\Middleware\EnsureDeveloper;
@@ -54,6 +55,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->prepend(RedirectLegacyHosts::class);
         $middleware->web(append: [
             ScanUploads::class, // Sprint 62.1: every uploaded file is checked before a controller sees it
+            EndSignedOutSessions::class, // Sprint 62.2: devices signed out from elsewhere
             IdentifyStorefront::class,
             SetCurrentAgency::class,
             PauseMovingAgency::class, // Sprint 49.4

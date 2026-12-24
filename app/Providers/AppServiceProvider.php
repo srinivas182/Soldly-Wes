@@ -32,6 +32,7 @@ use App\Domain\Geo\Address\GnafAddressLookup;
 use App\Domain\Geo\Address\ResilientAddressLookup;
 use App\Domain\Geo\Address\SuburbAddressLookup;
 use App\Domain\Identity\AccountEmails;
+use App\Domain\Identity\Devices\Devices;
 use App\Domain\Leads\Models\PipelineActivity;
 use App\Domain\Leads\Models\PipelineDeal;
 use App\Domain\Listing\Media\LocalMediaStore;
@@ -55,7 +56,9 @@ use App\Domain\Shared\Notifications\InAppNotifications;
 use App\Domain\Shared\Outbox\Outbox;
 use App\Domain\Shared\Search\Meilisearch;
 use App\Domain\Shared\Security\ClamAvScanner;
+use App\Domain\Shared\Security\Events\UploadBlocked;
 use App\Domain\Shared\Security\NoVirusScanner;
+use App\Domain\Shared\Security\SecurityAlerts;
 use App\Domain\Shared\Security\UploadScanner;
 use App\Domain\Shared\Security\VirusScanner;
 use App\Domain\Shared\Tenancy\AgencyLock;
@@ -289,6 +292,9 @@ class AppServiceProvider extends ServiceProvider
             if ($event->user instanceof User) {
                 $event->user->forceFill(['last_login_at' => now()])->saveQuietly();
                 app(AuditLogger::class)->log('auth.login', $event->user, [], [], $event->user);
+                if ($event->guard === 'web') {
+                    app(Devices::class)->signedIn($event->user, request()); // Sprint 62.2: devices and new-device emails
+                }
             }
         });
 
@@ -309,15 +315,25 @@ class AppServiceProvider extends ServiceProvider
                 ['email' => is_string($email) ? $email : null],
                 $user,
             );
+            app(SecurityAlerts::class)->failedSignIn(is_string($email) ? $email : null, request()->ip()); // Sprint 62.2
         });
 
         Event::listen(function (Lockout $event): void {
-            app(AuditLogger::class)->log('auth.lockout', null, [], ['email' => $event->request->string('email')->toString()]);
+            $email = $event->request->string('email')->toString();
+            app(AuditLogger::class)->log('auth.lockout', null, [], ['email' => $email]);
+            app(SecurityAlerts::class)->raise('lockout', "Sign-in to {$email} was locked after too many attempts (IP {$event->request->ip()}).", "lockout:{$email}"); // Sprint 62.2
+        });
+
+        // Sprint 62.2: HQ hears about blocked uploads.
+        Event::listen(function (UploadBlocked $event): void {
+            $d = $event->details;
+            app(SecurityAlerts::class)->raise('upload_blocked', 'Blocked "'.($d['file'] ?? '?').'" on '.($d['path'] ?? '?').': '.($d['detail'] ?? '').' (IP '.request()->ip().').', 'upload:'.request()->ip());
         });
 
         Event::listen(function (PasswordReset $event): void {
             if ($event->user instanceof User) {
                 app(AuditLogger::class)->log('auth.password_reset', $event->user, [], [], $event->user);
+                app(Devices::class)->signOutEverywhere($event->user); // Sprint 62.2: a new password signs every device out
             }
         });
 
