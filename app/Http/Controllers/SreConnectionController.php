@@ -105,6 +105,7 @@ class SreConnectionController extends Controller
         return [
             'id' => $c->id,
             'type' => $c->user_id === null ? 'agency' : 'agent',
+            'connection_id' => $c->client_id, // Sprint 63.3: the same ID socialrealestate.ai shows, for support
             'name' => $c->user_id === null ? $agency->name : ($c->user->name ?? 'An agent'),
             'connected_by' => is_string($grantedBy) ? $grantedBy : null,
             'connected_at' => $c->granted_at?->toIso8601String(),
