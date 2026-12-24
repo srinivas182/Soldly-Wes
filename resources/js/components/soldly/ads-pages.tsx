@@ -3,6 +3,7 @@ import { useState } from 'react';
 
 import InputError from '@/components/input-error';
 import { FlashStatus } from '@/components/soldly/flash-status';
+import { MarketingTabs } from '@/components/soldly/marketing-tabs';
 import { PageHeader } from '@/components/soldly/page-header';
 import { SectionCard } from '@/components/soldly/section-card';
 import BackOfficeShell from '@/layouts/back-office-shell';
@@ -148,8 +149,9 @@ export function AdsList({ area, ads, can_approve, accounts, soldly_ready, margin
 
     return (
         <BackOfficeShell area={area} title="Ads">
+            {/* Sprint 61.1 (QA v13): Ads is a Brand and marketing tab for the agency, so it keeps the heading and tabs. */}
             <PageHeader
-                title="Ads"
+                title={area === 'agency' ? 'Brand and marketing' : 'Ads'}
                 description="Facebook, Instagram and Google ads for your listings and for you. AI writes them; nothing is spent until a principal approves."
                 actions={
                     <Link href={`/${area}/campaigns`} className={ghost}>
@@ -157,6 +159,7 @@ export function AdsList({ area, ads, can_approve, accounts, soldly_ready, margin
                     </Link>
                 }
             />
+            {area === 'agency' && <MarketingTabs current="Ads" />}
             <FlashStatus />
             {!soldly_ready.meta && !soldly_ready.google && (
                 <p className="bg-tone-orange-bg text-tone-orange-fg mb-4 rounded-xl p-3 text-sm">

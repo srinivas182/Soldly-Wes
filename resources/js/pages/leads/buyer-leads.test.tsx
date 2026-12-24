@@ -9,7 +9,7 @@ vi.mock('@inertiajs/react', () => ({
     usePage: () => ({ props: { flash: { status: null } } }),
 }));
 
-import BuyerLeads, { type BuyerLeadRow } from './buyer-leads';
+import BuyerLeads, { type BuyerLeadRow, filtersSet } from './buyer-leads';
 
 const row: BuyerLeadRow = {
     id: 1,
@@ -42,6 +42,13 @@ const props = {
 };
 
 describe('Buyer leads (Sprint 47.4)', () => {
+    it('offers Clear only once something is filtered (Sprint 61.1)', () => {
+        expect(filtersSet({ sort: 'score' })).toBe(false);
+        expect(filtersSet({ sort: 'score', view: 'board', page: '2' })).toBe(false);
+        expect(filtersSet({ sort: 'score', q: 'kim' })).toBe(true);
+        expect(filtersSet({ sort: 'newest' })).toBe(true);
+    });
+
     it('shows each buyer with the score, reasons and next step, and filters', () => {
         render(<BuyerLeads area="agency" {...props} />);
         expect(screen.getByText('Ana Buyer')).toBeInTheDocument();

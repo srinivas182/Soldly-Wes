@@ -36,6 +36,7 @@ class NewLeadsController extends Controller
     {
         Route::get('new-leads', [static::class, 'index'])->defaults('area', $area)->name('new-leads.index');
         Route::post('new-leads/conversations/{conversation}/not-a-lead', [static::class, 'notALead'])->defaults('area', $area)->whereNumber('conversation')->name('new-leads.not-a-lead');
+        Route::post('new-leads/conversations/{conversation}/buyer', [static::class, 'buyer'])->defaults('area', $area)->whereNumber('conversation')->name('new-leads.buyer'); // Sprint 61.1
         Route::post('new-leads/deals/{deal}/not-a-lead', [static::class, 'dealNotALead'])->defaults('area', $area)->whereNumber('deal')->name('new-leads.deal-not-a-lead');
     }
 
@@ -62,7 +63,13 @@ class NewLeadsController extends Controller
                 'overdue' => count(array_filter($items, fn (array $i) => $i['overdue'])),
                 'typical_reply' => $this->typicalReply($agencyId, $lead && $area === 'agency' ? null : $user->id),
             ],
-            'agents' => $lead && $area === 'agency' ? Agency::query()->findOrFail($agencyId)->members()->orderBy('name')->get(['users.id', 'users.name']) : [],
+            // Sprint 61.1 (QA): each person with their role, so a principal isn't shown as an agent.
+            'agents' => $lead && $area === 'agency' ? Agency::query()->findOrFail($agencyId)->members()->wherePivot('status', 'active')->orderBy('name')->get(['users.id', 'users.name'])
+                ->map(function (User $u): array {
+                    $role = $u->getRelationValue('pivot')?->getAttribute('role');
+
+                    return ['id' => $u->id, 'name' => $u->name, 'role' => $role instanceof AgencyRole ? $role->value : (string) $role];
+                })->values()->all() : [],
             'agent' => $agentFilter,
             'replyTimes' => $lead && $area === 'agency' ? $this->replyTimes($agencyId) : [],
         ]);
@@ -78,6 +85,37 @@ class NewLeadsController extends Controller
             ->update(['first_reply_at' => now(), 'updated_at' => now()]);
 
         return back()->with('status', ($model->contact->name ?? 'The message').' is off your list.');
+    }
+
+    /**
+     * The message is from a buyer (Sprint 61.1, QA): they're saved as a buyer in Contacts, where buyer matching and
+     * alerts pick them up. The message stays in the queue until someone replies.
+     */
+    public function buyer(Request $request, int $conversation): RedirectResponse
+    {
+        $model = $this->inbox->find($this->user($request), $this->area($request), $conversation);
+        $contact = $model->contact;
+        abort_if($contact === null, 404);
+        $tags = array_values(array_unique([...($contact->tags ?? []), 'buyer']));
+        $contact->forceFill(['kind' => 'buyer', 'tags' => $tags])->save();
+
+        return back()->with('status', ($contact->name ?? 'They').' saved as a buyer in Contacts.');
+    }
+
+    /**
+     * Buying or selling, read from what they wrote (Sprint 61.1, QA): it decides which button comes first.
+     */
+    public static function intent(?string $text): ?string
+    {
+        $t = mb_strtolower((string) $text);
+        $buyer = preg_match('/\b(buy|buying|purchase|purchasing|looking for a (home|house|property|unit)|inspect|inspection|interested in (the|this|a) (home|house|property|unit)|for sale)\b/', $t) === 1;
+        $seller = preg_match('/\b(sell|selling|sale of my|appraisal|apprais|value of my|worth|list my|my (home|house|property|unit))\b/', $t) === 1;
+
+        return match (true) {
+            $buyer && ! $seller => 'buyer',
+            $seller && ! $buyer => 'seller',
+            default => null,
+        };
     }
 
     /** A seller prospect that isn't one: it goes to Lost with the reason, so the forecast stays true. */
@@ -111,7 +149,11 @@ class NewLeadsController extends Controller
             ->when($agent !== null, fn (Builder $q) => $q->where('assigned_to', $agent))->latest('waiting_since')->limit(200)->get();
         $due = $this->dueTimes('conversation', $rows->pluck('id')->all());
 
-        return array_values($rows->map(function (Conversation $c) use ($due, $area) {
+        // Sprint 61.1 (QA): a person already on the pipeline shows "Open seller prospect", not "Make a seller prospect".
+        $prospects = PipelineDeal::query()->where('agency_id', (int) $this->current->id())->whereIn('contact_id', $rows->pluck('contact_id')->filter()->all())->where('stage', '!=', 'lost')
+            ->latest('id')->pluck('id', 'contact_id');
+
+        return array_values($rows->map(function (Conversation $c) use ($due, $area, $prospects) {
             $buyer = $c->listing_id !== null;
             $last = $c->messages()->where('direction', 'in')->latest('id')->value('body');
 
@@ -119,6 +161,9 @@ class NewLeadsController extends Controller
                 $buyer ? (string) $c->listing?->displayAddress() : (string) ($c->subject ?? 'Website message'), self::CHANNELS[$c->last_channel] ?? ucfirst($c->last_channel), $c->waiting_since ?? $c->created_at ?? now(),
                 $due[$c->id] ?? null, $c->assignee?->name, $c->contact->mobile ?? $c->contact->phone ?? null, $c->contact->email ?? null, is_string($last) ? $last : null, [
                     'open' => "/{$area}/inbox/{$c->id}", 'deal_id' => null, 'conversation_id' => $c->id, 'contact_id' => $c->contact_id, 'estimate' => null,
+                    'intent' => $buyer ? 'buyer' : self::intent(trim(($c->subject ?? '').' '.(is_string($last) ? $last : ''))),
+                    'prospect_deal_id' => isset($prospects[$c->contact_id]) ? (int) $prospects[$c->contact_id] : null,
+                    'is_buyer' => $c->contact?->kind === 'buyer',
                 ]);
         })->all());
     }

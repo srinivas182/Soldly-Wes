@@ -52,6 +52,10 @@ const BAND_STYLE: Record<string, string> = {
 };
 
 /** Buyer leads (Sprint 47.4): every buyer across your listings, scored, searchable and filterable. */
+/** Whether anything other than the default sort is set (the board view and page don't count). */
+export const filtersSet = (f: Record<string, string>) =>
+    Object.entries(f).some(([k, v]) => v !== '' && v !== undefined && !['view', 'page'].includes(k) && !(k === 'sort' && v === 'score'));
+
 export default function BuyerLeads({ area, filters, results, listings, agents, sources, tags, chosen, buyerStages = {} }: BuyerLeadsProps) {
     const { flash } = usePage<SharedData>().props;
     const [f, setF] = useState<Record<string, string>>({ sort: 'score', ...filters });
@@ -187,16 +191,19 @@ export default function BuyerLeads({ area, filters, results, listings, agents, s
                     >
                         Show buyers
                     </button>
-                    <button
-                        type="button"
-                        className="text-sm underline"
-                        onClick={() => {
-                            setF({ sort: 'score' });
-                            router.get(base, {}, { preserveScroll: true });
-                        }}
-                    >
-                        Clear
-                    </button>
+                    {/* Sprint 61.1 (QA v13): only once a search or filter is set. */}
+                    {filtersSet(f) && (
+                        <button
+                            type="button"
+                            className="text-sm underline"
+                            onClick={() => {
+                                setF({ sort: 'score' });
+                                router.get(base, {}, { preserveScroll: true });
+                            }}
+                        >
+                            Clear
+                        </button>
+                    )}
                 </div>
             </form>
 

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 const { router } = vi.hoisted(() => ({ router: { post: vi.fn(), put: vi.fn(), delete: vi.fn(), patch: vi.fn() } }));
@@ -166,12 +166,27 @@ describe('Agency team', () => {
 
         expect(screen.getByText('People', { selector: 'dt' }).nextSibling).toHaveTextContent('2 of 2');
         expect(screen.getByText('Places left on your plan').nextSibling).toHaveTextContent('0');
-        fireEvent.click(screen.getByRole('button', { name: '+ Invite people' })); // Sprint 55.6: the form opens on demand
-        expect(screen.getByRole('link', { name: 'Change plan' })).toHaveAttribute('href', '/agency/billing');
         expect(screen.getByRole('link', { name: 'Lead routing' })).toHaveAttribute('href', '/agency/team/routing');
-        expect(screen.queryByRole('button', { name: 'Send invitation' })).not.toBeInTheDocument();
         screen.getByRole('button', { name: 'Cancel invitation for sam@example.com' }).click();
         expect(router.delete).toHaveBeenCalledWith('/agency/team/invitations/9', expect.anything());
+        // Sprint 61.1 (QA v13): the form opens in a dialog.
+        fireEvent.click(screen.getByRole('button', { name: '+ Invite people' }));
+        const dialog = screen.getByRole('dialog', { name: 'Invite someone' });
+        expect(within(dialog).getByRole('link', { name: 'Change plan' })).toHaveAttribute('href', '/agency/billing');
+        expect(within(dialog).queryByRole('button', { name: 'Send invitation' })).not.toBeInTheDocument();
+    });
+});
+
+describe('Agency team invitations (Sprint 61.1)', () => {
+    it('invites in a dialog with Cancel and Send invitation', () => {
+        render(<Team members={[]} invitations={[]} roles={[{ value: 'agent', label: 'Agent' }]} limit={null} used={1} canManage />);
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+        fireEvent.click(screen.getByRole('button', { name: '+ Invite people' }));
+        const dialog = screen.getByRole('dialog', { name: 'Invite someone' });
+        expect(within(dialog).getByLabelText('Email')).toBeInTheDocument();
+        expect(within(dialog).getByRole('button', { name: 'Send invitation' })).toBeInTheDocument();
+        fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     });
 });
 

@@ -151,6 +151,9 @@ export function BotWidget({
     const [days, setDays] = useState<Day[] | null>(null);
     const [slot, setSlot] = useState('');
     const [person, setPerson] = useState({ name: '', email: '', phone: '', agency_name: '', address: '', consent: false });
+    // Sprint 61.1 (QA v13): after one form, the next one says it is reusing those details and offers to clear them.
+    const [sentBefore, setSentBefore] = useState(false);
+    const clearPerson = () => setPerson({ name: '', email: '', phone: '', agency_name: '', address: '', consent: false });
     const end = useRef<HTMLDivElement>(null);
     const label = (a: BotAction) => labels[a] ?? DEFAULT_LABELS[a];
 
@@ -258,6 +261,8 @@ export function BotWidget({
         setMessages((m) => [...m, { role: 'bot', text: r.json.reply as string }]);
         setForm(null);
         setActions([]);
+        setSentBefore(true);
+        setPerson((p) => ({ ...p, address: '', consent: false })); // a new form asks again before keeping details
     };
 
     const allActions: BotAction[] = startActions ?? (askAgency ? ['BOOK_DEMO', 'TALK_TO_PERSON'] : ['TALK_TO_PERSON']);
@@ -337,6 +342,14 @@ export function BotWidget({
                         {form && (
                             <form onSubmit={submitForm} className="border-brand-line space-y-2 rounded-2xl border p-3">
                                 <h3 className="font-semibold">{label(form)}</h3>
+                                {sentBefore && (person.name !== '' || person.email !== '') && (
+                                    <p className="bg-brand-cream rounded-lg px-2.5 py-1.5 text-xs">
+                                        Using the details you gave before ({person.name || person.email}).{' '}
+                                        <button type="button" className="font-semibold underline" onClick={clearPerson}>
+                                            Not you? Clear
+                                        </button>
+                                    </p>
+                                )}
                                 {booking && (
                                     <label className="block">
                                         <span className="text-brand-muted text-xs">{form === 'BOOK_DEMO' ? 'Time (Sydney)' : 'Time'}</span>

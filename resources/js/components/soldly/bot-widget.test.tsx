@@ -18,7 +18,8 @@ describe('Ask Soldly widget (Sprint 39.2)', () => {
             .mockImplementationOnce(() =>
                 reply({ days: [{ date: '2027-06-07', label: 'Monday 7 June', slots: [{ start: '2027-06-07T02:00:00Z', label: '12:00pm' }] }] }),
             )
-            .mockImplementationOnce(() => reply({ reply: 'Your demo is booked for Monday 7 June, 12:00pm Sydney time.' }));
+            .mockImplementationOnce(() => reply({ reply: 'Your demo is booked for Monday 7 June, 12:00pm Sydney time.' }))
+            .mockImplementationOnce(() => reply({ reply: 'Happy to help with that.', actions: ['TALK_TO_PERSON'] }));
 
         render(<BotWidget base="/ask" name="Ask Soldly" askAgency />);
         fireEvent.click(screen.getByRole('button', { name: 'Ask Soldly' }));
@@ -38,5 +39,15 @@ describe('Ask Soldly widget (Sprint 39.2)', () => {
         const booked = JSON.parse(String((fetchMock.mock.calls[3][1] as RequestInit).body));
         expect(fetchMock.mock.calls[3][0]).toBe('/ask/c1/demo');
         expect(booked).toMatchObject({ name: 'Pat', email: 'pat@x.test', consent: true, starts_at: '2027-06-07T02:00:00Z' });
+
+        // Sprint 61.1 (QA v13): the next form says it is reusing Pat's details, and they can be cleared.
+        fireEvent.change(screen.getByLabelText('Your question'), { target: { value: 'I want to make an enquiry' } });
+        fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+        fireEvent.click(await screen.findByRole('button', { name: 'Talk to a person' }));
+        expect(await screen.findByText(/Using the details you gave before \(Pat\)/)).toBeInTheDocument();
+        expect(screen.getByRole('checkbox')).not.toBeChecked();
+        fireEvent.click(screen.getByRole('button', { name: 'Not you? Clear' }));
+        expect(screen.getByLabelText('Your name')).toHaveValue('');
+        expect(screen.queryByText(/Using the details you gave before/)).toBeNull();
     });
 });

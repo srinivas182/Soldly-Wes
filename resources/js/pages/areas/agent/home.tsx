@@ -76,6 +76,18 @@ interface AgentHomeProps {
     copilotVoice?: boolean;
 }
 
+/** A plain heading that names a group of cards (Sprint 61.1). */
+function SectionHeading({ id, title, note }: { id: string; title: string; note?: string }) {
+    return (
+        <div>
+            <h2 id={id} className="font-display text-lg font-bold">
+                {title}
+            </h2>
+            {note && <p className="text-brand-muted text-sm">{note}</p>}
+        </div>
+    );
+}
+
 export default function AgentHome({
     inspections,
     actions = [],
@@ -94,6 +106,7 @@ export default function AgentHome({
     const today_ = new Date().toLocaleDateString('en-AU', { weekday: 'long', day: 'numeric', month: 'long' });
 
     // Sprint 57.1 (owner, 23 Dec 2026): numbers first, then the work in one column and the helpers beside it.
+    // Sprint 61.1 (QA v13): grouped under headings: Needs you now, Today, Your week, Earnings and connections.
     return (
         <BackOfficeShell area="agent" title="My day">
             <PageHeader
@@ -126,11 +139,13 @@ export default function AgentHome({
                     </a>
                 </p>
             )}
-            <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_380px]">
-                <div className="grid min-w-0 content-start gap-5">
+            {/* Sprint 61.1 (QA v13): three plain sections in order of urgency, each with a heading, so the page reads top to bottom. */}
+            <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
+                <section aria-labelledby="now" className="grid min-w-0 content-start gap-4">
+                    <SectionHeading id="now" title="Needs you now" note="Leads waiting, calls and tasks, most urgent first." />
                     {myDay?.next_inspection && <NextUp next={myDay.next_inspection} />}
-                    <TodayActions actions={actions} />
                     <WaitingList waiting={waiting} area="agent" />
+                    <TodayActions actions={actions} />
                     {myDay?.call_list && myDay.call_list.length > 0 && (
                         <SectionCard title="Who to call today">
                             <ul className="divide-brand-line divide-y">
@@ -144,12 +159,11 @@ export default function AgentHome({
                         </SectionCard>
                     )}
                     {myDay && <MyDayTasks tasks={myDay.tasks} repeats={myDay.repeats} />}
-                    {myDay && <Timeline items={myDay.timeline} />}
-                </div>
-                <div className="grid min-w-0 content-start gap-5">
-                    <MorningBriefCard area="agent" />
-                    <NotesCapture area="agent" voice={copilotVoice} />
+                </section>
+                <aside aria-labelledby="today" className="grid min-w-0 content-start gap-4">
+                    <SectionHeading id="today" title="Today" note="Where you need to be, and a place for notes." />
                     <TodayInspections groups={today} />
+                    {myDay && <Timeline items={myDay.timeline} />}
                     <SectionCard title="Upcoming inspections">
                         {inspections.length === 0 ? (
                             <EmptyState icon={Calendar} title="No inspections booked">
@@ -168,23 +182,27 @@ export default function AgentHome({
                             </ul>
                         )}
                     </SectionCard>
+                    <NotesCapture area="agent" voice={copilotVoice} />
+                    <MorningBriefCard area="agent" />
                     {availability && <AvailabilityCard availability={availability} url="/agent/availability" />}
-                </div>
+                </aside>
             </div>
-            {week && (
-                <div className="mt-5">
-                    <WeekTiles week={week} />
-                </div>
+            {(week || myDay) && (
+                <section aria-labelledby="week" className="mt-8 grid gap-4">
+                    <SectionHeading id="week" title="Your week" note="Your pipeline, listings and how the week is going." />
+                    {week && <WeekTiles week={week} />}
+                    {myDay && <PipelineAndListings pipeline={myDay.pipeline} listings={myDay.listings} />}
+                </section>
             )}
             {myDay && (
-                <div className="mt-5 space-y-5">
-                    <PipelineAndListings pipeline={myDay.pipeline} listings={myDay.listings} />
-                    <div className="grid gap-5 xl:grid-cols-2">
+                <section aria-labelledby="earnings" className="mt-8 grid gap-4">
+                    <SectionHeading id="earnings" title="Earnings and connections" />
+                    <div className="grid items-start gap-4 lg:grid-cols-2 2xl:grid-cols-3">
                         <Earnings earnings={myDay.earnings} />
                         <Calendars calendars={myDay.calendars} />
                         {myDay.mailbox && <MailboxAndNumber mailbox={myDay.mailbox} number={myDay.number ?? null} />}
                     </div>
-                </div>
+                </section>
             )}
         </BackOfficeShell>
     );

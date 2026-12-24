@@ -7,7 +7,7 @@ import { NotificationBell } from '@/components/soldly/notification-bell';
 import { QuickAdd } from '@/components/soldly/quick-add';
 import { RecognitionPopup } from '@/components/soldly/recognition-popup';
 import { Head, Link, router, usePage } from '@inertiajs/react';
-import { ChevronDown, CircleHelp, LifeBuoy, LogOut, Menu } from 'lucide-react';
+import { ChevronDown, CircleHelp, LifeBuoy, LogOut, Menu, Sparkles } from 'lucide-react';
 import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 import { FeedbackButton } from '@/components/soldly/feedback-button';
@@ -257,7 +257,7 @@ function SidebarContent({ area, path, onNavigate }: { area: AreaKey; path: strin
             </nav>
 
             {area === 'seller' && <PinnedLinks area={area} path={path} onNavigate={onNavigate} />}
-            {(area === 'agency' || area === 'agent') && <CreditsStrip onNavigate={onNavigate} />}
+            {(area === 'agency' || area === 'agent') && onNavigate && <CreditsStrip onNavigate={onNavigate} />}
 
             <div className="mt-auto flex shrink-0 items-center gap-2.5 border-t border-[#23443a] px-2 pt-3">
                 <InitialsAvatar name={auth.user.name} />
@@ -345,6 +345,47 @@ export function CreditsStrip({ onNavigate }: { onNavigate?: () => void }) {
     );
 }
 
+/**
+ * Sprint 61.1 (QA v13): the AI credits left, as a small pill in the top bar on larger screens (the phone menu keeps
+ * the strip). Amber when under 20% is left.
+ */
+export function CreditsPill() {
+    const credits = usePage<SharedData>().props.aiCredits;
+    if (!credits) return null;
+    const pool = credits.left + credits.used;
+    const low = pool > 0 && (credits.left * 100) / pool < 20;
+    const label = `AI credits: ${credits.left} left, ${credits.used} used this month`;
+    const body = (
+        <>
+            <Sparkles className="size-3.5" aria-hidden />
+            {credits.left.toLocaleString('en-AU')} AI credits
+        </>
+    );
+    const cls = cn(
+        'inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold',
+        low ? 'border-amber-300 bg-amber-50 text-amber-900' : 'border-brand-line text-brand-muted hover:text-brand-ink bg-white',
+    );
+    return credits.href ? (
+        <Link
+            href={credits.href}
+            aria-label={label}
+            title={`${credits.used.toLocaleString('en-AU')} used this month${low ? '. Running low.' : ''}`}
+            className={cls}
+        >
+            {body}
+        </Link>
+    ) : (
+        <span
+            role="img"
+            aria-label={label}
+            title={`${credits.used.toLocaleString('en-AU')} used this month${low ? '. Running low.' : ''}`}
+            className={cls}
+        >
+            {body}
+        </span>
+    );
+}
+
 function AreaLabel({ area }: { area: AreaKey }) {
     const { currentAgency } = usePage<SharedData>().props;
     const agency = currentAgency && (area === 'agency' || area === 'agent') ? currentAgency.name : null;
@@ -412,14 +453,20 @@ export default function BackOfficeShell({ area, title, children, wide = false }:
     const helpUrl = `${page.props.brand?.platformUrl ?? ''}/help`;
     const copilotOff = Array.isArray(page.props.auth.toolsOff) && page.props.auth.toolsOff.includes('copilot'); // not on the plan (Sprint 38.2)
 
-    // The menu counts refresh every minute while the page is on screen (Sprint 53.4).
+    // The menu counts refresh every minute while the page is on screen (Sprint 53.4), and straight away when you come
+    // back to the tab, so a new lead's count is never a minute behind (Sprint 61.1, QA).
     useEffect(() => {
-        if (area !== 'agency' && area !== 'agent') return;
-        const timer = window.setInterval(() => {
+        if (area !== 'agency' && area !== 'agent' && area !== 'admin') return;
+        const refresh = () => {
             if (document.visibilityState === 'visible') router.reload({ only: ['menuCounts'] });
-        }, 60_000);
+        };
+        const timer = window.setInterval(refresh, 60_000);
+        document.addEventListener('visibilitychange', refresh);
 
-        return () => window.clearInterval(timer);
+        return () => {
+            window.clearInterval(timer);
+            document.removeEventListener('visibilitychange', refresh);
+        };
     }, [area]);
 
     return (
@@ -466,6 +513,11 @@ export default function BackOfficeShell({ area, title, children, wide = false }:
                     <div className="border-brand-line sticky top-0 z-30 hidden items-center gap-3 border-b bg-white/90 px-8 py-3 backdrop-blur lg:flex">
                         <AreaLabel area={area} />
                         <div className="ml-auto flex items-center gap-1">
+                            {(area === 'agent' || area === 'agency') && (
+                                <span className="mr-1">
+                                    <CreditsPill />
+                                </span>
+                            )}
                             {(area === 'agent' || area === 'agency') && <QuickAdd area={area} />}
                             {isSearchArea(area) && <GlobalSearch area={area} />}
                             <NotificationBell unread={Number(page.props.notificationsUnread ?? 0)} />

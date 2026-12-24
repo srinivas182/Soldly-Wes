@@ -14,7 +14,7 @@ const tabs = [
  */
 export function StorefrontTabs({ current }: { current: 'Storefront' | 'Pages and menus' | 'Domain' | 'Your website' | 'Agent websites' }) {
     return (
-        <nav aria-label="Storefront" className="border-brand-line mb-5 flex gap-1 overflow-x-auto border-b">
+        <nav aria-label="Storefront" className="border-brand-line no-scrollbar mb-5 flex gap-1 overflow-x-auto overflow-y-hidden border-b">
             {tabs.map((t) => (
                 <Link
                     key={t.href}
