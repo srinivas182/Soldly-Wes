@@ -26,6 +26,7 @@ class PortalStatus
         'on_hold' => 'Waiting for the licence check',
         'queued' => 'Queued',
         'sending' => 'Sending',
+        'draft' => 'Draft: choose a package there', // Sprint 63.1: socialrealestate.ai keeps it as a draft
         'live' => 'Live',
         'rejected' => 'Needs a fix',
         'removed' => 'Removed',
@@ -77,6 +78,9 @@ class PortalStatus
             /** @var Portal $portal */
             $state = $states->get($portal->id);
             $problems = $this->checks->for($listing, $portal);
+            if ($state !== null && $state->status === PortalListingStatus::Draft && $state->last_error !== null) {
+                $problems[] = ['key' => 'portal_draft', 'message' => "{$portal->name} needs: {$state->last_error}", 'fix' => null, 'blocks' => false];
+            }
             if ($state !== null && $state->status === PortalListingStatus::Rejected && $state->last_error !== null) {
                 $problems[] = ['key' => 'portal_error', 'message' => "{$portal->name} said: {$state->last_error}", 'fix' => null, 'blocks' => true];
             }

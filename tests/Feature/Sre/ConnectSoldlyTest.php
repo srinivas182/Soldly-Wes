@@ -17,6 +17,7 @@ use App\Domain\Sre\SreConnect;
 use App\Domain\Sre\SreFeed;
 use App\Domain\Syndication\Enums\PortalListingStatus;
 use App\Domain\Syndication\Models\ListingPortalState;
+use App\Domain\Syndication\PortalStatus;
 use App\Models\User;
 use Database\Seeders\PortalSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -255,6 +256,11 @@ class ConnectSoldlyTest extends TestCase
         $state = ListingPortalState::query()->where('listing_id', $listing->id)->where('portal_id', SreConnect::portalId())->sole();
         $this->assertSame(PortalListingStatus::Draft, $state->status);
         $this->assertSame('Choose a package on socialrealestate.ai to publish.', $state->last_error);
+        // The listing's Portals panel shows it, with what SRE needs.
+        $sre = collect(app(PortalStatus::class)->for($listing->fresh() ?? $listing))->firstWhere('key', 'socialrealestate');
+        // (This test listing has no photo, so a fix comes first; a complete listing shows the draft label.)
+        $this->assertSame('Draft: choose a package there', PortalStatus::LABELS['draft']);
+        $this->assertStringContainsString('needs: Choose a package', (string) collect($sre['problems'] ?? [])->firstWhere('key', 'portal_draft')['message']);
         $this->assertSame('Draft on the portal', $state->status->label());
         $this->assertSame(1, app(SreConnect::class)->statusCounts(ApiClient::query()->where('developer_app_id', app(SreConnect::class)->app()?->id)->sole())['draft'] ?? 0);
     }
