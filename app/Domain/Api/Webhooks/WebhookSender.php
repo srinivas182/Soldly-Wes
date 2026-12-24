@@ -34,7 +34,7 @@ class WebhookSender
         if ($endpoint === null || in_array($delivery->status, ['delivered', 'gave_up'], true)) {
             return;
         }
-        if ($endpoint->status !== 'active' && $delivery->event_type !== 'ping') {
+        if ($endpoint->status !== 'active' && ! in_array($delivery->event_type, ['ping', 'connection.revoked'], true)) {
             return; // waits; switching the endpoint back on sends it
         }
 

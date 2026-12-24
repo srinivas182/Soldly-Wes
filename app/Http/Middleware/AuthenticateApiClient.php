@@ -2,10 +2,12 @@
 
 namespace App\Http\Middleware;
 
+use App\Domain\Agency\Enums\AgencyStatus;
 use App\Domain\AgentTools\AgentTools;
 use App\Domain\Api\Models\ApiClient;
 use App\Domain\Api\V2\Problem;
 use App\Domain\Api\V2\RateLimits;
+use App\Domain\Sre\SreConnect;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -25,10 +27,21 @@ class AuthenticateApiClient
     {
         $started = microtime(true);
         $token = $request->bearerToken();
-        $row = $token !== null ? DB::table('api_tokens')->where('token_hash', hash('sha256', $token))->where('expires_at', '>', now())->first() : null;
-        $client = $row !== null ? ApiClient::query()->whereKey($row->api_client_id)->first() : null;
-        if ($row === null || $client === null || ! $client->isActive()) {
+        $found = $token !== null ? DB::table('api_tokens')->where('token_hash', hash('sha256', $token))->first() : null;
+        $client = $found !== null ? ApiClient::query()->whereKey($found->api_client_id)->first() : null;
+        // Sprint 63.1: say which problem it is, so a partner knows to refresh, ask to reconnect, or wait.
+        if ($found === null) {
             return $this->error(401, 'invalid_token', 'Send a valid access token: Authorization: Bearer <token>.');
+        }
+        if ($client === null || ! $client->isActive()) {
+            return $this->error(401, 'connection_revoked', 'This connection has ended. Ask the agency to connect again.');
+        }
+        if (now()->gte($found->expires_at)) {
+            return $this->error(401, 'token_expired', 'The access token has expired. Get a new one with your refresh token.');
+        }
+        $row = $found;
+        if ($client->agency_id !== null && DB::table('agencies')->where('id', $client->agency_id)->value('status') === AgencyStatus::Suspended->value) {
+            return $this->error(403, 'agency_paused', 'This agency\'s account is paused. Listings already shared stay as they are.');
         }
 
         /** @var list<string> $granted */
@@ -71,7 +84,8 @@ class AuthenticateApiClient
     private function pass(Request $request, Closure $next, ApiClient $client, array $granted, array $needed, string $key, int $limit): Response
     {
         // An agency's own API keys work only while its plan includes the API (Sprint 38.2).
-        if ($client->agency_id !== null && ! app(AgentTools::class)->planDefault($client->agency_id, 'api')) {
+        // A connection made from socialrealestate.ai (Sprint 63.1) works whatever the plan.
+        if ($client->agency_id !== null && ! app(SreConnect::class)->isSre($client) && ! app(AgentTools::class)->planDefault($client->agency_id, 'api')) {
             return $this->error(403, 'plan_feature_off', 'The API is not on this agency\'s plan. The agency can change plan in Billing.');
         }
         foreach ($needed as $scope) {

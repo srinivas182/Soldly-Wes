@@ -15,7 +15,8 @@ final class OpenApiV2
     /** path => method => [summary, scope|null, query params, body schema|null, success status, description] */
     private const OPERATIONS = [
         '/oauth/token' => ['post' => ['Get an access token (client credentials for the sandbox, authorisation code or refresh token for agencies)', null, [], 'TokenRequest', '200', 'Send your client ID and secret with HTTP Basic or in the body.']],
-        '/listings' => ['get' => ['List listings as buyers see them', 'listings:read', ['status', 'listing_type', 'category', 'suburb', 'updated_since', 'fields', 'limit', 'cursor'], null, '200', 'Live, under offer, sold and leased listings, oldest first, in pages.']],
+        '/oauth/revoke' => ['post' => ['End a connection (RFC 7009)', null, [], 'RevokeRequest', '200', 'Send a refresh or access token of the connection. Answers 200 even when the token is unknown.']],
+        '/listings' => ['get' => ['List listings as buyers see them', 'listings:read', ['status', 'listing_type', 'category', 'suburb', 'updated_since', 'fields', 'limit', 'cursor'], null, '200', 'Live, under offer, sold and leased listings, oldest first, in pages. status=all adds off-market and withdrawn listings; reading all of them from the start is allowed once every 5 minutes (429 full_sync_too_soon).']],
         '/listings/{id}' => ['get' => ['One listing', 'listings:read', ['fields'], null, '200', 'Answers 410 with the status when the listing has left the market.']],
         '/listings/{id}/portal-status' => ['post' => ['Report the listing’s status on your own site (portals only)', 'listings:status', [], 'PortalStatus', '200', '']],
         '/sold' => ['get' => ['Recent sales', 'listings:sold', ['months', 'suburb', 'limit', 'cursor'], null, '200', 'Sold prices only where the seller agreed to show them; the street only where the vendor agreed.']],
@@ -41,7 +42,7 @@ final class OpenApiV2
     ];
 
     private const PARAMS = [
-        'status' => ['string', 'active, under_offer, sold or leased'], 'listing_type' => ['string', 'sale or rental'], 'category' => ['string', 'residential, land, rural, commercial or business'],
+        'status' => ['string', 'active, under_offer, sold, leased, or all (adds off_market and withdrawn)'], 'listing_type' => ['string', 'sale or rental'], 'category' => ['string', 'residential, land, rural, commercial or business'],
         'suburb' => ['string', 'Suburb name'], 'updated_since' => ['string', 'ISO 8601 date-time'], 'fields' => ['string', 'Comma-separated top-level fields to return, e.g. id,price,address'],
         'limit' => ['integer', 'Page size (default 50, at most 100)'], 'cursor' => ['string', 'next_cursor from the previous page'], 'months' => ['integer', 'How far back (default 12)'],
         'since' => ['string', 'A cursor (changes) or an ISO 8601 date-time (enquiries)'], 'listing_id' => ['string', 'A listing id'], 'from' => ['string', 'ISO 8601 date-time (default now)'],
@@ -64,7 +65,7 @@ final class OpenApiV2
                 foreach ($params as $p) {
                     $parameters[] = ['name' => $p, 'in' => 'query', 'required' => $p === 'email', 'description' => self::PARAMS[$p][1], 'schema' => ['type' => self::PARAMS[$p][0]]];
                 }
-                if (in_array($method, ['post'], true) && $path !== '/oauth/token') {
+                if (in_array($method, ['post'], true) && ! in_array($path, ['/oauth/token', '/oauth/revoke'], true)) {
                     $parameters[] = ['name' => 'Idempotency-Key', 'in' => 'header', 'required' => false, 'description' => 'Retry safely: the same key and body return the first answer for 24 hours', 'schema' => ['type' => 'string']];
                 }
                 $op = array_filter([
@@ -120,8 +121,9 @@ final class OpenApiV2
                         'name' => ['type' => 'string'], 'email' => ['type' => 'string', 'format' => 'email'], 'phone' => ['type' => 'string'], 'people' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 6],
                     ]],
                     'PortalStatus' => ['type' => 'object', 'required' => ['status'], 'properties' => [
-                        'status' => ['type' => 'string', 'enum' => ['accepted', 'live', 'refused', 'removed']], 'reason' => ['type' => 'string'], 'ad_url' => ['type' => 'string'],
+                        'status' => ['type' => 'string', 'enum' => ['accepted', 'draft', 'live', 'refused', 'removed']], 'reason' => ['type' => 'string'], 'ad_url' => ['type' => 'string'],
                     ]],
+                    'RevokeRequest' => ['type' => 'object', 'required' => ['token'], 'properties' => ['token' => ['type' => 'string'], 'client_id' => ['type' => 'string'], 'client_secret' => ['type' => 'string']]],
                     'WebhookRequest' => ['type' => 'object', 'required' => ['url'], 'properties' => ['url' => ['type' => 'string', 'description' => 'A public https address'], 'events' => ['type' => 'array', 'items' => ['type' => 'string']]]],
                     'Unsubscribe' => ['type' => 'object', 'required' => ['email'], 'properties' => ['email' => ['type' => 'string', 'format' => 'email']]],
                 ],

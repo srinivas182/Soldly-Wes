@@ -12,6 +12,8 @@ use App\Domain\Developer\Models\Developer;
 use App\Domain\Developer\Models\DeveloperApp;
 use App\Domain\Shared\Audit\AuditLogger;
 use App\Domain\Shared\Http\SafeUrl;
+use App\Domain\Shared\Settings\Settings;
+use App\Domain\Sre\SreConnect;
 use App\Models\User;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -163,9 +165,12 @@ class DeveloperApps
      * An agency approves the app ("Connect to SoldSolo"): an API client for that agency with the
      * scopes it agreed to. Approving again changes the scopes and switches it back on.
      *
+     * An agent can approve an app that allows agent connections (socialrealestate.ai, Sprint 63.1): the
+     * connection then covers only the listings that agent leads.
+     *
      * @param  list<string>  $scopes
      */
-    public function grant(Agency $agency, DeveloperApp $app, array $scopes, User $by): ApiClient
+    public function grant(Agency $agency, DeveloperApp $app, array $scopes, User $by, ?User $agent = null): ApiClient
     {
         if (! $app->canConnect()) {
             throw ValidationException::withMessages(['app' => 'This app can’t be connected right now.']);
@@ -175,16 +180,28 @@ class DeveloperApps
             throw ValidationException::withMessages(['scopes' => 'Allow at least one thing.']);
         }
         /** @var ApiClient $client */
-        $client = ApiClient::query()->firstOrNew(['agency_id' => $agency->id, 'developer_app_id' => $app->id]);
+        $client = ApiClient::query()->firstOrNew(['agency_id' => $agency->id, 'developer_app_id' => $app->id, 'user_id' => $agent?->id]);
         if (! $client->exists) {
             $client->fill(['client_id' => 'grt_'.Str::lower(Str::random(24)), 'secret_hash' => Hash::make(Str::random(40)), 'created_by' => $by->id]);
         }
         $client->fill(['name' => $app->name, 'scopes' => $scopes, 'status' => 'active', 'api_version' => 'v2']);
+        if (self::isSre($app)) {
+            // socialrealestate.ai is also a listing destination: its status reports go on the Portals panel.
+            $client->forceFill(['portal_id' => SreConnect::portalId()]);
+        }
         $client->forceFill(['granted_by' => $by->id, 'granted_at' => now()])->save();
         $this->syncWebhooks($app);
-        $this->audit->log('developer_app.granted', $client, [], ['app' => $app->id, 'scopes' => $scopes], $by);
+        $this->audit->log('developer_app.granted', $client, [], ['app' => $app->id, 'scopes' => $scopes, 'agent' => $agent?->id], $by);
 
         return $client;
+    }
+
+    /** Whether this is socialrealestate.ai's "Connect Soldly" app (Sprint 63.1). */
+    public static function isSre(DeveloperApp $app): bool
+    {
+        $id = app(Settings::class)->get(SreConnect::SETTING);
+
+        return is_numeric($id) && $app->id === (int) $id;
     }
 
     /** SoldSolo's review of apps that reach personal information. */

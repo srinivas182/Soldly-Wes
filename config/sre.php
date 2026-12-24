@@ -20,6 +20,15 @@ return [
     'webhook_url' => env('SRE_WEBHOOK_URL', 'https://socialrealestate.ai/api/partner/v1/soldly/events'),
 
     /*
+    | "Connect Soldly" from socialrealestate.ai (Sprint 63.1), set up by soldly:sre:connect-install.
+    | connect_url: SRE's page that starts the connection; the button on Soldly's socialrealestate.ai page
+    | opens it, so connecting from Soldly or from SRE ends on the same approval screen.
+    */
+    'connect_redirect_uris' => array_values(array_filter(array_map('trim', explode(',', (string) env('SRE_CONNECT_REDIRECT_URIS', 'https://socialrealestate.ai/crm/soldly/back'))))),
+    'connect_webhook_url' => env('SRE_CONNECT_WEBHOOK_URL', 'https://socialrealestate.ai/soldly/news'),
+    'connect_url' => env('SRE_CONNECT_URL', 'https://socialrealestate.ai/crm/soldly/connect'),
+
+    /*
     | SRE packages ordered from a listing (Sprint 31.2): 'api' uses SRE's packages and orders API,
     | 'stub' a stand-in with the agreed shape (tests and demo). On the live site the picker only
     | shows once the admin switches it on (setting sre.packages_enabled).

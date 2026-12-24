@@ -3,11 +3,14 @@
 namespace App\Http\Controllers\Api\V2;
 
 use App\Domain\Api\V2\ApiV2;
+use App\Domain\Api\V2\Problem;
 use App\Domain\Listing\Enums\ListingStatus;
 use App\Domain\Listing\Models\Listing;
 use App\Domain\Listing\Public\PublicListings;
+use App\Domain\Sre\SreConnect;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\RateLimiter;
 
 /** Listings and sold results in API v2 (Sprint 13.2). */
 class ListingsController extends ApiV2Controller
@@ -15,7 +18,7 @@ class ListingsController extends ApiV2Controller
     public function index(Request $request): JsonResponse
     {
         $data = $request->validate([
-            'status' => ['nullable', 'in:active,under_offer,sold,leased'],
+            'status' => ['nullable', 'in:active,under_offer,sold,leased,all'], // all: sold and withdrawn too (Sprint 63.1)
             'listing_type' => ['nullable', 'in:sale,rental'],
             'category' => ['nullable', 'string', 'max:20'],
             'suburb' => ['nullable', 'string', 'max:60'],
@@ -23,8 +26,22 @@ class ListingsController extends ApiV2Controller
             'fields' => ['nullable', 'string', 'max:300'],
         ]);
         [$limit, $cursor] = $this->page($request);
-        $rows = $this->listings->scope($this->client($request))
-            ->whereIn('status', isset($data['status']) ? [$data['status']] : array_map(fn ($s) => $s->value, PublicListings::VISIBLE))
+        $client = $this->client($request);
+        $all = ($data['status'] ?? null) === 'all';
+        if ($all && $cursor === 0) {
+            // A full read from the start: once every few minutes per connection ("Sync now").
+            $key = 'api-full-read:'.$client->id;
+            if (RateLimiter::tooManyAttempts($key, 1)) {
+                $wait = RateLimiter::availableIn($key);
+
+                return Problem::response(429, 'full_sync_too_soon', 'Everything was read less than '.SreConnect::FULL_SYNC_MINUTES." minutes ago. Try again in {$wait} seconds, or follow /api/v2/changes.", [], ['Retry-After' => (string) $wait]);
+            }
+            RateLimiter::hit($key, SreConnect::FULL_SYNC_MINUTES * 60);
+            $client->forceFill(['full_sync_at' => now()])->saveQuietly();
+        }
+        $rows = $this->listings->scope($client)
+            ->whereIn('status', $all ? SreConnect::statuses() : (isset($data['status']) ? [$data['status']] : array_map(fn ($s) => $s->value, PublicListings::VISIBLE)))
+            ->when($all, fn ($q) => $q->whereNotNull('listed_at'))
             ->when(isset($data['listing_type']), fn ($q) => $q->where('listing_type', $data['listing_type']))
             ->when(isset($data['category']), fn ($q) => $q->where('category', $data['category']))
             ->when(isset($data['suburb']), fn ($q) => $q->whereRaw('lower(suburb_name) = ?', [mb_strtolower((string) $data['suburb'])]))
