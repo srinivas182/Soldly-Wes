@@ -91,6 +91,10 @@ jobs:
     if: needs.changes.outputs.backend == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 12
+    env:
+      # Sprint 62.1: sessions are encrypted by default, so booting the app for PHPStan needs a key.
+      # A throwaway key for static analysis only; it never encrypts anything real.
+      APP_KEY: base64:CSikC4/c0uLCCVB3Lz1kQUIblbBKH49+DmHTogtJFXs=
     steps:
       - uses: actions/checkout@v4
       - uses: shivammathur/setup-php@v2
