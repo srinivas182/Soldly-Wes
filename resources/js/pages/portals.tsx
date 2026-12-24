@@ -1,4 +1,4 @@
-import { router, useForm, usePage } from '@inertiajs/react';
+import { Link, router, useForm, usePage } from '@inertiajs/react';
 import { CheckCircle2, Copy, ExternalLink } from 'lucide-react';
 import { type FormEventHandler, useState } from 'react';
 
@@ -7,7 +7,7 @@ import { IntegrationTabs } from '@/components/soldly/link-tabs';
 import { PageHeader } from '@/components/soldly/page-header';
 import { SectionCard } from '@/components/soldly/section-card';
 import { type SrePackageOption } from '@/components/soldly/sre-package-picker';
-import { SrePanel, type SrePanelData } from '@/components/soldly/sre-panel';
+import { type SrePanelData } from '@/components/soldly/sre-panel';
 import { buttonPrimary, StatStrip } from '@/components/soldly/workspace';
 import BackOfficeShell from '@/layouts/back-office-shell';
 import { type SharedData } from '@/types';
@@ -410,7 +410,15 @@ export default function Portals({ area, agency, portals, groups, sre = null, lau
                 </p>
             )}
             <div className="space-y-6">
-                {sre && <SrePanel sre={sre} area="agency" />}
+                {sre && (
+                    // Sprint 63.2: agencies connect socialrealestate.ai on its own page (connect from here or from SRE).
+                    <SectionCard title="socialrealestate.ai">
+                        <p className="text-sm">Connect once and every listing appears on socialrealestate.ai, kept up to date by itself.</p>
+                        <Link href="/agency/connect-socialrealestate" className={`${buttonPrimary} mt-3`}>
+                            Set up socialrealestate.ai
+                        </Link>
+                    </SectionCard>
+                )}
                 {sreInvite && (
                     <SectionCard title="Your agents on socialrealestate.ai">
                         <p className="text-sm">

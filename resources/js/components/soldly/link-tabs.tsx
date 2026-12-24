@@ -63,6 +63,7 @@ export function IntegrationTabs({ current }: { current: string }) {
     const { auth } = usePage<SharedData>().props;
     const off: string[] = Array.isArray(auth?.toolsOff) ? auth.toolsOff : [];
     const tabs = [
+        { label: 'socialrealestate.ai', href: '/agency/connect-socialrealestate' }, // Sprint 63.2
         { label: 'Portals', href: '/agency/portals' },
         { label: 'Portal health', href: '/agency/portal-health' },
         { label: 'Feeds', href: '/agency/feeds' },
