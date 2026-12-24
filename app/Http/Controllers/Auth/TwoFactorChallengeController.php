@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Auth;
 
+use App\Domain\Identity\Devices\Devices;
 use App\Domain\Identity\TwoFactor\TestTwoFactorCode;
 use App\Domain\Identity\TwoFactor\TwoFactorService;
 use App\Http\Controllers\Controller;
@@ -25,11 +26,16 @@ class TwoFactorChallengeController extends Controller
 
     public function create(Request $request): Response|RedirectResponse
     {
-        if ($this->pendingUser($request) === null) {
+        $pending = $this->pendingUser($request);
+        if ($pending === null) {
             return to_route('login');
         }
 
-        return Inertia::render('auth/two-factor-challenge', ['testSite' => TestTwoFactorCode::active()]);
+        return Inertia::render('auth/two-factor-challenge', [
+            'testSite' => TestTwoFactorCode::active(),
+            'canTrust' => ! $pending->isPlatformStaff(), // Sprint 62.2: never for HQ staff
+            'trustDays' => Devices::TRUST_DAYS,
+        ]);
     }
 
     public function store(Request $request): RedirectResponse
@@ -78,6 +84,9 @@ class TwoFactorChallengeController extends Controller
 
         Auth::login($user, $remember);
         $request->session()->regenerate();
+        if ($request->boolean('trust_device')) {
+            app(Devices::class)->trust($user, $request); // Sprint 62.2
+        }
 
         return redirect()->intended(route('dashboard', absolute: false));
     }

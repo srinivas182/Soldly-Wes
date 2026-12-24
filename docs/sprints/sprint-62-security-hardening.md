@@ -65,6 +65,8 @@ each new device with a one-click "This wasn't me" link, and HQ is told about att
    - a blocked upload;
    - an account secured with "This wasn't me";
    - an HQ staff account signing in on a new device.
+5. **HQ → Security** (super admins): the last 30 days of alerts, sign-in events and blocked uploads, with
+   counts for the last 24 hours. The alert emails link to it.
 
 ## Not in this sprint (go-live, on the server)
 

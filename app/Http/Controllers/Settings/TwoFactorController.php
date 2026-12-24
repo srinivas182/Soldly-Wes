@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Settings;
 
+use App\Domain\Identity\Devices\Devices;
 use App\Domain\Identity\TwoFactor\TwoFactorService;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\RedirectResponse;
@@ -68,6 +69,7 @@ class TwoFactorController extends Controller
         abort_if($user->isPlatformStaff(), 403, 'Platform staff must keep two-step login turned on.');
 
         $this->twoFactor->disable($user);
+        app(Devices::class)->clearTrust($user); // Sprint 62.2
 
         return to_route('two-factor.edit')->with('status', 'two-factor-disabled');
     }
