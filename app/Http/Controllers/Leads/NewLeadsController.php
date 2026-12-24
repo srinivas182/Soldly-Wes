@@ -162,7 +162,7 @@ class NewLeadsController extends Controller
                 $due[$c->id] ?? null, $c->assignee?->name, $c->contact->mobile ?? $c->contact->phone ?? null, $c->contact->email ?? null, is_string($last) ? $last : null, [
                     'open' => "/{$area}/inbox/{$c->id}", 'deal_id' => null, 'conversation_id' => $c->id, 'contact_id' => $c->contact_id, 'estimate' => null,
                     'intent' => $buyer ? 'buyer' : self::intent(trim(($c->subject ?? '').' '.(is_string($last) ? $last : ''))),
-                    'prospect_deal_id' => $c->contact_id !== null && isset($prospects[$c->contact_id]) ? (int) $prospects[$c->contact_id] : null,
+                    'prospect_deal_id' => isset($prospects[$c->contact_id]) ? (int) $prospects[$c->contact_id] : null,
                     'is_buyer' => $c->contact?->kind === 'buyer',
                 ]);
         })->all());
