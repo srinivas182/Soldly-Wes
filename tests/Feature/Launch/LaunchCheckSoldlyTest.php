@@ -24,7 +24,8 @@ class LaunchCheckSoldlyTest extends TestCase
             'soldly.contact.enquiries_email' => 'hello@soldsolo.com.au', 'soldly.contact.support_email' => 'help@soldsolo.com.au',
             'soldly.contact.privacy_email' => 'privacy@soldsolo.com.au', 'mail.default' => 'smtp', 'syndication.house_agency_id' => (string) $agency->id,
             'services.stripe.secret' => 'sk_test_x', 'services.stripe.webhook_secrets' => ['whsec_x'],
-            'messaging.twilio.account_sid' => 'AC1', 'messaging.twilio.auth_token' => 'x', 'messaging.twilio.sms_from' => '+61400000000'], $extra));
+            'messaging.twilio.account_sid' => 'AC1', 'messaging.twilio.auth_token' => 'x', 'messaging.twilio.sms_from' => '+61400000000',
+            'session.encrypt' => true, 'session.secure' => true], $extra)); // Sprint 62.1
     }
 
     public function test_it_lists_the_new_items_with_what_to_do(): void

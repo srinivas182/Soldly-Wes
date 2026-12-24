@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Domain\Agency\Models\Agency;
+use App\Domain\Shared\Security\VirusScanner;
 use App\Domain\Sre\SreCosts;
 use App\Domain\Syndication\Models\AgencyPortalAccount;
 use App\Domain\Syndication\Models\Portal;
@@ -97,6 +98,16 @@ class LaunchCheck extends Command
         $beat = Cache::get(HealthController::HEARTBEAT);
         $this->row('Scheduler running (last minute)', is_numeric($beat) && now()->getTimestamp() - (int) $beat < 180, 'Start the scheduler container (docs/deploy/docker.md).', $live);
 
+        // Sprint 62.1: security hardening.
+        $this->row('Sessions encrypted', (bool) config('session.encrypt'), 'Set SESSION_ENCRYPT=true.');
+        $this->row('Cookies sent only over https', (bool) config('session.secure'), 'Set SESSION_SECURE_COOKIE=true.');
+        $copies = self::secretCopies(base_path());
+        $this->row('No copies of the .env file next to the app', $copies === [], 'Delete '.implode(', ', $copies).' (they hold passwords and keys).');
+        $scanner = app(VirusScanner::class);
+        $this->row('Uploads scanned for viruses', $scanner->enabled() && $scanner->scan(__FILE__)->isClean(),
+            $scanner->enabled() ? 'Start the virus scanner: docker compose --profile antivirus up -d (it needs a few minutes to load).' : 'Set CLAMD_SOCKET=clamav:3310 and start the scanner: docker compose --profile antivirus up -d.', $live);
+        $this->row('Cloudflare in front of the site (firewall, bot blocking)', (bool) config('soldly.security.cloudflare'), 'Put the domain behind Cloudflare, then set SOLDLY_BEHIND_CLOUDFLARE=true.', $live);
+
         $admins = User::query()->where('platform_role', 'super_admin')->get();
         $this->row('A super admin with two-step login', $admins->contains(fn (User $u) => $u->two_factor_confirmed_at !== null), 'Sign in as the super admin and turn on two-step login in Settings.');
 
@@ -109,6 +120,26 @@ class LaunchCheck extends Command
         $this->info($live ? 'Ready to go live.' : 'Ready for the beta.');
 
         return self::SUCCESS;
+    }
+
+    /**
+     * Backup or spare copies of the .env file in the app folder (.env.bak, .env.old, .env.2026-...).
+     *
+     * @return list<string>
+     */
+    public static function secretCopies(string $directory): array
+    {
+        $keep = ['.env', '.env.example', '.env.testing', '.env.dusk.local'];
+        $found = [];
+        foreach (glob(rtrim($directory, '/').'/.env*') ?: [] as $path) {
+            $name = basename($path);
+            if (is_file($path) && ! in_array($name, $keep, true)) {
+                $found[] = $name;
+            }
+        }
+        sort($found);
+
+        return $found;
     }
 
     private function row(string $check, bool $ok, string $fix, bool $required = true): void

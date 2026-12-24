@@ -54,6 +54,10 @@ use App\Domain\Shared\Mail\PersonalMailChannel;
 use App\Domain\Shared\Notifications\InAppNotifications;
 use App\Domain\Shared\Outbox\Outbox;
 use App\Domain\Shared\Search\Meilisearch;
+use App\Domain\Shared\Security\ClamAvScanner;
+use App\Domain\Shared\Security\NoVirusScanner;
+use App\Domain\Shared\Security\UploadScanner;
+use App\Domain\Shared\Security\VirusScanner;
 use App\Domain\Shared\Tenancy\AgencyLock;
 use App\Domain\Shared\Tenancy\CurrentAgency;
 use App\Domain\Site\Requests\WebsiteRequests;
@@ -103,6 +107,11 @@ class AppServiceProvider extends ServiceProvider
         // A misbehaving SSR server falls back to browser rendering instead of a 500 (Sprint 18.12).
         $this->app->singleton(Gateway::class, SafeSsrGateway::class);
         $this->app->scoped(CurrentAgency::class);
+        // Sprint 62.1: uploads are checked; ClamAV scans them when CLAMD_SOCKET is set (as for the vault).
+        $this->app->singleton(VirusScanner::class, fn (): VirusScanner => filled(config('compliance.vault.clamd'))
+            ? new ClamAvScanner((string) config('compliance.vault.clamd'), (int) config('soldly.security.clamd_timeout'))
+            : new NoVirusScanner);
+        $this->app->bind(UploadScanner::class, fn ($app): UploadScanner => new UploadScanner($app->make(VirusScanner::class), (bool) config('soldly.security.virus_scan_fail_open'), (int) config('soldly.security.clamd_max_bytes')));
         // Every email greets the person by name (Sprint 53.7).
         $this->app->bind(MailChannel::class, PersonalMailChannel::class);
         $this->app->singleton(MailBrand::class); // whose look an email carries (agency or platform)
