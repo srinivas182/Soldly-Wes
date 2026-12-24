@@ -15,7 +15,7 @@ class InstallSreConnect extends Command
 {
     protected $signature = 'soldly:sre:connect-install {--owner= : Email of the HQ super admin who owns the app}';
 
-    protected $description = 'Set up socialrealestate.ai as a trusted partner app (Connect Soldly)';
+    protected $description = 'Set up socialrealestate.ai as a trusted partner app (its Connect button)';
 
     public function handle(SreConnect $sre): int
     {

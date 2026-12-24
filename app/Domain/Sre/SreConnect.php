@@ -14,6 +14,7 @@ use App\Domain\Shared\Audit\AuditLogger;
 use App\Domain\Shared\Settings\Settings;
 use App\Domain\Syndication\Models\Portal;
 use App\Models\User;
+use App\Support\Brand;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -149,8 +150,9 @@ class SreConnect
     }
 
     /** Disconnect on Soldly: SRE is told, then the connection's tokens end. */
-    public function disconnect(ApiClient $client, ?User $by, string $reason = 'Disconnected on Soldly.'): void
+    public function disconnect(ApiClient $client, ?User $by, ?string $reason = null): void
     {
+        $reason ??= 'Disconnected on '.Brand::name().'.';
         $this->send($client, 'connection.revoked', ['reason' => $reason]);
         // Access tokens are kept (they no longer work) so SRE is told connection_revoked, not invalid_token;
         // refresh tokens end, and webhooks stop.
