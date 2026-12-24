@@ -57,6 +57,12 @@ again, and the connection shown on both sides.
    on Soldly and `connection.resync_requested` when it presses Send everything again.
 8. New status `draft` ("On socialrealestate.ai as a draft. Choose a package on SRE to publish.").
 9. Soldly's own push to SRE stops for an agency (or agent) connected from SRE, so homes are never sent twice.
+10. From SRE's build notes (24 Dec): the token answer also has `connection_id`, `type` and `agency_name` at the
+    top level; every webhook has `connection_id` at the top; `GET /api/v2/agents` gives SRE every agent of the
+    agency (or just the connected agent) with their email, so SRE matches people without asking; a used
+    refresh token gives the same answer again for one minute, so a lost answer doesn't end the connection
+    (reused later, every token still ends); a `draft` report keeps SRE's reason ("what is needed").
+    SRE's addresses: `/crm/soldly/back` (return) and `/soldly/news` (webhooks).
 
 ## 63.2 Guided page and the owner's decisions
 

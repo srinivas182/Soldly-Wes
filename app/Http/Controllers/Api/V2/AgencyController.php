@@ -9,7 +9,9 @@ use App\Domain\Api\Webhooks\WebhookEndpoint;
 use App\Domain\Api\Webhooks\Webhooks;
 use App\Domain\Contact\Contacts;
 use App\Domain\Contact\Models\Contact;
+use App\Domain\Sre\SreConnect;
 use App\Domain\Storefront\Models\Storefront;
+use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -23,9 +25,17 @@ class AgencyController extends ApiV2Controller
 {
     public function agents(Request $request): JsonResponse
     {
-        $rows = AgentProfile::query()->withoutGlobalScopes()->whereIn('agency_id', $this->agencyIds($this->client($request)))->where('show_on_storefront', true)->orderBy('position')->get();
+        $client = $this->client($request);
+        // Sprint 63.1: socialrealestate.ai matches people by email, so its connections get every agent of the
+        // agency (or just the agent who connected) with their email. Other partners see the website team only.
+        $sre = app(SreConnect::class)->isSre($client);
+        $rows = AgentProfile::query()->withoutGlobalScopes()->whereIn('agency_id', $this->agencyIds($client))
+            ->when(! $sre, fn ($q) => $q->where('show_on_storefront', true))
+            ->when($client->user_id !== null, fn ($q) => $q->where('user_id', $client->user_id))
+            ->orderBy('position')->get();
+        $emails = $sre ? User::query()->whereIn('id', $rows->pluck('user_id'))->pluck('email', 'id') : collect();
 
-        return response()->json(['data' => $rows->map(fn (AgentProfile $p) => $this->v2->agent($p))->values()]);
+        return response()->json(['data' => $rows->map(fn (AgentProfile $p) => $sre ? [...$this->v2->agent($p), 'email' => $emails[$p->user_id] ?? null] : $this->v2->agent($p))->values()]);
     }
 
     public function offices(Request $request): JsonResponse

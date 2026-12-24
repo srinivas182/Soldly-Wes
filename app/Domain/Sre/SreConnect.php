@@ -212,7 +212,7 @@ class SreConnect
             'webhook_endpoint_id' => $endpoint->id,
             'event_id' => $id,
             'event_type' => $type,
-            'payload' => ['id' => $id, 'type' => $type, 'api_version' => 'v2', 'created_at' => now()->toIso8601String(), 'data' => [
+            'payload' => ['id' => $id, 'type' => $type, 'connection_id' => $client->client_id, 'api_version' => 'v2', 'created_at' => now()->toIso8601String(), 'data' => [
                 'connection_id' => $client->client_id,
                 'type' => $client->user_id === null ? 'agency' : 'agent',
                 'agency_id' => $client->agency?->slug,

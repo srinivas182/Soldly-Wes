@@ -19,6 +19,10 @@ return new class extends Migration
             $table->timestamp('resync_requested_at')->nullable(); // the agency pressed "Send everything again"
             $table->dropUnique(['agency_id', 'developer_app_id']);
         });
+        Schema::table('api_refresh_tokens', function (Blueprint $table) {
+            // The answer to a used refresh token, encrypted, so a partner that lost it can ask again for a minute.
+            $table->text('replay_body')->nullable();
+        });
         // One agency connection per app, and one per agent per app.
         DB::statement('create unique index api_clients_app_agency_unique on api_clients (agency_id, developer_app_id) where user_id is null');
         DB::statement('create unique index api_clients_app_agent_unique on api_clients (agency_id, developer_app_id, user_id) where user_id is not null');
@@ -29,6 +33,7 @@ return new class extends Migration
         DB::statement('drop index if exists api_clients_app_agency_unique');
         DB::statement('drop index if exists api_clients_app_agent_unique');
         DB::table('api_clients')->whereNotNull('user_id')->whereNotNull('developer_app_id')->delete();
+        Schema::table('api_refresh_tokens', fn (Blueprint $table) => $table->dropColumn('replay_body'));
         Schema::table('api_clients', function (Blueprint $table) {
             $table->unique(['agency_id', 'developer_app_id']);
             $table->dropConstrainedForeignId('user_id');

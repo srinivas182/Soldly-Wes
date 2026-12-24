@@ -10,6 +10,7 @@ use App\Domain\Developer\Models\AppClient;
 use App\Domain\Developer\Models\DeveloperApp;
 use App\Models\User;
 use App\Support\Brand;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -25,6 +26,9 @@ class OAuthServer
     public const CODE_MINUTES = 10;
 
     public const REFRESH_DAYS = 30;
+
+    /** A used refresh token gives the same answer again for this long (a lost answer doesn't end the connection). */
+    public const REPLAY_SECONDS = 60;
 
     public function __construct(private readonly DeveloperApps $apps, private readonly Sandbox $sandbox) {}
 
@@ -162,17 +166,25 @@ class OAuthServer
             return ['status' => 400, 'body' => ['error' => 'invalid_grant']];
         }
         if ($row->used_at !== null) {
-            // Refresh tokens are used once. Seeing one again means it leaked: end them all.
+            // Sprint 63.1: a partner whose answer got lost may ask again within a minute and gets the same answer.
+            if ($row->replay_body !== null && now()->subSeconds(self::REPLAY_SECONDS)->lte($row->used_at)) {
+                /** @var array<string, mixed> $body */
+                $body = json_decode(Crypt::decryptString((string) $row->replay_body), true) ?: [];
+
+                return ['status' => 200, 'body' => $body];
+            }
+            // Refresh tokens are used once. Seeing one again later means it leaked: end them all.
             DB::table('api_refresh_tokens')->where('api_client_id', $grant->id)->delete();
             DB::table('api_tokens')->where('api_client_id', $grant->id)->delete();
 
             return ['status' => 400, 'body' => ['error' => 'invalid_grant']];
         }
-        DB::table('api_refresh_tokens')->where('id', $row->id)->update(['used_at' => now()]);
         /** @var list<string> $scopes */
         $scopes = json_decode((string) $row->scopes, true) ?: [];
+        $body = $this->issue($grant, array_values(array_intersect($grant->scopes, $scopes)), true);
+        DB::table('api_refresh_tokens')->where('id', $row->id)->update(['used_at' => now(), 'replay_body' => Crypt::encryptString((string) json_encode($body))]);
 
-        return ['status' => 200, 'body' => $this->issue($grant, array_values(array_intersect($grant->scopes, $scopes)), true)];
+        return ['status' => 200, 'body' => $body];
     }
 
     /**
@@ -193,6 +205,10 @@ class OAuthServer
             'agency' => $agency === null ? null : ['id' => $agency->slug, 'name' => $agency->name, 'abn' => $agency->abn, 'licence' => $agency->licence_number, 'licence_state' => $agency->licence_state],
             'agent' => $grant->user === null ? null : ['name' => $grant->user->name, 'email' => $grant->user->email],
         ];
+        // The same at the top level, as socialrealestate.ai reads it (24 Dec 2026).
+        $body['connection_id'] = $grant->client_id;
+        $body['type'] = $body['connection']['type'];
+        $body['agency_name'] = $agency?->name;
         if ($withRefresh) {
             $refresh = Str::random(64);
             DB::table('api_refresh_tokens')->insert(['api_client_id' => $grant->id, 'token_hash' => hash('sha256', $refresh), 'scopes' => json_encode($scopes), 'expires_at' => now()->addDays(self::REFRESH_DAYS), 'created_at' => now()]);

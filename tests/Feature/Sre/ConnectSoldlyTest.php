@@ -5,6 +5,7 @@ namespace Tests\Feature\Sre;
 use App\Domain\Agency\Enums\AgencyRole;
 use App\Domain\Agency\Enums\AgencyStatus;
 use App\Domain\Agency\Models\Agency;
+use App\Domain\Agency\Models\AgentProfile;
 use App\Domain\Api\Models\ApiClient;
 use App\Domain\Api\Webhooks\WebhookDelivery;
 use App\Domain\Developer\Models\AppClient;
@@ -21,6 +22,7 @@ use Database\Seeders\PortalSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia;
 use Tests\TestCase;
 
@@ -125,6 +127,10 @@ class ConnectSoldlyTest extends TestCase
         $this->assertSame('agency', $token['connection']['type']);
         $this->assertSame('Harbour Realty', $token['connection']['agency']['name']);
         $this->assertSame('51824753556', $token['connection']['agency']['abn']);
+        // The same at the top level, as SRE reads it.
+        $this->assertSame($token['connection']['id'], $token['connection_id']);
+        $this->assertSame('agency', $token['type']);
+        $this->assertSame('Harbour Realty', $token['agency_name']);
         $this->assertArrayHasKey('refresh_token', $token);
 
         $ids = collect($this->withToken($token['access_token'])->getJson('/api/v2/listings?status=all')->assertOk()->json('data'))->pluck('id')->sort()->values()->all();
@@ -245,10 +251,49 @@ class ConnectSoldlyTest extends TestCase
         $token = $this->connect($this->principal)['access_token'];
         $this->assertFalse(SreFeed::wants($listing)); // SRE reads it itself now: never sent twice
 
-        $this->withToken($token)->postJson('/api/v2/listings/'.$listing->public_id.'/portal-status', ['status' => 'draft'])->assertOk();
+        $this->withToken($token)->postJson('/api/v2/listings/'.$listing->public_id.'/portal-status', ['status' => 'draft', 'reason' => 'Choose a package on socialrealestate.ai to publish.'])->assertOk();
         $state = ListingPortalState::query()->where('listing_id', $listing->id)->where('portal_id', SreConnect::portalId())->sole();
         $this->assertSame(PortalListingStatus::Draft, $state->status);
+        $this->assertSame('Choose a package on socialrealestate.ai to publish.', $state->last_error);
         $this->assertSame('Draft on the portal', $state->status->label());
         $this->assertSame(1, app(SreConnect::class)->statusCounts(ApiClient::query()->where('developer_app_id', app(SreConnect::class)->app()?->id)->sole())['draft'] ?? 0);
+    }
+
+    public function test_a_lost_refresh_answer_can_be_fetched_again_for_a_minute_but_not_later(): void
+    {
+        $token = $this->connect($this->principal);
+        $refresh = fn () => $this->postJson('/api/v2/oauth/token', ['grant_type' => 'refresh_token', 'client_id' => $this->clientId, 'client_secret' => $this->secrets['live'], 'refresh_token' => $token['refresh_token']]);
+
+        $first = $refresh()->assertOk()->json();
+        $again = $refresh()->assertOk()->json(); // the answer was lost: same answer again
+        $this->assertSame($first['access_token'], $again['access_token']);
+        $this->assertSame($first['refresh_token'], $again['refresh_token']);
+        $this->withToken($again['access_token'])->getJson('/api/v2/listings')->assertOk();
+
+        $this->travel(2)->minutes();
+        $refresh()->assertStatus(400); // reused later: it may have leaked, so every token ends
+        $this->withToken($first['access_token'])->getJson('/api/v2/listings')->assertStatus(401);
+    }
+
+    public function test_webhooks_carry_the_connection_id_and_agents_come_with_their_email(): void
+    {
+        $profile = fn (User $u) => AgentProfile::query()->withoutGlobalScopes()->create(['agency_id' => $this->agency->id, 'user_id' => $u->id, 'slug' => Str::slug($u->name), 'show_on_storefront' => false]);
+        $profile($this->sam);
+        $profile($this->kim);
+
+        $agency = $this->connect($this->principal);
+        $agents = collect($this->withToken($agency['access_token'])->getJson('/api/v2/agents')->assertOk()->json('data'));
+        $this->assertEqualsCanonicalizing([$this->sam->email, $this->kim->email], $agents->pluck('email')->all()); // hidden from the website, still matched
+
+        $this->travel(6)->minutes();
+        $agent = $this->connect($this->sam, 'agent');
+        $this->assertSame([$this->sam->email], collect($this->withToken($agent['access_token'])->getJson('/api/v2/agents')->assertOk()->json('data'))->pluck('email')->all());
+
+        $listing = $this->listing($this->sam);
+        app(Outbox::class)->record('listing', $listing->id, 'listing.status_changed', ['from' => 'draft', 'to' => 'active'], $this->agency->id);
+        app(Outbox::class)->flush();
+        $deliveries = WebhookDelivery::query()->where('event_type', 'listing.published')->get();
+        $this->assertCount(2, $deliveries); // the agency's connection and Sam's
+        $this->assertEqualsCanonicalizing([$agency['connection_id'], $agent['connection_id']], $deliveries->map(fn ($d) => $d->payload['connection_id'])->all());
     }
 }

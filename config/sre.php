@@ -24,9 +24,9 @@ return [
     | connect_url: SRE's page that starts the connection; the button on Soldly's socialrealestate.ai page
     | opens it, so connecting from Soldly or from SRE ends on the same approval screen.
     */
-    'connect_redirect_uris' => array_values(array_filter(array_map('trim', explode(',', (string) env('SRE_CONNECT_REDIRECT_URIS', 'https://socialrealestate.ai/integrations/soldly/callback'))))),
-    'connect_webhook_url' => env('SRE_CONNECT_WEBHOOK_URL', 'https://socialrealestate.ai/api/integrations/soldly/webhooks'),
-    'connect_url' => env('SRE_CONNECT_URL', 'https://socialrealestate.ai/integrations/soldly/connect'),
+    'connect_redirect_uris' => array_values(array_filter(array_map('trim', explode(',', (string) env('SRE_CONNECT_REDIRECT_URIS', 'https://socialrealestate.ai/crm/soldly/back'))))),
+    'connect_webhook_url' => env('SRE_CONNECT_WEBHOOK_URL', 'https://socialrealestate.ai/soldly/news'),
+    'connect_url' => env('SRE_CONNECT_URL', 'https://socialrealestate.ai/crm/soldly/connect'),
 
     /*
     | SRE packages ordered from a listing (Sprint 31.2): 'api' uses SRE's packages and orders API,

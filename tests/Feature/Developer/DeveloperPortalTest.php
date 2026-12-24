@@ -258,9 +258,11 @@ class DeveloperPortalTest extends TestCase
             ->assertOk()->assertJsonPath('scope', 'listings:read webhooks')->json();
         $this->withToken($tokens['access_token'])->getJson(self::PLATFORM.'/api/v1/listings')->assertOk()->assertJsonCount(1, 'data');
 
-        // A refresh token works once; using it again ends every token for this agency.
+        // A refresh token works once; using it again (after the one-minute grace for a lost answer, Sprint 63.1)
+        // ends every token for this agency.
         $next = $this->call('POST', self::PLATFORM.'/api/v1/oauth/token', ['grant_type' => 'refresh_token', 'refresh_token' => $tokens['refresh_token']], [], [], $basic)->assertOk()->json();
         $this->assertNotSame($tokens['refresh_token'], $next['refresh_token']);
+        $this->travel(2)->minutes();
         $this->call('POST', self::PLATFORM.'/api/v1/oauth/token', ['grant_type' => 'refresh_token', 'refresh_token' => $tokens['refresh_token']], [], [], $basic)->assertStatus(400);
         $this->withToken($next['access_token'])->getJson(self::PLATFORM.'/api/v1/listings')->assertStatus(401);
 

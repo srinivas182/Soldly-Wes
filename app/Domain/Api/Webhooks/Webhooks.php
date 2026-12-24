@@ -130,7 +130,7 @@ class Webhooks
                 ['webhook_endpoint_id' => $endpoint->id, 'event_id' => $event->uuid],
                 [
                     'event_type' => $type,
-                    'payload' => ['id' => $event->uuid, 'type' => $type, 'api_version' => $client->api_version, 'created_at' => $event->occurred_at->toIso8601String(), 'data' => $data],
+                    'payload' => ['id' => $event->uuid, 'type' => $type, 'connection_id' => $client->client_id, 'api_version' => $client->api_version, 'created_at' => $event->occurred_at->toIso8601String(), 'data' => $data],
                     'next_attempt_at' => now(),
                 ],
             );

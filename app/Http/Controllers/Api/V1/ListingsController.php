@@ -122,7 +122,8 @@ class ListingsController extends Controller
                 'draft' => PortalListingStatus::Draft,
                 default => PortalListingStatus::Sending,
             },
-            'last_error' => $data['status'] === 'refused' ? $data['reason'] : null,
+            // refused: the reason; draft: what the portal still needs (Sprint 63.1)
+            'last_error' => in_array($data['status'], ['refused', 'draft'], true) ? ($data['reason'] ?? null) : null,
             'ad_url' => $data['ad_url'] ?? $state->ad_url,
             'last_live_at' => $data['status'] === 'live' ? now() : $state->last_live_at,
         ])->save();
