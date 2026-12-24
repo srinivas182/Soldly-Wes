@@ -101,12 +101,31 @@ services:
     networks: [soldly]
     logging: *logging
 
+  # Sprint 62.1: virus scanning of uploads. Uses about 1 GB of memory, so it only starts with
+  #   docker compose --profile antivirus up -d
+  # and CLAMD_SOCKET=clamav:3310 in .env (uploads and the document vault). Signatures update themselves (freshclam) every few hours.
+  clamav:
+    image: clamav/clamav:1.4
+    profiles: [antivirus]
+    restart: unless-stopped
+    volumes:
+      - clamav:/var/lib/clamav
+    healthcheck:
+      test: ['CMD-SHELL', 'clamdcheck.sh']
+      interval: 60s
+      timeout: 10s
+      start_period: 300s
+      retries: 3
+    networks: [soldly]
+    logging: *logging
+
 volumes:
   storage:
   pgsql:
   redis:
   caddy_data:
   caddy_config:
+  clamav:
 
 networks:
   soldly:

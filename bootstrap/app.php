@@ -20,6 +20,7 @@ use App\Http\Middleware\RecordRequestHealth;
 use App\Http\Middleware\RedirectLegacyHosts;
 use App\Http\Middleware\RequireSite;
 use App\Http\Middleware\RouteToCell;
+use App\Http\Middleware\ScanUploads;
 use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\ServerTiming;
 use App\Http\Middleware\SetCurrentAgency;
@@ -52,6 +53,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->encryptCookies(except: ['soldly_cell']); // read by the edge as plain text
         $middleware->prepend(RedirectLegacyHosts::class);
         $middleware->web(append: [
+            ScanUploads::class, // Sprint 62.1: every uploaded file is checked before a controller sees it
             IdentifyStorefront::class,
             SetCurrentAgency::class,
             PauseMovingAgency::class, // Sprint 49.4
@@ -63,6 +65,7 @@ return Application::configure(basePath: dirname(__DIR__))
             SecurityHeaders::class, // Sprint 22.1
             ServerTiming::class, // Sprint 22.5
         ]);
+        $middleware->api(append: [ScanUploads::class]); // Sprint 62.1: API uploads too
 
         // Stripe signs its webhooks; they carry no CSRF token.
         $middleware->validateCsrfTokens(except: ['webhooks/stripe', 'webhooks/portals/*', 'webhooks/inbound/*', 'webhooks/twilio/*', 'webhooks/twilio/voice/*', 'webhooks/verification/*', 'webhooks/mcs/*', 'crm/webhooks/*', 'internal/cells/*', 'buyer-alerts/*/unsubscribe', 'proposals/*/views', 'mcp']);

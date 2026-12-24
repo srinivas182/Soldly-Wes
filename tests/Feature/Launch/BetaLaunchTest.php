@@ -38,7 +38,8 @@ class BetaLaunchTest extends TestCase
             'soldly.contact.enquiries_email' => 'hello@soldsolo.com.au', 'soldly.contact.support_email' => 'help@soldsolo.com.au',
             'soldly.contact.privacy_email' => 'privacy@soldsolo.com.au', 'mail.default' => 'smtp', 'syndication.house_agency_id' => (string) $agency->id,
             'services.stripe.secret' => 'sk_test_x', 'services.stripe.webhook_secrets' => ['whsec_x'],
-            'messaging.twilio.account_sid' => 'AC1', 'messaging.twilio.auth_token' => 'x', 'messaging.twilio.sms_from' => '+61400000000']); // Sprint 27.1
+            'messaging.twilio.account_sid' => 'AC1', 'messaging.twilio.auth_token' => 'x', 'messaging.twilio.sms_from' => '+61400000000', // Sprint 27.1
+            'session.encrypt' => true, 'session.secure' => true]); // Sprint 62.1
 
         $this->assertSame(0, Artisan::call('soldly:launch:check'));
         $this->assertStringContainsString('Ready for the beta.', Artisan::output());

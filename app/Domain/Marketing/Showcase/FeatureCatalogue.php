@@ -168,6 +168,7 @@ final class FeatureCatalogue
                 ['name' => 'Trust', 'items' => [
                     ['title' => 'Verified results', 'body' => 'Sales results checked before they are published, so buyers and sellers can rely on them.', 'sprint' => '17'],
                     ['title' => 'Australian hosting', 'body' => 'Data kept in Sydney, with security and accessibility built in.', 'sprint' => '22'],
+                    ['title' => 'Every upload checked', 'body' => 'Every photo and document uploaded is checked before it is stored. Programs, scripts and hidden code are blocked.', 'sprint' => '62'],
                     ['title' => 'You shape what comes next', 'body' => 'Send an idea or a problem, vote on others, and see what shipped in What\'s new.', 'sprint' => '35'],
                 ]],
             ],

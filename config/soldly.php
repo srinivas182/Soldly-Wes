@@ -78,6 +78,18 @@ return [
         'enabled' => (bool) env('SOLDLY_ALERTS_ENABLED', env('APP_ENV') === 'production'),
     ],
 
+    /*
+    | Sprint 62: security hardening. Uploads are always checked; ClamAV scans them (and the document
+    | vault) when CLAMD_SOCKET is set (compose profile "antivirus"). Cloudflare is set up at go-live.
+    */
+    'security' => [
+        'clamd_timeout' => (int) env('SOLDLY_CLAMD_TIMEOUT', 30),
+        // clamd's own limit (StreamMaxLength, 25M by default); bigger files (mostly video) get the built-in checks only.
+        'clamd_max_bytes' => (int) env('SOLDLY_CLAMD_MAX_BYTES', 25 * 1024 * 1024),
+        'virus_scan_fail_open' => (bool) env('SOLDLY_VIRUS_SCAN_FAIL_OPEN', false),
+        'cloudflare' => (bool) env('SOLDLY_BEHIND_CLOUDFLARE', false),
+    ],
+
     'legal' => [
         'entity_name' => env('SOLDLY_LEGAL_ENTITY', 'the operator of '.env('SOLDLY_BRAND_NAME', 'Soldly')),
         'abn' => env('SOLDLY_ABN'),
