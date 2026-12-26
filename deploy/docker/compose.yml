@@ -31,6 +31,7 @@ services:
       SOLDLY_PLATFORM_DOMAIN: ${SOLDLY_PLATFORM_DOMAIN}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./sites:/etc/caddy/sites:ro   # other projects on this server, see docs/deploy/docker.md
       - caddy_data:/data
       - caddy_config:/config
     depends_on: [app]
