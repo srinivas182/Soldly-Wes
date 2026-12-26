@@ -9,6 +9,9 @@
 	}
 }
 
+# Other projects on this server (testing only), one file each in /opt/soldly/sites. None is fine.
+import /etc/caddy/sites/*.caddy
+
 # www goes to the bare domain.
 www.{$SOLDLY_PLATFORM_DOMAIN} {
 	redir https://{$SOLDLY_PLATFORM_DOMAIN}{uri} permanent
