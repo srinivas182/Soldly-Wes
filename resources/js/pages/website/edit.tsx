@@ -340,7 +340,6 @@ export default function WebsiteEdit({ base, shell, site, page, types, looks = {}
     const setSections = (next: SiteSection[]) => history.set({ sections: next, title: form.data.title });
     const dirty = useMemo(
         () => snapshot(form.data.title, sections, form.data.seo, form.data.in_menu, form.data.look) !== saved,
-        // eslint-disable-next-line react-hooks/exhaustive-deps
         [form.data, sections, saved],
     );
     const [selected, setSelected] = useState<string | null>(page.sections[0]?.id ?? null);

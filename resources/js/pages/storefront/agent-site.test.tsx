@@ -24,7 +24,6 @@ vi.mock('@inertiajs/react', () => ({
     Link: ({ href, children }: { href: string; children: React.ReactNode }) => <a href={href}>{children}</a>,
     usePage: () => page,
     useForm: (initial: Record<string, unknown>) => {
-        // eslint-disable-next-line react-hooks/rules-of-hooks
         const [data, setAll] = useState(initial);
 
         return {
