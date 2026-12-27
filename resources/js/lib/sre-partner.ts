@@ -15,7 +15,7 @@ export const SRE_DEFAULT: SrePartnerInfo = {
 
 export function useSrePartner(): SrePartnerInfo {
     try {
-        // eslint-disable-next-line react-hooks/rules-of-hooks -- components outside Inertia (tests, widgets) fall back
+        // Components outside Inertia (tests, widgets) fall back
         return usePage<SharedData>().props.srePartner ?? SRE_DEFAULT;
     } catch {
         return SRE_DEFAULT;

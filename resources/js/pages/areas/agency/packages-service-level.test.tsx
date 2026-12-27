@@ -11,7 +11,6 @@ vi.mock('@inertiajs/react', () => ({
     router: { post: vi.fn(), put: vi.fn(), delete: vi.fn() },
     usePage: () => ({ url: '/agency/packages', props: { flash: { status: null }, errors: {} } }),
     useForm: (initial: Record<string, unknown>) => {
-        // eslint-disable-next-line react-hooks/rules-of-hooks
         const [data, setAll] = useState(initial);
         return {
             data,
