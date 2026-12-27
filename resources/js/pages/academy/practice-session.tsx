@@ -156,13 +156,21 @@ export default function PracticeSession({ area, session }: Props) {
                     {(session.feedback?.went_well?.length ?? 0) > 0 && (
                         <>
                             <h3 className="font-semibold">What went well</h3>
-                            <ul className="mb-3 list-disc pl-5 text-sm">{session.feedback?.went_well?.map((x, i) => <li key={i}>{x}</li>)}</ul>
+                            <ul className="mb-3 list-disc pl-5 text-sm">
+                                {session.feedback?.went_well?.map((x, i) => (
+                                    <li key={i}>{x}</li>
+                                ))}
+                            </ul>
                         </>
                     )}
                     {(session.feedback?.do_better?.length ?? 0) > 0 && (
                         <>
                             <h3 className="font-semibold">Do better next time</h3>
-                            <ul className="mb-3 list-disc pl-5 text-sm">{session.feedback?.do_better?.map((x, i) => <li key={i}>{x}</li>)}</ul>
+                            <ul className="mb-3 list-disc pl-5 text-sm">
+                                {session.feedback?.do_better?.map((x, i) => (
+                                    <li key={i}>{x}</li>
+                                ))}
+                            </ul>
                         </>
                     )}
                     {session.feedback?.try_saying && (
