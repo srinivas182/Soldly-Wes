@@ -110,6 +110,13 @@ docker compose exec app php artisan soldly:demo:reset --force   # rebuild the de
   `REDIS_*` in `.env`). The app containers can then run on more droplets behind the edge setup
   in `docs/integrations/own-domains.md`.
 
+### Another test project on this server
+
+The edge reads every `*.caddy` file in `/opt/soldly/sites` (empty by default), so a second project can use ports 80 and 443
+through it. The test site of Social Real Estate (stage.socialrealestate.ai) puts `sre.caddy` there with its own set-up script.
+To take it away: remove that file, then `docker compose -f compose.yml restart edge`. Testing only: remove it before this
+server goes live.
+
 ## Backups, restores and alerts (Sprint 22.3)
 
 **Nightly backup.** `backup.sh` runs at 16:30 UTC (2:30 or 3:30 am in Sydney). It saves the database

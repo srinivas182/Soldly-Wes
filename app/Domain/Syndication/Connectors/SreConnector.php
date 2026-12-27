@@ -37,7 +37,11 @@ class SreConnector implements PortalConnector
             return DeliveryResult::removed(); // the package bought doesn't include SRE (Sprint 31.2)
         }
         if (! SreFeed::paidBySoldly($listing) && $this->memberships->memberFor($listing) === null) {
-            return DeliveryResult::waiting("Only members on a paid socialrealestate.ai plan list there. Join to list there and pay {$this->discounts->agencyPercent()}% less for ".Brand::name().'.');
+            // Sprint 63.2: the simplest way now is to connect from socialrealestate.ai or the agency's own page.
+            $percent = $this->discounts->agencyPercent();
+
+            return DeliveryResult::waiting('Connect socialrealestate.ai (Portals and integrations, socialrealestate.ai) and every listing goes there by itself.'
+                .($percent > 0 ? " Paid socialrealestate.ai members also pay {$percent}% less for ".Brand::name().'.' : ''));
         }
         if ($state->status === PortalListingStatus::Live) {
             return DeliveryResult::live($state->ad_url, $state->external_id, 'Updated on socialrealestate.ai.');

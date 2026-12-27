@@ -175,7 +175,7 @@ class SocialRealEstateTest extends BillingTestCase
         $listing->moveTo(ListingStatus::Active);
         $state = ListingPortalState::query()->where('portal_id', $this->sre->id)->sole();
         $this->assertSame(PortalListingStatus::Queued, $state->status);
-        $this->assertStringContainsString('Only members on a paid socialrealestate.ai plan', (string) DB::table('portal_deliveries')->where('portal_id', $this->sre->id)->latest('id')->value('message'));
+        $this->assertStringContainsString('Connect socialrealestate.ai', (string) DB::table('portal_deliveries')->where('portal_id', $this->sre->id)->latest('id')->value('message'));
         $this->assertSame(0, WebhookDelivery::query()->count());
 
         $this->link();

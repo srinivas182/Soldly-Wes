@@ -211,6 +211,7 @@ use App\Http\Controllers\SiteFilesController;
 use App\Http\Controllers\SiteHomeController;
 use App\Http\Controllers\SreAgentAccountController;
 use App\Http\Controllers\SreConnectController;
+use App\Http\Controllers\SreConnectionController;
 use App\Http\Controllers\SrePayController;
 use App\Http\Controllers\Storefront\AddressController;
 use App\Http\Controllers\Storefront\AgentBookingController;
@@ -703,6 +704,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         AgencyHelpJobsController::routes('agent', 'jobs');
         AgentAppraisalRequestsController::routes(); // match me with agents (Sprint 29.5)
         SreAgentAccountController::agentRoutes(); // my socialrealestate.ai account (Sprint 31.3)
+        SreConnectionController::agentRoutes(); // Sprint 63.2: connect my own listings to socialrealestate.ai
         DealsController::routes('agent');
         NewLeadsController::routes('agent'); // Sprint 50.4
         QuickAddController::routes('agent'); // Sprint 50.7
@@ -925,6 +927,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::get('socialrealestate/callback', [SreConnectController::class, 'callback'])->defaults('area', 'agency')->name('sre.callback');
             Route::get('socialrealestate/join', [SreConnectController::class, 'join'])->defaults('area', 'agency')->name('sre.join');
             Route::delete('socialrealestate', [SreConnectController::class, 'disconnect'])->defaults('area', 'agency')->name('sre.disconnect');
+            SreConnectionController::agencyRoutes(); // Sprint 63.2: connect socialrealestate.ai, from here or from SRE
             Route::put('inbox-target', [InboxController::class, 'target'])->name('inbox.target');
             Route::get('contacts', [ContactsController::class, 'index'])->name('contacts.index');
             Route::get('contacts/export', [ContactsController::class, 'export'])->middleware('throttle:5,1')->name('contacts.export');

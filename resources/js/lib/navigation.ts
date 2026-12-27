@@ -35,6 +35,7 @@ import {
     Send,
     Server,
     Settings,
+    Share2,
     Shield,
     ShieldAlert,
     Smartphone,
@@ -157,6 +158,7 @@ export const navigation: Record<AreaKey, ShellNavGroup[]> = {
                 { title: 'Campaigns', href: '/agent/campaigns', icon: Send },
                 { title: 'My website', href: '/agent/website', icon: Globe, tool: 'website' },
                 { title: 'My brand', href: '/agent/brand', icon: Palette },
+                { title: 'socialrealestate.ai', href: '/agent/connect-socialrealestate', icon: Share2 }, // Sprint 63.2
             ],
         },
         {
