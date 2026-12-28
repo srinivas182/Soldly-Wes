@@ -133,6 +133,8 @@ class ListingSchema
             ['key' => 'price_mode', 'label' => 'How buyers see the price', 'type' => 'select', 'options' => self::PRICE_MODES, 'required' => true],
             ['key' => 'price_min', 'label' => $listing->price_mode === 'range' ? 'From ($)' : 'Price ($)', 'type' => 'money', 'required' => true, 'help' => $listing->price_mode === 'hidden' ? 'Not shown to buyers; used so the listing appears in price searches.' : null],
             $listing->price_mode === 'range' ? ['key' => 'price_max', 'label' => 'To ($)', 'type' => 'money', 'required' => true] : null,
+            // Sprint 68.1 (owner): the repayments guide can be turned off for a listing.
+            ['key' => 'show_repayments', 'label' => 'Show the repayments guide on the listing page', 'type' => 'checkbox', 'help' => 'A guide to monthly loan repayments, worked out from the price. Untick to hide it.'],
         ]))];
 
         $sections[] = ['key' => 'words', 'title' => 'Headline and description', 'fields' => [
@@ -191,6 +193,7 @@ class ListingSchema
             'street_name' => ['nullable', 'string', 'max:120', 'regex:/^[\pL\pN\'\.\- ]+$/u'],
             'display_street_address' => ['boolean'],
             'show_seller_phone' => ['boolean'],
+            'show_repayments' => ['boolean'],
             'bedrooms' => $count, 'bathrooms' => $count, 'ensuites' => $count, 'toilets' => $count,
             'car_spaces' => $count, 'garages' => $count, 'carports' => $count,
             'land_area' => $area,

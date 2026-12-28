@@ -205,3 +205,20 @@ describe('Listings search', () => {
         expect(routerGet).toHaveBeenCalledWith('/properties', { suburb: 'Manly', beds: '3' }, { preserveScroll: true });
     });
 });
+
+describe('Repayments guide switch (Sprint 68.1, Wes)', () => {
+    it('shows the guide by default and hides it when the agent turns it off', () => {
+        const { unmount } = render(<Property listing={{ ...listing, price_guide: 1500000 }} />);
+        expect(screen.getByRole('heading', { name: 'Repayments guide' })).toBeInTheDocument();
+        unmount();
+
+        render(<Property listing={{ ...listing, price_guide: 1500000, show_repayments: false }} />);
+        expect(screen.queryByRole('heading', { name: 'Repayments guide' })).not.toBeInTheDocument();
+        expect(within(screen.getByRole('navigation', { name: 'On this page' })).queryByRole('link', { name: 'Repayments' })).not.toBeInTheDocument();
+    });
+
+    it('opens all photos on the full-size page in a new tab', () => {
+        render(<Property listing={{ ...listing, photos_url: '/property/manly-nsw-2095-l1/photos' }} />);
+        expect(screen.getAllByRole('link', { name: /All 2 photos/ })[0]).toHaveAttribute('href', '/property/manly-nsw-2095-l1/photos');
+    });
+});

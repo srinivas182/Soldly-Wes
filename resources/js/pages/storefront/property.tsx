@@ -48,6 +48,10 @@ export interface PropertyPageData extends PropertyCardData {
     geo?: Geo | null;
     snapshot?: Snapshot | null;
     price_guide?: number | null;
+    /** Sprint 68.1: the agent can turn the repayments guide off. */
+    show_repayments?: boolean;
+    /** The full-size photos and floor plans page, opened in a new tab (Sprint 68.1). */
+    photos_url?: string;
     state?: string | null;
     /** The agency website's design (Sprint 51.4). */
     design?: { look: string | null; primary: string | null };
@@ -255,6 +259,7 @@ export default function Property({
     const draftPreview = preview !== null && !(preview.mode === 'studio' && preview.live) && !listing.can_enquire;
     const actions = listing.can_enquire || draftPreview;
     const isSale = listing.listing_type === 'sale';
+    const showRepayments = isSale && !!listing.price_guide && listing.show_repayments !== false;
     const hasVideo = Boolean(listing.video || listing.video_player || listing.tour_embed || listing.reel);
     const sections = [
         { id: 'overview', label: 'Overview' },
@@ -265,7 +270,7 @@ export default function Property({
         hasVideo ? { id: 'video', label: 'Video and tour' } : null,
         { id: 'location', label: 'Location' },
         listing.snapshot ? { id: 'suburb', label: listing.snapshot.suburb } : null,
-        isSale && listing.price_guide ? { id: 'repayments', label: 'Repayments' } : null,
+        showRepayments ? { id: 'repayments', label: 'Repayments' } : null,
         listing.documents.length > 0 ? { id: 'documents', label: 'Documents' } : null,
         (listing.similar ?? []).length > 0 ? { id: 'similar', label: 'Similar homes' } : null,
     ].filter(Boolean) as { id: string; label: string }[];
@@ -326,6 +331,7 @@ export default function Property({
                     variant={topVariant}
                     photos={listing.photos}
                     hasFloorPlan={listing.floor_plans.length > 0}
+                    photosUrl={preview ? null : (listing.photos_url ?? null)}
                     hasVideo={hasVideo}
                     toolbar={toolbar}
                     overview={overview}
@@ -412,11 +418,24 @@ export default function Property({
                                 <PageSection id="floor-plan" title="Floor plan">
                                     {listing.floor_plans.map((plan, i) =>
                                         plan.pdf ? (
-                                            <a key={plan.id} href={plan.src} className="inline-flex items-center gap-1.5 underline">
+                                            <a
+                                                key={plan.id}
+                                                href={plan.src}
+                                                target="_blank"
+                                                rel="noopener"
+                                                className="inline-flex items-center gap-1.5 underline"
+                                            >
                                                 <FileText className="size-4" aria-hidden="true" /> Floor plan {i + 1} (PDF)
                                             </a>
                                         ) : (
-                                            <a key={plan.id} href={plan.src} className="block" aria-label={`Open floor plan ${i + 1} full size`}>
+                                            <a
+                                                key={plan.id}
+                                                href={plan.src}
+                                                target="_blank"
+                                                rel="noopener"
+                                                className="block"
+                                                aria-label={`Open floor plan ${i + 1} full size in a new tab`}
+                                            >
                                                 <img
                                                     src={plan.src}
                                                     alt={`Floor plan ${i + 1}`}
@@ -502,7 +521,7 @@ export default function Property({
                                     <SuburbSnapshot snapshot={listing.snapshot} forSaleLabel={isSale ? 'Homes for sale' : 'Homes for rent'} />
                                 </PageSection>
                             )}
-                            {isSale && listing.price_guide ? (
+                            {showRepayments && listing.price_guide ? (
                                 <PageSection id="repayments" title="Repayments guide">
                                     <RepaymentsGuide price={listing.price_guide} />
                                 </PageSection>

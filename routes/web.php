@@ -303,6 +303,7 @@ Route::middleware('site:storefront')->group(function () {
     Route::post('contact-us', [StorefrontPageController::class, 'contactStore'])->middleware('throttle:public-forms')->name('storefront.contact.store');
     Route::get('properties', [PropertyController::class, 'index'])->name('properties.index');
     Route::get('property/{slug}', [PropertyController::class, 'show'])->where('slug', '[a-z0-9-]+')->name('properties.show');
+    Route::get('property/{slug}/photos', [PropertyController::class, 'photos'])->where('slug', '[a-z0-9-]+')->name('properties.photos');
     Route::post('property/{slug}/enquiries', [PropertyController::class, 'enquire'])->where('slug', '[a-z0-9-]+')->middleware('throttle:public-forms')->name('properties.enquire');
     Route::post('property/{slug}/inspections/{inspection}/book', [PropertyController::class, 'book'])->where('slug', '[a-z0-9-]+')->whereNumber('inspection')->middleware('throttle:public-forms')->name('properties.book');
     Route::post('property/{slug}/inspection-code', [PropertyController::class, 'inspectionCode'])->where('slug', '[a-z0-9-]+')->middleware('throttle:5,10')->name('properties.inspection-code');
