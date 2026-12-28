@@ -579,17 +579,23 @@ export function MediaManager({ base, media, limits, docKinds, state, disabled, c
                             ))}
                         </select>
                     </label>
-                    <label className="text-sm font-medium">
-                        Who can see it
-                        <select
-                            className="border-brand-line mt-1 block rounded-lg border bg-white px-3 py-2"
-                            value={visibility}
-                            onChange={(e) => setVisibility(e.target.value)}
-                        >
-                            <option value="on_request">Buyers who ask for it</option>
-                            <option value="private">Only the approver</option>
-                        </select>
-                    </label>
+                    {docKind === 'price_guide' ? (
+                        <p className="text-brand-muted max-w-xs text-sm">
+                            A PDF. Buyers open it from a link beside the price on the listing page, and can download it.
+                        </p>
+                    ) : (
+                        <label className="text-sm font-medium">
+                            Who can see it
+                            <select
+                                className="border-brand-line mt-1 block rounded-lg border bg-white px-3 py-2"
+                                value={visibility}
+                                onChange={(e) => setVisibility(e.target.value)}
+                            >
+                                <option value="on_request">Buyers who ask for it</option>
+                                <option value="private">Only the approver</option>
+                            </select>
+                        </label>
+                    )}
                     <input
                         ref={docInput}
                         type="file"
@@ -612,7 +618,12 @@ export function MediaManager({ base, media, limits, docKinds, state, disabled, c
                                 <a href={d.url ?? '#'} target="_blank" rel="noreferrer" className="underline">
                                     {d.name ?? 'Document'}
                                 </a>{' '}
-                                · {docKinds[d.doc_kind ?? 'other']} · {d.visibility === 'private' ? 'approver only' : 'buyers who ask'}
+                                · {docKinds[d.doc_kind ?? 'other']} ·{' '}
+                                {d.doc_kind === 'price_guide'
+                                    ? 'shown to everyone on the listing page'
+                                    : d.visibility === 'private'
+                                      ? 'approver only'
+                                      : 'buyers who ask'}
                             </span>
                             <button
                                 type="button"

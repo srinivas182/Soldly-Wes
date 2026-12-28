@@ -5,7 +5,7 @@
  * thumbnails and the full-screen viewer, arranged differently for each design.
  */
 import { Camera, ChevronLeft, ChevronRight, Grid2x2, LayoutPanelTop, Video } from 'lucide-react';
-import { type KeyboardEvent, type ReactNode, useRef, useState } from 'react';
+import { type KeyboardEvent, type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 
 import { type PagePhoto, PhotoViewer } from '@/components/soldly/listing-page';
 import { cn } from '@/lib/utils';
@@ -147,7 +147,10 @@ function MainPhoto({
     );
 }
 
-/** Thumbnails to pick a photo: a row, or a column beside the photo on large screens. */
+/**
+ * Thumbnails to pick a photo: a row, or a column beside the photo on large screens. The row scrolls smoothly, snaps to
+ * each photo, keeps the chosen photo in view and has arrows at either end when it doesn't fit (Sprint 67.1, Wes).
+ */
 function Thumbs({
     g,
     photos,
@@ -161,39 +164,89 @@ function Thumbs({
     onDark?: boolean;
     className?: string;
 }) {
+    const list = useRef<HTMLUListElement>(null);
+    const [ends, setEnds] = useState({ start: true, end: true });
+
+    const measure = useCallback(() => {
+        const el = list.current;
+        if (!el) return;
+        setEnds({ start: el.scrollLeft <= 2, end: el.scrollLeft + el.clientWidth >= el.scrollWidth - 2 });
+    }, []);
+
+    useEffect(() => {
+        measure();
+        const el = list.current;
+        if (!el) return;
+        const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null;
+        observer?.observe(el);
+        return () => observer?.disconnect();
+    }, [measure, photos.length]);
+
+    // Keep the chosen photo in view, gliding to it rather than jumping.
+    useEffect(() => {
+        const item = list.current?.children[g.index] as HTMLElement | undefined;
+        item?.scrollIntoView?.({ behavior: 'smooth', block: 'nearest', inline: 'nearest' });
+    }, [g.index]);
+
     if (photos.length < 2) return null;
-    return (
-        <ul
+
+    const scrollBy = (dir: 1 | -1) => {
+        const el = list.current;
+        el?.scrollBy({ left: dir * Math.max(160, el.clientWidth * 0.8), behavior: 'smooth' });
+    };
+    const arrow = (dir: 1 | -1) => (
+        <button
+            type="button"
+            onClick={() => scrollBy(dir)}
+            aria-label={dir === 1 ? 'More photos' : 'Earlier photos'}
             className={cn(
-                'flex gap-2 overflow-x-auto pb-1',
-                vertical && 'lg:max-h-full lg:flex-col lg:overflow-x-visible lg:overflow-y-auto lg:pb-0',
-                className,
+                'text-brand-ink absolute top-1/2 z-10 hidden size-9 -translate-y-1/2 place-items-center rounded-full bg-white shadow-md sm:grid',
+                dir === 1 ? 'right-1' : 'left-1',
+                vertical && 'lg:hidden',
             )}
-            aria-label="Choose a photo"
         >
-            {photos.map((p, i) => (
-                <li key={p.id} className="shrink-0">
-                    <button
-                        type="button"
-                        onClick={() => g.setIndex(i)}
-                        aria-label={`Show photo ${i + 1}`}
-                        aria-current={i === g.index ? 'true' : undefined}
-                        className={cn(
-                            'block overflow-hidden rounded-[calc(var(--look-radius,1rem)/2)] ring-2 ring-offset-1',
-                            onDark ? 'ring-offset-transparent' : '',
-                            i === g.index ? (onDark ? 'ring-white' : 'ring-brand-ink') : 'opacity-75 ring-transparent hover:opacity-100',
-                        )}
-                    >
-                        <img
-                            src={p.src}
-                            alt=""
-                            className={cn('h-16 w-24 object-cover sm:h-20 sm:w-28', vertical && 'lg:h-24 lg:w-36')}
-                            loading="lazy"
-                        />
-                    </button>
-                </li>
-            ))}
-        </ul>
+            {dir === 1 ? <ChevronRight className="size-5" aria-hidden="true" /> : <ChevronLeft className="size-5" aria-hidden="true" />}
+        </button>
+    );
+
+    return (
+        <div className={cn('relative min-w-0', vertical && 'lg:h-full')}>
+            {!ends.start && arrow(-1)}
+            <ul
+                ref={list}
+                onScroll={measure}
+                className={cn(
+                    'flex snap-x snap-mandatory scroll-px-1 gap-2 overflow-x-auto overscroll-x-contain scroll-smooth p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden',
+                    vertical && 'lg:max-h-full lg:snap-y lg:flex-col lg:overflow-x-visible lg:overflow-y-auto',
+                    className,
+                )}
+                aria-label="Choose a photo"
+            >
+                {photos.map((p, i) => (
+                    <li key={p.id} className="shrink-0 snap-start">
+                        <button
+                            type="button"
+                            onClick={() => g.setIndex(i)}
+                            aria-label={`Show photo ${i + 1}`}
+                            aria-current={i === g.index ? 'true' : undefined}
+                            className={cn(
+                                'block overflow-hidden rounded-[calc(var(--look-radius,1rem)/2)] ring-2 ring-offset-1 transition-opacity',
+                                onDark ? 'ring-offset-transparent' : '',
+                                i === g.index ? (onDark ? 'ring-white' : 'ring-brand-ink') : 'opacity-75 ring-transparent hover:opacity-100',
+                            )}
+                        >
+                            <img
+                                src={p.src}
+                                alt=""
+                                className={cn('h-16 w-24 object-cover sm:h-20 sm:w-28', vertical && 'lg:h-24 lg:w-36')}
+                                loading="lazy"
+                            />
+                        </button>
+                    </li>
+                ))}
+            </ul>
+            {!ends.end && arrow(1)}
+        </div>
     );
 }
 
@@ -248,8 +301,8 @@ export function ListingTop({ variant, photos, hasFloorPlan, hasVideo, toolbar, o
                     <div className="mt-4">
                         {main('h-[58vh] min-h-80')}
                         <div className={cn(wrap, 'relative z-10 -mt-12 flex justify-center')}>
-                            <div className="max-w-full rounded-full bg-white/95 p-2 shadow-xl">
-                                <Thumbs g={g} photos={photos} className="pb-0" />
+                            <div className="max-w-full rounded-[calc(var(--look-radius,1rem)/2+0.5rem)] bg-white/95 p-2 shadow-xl">
+                                <Thumbs g={g} photos={photos} />
                             </div>
                         </div>
                     </div>

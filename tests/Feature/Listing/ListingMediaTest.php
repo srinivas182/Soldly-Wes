@@ -145,7 +145,11 @@ class ListingMediaTest extends TestCase
         $this->assertSame('application/pdf', $plan->mime_type);
 
         $this->upload('document', UploadedFile::fake()->createWithContent('section32.pdf', "%PDF-1.4\ns32"), ['doc_kind' => 'disclosure', 'visibility' => 'on_request'])->assertOk();
-        $this->assertSame(1, ListingMedia::query()->where('type', MediaType::Document->value)->count());
+        // The agent price guide must be a PDF (Sprint 67.1).
+        $this->upload('document', UploadedFile::fake()->createWithContent('guide.jpg', $this->jpeg(40, 30)), ['doc_kind' => 'price_guide'])
+            ->assertStatus(422)->assertJsonPath('errors.file.0', 'The agent price guide must be a PDF.');
+        $this->upload('document', UploadedFile::fake()->createWithContent('guide.pdf', "%PDF-1.4\nguide"), ['doc_kind' => 'price_guide'])->assertOk();
+        $this->assertSame(2, ListingMedia::query()->where('type', MediaType::Document->value)->count());
 
         $base = "/seller/listings/{$this->listing->public_id}/media/links";
         $this->actingAs($this->seller)->postJson($base, ['type' => 'video', 'url' => 'https://example.com/video'])->assertStatus(422)->assertJsonValidationErrors('url');

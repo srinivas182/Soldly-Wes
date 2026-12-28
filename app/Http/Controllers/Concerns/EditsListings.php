@@ -267,6 +267,10 @@ trait EditsListings
             'visibility' => ['nullable', Rule::in(['private', 'on_request'])],
             'doc_kind' => ['nullable', Rule::in(array_keys(MediaLibrary::DOC_KINDS))],
         ], ['file.mimes' => 'Photos must be JPEG, PNG or WebP; floor plans can also be PDF; documents PDF, Word or an image.']);
+        // Buyers open the price guide on the listing page, so it must be a PDF (Sprint 67.1).
+        if (($data['doc_kind'] ?? null) === 'price_guide' && strtolower((string) $request->file('file')?->getClientOriginalExtension()) !== 'pdf') {
+            throw ValidationException::withMessages(['file' => 'The agent price guide must be a PDF.']);
+        }
 
         $file = $request->file('file');
         abort_unless($file instanceof UploadedFile, 422);

@@ -108,6 +108,36 @@ class PublicListingTest extends TestCase
         $this->get(self::HOUSE."/listing-photos/{$listing->public_id}/{$photo->id}/original.jpg")->assertNotFound();
     }
 
+    /** Sprint 67.1 (Wes): the agent price guide PDF opens from beside the price and can be downloaded. Other documents stay private. */
+    public function test_the_agent_price_guide_is_public_and_opens_or_downloads(): void
+    {
+        $listing = $this->listing();
+        $this->photo($listing);
+        $store = app(MediaStore::class);
+        $store->put("listings/{$listing->public_id}/guide.pdf", "%PDF-1.4\nguide", 'application/pdf');
+        $store->put("listings/{$listing->public_id}/s32.pdf", "%PDF-1.4\ns32", 'application/pdf');
+        $guide = ListingMedia::query()->create(['listing_id' => $listing->id, 'type' => MediaType::Document, 'doc_kind' => 'price_guide', 'visibility' => 'private',
+            'path' => "listings/{$listing->public_id}/guide.pdf", 'mime_type' => 'application/pdf', 'position' => 1, 'checks' => []]);
+        $other = ListingMedia::query()->create(['listing_id' => $listing->id, 'type' => MediaType::Document, 'doc_kind' => 'disclosure', 'visibility' => 'on_request',
+            'path' => "listings/{$listing->public_id}/s32.pdf", 'mime_type' => 'application/pdf', 'position' => 2, 'checks' => []]);
+        $path = app(PublicListings::class)->path($listing);
+
+        $this->get(self::HOUSE.$path)->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('listing.price_guide_pdf.url', "/listing-photos/{$listing->public_id}/{$guide->id}/file.pdf")
+            ->where('listing.price_guide_pdf.label', 'Agent price guide')
+            ->where('listing.documents', ['Disclosure document']));
+
+        $this->get(self::HOUSE."/listing-photos/{$listing->public_id}/{$guide->id}/file.pdf")->assertOk()
+            ->assertHeader('Content-Type', 'application/pdf')->assertHeader('Content-Disposition', 'inline; filename="12-harbour-st-manly-nsw-2095-price-guide.pdf"');
+        $this->get(self::HOUSE."/listing-photos/{$listing->public_id}/{$guide->id}/file.pdf?download=1")->assertOk()
+            ->assertHeader('Content-Disposition', 'attachment; filename="12-harbour-st-manly-nsw-2095-price-guide.pdf"');
+        $this->get(self::HOUSE."/listing-photos/{$listing->public_id}/{$other->id}/file.pdf")->assertNotFound();
+        $this->get(self::HOUSE."/listing-photos/{$listing->public_id}/{$guide->id}/large.jpg")->assertNotFound();
+
+        Listing::query()->whereKey($listing->id)->update(['status' => ListingStatus::Draft->value]);
+        $this->get(self::HOUSE."/listing-photos/{$listing->public_id}/{$guide->id}/file.pdf")->assertNotFound();
+    }
+
     /** Sprint 51.9: the map, the suburb at a glance, the repayments guide, calendar times and the agency logo. */
     public function test_the_page_has_the_map_the_suburb_at_a_glance_and_a_price_for_repayments(): void
     {
