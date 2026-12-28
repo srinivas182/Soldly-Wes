@@ -44,7 +44,7 @@ describe('Why SoldSolo (Sprint 52.3)', () => {
         }
         expect(screen.getAllByText('The challenge')).toHaveLength(9);
         expect(screen.getAllByText('The SoldSolo way')).toHaveLength(9);
-        expect(screen.getByRole('heading', { name: 'Turn owners who won’t pay commission into income.' })).toBeInTheDocument();
+        expect(screen.getByRole('heading', { name: 'Say yes to every seller. Earn at every level.' })).toBeInTheDocument();
     });
 
     it('opens at the section named in the address, such as #listings from the home page', async () => {

@@ -75,7 +75,7 @@ export default function HowItWorks() {
                     </Link>
                 </div>
             </section>
-            <FinalCta trialDays={14} />
+            <FinalCta name={name} trialDays={14} />
         </PlatformLayout>
     );
 }

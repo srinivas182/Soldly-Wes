@@ -7,6 +7,7 @@ use App\Domain\Api\ApiClients;
 use App\Domain\Api\PartnerEvents;
 use App\Domain\Developer\WebhookTester;
 use App\Domain\Marketing\Seo\Seo;
+use App\Domain\Marketing\Showcase\AgencyFaqs;
 use App\Http\Controllers\Controller;
 use App\Http\Middleware\AuthenticateApiClient;
 use App\Support\Brand;
@@ -30,7 +31,7 @@ class PageController extends Controller
     public function help(): Response
     {
         /** @var list<array{question: string, answer: string}> $agency */
-        $agency = (array) config('content.faqs.agency');
+        $agency = app(AgencyFaqs::class)->all();
         /** @var list<array{question: string, answer: string}> $account */
         $account = (array) config('content.faqs.account');
 

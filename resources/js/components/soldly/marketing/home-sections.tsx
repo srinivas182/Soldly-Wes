@@ -35,56 +35,72 @@ function Lead({ children, className }: { children: string; className?: string })
 }
 
 /** The nine modules, each linked to its part of Why Soldly (Sprint 52.2). */
-export function platformModules(name: string): { key: string; icon: ComponentType<{ className?: string }>; title: string; text: string }[] {
+export function platformModules(
+    name: string,
+): { key: string; icon: ComponentType<{ className?: string }>; title: string; text: string; link: string }[] {
     return [
         {
             key: 'packages',
             icon: BadgeDollarSign,
-            title: 'Private-sale packages',
-            text: 'Your own fixed-fee packages, paid to your Stripe account, with the jobs your agent does on each.',
+            title: 'Sales packages for every seller',
+            text: 'Offer private, agent-assisted or full-service sales under your brand. Set your fees and what your agent does in each.',
+            link: 'See sales packages',
         },
         {
             key: 'listings',
             icon: MonitorSmartphone,
             title: 'Listings and portals',
-            text: 'AI listing studio, photo checks, and realestate.com.au, Domain and socialrealestate.ai in one click.',
+            text: 'Create polished listings with AI, check your photos, and publish to realestate.com.au, Domain and socialrealestate.ai in one click.',
+            link: 'See listings and portals',
         },
         {
             key: 'buyers',
             icon: UserCheck,
             title: 'Buyers, inspections and offers',
-            text: 'Open homes, private times, check-ins, scored buyers and online offers on one board.',
+            text: 'Manage open homes, private inspections and online offers on one board, with buyers scored so you know who to call first.',
+            link: 'See buyers and offers',
         },
         {
             key: 'pipeline',
             icon: Columns3,
             title: 'Pipeline and CRM',
-            text: 'Every seller from first call to sold, appraisals, proposals and who to call today.',
+            text: 'Follow every seller from first call to sold, with appraisals, proposals and today’s calls ready to go.',
+            link: 'See pipeline and CRM',
         },
-        { key: 'websites', icon: Globe, title: 'Websites', text: '10 agency designs, a website for every agent, and listing pages in your brand.' },
+        {
+            key: 'websites',
+            icon: Globe,
+            title: 'Websites',
+            text: 'Launch your agency website, a site for every agent and a page for every listing, all in your brand.',
+            link: 'See websites',
+        },
         {
             key: 'marketing',
             icon: Megaphone,
             title: 'Marketing',
-            text: 'Social posts, listing videos, brochures and campaigns, all in your brand kit.',
+            text: 'Create social posts, listing videos, brochures and campaigns that always look like your agency.',
+            link: 'See marketing',
         },
         {
             key: 'ai',
             icon: Sparkles,
             title: `Ask ${name}`,
-            text: 'An AI assistant on every page and on your website, that acts only when you say so.',
+            text: 'Hand the admin to your AI assistant. It does the work, and you have the final say.',
+            link: `See Ask ${name}`,
         },
         {
             key: 'team',
             icon: Users,
             title: 'Team, plans and reports',
-            text: 'Offices, roles, lead routing, a plan per agent, vendor reports and agent activity.',
+            text: 'Manage offices, roles and leads, give each agent their own plan, and keep vendors informed with clear reports.',
+            link: 'See team and reports',
         },
         {
             key: 'move',
             icon: ArrowRightToLine,
-            title: 'Move in free',
-            text: 'Your data from Mantis, Rex, VaultRE, AgentBox or MRI Eagle, checked before it goes live.',
+            title: 'Switch for free',
+            text: 'Bring your data from Mantis, Rex, VaultRE, AgentBox or MRI Eagle. Check everything before you go live.',
+            link: 'See how switching works',
         },
     ];
 }
@@ -93,8 +109,11 @@ export function PlatformMap({ name }: { name: string }) {
     return (
         <section aria-labelledby="platform-title" className="py-20 sm:py-28">
             <div className="mx-auto max-w-6xl px-4 sm:px-6">
-                <SectionTitle id="platform-title">One platform for every part of your agency.</SectionTitle>
-                <Lead>{`Most agencies run private sales, listings, buyers, websites and marketing on separate tools. ${name} is one system with one record of every buyer and seller.`}</Lead>
+                <SectionTitle id="platform-title">One platform for every way your sellers want to sell.</SectionTitle>
+                <Lead>
+                    From a private sale with a little help to a full-service campaign, run it all in one place. One login, one record of every buyer
+                    and seller, and no more juggling separate tools.
+                </Lead>
                 <ul className="border-brand-ink mt-12 grid border-t-2 md:grid-cols-3">
                     {platformModules(name).map((m, i) => (
                         <li
@@ -109,7 +128,7 @@ export function PlatformMap({ name }: { name: string }) {
                             </h3>
                             <p className="text-brand-muted mt-1.5">{m.text}</p>
                             <a href={`/features#${m.key}`} className="text-brand-green mt-2 inline-block font-semibold underline underline-offset-4">
-                                See {m.key === 'ai' ? m.title : m.title.charAt(0).toLowerCase() + m.title.slice(1)}
+                                {m.link}
                             </a>
                         </li>
                     ))}
@@ -128,16 +147,17 @@ export function DemoBand({ name }: { name: string }) {
         <section aria-labelledby="demo-title" className="bg-brand-green py-20 text-white">
             <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 sm:px-6 lg:grid-cols-[.9fr_1.1fr]">
                 <div>
-                    <SectionTitle id="demo-title">See it with your agency in mind.</SectionTitle>
+                    <SectionTitle id="demo-title">{`See how your agency could run on ${name}.`}</SectionTitle>
                     <p className="mt-5 max-w-xl text-lg text-white/80">
-                        Book a 20-minute live demo with our team. Pick a time that suits you and we’ll walk you through {name} on a video call.
+                        Book a free 20-minute video call with our team. We’ll tailor the demo to your agency, whether you’re established, switching
+                        systems or just starting out.
                     </p>
                     <ul className="mt-5 space-y-2 text-white/90">
                         {[
-                            'Your website in the design you like, with your agency’s name',
-                            'Private-sale packages and what they could earn you',
-                            'How we move your data in, and what stays live while you switch',
-                            'Your questions answered, and your trial set up if you’re ready',
+                            'See your agency’s name on a website design you like',
+                            'Explore packages for every type of seller, and what you could earn from each',
+                            'Find out how we move your data, and what stays live while you switch',
+                            'Get your questions answered, and start your trial on the call if you’re ready',
                         ].map((t) => (
                             <li key={t} className="flex gap-3">
                                 <span aria-hidden="true" className="border-brand-gold mt-1.5 h-3 w-1.5 shrink-0 rotate-45 border-r-2 border-b-2" />
@@ -147,13 +167,13 @@ export function DemoBand({ name }: { name: string }) {
                     </ul>
                     <div className="mt-7 flex flex-wrap items-center gap-4">
                         <DemoLink className="text-brand-ink inline-flex min-h-12 items-center rounded-full bg-white px-6 font-semibold">
-                            Schedule a live demo
+                            Book my free demo
                         </DemoLink>
-                        <span className="text-sm text-white/70">Free, no obligation.</span>
+                        <span className="text-sm text-white/70">20 minutes. No obligation.</span>
                     </div>
                 </div>
                 <div className="relative">
-                    <span className="bg-brand-gold text-brand-ink absolute -top-4 -left-4 z-10 rounded-full px-4 py-1.5 text-sm font-bold">
+                    <span className="bg-brand-gold text-brand-ink absolute -top-4 -right-4 z-10 rounded-full px-4 py-1.5 text-sm font-bold">
                         Live demo
                     </span>
                     <img
@@ -168,26 +188,31 @@ export function DemoBand({ name }: { name: string }) {
     );
 }
 
-const pains: [string, string, string][] = [
+const pains = (name: string): [string, string, string][] => [
     [
-        'The owner liked us, then listed on a DIY site to save the commission.',
-        'Offer your own fixed-fee package.',
-        'The owner stays with your agency, you’re paid upfront, and your agent can still help when they need it.',
+        'The owner liked us, then went with a DIY site to save on commission.',
+        'Give every seller an option.',
+        'Offer private, agent-assisted or full-service sales under your brand. The seller gets the service they want, and you keep the client.',
     ],
     [
-        'My team logs into five systems and none of them talk to each other.',
-        'One login for the whole agency.',
-        'Website, CRM, portals, private sale and AI, with one record of every buyer and seller.',
+        'We use five systems, and none of them talk to each other.',
+        'Run it all from one login.',
+        'Your website, CRM, portals, sales packages and AI assistant work together, with one record of every buyer and seller.',
     ],
     [
         'Our website looks older than the homes we sell.',
-        'Pick one of 10 designs.',
-        'Your site, every agent’s site and every listing page change together, in your colours.',
+        'Get a website you’re proud of.',
+        'Choose from 10 designs. Your agency site, agent sites and listing pages all update together, in your colours.',
     ],
     [
         'Switching software would cost us a month of listings.',
-        'We move you in free.',
-        'Your data comes across checked, and your portal listings stay live while you switch.',
+        'Switch without going offline.',
+        'We move your data for free, and we plan the change so your portal listings can stay live while you switch.',
+    ],
+    [
+        'I want my own agency, but I don’t know where to start.',
+        'Start with everything in one place.',
+        `Get your website, listings, CRM and sales packages from day one with ${name}, without piecing together separate tools.`,
     ],
 ];
 
@@ -196,11 +221,11 @@ export function Pains({ name }: { name: string }) {
         <section aria-labelledby="pains-title" className="py-20 sm:py-28">
             <div className="mx-auto max-w-6xl px-4 sm:px-6">
                 <SectionTitle id="pains-title">Sound familiar?</SectionTitle>
-                <Lead>{`What principals tell us is costing them listings, and what changes with ${name}.`}</Lead>
+                <Lead>{`The everyday problems that cost agencies listings, and how ${name} helps solve them.`}</Lead>
                 <dl className="border-brand-ink mt-12 border-t-2">
-                    {pains.map(([pain, fix, text]) => (
+                    {pains(name).map(([pain, fix, text]) => (
                         <div key={pain} className="border-brand-line grid gap-3 border-b py-8 md:grid-cols-[1.05fr_.95fr] md:gap-16">
-                            <dt className="font-display text-2xl leading-tight font-semibold tracking-tight sm:text-3xl">“{pain}”</dt>
+                            <dt className="font-display text-2xl leading-tight font-semibold tracking-tight sm:text-3xl">{pain}</dt>
                             <dd className="text-brand-muted text-lg">
                                 <b className="text-brand-green block">{fix}</b>
                                 {text}
@@ -226,9 +251,9 @@ interface CalculatorPlan extends TierPricing {
 export function IncomeCalculator({ name, plans }: { name: string; plans: CalculatorPlan[] }) {
     const priced = plans.filter((p) => !p.price_on_application);
     const [plan, setPlan] = useState(priced[0]?.slug ?? '');
-    const [sellers, setSellers] = useState(6);
+    const [sellers, setSellers] = useState(2);
     const [price, setPrice] = useState(1495);
-    const [agents, setAgents] = useState(5);
+    const [agents, setAgents] = useState(2);
     const ids = useId();
     const chosen = priced.find((p) => p.slug === plan) ?? priced[0];
     const planCents = chosen ? quote(chosen, 'month', agents, false).subtotal_cents : 0;
@@ -240,28 +265,39 @@ export function IncomeCalculator({ name, plans }: { name: string; plans: Calcula
         <section aria-labelledby="income-title" className="bg-white py-20 sm:py-28">
             <div className="mx-auto grid max-w-6xl items-center gap-14 px-4 sm:px-6 lg:grid-cols-2">
                 <div>
-                    <SectionTitle id="income-title">A new income line, not a cut to your commission.</SectionTitle>
+                    <SectionTitle id="income-title">Stop competing on commission. Start winning more sellers.</SectionTitle>
                     <Lead>
-                        Owners who were going to sell on a DIY site now buy a package from you. You set the prices, Stripe pays your account, and
-                        every seller is a relationship your agents own.
+                        When the only offer is full commission, some sellers walk away and you earn nothing. Give them a choice of services at prices
+                        you set, and turn the listings you would have lost into income for your agency.
                     </Lead>
                     <div className="mt-8 space-y-5">
-                        <p className="border-brand-green border-l-[3px] pl-5">
-                            <b className="block">Your prices, your brand.</b>
-                            Sell a basic listing, a package with photos, or a full service where your agent runs the inspections.
-                        </p>
-                        <p className="border-brand-green border-l-[3px] pl-5">
-                            <b className="block">Every buyer comes to your team.</b>
-                            Enquiries, buyer matches and offers land in your CRM, ready for the next listing.
-                        </p>
+                        {[
+                            [
+                                'A package for every seller.',
+                                'Offer a basic listing, a package with photos, or full service with your agent running the inspections.',
+                            ],
+                            ['Your brand, your prices.', 'You decide what’s included and what it costs. Payments go to your Stripe account.'],
+                            [
+                                'Every sale builds your next one.',
+                                'Enquiries, buyer matches and offers land in your CRM, ready for your next listing.',
+                            ],
+                        ].map(([t, b]) => (
+                            <p key={t} className="border-brand-green border-l-[3px] pl-5">
+                                <b className="block">{t}</b>
+                                {b}
+                            </p>
+                        ))}
                     </div>
                 </div>
                 {chosen && (
                     <form
                         className="border-brand-line bg-brand-cream rounded-2xl border p-6 sm:p-8"
-                        aria-label="Work out your private-sale income"
+                        aria-labelledby={`${ids}-calc-title`}
                         onSubmit={(e) => e.preventDefault()}
                     >
+                        <h3 id={`${ids}-calc-title`} className="font-display text-2xl font-bold tracking-tight">
+                            What could those lost listings be worth?
+                        </h3>
                         <div className={field}>
                             <label htmlFor={`${ids}-plan`} className="font-medium">
                                 Your {name} plan
@@ -282,8 +318,8 @@ export function IncomeCalculator({ name, plans }: { name: string; plans: Calcula
                         {(
                             [
                                 ['agents', 'Agents in your team', agents, setAgents, 1, 30, 1, String(agents)],
-                                ['sellers', 'Private-sale sellers a month', sellers, setSellers, 1, 30, 1, String(sellers)],
-                                ['price', 'Your package price', price, setPrice, 300, 5000, 5, formatCents(price * 100)],
+                                ['sellers', 'Extra sellers you could win each month', sellers, setSellers, 1, 30, 1, String(sellers)],
+                                ['price', 'Your average package price', price, setPrice, 300, 5000, 5, formatCents(price * 100)],
                             ] as const
                         ).map(([key, label, value, set, min, max, step, shown]) => (
                             <div key={key} className={field}>
@@ -308,20 +344,27 @@ export function IncomeCalculator({ name, plans }: { name: string; plans: Calcula
                             </div>
                         ))}
                         <div className="flex items-baseline justify-between py-4">
-                            <span>Package income a month</span>
+                            <span>Extra package income a month</span>
                             <span className="font-display text-2xl font-semibold">{formatCents(incomeCents)}</span>
                         </div>
                         <div className="border-brand-line flex items-baseline justify-between border-b pb-4">
-                            <span>Your {name} plan a month</span>
+                            <span>Your {name} plan</span>
                             <span className="font-display text-2xl font-semibold">−{formatCents(planCents)}</span>
                         </div>
-                        <div className="flex items-baseline justify-between pt-5" aria-live="polite">
-                            <span className="font-medium">Left for your agency</span>
-                            <span className="font-display text-brand-green text-5xl font-extrabold tracking-tight">{formatCents(left)}</span>
+                        <div aria-live="polite">
+                            <div className="flex items-baseline justify-between gap-3 pt-5">
+                                <span className="font-medium">Monthly income after your {name} plan</span>
+                                <span className="font-display text-brand-green text-5xl font-extrabold tracking-tight">{formatCents(left)}</span>
+                            </div>
+                            <p className="text-brand-green mt-1 text-right font-semibold">That’s {formatCents(left * 12)} a year.</p>
+                            <div className="border-brand-line mt-4 flex items-baseline justify-between border-t pt-4">
+                                <span>Income if those sellers go elsewhere</span>
+                                <span className="font-display text-2xl font-semibold">{formatCents(0)}</span>
+                            </div>
                         </div>
                         <p className="text-brand-muted mt-3 text-sm">
-                            An example with your own numbers. Plan prices are before GST and come from our price list. You choose your own package
-                            prices.
+                            Example only, not a guarantee of income. Based on the numbers you enter, before Stripe fees, portal and marketing costs,
+                            agent payments and tax. Package prices include GST. {name} plan prices exclude GST.
                         </p>
                     </form>
                 )}
@@ -421,9 +464,10 @@ export function DesignsStrip() {
     return (
         <section aria-labelledby="designs-title" className="bg-brand-mint py-20 sm:py-28">
             <div className="mx-auto max-w-6xl px-4 sm:px-6">
-                <SectionTitle id="designs-title">10 designs. Live the moment you sign up.</SectionTitle>
+                <SectionTitle id="designs-title">10 designs. Your website live within 3 days.</SectionTitle>
                 <Lead>
-                    Every design comes with real photography and your agency’s details filled in. Your agents’ sites and every listing page follow it.
+                    Choose the design that suits your agency and we’ll add your details, ready for you to review. Your agents’ sites and every listing
+                    page follow the same look, so your whole brand launches together.
                 </Lead>
                 <ul className="mt-10 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
                     {DESIGNS.map(([key, label]) => (
@@ -495,7 +539,7 @@ export function AustralianRules({ name }: { name: string }) {
 
 /** Sign up, move in, go live: a real sequence, so it is numbered (Sprint 52.2). */
 export const STEPS: [string, string][] = [
-    ['Sign up in four steps', 'Your fees, your web address, your design and your team. About ten minutes.'],
+    ['Sign up in four steps', 'Your fees, your web address, your design and your team.'],
     ['We move your data free', 'From your current system, checked record by record. Nothing is lost.'],
     ['Go live', 'Your portal listings keep running while you move, so buyers never see a gap.'],
 ];
@@ -573,16 +617,17 @@ export function Founding({ offer }: { offer: FoundingOffer }) {
     );
 }
 
-export function FinalCta({ trialDays }: { trialDays: number }) {
+export function FinalCta({ name, trialDays }: { name: string; trialDays: number }) {
     return (
         <section aria-labelledby="final-title" className="bg-brand-green py-20 text-white sm:py-24">
             <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-10 px-4 sm:px-6 lg:flex-row lg:items-end">
                 <div>
                     <SectionTitle id="final-title" className="max-w-[16ch]">
-                        Open your private-sale business this week.
+                        Your agency. Your way. Live within 3 days.
                     </SectionTitle>
                     <p className="mt-4 text-lg text-white/80">
-                        Pick a design, set your prices and go live. {trialDays} days free, and we’ll move your data in for free.
+                        Choose your website design, set your packages and start saying yes to every seller. Try {name} free for {trialDays} days, and
+                        we’ll move your data across at no cost.
                     </p>
                 </div>
                 <div className="flex flex-wrap gap-3">
@@ -590,11 +635,12 @@ export function FinalCta({ trialDays }: { trialDays: number }) {
                         href="/agencies/join"
                         className="text-brand-ink inline-flex min-h-12 items-center rounded-full bg-white px-6 font-semibold whitespace-nowrap"
                     >
-                        Start your free trial
+                        Start my free trial
                     </Link>
                     <DemoLink className="inline-flex min-h-12 items-center rounded-full border border-white/55 px-6 font-semibold whitespace-nowrap">
-                        Schedule a live demo
+                        Book a free demo
                     </DemoLink>
+                    <p className="w-full text-sm text-white/70">No setup fee. No lock-in contract.</p>
                 </div>
             </div>
         </section>

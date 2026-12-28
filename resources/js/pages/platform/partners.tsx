@@ -63,8 +63,8 @@ export default function Partners({ enabled, rate, agencyRate, agentRate, termMon
                         Already on <strong>socialrealestate.ai</strong>?
                     </h2>
                     <p className="mt-2 max-w-3xl">
-                        Every agency on {brand} has its listings published automatically to <strong>socialrealestate.ai</strong>, so each one you
-                        refer helps grow the network you&apos;re part of.
+                        Agencies on {brand} can publish their listings automatically to <strong>socialrealestate.ai</strong>, so each one you refer
+                        can help grow the network you&apos;re part of.
                     </p>
                     <p className="mt-2 max-w-3xl">
                         Already using {brand}? You&apos;re a partner too. {bothRates}, and your referral link is ready on your Refer and earn page.
@@ -119,7 +119,7 @@ export default function Partners({ enabled, rate, agencyRate, agentRate, termMon
                         />
                         <span>
                             I agree to the{' '}
-                            <a href="/terms" className="underline">
+                            <a href="/partner-terms" className="underline">
                                 Partner Terms
                             </a>
                             . I understand that commission is paid only on fees agencies have actually paid, and that I must provide my ABN before my

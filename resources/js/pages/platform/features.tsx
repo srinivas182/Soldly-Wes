@@ -132,10 +132,10 @@ function modules(name: string): Module[] {
     return [
         {
             key: 'packages',
-            name: 'Private-sale packages',
-            title: 'Turn owners who won’t pay commission into income.',
+            name: 'Sales packages for every seller',
+            title: 'Say yes to every seller. Earn at every level.',
             challenge: 'Owners who won’t pay full commission go to a DIY site, and your agency never hears from them again.',
-            way: 'Sell your own fixed-fee packages under your name. Owners pay your Stripe account upfront, and each package says which jobs your agent does.',
+            way: 'Offer private, agent-assisted or full-service sales under your brand. Fixed-fee packages are paid to your Stripe account upfront, and each one says which jobs your agent does.',
             includes: [
                 'Package builder with a live preview',
                 'You sell it, agent-assisted or agent sells it',
@@ -407,7 +407,7 @@ export default function Features({ areas, count }: FeaturesProps) {
                     See what each plan includes
                 </Link>
             </section>
-            <FinalCta trialDays={14} />
+            <FinalCta name={name} trialDays={14} />
         </PlatformLayout>
     );
 }
