@@ -24,10 +24,11 @@ const areas = {
 describe('Why SoldSolo (Sprint 52.3)', () => {
     it('opens with the agency journey in nine stops', () => {
         render(<Features areas={areas} count={1} />);
-        expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Why agencies choose SoldSolo.');
+        expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('From day one to sold, all in one place.');
         const journey = screen.getByRole('list', { name: /journey/ });
         expect(within(journey).getAllByRole('listitem')).toHaveLength(9);
-        expect(JOURNEY[0][0]).toBe('Sign up');
+        expect(JOURNEY[0]).toEqual(['Set up', 'Choose your plan, design, team and seller packages.']);
+        expect(JOURNEY.map(([t]) => t)).toContain('Switch or start fresh');
         expect(
             roadPath([
                 [0, 0],
@@ -44,7 +45,14 @@ describe('Why SoldSolo (Sprint 52.3)', () => {
         }
         expect(screen.getAllByText('The challenge')).toHaveLength(9);
         expect(screen.getAllByText('The SoldSolo way')).toHaveLength(9);
-        expect(screen.getByRole('heading', { name: 'Say yes to every seller. Earn at every level.' })).toBeInTheDocument();
+        expect(screen.getByRole('heading', { name: 'Set up a package for every seller.' })).toBeInTheDocument();
+        expect(screen.getByText('Example packages')).toBeInTheDocument();
+        expect(screen.getByText('Go it alone')).toBeInTheDocument();
+        expect(screen.getByText('Your packages. Your inclusions. Your prices.')).toBeInTheDocument();
+        expect(screen.getByText('Use your own domain on Pro and Network.')).toBeInTheDocument();
+        expect(screen.getByText(/On your website, it answers buyers’ questions and books appraisals, day and night./)).toBeInTheDocument();
+        // Section labels no longer carry step numbers that clash with the journey.
+        expect(screen.getByText('Sales packages for every seller').closest('p')?.textContent).toBe('Sales packages for every seller');
     });
 
     it('opens at the section named in the address, such as #listings from the home page', async () => {

@@ -4,7 +4,7 @@ import { Rich } from '@/components/soldly/listed-on';
 import { PackageChannels } from '@/components/soldly/package-channels';
 import { useGstPercent } from '@/hooks/use-gst-percent';
 import { formatCents, formatPrice } from '@/lib/money';
-import { type TierPricing, plusGst, priceUnit } from '@/lib/plan-pricing';
+import { firstAgentPrice, plusGst, priceUnit, type TierPricing } from '@/lib/plan-pricing';
 
 export interface SellerPackageData {
     slug: string;
@@ -169,10 +169,17 @@ export function PlanCards({ plans }: { plans: AgencyPlanData[] }) {
                     key={p.slug}
                     className={`flex flex-col rounded-2xl border bg-white p-6 ${p.highlighted ? 'border-brand-ink border-2' : 'border-brand-line'}`}
                 >
-                    <h3 className="text-xl font-bold">{p.name}</h3>
+                    <div className="flex items-center justify-between gap-2">
+                        <h3 className="text-xl font-bold">{p.name}</h3>
+                        {p.highlighted && (
+                            <span className="bg-brand-mint text-brand-green rounded-full px-3 py-1 text-xs font-semibold">Recommended</span>
+                        )}
+                    </div>
                     <p className="text-brand-muted mt-1 text-sm">{p.summary}</p>
                     {p.price_on_application ? (
                         <p className="mt-4 text-2xl font-extrabold tracking-tight">Price on application</p>
+                    ) : firstAgentPrice(p) ? (
+                        <FirstAgentPrice plan={p} gst={gst} />
                     ) : (
                         <>
                             <p className="mt-4">
@@ -194,10 +201,11 @@ export function PlanCards({ plans }: { plans: AgencyPlanData[] }) {
                     )}
                     {(p.ai_credits ?? 0) > 0 && (
                         <p className="text-brand-green mt-2 text-sm font-semibold">
-                            {(p.ai_credits ?? 0).toLocaleString('en-AU')} AI credits a month
+                            {(p.ai_credits ?? 0).toLocaleString('en-AU')} AI credits a month, shared by the agency
                         </p>
                     )}
                     <Features items={p.features} />
+                    <div className="mt-auto" />
                     {p.price_on_application ? (
                         <BookCallLink
                             plan={p}
@@ -208,11 +216,33 @@ export function PlanCards({ plans }: { plans: AgencyPlanData[] }) {
                             href={`/agencies/join?plan=${p.slug}`}
                             className="bg-brand-ink mt-6 inline-flex min-h-11 items-center justify-center rounded-full px-5 text-sm font-semibold text-white"
                         >
-                            Start a free trial
+                            Start my free trial<span className="sr-only"> on {p.name}</span>
                         </a>
                     )}
                 </article>
             ))}
         </div>
+    );
+}
+
+/** The headline price with the first agent included, then extra agents and the yearly price (owner, 28 Dec 2026). */
+export function FirstAgentPrice({ plan, gst }: { plan: AgencyPlanData; gst: string }) {
+    const price = firstAgentPrice(plan);
+    if (!price) {
+        return null;
+    }
+
+    return (
+        <>
+            <p className="mt-4">
+                <span className="text-3xl font-extrabold tracking-tight">{formatCents(price.monthly)}</span>
+                <span className="text-brand-muted text-sm"> a month{gst}</span>
+            </p>
+            <p className="text-sm font-semibold">Includes your first agent</p>
+            <p className="text-brand-muted text-sm">Extra agents {formatCents(price.extraMonthly)} each a month</p>
+            <p className="text-brand-muted mt-1 text-sm">
+                Yearly: {formatCents(price.yearly)}, plus {formatCents(price.extraYearly)} per extra agent{gst}
+            </p>
+        </>
     );
 }

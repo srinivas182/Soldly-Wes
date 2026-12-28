@@ -101,6 +101,23 @@ export function priceUnit(plan: TierPricing, interval: 'month' | 'year', format:
     return period;
 }
 
+/**
+ * The price with the first agent included (owner, 28 Dec 2026): for plans priced as an agency fee plus a price per agent,
+ * the headline is the agency fee and one agent together, so the cards don't all show the same agency fee. Null for
+ * other plans. The amounts charged don't change.
+ */
+export function firstAgentPrice(
+    plan: TierPricing & { monthly_price_cents: number; yearly_price_cents: number },
+): { monthly: number; yearly: number; extraMonthly: number; extraYearly: number } | null {
+    const extraMonthly = plan.extra_agent_monthly_cents ?? 0;
+    if (plan.pricing_model !== 'per_agency' || plan.included_agents !== 0 || extraMonthly <= 0) {
+        return null;
+    }
+    const extraYearly = plan.extra_agent_yearly_cents ?? extraMonthly * 10;
+
+    return { monthly: plan.monthly_price_cents + extraMonthly, yearly: plan.yearly_price_cents + extraYearly, extraMonthly, extraYearly };
+}
+
 /** " + GST" after a plan price, when Soldly adds GST on top (Sprint 38.4). */
 export const plusGst = (gstPercent: number): string => (gstPercent > 0 ? ' + GST' : '');
 

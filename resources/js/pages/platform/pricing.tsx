@@ -17,25 +17,35 @@ interface ComparisonRow {
 export interface PricingProps {
     plans: AgencyPlanData[];
     comparison: ComparisonRow[];
+    trialDays?: number;
 }
 
 /** Pricing for agencies and agents (Sprint 37.2): plans, a calculator and what each plan includes. */
-export default function Pricing({ plans, comparison }: PricingProps) {
+export default function Pricing({ plans, comparison, trialDays = 14 }: PricingProps) {
     const gstPercent = usePage<{ gstPercent?: number }>().props.gstPercent ?? 0;
     const priced = plans.filter((p) => !p.price_on_application);
     const areas = [...new Set(comparison.map((r) => r.area))];
 
     return (
-        <PlatformLayout title="Pricing for agencies and agents">
+        <PlatformLayout title="Simple pricing that grows with your agency">
             <section className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
-                <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Pricing for agencies and agents</h1>
+                <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Simple pricing that grows with your agency.</h1>
                 <p className="text-brand-muted mt-2 max-w-2xl">
-                    A flat fee for the agency, plus a price for each agent. Every plan publishes to <ListedOn prefix="" />. {gstSentence(gstPercent)}{' '}
-                    A free trial and no lock-in.
+                    Every plan includes your first agent. Where you choose them and hold the accounts, you can publish direct to{' '}
+                    <ListedOn prefix="" /> and other portals. Try any plan free for {trialDays} days, with no card needed and no lock-in contract.{' '}
+                    {gstPercent > 0 ? 'Prices exclude GST.' : gstSentence(gstPercent)}
                 </p>
 
-                <div className="mt-8">
+                <p className="text-brand-green mt-6 font-semibold">Pay yearly and get 12 months for the price of 10.</p>
+                <div className="mt-4">
                     <PlanCards plans={plans} />
+                </div>
+                <div className="text-brand-muted mt-4 max-w-3xl space-y-1 text-sm">
+                    <p>Portal fees may apply.</p>
+                    <p>
+                        Mix and match plans across your team: each agent can be on their own plan, paid by the agency or the agent. Agency features,
+                        such as your own domain and the number of offices, follow the agency’s plan.
+                    </p>
                 </div>
                 {priced.length > 0 && (
                     <div className="mt-6 max-w-2xl">
@@ -67,7 +77,7 @@ export default function Pricing({ plans, comparison }: PricingProps) {
                                 <tbody>
                                     <tr className="border-brand-line border-t">
                                         <th scope="row" className="px-3 py-2.5 font-semibold sm:px-4">
-                                            AI credits a month
+                                            AI credits a month, shared by the agency
                                             <span className="text-brand-muted block text-xs font-normal">
                                                 A website bot chat or an AI assistant request uses one
                                             </span>

@@ -1,7 +1,7 @@
 import { Link, usePage } from '@inertiajs/react';
 import { type ReactNode, useEffect } from 'react';
 
-import { heroSlides } from '@/components/soldly/marketing/hero-carousel';
+import { heroSlides, PackageLevels } from '@/components/soldly/marketing/hero-carousel';
 import { FinalCta } from '@/components/soldly/marketing/home-sections';
 import { AreaFull, type ShowcaseAreas } from '@/components/soldly/showcase';
 import PlatformLayout from '@/layouts/platform-layout';
@@ -15,15 +15,15 @@ export interface FeaturesProps {
 
 /** The agency's journey on Soldly, from sign-up to growing (Sprint 52.3). */
 export const JOURNEY: [string, string][] = [
-    ['Sign up', 'Fees, web address, design and team. About 10 minutes.'],
-    ['Move in free', 'Contacts, listings and history, checked first.'],
-    ['Go live', 'Agency site and a site for every agent.'],
-    ['Win sellers', 'Appraisal QR, price estimates and your packages.'],
-    ['List', 'AI listing studio, photo checks, approval.'],
-    ['Publish', 'realestate.com.au, Domain and socialrealestate.ai.'],
-    ['Buyers and offers', 'Inspections, scored buyers, online offers.'],
-    ['Sold and settled', 'Contract, cooling-off and vendor reports.'],
-    ['Grow', 'Agent activity, recognition and the Academy.'],
+    ['Set up', 'Choose your plan, design, team and seller packages.'],
+    ['Switch or start fresh', 'We’ll move your data for free, or you can start new.'],
+    ['Launch your brand', 'Your agency and agent websites, live within 3 days.'],
+    ['Win more sellers', 'Offer a package to suit every seller.'],
+    ['Create your listing', 'Write it with AI, check photos and get approval.'],
+    ['Publish in one click', 'realestate.com.au, Domain and socialrealestate.ai.'],
+    ['Find the right buyer', 'Run inspections, score buyers and manage offers.'],
+    ['Get it sold', 'Track contracts, cooling-off dates and vendor updates.'],
+    ['Grow your agency', 'Track results, recognise your team and build skills.'],
 ];
 
 const W = 1160;
@@ -120,6 +120,8 @@ interface Module {
     challenge: string;
     way: string;
     includes: string[];
+    /** A line under the list, such as which plans include it (Sprint 66.2). */
+    note?: string;
     visual: ReactNode;
 }
 
@@ -133,29 +135,31 @@ function modules(name: string): Module[] {
         {
             key: 'packages',
             name: 'Sales packages for every seller',
-            title: 'Say yes to every seller. Earn at every level.',
-            challenge: 'Owners who won’t pay full commission go to a DIY site, and your agency never hears from them again.',
-            way: 'Offer private, agent-assisted or full-service sales under your brand. Fixed-fee packages are paid to your Stripe account upfront, and each one says which jobs your agent does.',
+            title: 'Set up a package for every seller.',
+            challenge: 'When full commission is all you offer, sellers who want something different go elsewhere, and you earn nothing.',
+            way: 'Offer four levels of service under your own brand, from full service to go it alone. You choose what’s included, what your agent does and what you charge.',
             includes: [
-                'Package builder with a live preview',
-                'You sell it, agent-assisted or agent sells it',
-                'Optional success fee, capped',
-                'Pay at settlement through Property.Credit or CampaignAgent',
+                'Build your packages and preview them as you go',
+                'Set your own prices, inclusions and commission',
+                'Take set fees upfront through your own Stripe account',
+                'Add an optional success fee',
+                'Let sellers pay at settlement through Property.Credit or CampaignAgent',
             ],
-            visual: <Stage>{slide.income}</Stage>,
+            visual: <PackageLevels />,
         },
         {
             key: 'listings',
             name: 'Listings and portals',
-            title: 'List once. Live everywhere, and complete before anyone sees it.',
+            title: 'List once. Go live everywhere that matters.',
             challenge:
-                'Listings wait days for copy, photos are the wrong shape, each portal needs its own upload, and a rejection is found days later.',
-            way: 'AI writes the listing from the facts or your voice note, photos are checked and cropped to 4:3, and one click sends it to realestate.com.au, Domain and socialrealestate.ai with each portal’s status live.',
+                'Writing copy, resizing photos and uploading to each portal takes time. If a listing is rejected, you may not find out for days.',
+            way: `Type the details or record a voice note, and AI drafts your listing. ${name} checks and crops your photos, then publishes to realestate.com.au, Domain and socialrealestate.ai in one click once you approve.`,
             includes: [
-                'Speak or type your listing',
-                'Photo checks, a crop tool and honest AI touch-ups',
-                'Approve with the buyer page in front of you',
-                'Live status per portal, and REAXML for any other',
+                'Create a listing by typing or speaking',
+                'Check, crop and enhance photos without misrepresenting the property',
+                'See exactly what buyers will see before you approve',
+                'Track each portal’s status and get clear instructions if something needs fixing',
+                'Send listings to other portals that accept REAXML',
             ],
             visual: <Stage>{slide.portals}</Stage>,
         },
@@ -163,104 +167,100 @@ function modules(name: string): Module[] {
             key: 'buyers',
             name: 'Buyers, inspections and offers',
             title: 'Never lose a buyer between the open home and the offer.',
-            challenge: 'Buyers sign a paper sheet at the open home, the notes stay in the agent’s head, and nobody follows up.',
-            way: 'Buyers check in by QR, agents leave a voice note, and every buyer is scored hot, warm or cold with the reasons. Private times are booked online and offers come in online.',
+            challenge: 'Names stay on a paper sheet, notes stay in the agent’s head, and interested buyers never get a call back.',
+            way: `Buyers check in with a QR code and agents record a quick voice note. ${name} scores each buyer hot, warm or cold, shows you why and sets the next step, so your agents know who to call first.`,
             includes: [
-                'QR check-in at every open home',
-                'Voice notes typed out for you',
-                'Likelihood score with every reason shown',
-                'Online offers and a buyer board',
+                'Check buyers in by QR code at every open home',
+                'Turn agents’ voice notes into written notes automatically',
+                'See the reasons behind every buyer’s score',
+                'Let buyers book private inspections online',
+                'Receive and manage offers in one place',
             ],
             visual: <Stage>{slide.buyers}</Stage>,
         },
         {
             key: 'pipeline',
             name: 'Pipeline and CRM',
-            title: 'Every seller from first call to sold.',
-            challenge: 'Seller prospects live in spreadsheets and agents’ heads, so follow-ups are missed and listings go to competitors.',
-            way: 'Every prospect is on one board with the next step set for you. New leads show a countdown to the reply deadline, and quick add works from any page or your phone.',
+            title: 'Follow every seller from first call to sold.',
+            challenge: 'When seller leads sit in spreadsheets and agents’ heads, follow-ups get missed and the listing goes to another agency.',
+            way: 'See every seller on one board, with the next step already set. A countdown on each new lead shows how long you have to reply, so your team can respond first and offer the package that suits.',
             includes: [
-                'New leads with a reply countdown',
-                'Next step set by each stage',
-                'Saved views for principals',
-                'Built for the phone, swipe to move',
+                'See how long you have to reply to every new lead',
+                'Get a clear next step at every stage',
+                'Manage appraisals and proposals alongside your pipeline',
+                'Save the views you check most as a principal',
+                'Add leads and update their progress from your phone',
             ],
-            visual: img('/images/marketing/app-dashboard.jpg', 'The agency dashboard with today’s tasks'),
+            visual: img('/images/marketing/app-pipeline.jpg', 'The seller pipeline: sellers at each stage, with the next step on each'),
         },
         {
             key: 'websites',
             name: 'Websites',
-            title: 'A website your agency is proud of.',
-            challenge: 'The agency website looks dated, and agents have no page of their own to send to sellers.',
-            way: 'Pick one of 10 professional designs. Your agency site, a site for every agent and every listing page go live together in your colours, and you edit them on the page.',
+            title: 'A website your agency is proud of. Live within 3 days.',
+            challenge:
+                'An outdated website, or none at all, makes it harder to win a seller’s trust. And without a page of their own, agents have nothing personal to send.',
+            way: 'Choose from 10 professional designs and add your colours. Your agency site, a site for every agent and a page for every listing launch together, giving your whole team a polished, consistent brand.',
             includes: [
-                '10 designs with real photography',
-                'A website for every agent, with reviews',
-                'Listing pages with map, suburb and repayments',
-                'Website builder with AI',
+                'Start with a complete design, including photography and wording',
+                'Give every agent their own website, with client reviews',
+                'Show buyers maps, suburb details and repayment estimates on every listing',
+                'Update your site yourself, with AI to help',
             ],
+            note: 'Use your own domain on Pro and Network.',
             visual: <Stage>{slide.websites}</Stage>,
         },
         {
             key: 'marketing',
             name: 'Marketing',
-            title: 'Every listing marketed in your brand, without the agency.',
-            challenge: 'Social posts, videos and brochures take hours, and every agent does them differently.',
-            way: 'AI writes a post for each platform from the listing facts, every listing gets a video in every shape, and brochures and campaigns use your brand kit. You see each post as the feed will before it goes.',
+            title: 'Market every listing like a big agency.',
+            challenge:
+                'Creating posts, videos and brochures takes hours, and when every agent does it their own way, your brand looks different each time.',
+            way: `Turn one listing into social posts, videos and a brochure, all in your brand. ${name} flags claims that need checking and shows you how each post will look, so nothing goes out until you approve it.`,
             includes: [
-                'Posts for Facebook, Instagram and LinkedIn',
-                'Listing videos in vertical, square and landscape',
-                'Brochures and campaigns in your brand kit',
-                'Risky claims flagged before anything goes out',
+                'Create posts written for Facebook, Instagram and LinkedIn',
+                'Get listing videos in vertical, square and landscape',
+                'Produce brochures and campaigns that match your brand',
+                'Check flagged claims before anything is published',
             ],
-            visual: (
-                <Panel
-                    title="Marketing for 9 Fig Tree Lane"
-                    rows={[
-                        ['Facebook post', 'Ready to approve'],
-                        ['Instagram Reel, 30 seconds', 'Ready to approve'],
-                        ['LinkedIn post', 'Ready to approve'],
-                        ['Brochure, A4', 'In your brand kit'],
-                        ['“Walk to school”', 'Check this claim'],
-                    ]}
-                    note="An example from the demo agency."
-                />
-            ),
+            note: 'Newsletters and paid ads are on Pro and Network. You are still responsible for what you advertise.',
+            visual: <MarketingPreview />,
         },
         {
             key: 'ai',
             name: `Ask ${name}`,
-            title: 'AI that does the admin. You approve it.',
-            challenge: 'Admin takes hours every week that agents should spend with sellers and buyers.',
-            way: `Type or say what you need on any page. Ask ${name} writes, moves and books things, shows what will change, and acts only when you press Do it. On your website it answers buyers from your listings.`,
+            title: `Ask ${name} does the admin. You have the final say.`,
+            challenge: 'Agents lose hours to admin every week, when that time is better spent with sellers and buyers.',
+            way: `Type or say what you need, and Ask ${name} drafts listings, updates your pipeline and books follow-ups. In your back office, nothing changes until you approve it. On your website, it answers buyers’ questions and books appraisals, day and night.`,
             includes: [
-                'Works on every back-office page',
-                'Shows every change before it happens',
-                'Website bot that books appraisals',
-                'Every action kept on the timeline',
+                'Ask for help from any page in your back office',
+                'Review every back-office change before it happens',
+                'Let your website assistant answer buyers and book appraisals',
+                'See a record of every action on the timeline',
             ],
             visual: <Stage>{slide.ai}</Stage>,
         },
         {
             key: 'team',
             name: 'Team, plans and reports',
-            title: 'See what every agent brings in.',
-            challenge: 'Principals can’t see who is performing, and pay for seats they can’t control.',
-            way: 'Put each agent on the plan that suits them and choose who pays. See each agent’s activity, send vendors their reports automatically, and recognise wins every fortnight.',
+            title: 'Build a team that wins more listings.',
+            challenge:
+                'Without a clear view of your team, leads go unanswered, good work goes unnoticed and you pay for software some agents barely use.',
+            way: 'Choose the right plan for each agent and decide who pays. See which leads need a reply, who’s performing well and who needs support, while your vendors get regular updates.',
             includes: [
-                'A plan per agent, agency or agent pays',
-                'Agent activity and reply times',
-                'Vendor reports without contact details',
-                `${name} Academy for your team`,
+                'Mix plans across your team, paid by the agency or the agent',
+                'See each agent’s activity and reply times',
+                'Schedule clear reports for your vendors, with buyers’ contact details kept private',
+                'Recognise your team’s wins every fortnight',
+                `Build skills with ${name} Academy`,
             ],
             visual: (
                 <Panel
                     title="Your team this fortnight"
                     rows={[
-                        ['Jess Morgan, Pro, agency pays', '14 enquiries, all answered'],
-                        ['Sam Reid, Starter, pays himself', '9 enquiries, 8 answered'],
-                        ['Priya Shah, Pro, agency pays', '11 enquiries, all answered'],
-                        ['Tom Nguyen, Starter, agency pays', '6 enquiries, 4 answered'],
+                        ['Jess Morgan · Pro', '3 listings won, all enquiries answered'],
+                        ['Sam Reid · Starter', '2 appraisals booked, all enquiries answered'],
+                        ['Priya Shah · Pro', '2 listings won, all enquiries answered'],
+                        ['Tom Nguyen · Starter', '1 appraisal booked, 2 enquiries need a reply'],
                     ]}
                     note="An example from the demo agency."
                 />
@@ -268,31 +268,76 @@ function modules(name: string): Module[] {
         },
         {
             key: 'move',
-            name: 'Move in free',
+            name: 'Switch for free',
             title: 'Switch without losing a listing.',
-            challenge: 'Moving systems feels like weeks of re-typing and a gap on the portals.',
-            way: 'We bring your contacts, listings, photos and history across and check every record before anything goes live. Two-way sync keeps your old CRM in step while you switch.',
+            challenge: 'Changing systems can feel like weeks of retyping, with the risk of your listings dropping off the portals.',
+            way: 'We move your contacts, listings, photos, notes and history for free, usually within a day. You get a full report to review before anything goes live, and your old CRM can stay in sync while your team changes over.',
             includes: [
-                'From Mantis, Rex, VaultRE, AgentBox or MRI Eagle',
-                'Checked before it goes live',
-                'Two-way CRM sync while you switch',
-                'Portal listings stay live',
+                'Move from Mantis, Rex, VaultRE, AgentBox, MRI Eagle or a spreadsheet',
+                'Review every check before you go live',
+                'Keep both systems in sync while you switch (Rex, VaultRE, AgentBox and MRI Eagle)',
+                'We’ll help you plan the switch so your portal listings stay live',
             ],
+            note: 'Starting a new agency? There’s nothing to move, so you can start fresh today.',
             visual: (
                 <Panel
                     title="Moving your agency from your old system"
                     rows={[
-                        ['Contacts', 'Checked'],
-                        ['Listings', 'Checked'],
-                        ['Photos', 'Copied'],
-                        ['Notes and history', 'Copied'],
-                        ['Portal listings', 'Stayed live'],
+                        ['Contacts', '✓ 2,418 moved, 6 to review'],
+                        ['Listings', '✓ 34 moved'],
+                        ['Photos', '✓ 1,206 moved'],
+                        ['Notes and history', '✓ 9,870 moved'],
+                        ['Portal listings', '✓ 34 live'],
                     ]}
-                    note="You see the check report before anything goes live."
+                    note="An example from the demo agency. You review the report before anything goes live."
                 />
             ),
         },
     ];
+}
+
+/** Marketing for one listing: a post, a Reel and a brochure, each waiting for approval (owner, 28 Dec 2026). */
+function MarketingPreview() {
+    const card = 'border-brand-line flex flex-col rounded-xl border bg-white p-3 shadow-[0_20px_40px_-28px_rgba(16,36,31,.5)]';
+    const ready = (
+        <span className="bg-tone-green-bg text-tone-green-fg mt-2 w-fit rounded-full px-2 py-0.5 text-xs font-semibold">Ready to approve</span>
+    );
+
+    return (
+        <div
+            className="bg-brand-ink rounded-2xl p-5 sm:p-6"
+            aria-label="Marketing for 9 Fig Tree Lane: a Facebook post, an Instagram Reel and a brochure, each ready to approve"
+        >
+            <p className="text-sm font-semibold text-white">Marketing for 9 Fig Tree Lane</p>
+            <div className="mt-4 grid grid-cols-3 gap-3 text-xs">
+                <div className={card}>
+                    <span className="text-brand-muted font-semibold">Facebook post</span>
+                    <img src="/images/site-templates/coastal-hero.jpg" alt="" className="mt-2 aspect-[4/3] w-full rounded-md object-cover" />
+                    <span className="mt-2">Just listed in Parkside: 4 bedrooms, a big backyard and a short walk to the park.</span>
+                    {ready}
+                </div>
+                <div className={card}>
+                    <span className="text-brand-muted font-semibold">Instagram Reel, 30s</span>
+                    <img src="/images/site-templates/coastal-hero.jpg" alt="" className="mt-2 aspect-[9/14] w-full rounded-md object-cover" />
+                    {ready}
+                </div>
+                <div className={card}>
+                    <span className="text-brand-muted font-semibold">Brochure, A4</span>
+                    <div className="mt-2 aspect-[3/4] w-full rounded-md border border-[#e3e8e5] p-2">
+                        <div className="bg-brand-ink h-2 w-1/2 rounded" />
+                        <img src="/images/site-templates/coastal-hero.jpg" alt="" className="mt-2 aspect-[4/3] w-full rounded object-cover" />
+                        <div className="mt-2 h-1.5 w-full rounded bg-[#e3e8e5]" />
+                        <div className="mt-1 h-1.5 w-3/4 rounded bg-[#e3e8e5]" />
+                    </div>
+                    {ready}
+                </div>
+            </div>
+            <div className="bg-tone-orange-bg text-tone-orange-fg mt-4 rounded-xl px-4 py-3 text-sm">
+                <b>Check this claim:</b> “Walk to school”. Confirm the distance before publishing.
+            </div>
+            <p className="mt-3 text-xs text-white/60">An example from the demo agency.</p>
+        </div>
+    );
 }
 
 /**
@@ -328,11 +373,11 @@ export default function Features({ areas, count }: FeaturesProps) {
             <section className="bg-brand-ink pb-16 text-white">
                 <div className="mx-auto max-w-6xl px-4 pt-10 sm:px-6 lg:pt-16">
                     <h1 className="font-display max-w-[15ch] text-5xl leading-[1.02] font-bold tracking-tight sm:text-6xl">
-                        Why agencies choose {name}.
+                        From day one to sold, all in one place.
                     </h1>
                     <p className="mt-5 max-w-2xl text-lg text-white/75">
-                        Follow an agency from sign-up to sold. Every step runs on one platform, so nothing is typed twice and no buyer or seller is
-                        lost between tools.
+                        See how {name} supports your agency at every step, whether you’re starting out or switching over. Enter details once, and keep
+                        every buyer and seller in one place.
                     </p>
                     <Journey />
                 </div>
@@ -347,15 +392,7 @@ export default function Features({ areas, count }: FeaturesProps) {
                 >
                     <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 sm:px-6 lg:grid-cols-2 lg:gap-16">
                         <div className={cn(i % 2 === 1 && 'lg:order-2')}>
-                            <p className="text-brand-green flex items-center gap-2.5 font-semibold">
-                                <span
-                                    className="bg-brand-mint font-display grid size-7 place-items-center rounded-lg font-extrabold"
-                                    aria-hidden="true"
-                                >
-                                    {i + 1}
-                                </span>
-                                {m.name}
-                            </p>
+                            <p className="text-brand-green font-semibold">{m.name}</p>
                             <h2 id={`${m.key}-title`} className="font-display mt-3 max-w-[20ch] text-4xl leading-[1.05] font-bold tracking-tight">
                                 {m.title}
                             </h2>
@@ -380,6 +417,7 @@ export default function Features({ areas, count }: FeaturesProps) {
                                     </li>
                                 ))}
                             </ul>
+                            {m.note && <p className="text-brand-muted mt-4 text-sm">{m.note}</p>}
                         </div>
                         <div>{m.visual}</div>
                     </div>
