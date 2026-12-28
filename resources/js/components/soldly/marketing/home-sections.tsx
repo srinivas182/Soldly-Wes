@@ -617,17 +617,30 @@ export function Founding({ offer }: { offer: FoundingOffer }) {
     );
 }
 
-export function FinalCta({ name, trialDays }: { name: string; trialDays: number }) {
+/** The closing call to action; pages can give their own heading, line and note (Sprint 65.2). */
+export function FinalCta({
+    name,
+    trialDays,
+    title = 'Your agency. Your way. Live within 3 days.',
+    text,
+    note = 'No setup fee. No lock-in contract.',
+}: {
+    name: string;
+    trialDays: number;
+    title?: string;
+    text?: string;
+    note?: string;
+}) {
     return (
         <section aria-labelledby="final-title" className="bg-brand-green py-20 text-white sm:py-24">
             <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-10 px-4 sm:px-6 lg:flex-row lg:items-end">
                 <div>
                     <SectionTitle id="final-title" className="max-w-[16ch]">
-                        Your agency. Your way. Live within 3 days.
+                        {title}
                     </SectionTitle>
                     <p className="mt-4 text-lg text-white/80">
-                        Choose your website design, set your packages and start saying yes to every seller. Try {name} free for {trialDays} days, and
-                        we’ll move your data across at no cost.
+                        {text ??
+                            `Choose your website design, set your packages and start saying yes to every seller. Try ${name} free for ${trialDays} days, and we’ll move your data across at no cost.`}
                     </p>
                 </div>
                 <div className="flex flex-wrap gap-3">
@@ -640,7 +653,7 @@ export function FinalCta({ name, trialDays }: { name: string; trialDays: number 
                     <DemoLink className="inline-flex min-h-12 items-center rounded-full border border-white/55 px-6 font-semibold whitespace-nowrap">
                         Book a free demo
                     </DemoLink>
-                    <p className="w-full text-sm text-white/70">No setup fee. No lock-in contract.</p>
+                    <p className="w-full text-sm text-white/70">{note}</p>
                 </div>
             </div>
         </section>

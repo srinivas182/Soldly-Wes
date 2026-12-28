@@ -95,7 +95,7 @@ describe('SoldSolo for agencies home page (Sprint 52.2)', () => {
 
         expect(within(pricing).getByText('$149')).toBeInTheDocument();
         expect(within(pricing).getByText('Recommended')).toBeInTheDocument();
-        expect(within(pricing).getByText('No credit card required to start your trial.')).toBeInTheDocument();
+        expect(within(pricing).getByText('No card needed for your free trial.')).toBeInTheDocument();
         expect(within(pricing).getByText('or $3,990 a year')).toBeInTheDocument();
         expect(within(pricing).getByRole('link', { name: 'Start free trial of Pro' })).toHaveAttribute('href', '/agencies/join?plan=pro');
     });

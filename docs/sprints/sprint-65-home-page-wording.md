@@ -55,3 +55,21 @@ sell fixed-fee packages, so the "say yes to every seller" message is ours alone.
 
 Tests: `platform-pages.test.tsx`, `partners.test.tsx`, `tests/Feature/Platform/HomeWordingTest.php`, `SeoTest`,
 `AgentPricingTest`.
+
+## 65.2 How it works page (owner, 28 December 2026)
+
+Source: "How it works page 28122026". Wes's note: agents' sites can't be live in 10 minutes. The new wording keeps
+"about 10 minutes" only for filling in the sign-up (plan, web address, design and team) and promises the agency live
+within 3 days, matching the home page.
+
+- Heading "From sign-up to live within 3 days." and the new sub-heading.
+- The three steps and their four points each, in the owner's words. "Nothing is lost" and the repeated "buyers
+  never see a gap" are gone; the report before go-live is the proof.
+- CRM sync names the systems it works with (Rex, VaultRE, AgentBox and MRI Eagle); Mantis and spreadsheets are
+  imported, not synced.
+- Under the buttons: "Already have listings online? We'll help you plan the switch so they stay live."
+- Its own closing section: "Ready to say yes to every seller?", "No card needed. No setup fee. No lock-in contract."
+- Home page: the FAQ says "We'll bring your data across" and adds spreadsheets; the pricing note says "No card
+  needed for your free trial."
+
+Tests: `resources/js/pages/platform/how-it-works.test.tsx`.

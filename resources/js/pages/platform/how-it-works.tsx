@@ -1,28 +1,40 @@
 import { Link, usePage } from '@inertiajs/react';
 
-import { FinalCta, STEPS } from '@/components/soldly/marketing/home-sections';
+import { FinalCta } from '@/components/soldly/marketing/home-sections';
 import PlatformLayout from '@/layouts/platform-layout';
 import { type SharedData } from '@/types';
 
-/** What happens in each step, in more detail than the home page (Sprint 52.2). */
-const details: string[][] = [
+/** The three steps, in the owner's wording (Sprint 65.2, 28 Dec 2026). */
+const steps: [string, string, string[]][] = [
     [
-        'Choose your plan and how many agents, and see the total add up.',
-        'Pick your web address, with a live check that it is free.',
-        'Preview every website design full page with your agency’s name, and choose one.',
-        'Add your agency and your team. No card needed for the trial.',
+        'Set up your agency',
+        'Choose your plan, web address, design and team in about 10 minutes.',
+        [
+            'Select your plan and number of agents, and see your total cost upfront',
+            'Choose your web address and check instantly that it’s available',
+            'Preview all 10 website designs with your agency’s name',
+            'Add your agency details and team, with no card needed for your free trial',
+        ],
     ],
     [
-        'Tell us your current system: Mantis, Rex, VaultRE, AgentBox, MRI Eagle or a spreadsheet.',
-        'We bring across contacts, listings, photos, notes and history.',
-        'Every record is checked, and you see the report before anything goes live.',
-        'Two-way sync can keep your old CRM in step while your team switches.',
+        'Bring your data, or start fresh',
+        'Switching systems? We’ll move your data for free. New agency? Go straight to step 3.',
+        [
+            'Move from Mantis, Rex, VaultRE, AgentBox, MRI Eagle or a spreadsheet',
+            'Bring across your contacts, listings, photos, notes and history',
+            'Review a full report before anything goes live',
+            'Keep your old CRM in sync while your team changes over (Rex, VaultRE, AgentBox and MRI Eagle)',
+        ],
     ],
     [
-        'Your website, every agent’s site and your listing pages are live from sign-up.',
-        'Set your private-sale packages and connect Stripe, so owners pay your agency.',
-        'Connect realestate.com.au and Domain, and publish to socialrealestate.ai automatically.',
-        'Your listings stay live on the portals the whole time, so buyers never see a gap.',
+        'Go live and say yes to every seller',
+        'Launch your brand, set your packages and start listing.',
+        [
+            'Launch your agency website, agent sites and listing pages together',
+            'Create private, agent-assisted and full-service packages at your own prices',
+            'Connect Stripe so package payments go straight to your agency',
+            'Connect realestate.com.au and Domain, and publish to socialrealestate.ai',
+        ],
     ],
 ];
 
@@ -34,13 +46,13 @@ export default function HowItWorks() {
         <PlatformLayout title="How it works">
             <section className="mx-auto max-w-6xl px-4 pt-12 pb-20 sm:px-6">
                 <h1 className="font-display max-w-[18ch] text-5xl leading-[1.02] font-bold tracking-tight sm:text-6xl">
-                    From sign-up to live in a day.
+                    From sign-up to live within 3 days.
                 </h1>
                 <p className="text-brand-muted mt-5 max-w-2xl text-lg">
-                    Three steps to run your agency, and its private-sale business, on {name}. We do the heavy lifting of moving your data.
+                    Three simple steps to run your agency your way. Starting fresh or switching systems, we’ll help you get set up.
                 </p>
                 <ol className="border-brand-ink mt-14 border-t-2">
-                    {STEPS.map(([title, text], i) => (
+                    {steps.map(([title, text, details], i) => (
                         <li key={title} className="border-brand-line grid gap-6 border-b py-10 md:grid-cols-[120px_1fr_1.2fr]">
                             <span className="font-display text-brand-green text-7xl leading-none font-extrabold" aria-hidden="true">
                                 {i + 1}
@@ -53,7 +65,7 @@ export default function HowItWorks() {
                                 <p className="text-brand-muted mt-2 text-lg">{text}</p>
                             </div>
                             <ul className="space-y-2">
-                                {details[i].map((d) => (
+                                {details.map((d) => (
                                     <li key={d} className="flex gap-3">
                                         <span
                                             aria-hidden="true"
@@ -74,8 +86,15 @@ export default function HowItWorks() {
                         More about switching
                     </Link>
                 </div>
+                <p className="text-brand-muted mt-4">Already have listings online? We’ll help you plan the switch so they stay live.</p>
             </section>
-            <FinalCta name={name} trialDays={14} />
+            <FinalCta
+                name={name}
+                trialDays={14}
+                title="Ready to say yes to every seller?"
+                text={`Launch your own agency or bring your existing one across. Try ${name} free for 14 days, and we’ll move your data at no cost.`}
+                note="No card needed. No setup fee. No lock-in contract."
+            />
         </PlatformLayout>
     );
 }

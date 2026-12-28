@@ -176,7 +176,7 @@ function Plans({ plans, srePercent, trialDays }: { plans: AgencyPlan[]; srePerce
                         </div>
                     ))}
                 </div>
-                <p className="text-brand-muted mt-4 text-sm">No credit card required to start your trial.</p>
+                <p className="text-brand-muted mt-4 text-sm">No card needed for your free trial.</p>
                 <Link href="/pricing" className="text-brand-green mt-3 inline-block font-semibold underline underline-offset-4">
                     Compare every plan in detail
                 </Link>
