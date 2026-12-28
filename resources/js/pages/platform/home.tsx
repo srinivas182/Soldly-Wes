@@ -22,7 +22,7 @@ import { BookCallLink } from '@/components/soldly/price-cards';
 import { RecentlyAdded } from '@/components/soldly/showcase';
 import PlatformLayout from '@/layouts/platform-layout';
 import { formatCents } from '@/lib/money';
-import { gstSentence, plusGst, priceUnit, type PricingModel } from '@/lib/plan-pricing';
+import { firstAgentPrice, gstSentence, plusGst, priceUnit, type PricingModel } from '@/lib/plan-pricing';
 import { type SharedData } from '@/types';
 
 export interface AgencyPlan {
@@ -61,36 +61,20 @@ interface PlatformHomeProps {
  * The price on a plan card (Sprint 52.2: "Priced per agent"). An agency fee plus a price per agent shows the
  * per-agent price as the big number and the agency fee under it; every other plan shows its price as before.
  */
-/** The team size each plan's example total uses (Sprint 65.1, owner wording 28 Dec 2026). */
-const EXAMPLE_AGENTS: Record<string, number> = { starter: 1, pro: 3, network: 10 };
-
-function exampleLabel(agents: number): string {
-    if (agents === 1) {
-        return 'Solo agent total';
-    }
-
-    return agents <= 5 ? `${agents}-agent team total` : `${agents}-agent group total`;
-}
-
 function PlanPrice({ plan, gstPercent }: { plan: AgencyPlan; gstPercent: number }) {
-    const perAgent = plan.pricing_model === 'per_agency' && plan.included_agents === 0 && (plan.extra_agent_monthly_cents ?? 0) > 0;
-    if (perAgent) {
-        const agents = EXAMPLE_AGENTS[plan.slug] ?? 1;
-        const total = plan.monthly_price_cents + agents * (plan.extra_agent_monthly_cents ?? 0);
+    const first = firstAgentPrice(plan);
+    if (first) {
+        // The agency fee and the first agent together (owner, 28 Dec 2026), the same as /pricing.
         return (
             <>
                 <p className="mt-6">
-                    <span className="font-display text-5xl font-extrabold tracking-tight">{formatCents(plan.extra_agent_monthly_cents ?? 0)}</span>
-                    <span className="font-semibold">{plusGst(gstPercent)}</span>
-                    <span className="text-brand-muted"> per agent a month</span>
+                    <span className="font-display text-5xl font-extrabold tracking-tight">{formatCents(first.monthly)}</span>
+                    <span className="text-brand-muted"> a month{plusGst(gstPercent)}</span>
                 </p>
-                <p className="text-brand-muted text-sm">
-                    plus {formatCents(plan.monthly_price_cents)}
-                    {plusGst(gstPercent)} a month for the agency
-                </p>
-                <p className="text-brand-ink mt-1 text-sm font-semibold">
-                    {exampleLabel(agents)}: {formatCents(total)}
-                    {plusGst(gstPercent)} a month
+                <p className="font-semibold">Includes your first agent</p>
+                <p className="text-brand-muted">Extra agents {formatCents(first.extraMonthly)} each a month</p>
+                <p className="text-brand-muted mt-1">
+                    Yearly: {formatCents(first.yearly)}, plus {formatCents(first.extraYearly)} per extra agent{plusGst(gstPercent)}
                 </p>
             </>
         );
@@ -119,10 +103,11 @@ function Plans({ plans, srePercent, trialDays }: { plans: AgencyPlan[]; srePerce
             <div className="mx-auto max-w-6xl px-4 sm:px-6">
                 <SectionTitle id="pricing-title">Simple pricing that grows with your agency.</SectionTitle>
                 <p className="text-brand-muted mt-5 max-w-2xl text-lg">
-                    One monthly agency fee, plus a set price for each agent. Try any plan free for {trialDays} days, or pay yearly and get 12 months
-                    for the price of 10. {gstPercent > 0 ? 'Prices exclude GST.' : gstSentence(gstPercent)}
+                    Every plan includes your first agent. Try any plan free for {trialDays} days, with no card needed and no lock-in contract.{' '}
+                    {gstPercent > 0 ? 'Prices exclude GST.' : gstSentence(gstPercent)}
                 </p>
-                <div className="border-brand-line mt-12 grid overflow-hidden rounded-2xl border bg-white md:grid-cols-3">
+                <p className="text-brand-green mt-8 font-semibold">Pay yearly and get 12 months for the price of 10.</p>
+                <div className="border-brand-line mt-4 grid overflow-hidden rounded-2xl border bg-white md:grid-cols-3">
                     {plans.map((plan) => (
                         <div
                             key={plan.slug}
@@ -148,7 +133,7 @@ function Plans({ plans, srePercent, trialDays }: { plans: AgencyPlan[]; srePerce
                             )}
                             {(plan.ai_credits ?? 0) > 0 && (
                                 <p className="text-brand-green mt-2 text-sm font-semibold">
-                                    {(plan.ai_credits ?? 0).toLocaleString('en-AU')} AI credits a month for the agency
+                                    {(plan.ai_credits ?? 0).toLocaleString('en-AU')} AI credits a month, shared by the agency
                                 </p>
                             )}
                             <ul className="mt-5 flex-1 space-y-2">
@@ -167,16 +152,18 @@ function Plans({ plans, srePercent, trialDays }: { plans: AgencyPlan[]; srePerce
                             ) : (
                                 <Link
                                     href={`/agencies/join?plan=${plan.slug}`}
-                                    aria-label={`Start free trial of ${plan.name}`}
+                                    aria-label={`Start my free trial of ${plan.name}`}
                                     className={`mt-6 inline-flex min-h-12 items-center justify-center rounded-full px-5 font-semibold ${plan.highlighted ? 'bg-brand-ink text-white' : 'border-brand-ink border'}`}
                                 >
-                                    Start free trial
+                                    Start my free trial
                                 </Link>
                             )}
                         </div>
                     ))}
                 </div>
-                <p className="text-brand-muted mt-4 text-sm">No card needed for your free trial.</p>
+                <p className="text-brand-muted mt-4 text-sm">
+                    Portal fees may apply. Mix and match plans across your team; agency features, such as your own domain, follow the agency’s plan.
+                </p>
                 <Link href="/pricing" className="text-brand-green mt-3 inline-block font-semibold underline underline-offset-4">
                     Compare every plan in detail
                 </Link>
