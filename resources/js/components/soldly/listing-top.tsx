@@ -216,7 +216,7 @@ function Thumbs({
                 ref={list}
                 onScroll={measure}
                 className={cn(
-                    'flex snap-x snap-mandatory scroll-px-1 gap-2 overflow-x-auto overscroll-x-contain scroll-smooth p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden',
+                    'flex snap-x snap-mandatory scroll-px-1 [scrollbar-width:none] gap-2 overflow-x-auto overscroll-x-contain scroll-smooth p-1 [&::-webkit-scrollbar]:hidden',
                     vertical && 'lg:max-h-full lg:snap-y lg:flex-col lg:overflow-x-visible lg:overflow-y-auto',
                     className,
                 )}
