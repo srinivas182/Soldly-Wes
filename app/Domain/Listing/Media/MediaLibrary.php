@@ -19,7 +19,10 @@ use InvalidArgumentException;
  */
 class MediaLibrary
 {
-    public const DOC_KINDS = ['disclosure' => 'Disclosure document', 'building_report' => 'Building and pest report', 'strata_report' => 'Strata report', 'other' => 'Other'];
+    public const DOC_KINDS = ['price_guide' => 'Agent price guide', 'disclosure' => 'Disclosure document', 'building_report' => 'Building and pest report', 'strata_report' => 'Strata report', 'other' => 'Other'];
+
+    /** The agent's price guide (Statement of Information in Victoria) is shown to everyone on the listing page (Sprint 67.1). */
+    public const PUBLIC_DOC_KINDS = ['price_guide'];
 
     /** Hashes this close (out of 64 bits) are the same shot, give or take a little cropping or light. */
     private const DUPLICATE_DISTANCE = 6;

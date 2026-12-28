@@ -28,6 +28,7 @@ import {
 import { ListingPreviewBar, type ListingPreviewInfo } from '@/components/soldly/listing-preview-bar';
 import { ListingTop, listingTop, TOPS_WITH_OVERVIEW } from '@/components/soldly/listing-top';
 import { CurrencyPrice, LanguageLinks, type Money } from '@/components/soldly/overseas-buyer';
+import { PriceGuide } from '@/components/soldly/price-guide';
 import { KeyFacts, PropertyCard, type PropertyCardData } from '@/components/soldly/property-card';
 import { ReportButton } from '@/components/soldly/report-button';
 import { Stars } from '@/components/soldly/results-figures';
@@ -71,6 +72,8 @@ export interface PropertyPageData extends PropertyCardData {
     reel?: ListingReel | null;
     track_record?: { name: string; median_days: number | null; count: number; rating: number | null; reviews: number; ready: boolean } | null;
     documents: string[];
+    /** The agent price guide PDF, shown beside the price (Sprint 67.1). */
+    price_guide_pdf?: { url: string; label: string } | null;
     map: string | null;
     can_enquire: boolean;
     inspections?: PublicInspection[];
@@ -301,7 +304,10 @@ export default function Property({
                     </p>
                 )}
             </div>
-            <p className="text-3xl font-bold tracking-tight">{listing.price}</p>
+            <div className="flex flex-wrap items-center gap-x-6 gap-y-1">
+                <p className="text-3xl font-bold tracking-tight">{listing.price}</p>
+                {listing.price_guide_pdf && <PriceGuide guide={listing.price_guide_pdf} address={listing.address} />}
+            </div>
             {money && <CurrencyPrice money={money} />}
             <h1 className="text-xl font-semibold">{listing.address}</h1>
             <p className="text-brand-muted">{listing.type}</p>

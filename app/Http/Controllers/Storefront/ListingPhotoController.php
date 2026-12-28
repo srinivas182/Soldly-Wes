@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Storefront;
 
 use App\Domain\Listing\Enums\MediaType;
+use App\Domain\Listing\Media\MediaLibrary;
 use App\Domain\Listing\Media\MediaStore;
 use App\Domain\Listing\Models\Listing;
 use App\Domain\Listing\Models\ListingMedia;
@@ -11,6 +12,7 @@ use App\Domain\Marketing\Templates\MarketingAssets;
 use App\Domain\Storefront\CurrentStorefront;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -29,8 +31,10 @@ class ListingPhotoController extends Controller
         abort_if($model === null || ! in_array($model->status, PublicListings::VISIBLE, true), 404);
 
         /** @var ListingMedia|null $item */
-        $item = $model->media()->whereIn('type', [MediaType::Photo->value, MediaType::FloorPlan->value])->find($media);
-        abort_if($item === null, 404);
+        $item = $model->media()->where(fn ($q) => $q->whereIn('type', [MediaType::Photo->value, MediaType::FloorPlan->value])
+            // The agent price guide is public (Sprint 67.1); other documents are shared only through the vault.
+            ->orWhere(fn ($d) => $d->where('type', MediaType::Document->value)->whereIn('doc_kind', MediaLibrary::PUBLIC_DOC_KINDS)))->find($media);
+        abort_if($item === null || ($item->type === MediaType::Document && $file !== 'file.pdf'), 404);
 
         $pdf = $file === 'file.pdf';
         $size = basename($file, '.jpg');
@@ -44,7 +48,14 @@ class ListingPhotoController extends Controller
         $bytes = $store->get($path);
         abort_if($bytes === null, 404);
 
-        return $this->send($bytes, $pdf ? 'application/pdf' : 'image/jpeg', $etag);
+        $response = $this->send($bytes, $pdf ? 'application/pdf' : 'image/jpeg', $etag);
+        if ($pdf) {
+            // Opens in the page's viewer; "Download" asks for a file with a readable name (Sprint 67.1).
+            $name = Str::slug($model->displayAddress().' '.($item->type === MediaType::Document ? 'price guide' : 'floor plan')).'.pdf';
+            $response->headers->set('Content-Disposition', ($request->boolean('download') ? 'attachment' : 'inline').'; filename="'.$name.'"');
+        }
+
+        return $response;
     }
 
     /** The listing's link-preview image (made with its marketing pieces). */

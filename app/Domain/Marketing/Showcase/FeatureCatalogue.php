@@ -60,6 +60,7 @@ final class FeatureCatalogue
                     ['title' => 'Buyer matching', 'body' => 'Buyers set what they want once and hear first when a home matches.', 'sprint' => '9'],
                     ['title' => 'Enquiries, inspections and offers', 'body' => 'Buyer questions, open homes, private inspections and offers handled online.', 'sprint' => '7'],
                     ['title' => 'Contract before listing', 'body' => 'The contract of sale is ready before the home goes live, so a buyer can sign quickly.', 'sprint' => '17'],
+                    ['title' => 'Agent price guide on the listing', 'body' => 'Upload your price guide as a PDF (the Statement of Information in Victoria). Buyers open it from a link beside the price, read it on the page and can download it.', 'sprint' => '67'],
                     ['title' => 'Rentals', 'body' => 'Lease homes and help private landlords rent out their place.', 'sprint' => '30'],
                 ]],
                 ['name' => 'Running the agency', 'items' => [

@@ -211,7 +211,12 @@ class PublicListings
             'video_player' => $video?->url !== null ? TourLinks::video($video->url) : null,
             'reel' => app(ListingReels::class)->publicReel($listing),
             'track_record' => $this->trackRecord($listing),
-            'documents' => array_values($media->where('type', MediaType::Document)->where('visibility', 'on_request')
+            // The agent price guide (Sprint 67.1): the newest PDF, opened on the page.
+            'price_guide_pdf' => ($guide = $media->where('type', MediaType::Document)->whereIn('doc_kind', MediaLibrary::PUBLIC_DOC_KINDS)
+                ->where('mime_type', 'application/pdf')->sortByDesc('id')->first()) !== null
+                ? ['url' => "/listing-photos/{$listing->public_id}/{$guide->id}/file.pdf", 'label' => MediaLibrary::DOC_KINDS['price_guide']]
+                : null,
+            'documents' => array_values($media->where('type', MediaType::Document)->where('visibility', 'on_request')->whereNotIn('doc_kind', MediaLibrary::PUBLIC_DOC_KINDS)
                 ->map(fn (ListingMedia $m) => MediaLibrary::DOC_KINDS[$m->doc_kind ?? 'other'] ?? 'Document')->toBase()
                 ->merge(Document::query()->where('listing_id', $listing->id)->whereIn('sharing', ['on_request', 'buyers'])->whereNotNull('current_version_id')->get()
                     ->map(fn (Document $d) => $d->kindLabel()))
