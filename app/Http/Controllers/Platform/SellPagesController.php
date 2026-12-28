@@ -123,8 +123,8 @@ class SellPagesController extends Controller
     public function pricing(): Response
     {
         $this->seo->set([
-            'title' => 'Pricing for agencies and agents',
-            'description' => 'A flat fee for the agency plus a price per agent, with what each plan includes. Listed on socialrealestate.ai, realestate.com.au and Domain. Prices are before GST.',
+            'title' => 'Simple pricing that grows with your agency',
+            'description' => 'Every plan includes your first agent, with what each plan includes. Publish to realestate.com.au, Domain and socialrealestate.ai. Free trial, no card needed, no lock-in. Prices exclude GST.',
             'indexable' => true, 'canonical' => '/pricing',
         ]);
         $plans = $this->plans();
@@ -132,6 +132,7 @@ class SellPagesController extends Controller
 
         return Inertia::render('platform/pricing', [
             'plans' => $plans,
+            'trialDays' => (int) (AgencyPlan::query()->active()->min('trial_days') ?? 14),
             'comparison' => FeatureCatalogue::comparison($slugs, (array) app(Settings::class)->get('agent_tools.off_by_plan', [])),
         ]);
     }

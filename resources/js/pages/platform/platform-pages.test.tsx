@@ -97,23 +97,31 @@ describe('SoldSolo for agencies home page (Sprint 52.2)', () => {
 
         expect(within(pricing).getByText('$149')).toBeInTheDocument();
         expect(within(pricing).getByText('Recommended')).toBeInTheDocument();
-        expect(within(pricing).getByText('No card needed for your free trial.')).toBeInTheDocument();
+        expect(within(pricing).getByText('Pay yearly and get 12 months for the price of 10.')).toBeInTheDocument();
+        expect(within(pricing).getByText(/Portal fees may apply/)).toBeInTheDocument();
         expect(within(pricing).getByText('or $3,990 a year')).toBeInTheDocument();
-        expect(within(pricing).getByRole('link', { name: 'Start free trial of Pro' })).toHaveAttribute('href', '/agencies/join?plan=pro');
+        expect(within(pricing).getByRole('link', { name: 'Start my free trial of Pro' })).toHaveAttribute('href', '/agencies/join?plan=pro');
     });
 
-    it('shows an agency fee plus a price per agent with the per-agent price first', () => {
+    it('shows an agency fee plus a price per agent as one total with the first agent included (owner, 28 Dec 2026)', () => {
         render(
             <PlatformHome
-                plans={[plan('starter', 'Starter', 5000, { pricing_model: 'per_agency', included_agents: 0, extra_agent_monthly_cents: 9900 })]}
+                plans={[
+                    plan('starter', 'Starter', 5000, {
+                        pricing_model: 'per_agency',
+                        included_agents: 0,
+                        extra_agent_monthly_cents: 9900,
+                        extra_agent_yearly_cents: 99000,
+                    }),
+                ]}
                 faqs={[]}
             />,
         );
         const pricing = screen.getByRole('heading', { name: 'Simple pricing that grows with your agency.' }).closest('section')!;
-        expect(within(pricing).getByText('$99')).toBeInTheDocument();
-        expect(within(pricing).getByText(/per agent a month/)).toBeInTheDocument();
-        expect(within(pricing).getByText(/plus \$50/)).toBeInTheDocument();
-        expect(within(pricing).getByText(/Solo agent total: \$149/)).toBeInTheDocument();
+        expect(within(pricing).getByText('$149')).toBeInTheDocument();
+        expect(within(pricing).getByText('Includes your first agent')).toBeInTheDocument();
+        expect(within(pricing).getByText('Extra agents $99 each a month')).toBeInTheDocument();
+        expect(within(pricing).getByText(/Yearly: \$1,490, plus \$990 per extra agent/)).toBeInTheDocument();
     });
 
     it('books live demos on HQ’s booking page when set, and shows the founding offer only when it is on', () => {
