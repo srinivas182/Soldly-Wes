@@ -28,6 +28,10 @@ export default function Terms({ legal, contact }: Props) {
             <ul>
                 <li>You must have the right to sell or advertise the property and to use the photos and documents you upload.</li>
                 <li>Listings must be accurate and follow the law in your state, including disclosure and underquoting rules.</li>
+                <li>
+                    Agencies own the contacts, listings and sale records they add to SoldSolo. We store and use them only to run the service for you,
+                    as our privacy policy explains.
+                </li>
                 <li>You give SoldSolo permission to display and send your listing to the portals and partners you or your agency choose.</li>
                 <li>We may remove content that is unlawful, misleading or breaks these terms.</li>
             </ul>

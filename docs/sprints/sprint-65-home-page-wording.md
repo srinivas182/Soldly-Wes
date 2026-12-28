@@ -73,3 +73,24 @@ within 3 days, matching the home page.
   needed for your free trial."
 
 Tests: `resources/js/pages/platform/how-it-works.test.tsx`.
+
+## 65.3 Follow-ups (owner: "update as per your advice", 28 December 2026)
+
+- Demo band: a new close-up of the "To do today" list replaces the full dashboard (readable at that size, no overdue
+  deadline). The hero and Why Soldly dashboard picture is retaken too: no overdue cooling-off task and no old
+  "Switch on auto-publish" banner.
+- Terms: a line that agencies own the contacts, listings and sale records they add, and that Soldly uses them only to
+  run the service. The "Who owns my data?" answer matches it. To be read by the owner's lawyer.
+- Two new questions: portals during the free trial (yes, on the agency's own portal accounts; trials count as active
+  in PlanLimits) and cancelling (the plan runs to the end of the paid month or year, no further charge, no refund of
+  time already paid for, apart from Australian Consumer Law rights; this is how AgencyBilling::cancel works).
+- Switching section: "Switch in a day, with a plan to keep your listings live." "Nothing is lost" and "buyers
+  never see a gap" are replaced by the report before go-live and planning the change together.
+- "Most popular" on /pricing: no change needed. Agency plan cards there carry no badge; the label is only on the
+  private-seller package cards.
+
+Tests: `HomeWordingTest` covers the new questions; `platform-pages.test.tsx` the switching section.
+- Designs page (/designs, owner wording): "Your name. Your brand. Your website, live within 3 days." and the new
+  sub-heading. Checked: the on-page website editor (colours, fonts, text) is not limited by plan, so the line is true
+  on Starter too. Pro's pricing line now says "Use your own domain name" instead of "...and customise your website",
+  which wrongly suggested Starter can't edit.

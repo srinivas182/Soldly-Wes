@@ -32,7 +32,7 @@ class AgentPricing
             'Create and run paid ads (ad spend not included)',
             'Team goals, scorecards and AI lead summaries',
             'An AI phone line for each listing',
-            'Use your own domain and customise your website',
+            'Use your own domain name',
             'Up to 3 offices',
         ], []],
         'network' => [24900, null, 'For groups and franchises managing multiple offices.', [
@@ -51,7 +51,8 @@ class AgentPricing
         'Your own private-sale packages, paid to you' => 'Your own sales packages for every type of seller',
         'Paid ads for listings and agents' => 'Create and run paid ads (ad spend not included)',
         'Goals, scorecards and AI lead briefs' => 'Team goals, scorecards and AI lead summaries',
-        'Your own domain and the template editor' => 'Use your own domain and customise your website',
+        'Your own domain and the template editor' => 'Use your own domain name',
+        'Use your own domain and customise your website' => 'Use your own domain name',
         'Networks, referrals and shared project stock' => 'Share referrals and project listings across your network',
         'Everything to list, sell and run a small agency.' => 'Everything you need to launch and run your own agency.',
         'Automations, marketing and AI for a growing team.' => 'More automation, marketing and AI to help your team grow.',

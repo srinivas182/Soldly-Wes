@@ -15,11 +15,11 @@ export default function Designs({ designs }: { designs: Design[] }) {
         <PlatformLayout title="Website designs for agencies">
             <section className="mx-auto max-w-6xl px-4 pt-12 pb-20 sm:px-6">
                 <h1 className="font-display max-w-[18ch] text-5xl leading-[1.02] font-bold tracking-tight sm:text-6xl">
-                    10 designs. Your website live within 3 days.
+                    Your name. Your brand. Your website, live within 3 days.
                 </h1>
                 <p className="text-brand-muted mt-5 max-w-2xl text-lg">
-                    Each design comes with real photography and complete wording, filled in with your agency’s details. Every agent gets their own
-                    site, and every listing page follows the design. Change colours, fonts and words on the page itself.
+                    Choose a professional design, complete with photography and wording, and tailored with your agency’s details. Every agent gets
+                    their own site, every listing page matches, and you can change the colours, fonts and text right on the page.
                 </p>
                 <ul className="mt-12 grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
                     {designs.map((d) => (

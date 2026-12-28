@@ -30,6 +30,8 @@ class HomeWordingTest extends TestCase
         $this->assertSame('Plans start at $99 per agent a month, plus a $100 monthly agency fee. A solo agent on Starter pays $199 a month. Prices exclude GST.', $cost);
         $this->assertStringContainsString('14-day free trial', $faqs['Is there a contract or setup fee?']);
         $this->assertStringContainsString('20% of every monthly fee', $faqs['Can I earn by referring other agencies?']);
+        $this->assertStringContainsString('until the end of the month or year you have paid for', $faqs['What happens if I cancel?']);
+        $this->assertStringStartsWith('Yes. Connect your own realestate.com.au and Domain accounts', $faqs['Can I publish to the portals during my free trial?']);
         $this->assertStringNotContainsString(':', implode(' ', $faqs->map(fn ($a) => preg_replace('/\d:\d|https?:/', '', $a))->all()));
 
         AgencyPlan::query()->where('slug', 'starter')->update(['extra_agent_monthly_cents' => 12900]);

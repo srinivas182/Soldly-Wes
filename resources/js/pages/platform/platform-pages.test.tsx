@@ -74,6 +74,8 @@ describe('SoldSolo for agencies home page (Sprint 52.2)', () => {
         expect(screen.getByRole('link', { name: 'See sales packages' })).toHaveAttribute('href', '/features#packages');
         expect(screen.getByRole('link', { name: 'See how switching works' })).toHaveAttribute('href', '/features#move');
         expect(screen.getByRole('link', { name: 'See Ask SoldSolo' })).toHaveAttribute('href', '/features#ai');
+        expect(screen.getByRole('heading', { name: 'Switch in a day, with a plan to keep your listings live.' })).toBeInTheDocument();
+        expect(screen.queryByText(/Nothing is lost|never see a gap/)).not.toBeInTheDocument();
     });
 
     it('works out the income with the real plan price', () => {
