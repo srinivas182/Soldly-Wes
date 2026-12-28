@@ -357,7 +357,7 @@ export function IncomeCalculator({ name, plans }: { name: string; plans: Calcula
                                 <span className="font-display text-brand-green text-5xl font-extrabold tracking-tight">{formatCents(left)}</span>
                             </div>
                             <p className="text-brand-green mt-1 text-right font-semibold">That’s {formatCents(left * 12)} a year.</p>
-                            <div className="border-brand-line mt-4 flex items-baseline justify-between border-t pt-4">
+                            <div className="border-brand-line mt-4 flex items-baseline justify-between gap-3 border-t pt-4">
                                 <span>Income if those sellers go elsewhere</span>
                                 <span className="font-display text-2xl font-semibold">{formatCents(0)}</span>
                             </div>
