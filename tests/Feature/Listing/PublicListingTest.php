@@ -18,6 +18,7 @@ use App\Domain\Listing\Models\Listing;
 use App\Domain\Listing\Models\ListingMedia;
 use App\Domain\Listing\Notifications\ListingEnquiryReceived;
 use App\Domain\Listing\Public\PublicListings;
+use App\Domain\Listing\Studio\ListingSchema;
 use App\Domain\Storefront\Models\Storefront;
 use App\Domain\Valuation\Models\SuburbMedian;
 use App\Models\User;
@@ -136,6 +137,46 @@ class PublicListingTest extends TestCase
 
         Listing::query()->whereKey($listing->id)->update(['status' => ListingStatus::Draft->value]);
         $this->get(self::HOUSE."/listing-photos/{$listing->public_id}/{$guide->id}/file.pdf")->assertNotFound();
+    }
+
+    /** Sprint 68.1 (Wes): all photos and the floor plans open on their own full-size page; drafts have none. */
+    public function test_all_photos_and_floor_plans_have_their_own_full_size_page(): void
+    {
+        $listing = $this->listing();
+        $photo = $this->photo($listing);
+        $store = app(MediaStore::class);
+        $store->put("listings/{$listing->public_id}/plan.pdf", "%PDF-1.4\nplan", 'application/pdf');
+        $plan = ListingMedia::query()->create(['listing_id' => $listing->id, 'type' => MediaType::FloorPlan, 'path' => "listings/{$listing->public_id}/plan.pdf",
+            'mime_type' => 'application/pdf', 'position' => 2, 'checks' => []]);
+        $path = app(PublicListings::class)->path($listing);
+
+        $this->get(self::HOUSE.$path)->assertInertia(fn (AssertableInertia $page) => $page->where('listing.photos_url', $path.'/photos'));
+        $response = $this->get(self::HOUSE.$path.'/photos')->assertOk();
+        $response->assertInertia(fn (AssertableInertia $page) => $page->component('storefront/property-photos')
+            ->where('address', '12 Harbour St, Manly NSW 2095')
+            ->where('listingUrl', $path)
+            ->where('photos.0.src', "/listing-photos/{$listing->public_id}/{$photo->id}/large.jpg")
+            ->where('floorPlans.0.src', "/listing-photos/{$listing->public_id}/{$plan->id}/file.pdf")
+            ->where('floorPlans.0.pdf', true));
+        $html = (string) $response->getContent();
+        $this->assertStringContainsString('<meta name="robots" content="noindex, nofollow">', $html);
+
+        Listing::query()->whereKey($listing->id)->update(['status' => ListingStatus::Draft->value]);
+        $this->get(self::HOUSE.$path.'/photos')->assertNotFound();
+    }
+
+    /** Sprint 68.1 (Wes): the agent can turn the repayments guide off; it is on by default. */
+    public function test_the_repayments_guide_can_be_turned_off(): void
+    {
+        $listing = $this->listing();
+        $path = app(PublicListings::class)->path($listing);
+        $this->get(self::HOUSE.$path)->assertInertia(fn (AssertableInertia $page) => $page->where('listing.show_repayments', true));
+
+        Listing::query()->whereKey($listing->id)->update(['show_repayments' => false]);
+        $this->get(self::HOUSE.$path)->assertInertia(fn (AssertableInertia $page) => $page->where('listing.show_repayments', false));
+
+        $keys = app(ListingSchema::class)->keys($listing->fresh());
+        $this->assertContains('show_repayments', $keys);
     }
 
     /** Sprint 51.9: the map, the suburb at a glance, the repayments guide, calendar times and the agency logo. */

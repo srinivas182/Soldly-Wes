@@ -64,6 +64,7 @@ use Illuminate\Support\Carbon;
  * @property bool $show_price
  * @property bool|null $just_sold_consent
  * @property bool $show_seller_phone
+ * @property bool $show_repayments
  * @property bool|null $seller_manages_inspections null: the agency's default (Sprint 47.1)
  * @property list<string>|null $package_jobs_done the package's jobs the agent has done (Sprint 15C.3)
  * @property bool $show_buyer_names_to_seller the seller sees buyers' names, never contact details (Sprint 47.4)
@@ -131,7 +132,7 @@ class Listing extends Model
         'agency_id', 'seller_id', 'lead_agent_id', 'office_id', 'listing_type', 'category', 'property_type',
         'sale_method', 'unit_number', 'street_number', 'street_name', 'suburb_id', 'suburb_name', 'state',
         'postcode', 'display_street_address', 'latitude', 'longitude', 'headline', 'description',
-        'price_display', 'price_min', 'price_max', 'show_price', 'show_seller_phone', 'seller_manages_inspections', 'show_buyer_names_to_seller', 'rent_per_week', 'bond', 'bedrooms',
+        'price_display', 'price_min', 'price_max', 'show_price', 'show_seller_phone', 'show_repayments', 'seller_manages_inspections', 'show_buyer_names_to_seller', 'rent_per_week', 'bond', 'bedrooms',
         'bathrooms', 'ensuites', 'toilets', 'car_spaces', 'garages', 'carports', 'land_area',
         'land_area_unit', 'building_area', 'building_area_unit', 'year_built', 'energy_rating', 'features', 'new_dwelling', 'country', 'currency',
         'auction_at', 'available_from', 'sold_price', 'sold_price_disclosed', 'source', 'reaxml_unique_id',
@@ -146,6 +147,7 @@ class Listing extends Model
         'source' => 'soldly',
         'display_street_address' => true,
         'show_price' => true,
+        'show_repayments' => true,
         'sold_price_disclosed' => false,
     ];
 
@@ -162,6 +164,7 @@ class Listing extends Model
             'show_price' => 'boolean',
             'assistant_enabled' => 'boolean',
             'show_seller_phone' => 'boolean',
+            'show_repayments' => 'boolean',
             'seller_manages_inspections' => 'boolean',
             'show_buyer_names_to_seller' => 'boolean',
             'sold_price_disclosed' => 'boolean',

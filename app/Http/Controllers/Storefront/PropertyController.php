@@ -142,6 +142,33 @@ class PropertyController extends Controller
         ])->toResponse($request);
     }
 
+    /**
+     * Every photo and floor plan at full size on one page, opened in a new tab from the listing (Sprint 68.1).
+     */
+    public function photos(Request $request, string $slug, Seo $seo): Response|RedirectResponse
+    {
+        $listing = $this->listings->find($this->storefront(), $slug);
+        abort_unless($listing !== null && in_array($listing->status, PublicListings::VISIBLE, true), 404);
+
+        $path = $this->listings->path($listing);
+        if ('/property/'.$slug !== $path) {
+            return redirect($path.'/photos', 301);
+        }
+
+        $page = $this->listings->page($listing);
+        $seo->set([
+            'title' => 'Photos: '.$listing->displayAddress(),
+            'indexable' => false, // the listing page is the one search engines see
+        ]);
+
+        return Inertia::render('storefront/property-photos', [
+            'address' => $page['address'],
+            'listingUrl' => $path,
+            'photos' => $page['photos'],
+            'floorPlans' => $page['floor_plans'],
+        ])->toResponse($request);
+    }
+
     public function enquire(Request $request, string $slug, ListingEnquiries $enquiries): RedirectResponse
     {
         $listing = $this->listings->find($this->storefront(), $slug);

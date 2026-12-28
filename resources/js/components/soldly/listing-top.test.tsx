@@ -28,4 +28,23 @@ describe('Listing photo strip (Sprint 67.1, Wes)', () => {
         const surround = screen.getByRole('list', { name: 'Choose a photo' }).closest('.bg-white\\/95');
         expect(surround?.className).not.toContain('rounded-full');
     });
+
+    it('opens all photos and the floor plan on the full-size page in a new tab (Sprint 68.1)', () => {
+        render(
+            <ListingTop variant="wide" photos={photos} hasFloorPlan hasVideo={false} photosUrl="/property/x/photos" toolbar={null} overview={null} />,
+        );
+        const all = screen.getByRole('link', { name: /All 6 photos/ });
+        expect(all).toHaveAttribute('href', '/property/x/photos');
+        expect(all).toHaveAttribute('target', '_blank');
+        expect(all).toHaveTextContent('(opens in a new tab)');
+        const plan = screen.getByRole('link', { name: /Floor plan/ });
+        expect(plan).toHaveAttribute('href', '/property/x/photos#floor-plans');
+        expect(plan).toHaveAttribute('target', '_blank');
+    });
+
+    it('keeps the photo viewer and the floor plan section when there is no photos page, as in a preview', () => {
+        render(<ListingTop variant="wide" photos={photos} hasFloorPlan hasVideo={false} toolbar={null} overview={null} />);
+        expect(screen.getByRole('button', { name: 'All 6 photos' })).toBeInTheDocument();
+        expect(screen.getByRole('link', { name: 'Floor plan' })).toHaveAttribute('href', '#floor-plan');
+    });
 });

@@ -251,6 +251,8 @@ class PublicListings
             'snapshot' => $this->snapshot($listing),
             'state' => $listing->state,
             'price_guide' => $this->priceGuide($listing),
+            'show_repayments' => $listing->show_repayments, // Sprint 68.1
+            'photos_url' => $this->path($listing).'/photos', // the full-size photos page (Sprint 68.1)
             'similar' => $this->similar($listing),
             'design' => $this->design($listing), // Sprint 51.4
         ];

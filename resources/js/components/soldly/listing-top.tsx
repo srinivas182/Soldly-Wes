@@ -38,6 +38,8 @@ interface TopProps {
     photos: PagePhoto[];
     hasFloorPlan: boolean;
     hasVideo: boolean;
+    /** The full-size photos page (Sprint 68.1); null keeps the photo viewer, as in a preview. */
+    photosUrl?: string | null;
     /** Breadcrumb, share and save. */
     toolbar: ReactNode;
     /** Status, price, address and key facts. */
@@ -60,6 +62,7 @@ function MainPhoto({
     photos,
     hasFloorPlan,
     hasVideo,
+    photosUrl,
     className,
     imgClassName,
     sizes = '100vw',
@@ -69,6 +72,7 @@ function MainPhoto({
     photos: PagePhoto[];
     hasFloorPlan: boolean;
     hasVideo: boolean;
+    photosUrl: string | null;
     className?: string;
     imgClassName: string;
     sizes?: string;
@@ -129,12 +133,26 @@ function MainPhoto({
                 {g.index + 1} of {photos.length}
             </p>
             <div className={cn('absolute flex flex-wrap gap-2', buttonsTop ? 'top-3 left-3' : 'right-3 bottom-3 justify-end')}>
-                <button type="button" onClick={() => g.setOpen(g.index)} className={chip}>
-                    <Grid2x2 className="size-4" aria-hidden="true" /> All {photos.length} photos
-                </button>
+                {photosUrl ? (
+                    // Sprint 68.1 (owner): every photo at full size on its own page, in a new tab.
+                    <a href={photosUrl} target="_blank" rel="noopener" className={chip}>
+                        <Grid2x2 className="size-4" aria-hidden="true" /> All {photos.length} photos
+                        <span className="sr-only"> (opens in a new tab)</span>
+                    </a>
+                ) : (
+                    <button type="button" onClick={() => g.setOpen(g.index)} className={chip}>
+                        <Grid2x2 className="size-4" aria-hidden="true" /> All {photos.length} photos
+                    </button>
+                )}
                 {hasFloorPlan && (
-                    <a href="#floor-plan" className={chip}>
+                    <a
+                        href={photosUrl ? `${photosUrl}#floor-plans` : '#floor-plan'}
+                        target={photosUrl ? '_blank' : undefined}
+                        rel={photosUrl ? 'noopener' : undefined}
+                        className={chip}
+                    >
                         <LayoutPanelTop className="size-4" aria-hidden="true" /> Floor plan
+                        {photosUrl && <span className="sr-only"> (opens in a new tab)</span>}
                     </a>
                 )}
                 {hasVideo && (
@@ -252,7 +270,7 @@ function Thumbs({
 
 const wrap = 'mx-auto max-w-6xl px-4 sm:px-6';
 
-export function ListingTop({ variant, photos, hasFloorPlan, hasVideo, toolbar, overview }: TopProps) {
+export function ListingTop({ variant, photos, hasFloorPlan, hasVideo, photosUrl = null, toolbar, overview }: TopProps) {
     const g = useGallery(photos);
     const onKey = (e: KeyboardEvent) => {
         if (e.key === 'ArrowRight') g.go(1);
@@ -266,6 +284,7 @@ export function ListingTop({ variant, photos, hasFloorPlan, hasVideo, toolbar, o
                 g={g}
                 photos={photos}
                 hasFloorPlan={hasFloorPlan}
+                photosUrl={photosUrl}
                 hasVideo={hasVideo}
                 imgClassName={imgClassName}
                 className={className}
