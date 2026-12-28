@@ -28,25 +28,28 @@ export default function Partners({ enabled, rate, agencyRate, agentRate, termMon
         e.preventDefault();
         form.post(signedIn ? '/partners/join' : '/partners/sign-up');
     };
-    const term = termMonths ? `for ${termMonths} months` : 'for as long as they pay';
+    const term = termMonths ? `for ${termMonths} months` : 'for as long as they remain a paying customer';
+    const bothRates =
+        agencyRate === agentRate ? `Agencies and agents both earn ${agencyRate}%` : `Agencies earn ${agencyRate}% and agents earn ${agentRate}%`;
 
     return (
-        <PlatformLayout title="Refer agencies and earn every month">
+        <PlatformLayout title={`Refer an agency. Earn ${rate}% of every monthly fee.`}>
             <section className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
                 <p className="bg-brand-mint text-brand-green inline-block rounded-full px-4 py-1.5 text-sm font-semibold">Referral partners</p>
-                <h1 className="mt-4 max-w-3xl text-4xl font-bold tracking-tight sm:text-5xl">Refer agencies and earn from every monthly fee.</h1>
+                <h1 className="mt-4 max-w-3xl text-4xl font-bold tracking-tight sm:text-5xl">Refer an agency. Earn {rate}% of every monthly fee.</h1>
                 <p className="text-brand-muted mt-4 max-w-2xl text-lg">
-                    Share your link. When an agency joins through it, you earn <strong className="text-brand-ink">{rate}%</strong> of every monthly
-                    fee it pays, {term}. Free to join, and paid to your bank.
+                    Share your referral link with agencies in your network. When one joins, you&apos;ll earn{' '}
+                    <strong className="text-brand-ink">{rate}%</strong> of every monthly fee {term}. It&apos;s free to join, and your earnings are
+                    paid straight to your bank account.
                 </p>
                 {!enabled && <p className="mt-4 rounded-xl bg-amber-50 p-3 text-sm">The programme is paused right now. You can still join.</p>}
                 <div className="mt-10 grid gap-6 md:grid-cols-3">
                     {[
-                        ['1. Join and get your link', 'Your own link, code and QR code to share anywhere.'],
-                        ['2. Agencies join through it', `Clicks, leads, free trials and paying agencies, all on your dashboard.`],
+                        ['1. Join free and get your link', 'Get a personal referral link, code and QR code, ready to share anywhere.'],
+                        ['2. Share it and track every referral', 'See your clicks, leads, free trials and paying agencies in one dashboard.'],
                         [
-                            '3. Get paid each month',
-                            `Commission is held ${holdDays} days for refunds, then paid to your bank once you have ${formatPrice(minPayoutCents)} or more.`,
+                            '3. Earn every month',
+                            `Earn ${rate}% of every monthly fee, paid to your bank. Payments are held for ${holdDays} days to allow for refunds, then paid once your balance reaches ${formatPrice(minPayoutCents)}.`,
                         ],
                     ].map(([t, b]) => (
                         <div key={t} className="border-brand-line rounded-2xl border bg-white p-6">
@@ -57,12 +60,14 @@ export default function Partners({ enabled, rate, agencyRate, agentRate, termMon
                 </div>
                 <div className="bg-brand-cream mt-10 rounded-2xl p-6">
                     <h2 className="text-xl font-bold">
-                        On <strong>socialrealestate.ai</strong>?
+                        Already on <strong>socialrealestate.ai</strong>?
                     </h2>
                     <p className="mt-2 max-w-3xl">
-                        {brand} auto-publishes every agency’s listings to <strong>socialrealestate.ai</strong>, so every agency you bring here grows
-                        the network you’re part of. Agencies and agents using {brand} are partners already: their link is on their Refer and earn page
-                        ({agencyRate}% for agencies, {agentRate}% for agents).
+                        Every agency on {brand} has its listings published automatically to <strong>socialrealestate.ai</strong>, so each one you
+                        refer helps grow the network you&apos;re part of.
+                    </p>
+                    <p className="mt-2 max-w-3xl">
+                        Already using {brand}? You&apos;re a partner too. {bothRates}, and your referral link is ready on your Refer and earn page.
                     </p>
                 </div>
                 <form onSubmit={submit} className="border-brand-line mt-10 max-w-xl space-y-3 rounded-2xl border bg-white p-6">
@@ -115,9 +120,10 @@ export default function Partners({ enabled, rate, agencyRate, agentRate, termMon
                         <span>
                             I agree to the{' '}
                             <a href="/terms" className="underline">
-                                terms
+                                Partner Terms
                             </a>
-                            , including that commission is paid only on fees agencies actually pay, and I’ll give my ABN before my first payout.
+                            . I understand that commission is paid only on fees agencies have actually paid, and that I must provide my ABN before my
+                            first payout.
                         </span>
                     </label>
                     <InputError message={form.errors.terms} />
