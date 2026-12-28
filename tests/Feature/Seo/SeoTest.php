@@ -6,6 +6,7 @@ use App\Domain\Agency\Enums\AgencyStatus;
 use App\Domain\Agency\Models\Agency;
 use App\Domain\Buyer\Models\BuyerSearch;
 use App\Domain\Geo\Models\Suburb;
+use App\Domain\Marketing\Showcase\AgencyFaqs;
 use App\Domain\Storefront\Models\Storefront;
 use App\Domain\Valuation\Models\PriceEstimate;
 use App\Domain\Valuation\Models\SuburbMedian;
@@ -58,8 +59,8 @@ class SeoTest extends TestCase
 
         $response->assertSee('<meta name="robots" content="index, follow, max-image-preview:large">', false)
             ->assertSee('<link rel="canonical" href="http://localhost/">', false)
-            ->assertSee('<meta property="og:title" content="The private-sale platform for Australian agencies · SoldSolo">', false) // Sprint 52.2
-            ->assertSee('<meta name="description" content="Win the owners who won’t pay full commission', false)
+            ->assertSee('<meta property="og:title" content="Build your own agency. Say yes to every seller. · SoldSolo">', false) // Sprint 65.1
+            ->assertSee('<meta name="description" content="Offer sellers the option that suits them', false)
             ->assertSee('<html lang="en-AU">', false)
             ->assertDontSee('fonts.bunny.net');
 
@@ -69,7 +70,7 @@ class SeoTest extends TestCase
         $this->assertSame(['Starter', 'Pro', 'Network'], array_column($offers, 'name'));
         $this->assertSame('149.00', $offers[0]['price']);
         $this->assertSame('AUD', $offers[0]['priceCurrency']);
-        $this->assertSame(count(config('content.faqs.agency')), count($ld['@graph'][3]['mainEntity']));
+        $this->assertSame(count(app(AgencyFaqs::class)->all()), count($ld['@graph'][3]['mainEntity']));
     }
 
     public function test_faq_answers_on_the_page_match_the_structured_data(): void
@@ -77,8 +78,8 @@ class SeoTest extends TestCase
         $response = $this->get('http://localhost/');
         $ld = $this->jsonLd($response);
 
-        $response->assertInertia(fn (AssertableInertia $page) => $page->where('faqs', config('content.faqs.agency')));
-        $this->assertSame(config('content.faqs.agency.0.answer'), $ld['@graph'][3]['mainEntity'][0]['acceptedAnswer']['text']);
+        $response->assertInertia(fn (AssertableInertia $page) => $page->where('faqs', app(AgencyFaqs::class)->all()));
+        $this->assertSame(app(AgencyFaqs::class)->all()[0]['answer'], $ld['@graph'][3]['mainEntity'][0]['acceptedAnswer']['text']);
     }
 
     public function test_storefront_home_describes_its_offers_and_agency_storefronts_are_estate_agents(): void

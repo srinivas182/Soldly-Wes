@@ -55,13 +55,14 @@ describe('SoldSolo for agencies home page (Sprint 52.2)', () => {
     it('opens with the platform for agencies, six slides chosen with tabs, and a pause button', () => {
         render(<PlatformHome plans={plans} faqs={faqs} />);
 
-        expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('The private-sale platform for Australian agencies.');
+        expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Build your own agency. Say yes to every seller.');
+        expect(screen.getByText('The modern agency model')).toBeInTheDocument();
         const tabs = screen.getAllByRole('tab');
         expect(tabs).toHaveLength(6);
         expect(tabs[0]).toHaveAttribute('aria-selected', 'true');
         fireEvent.click(screen.getByRole('tab', { name: /New income/ }));
         expect(screen.getByRole('tab', { name: /New income/ })).toHaveAttribute('aria-selected', 'true');
-        expect(screen.getByText('Turn owners who won’t pay commission into a new income line.')).toBeVisible();
+        expect(screen.getByText('Say yes to every seller. Earn at every level.')).toBeVisible();
         fireEvent.keyDown(screen.getByRole('tablist'), { key: 'ArrowRight' });
         expect(screen.getByRole('tab', { name: /Portals/ })).toHaveAttribute('aria-selected', 'true');
         expect(screen.getByRole('button', { name: 'Pause the slides' })).toBeInTheDocument();
@@ -70,26 +71,31 @@ describe('SoldSolo for agencies home page (Sprint 52.2)', () => {
 
     it('links every module to its part of Why SoldSolo by name', () => {
         render(<PlatformHome plans={plans} faqs={faqs} />);
-        expect(screen.getByRole('link', { name: 'See private-sale packages' })).toHaveAttribute('href', '/features#packages');
-        expect(screen.getByRole('link', { name: 'See move in free' })).toHaveAttribute('href', '/features#move');
+        expect(screen.getByRole('link', { name: 'See sales packages' })).toHaveAttribute('href', '/features#packages');
+        expect(screen.getByRole('link', { name: 'See how switching works' })).toHaveAttribute('href', '/features#move');
+        expect(screen.getByRole('link', { name: 'See Ask SoldSolo' })).toHaveAttribute('href', '/features#ai');
     });
 
     it('works out the income with the real plan price', () => {
         render(<PlatformHome plans={plans} faqs={faqs} />);
-        const form = screen.getByRole('form', { name: 'Work out your private-sale income' });
-        expect(within(form).getByText('$8,970')).toBeInTheDocument();
+        const form = screen.getByRole('form', { name: 'What could those lost listings be worth?' });
+        expect(within(form).getByText('$2,990')).toBeInTheDocument();
         expect(within(form).getByText('−$149')).toBeInTheDocument();
-        expect(within(form).getByText('$8,821')).toBeInTheDocument();
-        fireEvent.change(within(form).getByLabelText('Private-sale sellers a month'), { target: { value: '10' } });
+        expect(within(form).getByText('$2,841')).toBeInTheDocument();
+        expect(within(form).getByText('That’s $34,092 a year.')).toBeInTheDocument();
+        expect(within(form).getByText('Income if those sellers go elsewhere')).toBeInTheDocument();
+        expect(within(form).getByText(/Example only, not a guarantee of income/)).toBeInTheDocument();
+        fireEvent.change(within(form).getByLabelText('Extra sellers you could win each month'), { target: { value: '10' } });
         expect(within(form).getByText('$14,801')).toBeInTheDocument();
     });
 
     it('shows every plan with its price and a trial link', () => {
         render(<PlatformHome plans={plans} faqs={faqs} />);
-        const pricing = screen.getByRole('heading', { name: 'Priced per agent. Shown on the page.' }).closest('section')!;
+        const pricing = screen.getByRole('heading', { name: 'Simple pricing that grows with your agency.' }).closest('section')!;
 
         expect(within(pricing).getByText('$149')).toBeInTheDocument();
-        expect(within(pricing).getByText('Most popular')).toBeInTheDocument();
+        expect(within(pricing).getByText('Recommended')).toBeInTheDocument();
+        expect(within(pricing).getByText('No credit card required to start your trial.')).toBeInTheDocument();
         expect(within(pricing).getByText('or $3,990 a year')).toBeInTheDocument();
         expect(within(pricing).getByRole('link', { name: 'Start free trial of Pro' })).toHaveAttribute('href', '/agencies/join?plan=pro');
     });
@@ -101,20 +107,21 @@ describe('SoldSolo for agencies home page (Sprint 52.2)', () => {
                 faqs={[]}
             />,
         );
-        const pricing = screen.getByRole('heading', { name: 'Priced per agent. Shown on the page.' }).closest('section')!;
+        const pricing = screen.getByRole('heading', { name: 'Simple pricing that grows with your agency.' }).closest('section')!;
         expect(within(pricing).getByText('$99')).toBeInTheDocument();
         expect(within(pricing).getByText(/per agent a month/)).toBeInTheDocument();
         expect(within(pricing).getByText(/plus \$50/)).toBeInTheDocument();
+        expect(within(pricing).getByText(/Solo agent total: \$149/)).toBeInTheDocument();
     });
 
     it('books live demos on HQ’s booking page when set, and shows the founding offer only when it is on', () => {
         const { unmount } = render(<PlatformHome plans={plans} faqs={faqs} />);
-        expect(screen.getAllByRole('link', { name: 'Schedule a live demo' })[0]).toHaveAttribute('href', '/demo');
+        expect(screen.getAllByRole('link', { name: 'Book my free demo' })[0]).toHaveAttribute('href', '/demo');
         expect(screen.queryByRole('heading', { name: /Founding agencies/ })).not.toBeInTheDocument();
         unmount();
         (page.props as Record<string, unknown>).brand = { demoUrl: 'https://calendly.com/soldly/demo' };
         render(<PlatformHome plans={plans} faqs={faqs} founding={{ places: 10, taken: 3, months: 24 }} />);
-        const booking = screen.getAllByRole('link', { name: /Schedule a live demo/ })[0];
+        const booking = screen.getAllByRole('link', { name: /Book my free demo/ })[0];
         expect(booking).toHaveAttribute('href', 'https://calendly.com/soldly/demo');
         expect(booking).toHaveAttribute('target', '_blank');
         expect(screen.getByRole('heading', { name: 'Founding agencies: 10 places' })).toBeInTheDocument();

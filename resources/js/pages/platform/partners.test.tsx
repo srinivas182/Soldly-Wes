@@ -25,7 +25,8 @@ describe('Partners page wording (Sprint 64.1)', () => {
         expect(screen.getByText(/Payments are held for 30 days to allow for refunds, then paid once your balance reaches \$50/)).toBeInTheDocument();
         expect(screen.getByRole('heading', { name: 'Already on socialrealestate.ai?' })).toBeInTheDocument();
         expect(screen.getByText(/You.re a partner too. Agencies and agents both earn 20%/)).toBeInTheDocument();
-        expect(screen.getByRole('link', { name: 'Partner Terms' })).toHaveAttribute('href', '/terms');
+        expect(screen.getByText(/can publish their listings automatically to/)).toBeInTheDocument();
+        expect(screen.getByRole('link', { name: 'Partner Terms' })).toHaveAttribute('href', '/partner-terms');
         expect(screen.getByText(/I must provide my ABN before my first payout/)).toBeInTheDocument();
     });
 

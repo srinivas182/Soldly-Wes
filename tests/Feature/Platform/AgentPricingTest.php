@@ -11,6 +11,7 @@ use App\Domain\Marketing\AgentPricing;
 use App\Domain\Marketing\Models\AgencyPlan;
 use App\Domain\Shared\Settings\Settings;
 use App\Models\User;
+use App\Support\Brand;
 use Database\Seeders\AgencyPlanSeeder;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -34,7 +35,8 @@ class AgentPricingTest extends TestCase
         $this->assertSame(3, app(AgentPricing::class)->apply());
         $pro = AgencyPlan::query()->where('slug', 'pro')->firstOrFail();
         $this->assertSame([AgencyPlan::PER_AGENCY, 10000, 0, 14900, 149000], [$pro->pricing_model, $pro->monthly_price_cents, $pro->included_agents, $pro->extra_agent_monthly_cents, $pro->extra_agent_yearly_cents]);
-        $this->assertSame('Auto-publish to socialrealestate.ai, plus realestate.com.au and Domain', AgencyPlan::query()->where('slug', 'starter')->firstOrFail()->features[0]);
+        $this->assertSame('Your own sales packages for every type of seller', AgencyPlan::query()->where('slug', 'starter')->firstOrFail()->features[0]);
+        $this->assertContains('Agency and agent websites on a '.Brand::name().' web address', AgencyPlan::query()->where('slug', 'starter')->firstOrFail()->features);
 
         // An agency with 4 agents on Pro: $100 + 4 × $149 a month (agency fee $100 from Sprint 53.5).
         $this->assertSame(10000 + 4 * 14900, app(PlanPricing::class)->quote($pro, BillingInterval::Month, 4, false)['subtotal_cents']);

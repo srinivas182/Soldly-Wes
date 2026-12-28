@@ -11,6 +11,8 @@ interface Slide {
     key: string;
     tab: string;
     tabLine: string;
+    /** A short line above the heading (Sprint 65.1). */
+    kicker?: string;
     title: string;
     text: string;
     visual: ReactNode;
@@ -113,8 +115,9 @@ export function heroSlides(name: string): Slide[] {
             key: 'platform',
             tab: 'Platform',
             tabLine: 'Your whole agency, one login',
-            title: 'The private-sale platform for Australian agencies.',
-            text: 'Win the owners who won’t pay full commission, list everywhere in one click, and run your whole agency from one login.',
+            kicker: 'The modern agency model',
+            title: 'Build your own agency. Say yes to every seller.',
+            text: 'Offer sellers the option that suits them, from a private sale to full service, and earn at every level. Win trust in your local area, list everywhere in one click, and run your whole agency from one login.',
             visual: (
                 <>
                     <Frame
@@ -147,8 +150,8 @@ export function heroSlides(name: string): Slide[] {
             key: 'income',
             tab: 'New income',
             tabLine: 'Fixed-fee packages, paid to you',
-            title: 'Turn owners who won’t pay commission into a new income line.',
-            text: 'Sell your own fixed-fee packages under your name. Owners pay your Stripe account upfront, and your agent can still help when they’re needed.',
+            title: 'Say yes to every seller. Earn at every level.',
+            text: 'Not every owner wants to pay full commission, and they don’t have to be a lost lead. Offer fixed-fee packages under your own brand, with payment direct to your Stripe account and your agents on hand when sellers need them.',
             visual: (
                 <>
                     <Package
@@ -189,8 +192,8 @@ export function heroSlides(name: string): Slide[] {
             key: 'portals',
             tab: 'Portals',
             tabLine: 'List once, live everywhere',
-            title: 'List once. Live on every major portal.',
-            text: 'realestate.com.au, Domain and socialrealestate.ai in one click, with each portal’s status shown live and anything to fix explained in plain words.',
+            title: 'Every seller gets the major portals. You get one simple upload.',
+            text: 'Publish to realestate.com.au, Domain and socialrealestate.ai in one click. Track each portal’s status live, and if something needs fixing, we’ll tell you exactly what to do in plain English. (Portal subscriptions and listing fees apply where selected.)',
             visual: (
                 <>
                     <Frame
@@ -213,8 +216,8 @@ export function heroSlides(name: string): Slide[] {
             key: 'buyers',
             tab: 'Buyers',
             tabLine: 'Every enquiry, scored',
-            title: 'Never lose a buyer between the open home and the offer.',
-            text: 'Every enquiry, check-in and voice note lands on one board, scored hot, warm or cold with the reasons, and the next step is set for your agent.',
+            title: 'Turn more open home visitors into offers.',
+            text: `Every enquiry, open home check-in and voice note comes together on one board. ${name} scores each buyer hot, warm or cold, shows you why, and sets the next step, so your agents always know who to call first.`,
             visual: (
                 <>
                     <div className="text-brand-ink absolute top-10 left-4 w-[540px] rounded-xl bg-white p-5 shadow-[0_40px_80px_-30px_rgba(0,0,0,.7)]">
@@ -250,8 +253,8 @@ export function heroSlides(name: string): Slide[] {
             key: 'ai',
             tab: `Ask ${name}`,
             tabLine: 'AI that does the admin',
-            title: `Ask ${name} does the admin. You approve it.`,
-            text: `Type or say what you need. ${name} writes listings, moves prospects, drafts vendor reports and books follow-ups, and shows every change before it happens.`,
+            title: `Ask ${name} does the admin. You have the final say.`,
+            text: `Just type or say what you need. Ask ${name} writes your listings, moves prospects through your pipeline, drafts vendor reports and books follow-ups. You review every change before it happens, so you save time and stay in control.`,
             visual: (
                 <>
                     <div className="text-brand-ink absolute top-4 left-0 w-[410px] rounded-xl bg-white p-5 text-sm leading-relaxed shadow-[0_40px_80px_-30px_rgba(0,0,0,.7)]">
@@ -289,8 +292,8 @@ export function heroSlides(name: string): Slide[] {
             key: 'websites',
             tab: 'Websites',
             tabLine: '10 designs, a site per agent',
-            title: 'A website your agency is proud of. Live today.',
-            text: 'Pick one of 10 professional designs. Your agency site, a site for every agent and every listing page go live together, in your colours.',
+            title: 'Your name. Your brand. Your website, live within 3 days.',
+            text: 'Choose from 10 professional designs and add your colours. Your agency website, a personal site for every agent and a page for every listing all go live together, with no web designer needed.',
             visual: (
                 <>
                     <Frame
@@ -389,6 +392,7 @@ export function HeroCarousel({ name, trialDays }: HeroCarouselProps) {
                         className="grid items-center gap-10 lg:min-h-[560px] lg:grid-cols-[.9fr_1.1fr] lg:gap-14"
                     >
                         <div>
+                            {s.kicker && <p className="text-brand-gold mb-4 font-semibold">{s.kicker}</p>}
                             {i === 0 ? (
                                 <h1 className="font-display text-[2.6rem] leading-[1.02] font-bold tracking-tight sm:text-6xl">{s.title}</h1>
                             ) : (

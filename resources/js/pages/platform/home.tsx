@@ -61,9 +61,22 @@ interface PlatformHomeProps {
  * The price on a plan card (Sprint 52.2: "Priced per agent"). An agency fee plus a price per agent shows the
  * per-agent price as the big number and the agency fee under it; every other plan shows its price as before.
  */
+/** The team size each plan's example total uses (Sprint 65.1, owner wording 28 Dec 2026). */
+const EXAMPLE_AGENTS: Record<string, number> = { starter: 1, pro: 3, network: 10 };
+
+function exampleLabel(agents: number): string {
+    if (agents === 1) {
+        return 'Solo agent total';
+    }
+
+    return agents <= 5 ? `${agents}-agent team total` : `${agents}-agent group total`;
+}
+
 function PlanPrice({ plan, gstPercent }: { plan: AgencyPlan; gstPercent: number }) {
     const perAgent = plan.pricing_model === 'per_agency' && plan.included_agents === 0 && (plan.extra_agent_monthly_cents ?? 0) > 0;
     if (perAgent) {
+        const agents = EXAMPLE_AGENTS[plan.slug] ?? 1;
+        const total = plan.monthly_price_cents + agents * (plan.extra_agent_monthly_cents ?? 0);
         return (
             <>
                 <p className="mt-6">
@@ -74,6 +87,10 @@ function PlanPrice({ plan, gstPercent }: { plan: AgencyPlan; gstPercent: number 
                 <p className="text-brand-muted text-sm">
                     plus {formatCents(plan.monthly_price_cents)}
                     {plusGst(gstPercent)} a month for the agency
+                </p>
+                <p className="text-brand-ink mt-1 text-sm font-semibold">
+                    {exampleLabel(agents)}: {formatCents(total)}
+                    {plusGst(gstPercent)} a month
                 </p>
             </>
         );
@@ -100,9 +117,10 @@ function Plans({ plans, srePercent, trialDays }: { plans: AgencyPlan[]; srePerce
     return (
         <section id="pricing" aria-labelledby="pricing-title" className="scroll-mt-6 py-20 sm:py-28">
             <div className="mx-auto max-w-6xl px-4 sm:px-6">
-                <SectionTitle id="pricing-title">Priced per agent. Shown on the page.</SectionTitle>
+                <SectionTitle id="pricing-title">Simple pricing that grows with your agency.</SectionTitle>
                 <p className="text-brand-muted mt-5 max-w-2xl text-lg">
-                    {gstSentence(gstPercent)} Every plan starts with a {trialDays}-day free trial. Pay yearly and get 12 months for the price of 10.
+                    One monthly agency fee, plus a set price for each agent. Try any plan free for {trialDays} days, or pay yearly and get 12 months
+                    for the price of 10. {gstPercent > 0 ? 'Prices exclude GST.' : gstSentence(gstPercent)}
                 </p>
                 <div className="border-brand-line mt-12 grid overflow-hidden rounded-2xl border bg-white md:grid-cols-3">
                     {plans.map((plan) => (
@@ -113,7 +131,7 @@ function Plans({ plans, srePercent, trialDays }: { plans: AgencyPlan[]; srePerce
                             <div className="flex items-center justify-between gap-2">
                                 <h3 className="font-display text-2xl font-bold">{plan.name}</h3>
                                 {plan.highlighted && (
-                                    <span className="bg-brand-mint text-brand-green rounded-full px-3 py-1 text-xs font-semibold">Most popular</span>
+                                    <span className="bg-brand-mint text-brand-green rounded-full px-3 py-1 text-xs font-semibold">Recommended</span>
                                 )}
                             </div>
                             <p className="text-brand-muted mt-1">{plan.summary}</p>
@@ -130,7 +148,7 @@ function Plans({ plans, srePercent, trialDays }: { plans: AgencyPlan[]; srePerce
                             )}
                             {(plan.ai_credits ?? 0) > 0 && (
                                 <p className="text-brand-green mt-2 text-sm font-semibold">
-                                    {(plan.ai_credits ?? 0).toLocaleString('en-AU')} AI credits a month
+                                    {(plan.ai_credits ?? 0).toLocaleString('en-AU')} AI credits a month for the agency
                                 </p>
                             )}
                             <ul className="mt-5 flex-1 space-y-2">
@@ -158,7 +176,8 @@ function Plans({ plans, srePercent, trialDays }: { plans: AgencyPlan[]; srePerce
                         </div>
                     ))}
                 </div>
-                <Link href="/pricing" className="text-brand-green mt-6 inline-block font-semibold underline underline-offset-4">
+                <p className="text-brand-muted mt-4 text-sm">No credit card required to start your trial.</p>
+                <Link href="/pricing" className="text-brand-green mt-3 inline-block font-semibold underline underline-offset-4">
                     Compare every plan in detail
                 </Link>
             </div>
@@ -181,14 +200,14 @@ export default function PlatformHome({
     return (
         <PlatformLayout
             tone="dark"
-            title="The private-sale platform for Australian agencies"
-            description={`Win the owners who won’t pay full commission, list everywhere in one click and run your whole agency from one login.${fromCents ? ` Plans from ${formatCents(fromCents)} a month.` : ''}`}
+            title="Build your own agency. Say yes to every seller."
+            description={`Offer sellers the option that suits them, from a private sale to full service, and earn at every level. List everywhere in one click and run your whole agency from one login.${fromCents ? ` Plans from ${formatCents(fromCents)} a month.` : ''}`}
         >
             <HeroCarousel name={name} trialDays={trialDays} />
             <PortalsStrip />
             <PlatformMap name={name} />
-            <DemoBand name={name} />
             <Pains name={name} />
+            <DemoBand name={name} />
             <IncomeCalculator name={name} plans={plans} />
             <Integrations name={name} />
             <DesignsStrip />
@@ -212,7 +231,7 @@ export default function PlatformHome({
                 </section>
             )}
             <RecentlyAdded items={recent} />
-            <FinalCta trialDays={trialDays} />
+            <FinalCta name={name} trialDays={trialDays} />
         </PlatformLayout>
     );
 }

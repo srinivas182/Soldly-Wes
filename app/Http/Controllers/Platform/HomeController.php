@@ -6,6 +6,7 @@ use App\Domain\Ideas\Release;
 use App\Domain\Marketing\Analytics\Funnel;
 use App\Domain\Marketing\Models\AgencyPlan;
 use App\Domain\Marketing\Seo\Seo;
+use App\Domain\Marketing\Showcase\AgencyFaqs;
 use App\Domain\Marketing\Showcase\FoundingOffer;
 use App\Domain\Sre\SreDiscounts;
 use App\Http\Controllers\Controller;
@@ -28,11 +29,11 @@ class HomeController extends Controller
         $buyable = $plans->reject(fn (AgencyPlan $p) => $p->price_on_application);
         $from = $buyable->where('monthly_price_cents', '>', 0)->min('monthly_price_cents');
         /** @var list<array{question: string, answer: string}> $faqs */
-        $faqs = (array) config('content.faqs.agency');
+        $faqs = app(AgencyFaqs::class)->all();
 
         $seo->set([
-            'title' => 'The private-sale platform for Australian agencies',
-            'description' => 'Win the owners who won’t pay full commission with your own fixed-fee packages, list on realestate.com.au, Domain and socialrealestate.ai in one click, and run your whole agency from one login. Free trial, free move in.',
+            'title' => 'Build your own agency. Say yes to every seller.',
+            'description' => 'Offer sellers the option that suits them, from a private sale to full service, and earn at every level. List on realestate.com.au, Domain and socialrealestate.ai in one click, and run your whole agency from one login. Free trial, free move in.',
             'indexable' => true,
             'canonical' => '/',
         ])->addSchema([
