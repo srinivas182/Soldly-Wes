@@ -177,8 +177,8 @@ export function DemoBand({ name }: { name: string }) {
                         Live demo
                     </span>
                     <img
-                        src="/images/marketing/app-dashboard.jpg"
-                        alt="The agency dashboard you’ll see in the demo"
+                        src="/images/marketing/app-todo.jpg"
+                        alt="The agency’s To do today list: buyers to reply to, offers to answer and the next steps on each sale"
                         loading="lazy"
                         className="rounded-xl shadow-[0_40px_80px_-30px_rgba(0,0,0,.6)]"
                     />
@@ -540,17 +540,17 @@ export function AustralianRules({ name }: { name: string }) {
 /** Sign up, move in, go live: a real sequence, so it is numbered (Sprint 52.2). */
 export const STEPS: [string, string][] = [
     ['Sign up in four steps', 'Your fees, your web address, your design and your team.'],
-    ['We move your data free', 'From your current system, checked record by record. Nothing is lost.'],
-    ['Go live', 'Your portal listings keep running while you move, so buyers never see a gap.'],
+    ['We move your data free', 'From your current system, with a full report to review before anything goes live.'],
+    ['Go live', 'We plan the change with you so your portal listings can stay live while you move.'],
 ];
 
 export function SwitchSteps({ name }: { name: string }) {
     return (
         <section aria-labelledby="switch-title" className="bg-brand-ink py-20 text-white sm:py-28">
             <div className="mx-auto max-w-6xl px-4 sm:px-6">
-                <SectionTitle id="switch-title">Switch in a day. Your listings stay live.</SectionTitle>
+                <SectionTitle id="switch-title">Switch in a day, with a plan to keep your listings live.</SectionTitle>
                 <p className="mt-5 max-w-2xl text-lg text-white/70">
-                    We bring in your contacts, listings, photos and history, and check every record before anything goes live.
+                    We bring in your contacts, listings, photos and history, and you review the report before anything goes live.
                 </p>
                 <ol className="mt-12 grid border-t border-white/20 md:grid-cols-3">
                     {STEPS.map(([title, text], i) => (
