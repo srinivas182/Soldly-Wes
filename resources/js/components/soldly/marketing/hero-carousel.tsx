@@ -60,47 +60,78 @@ function Live({ label, fix = false }: { label: string; fix?: boolean }) {
     );
 }
 
-function Package({
-    tag,
-    name,
-    price,
-    items,
-    className,
-    picked = false,
-}: {
-    tag: string;
-    name: string;
-    price: string;
-    items: string[];
-    className: string;
-    picked?: boolean;
-}) {
+/** Example packages at four levels of service (owner, 28 Dec 2026): no prices, full service first. */
+const LEVELS: [string, number, string, string, string[], string][] = [
+    [
+        'Agent does it all',
+        4,
+        'Full service',
+        'You manage the whole sale.',
+        ['Full campaign', 'All inspections', 'Negotiation to sold'],
+        'Your commission',
+    ],
+    [
+        'Agent does most',
+        3,
+        'Shared service',
+        'You handle the key stages.',
+        ['Listing and photos', 'Open homes', 'Offer negotiation'],
+        'Set fee + success fee',
+    ],
+    [
+        'Agent helps out',
+        2,
+        'Agent-assisted',
+        'The seller leads, with your help.',
+        ['Listing and portals', 'Pricing guidance', 'Help with offers'],
+        'Set fee upfront',
+    ],
+    ['Seller does it all', 1, 'Go it alone', 'The seller runs their own sale.', ['Appraisal', 'Signs', 'Phone support'], 'Support fee upfront'],
+];
+
+export function PackageLevels({ wide = false }: { wide?: boolean }) {
     return (
-        <div
-            className={cn(
-                'text-brand-ink absolute w-48 rounded-2xl bg-white p-4 shadow-[0_30px_60px_-24px_rgba(0,0,0,.65)]',
-                picked && 'ring-brand-gold ring-3',
-                className,
-            )}
-        >
-            <p className="text-brand-green text-xs font-semibold">{tag}</p>
-            <p className="font-display text-lg font-bold">{name}</p>
-            <p className="font-display mt-1 text-3xl font-extrabold tracking-tight">{price}</p>
-            <ul className="text-brand-muted mt-2 space-y-1 text-xs">
-                {items.map((i) => (
-                    <li key={i}>{i}</li>
+        <figure className="bg-brand-cream text-brand-ink rounded-2xl p-4 sm:p-5">
+            <figcaption className="text-brand-muted mb-3 text-xs font-semibold">Example packages</figcaption>
+            <ul className={cn('grid gap-3', wide ? 'grid-cols-4' : 'grid-cols-2')}>
+                {LEVELS.map(([who, level, title, text, items, paid]) => (
+                    <li key={title} className="border-brand-line text-brand-ink flex flex-col rounded-xl border bg-white p-3.5">
+                        <span className="flex gap-1" aria-hidden="true">
+                            {[1, 2, 3, 4].map((n) => (
+                                <i key={n} className={cn('h-1.5 flex-1 rounded-full', n <= level ? 'bg-brand-green' : 'bg-[#dfe4e1]')} />
+                            ))}
+                        </span>
+                        <span className="text-brand-muted mt-2.5 text-xs">{who}</span>
+                        <b className="font-display mt-0.5 text-base leading-tight">{title}</b>
+                        <span className="text-brand-muted mt-1 text-xs">{text}</span>
+                        <ul className="mt-2.5 space-y-1 text-xs">
+                            {items.map((i) => (
+                                <li key={i} className="flex gap-1.5">
+                                    <span className="text-brand-green" aria-hidden="true">
+                                        ✓
+                                    </span>
+                                    {i}
+                                </li>
+                            ))}
+                        </ul>
+                        <span className="border-brand-line mt-auto border-t pt-2.5 text-xs">
+                            <span className="text-brand-muted block">How you’re paid</span>
+                            <b>{paid}</b>
+                        </span>
+                    </li>
                 ))}
             </ul>
-        </div>
+            <p className="mt-3 text-center text-sm font-medium">Your packages. Your inclusions. Your prices.</p>
+        </figure>
     );
 }
 
 const buyers: [string, string, string, string][] = [
-    ['Mia Lopez', 'Second inspection booked, asked about the strata', 'Hot 86', 'hot'],
+    ['Daniel Ross', 'Made an offer of $1,215,000', 'Hot 94', 'hot'],
+    ['Mia Lopez', 'Second inspection booked, asked about the building report', 'Hot 86', 'hot'],
     ['Ethan Wilson', 'Checked in at the open home on Saturday', 'Warm 64', 'warm'],
     ['Chloe Martin', 'Saved the listing, opened the brochure twice', 'Warm 58', 'warm'],
-    ['Ava Brown', 'Enquired on Domain, no reply yet', 'Cold 31', 'cold'],
-    ['Daniel Ross', 'Made an offer of $1,215,000', 'Hot 94', 'hot'],
+    ['Ava Brown', 'Enquired on Domain, hasn’t replied to follow-up', 'Cold 31', 'cold'],
 ];
 const tone: Record<string, string> = {
     hot: 'bg-tone-red-bg text-tone-red-fg',
@@ -153,39 +184,9 @@ export function heroSlides(name: string): Slide[] {
             title: 'Say yes to every seller. Earn at every level.',
             text: 'Not every owner wants to pay full commission, and they don’t have to be a lost lead. Offer fixed-fee packages under your own brand, with payment direct to your Stripe account and your agents on hand when sellers need them.',
             visual: (
-                <>
-                    <Package
-                        tag="You sell it"
-                        name="Essentials"
-                        price="$795"
-                        items={['realestate.com.au and Domain', 'AI-written listing', 'Online offers']}
-                        className="top-16 left-6"
-                    />
-                    <Package
-                        tag="Agent-assisted"
-                        name="Plus"
-                        price="$1,495"
-                        items={['Everything in Essentials', 'Professional photos', 'Agent hosts open homes']}
-                        className="top-6 left-60"
-                        picked
-                    />
-                    <Package
-                        tag="Agent sells it"
-                        name="Full service"
-                        price="$3,295"
-                        items={['Everything in Plus', 'Agent negotiates offers', 'Success fee if you like']}
-                        className="top-20 left-[460px]"
-                    />
-                    <Pop className="top-[360px] left-28 w-72">
-                        <span className="text-brand-muted text-xs">Paid by card through Stripe</span>
-                        <p className="font-display text-brand-green text-3xl font-extrabold">+$1,495</p>
-                        <span className="text-brand-muted text-xs">to your agency’s account, today 9:41am</span>
-                    </Pop>
-                    <Pop className="top-[390px] left-[430px] w-56">
-                        <p className="font-semibold">This month</p>
-                        <span className="text-brand-muted text-xs">18 sellers, $14,310 in package fees</span>
-                    </Pop>
-                </>
+                <div className="absolute top-6 left-0 w-[680px]">
+                    <PackageLevels wide />
+                </div>
             ),
         },
         {
@@ -202,7 +203,7 @@ export function heroSlides(name: string): Slide[] {
                         className="top-6 left-4 w-[540px]"
                     />
                     <Pop className="top-32 -right-2 w-80">
-                        <p className="font-semibold">Publishing 9 Fig Tree Lane</p>
+                        <p className="font-semibold">Publishing status</p>
                         <Live label="realestate.com.au" />
                         <Live label="Domain" />
                         <Live label="socialrealestate.ai" />
@@ -237,7 +238,7 @@ export function heroSlides(name: string): Slide[] {
                     </div>
                     <Pop className="-top-2 -right-4 w-60">
                         <p className="font-semibold">Next step for Jess</p>
-                        <span className="text-brand-muted text-xs">Call Mia before 5pm today</span>
+                        <span className="text-brand-muted text-xs">Call Daniel about his offer before 5pm today</span>
                     </Pop>
                     <Pop className="top-[420px] -right-4 w-72">
                         <p className="font-semibold">Voice note from the open home</p>
@@ -277,13 +278,15 @@ export function heroSlides(name: string): Slide[] {
                             Done. 3 claims to check before it goes live: “walk to school”, “quiet street”, “north-facing”.
                         </p>
                     </div>
-                    <Pop className="top-28 -right-14 w-56">
-                        <p className="font-semibold">Listing written</p>
-                        <span className="text-brand-muted text-xs">From your words, with your words beside it to compare.</span>
+                    <Pop className="top-28 right-2 w-56">
+                        <p className="font-semibold">Appraisal booked</p>
+                        <span className="text-brand-muted text-xs">Thursday 2pm, from your website</span>
                     </Pop>
-                    <Pop className="top-[360px] -right-14 w-56">
+                    <Pop className="top-[360px] right-2 w-56">
                         <p className="font-semibold">Vendor report ready</p>
-                        <span className="text-brand-muted text-xs">412 views, 23 enquiries, 9 inspections this week. Contact details left out.</span>
+                        <span className="text-brand-muted text-xs">
+                            412 views, 23 enquiries, 9 inspections this week. Buyer contact details kept private.
+                        </span>
                     </Pop>
                 </>
             ),
@@ -297,21 +300,16 @@ export function heroSlides(name: string): Slide[] {
             visual: (
                 <>
                     <Frame
-                        src="/images/site-templates/previews/prestige.jpg"
-                        alt="The Prestige design"
-                        className="top-14 left-0 w-[400px] -rotate-3"
-                    />
-                    <Frame
                         src="/images/site-templates/previews/coastal.jpg"
-                        alt="The Coastal design"
-                        className="top-4 left-[300px] z-[2] w-[400px]"
+                        alt="The agency website in the Coastal design"
+                        className="top-2 left-0 w-[560px]"
                     />
                     <Frame
                         src="/images/marketing/agent-site.jpg"
                         alt="An agent’s own website with reviews and booking"
-                        className="top-[250px] left-36 z-[3] w-[340px]"
+                        className="top-[200px] left-[200px] z-[3] w-[420px]"
                     />
-                    <Pop className="top-[330px] right-0 z-[4] w-56">
+                    <Pop className="top-10 -right-2 z-[4] w-56">
                         <p className="font-semibold">northbank.com.au</p>
                         <span className="text-brand-muted text-xs">Published 9:42am with the Coastal design</span>
                     </Pop>
