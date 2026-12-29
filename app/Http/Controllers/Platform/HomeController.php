@@ -25,7 +25,7 @@ class HomeController extends Controller
 {
     public function __invoke(Request $request, Seo $seo, Funnel $funnel): Response
     {
-        $plans = AgencyPlan::query()->active()->ordered()->get();
+        $plans = AgencyPlan::query()->forAgencies()->active()->ordered()->get();
         $buyable = $plans->reject(fn (AgencyPlan $p) => $p->price_on_application);
         $from = $buyable->where('monthly_price_cents', '>', 0)->min('monthly_price_cents');
         /** @var list<array{question: string, answer: string}> $faqs */

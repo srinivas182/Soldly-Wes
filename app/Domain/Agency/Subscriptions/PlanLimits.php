@@ -60,7 +60,9 @@ class PlanLimits
         if (! $this->canAddMember($agency)) {
             $plan = $agency->subscription?->plan;
             throw ValidationException::withMessages([
-                $field => "Your {$plan?->name} plan includes {$plan?->max_members} team members. Change plan in Billing to add more.",
+                $field => $plan?->isSolo() === true
+                    ? "{$plan->name} is for one agent. To add your team, move to an agency plan in Billing; you keep your website, contacts and listings." // Sprint 69.1
+                    : "Your {$plan?->name} plan includes {$plan?->max_members} team members. Change plan in Billing to add more.",
             ]);
         }
     }

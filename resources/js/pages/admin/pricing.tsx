@@ -10,6 +10,8 @@ import { type PricingModel, type TierPricing, quote } from '@/lib/plan-pricing';
 import { type SharedData } from '@/types';
 
 interface PlanRow {
+    /** agency or solo (Sprint 69.1) */
+    audience?: string;
     id: number;
     slug: string;
     name: string;
@@ -1394,11 +1396,27 @@ export default function Pricing({
                 )}
                 <SectionCard title="Agency plans (before GST)">
                     <div className="grid gap-4 xl:grid-cols-3">
-                        {plans.map((plan) => (
-                            <PlanEditor key={plan.id} plan={plan} templates={templates} />
-                        ))}
+                        {plans
+                            .filter((plan) => plan.audience !== 'solo')
+                            .map((plan) => (
+                                <PlanEditor key={plan.id} plan={plan} templates={templates} />
+                            ))}
                     </div>
                 </SectionCard>
+                {plans.some((plan) => plan.audience === 'solo') && (
+                    <SectionCard title="Solo agent plans (before GST)">
+                        <p className="text-brand-muted mb-4 text-sm">
+                            For licensed agents who trade in their own name: one person and one office, with no private-sale packages.
+                        </p>
+                        <div className="grid gap-4 xl:grid-cols-3">
+                            {plans
+                                .filter((plan) => plan.audience === 'solo')
+                                .map((plan) => (
+                                    <PlanEditor key={plan.id} plan={plan} templates={templates} />
+                                ))}
+                        </div>
+                    </SectionCard>
+                )}
                 <SectionCard title="Seller packages (SoldSolo's own storefront)">
                     <div className="grid gap-4 xl:grid-cols-2">
                         {packages

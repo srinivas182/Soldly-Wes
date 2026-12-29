@@ -67,12 +67,12 @@ class AgentPlansTest extends TestCase
         $this->assertTrue($plan->fresh()?->price_on_application);
     }
 
-    public function test_the_calculator_page_lists_plans_to_compare_and_the_bespoke_call(): void
+    public function test_the_calculator_page_compares_with_the_solo_agent_plans(): void
     {
-        $this->turnOn('essentials', 'growth', 'bespoke');
+        // Sprint 69.1: going independent means a solo agent plan; agency plans are not compared.
         $this->get('/go-independent')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
             ->component('platform/independent')
-            ->where('plans', fn ($plans) => collect($plans)->pluck('slug')->contains('essentials') && ! collect($plans)->pluck('slug')->contains('bespoke'))
-            ->where('bespoke.name', 'Bespoke'));
+            ->where('plans', fn ($plans) => collect($plans)->pluck('slug')->all() === ['solo-start', 'solo-pro', 'solo-max'])
+            ->where('bespoke', null));
     }
 }

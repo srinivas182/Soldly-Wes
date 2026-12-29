@@ -5,6 +5,7 @@ namespace App\Domain\Storefront\Domains;
 use App\Domain\Agency\Models\Agency;
 use App\Domain\Agency\Subscriptions\PlanLimits;
 use App\Domain\Brand\BrandKits;
+use App\Domain\Marketing\SoloPlans;
 use App\Domain\Network\Models\AgentSite;
 use App\Domain\Shared\Audit\AuditLogger;
 use App\Domain\Shared\Outbox\Outbox;
@@ -32,7 +33,7 @@ use Illuminate\Validation\ValidationException;
 class OwnDomains
 {
     /** Plans with own domains (Pro already promises "Storefront on your own domain"). */
-    public const PLANS = ['pro', 'network'];
+    public const PLANS = ['pro', 'network', ...SoloPlans::WITH_OWN_DOMAIN];
 
     public function __construct(
         private readonly DnsLookup $dns,
@@ -80,7 +81,7 @@ class OwnDomains
     {
         $agency = Agency::query()->findOrFail($storefront->agency_id);
         if (! $this->allowed($agency)) {
-            throw ValidationException::withMessages(['domain' => 'Your own domain is part of the Pro and Network plans. Change plan in Billing to add one.']);
+            throw ValidationException::withMessages(['domain' => 'Your own domain is part of the Pro, Network, Solo Pro and Solo Max plans. Change plan in Billing to add one.']);
         }
         if ($this->hosts($storefront)->isNotEmpty()) {
             throw ValidationException::withMessages(['domain' => 'Remove your current domain before adding another.']);

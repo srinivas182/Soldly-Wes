@@ -208,6 +208,7 @@ final class FeatureCatalogue
         '64' => 'Partners page wording and a fix to the Ready to buy checklist: changes to existing pages.',
         '65' => 'Home page wording from the owner: changes to existing pages.',
         '66' => 'Pricing and Why choose us pages from the owner: wording and pictures on existing pages.',
+        '69' => 'Sprint 69.1 adds the solo agent plans behind the scenes (Admin and Billing); the website shows them from Sprint 69.3.',
     ];
 
     /** @return list<string> every sprint the catalogue describes */

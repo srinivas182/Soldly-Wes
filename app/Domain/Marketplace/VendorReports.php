@@ -10,6 +10,7 @@ use App\Domain\Brand\BrandKits;
 use App\Domain\Contact\Models\Contact;
 use App\Domain\Listing\Enums\ListingStatus;
 use App\Domain\Listing\Models\Listing;
+use App\Domain\Marketing\SoloPlans;
 use App\Domain\Marketplace\Models\SellerReport;
 use App\Domain\Marketplace\Models\VendorReportSetting;
 use App\Domain\Marketplace\Notifications\VendorWeeklyReport;
@@ -31,7 +32,7 @@ use Throwable;
  */
 class VendorReports
 {
-    public const PLANS = ['pro', 'network'];
+    public const PLANS = ['pro', 'network', ...SoloPlans::WITH_VENDOR_REPORTS];
 
     public function __construct(private readonly SellerReports $reports, private readonly AuditLogger $audit, private readonly Outbox $outbox) {}
 

@@ -56,7 +56,7 @@ class PlatformSiteTest extends TestCase
         $this->seed(AgencyPlanSeeder::class);
 
         $this->assertSame(15900, AgencyPlan::query()->where('slug', 'starter')->value('monthly_price_cents'));
-        $this->assertSame(3, AgencyPlan::query()->count());
+        $this->assertSame(3, AgencyPlan::query()->forAgencies()->count());
     }
 
     public function test_content_pages_render(): void

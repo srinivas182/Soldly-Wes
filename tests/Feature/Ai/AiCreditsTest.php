@@ -45,7 +45,7 @@ class AiCreditsTest extends TestCase
 
     public function test_plans_include_the_owners_credits_and_hq_can_change_them(): void
     {
-        $this->assertSame(['starter' => 300, 'pro' => 1000, 'network' => 3000], $this->credits->includedByPlan());
+        $this->assertSame(['starter' => 300, 'pro' => 1000, 'network' => 3000, 'solo-start' => 100, 'solo-pro' => 300, 'solo-max' => 600], $this->credits->includedByPlan());
         $this->assertSame(1000, $this->credits->left($this->agency->id));
 
         app(Settings::class)->set('ai_credits.included', ['pro' => 1200]);
@@ -93,7 +93,7 @@ class AiCreditsTest extends TestCase
         $this->actingAs($admin)->withSession(['auth.password_confirmed_at' => time()])
             ->put('/admin/pricing/ai-credits', ['included' => ['starter' => 350, 'pro' => 1100, 'network' => 3300, 'ghost' => 9], 'pack_credits' => 1000, 'pack_price' => '89'])
             ->assertSessionHas('status', 'ai-credits-saved');
-        $this->assertSame(['starter' => 350, 'pro' => 1100, 'network' => 3300], $this->credits->includedByPlan());
+        $this->assertSame(['starter' => 350, 'pro' => 1100, 'network' => 3300, 'solo-start' => 100, 'solo-pro' => 300, 'solo-max' => 600], $this->credits->includedByPlan());
         $this->assertSame(['credits' => 1000, 'price_cents' => 8900], $this->credits->pack());
     }
 
