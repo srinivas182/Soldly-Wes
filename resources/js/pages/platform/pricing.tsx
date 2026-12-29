@@ -5,8 +5,8 @@ import { ListedOn } from '@/components/soldly/listed-on';
 import { type Audience, AudienceTabs } from '@/components/soldly/marketing/audiences';
 import { PriceCalculator } from '@/components/soldly/price-calculator';
 import { type AgencyPlanData, PackageCards, PlanCards, type SellerPackageData } from '@/components/soldly/price-cards';
-import { formatCents } from '@/lib/money';
 import PlatformLayout from '@/layouts/platform-layout';
+import { formatCents } from '@/lib/money';
 import { gstSentence, plusGst } from '@/lib/plan-pricing';
 
 interface ComparisonRow {
