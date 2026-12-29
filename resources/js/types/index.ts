@@ -14,6 +14,8 @@ export interface CurrentAgency {
     id: number;
     name: string;
     role: AgencyRole;
+    /** A solo agent on a solo plan (Sprint 69.2). */
+    solo?: boolean;
 }
 
 export interface BreadcrumbItem {

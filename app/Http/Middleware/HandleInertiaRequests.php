@@ -111,6 +111,7 @@ class HandleInertiaRequests extends Middleware
                 'id' => $currentAgency->id(),
                 'name' => $currentAgency->get()?->name,
                 'role' => $currentAgency->role()?->value,
+                'solo' => $currentAgency->get()?->isSolo() === true, // Sprint 69.2: hides the team and office pages
             ] : null,
             'agencies' => fn () => $user instanceof User
                 ? $user->agencies()->orderBy('name')->get(['agencies.id', 'agencies.name'])

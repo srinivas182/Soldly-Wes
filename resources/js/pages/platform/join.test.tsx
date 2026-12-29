@@ -230,3 +230,76 @@ describe('Agency sign-up (Sprint 51.6)', () => {
         expect(screen.getByText(/Each agent pays \$149/)).toBeInTheDocument();
     });
 });
+
+describe('Solo agent sign-up (Sprint 69.2)', () => {
+    const solo = {
+        ...plan,
+        slug: 'solo-pro',
+        name: 'Solo Pro',
+        summary: 'More marketing and follow-up.',
+        monthly_price_cents: 11900,
+        yearly_price_cents: 119000,
+        max_offices: 1,
+        max_members: 1,
+        pricing_model: 'flat' as const,
+        included_agents: null,
+        extra_agent_monthly_cents: 0,
+        extra_agent_yearly_cents: 0,
+        features: ['Follow-up plans and newsletters'],
+    };
+
+    beforeEach(() => {
+        post.mockReset();
+        globalThis.fetch = vi.fn(async () => ({
+            json: async () => ({ slug: 'alex-morgan', available: true, reason: null, suggestion: 'alex-morgan' }),
+        })) as unknown as typeof fetch;
+    });
+
+    it('asks only what one person needs, checks the licence lets them trade alone, and sends it to the solo form', async () => {
+        vi.useFakeTimers({ shouldAdvanceTime: true });
+        render(
+            <Join
+                plans={[{ ...solo, slug: 'solo-pro', templates: undefined } as typeof solo]}
+                selectedPlan="solo-pro"
+                interval="month"
+                states={['QLD']}
+                abnLookup={false}
+                signedIn
+                templates={templates.map((t) => ({ ...t, plans: ['solo-pro'] }))}
+                addressBase="soldsolo.com.au"
+                solo
+            />,
+        );
+
+        expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Start in your own name');
+        expect(screen.queryByLabelText('How many agents?')).not.toBeInTheDocument();
+        expect(screen.getByText('Your own website with your name on it')).toBeInTheDocument();
+        expect(screen.queryByText('Your own private-sale packages, paid to you')).not.toBeInTheDocument();
+        expect(screen.getAllByRole('button', { name: /Your plan/ }).length).toBeGreaterThan(0);
+
+        fireEvent.click(screen.getByRole('button', { name: /Next: Your web address/ }));
+        fireEvent.change(screen.getByLabelText(/^Your business name/), { target: { value: 'Alex Morgan' } });
+        await act(async () => {
+            await vi.advanceTimersByTimeAsync(400);
+        });
+        expect(await screen.findByText(/alex-morgan.soldsolo.com.au is available/)).toBeInTheDocument();
+        fireEvent.click(screen.getByRole('button', { name: /Next: Your website/ }));
+        fireEvent.click(screen.getByRole('button', { name: /Next: Licence and you/ }));
+
+        fireEvent.change(screen.getByLabelText(/^ABN/), { target: { value: '51 824 753 556' } });
+        fireEvent.change(screen.getByLabelText(/^Your real estate licence number/), { target: { value: 'LIC-20001' } });
+        fireEvent.change(screen.getByLabelText(/^State/), { target: { value: 'QLD' } });
+        fireEvent.change(screen.getByLabelText(/^Your phone/), { target: { value: '0400 000 111' } });
+        fireEvent.click(screen.getByLabelText(/terms/i));
+        fireEvent.click(screen.getByRole('button', { name: 'Start my free trial' }));
+        expect(post).not.toHaveBeenCalled(); // the licence box isn't ticked yet
+
+        fireEvent.click(screen.getByLabelText(/My licence lets me trade in my own name/));
+        fireEvent.click(screen.getByRole('button', { name: 'Start my free trial' }));
+        expect(post).toHaveBeenCalledWith(
+            '/solo-agents/join',
+            expect.objectContaining({ plan: 'solo-pro', own_licence: true, agency_name: 'Alex Morgan' }),
+        );
+        vi.useRealTimers();
+    });
+});

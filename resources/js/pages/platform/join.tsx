@@ -52,6 +52,8 @@ interface JoinProps {
     templates?: SignUpTemplate[];
     /** Sprint 51.11: chosen from a full-page preview. */
     selectedTemplate?: string | null;
+    /** Sprint 69.2: a licensed agent signing up on their own, on a solo plan. */
+    solo?: boolean;
 }
 
 interface AddressCheck {
@@ -71,6 +73,9 @@ const STEPS = [
     { title: 'Your website', fields: ['template'] },
     { title: 'Agency and you', fields: [] as string[] },
 ] as const;
+
+/** A solo agent's step names (Sprint 69.2): the same steps, worded for one person. */
+const SOLO_TITLES = ['Your plan', 'Your web address', 'Your website', 'Licence and you'];
 
 /** Lower-case letters, numbers and dashes, as the address will be saved. */
 export const toAddress = (value: string): string =>
@@ -127,7 +132,9 @@ export default function Join({
     addressBase = 'soldsolo.com.au',
     templates = [],
     selectedTemplate = null,
+    solo = false,
 }: JoinProps) {
+    const stepTitle = (i: number) => (solo ? SOLO_TITLES[i] : STEPS[i].title);
     const gstPercent = usePage<{ gstPercent?: number }>().props.gstPercent ?? 0;
     const { data, setData, post, processing, errors, setError, clearErrors } = useForm({
         plan: selectedPlan ?? plans[0]?.slug ?? '',
@@ -148,6 +155,7 @@ export default function Join({
         password: '',
         password_confirmation: '',
         terms: false as boolean,
+        own_licence: false as boolean, // Sprint 69.2: a solo agent confirms they can trade in their own name
         sre_feed: true as boolean, // auto-publish to socialrealestate.ai, on unless they untick it (Sprint 38.1)
         ref: refCode ?? '', // the partner who referred them (Sprint 40.1)
         website: '',
@@ -274,7 +282,7 @@ export default function Join({
 
     const next = () => {
         if (step === 1) {
-            if (data.agency_name.trim() === '') return setStepError('Enter your agency’s name.');
+            if (data.agency_name.trim() === '') return setStepError(solo ? 'Enter your business name.' : 'Enter your agency’s name.');
             if (address.state !== 'done' || !address.result?.available) return setStepError('Choose a web address that is available.');
         }
         setStepError(null);
@@ -293,6 +301,7 @@ export default function Join({
         }
         if (!signedIn && data.password !== '' && data.password !== data.password_confirmation) found.password = 'The two passwords don’t match.';
         if (!data.terms) found.terms = 'Please accept the terms to start your trial.';
+        if (solo && !data.own_licence) found.own_licence = 'Please confirm your licence lets you trade in your own name.';
         if (Object.keys(found).length === 0) return false;
         setError(found as Record<keyof typeof data, string>);
         const first = document.getElementById(Object.keys(found)[0]);
@@ -336,7 +345,7 @@ export default function Join({
             document.getElementById('email_code')?.focus();
             return;
         }
-        post('/agencies/join');
+        post(solo ? '/solo-agents/join' : '/agencies/join');
     };
 
     const summary = (
@@ -346,7 +355,8 @@ export default function Join({
                 <div>
                     <dt className="text-brand-muted">Plan</dt>
                     <dd className="font-semibold">
-                        {plan?.name} · {agentsPayOwn ? 'agents pay their own' : `${data.agents} ${data.agents === 1 ? 'agent' : 'agents'}`} ·{' '}
+                        {plan?.name} ·{' '}
+                        {solo ? '' : `${agentsPayOwn ? 'agents pay their own' : `${data.agents} ${data.agents === 1 ? 'agent' : 'agents'}`} · `}
                         {year ? 'yearly' : 'monthly'}
                     </dd>
                 </div>
@@ -408,11 +418,18 @@ export default function Join({
     return (
         <PlatformLayout
             audience="agents"
-            title="Start your free trial"
-            description="Start a free trial of SoldSolo for your agency. See your fees, choose your web address and website. No card needed."
+            title={solo ? 'Start your free trial as a solo agent' : 'Start your free trial'}
+            description={
+                solo
+                    ? 'Start a free trial of SoldSolo in your own name. Choose your plan, web address and website. No card needed.'
+                    : 'Start a free trial of SoldSolo for your agency. See your fees, choose your web address and website. No card needed.'
+            }
         >
             <form onSubmit={submit} noValidate className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
-                <h1 className="text-4xl font-bold tracking-tight">Start your {plan?.trial_days ?? 14}-day free trial</h1>
+                <h1 className="text-4xl font-bold tracking-tight">
+                    {solo ? 'Start in your own name: ' : 'Start your '}
+                    {plan?.trial_days ?? 14}-day free trial
+                </h1>
                 <p className="text-brand-muted mt-3 text-lg">No card needed. No setup fee. Cancel any time.</p>
 
                 <ol className="mt-8 grid grid-cols-2 gap-2 sm:grid-cols-4" aria-label="Steps">
@@ -441,7 +458,7 @@ export default function Join({
                                 >
                                     {i < step ? <Check className="size-4" /> : i + 1}
                                 </span>
-                                {s.title}
+                                {stepTitle(i)}
                             </button>
                         </li>
                     ))}
@@ -451,8 +468,12 @@ export default function Join({
                     <div className="border-brand-line rounded-3xl border bg-white p-6 sm:p-8">
                         {step === 0 && (
                             <fieldset>
-                                <legend className="text-2xl font-semibold">Your fees</legend>
-                                <p className="text-brand-muted mt-1">Choose a plan and how many agents. Nothing is charged until your trial ends.</p>
+                                <legend className="text-2xl font-semibold">{stepTitle(0)}</legend>
+                                <p className="text-brand-muted mt-1">
+                                    {solo
+                                        ? 'Choose a plan. It’s for you alone, with no team or office costs. Nothing is charged until your trial ends.'
+                                        : 'Choose a plan and how many agents. Nothing is charged until your trial ends.'}
+                                </p>
                                 <div className="mt-5 inline-flex rounded-full border p-1" role="radiogroup" aria-label="Billing period">
                                     {(['month', 'year'] as const).map((i) => (
                                         <button
@@ -502,8 +523,8 @@ export default function Join({
                                 </div>
                                 <InputError message={errors.plan} className="mt-2" />
 
-                                {/* Sprint 53.6 (owner, 22 Dec 2026): who pays for the agents, chosen up front. */}
-                                <fieldset className="mt-6">
+                                {/* Sprint 53.6 (owner, 22 Dec 2026): who pays for the agents, chosen up front. Not for a solo agent. */}
+                                <fieldset className={cn('mt-6', solo && 'hidden')}>
                                     <legend className="font-medium">Who pays for your agents?</legend>
                                     <div className="mt-2 grid gap-3 sm:grid-cols-2">
                                         {(
@@ -534,7 +555,7 @@ export default function Join({
                                     <p className="text-brand-muted mt-2 text-sm">You can change this for any agent later on the Team page.</p>
                                 </fieldset>
 
-                                {agentsPayOwn ? (
+                                {solo ? null : agentsPayOwn ? (
                                     <p className="bg-brand-mint mt-4 rounded-2xl p-4 text-sm">
                                         After sign-up, invite your agents from the Team page. Each one gets the same free trial, then pays{' '}
                                         <strong>
@@ -601,8 +622,12 @@ export default function Join({
                                         <ul className="mt-2 space-y-1.5 text-sm">
                                             {[
                                                 ...(plan?.features.slice(0, 5) ?? []),
-                                                'Your agency website and a page for every agent',
-                                                'Your own private-sale packages, paid to you',
+                                                ...(solo
+                                                    ? ['Your own website with your name on it']
+                                                    : [
+                                                          'Your agency website and a page for every agent',
+                                                          'Your own private-sale packages, paid to you',
+                                                      ]),
                                             ].map((f) => (
                                                 <li key={f} className="flex gap-2">
                                                     <Check className="text-brand-green mt-0.5 size-4 shrink-0" aria-hidden="true" />
@@ -628,9 +653,14 @@ export default function Join({
                                 <legend className="text-2xl font-semibold">Your web address</legend>
                                 <div>
                                     <label htmlFor="agency_name" className="font-medium">
-                                        Agency name
+                                        {solo ? 'Your business name' : 'Agency name'}
                                         <Req />
                                     </label>
+                                    {solo && (
+                                        <p className="text-brand-muted mt-1 text-sm">
+                                            The name buyers and sellers see. Most agents use their own name, like Alex Morgan Real Estate.
+                                        </p>
+                                    )}
                                     <input
                                         id="agency_name"
                                         autoComplete="organization"
@@ -690,7 +720,8 @@ export default function Join({
                                     <InputError message={errors.slug} className="mt-1" />
                                     <p id="slug-help" className="text-brand-muted mt-3 text-sm">
                                         This is where buyers and sellers find your website. Pick it carefully: to change it later, ask our support
-                                        team. You can also add your own domain, like youragency.com.au, on Pro and Network.
+                                        team. You can also add your own domain, like youragency.com.au, on{' '}
+                                        {solo ? 'Solo Pro and Solo Max' : 'Pro and Network'}.
                                     </p>
                                 </div>
                             </fieldset>
@@ -746,7 +777,7 @@ export default function Join({
 
                         <div className={step === 3 ? '' : 'hidden'}>
                             <div className="space-y-4">
-                                <h2 className="text-xl font-semibold">Your agency</h2>
+                                <h2 className="text-xl font-semibold">{solo ? 'Your business and licence' : 'Your agency'}</h2>
                                 <p className="text-brand-muted text-sm">
                                     Fields marked <span className="text-tone-red-fg font-semibold">*</span> are required.
                                 </p>
@@ -809,7 +840,7 @@ export default function Join({
                                 <div className="grid gap-4 sm:grid-cols-[1fr_9rem]">
                                     <div>
                                         <label htmlFor="licence_number" className="font-medium">
-                                            Agency licence number
+                                            {solo ? 'Your real estate licence number' : 'Agency licence number'}
                                             <Req />
                                         </label>
                                         <input
@@ -843,7 +874,7 @@ export default function Join({
                                 </div>
                                 <div>
                                     <label htmlFor="phone" className="font-medium">
-                                        Office phone
+                                        {solo ? 'Your phone' : 'Office phone'}
                                         <Req />
                                     </label>
                                     <input
@@ -932,6 +963,25 @@ export default function Join({
                                     />
                                 </div>
 
+                                {solo && (
+                                    <>
+                                        <label htmlFor="own_licence" className="bg-brand-mint flex items-start gap-2 rounded-2xl p-4 text-sm">
+                                            <input
+                                                id="own_licence"
+                                                type="checkbox"
+                                                className="mt-0.5 size-4"
+                                                checked={data.own_licence}
+                                                onChange={(e) => setData('own_licence', e.target.checked)}
+                                            />
+                                            <span>
+                                                <Req /> <strong>My licence lets me trade in my own name.</strong> A salesperson or agent’s
+                                                representative registration must work under a licensed agent, so it isn’t enough for a solo plan. We
+                                                check your licence before your listings go to the portals.
+                                            </span>
+                                        </label>
+                                        <InputError message={errors.own_licence} />
+                                    </>
+                                )}
                                 <label htmlFor="terms" className="flex items-start gap-2 text-sm">
                                     <input
                                         id="terms"
@@ -1050,7 +1100,7 @@ export default function Join({
                                     onClick={next}
                                     className="bg-brand-ink inline-flex min-h-12 items-center gap-2 rounded-full px-6 font-semibold text-white"
                                 >
-                                    Next: {STEPS[step + 1].title} <ArrowRight className="size-4" aria-hidden="true" />
+                                    Next: {stepTitle(step + 1)} <ArrowRight className="size-4" aria-hidden="true" />
                                 </button>
                             ) : (
                                 <button
@@ -1060,7 +1110,9 @@ export default function Join({
                                     className="bg-brand-ink min-h-12 rounded-full px-6 font-semibold text-white disabled:opacity-60"
                                 >
                                     {processing
-                                        ? 'Setting up your agency…'
+                                        ? solo
+                                            ? 'Setting up your account…'
+                                            : 'Setting up your agency…'
                                         : code.state === 'sending'
                                           ? 'Sending your code…'
                                           : !signedIn && code.state !== 'sent'

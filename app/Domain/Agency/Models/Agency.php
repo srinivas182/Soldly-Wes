@@ -194,6 +194,12 @@ class Agency extends Model
         return $this->members()->wherePivot('role', AgencyRole::Principal->value)->get();
     }
 
+    /** A licensed agent trading on their own, on a solo plan (Sprint 69.2): one person, no team or offices. */
+    public function isSolo(): bool
+    {
+        return $this->subscription?->plan?->isSolo() === true;
+    }
+
     public function isLicenceVerified(): bool
     {
         return $this->licence_verified_at !== null;

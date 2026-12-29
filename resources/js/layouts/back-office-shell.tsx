@@ -175,7 +175,8 @@ function SidebarContent({ area, path, onNavigate }: { area: AreaKey; path: strin
                         (item) =>
                             (!item.superAdminOnly || superAdmin) &&
                             (!item.tool || !toolsOff.includes(item.tool)) &&
-                            (!item.roles || (area === 'agency' && item.roles.includes(String(currentAgency?.role ?? '')))),
+                            (!item.roles || (area === 'agency' && item.roles.includes(String(currentAgency?.role ?? '')))) &&
+                            !(item.teamOnly && currentAgency?.solo === true),
                     );
                     if (items.length === 0) return null;
                     const list = (

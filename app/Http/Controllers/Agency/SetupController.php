@@ -93,6 +93,7 @@ class SetupController extends Controller
             'emailConfirmed' => $user?->hasVerifiedEmail() === true,
             'email' => $user?->email,
             'support' => (string) config('soldly.contact.support_email'),
+            'solo' => $agency->isSolo(), // Sprint 69.2
         ]);
     }
 
