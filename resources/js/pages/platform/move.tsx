@@ -27,6 +27,9 @@ export default function Move({ systems, crms }: MoveProps) {
                     Bring your contacts, listings and history from your current system, in three screens, during your free trial. No project fee and
                     no waiting weeks.
                 </p>
+                <p className="mt-3 max-w-2xl text-lg">
+                    For agencies and solo agents alike. Leaving an agency to work in your own name? Bring your own contacts and listings the same way.
+                </p>
                 <p className="mt-6 text-sm font-semibold">Moving from</p>
                 <ul className="mt-2 flex flex-wrap gap-2 text-sm">
                     {systems.map((s) => (
@@ -70,12 +73,20 @@ export default function Move({ systems, crms }: MoveProps) {
                 <div className="bg-brand-ink mt-12 rounded-2xl p-8 text-white">
                     <h2 className="text-2xl font-bold">Try it with your own data</h2>
                     <p className="mt-2 text-white/75">Start a free trial and choose where you’re moving from.</p>
-                    <a
-                        href="/agencies/join"
-                        className="text-brand-ink mt-5 inline-flex min-h-11 items-center rounded-full bg-white px-6 font-semibold"
-                    >
-                        Start a free trial
-                    </a>
+                    <div className="mt-5 flex flex-wrap gap-3">
+                        <a
+                            href="/agencies/join"
+                            className="text-brand-ink inline-flex min-h-11 items-center rounded-full bg-white px-6 font-semibold"
+                        >
+                            Start an agency trial
+                        </a>
+                        <a
+                            href="/solo-agents/join"
+                            className="inline-flex min-h-11 items-center rounded-full border border-white/55 px-6 font-semibold"
+                        >
+                            Start a solo agent trial
+                        </a>
+                    </div>
                 </div>
             </section>
         </PlatformLayout>

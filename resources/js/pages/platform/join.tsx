@@ -431,6 +431,18 @@ export default function Join({
                     {plan?.trial_days ?? 14}-day free trial
                 </h1>
                 <p className="text-brand-muted mt-3 text-lg">No card needed. No setup fee. Cancel any time.</p>
+                {/* Sprint 70.6: someone on the wrong sign-up can switch before they start. */}
+                <p className="mt-2">
+                    {solo ? (
+                        <a href="/agencies/join" className="text-brand-green font-semibold underline">
+                            Signing up a whole agency? Start an agency trial instead
+                        </a>
+                    ) : (
+                        <a href="/solo-agents/join" className="text-brand-green font-semibold underline">
+                            Working on your own? Sign up as a solo agent instead
+                        </a>
+                    )}
+                </p>
 
                 <ol className="mt-8 grid grid-cols-2 gap-2 sm:grid-cols-4" aria-label="Steps">
                     {STEPS.map((s, i) => (

@@ -80,7 +80,7 @@ export default function PlatformLayout({ title, audience = 'main', tone = 'light
                 Sign in
             </Link>
             <Link
-                href="/agencies/join"
+                href="/join"
                 className={`inline-flex min-h-11 items-center rounded-full px-4 whitespace-nowrap sm:px-5 ${dark ? 'text-brand-ink bg-white' : 'bg-brand-ink text-white'}`}
             >
                 <span className="sm:hidden">Free trial</span>

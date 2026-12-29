@@ -2,27 +2,69 @@ import { Building2, Home, KeyRound, UserRound } from 'lucide-react';
 
 import PlatformLayout from '@/layouts/platform-layout';
 
-/** "I want to…" (Sprint 29.7): each person goes to the right sign-up. */
-export default function Start({ houseUrl }: { houseUrl: string }) {
+/**
+ * "Who's signing up?" (Sprint 29.7, reworked in Sprint 70.6). Every "Start free trial" button lands here, so an
+ * agency, a solo agent, a home owner and a buyer each reach the right sign-up. While private selling is closed,
+ * home owners are sent to verified local agents instead.
+ */
+export default function Start({ houseUrl, sellersOpen = false }: { houseUrl: string; sellersOpen?: boolean }) {
     const choices = [
-        { icon: KeyRound, title: 'Sell my home', text: 'Ask local agencies on Soldly for a free appraisal.', href: '/sell' },
-        { icon: Home, title: 'Buy or rent a home', text: 'Search every home, save them and get alerts.', href: `${houseUrl}/register` },
-        { icon: UserRound, title: 'Join as an agent', text: 'Your profile, website and leads on Soldly.', href: '/websites' },
-        { icon: Building2, title: 'Join as an agency', text: 'Your branded site, CRM and listing distribution. Free trial.', href: '/agencies/join' },
+        {
+            icon: Building2,
+            title: 'An agency',
+            text: 'Your website, CRM, team and portals in one place. Free trial, no card needed.',
+            href: '/agencies/join',
+            action: 'Start agency trial',
+        },
+        {
+            icon: UserRound,
+            title: 'A solo agent',
+            text: 'Licensed and working in your own name? One simple price, with no team costs. Free trial, no card needed.',
+            href: '/solo-agents/join',
+            action: 'Start solo agent trial',
+        },
+        sellersOpen
+            ? {
+                  icon: KeyRound,
+                  title: 'Selling my own home',
+                  text: 'Sell privately and keep the commission. A free price estimate, then list on the big portals.',
+                  href: '/features/private-sellers',
+                  action: 'See how selling privately works',
+              }
+            : {
+                  icon: KeyRound,
+                  title: 'Selling my own home',
+                  text: 'Ask verified local agents for a free appraisal.',
+                  href: '/sell',
+                  action: 'Find a local agent',
+              },
+        {
+            icon: Home,
+            title: 'Buying a home',
+            text: 'Free for buyers, always. Save homes, book inspections and make offers.',
+            href: `${houseUrl}/register?for=buyer`,
+            action: 'Create a free buyer account',
+        },
     ];
 
     return (
-        <PlatformLayout title="Join">
+        <PlatformLayout title="Start free">
             <section className="mx-auto max-w-4xl px-4 py-10 sm:px-6">
-                <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">I want to…</h1>
+                <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Who is signing up?</h1>
+                <p className="text-brand-muted mt-2 text-lg">Choose the one that fits you best. You can change your mind later.</p>
                 <ul className="mt-8 grid gap-4 sm:grid-cols-2">
                     {choices.map((c) => (
                         <li key={c.title}>
-                            <a href={c.href} className="border-brand-line hover:border-brand-ink flex h-full gap-4 rounded-2xl border bg-white p-5">
+                            <a
+                                href={c.href}
+                                aria-label={`${c.title}: ${c.action}`}
+                                className="border-brand-line hover:border-brand-ink focus-visible:outline-brand-ink flex h-full gap-4 rounded-2xl border bg-white p-5 focus-visible:outline-2"
+                            >
                                 <c.icon className="text-brand-green size-7 shrink-0" aria-hidden="true" />
                                 <span>
                                     <span className="block text-lg font-bold">{c.title}</span>
                                     <span className="text-brand-muted block text-sm">{c.text}</span>
+                                    <span className="text-brand-green mt-3 block font-semibold underline">{c.action}</span>
                                 </span>
                             </a>
                         </li>

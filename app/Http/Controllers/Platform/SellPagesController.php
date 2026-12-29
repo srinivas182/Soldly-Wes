@@ -266,15 +266,23 @@ class SellPagesController extends Controller
     }
 
     /** How it works (Sprint 52.2): sign up in four steps, move in free, go live. */
-    public function howItWorks(): Response
+    public function howItWorks(Request $request): Response
     {
         $this->seo->set([
             'title' => 'How it works',
-            'description' => 'Sign up in four steps, move your data in free and go live with your website, packages and portals. A free trial and no lock-in.',
+            'description' => 'How agencies, solo agents and private sellers get started: sign up, move your data in free, and go live on your website and the portals.',
             'indexable' => true, 'canonical' => '/how-it-works',
         ]);
 
-        return Inertia::render('platform/how-it-works');
+        $open = app(PrivateSelling::class)->open();
+        $for = in_array($request->query('for'), ['agents', 'sellers'], true) ? $request->query('for') : 'agencies';
+
+        // Sprint 70.6: one tab per kind of customer; private sellers only while Soldly sells to them.
+        return Inertia::render('platform/how-it-works', [
+            'sellersOpen' => $open,
+            'houseUrl' => $this->houseUrl(),
+            'audience' => $for === 'sellers' && ! $open ? 'agencies' : $for,
+        ]);
     }
 
     /** Every built-in website design, with its full-page preview (Sprint 52.2). */
@@ -299,9 +307,10 @@ class SellPagesController extends Controller
     /** "I want to…": sends each person to the right sign-up. */
     public function join(): Response
     {
-        $this->seo->set(['title' => 'Join', 'description' => 'Sell your home, buy or rent, or join as an agent or agency.', 'indexable' => true, 'canonical' => '/join']);
+        $this->seo->set(['title' => 'Start free', 'description' => 'Start a free trial as an agency or a solo agent, sell your own home, or find a home to buy.', 'indexable' => true, 'canonical' => '/join']);
 
-        return Inertia::render('platform/start', ['houseUrl' => $this->houseUrl()]);
+        // Sprint 70.6: every "Start free trial" button lands here, so each person picks the right sign-up.
+        return Inertia::render('platform/start', ['houseUrl' => $this->houseUrl(), 'sellersOpen' => app(PrivateSelling::class)->open()]);
     }
 
     private function houseUrl(): string
