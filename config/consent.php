@@ -16,6 +16,11 @@ return [
         'version' => '2026-12-09',
         'text' => 'Send me tips and news about selling my home. I can unsubscribe at any time.',
     ],
+    // A buyer's sign-up on Soldly Homes (story test, 29 Dec 2026).
+    'buyer_marketing' => [
+        'version' => '2026-12-29',
+        'text' => 'Email me homes that match what I want, and tips for buying. I can unsubscribe at any time.',
+    ],
 
     'buyer_alerts' => [
         'version' => '2026-12-09',

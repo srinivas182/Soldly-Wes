@@ -66,14 +66,14 @@ class AreaAccessTest extends TestCase
         $this->actingAs($jess)->get('/agency')->assertInertia(fn (AssertableInertia $page) => $page
             ->component('areas/agency/home')
             ->where('agencyName', 'Northbank Property')
-            ->where('stats.activeListings', 4)
+            ->where('stats.activeListings', 3) // Raj's 14 Ridge Street is an HQ private sale (Sprint 69.4)
             ->where('stats.drafts', 1)
             ->where('stats.team', 5) // Sprint 48.8: the agency admin
-            ->has('portalRows', 5));
+            ->has('portalRows', 4));
 
         $this->actingAs($sam)->get('/agent')->assertInertia(fn (AssertableInertia $page) => $page
             ->component('areas/agent/home')
-            ->has('enquiries', 3)
+            ->has('enquiries', 2)
             ->has('inspections', 0)); // the demo's two open homes are private sellers', not Sam's (Sprint 24.1)
 
         $this->actingAs($kate)->get('/seller')->assertInertia(fn (AssertableInertia $page) => $page

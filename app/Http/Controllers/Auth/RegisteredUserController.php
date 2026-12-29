@@ -37,13 +37,15 @@ class RegisteredUserController extends Controller
 
         $estimate = $this->estimate($request->query('estimate'));
         $funnel->record($request, 'signup_started');
+        $buyer = $estimate === null && self::buyerSignUp($request);
 
         return Inertia::render('storefront/start', [
             'estimate' => $estimate?->load('suburb')->toPublicArray(),
             'googleEnabled' => $google->configured(),
+            'audience' => $buyer ? 'buyer' : 'seller',
             'consentText' => [
                 'collection' => config('consent.collection_notice.text'),
-                'marketing' => config('consent.marketing.text'),
+                'marketing' => config($buyer ? 'consent.buyer_marketing.text' : 'consent.marketing.text'),
             ],
         ]);
     }
@@ -62,6 +64,7 @@ class RegisteredUserController extends Controller
             ...($onStorefront ? [
                 'collection_notice' => ['accepted'],
                 'marketing' => ['boolean'],
+                'audience' => ['nullable', 'in:buyer,seller'],
                 'estimate' => ['nullable', 'string', 'size:26'],
                 'cf-turnstile-response' => [new HumanVerified($request->ip())],
             ] : []),
@@ -76,9 +79,12 @@ class RegisteredUserController extends Controller
         event(new Registered($user));
 
         if ($onStorefront) {
-            $consents->record('collection_notice', 'seller_sign_up', $request, $user->id, $user->email);
+            $buyer = $request->input('audience') === 'buyer';
+            $source = $buyer ? 'buyer_sign_up' : 'seller_sign_up';
+            $consents->record('collection_notice', $source, $request, $user->id, $user->email);
             if ($request->boolean('marketing')) {
-                $consents->record('marketing', 'seller_sign_up', $request, $user->id, $user->email);
+                // The wording the person agreed to is recorded with it, so a buyer's consent is kept as the buyer's.
+                $consents->record($buyer ? 'buyer_marketing' : 'marketing', $source, $request, $user->id, $user->email);
             }
             $listing = $start->begin($user, $this->estimate($request->input('estimate')), $this->storefront->get());
             $funnel->record($request, 'signup_done');
@@ -88,6 +94,20 @@ class RegisteredUserController extends Controller
 
         // Someone who came to buy a package goes back to it (it asks them to confirm their email first) (Sprint 48.28).
         return isset($listing) ? to_route('seller.home') : redirect()->intended(route('dashboard', absolute: false));
+    }
+
+    /**
+     * A buyer signing up (story test, 29 Dec 2026): they came from saving a home or booking on a listing, or asked for
+     * it with ?for=buyer. They see buyer wording, not "Start your free listing".
+     */
+    public static function buyerSignUp(Request $request): bool
+    {
+        if ($request->query('for') === 'buyer') {
+            return true;
+        }
+        $intended = (string) $request->session()->get('url.intended', '');
+
+        return str_contains($intended, '/property/') || str_contains($intended, '/buyer') || str_contains($intended, '/saved-homes/');
     }
 
     /** An estimate made on this storefront, by its public id. */

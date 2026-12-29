@@ -288,6 +288,8 @@ export default function Studio({
 }: StudioProps) {
     const [media, setMedia] = useState(initialMedia);
     const [listing, setListing] = useState(initial);
+    // A solo agent publishes their own listings; there is nobody to send them to (story test, 29 Dec 2026).
+    const solo = usePage<SharedData>().props.currentAgency?.solo === true;
     const [values, setValues] = useState(initial.values);
     const [errors, setErrors] = useState<Record<string, string>>({});
     const [status, setStatus] = useState<'idle' | 'saving' | 'saved' | 'error' | 'stale'>('idle');
@@ -685,10 +687,12 @@ export default function Studio({
                                         onClick={() => router.post(`${base}/submit`, {}, { preserveScroll: true })}
                                         className="bg-brand-ink inline-flex min-h-12 items-center rounded-full px-6 font-semibold text-white disabled:opacity-60"
                                     >
-                                        Send for approval
+                                        {solo ? 'Publish' : 'Send for approval'}
                                     </button>
                                     <span className="text-brand-muted text-sm">
-                                        Your principal or admin approves it, then it goes live and to the portals.
+                                        {solo
+                                            ? 'It goes live straight away and is sent to the portals.'
+                                            : 'Your principal or admin approves it, then it goes live and to the portals.'}
                                     </span>
                                     <SubmitMessage />
                                 </div>

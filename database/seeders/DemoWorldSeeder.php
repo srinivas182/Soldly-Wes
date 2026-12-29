@@ -295,7 +295,7 @@ class DemoWorldSeeder extends Seeder
         $l = [];
         $find = fn (string $id) => Listing::acrossAgencies()->where('agency_id', $this->agency->id)->where('reaxml_unique_id', $id)->firstOrFail();
         $l['elm'] = $find('demo-elm-court');
-        $l['ridge'] = $find('demo-ridge-street');
+        $l['ridge'] = Listing::acrossAgencies()->whereNull('agency_id')->where('reaxml_unique_id', 'demo-ridge-street')->firstOrFail(); // HQ private sale (Sprint 69.4)
         $l['bay'] = $find('demo-bay-road');
         $l['harbour'] = $find('demo-harbour-road');
         $l['wattle'] = $find('demo-wattle-avenue');
@@ -509,7 +509,11 @@ class DemoWorldSeeder extends Seeder
         // Today's and this Saturday's open homes, with bookings.
         $today = now($tz)->setTime(16, 30);
         if ($today->isPast()) {
+            // Late in the day (the nightly rebuild runs at 3am): two hours from now, but never at night (story test, 29 Dec 2026).
             $today = now($tz)->addHours(2)->startOfHour();
+            if ($today->hour < 9 || $today->hour >= 19) {
+                $today = ($today->hour >= 19 ? $today->addDay() : $today)->setTime(10, 0);
+            }
         }
         $plans = [['fig', 'sam', $today], ['station', 'aisha', $today->copy()->addMinutes(60)], ['bay', 'sam', now($tz)->next('Saturday')->setTime(9, 30)],
             ['fig', 'sam', now($tz)->next('Saturday')->setTime(10, 30)], ['ocean', 'aisha', now($tz)->next('Saturday')->setTime(11, 30)], ['coral', 'ben', now($tz)->next('Saturday')->setTime(13, 0)]];

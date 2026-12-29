@@ -96,11 +96,13 @@ const field =
 
 /** Photos one at a time, with buttons, arrow keys and swipe. */
 function Enquiry({ listing }: { listing: PropertyPageData }) {
-    const { flash } = usePage<SharedData>().props;
+    const { flash, auth } = usePage<SharedData>().props;
+    // A signed-in buyer's details are filled in for them (story test, 29 Dec 2026).
+    const me = auth?.user;
     const { data, setData, post, processing, errors } = useForm({
-        name: '',
-        email: '',
-        phone: '',
+        name: me?.name ?? '',
+        email: me?.email ?? '',
+        phone: typeof me?.phone === 'string' ? me.phone : '',
         message: '',
         documents: false as boolean,
         website: '',

@@ -220,7 +220,7 @@ export function AiWriter({ base, ai, photos, hasDescription, disabled, onListing
                                         className={button}
                                         disabled={disabled}
                                         onClick={() => onUse('headline', h)}
-                                        aria-label={`Use headline: ${h}`}
+                                        aria-label={`Use this headline: ${h}`}
                                     >
                                         Use this
                                     </button>
