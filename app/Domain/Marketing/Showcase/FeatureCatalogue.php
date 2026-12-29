@@ -104,6 +104,7 @@ final class FeatureCatalogue
             'intro' => 'Everything an agent needs in one back office, whether part of an agency or on their own.',
             'groups' => [
                 ['name' => 'Win more listings', 'items' => [
+                    ['title' => 'Plans for solo agents', 'body' => 'Licensed to trade in your own name? Solo plans give you your own website and web address, contacts, listings and portal publishing for one person, with no team or office costs. Sign up in four guided steps; move up to an agency plan any time and keep everything.', 'sprint' => '69', 'top' => true],
                     ['title' => 'Your own website, in six designs', 'body' => 'Pick from six modern designs, see each with your own photo and details, and edit it in the website builder. Every design shows your photo, your star rating from verified reviews, homes sold, days to sell, your suburbs and buttons to call, email or book a time. The agency’s Our team page links to it.', 'sprint' => '51'],
                     ['title' => 'Australian courses, built for agents', 'body' => 'Seven courses of five lessons written for Australian agents, with state rules where they differ. Quizzes adapt as you answer and never repeat a question you got right. Pick up where you left off, set a weekly goal, keep your streak and follow the First 30 days path.', 'sprint' => '42'],
                     ['title' => 'A daily coach', 'body' => 'A short, practical tip each morning built from your own day, in the back office and on your phone at the time you choose, plus a quick well done in the evening when you have had a real win. Weekends are off unless you want them, and you can turn it off at any time.', 'sprint' => '42'],
@@ -208,7 +209,6 @@ final class FeatureCatalogue
         '64' => 'Partners page wording and a fix to the Ready to buy checklist: changes to existing pages.',
         '65' => 'Home page wording from the owner: changes to existing pages.',
         '66' => 'Pricing and Why choose us pages from the owner: wording and pictures on existing pages.',
-        '69' => 'Sprints 69.1 and 69.2 add the solo agent plans and sign-up behind the scenes; the website shows them from Sprint 69.3.',
     ];
 
     /** @return list<string> every sprint the catalogue describes */

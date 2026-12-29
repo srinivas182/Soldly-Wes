@@ -9,11 +9,14 @@ use App\Domain\Marketing\Models\SellerPackage;
 use App\Domain\Marketing\Seo\Seo;
 use App\Domain\Marketing\Showcase\FeatureCatalogue;
 use App\Domain\Marketing\Showcase\HouseOffer;
+use App\Domain\Marketing\SoloPlans;
+use App\Domain\Seller\PrivateSelling;
 use App\Domain\Shared\Settings\Settings;
 use App\Domain\Site\Templates\SiteTemplate;
 use App\Http\Controllers\Controller;
 use App\Support\Brand;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -120,8 +123,14 @@ class SellPagesController extends Controller
     }
 
     /** Pricing for agencies and agents (Sprint 37.2): plans first, with what each one includes. */
-    public function pricing(): Response
+    public function pricing(Request $request): Response
     {
+        // Sprint 69.3: one pricing page with a tab for each audience. Private sellers only while Soldly sells to them.
+        $sellers = app(PrivateSelling::class)->open();
+        $for = in_array($request->query('for'), ['agents', 'sellers'], true) ? (string) $request->query('for') : 'agencies';
+        if ($for === 'sellers' && ! $sellers) {
+            $for = 'agencies';
+        }
         $this->seo->set([
             'title' => 'Simple pricing that grows with your agency',
             'description' => 'Every plan includes your first agent, with what each plan includes. Publish to realestate.com.au, Domain and socialrealestate.ai. Free trial, no card needed, no lock-in. Prices exclude GST.',
@@ -134,6 +143,11 @@ class SellPagesController extends Controller
             'plans' => $plans,
             'trialDays' => (int) (AgencyPlan::query()->forAgencies()->active()->min('trial_days') ?? 14),
             'comparison' => FeatureCatalogue::comparison($slugs, (array) app(Settings::class)->get('agent_tools.off_by_plan', [])),
+            'audience' => $for,
+            'soloPlans' => array_values(AgencyPlan::query()->forSolo()->purchasable()->ordered()->get()->map->toPublicArray()->all()),
+            'sellersOpen' => $sellers,
+            'sellerPackages' => $sellers ? $this->packages() : [],
+            'houseUrl' => $sellers ? $this->houseUrl() : null,
         ]);
     }
 
@@ -181,7 +195,34 @@ class SellPagesController extends Controller
             'indexable' => true, 'canonical' => '/features',
         ]);
 
-        return Inertia::render('platform/features', ['areas' => FeatureCatalogue::areas(), 'count' => FeatureCatalogue::count()]);
+        return Inertia::render('platform/features', ['areas' => FeatureCatalogue::areas(), 'count' => FeatureCatalogue::count(), 'sellersOpen' => app(PrivateSelling::class)->open()]);
+    }
+
+    /** Why us for licensed agents who trade in their own name (Sprint 69.3). */
+    public function whySoloAgents(): Response
+    {
+        $this->seo->set([
+            'title' => Brand::name().' for solo agents',
+            'description' => 'For licensed agents who trade in their own name: your own website, contacts, listings and marketing in one place, with no office or team costs.',
+            'indexable' => true, 'canonical' => '/features/solo-agents',
+        ]);
+
+        return Inertia::render('platform/why-audience', ['audience' => 'agents', 'soloFromCents' => SoloPlans::fromCents(), 'sellerFromCents' => null, 'sellersOpen' => app(PrivateSelling::class)->open()]);
+    }
+
+    /** Why us for home owners selling privately (Sprint 69.3); only while Soldly sells to them. */
+    public function whyPrivateSellers(): Response|RedirectResponse
+    {
+        if (! app(PrivateSelling::class)->open()) {
+            return redirect('/sell', 302);
+        }
+        $this->seo->set([
+            'title' => 'Sell your home yourself with '.Brand::name(),
+            'description' => 'One fixed price instead of commission. Your listing on the major portals, with help from a verified local agent when you want it.',
+            'indexable' => true, 'canonical' => '/features/private-sellers',
+        ]);
+
+        return Inertia::render('platform/why-audience', ['audience' => 'sellers', 'soloFromCents' => SoloPlans::fromCents(), 'sellerFromCents' => SoloPlans::sellerFromCents(), 'sellersOpen' => true]);
     }
 
     /** One page for agencies (Sprint 36.3): their features, plans and moving in. */

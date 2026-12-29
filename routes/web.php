@@ -375,6 +375,8 @@ Route::middleware('site:platform')->group(function () {
     Route::get('pricing', [SellPagesController::class, 'pricing'])->name('main.pricing');
     Route::get('pricing/sell-it-yourself', [SellPagesController::class, 'sellItYourself'])->name('main.pricing.sell'); // Sprint 37.2
     Route::get('go-independent', [SellPagesController::class, 'independent'])->name('main.independent'); // savings calculator (Sprint 35.7)
+    Route::get('features/solo-agents', [SellPagesController::class, 'whySoloAgents'])->name('main.features.solo'); // Sprint 69.3
+    Route::get('features/private-sellers', [SellPagesController::class, 'whyPrivateSellers'])->name('main.features.sellers'); // Sprint 69.3
     Route::get('features', [SellPagesController::class, 'features'])->name('main.features'); // everything in one place (Sprint 36.2)
     Route::get('how-it-works', [SellPagesController::class, 'howItWorks'])->name('main.how'); // Sprint 52.2
     Route::get('designs', [SellPagesController::class, 'designs'])->name('main.designs'); // Sprint 52.2
