@@ -22,7 +22,7 @@ with that. HQ lists private sellers through HQ's own accounts once Wes confirms 
 | 69.4 | Private selling only with Soldly; agency wording without private-sale packages (was 70.3) | Done |
 | 69.5 | HQ switch to open private selling; Private selling desk and menu | Done |
 | 69.6 | Desk pages: Sellers and each seller's story, Assisted sellers, Listings to check with send-back reasons | Done |
-| 69.7 | Buyer follow-up with automatic seller reminders, Portal publishing failures, private seller orders | This PR |
+| 69.7 | Buyer follow-up with automatic seller reminders, Portal publishing failures, private seller orders | Done |
 | 70.1 | Paid assisted leads | |
 | 70.2 | "Your agent" in the seller's back office; notifications | |
 | 70.3 | (Moved into 69.4, so no page promises what agencies can no longer do) | Done in 69.4 |

@@ -10,8 +10,8 @@ sees "Your agent" in their back office.
 | # | What | Status |
 |---|---|---|
 | 70.1 | Paid assisted leads: HQ's fee in Admin → Pricing, first to accept and pay, invoice, credit back, wording | Done |
-| 70.2 | "Your agent" in the seller's back office, one free switch, notifications both ways | This PR |
-| 70.4 | Stories and the retest pack | |
+| 70.2 | "Your agent" in the seller's back office, one free switch, notifications both ways | Done |
+| 70.4 | Retest pack with ratings by segment (PDF for the MCS test team) | This PR |
 
 ## Market check
 
@@ -78,3 +78,9 @@ only. Agency CRMs (Mantis, Rex, VaultRE) have no owner-facing view at all.
 - `YourAgentTest`: no agent, finding, connected with phone; the switch credits the fee, tells the agent, offers
   others; the next agent accepts and pays; a second switch is refused.
 - `your-agent.test.tsx`.
+
+## 70.4 Retest pack
+
+A PDF for the MCS test team covering 69.1 to 70.2: what to test, logins (no super admin), step-by-step checks with
+expected results and an ease-of-use score per item, ratings by segment, and the open questions for Wes (lead fee,
+HQ portal agreements, the photo upload message, agents' CRM). Nothing in the product changes in this sub-sprint.
