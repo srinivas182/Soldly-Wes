@@ -184,8 +184,10 @@ return [
     | HQ's own private sales to home owners (Sprint 52.1). Off: Soldly is SaaS for agencies only, the house
     | storefront's selling pages send owners to the main site's "sell with a local agency" page, and no new HQ
     | seller orders or package credits can be bought. Paid orders, listings and credits keep working.
+    | On by default (owner, 29 Dec 2026, Sprint 70.6): the main site serves agencies, solo agents and private
+    | sellers. HQ can still close it from the Private selling desk.
     */
-    'hq_private_sales' => (bool) env('SOLDLY_HQ_PRIVATE_SALES', false),
+    'hq_private_sales' => (bool) env('SOLDLY_HQ_PRIVATE_SALES', true),
 
     'house' => [
         'name' => env('SOLDLY_HOUSE_NAME', env('SOLDLY_BRAND_NAME', 'Soldly').' Homes'),

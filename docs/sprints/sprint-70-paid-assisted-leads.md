@@ -109,3 +109,27 @@ clicking every button a tester would. Everything that stopped or confused a step
 
 **Tests:** `StoryFindingsTest` (buyer sign-up wording, templates free of private-sale packages, solo publish),
 `AreaAccessTest` (demo counts), `studio.test.tsx`.
+
+## 70.6 Every customer finds their own start
+
+The owner checked the live main site on 29 Dec 2026: How it works, Switch to Soldly, Pricing and Start free trial only
+spoke to agencies, and the private seller pages were hidden because private selling defaulted to closed.
+
+**Market check.** Mantis and Buymyplace each sell to one customer, so one sign-up button is enough for them. Rex,
+VaultRE and AgentBox sell only to agencies and have no path for a licensed agent working alone. realestate.com.au and
+Domain split agents and home owners across separate sites. Soldly serves agencies, solo agents and private sellers
+from one site, so every "start" must ask who is signing up rather than assume an agency.
+
+- **Private selling is on by default.** `SOLDLY_HQ_PRIVATE_SALES` now defaults to true, so the Private sellers tab,
+  pages and home page section show unless HQ closes private selling on the Private selling desk (that switch still
+  wins).
+- **Start free trial asks who is signing up.** Every Start free trial button (header, footer, home page slides and
+  closing call to action) goes to /join: an agency, a solo agent, selling my own home (local agents while private
+  selling is closed), or buying a home. The agency and solo sign-ups each link to the other.
+- **How it works has a tab per customer:** Agencies, Solo agents and Private sellers (while open), each with its own
+  three steps and button. `?for=agents` and `?for=sellers` open a tab directly. The search description no longer
+  mentions packages.
+- **Switch to Soldly** says solo agents can move their data in too, with an agency and a solo agent trial button.
+
+**Tests:** `StartFreeTrialTest`, `start.test.tsx`, `how-it-works.test.tsx`, `sell-pages.test.tsx`,
+`platform-pages.test.tsx`.

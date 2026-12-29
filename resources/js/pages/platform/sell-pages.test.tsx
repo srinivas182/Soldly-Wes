@@ -112,7 +112,8 @@ describe('Ways to sell and pricing', () => {
 
     it('sends each person to the right sign-up', () => {
         render(<Start houseUrl="https://homes.soldsolo.com.au" />);
-        expect(screen.getByRole('link', { name: /Join as an agency/ })).toHaveAttribute('href', '/agencies/join');
-        expect(screen.getByRole('link', { name: /Buy or rent a home/ })).toHaveAttribute('href', 'https://homes.soldsolo.com.au/register');
+        expect(screen.getByRole('link', { name: /An agency/ })).toHaveAttribute('href', '/agencies/join');
+        expect(screen.getByRole('link', { name: /A solo agent/ })).toHaveAttribute('href', '/solo-agents/join'); // Sprint 70.6
+        expect(screen.getByRole('link', { name: /Buying a home/ })).toHaveAttribute('href', 'https://homes.soldsolo.com.au/register?for=buyer');
     });
 });

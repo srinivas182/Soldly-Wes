@@ -56,7 +56,7 @@ export function SiteFooter({ notes }: { notes?: ReactNode }) {
             title: 'Switching',
             links: [
                 { label: 'Switch to SoldSolo', href: `${platform}/move`, external: onHouse },
-                { label: 'Start free trial', href: `${platform}/agencies/join`, external: onHouse },
+                { label: 'Start free trial', href: `${platform}/join`, external: onHouse },
                 // Sprint 52.4: HQ's booking page (GoHighLevel or Calendly) when set, otherwise our demo page.
                 brand?.demoUrl && /^https:\/\//.test(brand.demoUrl)
                     ? { label: 'Book a demo', href: brand.demoUrl, external: true }

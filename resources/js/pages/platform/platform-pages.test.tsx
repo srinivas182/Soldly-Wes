@@ -66,7 +66,7 @@ describe('SoldSolo for agencies home page (Sprint 52.2)', () => {
         fireEvent.keyDown(screen.getByRole('tablist'), { key: 'ArrowRight' });
         expect(screen.getByRole('tab', { name: /Portals/ })).toHaveAttribute('aria-selected', 'true');
         expect(screen.getByRole('button', { name: 'Pause the slides' })).toBeInTheDocument();
-        expect(screen.getAllByRole('link', { name: 'Start free trial' })[0]).toHaveAttribute('href', '/agencies/join');
+        expect(screen.getAllByRole('link', { name: 'Start free trial' })[0]).toHaveAttribute('href', '/join'); // Sprint 70.6: everyone picks their own sign-up
     });
 
     it('links every module to its part of Why SoldSolo by name', () => {

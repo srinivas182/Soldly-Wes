@@ -370,7 +370,7 @@ export function HeroCarousel({ name, trialDays }: HeroCarouselProps) {
                             <p className="mt-5 max-w-xl text-lg text-white/75">{s.text}</p>
                             <div className="mt-7 flex flex-wrap gap-3">
                                 <Link
-                                    href="/agencies/join"
+                                    href="/join"
                                     className="text-brand-ink inline-flex min-h-12 items-center rounded-full bg-white px-6 font-semibold"
                                 >
                                     Start free trial
