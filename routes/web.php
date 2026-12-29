@@ -393,6 +393,8 @@ Route::middleware('site:platform')->group(function () {
     // Agency sign-up: free trial, no card.
     Route::get('agencies/join', [JoinController::class, 'create'])->name('agencies.join');
     Route::post('agencies/join', [JoinController::class, 'store'])->middleware('throttle:public-forms')->name('agencies.join.store');
+    Route::get('solo-agents/join', [JoinController::class, 'createSolo'])->name('agents.join'); // Sprint 69.2: solo agents (agents/{slug} is an agent's website)
+    Route::post('solo-agents/join', [JoinController::class, 'storeSolo'])->middleware('throttle:public-forms')->name('agents.join.store');
     Route::post('agencies/join/email-code', [JoinController::class, 'sendCode'])->middleware('throttle:6,1')->name('agencies.join.code'); // Sprint 53.2
     Route::get('agencies/join/thank-you', [JoinController::class, 'thanks'])->middleware('auth')->name('agencies.join.thanks'); // Sprint 53.2
     Route::get('agencies/abn', [JoinController::class, 'abn'])->middleware('throttle:address-lookup')->name('agencies.abn');

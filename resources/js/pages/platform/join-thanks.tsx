@@ -7,6 +7,8 @@ import { type SharedData } from '@/types';
 interface JoinThanksProps {
     name: string;
     agency: string;
+    /** Sprint 69.2: a solo agent's welcome, with no team step. */
+    solo?: boolean;
     url: string | null;
     plan: string | null;
     trialEnds: string | null;
@@ -17,7 +19,7 @@ interface JoinThanksProps {
  * "Welcome to Soldly" (Sprint 53.2, owner test 1d): the page straight after sign-up. What is ready, when the trial
  * ends, and one button into the dashboard: they are already signed in, so it opens straight away.
  */
-export default function JoinThanks({ name, agency, url, plan, trialEnds, email }: JoinThanksProps) {
+export default function JoinThanks({ name, agency, url, plan, trialEnds, email, solo = false }: JoinThanksProps) {
     const brand = usePage<SharedData>().props.brand?.name ?? 'SoldSolo';
     const ready = [
         { icon: Globe, title: 'Your website is live', text: url ? url.replace(/^https?:\/\//, '') : 'In the design you chose' },
@@ -41,8 +43,9 @@ export default function JoinThanks({ name, agency, url, plan, trialEnds, email }
                     Welcome to {brand}, {agency}.
                 </h1>
                 <p className="mt-5 max-w-2xl text-lg text-white/75">
-                    Your agency is set up and your free trial has started. Your dashboard walks you through the next three steps: your logo, your team
-                    and your first listing.
+                    {solo
+                        ? 'Your account is set up and your free trial has started. Your dashboard walks you through the next steps: your logo, your contacts and your first listing.'
+                        : 'Your agency is set up and your free trial has started. Your dashboard walks you through the next three steps: your logo, your team and your first listing.'}
                 </p>
                 <ul className="mt-10 grid gap-4 md:grid-cols-3">
                     {ready.map((r) => (

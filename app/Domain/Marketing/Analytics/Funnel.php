@@ -19,6 +19,7 @@ class Funnel
         'platform_view' => 'Agency site visit',
         'demo_requested' => 'Demo or trial requested',
         'agency_trial_started' => 'Agency trial started',
+        'solo_trial_started' => 'Solo agent trial started', // Sprint 69.2
         'storefront_view' => 'Storefront visit',
         'estimate_started' => 'Estimate started',
         'estimate_shown' => 'Estimate shown',

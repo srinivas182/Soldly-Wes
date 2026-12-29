@@ -44,7 +44,18 @@ class JoinController extends Controller
 {
     public function create(Request $request, AbnLookup $abn): Response
     {
-        $plans = AgencyPlan::query()->forAgencies()->purchasable()->ordered()->get();
+        return $this->form($request, $abn, AgencyPlan::FOR_AGENCIES);
+    }
+
+    /** Sign-up for a licensed agent who trades in their own name (Sprint 69.2): the same steps, for one person. */
+    public function createSolo(Request $request, AbnLookup $abn): Response
+    {
+        return $this->form($request, $abn, AgencyPlan::FOR_SOLO);
+    }
+
+    private function form(Request $request, AbnLookup $abn, string $audience): Response
+    {
+        $plans = AgencyPlan::query()->where('audience', $audience)->purchasable()->ordered()->get();
         $selected = $plans->firstWhere('slug', $request->query('plan')) ?? $plans->firstWhere('highlighted', true) ?? $plans->first();
 
         return Inertia::render('platform/join', [
@@ -53,6 +64,7 @@ class JoinController extends Controller
             'interval' => $request->query('interval') === 'year' ? 'year' : 'month',
             'states' => Suburb::STATES,
             'abnLookup' => $abn->configured(),
+            'solo' => $audience === AgencyPlan::FOR_SOLO,
             'signedIn' => $request->user() !== null,
             'refCode' => is_string($request->cookie(Partners::COOKIE)) ? $request->cookie(Partners::COOKIE) : null, // Sprint 40.1
             // Sprint 51.6: the web address and the website, chosen at sign-up.
@@ -140,18 +152,33 @@ class JoinController extends Controller
             'plan' => $agency->subscription?->plan->name,
             'trialEnds' => $agency->subscription?->trial_ends_at?->timezone('Australia/Sydney')->format('j F Y'),
             'email' => $user->email,
+            'solo' => $agency->isSolo(), // Sprint 69.2
         ]);
     }
 
     public function store(Request $request, AbnLookup $lookup, AgencySignUp $signUp, Funnel $funnel, EmailCode $codes): RedirectResponse
     {
+        return $this->signUp($request, $lookup, $signUp, $funnel, $codes, AgencyPlan::FOR_AGENCIES);
+    }
+
+    /** A solo agent's sign-up (Sprint 69.2): one person, a solo plan, and a licence to trade in their own name. */
+    public function storeSolo(Request $request, AbnLookup $lookup, AgencySignUp $signUp, Funnel $funnel, EmailCode $codes): RedirectResponse
+    {
+        return $this->signUp($request, $lookup, $signUp, $funnel, $codes, AgencyPlan::FOR_SOLO);
+    }
+
+    private function signUp(Request $request, AbnLookup $lookup, AgencySignUp $signUp, Funnel $funnel, EmailCode $codes, string $audience): RedirectResponse
+    {
+        $solo = $audience === AgencyPlan::FOR_SOLO;
         if ($request->filled('website')) {
             return back(); // honeypot
         }
 
         $guest = $request->user() === null;
         $data = $request->validate([
-            'plan' => ['required', Rule::exists('agency_plans', 'slug')->where(fn ($q) => $q->where('active', true)->where('price_on_application', false)->where('audience', AgencyPlan::FOR_AGENCIES))],
+            'plan' => ['required', Rule::exists('agency_plans', 'slug')->where(fn ($q) => $q->where('active', true)->where('price_on_application', false)->where('audience', $audience))],
+            // A solo agent confirms their licence lets them trade in their own name; HQ checks it like any agency's.
+            ...($solo ? ['own_licence' => ['accepted']] : []),
             'sre_feed' => ['sometimes', 'boolean'], // Sprint 38.1
             'ref' => ['nullable', 'string', 'max:16'], // a partner's code (Sprint 40.1)
             'interval' => ['required', Rule::enum(BillingInterval::class)],
@@ -177,6 +204,7 @@ class JoinController extends Controller
             ] : []),
         ], [
             'terms.accepted' => 'Please accept the terms to start your trial.',
+            'own_licence.accepted' => 'Solo plans are for agents licensed to trade in their own name. Please confirm your licence allows this.',
             'licence_number.regex' => 'Use letters, numbers, spaces, dashes or slashes only.',
             'phone.regex' => 'Please enter a valid phone number.',
             'slug.regex' => 'Use lower-case letters, numbers and dashes.',
@@ -217,7 +245,7 @@ class JoinController extends Controller
             'licence_state' => $data['licence_state'],
             'slug' => $data['slug'] ?? null,
             'template' => $data['template'] ?? null,
-            'agents_pay' => $data['agents_pay'] ?? AgencyMembership::PAID_BY_AGENCY,
+            'agents_pay' => $solo ? AgencyMembership::PAID_BY_AGENCY : ($data['agents_pay'] ?? AgencyMembership::PAID_BY_AGENCY),
         ], AgencyPlan::query()->where('slug', $data['plan'])->firstOrFail(), BillingInterval::from($data['interval']), $details);
 
         // Auto-publish to socialrealestate.ai (Sprint 38.1): ticked by default, and only switched on
@@ -232,9 +260,9 @@ class JoinController extends Controller
         $partners->agencySignedUp($agency, $partners->fromRequest($request, is_string($data['ref'] ?? null) ? $data['ref'] : null), $user->email);
 
         $request->session()->put(SetCurrentAgency::SESSION_KEY, $agency->id);
-        $funnel->record($request, 'agency_trial_started');
+        $funnel->record($request, $solo ? 'solo_trial_started' : 'agency_trial_started');
 
-        $request->session()->put('signup.agents', ($data['agents_pay'] ?? null) === AgencyMembership::PAID_BY_AGENT ? 1 : (int) ($data['agents'] ?? 1));
+        $request->session()->put('signup.agents', $solo || ($data['agents_pay'] ?? null) === AgencyMembership::PAID_BY_AGENT ? 1 : (int) ($data['agents'] ?? 1));
 
         return to_route('agencies.join.thanks'); // Sprint 53.2: the thank-you page, then the welcome page (51.6)
     }

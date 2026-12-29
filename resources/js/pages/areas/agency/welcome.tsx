@@ -14,13 +14,15 @@ interface WelcomeProps {
     emailConfirmed: boolean;
     email: string | null;
     support: string;
+    /** Sprint 69.2: a solo agent has no team to invite, so they import contacts instead. */
+    solo?: boolean;
 }
 
 /**
  * "You're in": the page after an agency signs up (Sprint 51.6). Their web address, when the trial ends, what
  * was set up, and the three things to do next.
  */
-export default function Welcome({ agency, url, website, plan, trialEnds, agents, emailConfirmed, email, support }: WelcomeProps) {
+export default function Welcome({ agency, url, website, plan, trialEnds, agents, emailConfirmed, email, support, solo = false }: WelcomeProps) {
     const [copied, setCopied] = useState(false);
     const copy = () => {
         if (!url) return;
@@ -37,7 +39,15 @@ export default function Welcome({ agency, url, website, plan, trialEnds, agents,
             href: '/agency/setup#brand',
             label: 'Add your logo',
         },
-        {
+        solo
+            ? {
+                  icon: UserPlus,
+                  title: 'Bring your contacts',
+                  text: 'Upload a spreadsheet of past buyers and sellers, so your call list starts full.',
+                  href: '/agency/contacts',
+                  label: 'Add contacts',
+              }
+            : {
             icon: UserPlus,
             title: 'Invite your team',
             text:
@@ -98,8 +108,9 @@ export default function Welcome({ agency, url, website, plan, trialEnds, agents,
                     <ul className="mt-4 space-y-2">
                         {[
                             website ? 'Your website, live with the design you picked' : 'Your website, ready for a design in the website builder',
-                            'Your team page, which lists each agent as you invite them',
-                            'Private-sale packages sellers can buy from you, paid to you',
+                            ...(solo
+                                ? ['Your own web address and agent profile']
+                                : ['Your team page, which lists each agent as you invite them', 'Private-sale packages sellers can buy from you, paid to you']),
                             'Your back office: contacts, listings, enquiries and offers',
                         ].map((t) => (
                             <li key={t} className="flex gap-2">

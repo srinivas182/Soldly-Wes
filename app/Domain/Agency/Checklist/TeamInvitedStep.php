@@ -34,6 +34,7 @@ class TeamInvitedStep implements ChecklistStep
             return false;
         }
 
-        return $subject->memberships()->count() > 1;
+        // A solo agent has no team to invite (Sprint 69.2), so the step is already done.
+        return $subject->isSolo() || $subject->memberships()->count() > 1;
     }
 }

@@ -66,6 +66,8 @@ export interface ShellNavItem {
     tool?: string;
     /** Agency roles that see this item (Sprint 48.12); everyone when left out. */
     roles?: string[];
+    /** Hidden for a solo agent, who has no team (Sprint 69.2). */
+    teamOnly?: boolean;
     /** Shows the number waiting from the shared `menuCounts` (Sprint 53.4). */
     count?: string;
 }
@@ -188,7 +190,7 @@ export const navigation: Record<AreaKey, ShellNavGroup[]> = {
                 { title: 'Dashboard', href: '/agency', icon: LayoutGrid },
                 { title: 'New leads', href: '/agency/new-leads', icon: Zap, count: 'leads' }, // Sprint 50.4
                 { title: 'Inbox', href: '/agency/inbox', icon: Inbox, count: 'inbox' },
-                { title: 'Approvals', href: '/agency/approvals', icon: CheckSquare, roles: ['principal', 'admin'], count: 'approvals' },
+                { title: 'Approvals', href: '/agency/approvals', icon: CheckSquare, roles: ['principal', 'admin'], count: 'approvals', teamOnly: true },
             ],
         },
         {
@@ -221,7 +223,7 @@ export const navigation: Record<AreaKey, ShellNavGroup[]> = {
         {
             title: 'Team',
             items: [
-                { title: 'Team', href: '/agency/team', icon: Users, roles: ['principal', 'admin'] },
+                { title: 'Team', href: '/agency/team', icon: Users, roles: ['principal', 'admin'], teamOnly: true },
                 { title: 'Get Help', href: '/agency/help', icon: Briefcase },
                 { title: 'Move to SoldSolo', href: '/agency/move', icon: Truck, roles: ['principal', 'admin'] },
             ],
