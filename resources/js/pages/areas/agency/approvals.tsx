@@ -434,6 +434,19 @@ function Review({
                     <label htmlFor={`r-${review.id}`} className="font-medium">
                         What should the {l.agency_led ? 'agent' : 'seller'} change?
                     </label>
+                    <div role="group" aria-label="Common reasons" className="flex flex-wrap gap-2">
+                        {SEND_BACK_REASONS.map((r) => (
+                            <button
+                                key={r}
+                                type="button"
+                                aria-pressed={back.data.reason.includes(r)}
+                                onClick={() => back.setData('reason', addReason(back.data.reason, r))}
+                                className="border-brand-line aria-pressed:bg-brand-mint inline-flex min-h-11 items-center rounded-full border px-3 text-sm"
+                            >
+                                {r}
+                            </button>
+                        ))}
+                    </div>
                     <textarea
                         id={`r-${review.id}`}
                         rows={4}
@@ -462,6 +475,22 @@ function Review({
 }
 
 /** Listings waiting for approval, with automatic checks, oldest first. */
+/** The reasons reviewers give most, one tap each; they can still write their own (Sprint 69.6). */
+const SEND_BACK_REASONS = [
+    'Photos are too dark or blurry.',
+    'Please add at least five photos.',
+    'The price or price guide is missing.',
+    "The address doesn't match the title.",
+    'Remove phone numbers and emails from the description.',
+    'The description needs more detail.',
+];
+
+/** Adds a reason on its own line, once. */
+export function addReason(current: string, reason: string): string {
+    if (current.includes(reason)) return current;
+    return current.trim() === '' ? reason : `${current.trimEnd()}\n${reason}`;
+}
+
 export default function Approvals({ area, base, pending, recent, agents, portals }: ApprovalsProps) {
     const { flash } = usePage<SharedData>().props;
     const overdue = pending.filter((p) => p.overdue).length;

@@ -54,10 +54,10 @@ class HqPrivateSelling
         ];
 
         $needs = array_values(array_filter([
-            $counts['awaiting'] > 0 ? ['label' => $this->plural($counts['awaiting'], 'listing waits', 'listings wait').' for HQ to check before going live', 'href' => '/admin/listings?owner=private&status=pending_approval', 'tone' => 'alert'] : null,
-            $counts['nobody_yet'] > 0 ? ['label' => $this->plural($counts['nobody_yet'], 'assisted seller has', 'assisted sellers have').' no agency yet', 'href' => '/admin/private-selling/assisted', 'tone' => 'alert'] : null,
+            $counts['awaiting'] > 0 ? ['label' => $this->plural($counts['awaiting'], 'listing waits', 'listings wait').' for HQ to check before going live', 'href' => '/admin/approvals', 'tone' => 'alert'] : null,
+            $counts['nobody_yet'] > 0 ? ['label' => $this->plural($counts['nobody_yet'], 'assisted seller has', 'assisted sellers have').' no agency yet', 'href' => '/admin/private-selling/assisted?show=nobody', 'tone' => 'alert'] : null,
             $counts['questions'] > 0 ? ['label' => $this->plural($counts['questions'], 'new question', 'new questions').' from home owners', 'href' => '/admin/enquiries?type=seller', 'tone' => 'normal'] : null,
-            $counts['unanswered'] > 0 ? ['label' => $this->plural($counts['unanswered'], 'buyer enquiry', 'buyer enquiries').' unanswered for over '.self::UNANSWERED_HOURS.' hours', 'href' => '/admin/listings?owner=private', 'tone' => 'normal'] : null,
+            $counts['unanswered'] > 0 ? ['label' => $this->plural($counts['unanswered'], 'buyer enquiry', 'buyer enquiries').' unanswered for over '.self::UNANSWERED_HOURS.' hours', 'href' => '/admin/private-selling/follow-up', 'tone' => 'normal'] : null,
         ]));
 
         return [
@@ -76,7 +76,7 @@ class HqPrivateSelling
                     'suburb' => "{$m->suburb->name} {$m->suburb->state}",
                     'type' => $m->property_type,
                     'timing' => $m->timing,
-                    'status' => $this->assistedStatus($m, $now),
+                    'status' => self::assistedStatus($m, $now),
                     'received' => $m->created_at?->toIso8601String(),
                 ])->values()->all(),
             'questions' => (clone $questions)->latest()->limit(5)->get()
@@ -107,7 +107,8 @@ class HqPrivateSelling
         ];
     }
 
-    private function assistedStatus(AppraisalMatch $m, Carbon $now): string
+    /** Where an assisted seller's request is, in HQ's words. */
+    public static function assistedStatus(AppraisalMatch $m, Carbon $now): string
     {
         return match (true) {
             $m->status !== 'open' => $m->accepted_count > 0 ? 'Agency connected' : 'Closed',

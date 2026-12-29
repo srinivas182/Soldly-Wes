@@ -1,6 +1,7 @@
 import { Link, router, usePage } from '@inertiajs/react';
 import { AlertCircle, ArrowRight, CheckCircle2 } from 'lucide-react';
 
+import { PrivateSellingTabs } from '@/components/soldly/hq-private-selling';
 import { PageHeader } from '@/components/soldly/page-header';
 import { StatStrip } from '@/components/soldly/workspace';
 import BackOfficeShell from '@/layouts/back-office-shell';
@@ -39,9 +40,10 @@ export interface PrivateSellingProps {
     questions: { id: number; name: string; message: string; received: string | null }[];
 }
 
-/** Everything HQ does for private sellers, each opening the page that already does the work (Sprint 69.5). */
+/** Everything HQ does for private sellers (Sprint 69.5; own pages for sellers and assisted sellers in 69.6). */
 const DESK: { label: string; href: string; text: string }[] = [
-    { label: 'Sellers and listings', href: '/admin/listings?owner=private', text: 'Every private listing, its seller and its stage.' },
+    { label: 'Sellers', href: '/admin/private-selling/sellers', text: 'Every private seller, with their whole story on one page.' },
+    { label: 'Listings to check', href: '/admin/approvals', text: 'Approve new listings, or send them back with a reason.' },
     { label: 'Questions from home owners', href: '/admin/enquiries?type=seller', text: 'The contact form and website chat, sellers only.' },
     { label: 'Get Help tasks', href: '/admin/marketplace', text: 'Jobs sellers book with local agents.' },
     { label: 'Orders and refunds', href: '/admin/billing', text: 'Package payments, refunds and pay at settlement.' },
@@ -116,6 +118,7 @@ export default function PrivateSelling({ open, canSwitch = false, counts, needs,
                 title="Private selling desk"
                 description="Home owners who sell with us directly: their listings, questions, assisted sales and payments, in one place. Buyer enquiries go to the seller; you only see the ones left unanswered."
             />
+            <PrivateSellingTabs current="Desk" />
             <OpenSwitch open={open} canSwitch={canSwitch} />
 
             <StatStrip
@@ -205,9 +208,9 @@ export default function PrivateSelling({ open, canSwitch = false, counts, needs,
                     <h2 id="assisted-title" className="text-lg font-bold">
                         Assisted sellers
                     </h2>
-                    <p className="text-brand-muted text-sm">
-                        The first verified local agency to accept and pay the lead fee is connected to the seller.
-                    </p>
+                    <Link href="/admin/private-selling/assisted" className="text-brand-green text-sm font-semibold underline">
+                        Open all assisted sellers
+                    </Link>
                 </div>
                 {assisted.length === 0 ? (
                     <p className="text-brand-muted mt-3">No assisted sellers yet.</p>

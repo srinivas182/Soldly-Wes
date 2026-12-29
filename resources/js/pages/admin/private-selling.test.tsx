@@ -31,7 +31,7 @@ const props: PrivateSellingProps = {
         unanswered: 0,
     },
     needs: [
-        { label: '2 listings wait for HQ to check before going live', href: '/admin/listings?owner=private&status=pending_approval', tone: 'alert' },
+        { label: '2 listings wait for HQ to check before going live', href: '/admin/approvals', tone: 'alert' },
         { label: '3 new questions from home owners', href: '/admin/enquiries?type=seller', tone: 'normal' },
     ],
     stages: [
@@ -50,10 +50,7 @@ describe('HQ private selling desk (Sprint 69.5)', () => {
     it('puts what waits first, with each line opening the work', () => {
         render(<PrivateSelling {...props} />);
         expect(screen.getByRole('heading', { name: 'Needs you now' })).toBeInTheDocument();
-        expect(screen.getByRole('link', { name: /2 listings wait for HQ/ })).toHaveAttribute(
-            'href',
-            '/admin/listings?owner=private&status=pending_approval',
-        );
+        expect(screen.getByRole('link', { name: /2 listings wait for HQ/ })).toHaveAttribute('href', '/admin/approvals');
         expect(screen.getByText('$715')).toBeInTheDocument();
         expect(screen.getByText('No agency yet')).toBeInTheDocument();
         expect(screen.getByText('Helen Wu')).toBeInTheDocument();
