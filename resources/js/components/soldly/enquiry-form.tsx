@@ -26,7 +26,7 @@ export function EnquiryForm({ type, submitLabel, initialMessage = '' }: EnquiryF
     const { flash } = usePage<SharedData>().props;
     const partner = type === 'partner';
     const { data, setData, post, processing, errors, reset } = useForm({
-        type,
+        type: type as 'partner' | 'general' | 'seller',
         name: '',
         email: '',
         phone: '',
@@ -60,6 +60,28 @@ export function EnquiryForm({ type, submitLabel, initialMessage = '' }: EnquiryF
             <p className="text-brand-muted text-sm">
                 Fields marked <span className="text-tone-red-fg">*</span> are required.
             </p>
+            {!partner && (
+                // Sprint 69.5: questions about selling a home go to HQ's private selling desk.
+                <fieldset>
+                    <legend className="font-medium">What is it about?</legend>
+                    <div className="mt-2 grid gap-2 sm:grid-cols-2">
+                        {(
+                            [
+                                ['general', 'My agency or work as an agent'],
+                                ['seller', 'Selling my own home'],
+                            ] as const
+                        ).map(([value, label]) => (
+                            <label
+                                key={value}
+                                className={`flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border px-4 ${data.type === value ? 'border-brand-green ring-brand-green ring-2' : 'border-brand-line'}`}
+                            >
+                                <input type="radio" name="type" value={value} checked={data.type === value} onChange={() => setData('type', value)} />
+                                {label}
+                            </label>
+                        ))}
+                    </div>
+                </fieldset>
+            )}
             <div className="grid gap-5 sm:grid-cols-2">
                 <div>
                     <label htmlFor="name" className="font-medium">

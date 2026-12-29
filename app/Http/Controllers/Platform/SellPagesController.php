@@ -47,7 +47,7 @@ class SellPagesController extends Controller
     /** Sprint 52.1: the old private-seller pages go to "Selling your home?" while HQ doesn't sell to owners. */
     private function closed(): ?RedirectResponse
     {
-        return config('soldly.hq_private_sales') ? null : redirect('/sell', 301);
+        return app(PrivateSelling::class)->open() ? null : redirect('/sell', 302); // HQ can open it at any time, so not permanent
     }
 
     public function privately(): Response|RedirectResponse

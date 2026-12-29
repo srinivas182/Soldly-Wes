@@ -19,8 +19,8 @@ with that. HQ lists private sellers through HQ's own accounts once Wes confirms 
 | 69.1 | Solo agent plans: plan audience, three default plans, Admin → Pricing, Billing | Done |
 | 69.2 | Solo agent sign-up with the licence check; one-person back office | Done |
 | 69.3 | Website: home page journey, Why us for each segment, pricing tabs | Done |
-| 69.4 | Private selling only with Soldly; agency wording without private-sale packages (was 70.3) | This PR |
-| 69.5 | HQ switch to open private selling; Private selling desk and menu | |
+| 69.4 | Private selling only with Soldly; agency wording without private-sale packages (was 70.3) | Done |
+| 69.5 | HQ switch to open private selling; Private selling desk and menu | This PR |
 | 69.6 | Desk pages: Sellers, Assisted sellers, Buyer follow-up; send-back templates; seller reminders | |
 | 70.1 | Paid assisted leads | |
 | 70.2 | "Your agent" in the seller's back office; notifications | |
@@ -154,3 +154,31 @@ want help as leads.
 - Updated: `PrivateSellingSwitchTest`, `AgencyPrivateSaleTest`, `EasierPackagesTest`, `PackageServiceLevelsTest`,
   `SellerCheckoutTest`, `SuccessFeeTest`, `DemoFixturesTest`, `StorefrontRoutingTest`, `AskEverywhereTest`,
   `AgentPricingTest`, `HomeWordingTest`, `SeoTest`, and the platform page tests.
+
+## 69.5 HQ Private selling desk
+
+**Market check.** Buymyplace and similar private-sale sites run support from a shared inbox and a CRM built for
+something else, so staff hunt across tools. Mantis, Rex and VaultRE have no consumer side at all. Agency CRMs
+show counts per page, which we copy, but none shows "what needs you now" first.
+
+**Built (owner-approved preview of 29 Dec 2026)**
+- HQ menu group "Private selling": Desk, Sellers, Listings to check, Assisted sellers, Questions, Buyer
+  follow-up, Get Help tasks (moved from Product), Portal publishing, and for super admins only Orders and refunds,
+  Packages and lead fee. Five items show a count of what waits: listings to check, assisted sellers with no agency
+  yet, new questions, buyer enquiries unanswered for over 24 hours, and private listings a portal rejected.
+- Until each has its own page (69.6), the menu items open the existing pages filtered to private sellers.
+- Desk: the open/closed switch, four figures (live listings, packages sold this month, package revenue this month,
+  assisted sellers waiting), "Needs you now" with each line linking to the work, where every private listing is,
+  the latest assisted sellers with their status, and the newest questions.
+- Opening and closing private selling is now HQ's choice on the desk (super admins, password confirmed, with a
+  plain confirmation and an audit entry). It replaces the server setting, which stays as the starting value. The
+  website, Pricing, Why us, the house storefront, checkout and package credits all follow it.
+- The contact form asks "What is it about?" (My agency or work as an agent / Selling my own home). Home owners'
+  questions get the new "Private seller" type, show on the desk and under a "Private sellers" filter in
+  Enquiries and demos. One inbox, no copies.
+- Buyer enquiries stay with the seller; HQ only sees the ones left unanswered.
+
+**Tests**
+- `PrivateSellingDeskTest`: the desk and menu counts, the switch's permissions and its effect on the site, the
+  contact form's seller questions, the filtered menu pages.
+- `private-selling.test.tsx`, `navigation.test.ts`.

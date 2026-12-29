@@ -14,6 +14,7 @@ use App\Domain\Compliance\Contracts\ContractBundles;
 use App\Domain\Listing\Enums\ListingType;
 use App\Domain\Listing\Models\Listing;
 use App\Domain\Marketing\Models\SellerPackage;
+use App\Domain\Seller\PrivateSelling;
 use App\Domain\Sre\SreCosts;
 use App\Domain\Sre\SreDiscounts;
 use App\Domain\Storefront\Models\Storefront;
@@ -163,7 +164,7 @@ class SellerCheckout
             = $this->quote($listing, $packageSlug, $addonSlugs, $promoCode);
 
         // Sprint 52.1: Soldly sells to agencies only, so HQ takes no new seller orders.
-        if ($storefront->is_house && ! config('soldly.hq_private_sales')) {
+        if ($storefront->is_house && ! app(PrivateSelling::class)->open()) {
             throw ValidationException::withMessages(['package' => Brand::name().' no longer sells packages to home owners. A local agency on '.Brand::name().' can sell your home privately for a fixed fee.']);
         }
 
