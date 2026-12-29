@@ -63,7 +63,9 @@ function SoloCards({ plans, trialDays }: { plans: SoloPlanData[]; trialDays: num
                 >
                     <div className="flex items-center justify-between gap-2">
                         <h2 className="text-xl font-bold">{p.name}</h2>
-                        {p.highlighted && <span className="bg-brand-mint text-brand-green rounded-full px-3 py-1 text-xs font-semibold">Recommended</span>}
+                        {p.highlighted && (
+                            <span className="bg-brand-mint text-brand-green rounded-full px-3 py-1 text-xs font-semibold">Recommended</span>
+                        )}
                     </div>
                     <p className="text-brand-muted mt-1">{p.summary}</p>
                     <p className="mt-5">
@@ -143,108 +145,114 @@ export default function Pricing({
                     </>
                 )}
                 {audience === 'agencies' && (
-                <>
-                <p className="text-brand-muted mt-2 max-w-2xl">
-                    Every plan includes your first agent. Where you choose them and hold the accounts, you can publish direct to{' '}
-                    <ListedOn prefix="" /> and other portals. Try any plan free for {trialDays} days, with no card needed and no lock-in contract.{' '}
-                    {gstPercent > 0 ? 'Prices exclude GST.' : gstSentence(gstPercent)}
-                </p>
+                    <>
+                        <p className="text-brand-muted mt-2 max-w-2xl">
+                            Every plan includes your first agent. Where you choose them and hold the accounts, you can publish direct to{' '}
+                            <ListedOn prefix="" /> and other portals. Try any plan free for {trialDays} days, with no card needed and no lock-in
+                            contract. {gstPercent > 0 ? 'Prices exclude GST.' : gstSentence(gstPercent)}
+                        </p>
 
-                <p className="text-brand-green mt-6 font-semibold">Pay yearly and get 12 months for the price of 10.</p>
-                <div className="mt-4">
-                    <PlanCards plans={plans} />
-                </div>
-                <div className="text-brand-muted mt-4 max-w-3xl space-y-1 text-sm">
-                    <p>Portal fees may apply.</p>
-                    <p>
-                        Mix and match plans across your team: each agent can be on their own plan, paid by the agency or the agent. Agency features,
-                        such as your own domain and the number of offices, follow the agency’s plan.
-                    </p>
-                </div>
-                {priced.length > 0 && (
-                    <div className="mt-6 max-w-2xl">
-                        <PriceCalculator plans={priced} />
-                    </div>
-                )}
-
-                {comparison.length > 0 && priced.length > 0 && (
-                    <section aria-labelledby="compare-plans" className="mt-14">
-                        <h2 id="compare-plans" className="text-2xl font-bold">
-                            What each plan includes
-                        </h2>
-                        <p className="text-brand-muted mt-1 text-sm">AI features are marked. Everything not listed here is in every plan.</p>
-                        <div className="border-brand-line mt-4 overflow-x-auto rounded-2xl border bg-white">
-                            <table className="w-full text-left text-sm">
-                                <caption className="sr-only">Features in each plan</caption>
-                                <thead className="bg-brand-cream">
-                                    <tr>
-                                        <th scope="col" className="px-3 py-3 sm:px-4">
-                                            Feature
-                                        </th>
-                                        {priced.map((p) => (
-                                            <th key={p.slug} scope="col" className="w-16 px-1 py-3 text-center text-xs sm:w-auto sm:px-4 sm:text-sm">
-                                                {p.name}
-                                            </th>
-                                        ))}
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    <tr className="border-brand-line border-t">
-                                        <th scope="row" className="px-3 py-2.5 font-semibold sm:px-4">
-                                            AI credits a month, shared by the agency
-                                            <span className="text-brand-muted block text-xs font-normal">
-                                                A website bot chat or an AI assistant request uses one
-                                            </span>
-                                        </th>
-                                        {priced.map((p) => (
-                                            <td key={p.slug} className="px-1 py-2.5 text-center font-semibold sm:px-4">
-                                                {(p.ai_credits ?? 0).toLocaleString('en-AU')}
-                                            </td>
-                                        ))}
-                                    </tr>
-                                </tbody>
-                                {areas.map((area) => (
-                                    <tbody key={area}>
-                                        <tr>
-                                            <th
-                                                colSpan={priced.length + 1}
-                                                scope="colgroup"
-                                                className="bg-brand-cream/50 text-brand-muted px-3 py-2 text-xs tracking-wide uppercase sm:px-4"
-                                            >
-                                                {area}
-                                            </th>
-                                        </tr>
-                                        {comparison
-                                            .filter((r) => r.area === area)
-                                            .map((r) => (
-                                                <tr key={r.title} className="border-brand-line border-t">
-                                                    <th scope="row" className="px-3 py-2.5 font-normal sm:px-4">
-                                                        {r.title}
-                                                        {r.ai && (
-                                                            <span className="bg-brand-mint text-brand-green ml-2 rounded px-1.5 py-0.5 text-xs font-semibold">
-                                                                AI
-                                                            </span>
-                                                        )}
-                                                    </th>
-                                                    {priced.map((p) => (
-                                                        <td key={p.slug} className="px-1 py-2.5 text-center sm:px-4">
-                                                            {r.plans[p.slug] ? (
-                                                                <Check className="text-brand-green mx-auto size-5" aria-label="Included" />
-                                                            ) : (
-                                                                <Minus className="text-brand-muted mx-auto size-5" aria-label="Not included" />
-                                                            )}
-                                                        </td>
-                                                    ))}
-                                                </tr>
-                                            ))}
-                                    </tbody>
-                                ))}
-                            </table>
+                        <p className="text-brand-green mt-6 font-semibold">Pay yearly and get 12 months for the price of 10.</p>
+                        <div className="mt-4">
+                            <PlanCards plans={plans} />
                         </div>
-                    </section>
-                )}
+                        <div className="text-brand-muted mt-4 max-w-3xl space-y-1 text-sm">
+                            <p>Portal fees may apply.</p>
+                            <p>
+                                Mix and match plans across your team: each agent can be on their own plan, paid by the agency or the agent. Agency
+                                features, such as your own domain and the number of offices, follow the agency’s plan.
+                            </p>
+                        </div>
+                        {priced.length > 0 && (
+                            <div className="mt-6 max-w-2xl">
+                                <PriceCalculator plans={priced} />
+                            </div>
+                        )}
 
-                </>
+                        {comparison.length > 0 && priced.length > 0 && (
+                            <section aria-labelledby="compare-plans" className="mt-14">
+                                <h2 id="compare-plans" className="text-2xl font-bold">
+                                    What each plan includes
+                                </h2>
+                                <p className="text-brand-muted mt-1 text-sm">AI features are marked. Everything not listed here is in every plan.</p>
+                                <div className="border-brand-line mt-4 overflow-x-auto rounded-2xl border bg-white">
+                                    <table className="w-full text-left text-sm">
+                                        <caption className="sr-only">Features in each plan</caption>
+                                        <thead className="bg-brand-cream">
+                                            <tr>
+                                                <th scope="col" className="px-3 py-3 sm:px-4">
+                                                    Feature
+                                                </th>
+                                                {priced.map((p) => (
+                                                    <th
+                                                        key={p.slug}
+                                                        scope="col"
+                                                        className="w-16 px-1 py-3 text-center text-xs sm:w-auto sm:px-4 sm:text-sm"
+                                                    >
+                                                        {p.name}
+                                                    </th>
+                                                ))}
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <tr className="border-brand-line border-t">
+                                                <th scope="row" className="px-3 py-2.5 font-semibold sm:px-4">
+                                                    AI credits a month, shared by the agency
+                                                    <span className="text-brand-muted block text-xs font-normal">
+                                                        A website bot chat or an AI assistant request uses one
+                                                    </span>
+                                                </th>
+                                                {priced.map((p) => (
+                                                    <td key={p.slug} className="px-1 py-2.5 text-center font-semibold sm:px-4">
+                                                        {(p.ai_credits ?? 0).toLocaleString('en-AU')}
+                                                    </td>
+                                                ))}
+                                            </tr>
+                                        </tbody>
+                                        {areas.map((area) => (
+                                            <tbody key={area}>
+                                                <tr>
+                                                    <th
+                                                        colSpan={priced.length + 1}
+                                                        scope="colgroup"
+                                                        className="bg-brand-cream/50 text-brand-muted px-3 py-2 text-xs tracking-wide uppercase sm:px-4"
+                                                    >
+                                                        {area}
+                                                    </th>
+                                                </tr>
+                                                {comparison
+                                                    .filter((r) => r.area === area)
+                                                    .map((r) => (
+                                                        <tr key={r.title} className="border-brand-line border-t">
+                                                            <th scope="row" className="px-3 py-2.5 font-normal sm:px-4">
+                                                                {r.title}
+                                                                {r.ai && (
+                                                                    <span className="bg-brand-mint text-brand-green ml-2 rounded px-1.5 py-0.5 text-xs font-semibold">
+                                                                        AI
+                                                                    </span>
+                                                                )}
+                                                            </th>
+                                                            {priced.map((p) => (
+                                                                <td key={p.slug} className="px-1 py-2.5 text-center sm:px-4">
+                                                                    {r.plans[p.slug] ? (
+                                                                        <Check className="text-brand-green mx-auto size-5" aria-label="Included" />
+                                                                    ) : (
+                                                                        <Minus
+                                                                            className="text-brand-muted mx-auto size-5"
+                                                                            aria-label="Not included"
+                                                                        />
+                                                                    )}
+                                                                </td>
+                                                            ))}
+                                                        </tr>
+                                                    ))}
+                                            </tbody>
+                                        ))}
+                                    </table>
+                                </div>
+                            </section>
+                        )}
+                    </>
                 )}
                 {!sellersOpen && (
                     <div className="border-brand-line mt-12 rounded-2xl border bg-white p-6">

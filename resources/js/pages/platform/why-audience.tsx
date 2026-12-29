@@ -3,7 +3,7 @@ import { Check } from 'lucide-react';
 
 import { AudienceTabs } from '@/components/soldly/marketing/audiences';
 import PlatformLayout from '@/layouts/platform-layout';
-import { formatCents } from '@/lib/money';
+import { formatCents, formatPrice } from '@/lib/money';
 import { cn } from '@/lib/utils';
 import { Journey } from '@/pages/platform/features';
 import { type SharedData } from '@/types';
@@ -47,7 +47,11 @@ function solo(name: string, fromCents: number): Content {
                 name: 'Your website',
                 challenge: 'Looking established when you work on your own.',
                 answer: 'A website in your name that wins appraisals while you’re out.',
-                points: ['Your own web address, or your own domain', 'Ready-made designs you can change yourself', 'Appraisal and call booking built in'],
+                points: [
+                    'Your own web address, or your own domain',
+                    'Ready-made designs you can change yourself',
+                    'Appraisal and call booking built in',
+                ],
                 image: '/images/marketing/agent-site.jpg',
             },
             {
@@ -63,7 +67,11 @@ function solo(name: string, fromCents: number): Content {
                 name: 'Listings and portals',
                 challenge: 'Hours of admin before a listing goes live.',
                 answer: 'Write, check and publish a listing in one sitting.',
-                points: ['AI listing studio and online agency agreements', 'Publish to your own realestate.com.au and Domain accounts', 'A price guide and floor plans on every listing'],
+                points: [
+                    'AI listing studio and online agency agreements',
+                    'Publish to your own realestate.com.au and Domain accounts',
+                    'A price guide and floor plans on every listing',
+                ],
                 image: '/images/marketing/listing-prestige.jpg',
             },
             {
@@ -126,7 +134,7 @@ function sellers(name: string, fromCents: number | null): Content {
         ],
         cta: {
             title: 'Ready to sell?',
-            text: fromCents ? `Packages from ${formatCents(fromCents)}. No commission.` : 'No commission. One fixed price.',
+            text: fromCents ? `Packages from ${formatPrice(fromCents)}. No commission.` : 'No commission. One fixed price.',
             primary: { href: '/pricing?for=sellers', label: 'See packages and prices' },
             secondary: { href: '/sell/agent-assisted', label: 'Get help from a local agent' },
         },
@@ -158,7 +166,10 @@ export default function WhyAudience({
                     <h1 className="font-display max-w-[16ch] text-5xl leading-[1.02] font-bold tracking-tight sm:text-6xl">{c.title}</h1>
                     <p className="mt-5 max-w-2xl text-lg text-white/75">{c.text}</p>
                     <div className="mt-8 flex flex-wrap gap-3">
-                        <Link href={c.cta.primary.href} className="bg-brand-gold text-brand-ink inline-flex min-h-12 items-center rounded-full px-6 font-semibold">
+                        <Link
+                            href={c.cta.primary.href}
+                            className="bg-brand-gold text-brand-ink inline-flex min-h-12 items-center rounded-full px-6 font-semibold"
+                        >
                             {c.cta.primary.label}
                         </Link>
                     </div>
@@ -167,7 +178,12 @@ export default function WhyAudience({
             </section>
 
             {c.modules.map((m, i) => (
-                <section key={m.key} id={m.key} aria-labelledby={`${m.key}-title`} className={cn('border-brand-line border-b py-20', i % 2 === 0 && 'bg-white')}>
+                <section
+                    key={m.key}
+                    id={m.key}
+                    aria-labelledby={`${m.key}-title`}
+                    className={cn('border-brand-line border-b py-20', i % 2 === 0 && 'bg-white')}
+                >
                     <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 sm:px-6 lg:grid-cols-2 lg:gap-16">
                         <div className={cn(i % 2 === 1 && 'lg:order-2')}>
                             <p className="text-brand-green font-semibold">{m.name}</p>
@@ -187,7 +203,11 @@ export default function WhyAudience({
                                 ))}
                             </ul>
                         </div>
-                        <img src={m.image} alt="" className="border-brand-line aspect-[4/3] w-full rounded-3xl border object-cover shadow-[0_24px_60px_-30px_rgba(16,36,31,.45)]" />
+                        <img
+                            src={m.image}
+                            alt=""
+                            className="border-brand-line aspect-[4/3] w-full rounded-3xl border object-cover shadow-[0_24px_60px_-30px_rgba(16,36,31,.45)]"
+                        />
                     </div>
                 </section>
             ))}
@@ -197,10 +217,16 @@ export default function WhyAudience({
                     <h2 className="font-display max-w-[18ch] text-4xl font-bold tracking-tight sm:text-5xl">{c.cta.title}</h2>
                     <p className="mt-4 text-lg text-white/75">{c.cta.text}</p>
                     <div className="mt-8 flex flex-wrap gap-3">
-                        <Link href={c.cta.primary.href} className="bg-brand-gold text-brand-ink inline-flex min-h-12 items-center rounded-full px-6 font-semibold">
+                        <Link
+                            href={c.cta.primary.href}
+                            className="bg-brand-gold text-brand-ink inline-flex min-h-12 items-center rounded-full px-6 font-semibold"
+                        >
                             {c.cta.primary.label}
                         </Link>
-                        <Link href={c.cta.secondary.href} className="inline-flex min-h-12 items-center rounded-full border border-white/40 px-6 font-semibold">
+                        <Link
+                            href={c.cta.secondary.href}
+                            className="inline-flex min-h-12 items-center rounded-full border border-white/40 px-6 font-semibold"
+                        >
                             {c.cta.secondary.label}
                         </Link>
                     </div>

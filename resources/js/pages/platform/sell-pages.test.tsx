@@ -85,7 +85,16 @@ describe('Ways to sell and pricing', () => {
     });
 
     it('has a tab for agencies, solo agents and private sellers (Sprint 69.3)', () => {
-        const soloPlan = { slug: 'solo-pro', name: 'Solo Pro', summary: 'More marketing.', monthly_price_cents: 11900, yearly_price_cents: 119000, features: ['Follow-up plans'], highlighted: true, ai_credits: 300 };
+        const soloPlan = {
+            slug: 'solo-pro',
+            name: 'Solo Pro',
+            summary: 'More marketing.',
+            monthly_price_cents: 11900,
+            yearly_price_cents: 119000,
+            features: ['Follow-up plans'],
+            highlighted: true,
+            ai_credits: 300,
+        };
         render(<Pricing plans={[plan]} comparison={[]} audience="agents" soloPlans={[soloPlan]} sellersOpen />);
         expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Plans for agents who work in their own name.');
         expect(screen.getByText('Solo agents', { selector: '[aria-current="page"]' })).toBeInTheDocument();

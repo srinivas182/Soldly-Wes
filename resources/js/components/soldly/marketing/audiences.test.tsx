@@ -27,7 +27,16 @@ describe('Who are you? (Sprint 69.3)', () => {
     });
 
     it('answers each choice with something useful, and asks for no details', () => {
-        render(<AudienceJourney name="Soldly" agencyPlan={starter} soloFromCents={6900} sellerFromCents={76450} siteBase="soldsolo.com.au" sellersOpen />);
+        render(
+            <AudienceJourney
+                name="Soldly"
+                agencyPlan={starter}
+                soloFromCents={6900}
+                sellerFromCents={76450}
+                siteBase="soldsolo.com.au"
+                sellersOpen
+            />,
+        );
 
         expect(screen.getByText('$397')).toBeInTheDocument(); // three agents on Starter
         fireEvent.change(screen.getByLabelText('How many agents?'), { target: { value: '5' } });
@@ -47,7 +56,16 @@ describe('Who are you? (Sprint 69.3)', () => {
     });
 
     it('leaves private sellers out while Soldly is not selling to them', () => {
-        render(<AudienceJourney name="Soldly" agencyPlan={starter} soloFromCents={6900} sellerFromCents={null} siteBase="soldsolo.com.au" sellersOpen={false} />);
+        render(
+            <AudienceJourney
+                name="Soldly"
+                agencyPlan={starter}
+                soloFromCents={6900}
+                sellerFromCents={null}
+                siteBase="soldsolo.com.au"
+                sellersOpen={false}
+            />,
+        );
         expect(screen.getAllByRole('radio')).toHaveLength(2);
         expect(screen.queryByRole('radio', { name: /selling my home/ })).not.toBeInTheDocument();
     });

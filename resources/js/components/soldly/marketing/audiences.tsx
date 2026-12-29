@@ -2,7 +2,7 @@ import { Link } from '@inertiajs/react';
 import { Building2, Check, Home, UserRound } from 'lucide-react';
 import { useId, useState } from 'react';
 
-import { formatCents } from '@/lib/money';
+import { formatCents, formatPrice } from '@/lib/money';
 import { quote, type TierPricing } from '@/lib/plan-pricing';
 import { cn } from '@/lib/utils';
 
@@ -33,18 +33,21 @@ export function AudienceTabs({
     sellersOpen?: boolean;
 }) {
     return (
-        <nav aria-label={page === 'why' ? 'Why us, by who you are' : 'Prices, by who you are'} className="flex flex-wrap gap-2 text-sm font-semibold">
+        <nav
+            aria-label={page === 'why' ? 'Why us, by who you are' : 'Prices, by who you are'}
+            className="-mx-4 flex [scrollbar-width:none] gap-2 overflow-x-auto px-4 text-sm font-semibold sm:mx-0 sm:px-0"
+        >
             {AUDIENCES.filter((a) => sellersOpen || a.key !== 'sellers').map((a) => {
                 const active = a.key === current;
                 const look = cn(
-                    'inline-flex min-h-11 items-center rounded-full border px-5',
+                    'inline-flex min-h-11 shrink-0 items-center rounded-full border px-4 sm:px-5',
                     tone === 'dark'
                         ? active
-                            ? 'border-white bg-white text-brand-ink'
+                            ? 'text-brand-ink border-white bg-white'
                             : 'border-white/30 text-white hover:border-white'
                         : active
                           ? 'border-brand-ink bg-brand-ink text-white'
-                          : 'border-brand-line bg-white hover:border-brand-ink',
+                          : 'border-brand-line hover:border-brand-ink bg-white',
                 );
                 // The page they are on is marked, not linked; the others are links.
                 return active ? (
@@ -112,7 +115,11 @@ export function AudienceJourney({
                 </h2>
                 <p className="text-brand-muted mt-4 max-w-2xl text-lg">Tell us who you are and see what {name} does for you, in seconds.</p>
 
-                <div role="radiogroup" aria-label="Who are you?" className={cn('mt-8 grid gap-3', options.length === 3 ? 'md:grid-cols-3' : 'md:grid-cols-2')}>
+                <div
+                    role="radiogroup"
+                    aria-label="Who are you?"
+                    className={cn('mt-8 grid gap-3', options.length === 3 ? 'md:grid-cols-3' : 'md:grid-cols-2')}
+                >
                     {options.map((o) => {
                         const on = o.key === choice;
                         return (
@@ -125,10 +132,17 @@ export function AudienceJourney({
                                 onClick={() => setChoice(o.key)}
                                 className={cn(
                                     'flex min-h-24 items-start gap-4 rounded-2xl border-2 p-5 text-left transition-colors',
-                                    on ? 'border-brand-ink bg-white shadow-[0_6px_0_var(--color-brand-ink)]' : 'border-transparent bg-white/70 hover:bg-white',
+                                    on
+                                        ? 'border-brand-ink bg-white shadow-[0_6px_0_var(--color-brand-ink)]'
+                                        : 'border-transparent bg-white/70 hover:bg-white',
                                 )}
                             >
-                                <span className={cn('grid size-11 shrink-0 place-items-center rounded-xl', on ? 'bg-brand-ink text-white' : 'bg-brand-mint text-brand-green')}>
+                                <span
+                                    className={cn(
+                                        'grid size-11 shrink-0 place-items-center rounded-xl',
+                                        on ? 'bg-brand-ink text-white' : 'bg-brand-mint text-brand-green',
+                                    )}
+                                >
                                     <o.icon className="size-5" aria-hidden="true" />
                                 </span>
                                 <span>
@@ -194,7 +208,10 @@ function AgencyAnswer({ name, plan }: { name: string; plan: AgencyPlanLite | nul
                         'We move your listings and contacts across for free',
                     ]}
                 />
-                <Actions primary={{ href: '/agencies/join', label: 'Start my free trial' }} secondary={{ href: '/features', label: `Why agencies choose ${name}` }} />
+                <Actions
+                    primary={{ href: '/agencies/join', label: 'Start my free trial' }}
+                    secondary={{ href: '/features', label: `Why agencies choose ${name}` }}
+                />
             </div>
             {monthly !== null && (
                 <div className="rounded-2xl bg-white/10 p-6">
@@ -224,7 +241,11 @@ function AgencyAnswer({ name, plan }: { name: string; plan: AgencyPlanLite | nul
 
 function AgentAnswer({ fromCents, siteBase }: { fromCents: number; siteBase: string }) {
     const [agentName, setAgentName] = useState('Alex Morgan');
-    const slug = agentName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '') || 'your-name';
+    const slug =
+        agentName
+            .toLowerCase()
+            .replace(/[^a-z0-9]+/g, '-')
+            .replace(/(^-|-$)/g, '') || 'your-name';
 
     return (
         <div className="grid gap-10 lg:grid-cols-2">
@@ -239,7 +260,10 @@ function AgentAnswer({ fromCents, siteBase }: { fromCents: number; siteBase: str
                         `Plans from ${formatCents(fromCents)} a month, before GST`,
                     ]}
                 />
-                <Actions primary={{ href: '/pricing?for=agents', label: 'See solo agent plans' }} secondary={{ href: '/features/solo-agents', label: 'How it works for solo agents' }} />
+                <Actions
+                    primary={{ href: '/pricing?for=agents', label: 'See solo agent plans' }}
+                    secondary={{ href: '/features/solo-agents', label: 'How it works for solo agents' }}
+                />
             </div>
             <div className="rounded-2xl bg-white/10 p-6">
                 <label htmlFor="journey-name" className="font-semibold">
@@ -259,7 +283,11 @@ function AgentAnswer({ fromCents, siteBase }: { fromCents: number; siteBase: str
                         <p className="font-display text-2xl font-bold">{agentName || 'Your name'}</p>
                         <p className="text-brand-muted text-sm">Licensed real estate agent</p>
                         <div className="mt-4 grid grid-cols-3 gap-2" aria-hidden="true">
-                            {['/images/site-templates/coastal-hero.jpg', '/images/site-templates/modern-room.jpg', '/images/site-templates/classic-room.jpg'].map((src) => (
+                            {[
+                                '/images/site-templates/coastal-hero.jpg',
+                                '/images/site-templates/modern-room.jpg',
+                                '/images/site-templates/classic-room.jpg',
+                            ].map((src) => (
                                 <img key={src} src={src} alt="" className="aspect-[4/3] w-full rounded-md object-cover" />
                             ))}
                         </div>
@@ -290,7 +318,10 @@ function SellerAnswer({ name, fromCents }: { name: string; fromCents: number | n
                         `Want help? A verified local agent on ${name} will contact you`,
                     ]}
                 />
-                <Actions primary={{ href: '/pricing?for=sellers', label: 'See packages and prices' }} secondary={{ href: '/features/private-sellers', label: 'How selling privately works' }} />
+                <Actions
+                    primary={{ href: '/pricing?for=sellers', label: 'See packages and prices' }}
+                    secondary={{ href: '/features/private-sellers', label: 'How selling privately works' }}
+                />
             </div>
             <div className="rounded-2xl bg-white/10 p-6">
                 <label htmlFor="journey-price" className="font-semibold">
@@ -311,7 +342,7 @@ function SellerAnswer({ name, fromCents }: { name: string; fromCents: number | n
                 <p className="text-2xl font-bold">{formatCents(commission * 100)}</p>
                 {saving !== null && saving > 0 && (
                     <>
-                        <p className="mt-4 text-white/70">Selling privately from {formatCents(fromCents ?? 0)} (GST included), you could keep</p>
+                        <p className="mt-4 text-white/70">Selling privately from {formatPrice(fromCents ?? 0)} (GST included), you could keep</p>
                         <p className="font-display text-brand-gold text-5xl font-extrabold tracking-tight">{formatCents(saving * 100)}</p>
                     </>
                 )}
