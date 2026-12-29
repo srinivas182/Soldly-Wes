@@ -51,13 +51,15 @@ class HqPrivateSelling
             'nobody_yet' => (clone $nobodyYet)->count(),
             'questions' => (clone $questions)->count(),
             'unanswered' => (clone $unanswered)->count(),
+            'call_seller' => (clone $unanswered)->where('received_at', '<=', $now->copy()->subHours(HqFollowUp::CALL_AFTER_HOURS))->count(),
         ];
 
         $needs = array_values(array_filter([
             $counts['awaiting'] > 0 ? ['label' => $this->plural($counts['awaiting'], 'listing waits', 'listings wait').' for HQ to check before going live', 'href' => '/admin/approvals', 'tone' => 'alert'] : null,
             $counts['nobody_yet'] > 0 ? ['label' => $this->plural($counts['nobody_yet'], 'assisted seller has', 'assisted sellers have').' no agency yet', 'href' => '/admin/private-selling/assisted?show=nobody', 'tone' => 'alert'] : null,
             $counts['questions'] > 0 ? ['label' => $this->plural($counts['questions'], 'new question', 'new questions').' from home owners', 'href' => '/admin/enquiries?type=seller', 'tone' => 'normal'] : null,
-            $counts['unanswered'] > 0 ? ['label' => $this->plural($counts['unanswered'], 'buyer enquiry', 'buyer enquiries').' unanswered for over '.self::UNANSWERED_HOURS.' hours', 'href' => '/admin/private-selling/follow-up', 'tone' => 'normal'] : null,
+            $counts['call_seller'] > 0 ? ['label' => $this->plural($counts['call_seller'], 'buyer has', 'buyers have').' waited over '.HqFollowUp::CALL_AFTER_HOURS.' hours: call the seller', 'href' => '/admin/private-selling/follow-up?show=call', 'tone' => 'alert'] : null,
+            $counts['unanswered'] > $counts['call_seller'] ? ['label' => $this->plural($counts['unanswered'] - $counts['call_seller'], 'buyer enquiry', 'buyer enquiries').' unanswered for over '.self::UNANSWERED_HOURS.' hours', 'href' => '/admin/private-selling/follow-up', 'tone' => 'normal'] : null,
         ]));
 
         return [

@@ -15,6 +15,8 @@ export function PrivateSellingTabs({ current }: { current: string }) {
                 { label: 'Desk', href: '/admin/private-selling' },
                 { label: 'Sellers', href: '/admin/private-selling/sellers' },
                 { label: 'Assisted sellers', href: '/admin/private-selling/assisted' },
+                { label: 'Buyer follow-up', href: '/admin/private-selling/follow-up' },
+                { label: 'Portal publishing', href: '/admin/private-selling/portals' },
             ]}
         />
     );

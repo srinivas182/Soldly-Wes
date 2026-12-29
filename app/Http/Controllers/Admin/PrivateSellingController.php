@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Domain\Listing\Enums\ListingStatus;
 use App\Domain\Listing\Models\Listing;
+use App\Domain\Seller\HqFollowUp;
 use App\Domain\Seller\HqPrivateSelling;
 use App\Domain\Seller\HqSellers;
 use App\Domain\Seller\PrivateSelling;
@@ -26,14 +27,15 @@ class PrivateSellingController extends Controller
         Route::get('private-selling/sellers', [self::class, 'sellers'])->name('private-selling.sellers');
         Route::get('private-selling/sellers/{seller}', [self::class, 'seller'])->whereNumber('seller')->name('private-selling.seller');
         Route::get('private-selling/assisted', [self::class, 'assisted'])->name('private-selling.assisted');
+        Route::get('private-selling/follow-up', [self::class, 'followUp'])->name('private-selling.follow-up');
+        Route::post('private-selling/follow-up/{enquiry}/remind', [self::class, 'remind'])->whereNumber('enquiry')->middleware('throttle:30,1')->name('private-selling.follow-up.remind');
+        Route::get('private-selling/portals', [self::class, 'portals'])->name('private-selling.portals');
         // The rest open the page that already does the work, filtered to private sellers.
         foreach ([
             'listings' => '/admin/approvals',
             'questions' => '/admin/enquiries?type=seller',
-            'orders' => '/admin/billing',
-            'portals' => '/admin/storefront/portals',
+            'orders' => '/admin/billing?view=payments&filter=private',
             'settings' => '/admin/pricing',
-            'follow-up' => '/admin/private-selling#needs-title',
         ] as $page => $to) {
             Route::redirect("private-selling/{$page}", $to)->name("private-selling.{$page}");
         }
@@ -84,6 +86,36 @@ class PrivateSellingController extends Controller
             'counts' => $sellers->assistedCounts(),
             'filters' => ['show' => $filter, 'q' => $q],
         ]);
+    }
+
+    /** Buyers waiting on private sellers for over a day (Sprint 69.7). */
+    public function followUp(Request $request, HqFollowUp $followUp): Response
+    {
+        $show = $request->query('show') === 'call' ? 'call' : '';
+
+        return Inertia::render('admin/buyer-follow-up', [
+            'enquiries' => $followUp->list($show),
+            'counts' => $followUp->counts(),
+            'show' => $show,
+            'remindAfter' => HqFollowUp::REMIND_AFTER_HOURS,
+            'callAfter' => HqFollowUp::CALL_AFTER_HOURS,
+        ]);
+    }
+
+    /** "Remind the seller now" for one enquiry on an HQ listing. */
+    public function remind(int $enquiry, HqFollowUp $followUp): RedirectResponse
+    {
+        $model = $followUp->waiting()->findOrFail($enquiry);
+
+        return back()->with('status', $followUp->remindNow($model)
+            ? 'Reminder sent. The seller has an email with a link to reply.'
+            : 'This listing has no seller to remind. Reply to the buyer from Enquiries.');
+    }
+
+    /** HQ's portal ads that a portal rejected, with what to fix (Sprint 69.7). */
+    public function portals(HqFollowUp $followUp): Response
+    {
+        return Inertia::render('admin/private-portal-failures', ['failures' => $followUp->portalFailures()]);
     }
 
     public function open(Request $request, PrivateSelling $selling): RedirectResponse
