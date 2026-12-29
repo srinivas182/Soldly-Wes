@@ -9,8 +9,8 @@ sees "Your agent" in their back office.
 
 | # | What | Status |
 |---|---|---|
-| 70.1 | Paid assisted leads: HQ's fee in Admin → Pricing, first to accept and pay, invoice, credit back, wording | This PR |
-| 70.2 | "Your agent" in the seller's back office, one free switch, notifications both ways | |
+| 70.1 | Paid assisted leads: HQ's fee in Admin → Pricing, first to accept and pay, invoice, credit back, wording | Done |
+| 70.2 | "Your agent" in the seller's back office, one free switch, notifications both ways | This PR |
 | 70.4 | Stories and the retest pack | |
 
 ## Market check
@@ -53,3 +53,28 @@ after which the seller is offered to other agents so they still get help.
   the fee setting and $0 keeping leads free.
 - `AppraisalMatchTest` runs with leads free (the Sprint 29.5 rules).
 - `appraisal-requests.test.tsx`, `assisted-sellers` in `private-sellers.test.tsx`.
+
+## 70.2 "Your agent" and the free switch
+
+**Market check.** realestate.com.au and Domain hand the owner's details to agents and step out: the owner has no
+place to see who is helping them, and changing agent means starting again. OpenAgent offers a switch by phone
+only. Agency CRMs (Mantis, Rex, VaultRE) have no owner-facing view at all.
+
+**Built**
+- "Your agent" at the top of the private seller's home: the agent's name and agency, Call and Email buttons, and
+  "Not the right fit? Switch agent".
+- While agents have the request: "We're finding you an agent in Manly", with when to expect an email.
+- With no request yet: "Want an expert on your side?" with "Get a free price estimate" (the house site's
+  estimate) and "Ask a local agent" (the main site's request form), so a seller can start either from their back
+  office.
+- One free switch: the seller can say what wasn't right (optional). The current agent is emailed that the owner
+  chose someone else, and their agency's lead fee is credited (or never billed). The request is offered again to
+  the other agencies' agents, who are emailed; the next agent to accept pays the fee as usual. After one switch
+  the button is gone and the seller is pointed to us for help.
+- Notifications both ways: the owner is emailed when an agent accepts (from 29.5, now worded for one agent); the
+  agent is emailed when the owner switches; agents are emailed when a request is offered again.
+
+**Tests**
+- `YourAgentTest`: no agent, finding, connected with phone; the switch credits the fee, tells the agent, offers
+  others; the next agent accepts and pays; a second switch is refused.
+- `your-agent.test.tsx`.

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Areas;
 use App\Domain\Buyer\Invitations;
 use App\Domain\Dashboard\ActionDashboard;
 use App\Domain\Enquiry\Models\Enquiry;
+use App\Domain\Leads\SellerAgent;
 use App\Domain\Listing\Enums\ListingStatus;
 use App\Domain\Listing\Enums\ListingType;
 use App\Domain\Listing\Models\Listing;
@@ -17,6 +18,7 @@ use App\Domain\Marketplace\Models\FullServiceMove;
 use App\Domain\Marketplace\Models\SellerReport;
 use App\Domain\Shared\Checklist\ChecklistRegistry;
 use App\Domain\Sre\SreMemberships;
+use App\Domain\Storefront\Models\Storefront;
 use App\Domain\Syndication\PortalStatus;
 use App\Http\Controllers\Coach\CoachController;
 use App\Http\Controllers\Controller;
@@ -93,6 +95,11 @@ class SellerHomeController extends Controller
             'listings' => $listings,
             'checklist' => $checklists->evaluate('seller_onboarding', $user),
             'sre' => app(SreMemberships::class)->panel(app(SreMemberships::class)->forUser($user->id)),
+            'agent' => app(SellerAgent::class)->panel($user), // Sprint 70.2: "Your agent"
+            'helpLinks' => [
+                'appraisal' => rtrim((string) config('app.url'), '/').'/appraisal',
+                'estimate' => ($house = Storefront::query()->where('is_house', true)->first()) !== null ? rtrim($house->url(), '/').'/estimate' : null,
+            ],
             'moved' => FullServiceMove::query()->with(['agency', 'listing'])->where('seller_id', $user->id)->where('status', 'moved')->latest('id')->get()
                 ->map(fn (FullServiceMove $m) => ['address' => $m->listing->displayAddress(), 'agency' => $m->agency->name, 'agent' => $m->agent?->name])->values(),
         ]);

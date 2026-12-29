@@ -13,6 +13,7 @@ import { SectionCard } from '@/components/soldly/section-card';
 import { type Checklist, SetupChecklist } from '@/components/soldly/setup-checklist';
 import { SrePanel, type SrePanelData } from '@/components/soldly/sre-panel';
 import { listingStatusTone, StatusBadge } from '@/components/soldly/status-badge';
+import { YourAgent, type YourAgentData } from '@/components/soldly/your-agent';
 import BackOfficeShell from '@/layouts/back-office-shell';
 
 interface SellerListing {
@@ -118,6 +119,8 @@ export default function SellerHome({
     nextInspection = null,
     feedback = null,
     moved = [],
+    agent = null,
+    helpLinks,
 }: {
     listings: SellerListing[];
     checklist: Checklist;
@@ -127,6 +130,9 @@ export default function SellerHome({
     nextInspection?: NextInspection | null;
     feedback?: BuyerFeedback | null;
     moved?: { address: string; agency: string; agent: string | null }[];
+    /** Sprint 70.2: the agent helping this seller, if they asked for one. */
+    agent?: YourAgentData | null;
+    helpLinks?: { appraisal: string; estimate: string | null };
 }) {
     return (
         <BackOfficeShell area="seller" title="My sale">
@@ -140,6 +146,7 @@ export default function SellerHome({
                 }
             />
             <SetupChecklist checklist={checklist} title="Get ready to sell" />
+            {moved.length === 0 && <YourAgent agent={agent} helpLinks={helpLinks} />}
             {moved.map((m) => (
                 <p key={m.address} className="bg-brand-mint mb-5 rounded-xl p-3 text-sm">
                     {m.address} is now with {m.agency}

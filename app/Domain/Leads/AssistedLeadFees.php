@@ -194,7 +194,7 @@ class AssistedLeadFees
         return $ids;
     }
 
-    private function creditInvoice(AppraisalMatchAgent $offer): void
+    public function creditInvoice(AppraisalMatchAgent $offer): void
     {
         $agency = Agency::query()->find($offer->agency_id);
         if ($agency === null || $agency->stripe_customer_id === null) {

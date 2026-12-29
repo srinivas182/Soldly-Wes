@@ -27,6 +27,7 @@ use Illuminate\Support\Carbon;
  * @property int $accepted_count
  * @property Carbon $due_at
  * @property Carbon $closes_at
+ * @property Carbon|null $switched_at the seller used their one free switch (Sprint 70.2)
  * @property Carbon|null $owner_told_at
  * @property Carbon|null $created_at
  * @property-read Suburb $suburb
@@ -43,11 +44,11 @@ class AppraisalMatch extends Model
         return app(AssistedLeadFees::class)->paid() ? 1 : self::PLACES;
     }
 
-    protected $fillable = ['suburb_id', 'user_id', 'name', 'email', 'phone', 'address', 'property_type', 'timing', 'message', 'status', 'accepted_count', 'due_at', 'closes_at', 'owner_told_at'];
+    protected $fillable = ['suburb_id', 'user_id', 'name', 'email', 'phone', 'address', 'property_type', 'timing', 'message', 'status', 'accepted_count', 'due_at', 'closes_at', 'owner_told_at', 'switched_at'];
 
     protected function casts(): array
     {
-        return ['accepted_count' => 'integer', 'due_at' => 'datetime', 'closes_at' => 'datetime', 'owner_told_at' => 'datetime'];
+        return ['accepted_count' => 'integer', 'due_at' => 'datetime', 'closes_at' => 'datetime', 'owner_told_at' => 'datetime', 'switched_at' => 'datetime'];
     }
 
     /**
