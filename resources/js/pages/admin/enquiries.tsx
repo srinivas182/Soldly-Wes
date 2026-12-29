@@ -188,6 +188,9 @@ export default function Enquiries({ enquiries, filters, counts, statuses, demos,
                 <Link href="/admin/enquiries?type=partner" className={filterClass(filters.type === 'partner')}>
                     Agencies
                 </Link>
+                <Link href="/admin/enquiries?type=seller" className={filterClass(filters.type === 'seller')}>
+                    Private sellers
+                </Link>
                 <Link href="/admin/enquiries?type=ask_bot" className={filterClass(filters.type === 'ask_bot')}>
                     Website chat
                 </Link>

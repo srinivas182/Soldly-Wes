@@ -14,7 +14,7 @@ describe('navigation', () => {
         expect(isCurrent('/admin/design-system', '/admin/design-system')).toBe(true);
     });
 
-    it('gives every area a menu of at most 16 items (grouped menus more: agency 24, agent 23, admin 29), each with a title and link', () => {
+    it('gives every area a menu of at most 16 items (grouped menus more: agency 24, agent 23, admin 38 with Private selling, Sprint 69.5), each with a title and link', () => {
         for (const [area, groups] of Object.entries(navigation)) {
             const items = groups.flatMap((group) => group.items);
             // Grouped menus: admin's Platform group (28.1) and Website requests, agency's Website changes (30.4).
@@ -22,7 +22,7 @@ describe('navigation', () => {
             // Sprint 48.12: agency items can be for some roles only, so count what each role sees.
             for (const role of area === 'agency' ? ['principal', 'admin', 'assistant'] : ['any']) {
                 const seen = items.filter((item) => !item.roles || item.roles.includes(role));
-                expect(seen.length).toBeLessThanOrEqual(area === 'admin' ? 29 : area === 'agency' ? 24 : area === 'agent' ? 23 : 16); // Sprint 63.2: socialrealestate.ai for agents; Sprint 50.4: New leads for agents and agencies; 51.5: My plan for agents; 53.3: Help and learning moved into the menu
+                expect(seen.length).toBeLessThanOrEqual(area === 'admin' ? 38 : area === 'agency' ? 24 : area === 'agent' ? 23 : 16); // Sprint 63.2: socialrealestate.ai for agents; Sprint 50.4: New leads for agents and agencies; 51.5: My plan for agents; 53.3: Help and learning moved into the menu
             }
             for (const item of items) {
                 expect(item.title).not.toBe('');
@@ -31,8 +31,26 @@ describe('navigation', () => {
         }
     });
 
-    it('groups HQ into seven groups that open and close (Sprint 59.1)', () => {
-        expect(navigation.admin.map((g) => g.title)).toEqual(['Today', 'Customers', 'Money', 'Trust', 'Product', 'Website and growth', 'Platform']);
+    it('groups HQ into eight groups that open and close (Sprint 59.1; Private selling, Sprint 69.5)', () => {
+        expect(navigation.admin.map((g) => g.title)).toEqual([
+            'Today',
+            'Customers',
+            'Private selling',
+            'Money',
+            'Trust',
+            'Product',
+            'Website and growth',
+            'Platform',
+        ]);
+        const selling = navigation.admin.find((g) => g.title === 'Private selling')!.items;
+        expect(selling.filter((i) => i.count).map((i) => i.count)).toEqual([
+            'privateListings',
+            'privateAssisted',
+            'privateQuestions',
+            'privateFollowUp',
+            'privatePortals',
+        ]);
+        expect(selling.filter((i) => i.superAdminOnly).map((i) => i.title)).toEqual(['Orders and refunds', 'Packages and lead fee']);
         expect(collapsibleAreas).toContain('admin');
     });
 

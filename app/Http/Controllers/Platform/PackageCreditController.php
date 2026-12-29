@@ -10,6 +10,7 @@ use App\Domain\Marketing\Models\SellerPackage;
 use App\Domain\Marketing\Showcase\FeatureCatalogue;
 use App\Domain\Seller\Credits\PackageCredit;
 use App\Domain\Seller\Credits\PackageCredits;
+use App\Domain\Seller\PrivateSelling;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Support\Brand;
@@ -64,7 +65,7 @@ class PackageCreditController extends Controller
 
     public function create(Request $request): Response|RedirectResponse
     {
-        if (! config('soldly.hq_private_sales')) {
+        if (! app(PrivateSelling::class)->open()) {
             return $this->closed();
         }
         $user = $this->user($request);
@@ -86,7 +87,7 @@ class PackageCreditController extends Controller
 
     public function store(Request $request, Payments $payments): HttpResponse
     {
-        if (! config('soldly.hq_private_sales')) {
+        if (! app(PrivateSelling::class)->open()) {
             return $this->closed();
         }
         $user = $this->user($request);

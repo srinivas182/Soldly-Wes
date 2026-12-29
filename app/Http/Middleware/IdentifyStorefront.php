@@ -5,6 +5,7 @@ namespace App\Http\Middleware;
 use App\Domain\Campaigns\Campaigns;
 use App\Domain\Network\AgentSites;
 use App\Domain\Newsletter\Engagement;
+use App\Domain\Seller\PrivateSelling;
 use App\Domain\Storefront\CurrentStorefront;
 use App\Domain\Storefront\Models\Storefront;
 use App\Domain\Storefront\StorefrontResolver;
@@ -55,7 +56,7 @@ class IdentifyStorefront
             $this->current->set($site);
             // Sprint 52.1: Soldly sells to agencies only. The house storefront's selling pages send owners to
             // the main site's "sell with a local agency" page; its listings and sellers' accounts keep working.
-            if ($site->is_house && ! config('soldly.hq_private_sales') && $request->isMethodSafe() && $request->is(...self::HOUSE_SELLING_PAGES)) {
+            if ($site->is_house && ! app(PrivateSelling::class)->open() && $request->isMethodSafe() && $request->is(...self::HOUSE_SELLING_PAGES)) {
                 return redirect()->away((parse_url((string) config('app.url'), PHP_URL_SCHEME) ?: 'https').'://'.config('soldly.domains.platform').'/sell', 302);
             }
             // Campaign links and just-sold cards (Sprint 12.5): count the visit once per

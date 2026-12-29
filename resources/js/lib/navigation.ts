@@ -290,6 +290,23 @@ export const navigation: Record<AreaKey, ShellNavGroup[]> = {
             ],
         },
         {
+            // Sprint 69.5 (owner, 29 Dec 2026): the home owners Soldly sells to directly, in one place. Each page shows a
+            // count of what waits there; money and settings are for super admins.
+            title: 'Private selling',
+            items: [
+                { title: 'Desk', href: '/admin/private-selling', icon: LayoutGrid },
+                { title: 'Sellers', href: '/admin/private-selling/sellers', icon: Users },
+                { title: 'Listings to check', href: '/admin/private-selling/listings', icon: Home, count: 'privateListings' },
+                { title: 'Assisted sellers', href: '/admin/private-selling/assisted', icon: HandCoins, count: 'privateAssisted' },
+                { title: 'Questions', href: '/admin/private-selling/questions', icon: MessageCircle, count: 'privateQuestions' },
+                { title: 'Buyer follow-up', href: '/admin/private-selling/follow-up', icon: Bell, count: 'privateFollowUp' },
+                { title: 'Get Help tasks', href: '/admin/marketplace', icon: Briefcase },
+                { title: 'Portal publishing', href: '/admin/private-selling/portals', icon: Send, count: 'privatePortals' },
+                { title: 'Orders and refunds', href: '/admin/private-selling/orders', icon: Receipt, superAdminOnly: true },
+                { title: 'Packages and lead fee', href: '/admin/private-selling/settings', icon: Tags, superAdminOnly: true },
+            ],
+        },
+        {
             title: 'Money',
             items: [
                 { title: 'Billing and payments', href: '/admin/billing', icon: CreditCard, count: 'payments' },
@@ -312,7 +329,6 @@ export const navigation: Record<AreaKey, ShellNavGroup[]> = {
                 { title: 'Agent tools', href: '/admin/agent-tools', icon: Sparkles },
                 { title: 'Academy', href: '/admin/academy', icon: GraduationCap },
                 { title: 'Rewards', href: '/admin/rewards', icon: Gift },
-                { title: 'Get Help marketplace', href: '/admin/marketplace', icon: Briefcase },
                 { title: 'AI assistants', href: '/admin/ai-assistants', icon: Bot },
             ],
         },

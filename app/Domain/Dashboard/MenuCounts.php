@@ -14,6 +14,7 @@ use App\Domain\Leads\Models\PipelineDeal;
 use App\Domain\Listing\Review\ListingReview;
 use App\Domain\Marketing\Models\MarketingTemplate;
 use App\Domain\Offer\Models\Offer;
+use App\Domain\Seller\HqPrivateSelling;
 use App\Domain\Shared\Tenancy\CurrentAgency;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
@@ -95,7 +96,7 @@ class MenuCounts
             'trust' => $queue['trust'],
             'apps' => DeveloperApp::query()->where('review_status', 'pending')->count(),
             'templates' => MarketingTemplate::query()->where('owner', 'designer')->where('status', 'in_review')->count(),
-        ];
+        ] + app(HqPrivateSelling::class)->menuCounts(); // Sprint 69.5: the Private selling menu
 
         return array_filter($counts, fn (int $n) => $n > 0);
     }
