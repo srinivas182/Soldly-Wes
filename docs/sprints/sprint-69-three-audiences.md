@@ -20,8 +20,9 @@ with that. HQ lists private sellers through HQ's own accounts once Wes confirms 
 | 69.2 | Solo agent sign-up with the licence check; one-person back office | Done |
 | 69.3 | Website: home page journey, Why us for each segment, pricing tabs | Done |
 | 69.4 | Private selling only with Soldly; agency wording without private-sale packages (was 70.3) | Done |
-| 69.5 | HQ switch to open private selling; Private selling desk and menu | This PR |
-| 69.6 | Desk pages: Sellers, Assisted sellers, Buyer follow-up; send-back templates; seller reminders | |
+| 69.5 | HQ switch to open private selling; Private selling desk and menu | Done |
+| 69.6 | Desk pages: Sellers and each seller's story, Assisted sellers, Listings to check with send-back reasons | This PR |
+| 69.7 | Buyer follow-up with automatic seller reminders, Portal publishing failures, private seller orders | |
 | 70.1 | Paid assisted leads | |
 | 70.2 | "Your agent" in the seller's back office; notifications | |
 | 70.3 | (Moved into 69.4, so no page promises what agencies can no longer do) | Done in 69.4 |
@@ -182,3 +183,30 @@ show counts per page, which we copy, but none shows "what needs you now" first.
 - `PrivateSellingDeskTest`: the desk and menu counts, the switch's permissions and its effect on the site, the
   contact form's seller questions, the filtered menu pages.
 - `private-selling.test.tsx`, `navigation.test.ts`.
+
+## 69.6 Sellers, Assisted sellers and Listings to check
+
+**Market check.** Buymyplace-style sites keep sellers in a general CRM: staff open the CRM for the person, the
+payments tool for what they paid and the inbox for what they asked. Rex and VaultRE show a contact's history, but
+only for an agency's own vendors. Agency approval tools (Mantis, Rex) take a free-text reason only, so the same
+"photos too dark" note is typed again and again.
+
+**Built**
+- Sellers (`/admin/private-selling/sellers`): every home owner with a private listing, newest first, searchable by
+  name or email and filtered by listing stage. Each row shows the latest listing and its package, what they have
+  paid, and the agency connected to them if they asked for one. Agencies' own sellers never appear.
+- One seller's page: email and call buttons, every listing with its stage, package and buyer enquiries (unanswered
+  ones flagged), every payment and refund, each time they asked for an agent and who was connected, and the
+  questions they sent HQ. Each part links to the page that does the work (Approvals, Billing, Questions).
+- Assisted sellers (`/admin/private-selling/assisted`): every request for a local agent, with tabs for No agency
+  yet, Waiting, Connected and Closed (with counts), a search, the seller's words, and email and call buttons. The
+  ones no agency has taken are outlined in red. The wording stays true to today's rule (the first agencies to
+  accept get the details); 70.1 changes it when paid leads go live.
+- Listings to check opens Approvals, where HQ approves or sends back. Send back now offers the six most common
+  reasons as one-tap buttons that add a line each; reviewers can still write their own.
+- Desk, Sellers and Assisted sellers share tabs; "Needs you now" links to the exact filtered page.
+
+**Tests**
+- `PrivateSellerPagesTest`: the Sellers list (HQ sellers only, latest listing, paid total, search and stage
+  filter), a seller's whole story and the 404 for agency sellers, assisted filters and counts, staff only.
+- `private-sellers.test.tsx`, `approvals-reasons.test.tsx`, `private-selling.test.tsx`.

@@ -108,7 +108,7 @@ class PrivateSellingDeskTest extends TestCase
 
     public function test_the_menu_pages_open_the_work_filtered_to_private_sellers(): void
     {
-        $this->actingAs($this->support())->get('/admin/private-selling/listings')->assertRedirect('/admin/listings?owner=private&status=pending_approval');
+        $this->actingAs($this->support())->get('/admin/private-selling/listings')->assertRedirect('/admin/approvals');
         $this->actingAs($this->support())->get('/admin/private-selling/questions')->assertRedirect('/admin/enquiries?type=seller');
     }
 }
