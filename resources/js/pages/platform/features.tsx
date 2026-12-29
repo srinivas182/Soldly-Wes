@@ -1,6 +1,7 @@
 import { Link, usePage } from '@inertiajs/react';
 import { type ReactNode, useEffect } from 'react';
 
+import { AudienceTabs } from '@/components/soldly/marketing/audiences';
 import { heroSlides, PackageLevels } from '@/components/soldly/marketing/hero-carousel';
 import { FinalCta } from '@/components/soldly/marketing/home-sections';
 import { AreaFull, type ShowcaseAreas } from '@/components/soldly/showcase';
@@ -11,6 +12,8 @@ import { type SharedData } from '@/types';
 export interface FeaturesProps {
     areas: ShowcaseAreas;
     count: number;
+    /** Sprint 69.3: the Private sellers tab shows only while Soldly sells to them. */
+    sellersOpen?: boolean;
 }
 
 /** The agency's journey on Soldly, from sign-up to growing (Sprint 52.3). */
@@ -30,9 +33,9 @@ const W = 1160;
 const H = 560;
 
 /** Points along the road: low, high, low… so the labels sit above and below it in turn. */
-function roadPoints(): [number, number][] {
-    const n = JOURNEY.length;
-    return JOURNEY.map((_, i) => [70 + (i * (W - 140)) / (n - 1), i % 2 === 0 ? 360 : 190]);
+function roadPoints(steps: [string, string][] = JOURNEY): [number, number][] {
+    const n = steps.length;
+    return steps.map((_, i) => [70 + (i * (W - 140)) / (n - 1), i % 2 === 0 ? 360 : 190]);
 }
 
 /** A smooth road through the points (Catmull-Rom turned into Bézier curves). */
@@ -50,17 +53,18 @@ export function roadPath(pts: [number, number][] = roadPoints()): string {
     return d;
 }
 
-function Journey() {
-    const pts = roadPoints();
+/** The road of numbered steps; Why us for solo agents and private sellers reuse it with their own steps (Sprint 69.1). */
+export function Journey({ steps = JOURNEY, label = 'An agency’s journey on SoldSolo' }: { steps?: [string, string][]; label?: string }) {
+    const pts = roadPoints(steps);
     const d = roadPath(pts);
 
     return (
-        <ol aria-label="An agency’s journey on SoldSolo" className="mt-10 grid gap-5 lg:relative lg:mt-14 lg:block lg:h-[560px]">
+        <ol aria-label={label} className="mt-10 grid gap-5 lg:relative lg:mt-14 lg:block lg:h-[560px]">
             <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="absolute inset-0 hidden h-full w-full lg:block" aria-hidden="true">
                 <path d={d} fill="none" stroke="rgba(255,255,255,.12)" strokeWidth="34" strokeLinecap="round" />
                 <path d={d} fill="none" stroke="var(--color-brand-gold)" strokeWidth="2.5" strokeDasharray="10 12" />
             </svg>
-            {JOURNEY.map(([title, text], i) => {
+            {steps.map(([title, text], i) => {
                 const [x, y] = pts[i];
                 const up = y < 300;
                 return (
@@ -364,7 +368,7 @@ export function useScrollToHash() {
 }
 
 /** Why Soldly (Sprint 52.3): the agency's journey, every module's challenge and answer, then every feature. */
-export default function Features({ areas, count }: FeaturesProps) {
+export default function Features({ areas, count, sellersOpen = false }: FeaturesProps) {
     const name = usePage<SharedData>().props.brand?.name ?? 'SoldSolo';
     useScrollToHash();
 
@@ -372,6 +376,9 @@ export default function Features({ areas, count }: FeaturesProps) {
         <PlatformLayout tone="dark" title={`Why ${name}`}>
             <section className="bg-brand-ink pb-16 text-white">
                 <div className="mx-auto max-w-6xl px-4 pt-10 sm:px-6 lg:pt-16">
+                    <div className="mb-10">
+                        <AudienceTabs current="agencies" page="why" tone="dark" sellersOpen={sellersOpen} />
+                    </div>
                     <h1 className="font-display max-w-[15ch] text-5xl leading-[1.02] font-bold tracking-tight sm:text-6xl">
                         From day one to sold, all in one place.
                     </h1>

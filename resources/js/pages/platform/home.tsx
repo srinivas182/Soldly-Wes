@@ -2,6 +2,7 @@ import { Link, usePage } from '@inertiajs/react';
 import { Check } from 'lucide-react';
 
 import { type FaqItem, FaqList } from '@/components/soldly/faq';
+import { AudienceJourney } from '@/components/soldly/marketing/audiences';
 import { HeroCarousel } from '@/components/soldly/marketing/hero-carousel';
 import {
     AustralianRules,
@@ -55,6 +56,11 @@ interface PlatformHomeProps {
     founding?: FoundingOffer | null;
     /** Releases HQ leaves on the site (Sprint 36.2). */
     recent?: { id: number; title: string; body: string; date: string | null }[];
+    /** Sprint 69.3: what the visitor journey shows solo agents and private sellers. */
+    soloFromCents?: number;
+    sellerFromCents?: number | null;
+    sellersOpen?: boolean;
+    siteBase?: string;
 }
 
 /**
@@ -181,6 +187,10 @@ export default function PlatformHome({
     fromCents = null,
     founding = null,
     recent = [],
+    soloFromCents = 6900,
+    sellerFromCents = null,
+    sellersOpen = false,
+    siteBase = 'soldsolo.com.au',
 }: PlatformHomeProps) {
     const name = usePage<SharedData>().props.brand?.name ?? 'SoldSolo';
 
@@ -191,6 +201,14 @@ export default function PlatformHome({
             description={`Offer sellers the option that suits them, from a private sale to full service, and earn at every level. List everywhere in one click and run your whole agency from one login.${fromCents ? ` Plans from ${formatCents(fromCents)} a month.` : ''}`}
         >
             <HeroCarousel name={name} trialDays={trialDays} />
+            <AudienceJourney
+                name={name}
+                agencyPlan={plans.find((p) => !p.price_on_application) ?? null}
+                soloFromCents={soloFromCents}
+                sellerFromCents={sellerFromCents}
+                siteBase={siteBase}
+                sellersOpen={sellersOpen}
+            />
             <PortalsStrip />
             <PlatformMap name={name} />
             <Pains name={name} />

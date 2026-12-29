@@ -17,8 +17,8 @@ with that. HQ lists private sellers through HQ's own accounts once Wes confirms 
 | # | What | Status |
 |---|---|---|
 | 69.1 | Solo agent plans: plan audience, three default plans, Admin → Pricing, Billing | Done |
-| 69.2 | Solo agent sign-up with the licence check; one-person back office | This PR |
-| 69.3 | Website: home page journey, Why us for each segment, pricing tabs | |
+| 69.2 | Solo agent sign-up with the licence check; one-person back office | Done |
+| 69.3 | Website: home page journey, Why us for each segment, pricing tabs | This PR |
 | 69.4 | Private selling locked off on agency and solo plans | |
 | 69.5 | HQ switch to open private selling; Private selling desk and menu | |
 | 69.6 | Desk pages: Sellers, Assisted sellers, Buyer follow-up; send-back templates; seller reminders | |
@@ -87,3 +87,30 @@ buy a product they can't legally use on their own.
 **Tests**
 - `SoloAgentSignUpTest`: the solo form's plans, signing up, the licence box, each form's plans, the welcome.
 - `join.test.tsx`: the solo steps and what's sent; `navigation.test.ts`: the team-only menu items.
+
+## 69.3 The website for all three
+
+**Market check.** Mantis, Rex, VaultRE and AgentBox each have one home page for agencies; a solo agent or a home
+owner has to work out alone whether the product is for them. Buymyplace and realestate.com.au talk only to sellers.
+Most ask for a name, email and phone before showing a price ("book a demo"), which loses visitors who wanted an
+answer first.
+
+**Built (owner-approved preview of 29 Dec 2026)**
+- Home page: "One platform. Built for how you work." straight after the hero, the first step of the visitor's
+  journey. Each choice answers at once and asks for no details:
+  - I run an agency: slide the number of agents and see the monthly price, worked out by the same quote as the
+    pricing calculator.
+  - I'm an agent on my own: type your name and see a preview of your website at your web address.
+  - I'm selling my home: slide the value and see a 2% commission against the cheapest package (an example,
+    labelled as one). Shown only while Soldly sells to home owners.
+  - Each choice leads to its own Why us page and its own pricing tab.
+- Why us: tabs for Agencies (the existing page), Solo agents and Private sellers. The two new pages use the same
+  road of steps, then each challenge and Soldly's answer, then a call to action.
+- Pricing: the same tabs. Solo agents shows the solo plans from Admin → Pricing with their trial and the licence
+  note; Private sellers shows HQ's packages, GST included. While private selling is closed the tab is hidden and a
+  "Find a local agent" box points home owners to verified agents.
+- The current tab is marked for screen readers (`aria-current`); the others are links.
+
+**Tests**
+- `ThreeAudiencesTest`: the home page's journey data, the pricing tabs open and closed, the Why pages.
+- `audiences.test.tsx`, `why-audience.test.tsx`, `sell-pages.test.tsx`: the answers, the tabs and the links.

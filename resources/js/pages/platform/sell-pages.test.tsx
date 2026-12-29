@@ -81,7 +81,26 @@ describe('Ways to sell and pricing', () => {
         expect(screen.getByText('AI copilot').closest('tr')).toContainElement(screen.getByLabelText('Included'));
         expect(screen.getByText('Paid ads').closest('tr')).toContainElement(screen.getByLabelText('Not included'));
         expect(screen.getAllByText('socialrealestate.ai')[0].tagName).toBe('STRONG');
-        expect(screen.getByRole('link', { name: 'Sell with a local agency' })).toHaveAttribute('href', '/sell');
+        expect(screen.getByRole('link', { name: 'Find a local agent' })).toHaveAttribute('href', '/sell');
+    });
+
+    it('has a tab for agencies, solo agents and private sellers (Sprint 69.3)', () => {
+        const soloPlan = {
+            slug: 'solo-pro',
+            name: 'Solo Pro',
+            summary: 'More marketing.',
+            monthly_price_cents: 11900,
+            yearly_price_cents: 119000,
+            features: ['Follow-up plans'],
+            highlighted: true,
+            ai_credits: 300,
+        };
+        render(<Pricing plans={[plan]} comparison={[]} audience="agents" soloPlans={[soloPlan]} sellersOpen />);
+        expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Plans for agents who work in their own name.');
+        expect(screen.getByText('Solo agents', { selector: '[aria-current="page"]' })).toBeInTheDocument();
+        expect(screen.getByRole('link', { name: /Start my free trial on Solo Pro/ })).toHaveAttribute('href', '/solo-agents/join?plan=solo-pro');
+        expect(screen.getByText(/licence that lets you trade in your own name/)).toBeInTheDocument();
+        expect(screen.queryByText('Find a local agent')).not.toBeInTheDocument();
     });
 
     it('shows the private-seller packages on Sell it yourself', () => {
