@@ -126,6 +126,45 @@ function PortalLaunchEditor({ rules }: { rules: PortalLaunchRules }) {
     );
 }
 
+/** Sprint 70.1: what an agency pays HQ for an assisted seller lead. */
+function LeadFeeEditor({ rules }: { rules: { fee_cents: number; credit_days: number } }) {
+    const { data, setData, put, processing, errors } = useForm({ fee: String(rules.fee_cents / 100) });
+    const submit: FormEventHandler = (e) => {
+        e.preventDefault();
+        put('/admin/pricing/lead-fee', { preserveScroll: true });
+    };
+    const free = Number(data.fee) === 0;
+    return (
+        <form onSubmit={submit} className="space-y-3">
+            <p className="text-sm">
+                When a home owner asks for a local agent, verified agents who cover the suburb are told. With a fee, the first to accept pays it on
+                their agency&rsquo;s next invoice and gets the seller to themselves. They can ask for it back within {rules.credit_days} days if the
+                seller can&rsquo;t be reached; you decide on the Assisted sellers page. Set $0 to keep leads free, shared by the first three agents.
+            </p>
+            <Field id="lead-fee" label="Lead fee ($, before GST)" error={errors.fee}>
+                <input
+                    id="lead-fee"
+                    inputMode="decimal"
+                    className={`${input} max-w-40`}
+                    value={data.fee}
+                    onChange={(e) => setData('fee', e.target.value)}
+                    aria-describedby="lead-fee-note"
+                />
+            </Field>
+            <p id="lead-fee-note" className="text-brand-muted text-sm">
+                {free ? 'Leads are free and shared by up to three agents.' : 'One agency per lead. GST is added on the invoice.'}
+            </p>
+            <button
+                type="submit"
+                disabled={processing}
+                className="bg-brand-ink min-h-10 rounded-full px-5 text-sm font-semibold text-white disabled:opacity-60"
+            >
+                Save lead fee
+            </button>
+        </form>
+    );
+}
+
 interface PricingProps {
     plans: PlanRow[];
     packages: PackageRow[];
@@ -148,6 +187,7 @@ interface PricingProps {
     };
     gst?: { percent: number; registered: boolean; old_prices: { agency: string; plan: string; next_bill: string | null }[] };
     portalLaunches?: PortalLaunchRules;
+    leadFee?: { fee_cents: number; credit_days: number };
     srePackagesEnabled?: boolean;
     templates?: { key: string; name: string }[];
     channels?: Record<string, string>;
@@ -168,6 +208,7 @@ const input =
     'border-brand-line focus-visible:ring-brand-green mt-1 block w-full rounded-lg border bg-white px-3 py-2 outline-none focus-visible:ring-2';
 
 const statusText: Record<string, string> = {
+    'lead-fee-saved': 'Lead fee saved.',
     'plan-saved': 'Agency plan saved.',
     'package-saved': 'Seller package saved.',
     'savings-saved': 'Savings calculator saved.',
@@ -1356,6 +1397,7 @@ export default function Pricing({
     aiCredits,
     gst,
     portalLaunches,
+    leadFee,
     srePackagesEnabled = false,
     templates,
     sre,
@@ -1435,6 +1477,11 @@ export default function Pricing({
                                     <PackageEditor key={pkg.id} pkg={pkg} />
                                 ))}
                         </div>
+                    </SectionCard>
+                )}
+                {leadFee && (
+                    <SectionCard title="Assisted seller lead fee">
+                        <LeadFeeEditor rules={leadFee} />
                     </SectionCard>
                 )}
                 {portalLaunches && (

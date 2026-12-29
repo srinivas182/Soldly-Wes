@@ -1,13 +1,15 @@
 import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
+const post = vi.fn();
 vi.mock('@inertiajs/react', () => ({
     Link: ({ href, children, className, ...rest }: { href: string; children: React.ReactNode; className?: string; 'aria-current'?: 'page' }) => (
         <a href={href} className={className} aria-current={rest['aria-current']}>
             {children}
         </a>
     ),
-    router: { get: vi.fn() },
+    router: { get: vi.fn(), post: (...a: unknown[]) => post(...a) },
+    usePage: () => ({ props: { flash: {} } }),
 }));
 vi.mock('@/layouts/back-office-shell', () => ({ default: ({ children }: { children: React.ReactNode }) => <div>{children}</div> }));
 
@@ -129,5 +131,42 @@ describe('HQ private seller pages (Sprint 69.6)', () => {
         expect(screen.getByText('2 Ocean St, Manly NSW. House. In the next 3 months.')).toBeInTheDocument();
         expect(screen.getByRole('link', { name: 'Email Nobody Yet' })).toHaveAttribute('href', 'mailto:n@example.test');
         expect(screen.getByText(/Offer open until/)).toBeInTheDocument();
+    });
+
+    it('lets a super admin credit a lead fee after a confirmation', () => {
+        vi.spyOn(window, 'confirm').mockReturnValue(true);
+        const credit = {
+            id: 9,
+            agency: 'Sam Realty',
+            agent: 'Sam',
+            seller: 'Kate Wilson',
+            email: 'kate@example.com',
+            phone: '0412 345 678',
+            suburb: 'Manly NSW',
+            fee_cents: 10890,
+            reason: 'Called four times, no answer.',
+            accepted: '2026-12-20T00:00:00Z',
+            requested: '2026-12-22T00:00:00Z',
+        };
+        const { rerender } = render(
+            <AssistedSellers
+                requests={page([])}
+                counts={{ nobody: 0, waiting: 0, connected: 1 }}
+                filters={{ show: '', q: '' }}
+                credits={[credit]}
+                canDecide
+            />,
+        );
+        expect(screen.getByRole('heading', { name: 'Agencies asking for a lead fee back (1)' })).toBeInTheDocument();
+        expect(screen.getByText('Sam Realty (Sam) paid $108.90 for Kate Wilson, Manly NSW')).toBeInTheDocument();
+        expect(screen.getByRole('link', { name: 'Call the seller' })).toHaveAttribute('href', 'tel:0412 345 678');
+        screen.getByRole('button', { name: 'Credit the fee' }).click();
+        expect(post).toHaveBeenCalledWith('/admin/private-selling/assisted/credits/9', { credit: true }, { preserveScroll: true });
+
+        rerender(
+            <AssistedSellers requests={page([])} counts={{ nobody: 0, waiting: 0, connected: 1 }} filters={{ show: '', q: '' }} credits={[credit]} />,
+        );
+        expect(screen.queryByRole('button', { name: 'Credit the fee' })).toBeNull();
+        expect(screen.getByText('A super admin decides.')).toBeInTheDocument();
     });
 });

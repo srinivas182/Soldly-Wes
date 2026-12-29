@@ -100,8 +100,11 @@ export default function Appraisal({ agents, agency, timings, propertyTypes, maxP
                         <div className="mt-2 space-y-1">
                             <p className="font-medium">Match me with agents who cover my suburb</p>
                             <p className="text-brand-muted text-sm">
-                                We tell every agent who covers your suburb. The first {places} to accept get your details and contact you. Until then,
-                                they see only your suburb, the type of home and when you might sell.
+                                We tell every agent who covers your suburb.{' '}
+                                {places === 1
+                                    ? 'The first to accept becomes your agent and contacts you. Nobody else gets your details.'
+                                    : `The first ${places} to accept get your details and contact you.`}{' '}
+                                Until then, they see only your suburb, the type of home and when you might sell.
                             </p>
                         </div>
                     )}

@@ -19,8 +19,9 @@ use Illuminate\Support\Facades\Notification;
 
 /**
  * "Match me with agents" (Sprint 29.5): the owner gives their suburb; every directory agent who
- * covers it is told, seeing only the suburb, the type of home and the timing; the first three to
- * accept get the owner's details as an appraisal lead in their Pipeline.
+ * covers it is told, seeing only the suburb, the type of home and the timing; the first to accept get the
+ * owner's details as an appraisal lead in their Pipeline: three while leads are free, one when HQ charges a
+ * lead fee (Sprint 70.1, see AssistedLeadFees).
  */
 class AppraisalMatches
 {
@@ -34,6 +35,7 @@ class AppraisalMatches
         private readonly AgentDirectory $directory,
         private readonly SellerLeads $leads,
         private readonly AuditLogger $audit,
+        private readonly AssistedLeadFees $fees,
     ) {}
 
     /**
@@ -70,7 +72,7 @@ class AppraisalMatches
     }
 
     /**
-     * An agent accepts. Returns "accepted", or "taken" when three others were first or the
+     * An agent accepts. Returns "accepted", or "taken" when others were first or the
      * request has closed.
      */
     public function accept(AppraisalMatchAgent $offer, User $agent): string
@@ -92,9 +94,11 @@ class AppraisalMatches
                 'address' => $match->address, 'suburb_id' => $match->suburb_id, 'property_type' => $match->property_type,
                 'timing' => $match->timing, 'message' => $match->message,
             ], null);
-            $offer->forceFill(['status' => 'accepted', 'answered_at' => now(), 'pipeline_deal_id' => $deal->id])->save();
+            $offer->forceFill(['status' => 'accepted', 'answered_at' => now(), 'pipeline_deal_id' => $deal->id]);
+            $this->fees->owe($offer); // Sprint 70.1: paid leads go to the first agency to accept
+            $offer->save();
             $match->accepted_count++;
-            if ($match->accepted_count >= AppraisalMatch::PLACES) {
+            if ($match->accepted_count >= AppraisalMatch::places()) {
                 $match->status = 'filled';
                 AppraisalMatchAgent::query()->where('appraisal_match_id', $match->id)->where('status', 'offered')->update(['status' => 'taken', 'updated_at' => now()]);
             }
@@ -103,6 +107,7 @@ class AppraisalMatches
             return 'new';
         });
         if ($result === 'new') {
+            $this->fees->bill($offer->refresh());
             $match = AppraisalMatch::query()->findOrFail($offer->appraisal_match_id);
             Notification::route('mail', $match->email)->notify(new AppraisalMatchAccepted($match, $agent, Agency::query()->findOrFail($offer->agency_id)));
             $this->audit->log('appraisal_match.accepted', $match, [], ['user_id' => $agent->id], $agent);

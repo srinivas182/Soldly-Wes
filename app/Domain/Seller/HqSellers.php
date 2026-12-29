@@ -109,6 +109,30 @@ class HqSellers
             ->through(fn (AppraisalMatch $m) => $this->assistedRow($m, $now))->toArray();
     }
 
+    /**
+     * Agencies asking for a lead fee back because the seller couldn't be reached (Sprint 70.1), oldest first.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function creditRequests(): array
+    {
+        return AppraisalMatchAgent::query()->where('credit_status', 'requested')->with(['agency:id,name', 'user:id,name', 'appraisalMatch.suburb'])
+            ->oldest('credit_requested_at')->get()
+            ->map(fn (AppraisalMatchAgent $o) => [
+                'id' => $o->id,
+                'agency' => $o->agency->name,
+                'agent' => $o->user->name,
+                'seller' => $o->appraisalMatch->name,
+                'email' => $o->appraisalMatch->email,
+                'phone' => $o->appraisalMatch->phone,
+                'suburb' => "{$o->appraisalMatch->suburb->name} {$o->appraisalMatch->suburb->state}",
+                'fee_cents' => (int) $o->fee_cents,
+                'reason' => (string) $o->credit_reason,
+                'accepted' => $o->answered_at?->toIso8601String(),
+                'requested' => $o->credit_requested_at?->toIso8601String(),
+            ])->values()->all();
+    }
+
     /** @return array<string, int> how many assisted sellers are in each state, for the filter tabs */
     public function assistedCounts(): array
     {
@@ -124,8 +148,8 @@ class HqSellers
     /** @return array<string, mixed> */
     private function assistedRow(AppraisalMatch $m, Carbon $now): array
     {
-        $agencies = AppraisalMatchAgent::query()->where('appraisal_match_id', $m->id)->where('status', 'accepted')->with('agency:id,name')->get()
-            ->map(fn (AppraisalMatchAgent $a) => $a->agency->name)->unique()->values()->all();
+        $accepted = AppraisalMatchAgent::query()->where('appraisal_match_id', $m->id)->where('status', 'accepted')->with('agency:id,name')->get();
+        $agencies = $accepted->map(fn (AppraisalMatchAgent $a) => $a->agency->name)->unique()->values()->all();
 
         return [
             'id' => $m->id,
@@ -139,6 +163,7 @@ class HqSellers
             'message' => $m->message,
             'status' => HqPrivateSelling::assistedStatus($m, $now),
             'agencies' => $agencies,
+            'fee_cents' => (int) $accepted->sum('fee_cents'), // Sprint 70.1: what the agency paid HQ for this lead
             'received' => $m->created_at?->toIso8601String(),
             'closes' => $m->closes_at->toIso8601String(),
         ];

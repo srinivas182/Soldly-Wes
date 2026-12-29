@@ -7,6 +7,7 @@ use App\Domain\AgentTools\HqControls;
 use App\Domain\Billing\Partners\PartnerStatements;
 use App\Domain\Booking\Bookings;
 use App\Domain\Cells\Cell;
+use App\Domain\Leads\AssistedLeadFees;
 use App\Domain\Mailbox\Mailboxes;
 use App\Domain\Newsletter\Engagement;
 use App\Domain\Newsletter\MarketUpdates;
@@ -58,6 +59,9 @@ Schedule::call(function (): void {
 Schedule::call(function (): void {
     app(PortalLaunches::class)->billDue();
 })->dailyAt('03:10')->name('portal-launches')->onOneServer(); // Sprint 31.1
+Schedule::call(function (): void {
+    app(AssistedLeadFees::class)->billDue();
+})->dailyAt('03:20')->name('assisted-lead-fees')->onOneServer(); // Sprint 70.1: fees waiting for a card on file
 
 // Agency subscriptions: trial reminders each morning, and pausing ended trials and overdue accounts.
 Schedule::call(function (): void {

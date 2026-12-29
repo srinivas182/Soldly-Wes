@@ -10,6 +10,7 @@ use App\Domain\Billing\Gst;
 use App\Domain\Billing\Models\Order;
 use App\Domain\Compliance\Contracts\ContractBundles;
 use App\Domain\Compliance\Contracts\ContractOrder;
+use App\Domain\Leads\AssistedLeadFees;
 use App\Domain\Marketing\Models\AgencyPlan;
 use App\Domain\Marketing\Models\SellerPackage;
 use App\Domain\Marketing\PackageRules;
@@ -105,6 +106,7 @@ class PricingController extends Controller
                 ])->values(),
             ],
             'founding' => app(FoundingOffer::class)->settings(), // Sprint 52.2
+            'leadFee' => ['fee_cents' => app(AssistedLeadFees::class)->feeCents(), 'credit_days' => AssistedLeadFees::CREDIT_DAYS], // Sprint 70.1
             'liveDemoUrl' => (string) $settings->get(LiveDemo::SETTING, ''), // Sprint 52.4
             'savings' => [
                 'commission_rate' => $settings->float('savings.commission_rate'),
@@ -242,6 +244,17 @@ class PricingController extends Controller
         $settings->set('portals.launch_fee_cents', $this->cents($data['fee']));
 
         return back()->with('status', 'launch-fee-saved');
+    }
+
+    /** What an agency pays HQ for an assisted seller lead; $0 keeps leads free and shared by three (Sprint 70.1). */
+    public function updateLeadFee(Request $request, AssistedLeadFees $fees): RedirectResponse
+    {
+        $data = $request->validate(['fee' => ['required', 'numeric', 'min:0', 'max:5000']]);
+        $user = $request->user();
+        abort_if($user === null, 403);
+        $fees->setFee($this->cents($data['fee']), $user);
+
+        return back()->with('status', 'lead-fee-saved');
     }
 
     /** Credits each plan includes a month, and the top-up pack (Sprint 39.1). */

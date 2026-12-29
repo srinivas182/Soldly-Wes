@@ -36,6 +36,6 @@ class PrivateSelling
     /** What an agency or solo agent is told about private-sale packages (Sprint 69.4). */
     public static function agencyNote(): string
     {
-        return 'Private selling is now run by '.Brand::name().'. Agencies and solo agents don’t sell private-sale packages, so we never compete with you. When a home owner who sells privately asks for help, verified agencies nearby are told, and the first to accept is connected.';
+        return 'Private selling is now run by '.Brand::name().'. Agencies and solo agents don’t sell private-sale packages, so we never compete with you. When a home owner who sells privately asks for help, verified agencies nearby are told. The first to accept and pay the lead fee gets the seller to itself, and the fee comes back if the seller can’t be reached.';
     }
 }

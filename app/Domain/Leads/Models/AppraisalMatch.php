@@ -3,6 +3,7 @@
 namespace App\Domain\Leads\Models;
 
 use App\Domain\Geo\Models\Suburb;
+use App\Domain\Leads\AssistedLeadFees;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -33,7 +34,14 @@ use Illuminate\Support\Carbon;
 class AppraisalMatch extends Model
 {
     /** The first this many agents to accept get the owner's details (owner decision, 13 December 2026). */
+    /** How many agents may accept while leads are free. */
     public const PLACES = 3;
+
+    /** Agents who may accept: one when HQ charges a lead fee, so the lead is that agency's alone (Sprint 70.1). */
+    public static function places(): int
+    {
+        return app(AssistedLeadFees::class)->paid() ? 1 : self::PLACES;
+    }
 
     protected $fillable = ['suburb_id', 'user_id', 'name', 'email', 'phone', 'address', 'property_type', 'timing', 'message', 'status', 'accepted_count', 'due_at', 'closes_at', 'owner_told_at'];
 
@@ -60,6 +68,6 @@ class AppraisalMatch extends Model
 
     public function placesLeft(): int
     {
-        return max(0, self::PLACES - $this->accepted_count);
+        return max(0, self::places() - $this->accepted_count);
     }
 }

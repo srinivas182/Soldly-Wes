@@ -33,7 +33,7 @@ final class FeatureCatalogue
             'groups' => [
                 ['name' => 'Your brand and seller leads', 'items' => [
                     ['title' => 'Your own branded site', 'body' => 'Your own sub-domain (or your own domain on Pro and Network), your colours and logo, built with the website builder.', 'sprint' => '4', 'top' => true],
-                    ['title' => 'Seller leads near you', 'body' => 'Home owners selling privately with {brand} who want an expert are matched with verified agencies nearby. You see the suburb, home and timing, accept, and their details go to your pipeline. Private selling stays with {brand}, so it never competes with you.', 'sprint' => '69', 'top' => true],
+                    ['title' => 'Seller leads near you', 'body' => 'Home owners selling privately with {brand} who want an expert are matched with verified agencies nearby. You see the suburb, home and timing first. The first agency to accept and pay a small lead fee gets the seller to itself, and the fee is credited if the seller can’t be reached. Private selling stays with {brand}, so it never competes with you.', 'sprint' => '70', 'top' => true],
                     ['title' => 'Free price estimate', 'body' => 'Sellers get an instant price estimate on your site, which brings them to you.', 'sprint' => '3'],
                     ['title' => 'AI listing studio', 'body' => 'AI writes the headline and description from facts the seller confirms, and checks the photos.', 'sprint' => '3'],
                     ['title' => 'Speak or type your listing', 'body' => 'Tell us about the home in your own words, typed or spoken. AI turns them into a listing, shows your words and its version side by side, and flags any claim you should check.', 'sprint' => '44'],

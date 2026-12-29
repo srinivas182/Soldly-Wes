@@ -85,12 +85,14 @@ export function SellerLeads({ wide = false }: { wide?: boolean }) {
                                 i === 0 ? 'bg-brand-ink text-white' : 'border-brand-line border',
                             )}
                         >
-                            {i === 0 ? 'Accept and connect' : 'View request'}
+                            {i === 0 ? 'Accept lead' : 'View request'}
                         </span>
                     </li>
                 ))}
             </ul>
-            <p className="mt-3 text-center text-sm font-medium">Verified local agencies only. You see the suburb and timing before you accept.</p>
+            <p className="mt-3 text-center text-sm font-medium">
+                Verified local agencies only. See the suburb and timing first; accept, and the seller is yours alone.
+            </p>
         </figure>
     );
 }
@@ -151,7 +153,7 @@ export function heroSlides(name: string): Slide[] {
             tab: 'Seller leads',
             tabLine: 'Home owners near you',
             title: 'Home owners near you, sent to you.',
-            text: `Owners who sell privately with ${name} and want an expert are matched with verified agencies nearby. Accept a request and you’re connected, with their details in your pipeline. Private selling stays with ${name}, so you never compete with your own platform.`,
+            text: `Owners who sell privately with ${name} and want an expert are matched with verified agencies nearby. The first agency to accept and pay a small lead fee gets the seller to itself, with their details in your pipeline. Private selling stays with ${name}, so you never compete with your own platform.`,
             visual: (
                 <div className="absolute top-6 left-0 w-[680px]">
                     <SellerLeads wide />

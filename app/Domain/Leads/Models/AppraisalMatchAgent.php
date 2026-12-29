@@ -10,7 +10,7 @@ use Illuminate\Support\Carbon;
 
 /**
  * One agent's place on a "match me" request (Sprint 29.5): offered, accepted, declined, or taken
- * when three others accepted first or the request closed.
+ * when others accepted first or the request closed. Paid leads (Sprint 70.1) go to one agency only.
  *
  * @property int $id
  * @property int $appraisal_match_id
@@ -19,6 +19,13 @@ use Illuminate\Support\Carbon;
  * @property string $status
  * @property Carbon|null $answered_at
  * @property int|null $pipeline_deal_id
+ * @property int|null $fee_cents the lead fee including GST, when leads are paid (Sprint 70.1)
+ * @property string|null $fee_status due (waiting for a card), charged, waived or credited
+ * @property string|null $stripe_invoice_item
+ * @property string|null $credit_status requested, credited or refused
+ * @property string|null $credit_reason
+ * @property Carbon|null $credit_requested_at
+ * @property Carbon|null $credit_decided_at
  * @property Carbon|null $created_at
  * @property-read AppraisalMatch $appraisalMatch
  * @property-read Agency $agency
@@ -26,11 +33,12 @@ use Illuminate\Support\Carbon;
  */
 class AppraisalMatchAgent extends Model
 {
-    protected $fillable = ['appraisal_match_id', 'agency_id', 'user_id', 'status', 'answered_at', 'pipeline_deal_id'];
+    protected $fillable = ['appraisal_match_id', 'agency_id', 'user_id', 'status', 'answered_at', 'pipeline_deal_id',
+        'fee_cents', 'fee_status', 'stripe_invoice_item', 'credit_status', 'credit_reason', 'credit_requested_at', 'credit_decided_at'];
 
     protected function casts(): array
     {
-        return ['answered_at' => 'datetime'];
+        return ['answered_at' => 'datetime', 'fee_cents' => 'integer', 'credit_requested_at' => 'datetime', 'credit_decided_at' => 'datetime'];
     }
 
     /**
