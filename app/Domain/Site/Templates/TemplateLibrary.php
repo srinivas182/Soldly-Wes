@@ -18,7 +18,7 @@ final class TemplateLibrary
     {
         return [
             self::site('classic', 'Classic', 'Timeless navy and brass, elegant serif headings, search front and centre.', [
-                'hero' => ['eyebrow' => '{agency}', 'heading' => 'Find the home that fits your life', 'text' => 'Local agents, honest advice and a clear plan to sell your home for the best price.', 'style' => 'banner', 'image' => 'house-dusk-blue', 'search' => true],
+                'hero' => ['eyebrow' => '{agency}', 'heading' => 'Find the home that fits your life', 'text' => 'Local agents, honest advice and a clear plan to sell your home.', 'style' => 'banner', 'image' => 'house-dusk-blue', 'search' => true],
                 'photos' => ['living-bright', 'kitchen-island', 'house-garden', 'bedroom-soft', 'dining-garden', 'house-lawn-wide'],
                 'band' => 'house-twilight',
                 'split' => 'house-dusk-grey',
@@ -181,7 +181,7 @@ final class TemplateLibrary
                     ['image' => $photos[2], 'title' => 'Statements you can read', 'text' => 'Monthly statements and an end-of-year summary ready for your accountant.', 'href' => '/get-in-touch'],
                 ] : [
                     ['image' => $photos[0], 'title' => 'Full service', 'text' => 'We handle everything: price advice, marketing, inspections, offers and settlement.', 'href' => '/estimate'],
-                    ['image' => $photos[1], 'title' => 'Auction or private treaty', 'text' => 'We help you choose the best way to sell your home, then run the whole campaign for you.', 'href' => '/get-in-touch'],
+                    ['image' => $photos[1], 'title' => 'Auction or private treaty', 'text' => 'We help you choose the right way to sell your home, then run the whole campaign for you.', 'href' => '/get-in-touch'],
                     ['image' => $photos[2], 'title' => 'Free appraisal', 'text' => 'Know what your home is worth, based on recent sales nearby, before you decide anything.', 'href' => '/estimate'],
                 ],
             ]],

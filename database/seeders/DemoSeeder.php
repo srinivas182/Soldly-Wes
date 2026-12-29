@@ -70,9 +70,9 @@ class DemoSeeder extends Seeder
         }
 
         Storefront::query()->updateOrCreate(['agency_id' => $agency->id], [
-            'name' => 'Northbank Property Private Sale',
+            'name' => 'Northbank Property', // agencies don't sell private sales (Sprint 69.4)
             'slug' => 'northbank',
-            'tagline' => 'Sell privately with a local team one call away.',
+            'tagline' => 'Local agents who know Seaview.',
             'primary_color' => '#1E3A5F',
         ]);
 
