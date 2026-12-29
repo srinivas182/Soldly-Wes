@@ -27,7 +27,7 @@ class HomeWordingTest extends TestCase
     {
         $faqs = collect(app(AgencyFaqs::class)->all())->pluck('answer', 'question');
         $cost = $faqs['How much does '.Brand::name().' cost?'];
-        $this->assertSame('Plans start at $99 per agent a month, plus a $100 monthly agency fee. A solo agent on Starter pays $199 a month. Prices exclude GST.', $cost);
+        $this->assertSame('Plans start at $99 per agent a month, plus a $100 monthly agency fee. Agents working on their own can choose a solo plan from $69 a month. Prices exclude GST.', $cost);
         $this->assertStringContainsString('14-day free trial', $faqs['Is there a contract or setup fee?']);
         $this->assertStringContainsString('20% of every monthly fee', $faqs['Can I earn by referring other agencies?']);
         $this->assertStringContainsString('until the end of the month or year you have paid for', $faqs['What happens if I cancel?']);
@@ -37,13 +37,15 @@ class HomeWordingTest extends TestCase
         AgencyPlan::query()->where('slug', 'starter')->update(['extra_agent_monthly_cents' => 12900]);
         $cost = collect(app(AgencyFaqs::class)->all())->pluck('answer', 'question')['How much does '.Brand::name().' cost?'];
         $this->assertStringContainsString('$129 per agent', $cost);
-        $this->assertStringContainsString('pays $229 a month', $cost);
+        AgencyPlan::query()->where('slug', 'solo-start')->update(['monthly_price_cents' => 7900]);
+        $cost = collect(app(AgencyFaqs::class)->all())->pluck('answer', 'question')['How much does '.Brand::name().' cost?'];
+        $this->assertStringContainsString('solo plan from $79 a month', $cost);
     }
 
     public function test_the_home_page_shows_the_new_heading_and_filled_in_answers(): void
     {
         $this->get('/')->assertOk()
-            ->assertSee('Build your own agency. Say yes to every seller.', false)
+            ->assertSee('Build your own agency. Win more sellers.', false)
             ->assertDontSee(':agent_from', false)
             ->assertDontSee(':solo_total', false);
     }
@@ -63,7 +65,7 @@ class HomeWordingTest extends TestCase
         $starter->refresh();
         $this->assertSame('Everything you need to launch and run your own agency.', $starter->summary);
         $this->assertSame([
-            'Your own sales packages for every type of seller',
+            'Seller leads from home owners near you',
             'One-click publishing to realestate.com.au, Domain and socialrealestate.ai',
             'Agency and agent websites on a '.Brand::name().' web address',
             'A line HQ wrote',

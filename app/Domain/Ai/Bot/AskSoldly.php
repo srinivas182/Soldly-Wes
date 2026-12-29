@@ -62,7 +62,7 @@ class AskSoldly
     /** What the bot may say: the feature list, plans and prices, Soldly's own seller packages and the FAQ. */
     public function facts(): string
     {
-        $lines = [Brand::text('{brand} ({domain}) is Australian software for real estate agencies and agents, built for private sale as well as the rest of the agency.')];
+        $lines = [Brand::text('{brand} ({domain}) is Australian software for real estate agencies and solo agents. Home owners can also sell privately with {brand} directly.')];
         $gst = Gst::charged() ? ' + GST' : '';
         $credits = $this->credits->includedByPlan();
         $lines[] = "\nPLANS (prices before GST; GST at ".Gst::percent().'% is added when paying; free trial, no lock-in):';
