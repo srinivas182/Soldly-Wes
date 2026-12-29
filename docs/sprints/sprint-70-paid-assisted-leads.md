@@ -11,7 +11,8 @@ sees "Your agent" in their back office.
 |---|---|---|
 | 70.1 | Paid assisted leads: HQ's fee in Admin → Pricing, first to accept and pay, invoice, credit back, wording | Done |
 | 70.2 | "Your agent" in the seller's back office, one free switch, notifications both ways | Done |
-| 70.4 | Retest pack with ratings by segment (PDF for the MCS test team) | This PR |
+| 70.4 | Retest pack with ratings by segment (PDF for the MCS test team) | Done |
+| 70.5 | Fixes found by the five end-to-end role stories | This PR |
 
 ## Market check
 
@@ -84,3 +85,27 @@ only. Agency CRMs (Mantis, Rex, VaultRE) have no owner-facing view at all.
 A PDF for the MCS test team covering 69.1 to 70.2: what to test, logins (no super admin), step-by-step checks with
 expected results and an ease-of-use score per item, ratings by segment, and the open questions for Wes (lead fee,
 HQ portal agreements, the photo upload message, agents' CRM). Nothing in the product changes in this sub-sprint.
+
+## 70.5 What the end-to-end role stories found
+
+Five stories (private seller, buyer, agency principal, agent, solo agent) were run start to finish on a fresh demo,
+clicking every button a tester would. Everything that stopped or confused a step is fixed here.
+
+- Agency and agent website designs still offered "Sell privately, with our help" and private-sale packages (missed
+  by 69.4). The cards, hero lines, FAQs and the Selling page's package table now talk about full service and helping
+  owners who have started selling privately.
+- A buyer who tapped Save was sent to "Start your free listing". Sign-up now shows "Create your free buyer account"
+  with buyer points and buyer email wording (recorded as its own consent) when they come from a listing.
+- The inspection booking and enquiry forms on a listing now fill in a signed-in buyer's name, email and phone.
+- A solo agent's listing went to "Send for approval" with no Approvals page to approve it. Solo agents now see
+  "Publish", and it goes live straight away.
+- The buyer home card said "Ready to buy: 0 of 5" while the Ready to buy page counted 4. The card is now "Your buying
+  checklist".
+- The socialrealestate.ai panel said "0% off" when there is no discount; the saving now only shows when there is one.
+- "1 offers so far" now reads "1 offer so far".
+- The AI writer's headline buttons say "Use this headline: …" to screen readers, matching the visible "Use this".
+- Demo data: Raj's 14 Ridge Street is now an HQ private sale (agencies don't sell private sales since 69.4), and
+  today's demo open homes never fall at night after the 3am rebuild.
+
+**Tests:** `StoryFindingsTest` (buyer sign-up wording, templates free of private-sale packages, solo publish),
+`AreaAccessTest` (demo counts), `studio.test.tsx`.

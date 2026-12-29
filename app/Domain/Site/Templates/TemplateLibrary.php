@@ -18,7 +18,7 @@ final class TemplateLibrary
     {
         return [
             self::site('classic', 'Classic', 'Timeless navy and brass, elegant serif headings, search front and centre.', [
-                'hero' => ['eyebrow' => '{agency}', 'heading' => 'Find the home that fits your life', 'text' => 'Local agents, honest advice and a choice in how you sell: full service, or privately with our help.', 'style' => 'banner', 'image' => 'house-dusk-blue', 'search' => true],
+                'hero' => ['eyebrow' => '{agency}', 'heading' => 'Find the home that fits your life', 'text' => 'Local agents, honest advice and a clear plan to sell your home.', 'style' => 'banner', 'image' => 'house-dusk-blue', 'search' => true],
                 'photos' => ['living-bright', 'kitchen-island', 'house-garden', 'bedroom-soft', 'dining-garden', 'house-lawn-wide'],
                 'band' => 'house-twilight',
                 'split' => 'house-dusk-grey',
@@ -82,7 +82,7 @@ final class TemplateLibrary
                     'faq' => ['items' => [
                         ['question' => 'What should I check in the strata report?', 'answer' => 'Levies, the sinking fund, planned works and any disputes. We help you read it before you make an offer.'],
                         ['question' => 'How do you sell an apartment well?', 'answer' => 'Professional photos and floor plan, the best time for open homes, and buyers from our own list of people looking in your building.'],
-                        ['question' => 'Can I sell privately with your help?', 'answer' => 'Yes. Choose a fixed-price package and we help at the moments that matter, such as inspections and offers.'],
+                        ['question' => 'I have started selling privately. Can you still help?', 'answer' => 'Yes. Ask us any time: we can check your price, run your open homes or take over the whole sale.'],
                     ]],
                 ],
             ]),
@@ -181,7 +181,7 @@ final class TemplateLibrary
                     ['image' => $photos[2], 'title' => 'Statements you can read', 'text' => 'Monthly statements and an end-of-year summary ready for your accountant.', 'href' => '/get-in-touch'],
                 ] : [
                     ['image' => $photos[0], 'title' => 'Full service', 'text' => 'We handle everything: price advice, marketing, inspections, offers and settlement.', 'href' => '/estimate'],
-                    ['image' => $photos[1], 'title' => 'Sell privately, with our help', 'text' => 'A fixed-price package and our support at the moments that matter, for a fraction of the commission.', 'href' => '/selling'],
+                    ['image' => $photos[1], 'title' => 'Auction or private treaty', 'text' => 'We help you choose the right way to sell your home, then run the whole campaign for you.', 'href' => '/get-in-touch'],
                     ['image' => $photos[2], 'title' => 'Free appraisal', 'text' => 'Know what your home is worth, based on recent sales nearby, before you decide anything.', 'href' => '/estimate'],
                 ],
             ]],
@@ -205,7 +205,7 @@ final class TemplateLibrary
                     ? "From finding the right tenant to routine inspections and repairs, {agency} looks after your property as if it were our own.\n\nYou get clear statements, quick answers and a property manager who knows your home."
                     : ($prestige
                         ? "Every prestige home deserves a campaign as considered as the home itself. {agency} brings beautiful photography, a carefully chosen buyer list and complete discretion.\n\nWe meet you, listen, and tailor every step to you."
-                        : "At {agency} we sell homes in the streets we know. You get honest advice on price, a marketing plan that suits your home, and regular updates until the keys are handed over.\n\nPrefer to sell privately? Choose a fixed-price package and we help at the moments that matter."),
+                        : "At {agency} we sell homes in the streets we know. You get honest advice on price, a marketing plan that suits your home, and regular updates until the keys are handed over.\n\nAlready selling privately? Ask us for help with the price, the open homes or the offers at any time."),
                 'button_label' => $rentals ? 'Talk to a property manager' : 'Meet the team',
                 'button_href' => $rentals ? '/get-in-touch' : '/our-story',
                 'image' => self::P.$d['split'].'.jpg',
@@ -233,7 +233,7 @@ final class TemplateLibrary
                 ['question' => 'Can I see what is happening?', 'answer' => 'Yes. Statements, inspection reports and repairs are there for you whenever you like.'],
             ] : [
                 ['question' => 'How much is my home worth?', 'answer' => 'Start with a free online estimate, then book an appraisal for a price guide based on recent sales nearby.'],
-                ['question' => 'Can I sell privately with your help?', 'answer' => 'Yes. Choose a fixed-price package and we help at the moments that matter, such as inspections and offers.'],
+                ['question' => 'I have started selling privately. Can you still help?', 'answer' => 'Yes. Ask us any time: we can check your price, run your open homes or take over the whole sale.'],
                 ['question' => 'How long does it take to sell?', 'answer' => 'It depends on the home and the market. We share what similar homes nearby have taken at your appraisal.'],
                 ['question' => 'Is there a lock-in contract?', 'answer' => 'We explain the agreement before you sign, including how and when it can end.'],
             ]]],
@@ -283,10 +283,9 @@ final class TemplateLibrary
                 $blocks['band'],
             ]],
             ['title' => 'Selling', 'slug' => 'selling', 'in_menu' => true, 'sections' => [
-                ['type' => 'hero', 'data' => ['heading' => 'Selling with {agency}', 'text' => 'Full service, or selling privately with our support. Either way, you are listed on the major property sites.', 'primary_label' => 'Book a free appraisal', 'primary_href' => '/estimate', 'style' => 'banner', 'image' => self::P.'house-twilight.jpg']],
+                ['type' => 'hero', 'data' => ['heading' => 'Selling with {agency}', 'text' => 'Honest price advice, strong marketing and regular updates. Your home is listed on the major property sites.', 'primary_label' => 'Book a free appraisal', 'primary_href' => '/estimate', 'style' => 'banner', 'image' => self::P.'house-twilight.jpg']],
                 $blocks['services'],
                 $blocks['how'],
-                ['type' => 'pricing', 'data' => ['heading' => 'Selling privately with our help', 'text' => 'Fixed prices, including GST. No commission.']],
                 ['type' => 'results', 'data' => ['heading' => 'Our results']],
                 $blocks['appraisal'],
             ]],

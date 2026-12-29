@@ -350,7 +350,7 @@ describe('AI writer', () => {
         await act(async () => {
             fireEvent.click(screen.getByRole('button', { name: /Write it for me/ }));
         });
-        fireEvent.click(screen.getByRole('button', { name: 'Use headline: Sunny home near the beach' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Use this headline: Sunny home near the beach' }));
         expect(onUse).toHaveBeenCalledWith('headline', 'Sunny home near the beach');
         fireEvent.click(screen.getByRole('button', { name: 'Use this description' }));
         expect(onUse).toHaveBeenCalledWith('description', 'A bright house.');

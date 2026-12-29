@@ -70,9 +70,9 @@ class DemoSeeder extends Seeder
         }
 
         Storefront::query()->updateOrCreate(['agency_id' => $agency->id], [
-            'name' => 'Northbank Property Private Sale',
+            'name' => 'Northbank Property', // agencies don't sell private sales (Sprint 69.4)
             'slug' => 'northbank',
-            'tagline' => 'Sell privately with a local team one call away.',
+            'tagline' => 'Local agents who know Seaview.',
             'primary_color' => '#1E3A5F',
         ]);
 
@@ -111,8 +111,9 @@ class DemoSeeder extends Seeder
             'headline' => 'North-facing family home with pool, minutes to the beach',
         ], ListingStatus::UnderOffer);
 
+        // Private selling is with HQ only (Sprint 69.4), so Raj sells privately on Soldly Homes, not through Northbank.
         $ridge = $this->listing('demo-ridge-street', [
-            'agency_id' => $agency->id, 'seller_id' => $ridgeSeller->id, 'street_number' => '14', 'street_name' => 'Ridge Street',
+            'agency_id' => null, 'seller_id' => $ridgeSeller->id, 'street_number' => '14', 'street_name' => 'Ridge Street',
             'suburb' => $suburbs['Hillcrest'], 'sale_method' => SaleMethod::OffersOver, 'price_display' => 'Offers over $990,000',
             'price_min' => 990000, 'price_max' => 1050000, 'bedrooms' => 3, 'bathrooms' => 2, 'car_spaces' => 1, 'land_area' => '540',
             'headline' => 'Renovated Hillcrest home, walk to school and shops',

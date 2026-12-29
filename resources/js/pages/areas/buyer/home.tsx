@@ -286,7 +286,7 @@ export default function BuyerHome(props: BuyerHomeProps) {
                         )}
                     </SectionCard>
 
-                    <SectionCard title={`Ready to buy: ${ready} of ${readiness.length}`} action={{ label: 'Update', href: '/buyer/ready' }}>
+                    <SectionCard title={`Your buying checklist: ${ready} of ${readiness.length}`} action={{ label: 'Update', href: '/buyer/ready' }}>
                         <ul className="grid gap-2 text-sm">
                             {readiness.map((r) => (
                                 <li key={r.key} className="flex gap-2">

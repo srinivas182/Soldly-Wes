@@ -24,11 +24,16 @@ const button = 'bg-brand-ink inline-flex min-h-11 items-center justify-center ro
 
 /** Open-home times on the listing page: book a place, or ask for a private inspection. */
 export function InspectionBooking({ url, inspections }: { url: string; inspections: PublicInspection[] }) {
-    const { flash } = usePage<SharedData & { flash: { code_sent?: string | null } }>().props;
+    const { flash, auth } = usePage<SharedData & { flash: { code_sent?: string | null } }>().props;
+    // A signed-in buyer's details are filled in for them (story test, 29 Dec 2026).
+    const me = auth?.user;
+    const myName = me?.name ?? '';
+    const myEmail = me?.email ?? '';
+    const myPhone = typeof me?.phone === 'string' ? me.phone : '';
     const [booking, setBooking] = useState<number | null>(null);
     const [asking, setAsking] = useState(false);
-    const book = useForm({ name: '', email: '', phone: '', people: '1', website: '' });
-    const request = useForm({ name: '', email: '', phone: '', code: '', preferred_times: '' });
+    const book = useForm({ name: myName, email: myEmail, phone: myPhone, people: '1', website: '' });
+    const request = useForm({ name: myName, email: myEmail, phone: myPhone, code: '', preferred_times: '' });
     const code = useForm({ phone: '', email: '' });
     const codeSent = typeof flash.code_sent === 'string';
 

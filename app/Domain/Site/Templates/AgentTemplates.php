@@ -35,7 +35,7 @@ final class AgentTemplates
     {
         $sell = ['type' => 'image_cards', 'data' => ['heading' => 'How I can help', 'text' => '', 'style' => 'services', 'items' => [
             ['image' => self::P.'house-white-gable.jpg', 'title' => 'Selling your home', 'text' => 'A clear plan, an honest price guide and weekly updates, from the first visit to settlement.', 'href' => '#contact'],
-            ['image' => self::P.'kitchen-island.jpg', 'title' => 'Selling privately, with my help', 'text' => 'Run your own sale with a fixed-price package, and call on me for the parts you want help with.', 'href' => '/sell-privately'],
+            ['image' => self::P.'kitchen-island.jpg', 'title' => 'Help when you sell privately', 'text' => 'Selling yourself? Call on me for the price guide, the open homes or the negotiation.', 'href' => '#contact'],
             ['image' => self::P.'living-bright.jpg', 'title' => 'A free appraisal', 'text' => 'Know what your home is worth, based on recent sales nearby, before you decide anything.', 'href' => '/estimate'],
         ]]];
         $suburbs = fn (string $style) => ['type' => 'image_cards', 'data' => ['heading' => 'Where I sell', 'text' => 'I live and work in {areas}. I know the streets, the schools and what buyers are paying.', 'style' => $style, 'items' => [
@@ -60,7 +60,7 @@ final class AgentTemplates
         $faq = ['type' => 'faq', 'data' => ['heading' => 'Questions sellers ask me', 'items' => [
             ['question' => 'How much will it cost to sell?', 'answer' => 'You get every cost in writing before we start: my fee, marketing and anything else. No surprises.'],
             ['question' => 'How long will it take?', 'answer' => 'Most homes I sell are under offer within three to five weeks. I will tell you what to expect for yours.'],
-            ['question' => 'Can I sell privately and still get help?', 'answer' => 'Yes. Choose a private-sale package and call on me for the price guide, the open homes or the negotiation.'],
+            ['question' => 'I am selling privately. Can you still help?', 'answer' => 'Yes. Call on me for the price guide, the open homes or the negotiation, or hand the whole sale to me.'],
         ]]];
         $contact = ['type' => 'contact_form', 'data' => ['heading' => 'Talk to {first}', 'text' => 'Your message comes straight to me. I reply the same day.', 'button_label' => 'Send to {first}']];
         $band = fn (string $image) => ['type' => 'image_band', 'data' => ['image' => self::P.$image.'.jpg', 'heading' => 'Thinking of selling?', 'text' => 'Ask me for a free appraisal. No pressure, just good advice.', 'button_label' => 'Book a time', 'button_href' => '#contact']];

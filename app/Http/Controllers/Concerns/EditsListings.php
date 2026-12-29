@@ -632,7 +632,16 @@ trait EditsListings
         if ($missing !== null) {
             throw ValidationException::withMessages(['listing' => $missing]);
         }
-        $approvals->submit($model, $this->editor($request));
+        $review = $approvals->submit($model, $this->editor($request));
+
+        // A solo agent approves their own listings (story test, 29 Dec 2026): there is nobody else to send it to, and
+        // the Approvals page isn't in a one-person back office, so it is published straight away.
+        $agency = $model->agency_id !== null ? Agency::query()->find($model->agency_id) : null;
+        if ($agency?->isSolo() === true) {
+            $approvals->approve($review, $this->editor($request));
+
+            return back()->with('status', 'Published. Your listing is live and on its way to the portals.');
+        }
 
         return back()->with('status', 'Sent for approval. Your principal or admin approves it in Approvals.');
     }

@@ -42,7 +42,7 @@ export default function Payments({ account, returned, successFees = [] }: Paymen
         <BackOfficeShell area="agency" title="Payments">
             <PageHeader
                 title="Payments"
-                description="Sellers pay you directly for your packages. SoldSolo takes no fee per seller."
+                description="Connect your own Stripe account if you take payments on your website. SoldSolo takes no fee on them."
                 actions={
                     <a href="/agency/payments/pay-later" className="text-brand-green font-medium underline">
                         Pay at settlement

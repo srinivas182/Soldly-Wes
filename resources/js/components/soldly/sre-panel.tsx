@@ -38,11 +38,12 @@ export function SrePanel({ sre, area }: { sre: SrePanelData; area: 'agency' | 's
                     {sre.member ? (
                         <p className="text-tone-green-fg">
                             Your listings go to socialrealestate.ai automatically, under its own rules
-                            {sre.quota?.limit !== undefined && ` (${sre.quota.used ?? 0} of ${sre.quota.limit} listings used)`}, and you get {saving}.
+                            {sre.quota?.limit !== undefined && ` (${sre.quota.used ?? 0} of ${sre.quota.limit} listings used)`}
+                            {percent > 0 ? `, and you get ${saving}` : ''}.
                         </p>
                     ) : (
                         <p>
-                            Only paid plans list on socialrealestate.ai. Choose one to start listing there and get {saving}.{' '}
+                            Only paid plans list on socialrealestate.ai. Choose one to start listing there{percent > 0 ? ` and get ${saving}` : ''}.{' '}
                             <a href={`/${area}/socialrealestate/join`} className="text-brand-green font-semibold underline">
                                 Choose a plan
                             </a>
@@ -65,8 +66,10 @@ export function SrePanel({ sre, area }: { sre: SrePanelData; area: 'agency' | 's
             ) : (
                 <div className="grid gap-3 text-sm">
                     <p>
-                        Members on a paid socialrealestate.ai plan get {saving}, and their listings go there automatically. Seller contact details are
-                        never shared; enquiries from socialrealestate.ai come to you here.
+                        {percent > 0
+                            ? `Members on a paid socialrealestate.ai plan get ${saving}, and their listings go there automatically.`
+                            : 'Listings of members on a paid socialrealestate.ai plan go there automatically.'}{' '}
+                        Seller contact details are never shared; enquiries from socialrealestate.ai come to you here.
                     </p>
                     {sre.configured ? (
                         <div className="flex flex-wrap gap-2">

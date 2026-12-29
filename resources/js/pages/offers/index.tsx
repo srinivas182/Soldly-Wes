@@ -155,8 +155,8 @@ function ListingOffers({ area, listing }: { area: OffersArea; listing: OffersLis
             {!listing.room ? (
                 <div className="bg-brand-cream rounded-xl p-4 text-sm">
                     <p>
-                        {listing.count === 0 ? 'No offers yet.' : `${listing.count} offers so far.`} Offers arrive in your inbox as messages with
-                        their full terms.
+                        {listing.count === 0 ? 'No offers yet.' : `${listing.count} ${listing.count === 1 ? 'offer' : 'offers'} so far.`} Offers
+                        arrive in your inbox as messages with their full terms.
                     </p>
                     <p className="mt-1">
                         {area === 'seller'
