@@ -28,7 +28,7 @@ class SetupChecklistTest extends TestCase
         $result = $checklists->evaluate('agency_onboarding', $agency);
         // No subscription to pay (set up by the SoldSolo team): "Add a card" is left out, not ticked (Sprint 23.3).
         $this->assertSame(0, $result['completed']);
-        $this->assertSame(8, $result['total']);
+        $this->assertSame(7, $result['total']); // no Stripe step since agencies don't sell packages (Sprint 70.5)
         $this->assertNotContains('subscription', array_column($result['steps'], 'key'));
         $this->assertSame('profile', $result['nextStep']);
 
@@ -44,7 +44,7 @@ class SetupChecklistTest extends TestCase
         Listing::factory()->create(['agency_id' => $agency->id]);
 
         $result = $checklists->evaluate('agency_onboarding', $agency->refresh());
-        $this->assertSame(8, $result['completed']);
+        $this->assertSame(7, $result['completed']);
         $this->assertSame(100, $result['percent']);
         $this->assertNull($result['nextStep']);
     }
@@ -74,7 +74,7 @@ class SetupChecklistTest extends TestCase
 
         $this->actingAs($principal)->get('/agency')->assertInertia(fn (AssertableInertia $page) => $page
             ->where('checklist.name', 'agency_onboarding')
-            ->has('checklist.steps', 8)); // no subscription: no "Add a card" step (Sprint 23.3)
+            ->has('checklist.steps', 7)); // no subscription: no "Add a card" step (Sprint 23.3)
 
         $seller = User::factory()->create();
         Listing::factory()->create(['seller_id' => $seller->id]);

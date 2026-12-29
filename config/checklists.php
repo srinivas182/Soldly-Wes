@@ -4,7 +4,6 @@ use App\Domain\Agency\Checklist\AgencyLicenceStep;
 use App\Domain\Agency\Checklist\AgencyProfileStep;
 use App\Domain\Agency\Checklist\FirstListingStep;
 use App\Domain\Agency\Checklist\HeadOfficeStep;
-use App\Domain\Agency\Checklist\PaymentsConnectedStep;
 use App\Domain\Agency\Checklist\PortalConnectedStep;
 use App\Domain\Agency\Checklist\StorefrontBrandStep;
 use App\Domain\Agency\Checklist\SubscriptionStep;
@@ -24,7 +23,7 @@ return [
         AgencyProfileStep::class,
         AgencyLicenceStep::class,
         StorefrontBrandStep::class,
-        PaymentsConnectedStep::class,
+        // PaymentsConnectedStep left out: agencies don't sell private-sale packages since Sprint 69.4 (story test, 29 Dec 2026).
         HeadOfficeStep::class,
         TeamInvitedStep::class,
         PortalConnectedStep::class,
