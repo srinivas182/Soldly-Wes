@@ -203,6 +203,7 @@ use App\Http\Controllers\Seller\CheckoutController as SellerCheckoutController;
 use App\Http\Controllers\Seller\StudioController as SellerStudioController;
 use App\Http\Controllers\Seller\StudioEntryController as SellerStudioEntryController;
 use App\Http\Controllers\Seller\SubmitListingController;
+use App\Http\Controllers\Seller\YourAgentController;
 use App\Http\Controllers\SigningController;
 use App\Http\Controllers\Site\AgencyWebsiteBuilderController;
 use App\Http\Controllers\Site\AgentWebsiteBuilderController;
@@ -521,6 +522,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('seller', SellerHomeController::class)->middleware('area:seller')->name('seller.home');
     Route::middleware('area:seller')->prefix('seller')->name('seller.')->group(function () {
         CoachController::routes('seller'); // the price and speed coach (Sprint 16.1)
+        Route::post('agent/switch', [YourAgentController::class, 'switch'])->middleware('throttle:5,60')->name('agent.switch'); // Sprint 70.2
         PhoneLineController::routes('seller');
         RentalApplicationsController::routes('seller'); // Sprint 17.3 // the AI phone line (Sprint 16.2)
         Route::get('listings/{listing}/package', [SellerCheckoutController::class, 'show'])->name('package');
