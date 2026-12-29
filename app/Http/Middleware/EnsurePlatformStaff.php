@@ -20,6 +20,7 @@ class EnsurePlatformStaff
     public const SUPPORT_MAY_CHANGE = [
         'admin.approvals.', 'admin.enquiries.', 'admin.trust.', 'admin.privacy.', 'admin.ideas.', 'admin.moves.',
         'admin.agencies.licence', 'admin.contracts.resend', 'admin.website-requests.', 'admin.marketplace.review', 'support.leave',
+        'admin.private-selling.follow-up.', // Sprint 69.7: reminding a seller a buyer is waiting
     ];
 
     public static function supportMayChange(?string $routeName): bool

@@ -90,6 +90,7 @@ const filters: Record<BillingProps['view'], [string | null, string][]> = {
         [null, 'All'],
         ['soldly', 'Paid to SoldSolo'],
         ['agencies', 'Paid to agencies'],
+        ['private', 'Private sellers'],
         ['subscriptions', 'Agency plans'],
         ['refunded', 'Refunded'],
     ],

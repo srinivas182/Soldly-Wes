@@ -21,8 +21,8 @@ with that. HQ lists private sellers through HQ's own accounts once Wes confirms 
 | 69.3 | Website: home page journey, Why us for each segment, pricing tabs | Done |
 | 69.4 | Private selling only with Soldly; agency wording without private-sale packages (was 70.3) | Done |
 | 69.5 | HQ switch to open private selling; Private selling desk and menu | Done |
-| 69.6 | Desk pages: Sellers and each seller's story, Assisted sellers, Listings to check with send-back reasons | This PR |
-| 69.7 | Buyer follow-up with automatic seller reminders, Portal publishing failures, private seller orders | |
+| 69.6 | Desk pages: Sellers and each seller's story, Assisted sellers, Listings to check with send-back reasons | Done |
+| 69.7 | Buyer follow-up with automatic seller reminders, Portal publishing failures, private seller orders | This PR |
 | 70.1 | Paid assisted leads | |
 | 70.2 | "Your agent" in the seller's back office; notifications | |
 | 70.3 | (Moved into 69.4, so no page promises what agencies can no longer do) | Done in 69.4 |
@@ -210,3 +210,30 @@ only for an agency's own vendors. Agency approval tools (Mantis, Rex) take a fre
 - `PrivateSellerPagesTest`: the Sellers list (HQ sellers only, latest listing, paid total, search and stage
   filter), a seller's whole story and the 404 for agency sellers, assisted filters and counts, staff only.
 - `private-sellers.test.tsx`, `approvals-reasons.test.tsx`, `private-selling.test.tsx`.
+
+## 69.7 Buyer follow-up, Portal publishing and private seller orders
+
+**Market check.** realestate.com.au and Domain send a private seller's enquiries to their email and stop there; an
+unanswered buyer is lost silently. Buymyplace has no follow-up at all. Agency CRMs (Rex, VaultRE, AgentBox) flag
+overdue enquiries for the agent, but nobody above the agent sees them. Portal rejections show only in a feed log
+that support staff rarely read.
+
+**Built**
+- Automatic reminder: every hour, a private seller with buyer enquiries unanswered for 24 hours gets one email
+  naming each buyer and listing, with a "Reply to buyers" button. Each enquiry is mentioned once, and only
+  enquiries from the last seven days, so an old backlog never floods a seller. It is a service message about
+  their own listing, so it does not depend on marketing consent.
+- Buyer follow-up (`/admin/private-selling/follow-up`): every waiting buyer, oldest first, with how long they
+  have waited, the buyer's words, the seller's name and phone, Call, Email and "Remind now". After 48 hours the
+  card turns red and says "Call the seller"; a "Call the seller" tab shows only those. Support staff can send a
+  reminder (it is customer service); the desk's "Needs you now" leads with the buyers to call.
+- Portal publishing (`/admin/private-selling/portals`): private listings a portal rejected, with each problem
+  and how to fix it, the number of tries, the seller, and a button to open the listing.
+- Orders and refunds opens Billing → Payments filtered to private sellers (packages and pay at settlement).
+- Every Private selling page shares one row of tabs.
+
+**Tests**
+- `BuyerFollowUpTest`: one email per seller for buyers waiting a day and never twice, agency listings and old
+  backlog left out; the follow-up page, the call flag, the reminder button; portal failures for HQ listings only;
+  the private seller orders filter.
+- `buyer-follow-up.test.tsx`.

@@ -33,6 +33,7 @@ export interface PrivateSellingProps {
         nobody_yet: number;
         questions: number;
         unanswered: number;
+        call_seller?: number;
     };
     needs: { label: string; href: string; tone: 'alert' | 'normal' }[];
     stages: { label: string; count: number }[];

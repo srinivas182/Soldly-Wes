@@ -37,6 +37,7 @@ Schedule::command('soldly:tracks:send')->dailyAt('08:15')->timezone('Australia/S
 
 // Abandoned-start recovery: one reminder a day after sign-up (opted-in sellers only).
 Schedule::command('soldly:sellers:remind')->hourly()->withoutOverlapping()->onOneServer();
+Schedule::command('soldly:sellers:buyers-waiting')->hourly()->withoutOverlapping()->onOneServer(); // Sprint 69.7
 Schedule::command('soldly:sre:payments')->hourly()->withoutOverlapping()->onOneServer(); // Sprint 48.2
 Schedule::command('soldly:leads:score')->dailyAt('04:40')->timezone('Australia/Sydney')->withoutOverlapping()->onOneServer(); // Sprint 47.3
 Schedule::command('soldly:cells:sync --push')->hourly()->withoutOverlapping()->onOneServer()->when(fn () => Cell::tag() === null && config('cell.shared_key')); // Sprint 49.5: HQ settings to every cell

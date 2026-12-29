@@ -33,6 +33,7 @@ use Illuminate\Support\Carbon;
  * @property array<string, mixed>|null $meta
  * @property Carbon $received_at
  * @property Carbon|null $first_replied_at
+ * @property Carbon|null $seller_reminded_at a private seller was told a buyer is waiting (Sprint 69.7)
  * @property int|null $score likelihood to buy, 0–100 (Sprint 47.3)
  * @property string|null $score_band hot, warm or cold
  * @property list<array{key: string, label: string, points: int}>|null $score_reasons
@@ -55,7 +56,7 @@ class Enquiry extends Model
 
     protected $fillable = [
         'listing_id', 'agency_id', 'buyer_id', 'assigned_to', 'source', 'status', 'name', 'email', 'phone',
-        'message', 'external_id', 'meta', 'received_at', 'first_replied_at',
+        'message', 'external_id', 'meta', 'received_at', 'first_replied_at', 'seller_reminded_at',
     ];
 
     protected function casts(): array
@@ -66,6 +67,7 @@ class Enquiry extends Model
             'meta' => 'array',
             'received_at' => 'datetime',
             'first_replied_at' => 'datetime',
+            'seller_reminded_at' => 'datetime',
             'score' => 'integer',
             'score_reasons' => 'array',
             'scored_at' => 'datetime',
