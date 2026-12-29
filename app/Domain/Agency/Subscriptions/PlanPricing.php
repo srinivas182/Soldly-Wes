@@ -116,7 +116,7 @@ class PlanPricing
         if (! self::perAgentPlans($plan)) {
             return $quantities;
         }
-        foreach (AgencyPlan::query()->forAgencies()->where('id', '!=', $plan->id)->get() as $other) { // agents in an agency are on agency plans
+        foreach (AgencyPlan::query()->forAgencies()->where('id', '!=', $plan->id)->orderBy('id')->get() as $other) { // agents in an agency are on agency plans
             $quantities[self::agentsComponent($other)] = $byPlan[$other->id] ?? 0;
         }
 
