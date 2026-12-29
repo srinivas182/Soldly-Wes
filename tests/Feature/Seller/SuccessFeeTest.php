@@ -115,13 +115,14 @@ class SuccessFeeTest extends BillingTestCase
         $this->post("/agency/payments/success-fees/{$order->public_id}/waive")->assertStatus(422);
     }
 
-    public function test_sellers_must_agree_to_the_fee_at_checkout(): void
+    public function test_new_packages_with_a_fee_cannot_be_bought_from_an_agency(): void
     {
-        Http::fake(['api.stripe.com/v1/checkout/sessions' => Http::response(['id' => 'cs_1', 'url' => 'https://checkout.stripe.com/c/pay/cs_1'])]);
+        // Sprint 69.4: private selling is run by Soldly alone. Fees on packages sold before keep working (above).
+        Http::fake();
         $package = $this->package(['slug' => 'with-fee', 'success_fee_kind' => 'fixed', 'success_fee_cents' => 150000]);
         $listing = Listing::factory()->for($this->agency)->create(['seller_id' => $this->seller->id]);
-        $this->actingAs($this->seller)->post("/seller/listings/{$listing->public_id}/checkout", ['package' => $package->slug])
-            ->assertSessionHasErrors(['success_fee_ok' => 'Tick to agree to the success fee: $1,500 success fee when your home sells.']);
-        $this->post("/seller/listings/{$listing->public_id}/checkout", ['package' => $package->slug, 'success_fee_ok' => true])->assertRedirect('https://checkout.stripe.com/c/pay/cs_1');
+        $this->actingAs($this->seller)->post("/seller/listings/{$listing->public_id}/checkout", ['package' => $package->slug, 'success_fee_ok' => true])
+            ->assertSessionHasErrors('package');
+        Http::assertNothingSent();
     }
 }

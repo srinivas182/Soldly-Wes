@@ -42,8 +42,9 @@ class DemoFixturesTest extends TestCase
         $done = app(DemoFixtures::class)->ensure($agency);
 
         $this->assertNotEmpty($done);
-        $this->assertTrue($agency->fresh()->private_selling_enabled);
-        $this->assertTrue(SellerPackage::query()->where('storefront_id', $storefront->id)->where('slug', 'essentials')->where('active', true)->exists());
+        // Sprint 69.4: agencies don't sell private-sale packages, so the demo agency's stay off.
+        $this->assertFalse($agency->fresh()->private_selling_enabled);
+        $this->assertFalse(SellerPackage::query()->where('storefront_id', $storefront->id)->exists());
         $this->assertTrue($storefront->fresh()->paymentAccount->charges_enabled);
         $this->assertSame('active', $crm->fresh()->status, '"live" was never a status the CRM sync ran for.');
         $this->assertTrue((bool) AgentProfile::query()->withoutGlobalScopes()->where('user_id', $jess->id)->value('show_on_storefront'));

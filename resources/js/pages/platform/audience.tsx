@@ -13,11 +13,11 @@ export interface AudienceProps {
 const copy = {
     agencies: {
         title: 'SoldSolo for agencies',
-        lead: 'Offer private sale under your own brand, and run the team, pipeline, portals and website on the same system.',
+        lead: 'Run the team, pipeline, portals and website on one system, with home owners near you sent to you as leads.',
         points: [
             'Auto-publish to socialrealestate.ai',
             'Your own sub-domain or domain',
-            'Packages paid straight to you',
+            'Seller leads from home owners near you',
             'Move in free from your current system',
         ],
     },

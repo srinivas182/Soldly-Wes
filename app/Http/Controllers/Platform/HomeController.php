@@ -34,8 +34,8 @@ class HomeController extends Controller
         $faqs = app(AgencyFaqs::class)->all();
 
         $seo->set([
-            'title' => 'Build your own agency. Say yes to every seller.',
-            'description' => 'Offer sellers the option that suits them, from a private sale to full service, and earn at every level. List on realestate.com.au, Domain and socialrealestate.ai in one click, and run your whole agency from one login. Free trial, free move in.',
+            'title' => 'Build your own agency. Win more sellers.',
+            'description' => 'Your brand, website, CRM and portals in one login, with home owners near you sent to you as leads. List on realestate.com.au, Domain and socialrealestate.ai in one click. Plans for solo agents too. Free trial, free move in.',
             'indexable' => true,
             'canonical' => '/',
         ])->addSchema([

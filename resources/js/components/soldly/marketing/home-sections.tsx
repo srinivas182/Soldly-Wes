@@ -14,11 +14,9 @@ import {
     UserCheck,
     Users,
 } from 'lucide-react';
-import { type ComponentType, useId, useState } from 'react';
+import { type ComponentType } from 'react';
 
 import { DemoLink } from '@/components/soldly/marketing/demo-link';
-import { formatCents } from '@/lib/money';
-import { quote, type TierPricing } from '@/lib/plan-pricing';
 import { cn } from '@/lib/utils';
 
 /** A section heading in the display face (Sprint 52.2). */
@@ -40,11 +38,11 @@ export function platformModules(
 ): { key: string; icon: ComponentType<{ className?: string }>; title: string; text: string; link: string }[] {
     return [
         {
-            key: 'packages',
+            key: 'leads',
             icon: BadgeDollarSign,
-            title: 'Sales packages for every seller',
-            text: 'Offer private, agent-assisted or full-service sales under your brand. Set your fees and what your agent does in each.',
-            link: 'See sales packages',
+            title: 'Seller leads near you',
+            text: `Home owners selling privately with ${name} who want an expert are matched with verified agencies nearby. Accept a request and you’re connected.`,
+            link: 'See seller leads',
         },
         {
             key: 'listings',
@@ -109,10 +107,10 @@ export function PlatformMap({ name }: { name: string }) {
     return (
         <section aria-labelledby="platform-title" className="py-20 sm:py-28">
             <div className="mx-auto max-w-6xl px-4 sm:px-6">
-                <SectionTitle id="platform-title">One platform for every way your sellers want to sell.</SectionTitle>
+                <SectionTitle id="platform-title">One platform for your whole agency.</SectionTitle>
                 <Lead>
-                    From a private sale with a little help to a full-service campaign, run it all in one place. One login, one record of every buyer
-                    and seller, and no more juggling separate tools.
+                    From the first appraisal to sold, run it all in one place. One login, one record of every buyer and seller, and no more juggling
+                    separate tools.
                 </Lead>
                 <ul className="border-brand-ink mt-12 grid border-t-2 md:grid-cols-3">
                     {platformModules(name).map((m, i) => (
@@ -155,7 +153,7 @@ export function DemoBand({ name }: { name: string }) {
                     <ul className="mt-5 space-y-2 text-white/90">
                         {[
                             'See your agency’s name on a website design you like',
-                            'Explore packages for every type of seller, and what you could earn from each',
+                            'See how seller leads from home owners near you reach your pipeline',
                             'Find out how we move your data, and what stays live while you switch',
                             'Get your questions answered, and start your trial on the call if you’re ready',
                         ].map((t) => (
@@ -191,13 +189,13 @@ export function DemoBand({ name }: { name: string }) {
 const pains = (name: string): [string, string, string][] => [
     [
         'The owner liked us, then went with a DIY site to save on commission.',
-        'Give every seller an option.',
-        'Offer private, agent-assisted or full-service sales under your brand. The seller gets the service they want, and you keep the client.',
+        'Meet the owners who sell privately.',
+        `Owners selling privately with ${name} who want an expert are passed to verified agencies nearby, so a DIY seller can still become your client.`,
     ],
     [
         'We use five systems, and none of them talk to each other.',
         'Run it all from one login.',
-        'Your website, CRM, portals, sales packages and AI assistant work together, with one record of every buyer and seller.',
+        'Your website, CRM, portals and AI assistant work together, with one record of every buyer and seller.',
     ],
     [
         'Our website looks older than the homes we sell.',
@@ -212,7 +210,7 @@ const pains = (name: string): [string, string, string][] => [
     [
         'I want my own agency, but I don’t know where to start.',
         'Start with everything in one place.',
-        `Get your website, listings, CRM and sales packages from day one with ${name}, without piecing together separate tools.`,
+        `Get your website, listings, CRM and portals from day one with ${name}, without piecing together separate tools.`,
     ],
 ];
 
@@ -238,141 +236,6 @@ export function Pains({ name }: { name: string }) {
     );
 }
 
-interface CalculatorPlan extends TierPricing {
-    slug: string;
-    name: string;
-    price_on_application?: boolean;
-}
-
-/**
- * "A new income line" (Sprint 52.2): package income less the plan, with the plan's real price from Admin → Pricing.
- * The seller count and package price are the visitor's own guesses; nothing here is a promise.
- */
-export function IncomeCalculator({ name, plans }: { name: string; plans: CalculatorPlan[] }) {
-    const priced = plans.filter((p) => !p.price_on_application);
-    const [plan, setPlan] = useState(priced[0]?.slug ?? '');
-    const [sellers, setSellers] = useState(2);
-    const [price, setPrice] = useState(1495);
-    const [agents, setAgents] = useState(2);
-    const ids = useId();
-    const chosen = priced.find((p) => p.slug === plan) ?? priced[0];
-    const planCents = chosen ? quote(chosen, 'month', agents, false).subtotal_cents : 0;
-    const incomeCents = sellers * price * 100;
-    const left = incomeCents - planCents;
-    const field = 'border-brand-line flex flex-col gap-2 border-b py-4';
-
-    return (
-        <section aria-labelledby="income-title" className="bg-white py-20 sm:py-28">
-            <div className="mx-auto grid max-w-6xl items-center gap-14 px-4 sm:px-6 lg:grid-cols-2">
-                <div>
-                    <SectionTitle id="income-title">Stop competing on commission. Start winning more sellers.</SectionTitle>
-                    <Lead>
-                        When the only offer is full commission, some sellers walk away and you earn nothing. Give them a choice of services at prices
-                        you set, and turn the listings you would have lost into income for your agency.
-                    </Lead>
-                    <div className="mt-8 space-y-5">
-                        {[
-                            [
-                                'A package for every seller.',
-                                'Offer a basic listing, a package with photos, or full service with your agent running the inspections.',
-                            ],
-                            ['Your brand, your prices.', 'You decide what’s included and what it costs. Payments go to your Stripe account.'],
-                            [
-                                'Every sale builds your next one.',
-                                'Enquiries, buyer matches and offers land in your CRM, ready for your next listing.',
-                            ],
-                        ].map(([t, b]) => (
-                            <p key={t} className="border-brand-green border-l-[3px] pl-5">
-                                <b className="block">{t}</b>
-                                {b}
-                            </p>
-                        ))}
-                    </div>
-                </div>
-                {chosen && (
-                    <form
-                        className="border-brand-line bg-brand-cream rounded-2xl border p-6 sm:p-8"
-                        aria-labelledby={`${ids}-calc-title`}
-                        onSubmit={(e) => e.preventDefault()}
-                    >
-                        <h3 id={`${ids}-calc-title`} className="font-display text-2xl font-bold tracking-tight">
-                            What could those lost listings be worth?
-                        </h3>
-                        <div className={field}>
-                            <label htmlFor={`${ids}-plan`} className="font-medium">
-                                Your {name} plan
-                            </label>
-                            <select
-                                id={`${ids}-plan`}
-                                value={plan}
-                                onChange={(e) => setPlan(e.target.value)}
-                                className="border-brand-line min-h-11 rounded-lg border bg-white px-3"
-                            >
-                                {priced.map((p) => (
-                                    <option key={p.slug} value={p.slug}>
-                                        {p.name}
-                                    </option>
-                                ))}
-                            </select>
-                        </div>
-                        {(
-                            [
-                                ['agents', 'Agents in your team', agents, setAgents, 1, 30, 1, String(agents)],
-                                ['sellers', 'Extra sellers you could win each month', sellers, setSellers, 1, 30, 1, String(sellers)],
-                                ['price', 'Your average package price', price, setPrice, 300, 5000, 5, formatCents(price * 100)],
-                            ] as const
-                        ).map(([key, label, value, set, min, max, step, shown]) => (
-                            <div key={key} className={field}>
-                                <div className="flex items-baseline justify-between gap-3">
-                                    <label htmlFor={`${ids}-${key}`} className="font-medium">
-                                        {label}
-                                    </label>
-                                    <output htmlFor={`${ids}-${key}`} className="font-display text-2xl font-semibold">
-                                        {shown}
-                                    </output>
-                                </div>
-                                <input
-                                    id={`${ids}-${key}`}
-                                    type="range"
-                                    min={min}
-                                    max={max}
-                                    step={step}
-                                    value={value}
-                                    onChange={(e) => set(Number(e.target.value))}
-                                    className="accent-brand-green w-full"
-                                />
-                            </div>
-                        ))}
-                        <div className="flex items-baseline justify-between py-4">
-                            <span>Extra package income a month</span>
-                            <span className="font-display text-2xl font-semibold">{formatCents(incomeCents)}</span>
-                        </div>
-                        <div className="border-brand-line flex items-baseline justify-between border-b pb-4">
-                            <span>Your {name} plan</span>
-                            <span className="font-display text-2xl font-semibold">−{formatCents(planCents)}</span>
-                        </div>
-                        <div aria-live="polite">
-                            <div className="flex items-baseline justify-between gap-3 pt-5">
-                                <span className="font-medium">Monthly income after your {name} plan</span>
-                                <span className="font-display text-brand-green text-5xl font-extrabold tracking-tight">{formatCents(left)}</span>
-                            </div>
-                            <p className="text-brand-green mt-1 text-right font-semibold">That’s {formatCents(left * 12)} a year.</p>
-                            <div className="border-brand-line mt-4 flex items-baseline justify-between gap-3 border-t pt-4">
-                                <span>Income if those sellers go elsewhere</span>
-                                <span className="font-display text-2xl font-semibold">{formatCents(0)}</span>
-                            </div>
-                        </div>
-                        <p className="text-brand-muted mt-3 text-sm">
-                            Example only, not a guarantee of income. Based on the numbers you enter, before Stripe fees, portal and marketing costs,
-                            agent payments and tax. Package prices include GST. {name} plan prices exclude GST.
-                        </p>
-                    </form>
-                )}
-            </div>
-        </section>
-    );
-}
-
 const integrations: { group: string; line: string; items: [string, string][] }[] = [
     {
         group: 'Portals',
@@ -382,15 +245,6 @@ const integrations: { group: string; line: string; items: [string, string][] }[]
             ['Domain', 'Your account or ours'],
             ['socialrealestate.ai', 'Automatic, live status'],
             ['Any REAXML portal', 'Partners you approve'],
-        ],
-    },
-    {
-        group: 'Payments',
-        line: 'Paid to your agency',
-        items: [
-            ['Stripe', 'Packages paid to your account'],
-            ['Property.Credit', 'Vendors pay at settlement'],
-            ['CampaignAgent', 'Vendors pay at settlement'],
         ],
     },
     {
@@ -419,7 +273,7 @@ export function Integrations({ name }: { name: string }) {
         <section aria-labelledby="integrations-title" className="py-20 sm:py-28">
             <div className="mx-auto max-w-6xl px-4 sm:px-6">
                 <SectionTitle id="integrations-title">Works with what you already use.</SectionTitle>
-                <Lead>{`${name} connects to the portals, payment services and systems Australian agencies already rely on.`}</Lead>
+                <Lead>{`${name} connects to the portals, CRMs and systems Australian agencies already rely on.`}</Lead>
                 <div className="mt-12 space-y-7">
                     {integrations.map((g) => (
                         <div key={g.group} className="border-brand-line grid gap-4 border-t pt-6 md:grid-cols-[220px_1fr] md:gap-8">
@@ -640,7 +494,7 @@ export function FinalCta({
                     </SectionTitle>
                     <p className="mt-4 text-lg text-white/80">
                         {text ??
-                            `Choose your website design, set your packages and start saying yes to every seller. Try ${name} free for ${trialDays} days, and we’ll move your data across at no cost.`}
+                            `Choose your website design, bring your team and start listing. Try ${name} free for ${trialDays} days, and we’ll move your data across at no cost.`}
                     </p>
                 </div>
                 <div className="flex flex-wrap gap-3">

@@ -133,7 +133,7 @@ export default function ChoosePackage({
             {current && <p className="mb-4">You are on the {current.name} package. Moving to a bigger package costs only the difference.</p>}
             {!current && packages.length === 0 && (
                 <p role="status" className="bg-tone-blue-bg text-tone-blue-fg mb-5 rounded-2xl px-5 py-4 font-medium">
-                    {seller ?? 'This agency'} isn't offering private-selling packages right now. Please contact them about selling your home.
+                    {seller ?? 'This agency'} doesn’t sell private-sale packages. Please contact them about selling your home.
                 </p>
             )}
 

@@ -88,7 +88,7 @@ class StorefrontRoutingTest extends TestCase
         }
     }
 
-    public function test_agency_storefront_shows_only_its_own_packages(): void
+    public function test_agency_storefronts_show_no_packages_and_the_house_shows_its_own(): void
     {
         $storefront = $this->agencyStorefront('northbank');
         SellerPackage::query()->create([
@@ -96,10 +96,8 @@ class StorefrontRoutingTest extends TestCase
             'price_cents' => 49900, 'features' => ['Portals'],
         ]);
 
-        $this->get('http://northbank.stores.soldly.test/')->assertInertia(fn (AssertableInertia $page) => $page
-            ->has('packages', 1)
-            ->where('packages.0.slug', 'diy')
-            ->where('savings.package_price_cents', 49900));
+        // Sprint 69.4: private selling is run by Soldly alone.
+        $this->get('http://northbank.stores.soldly.test/')->assertInertia(fn (AssertableInertia $page) => $page->has('packages', 0));
 
         $this->get(self::HOUSE.'/')->assertInertia(fn (AssertableInertia $page) => $page->has('packages', 4));
     }

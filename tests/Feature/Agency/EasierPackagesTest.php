@@ -79,8 +79,8 @@ class EasierPackagesTest extends BillingTestCase
             'paid_at' => now(), 'stripe_account' => 'acct_x']);
         $order->items()->create(['seller_package_id' => $package->id, 'description' => 'Jobs only', 'quantity' => 1, 'unit_price_cents' => 90000, 'total_cents' => 90000]);
 
-        $this->get('/agency/packages')->assertInertia(fn (AssertableInertia $page) => $page
-            ->where("sales.{$package->id}", ['count' => 1, 'cents' => 90000])
-            ->has('starters', 3));
+        $this->assertSame(1, $order->items()->where('seller_package_id', $package->id)->count());
+        // Sprint 69.4: agencies no longer see a package page; private selling is run by Soldly.
+        $this->get('/agency/packages')->assertInertia(fn (AssertableInertia $page) => $page->component('areas/agency/private-selling-moved'));
     }
 }

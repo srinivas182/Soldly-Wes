@@ -2,7 +2,7 @@ import { Link, usePage } from '@inertiajs/react';
 import { type ReactNode, useEffect } from 'react';
 
 import { AudienceTabs } from '@/components/soldly/marketing/audiences';
-import { heroSlides, PackageLevels } from '@/components/soldly/marketing/hero-carousel';
+import { heroSlides, SellerLeads } from '@/components/soldly/marketing/hero-carousel';
 import { FinalCta } from '@/components/soldly/marketing/home-sections';
 import { AreaFull, type ShowcaseAreas } from '@/components/soldly/showcase';
 import PlatformLayout from '@/layouts/platform-layout';
@@ -18,10 +18,10 @@ export interface FeaturesProps {
 
 /** The agency's journey on Soldly, from sign-up to growing (Sprint 52.3). */
 export const JOURNEY: [string, string][] = [
-    ['Set up', 'Choose your plan, design, team and seller packages.'],
+    ['Set up', 'Choose your plan, design and team.'],
     ['Switch or start fresh', 'We’ll move your data for free, or you can start new.'],
     ['Launch your brand', 'Your agency and agent websites, live within 3 days.'],
-    ['Win more sellers', 'Offer a package to suit every seller.'],
+    ['Win more sellers', 'Accept seller leads from home owners near you.'],
     ['Create your listing', 'Write it with AI, check photos and get approval.'],
     ['Publish in one click', 'realestate.com.au, Domain and socialrealestate.ai.'],
     ['Find the right buyer', 'Run inspections, score buyers and manage offers.'],
@@ -137,19 +137,18 @@ function modules(name: string): Module[] {
 
     return [
         {
-            key: 'packages',
-            name: 'Sales packages for every seller',
-            title: 'Set up a package for every seller.',
-            challenge: 'When full commission is all you offer, sellers who want something different go elsewhere, and you earn nothing.',
-            way: 'Offer four levels of service under your own brand, from full service to go it alone. You choose what’s included, what your agent does and what you charge.',
+            key: 'leads',
+            name: 'Seller leads near you',
+            title: 'Home owners near you, sent to you.',
+            challenge: 'Owners who sell privately to save on commission are usually lost leads, even when they would value an expert’s help.',
+            way: `Owners selling privately with ${name} who want an expert are matched with verified agencies nearby. You see the suburb, the type of home and the timing, then accept and you’re connected. Private selling stays with ${name}, so you never compete with your own platform.`,
             includes: [
-                'Build your packages and preview them as you go',
-                'Set your own prices, inclusions and commission',
-                'Take set fees upfront through your own Stripe account',
-                'Add an optional success fee',
-                'Let sellers pay at settlement through Property.Credit or CampaignAgent',
+                'Requests only from home owners near your offices',
+                'The suburb, home and timing before you accept',
+                'Their details straight into your pipeline once connected',
+                'Verified agencies only',
             ],
-            visual: <PackageLevels />,
+            visual: <SellerLeads />,
         },
         {
             key: 'listings',

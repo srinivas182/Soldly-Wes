@@ -191,7 +191,7 @@ class SellPagesController extends Controller
     {
         $this->seo->set([
             'title' => 'Why '.Brand::name(), // Sprint 52.3: the agency's journey, then every module and feature
-            'description' => 'Why agencies choose '.Brand::name().': private-sale packages, listings on every portal, buyers and offers, CRM, websites, marketing and AI on one platform, with the challenge each one solves.',
+            'description' => 'Why agencies choose '.Brand::name().': seller leads near you, listings on every portal, buyers and offers, CRM, websites, marketing and AI on one platform, with the challenge each one solves.',
             'indexable' => true, 'canonical' => '/features',
         ]);
 
@@ -228,7 +228,7 @@ class SellPagesController extends Controller
     /** One page for agencies (Sprint 36.3): their features, plans and moving in. */
     public function forAgencies(): Response
     {
-        return $this->audience('agencies', Brand::name().' for agencies', 'Your branded private-sale service, team, pipeline, portals and website on one system. Free trial, free move in.');
+        return $this->audience('agencies', Brand::name().' for agencies', 'Your team, pipeline, portals and website on one system, with seller leads from home owners near you. Free trial, free move in.');
     }
 
     /** One page for agents, including those going independent (Sprint 36.3). */

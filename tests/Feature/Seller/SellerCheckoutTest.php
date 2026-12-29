@@ -160,7 +160,7 @@ class SellerCheckoutTest extends BillingTestCase
         $this->assertSame(1, PromoCode::query()->sole()->uses);
     }
 
-    public function test_agency_storefront_orders_are_paid_to_the_agencys_own_stripe_account(): void
+    public function test_agency_storefronts_take_no_package_orders(): void
     {
         $this->fakeCheckout();
         $agency = Agency::factory()->create(['legal_name' => 'Harbour Realty Pty Ltd', 'abn' => '51 824 753 556']);
@@ -170,24 +170,12 @@ class SellerCheckoutTest extends BillingTestCase
         $storefront->ownPackages()->where('slug', 'plus')->update(['price_cents' => 99000]);
         $listing = Listing::factory()->create(['agency_id' => $agency->id, 'seller_id' => $this->seller->id]);
 
-        // Not connected yet: no payments.
-        $this->actingAs($this->seller)->post('/seller/listings/'.$listing->public_id.'/checkout', ['package' => 'plus'])
-            ->assertSessionHasErrors(['package' => 'Harbour Private Sale is not taking card payments yet. Please contact them.']);
-
+        // Sprint 69.4: private selling is run by Soldly alone, so an agency's storefront sells no packages,
+        // even with payments connected.
         $storefront->paymentAccount()->create(['stripe_account_id' => 'acct_harbour', 'status' => 'active', 'charges_enabled' => true]);
-        $this->actingAs($this->seller)->post('/seller/listings/'.$listing->public_id.'/checkout', ['package' => 'plus']);
-
-        $order = Order::query()->sole();
-        $this->assertSame(99000, $order->total_cents);
-        $this->assertSame('acct_harbour', $order->stripe_account);
-        $this->assertSame($agency->id, $order->agency_id);
-        Http::assertSent(fn (HttpRequest $r) => $r->hasHeader('Stripe-Account', 'acct_harbour') && ! isset($r['payment_intent_data']['application_fee_amount']));
-
-        $this->webhook('checkout.session.completed', ['mode' => 'payment', 'payment_status' => 'paid', 'client_reference_id' => $order->public_id, 'payment_intent' => 'pi_h'], 'evt_h', 'acct_harbour')->assertOk();
-        $invoice = Invoice::query()->sole();
-        $this->assertSame('agency:'.$agency->id, $invoice->issuer_key);
-        $this->assertSame('Harbour Realty Pty Ltd', $invoice->issuer_name);
-        $this->assertSame(9000, $invoice->gst_cents);
+        $this->actingAs($this->seller)->post('/seller/listings/'.$listing->public_id.'/checkout', ['package' => 'plus'])
+            ->assertSessionHasErrors(['package' => "Harbour Private Sale doesn't sell private-sale packages. Packages are sold by SoldSolo."]);
+        $this->assertSame(0, Order::query()->count());
     }
 
     public function test_afterpay_is_offered_only_when_switched_on_and_within_limits(): void

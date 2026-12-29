@@ -626,7 +626,7 @@ export default function Join({
                                                     ? ['Your own website with your name on it']
                                                     : [
                                                           'Your agency website and a page for every agent',
-                                                          'Your own private-sale packages, paid to you',
+                                                          'Seller leads from home owners near you',
                                                       ]),
                                             ].map((f) => (
                                                 <li key={f} className="flex gap-2">
