@@ -16,8 +16,8 @@ with that. HQ lists private sellers through HQ's own accounts once Wes confirms 
 
 | # | What | Status |
 |---|---|---|
-| 69.1 | Solo agent plans: plan audience, three default plans, Admin → Pricing, Billing | This PR |
-| 69.2 | Solo agent sign-up with the licence check; one-person back office | |
+| 69.1 | Solo agent plans: plan audience, three default plans, Admin → Pricing, Billing | Done |
+| 69.2 | Solo agent sign-up with the licence check; one-person back office | This PR |
 | 69.3 | Website: home page journey, Why us for each segment, pricing tabs | |
 | 69.4 | Private selling locked off on agency and solo plans | |
 | 69.5 | HQ switch to open private selling; Private selling desk and menu | |
@@ -63,3 +63,27 @@ private sellers instead of competing with them; every visitor is routed to their
 **Tests**
 - `SoloPlansTest`: the migration's plans and defaults, the scopes, agency lists exclude solo plans, Billing's
   choice of plans, the limits, the own-domain, vendor report and phone line plan lists.
+
+## 69.2 Solo agent sign-up
+
+**Market check.** Mantis, Rex, VaultRE and AgentBox sign up an office: a sales call, then set-up over days or weeks,
+with no separate path for one agent. None asks whether the licence lets the agent trade alone, so a salesperson can
+buy a product they can't legally use on their own.
+
+**Built**
+- `/solo-agents/join` (`agents/{slug}` is an agent's own website): the same four guided steps as agencies, worded
+  for one person: Your plan, Your web address, Your website, Licence and you. No agent count, no "who pays".
+- "Your business name" (most agents use their own name) becomes the web address, checked live.
+- A required "My licence lets me trade in my own name" box, which explains that a salesperson or agent's
+  representative registration must work under a licensed agent. HQ verifies the licence like any agency's before
+  listings go to the portals.
+- The solo form takes solo plans only and the agency form agency plans only.
+- Thank-you and welcome pages for one person: "Bring your contacts" replaces "Invite your team"; the checklist's
+  team step counts as done.
+- The agency back office hides Team and Approvals for a solo agent (`currentAgency.solo`). The plan limits stop a
+  second member or office, with a message that points to an agency plan.
+- The site funnel records "Solo agent trial started".
+
+**Tests**
+- `SoloAgentSignUpTest`: the solo form's plans, signing up, the licence box, each form's plans, the welcome.
+- `join.test.tsx`: the solo steps and what's sent; `navigation.test.ts`: the team-only menu items.

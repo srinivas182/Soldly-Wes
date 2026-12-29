@@ -624,7 +624,10 @@ export default function Join({
                                                 ...(plan?.features.slice(0, 5) ?? []),
                                                 ...(solo
                                                     ? ['Your own website with your name on it']
-                                                    : ['Your agency website and a page for every agent', 'Your own private-sale packages, paid to you']),
+                                                    : [
+                                                          'Your agency website and a page for every agent',
+                                                          'Your own private-sale packages, paid to you',
+                                                      ]),
                                             ].map((f) => (
                                                 <li key={f} className="flex gap-2">
                                                     <Check className="text-brand-green mt-0.5 size-4 shrink-0" aria-hidden="true" />
@@ -717,7 +720,8 @@ export default function Join({
                                     <InputError message={errors.slug} className="mt-1" />
                                     <p id="slug-help" className="text-brand-muted mt-3 text-sm">
                                         This is where buyers and sellers find your website. Pick it carefully: to change it later, ask our support
-                                        team. You can also add your own domain, like youragency.com.au, on {solo ? 'Solo Pro and Solo Max' : 'Pro and Network'}.
+                                        team. You can also add your own domain, like youragency.com.au, on{' '}
+                                        {solo ? 'Solo Pro and Solo Max' : 'Pro and Network'}.
                                     </p>
                                 </div>
                             </fieldset>
@@ -1106,7 +1110,9 @@ export default function Join({
                                     className="bg-brand-ink min-h-12 rounded-full px-6 font-semibold text-white disabled:opacity-60"
                                 >
                                     {processing
-                                        ? solo ? 'Setting up your account…' : 'Setting up your agency…'
+                                        ? solo
+                                            ? 'Setting up your account…'
+                                            : 'Setting up your agency…'
                                         : code.state === 'sending'
                                           ? 'Sending your code…'
                                           : !signedIn && code.state !== 'sent'

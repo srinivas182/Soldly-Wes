@@ -48,15 +48,15 @@ export default function Welcome({ agency, url, website, plan, trialEnds, agents,
                   label: 'Add contacts',
               }
             : {
-            icon: UserPlus,
-            title: 'Invite your team',
-            text:
-                agents > 1
-                    ? `You priced for ${agents} agents. Each gets a login and their own website.`
-                    : 'Each agent gets a login and their own website.',
-            href: '/agency/team',
-            label: 'Invite your team',
-        },
+                  icon: UserPlus,
+                  title: 'Invite your team',
+                  text:
+                      agents > 1
+                          ? `You priced for ${agents} agents. Each gets a login and their own website.`
+                          : 'Each agent gets a login and their own website.',
+                  href: '/agency/team',
+                  label: 'Invite your team',
+              },
         {
             icon: ListPlus,
             title: 'Add your first listing',
@@ -110,7 +110,10 @@ export default function Welcome({ agency, url, website, plan, trialEnds, agents,
                             website ? 'Your website, live with the design you picked' : 'Your website, ready for a design in the website builder',
                             ...(solo
                                 ? ['Your own web address and agent profile']
-                                : ['Your team page, which lists each agent as you invite them', 'Private-sale packages sellers can buy from you, paid to you']),
+                                : [
+                                      'Your team page, which lists each agent as you invite them',
+                                      'Private-sale packages sellers can buy from you, paid to you',
+                                  ]),
                             'Your back office: contacts, listings, enquiries and offers',
                         ].map((t) => (
                             <li key={t} className="flex gap-2">

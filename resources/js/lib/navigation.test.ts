@@ -66,3 +66,10 @@ describe('navigation', () => {
         expect(hrefs).not.toContain('/admin/storefront');
     });
 });
+
+describe('Solo agents (Sprint 69.2)', () => {
+    it('marks the team pages so a solo agent, who has no team, does not see them', () => {
+        const items = navigation.agency.flatMap((g) => g.items);
+        expect(items.filter((i) => i.teamOnly).map((i) => i.href)).toEqual(['/agency/approvals', '/agency/team']);
+    });
+});

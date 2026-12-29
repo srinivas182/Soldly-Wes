@@ -190,7 +190,14 @@ export const navigation: Record<AreaKey, ShellNavGroup[]> = {
                 { title: 'Dashboard', href: '/agency', icon: LayoutGrid },
                 { title: 'New leads', href: '/agency/new-leads', icon: Zap, count: 'leads' }, // Sprint 50.4
                 { title: 'Inbox', href: '/agency/inbox', icon: Inbox, count: 'inbox' },
-                { title: 'Approvals', href: '/agency/approvals', icon: CheckSquare, roles: ['principal', 'admin'], count: 'approvals', teamOnly: true },
+                {
+                    title: 'Approvals',
+                    href: '/agency/approvals',
+                    icon: CheckSquare,
+                    roles: ['principal', 'admin'],
+                    count: 'approvals',
+                    teamOnly: true,
+                },
             ],
         },
         {
