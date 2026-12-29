@@ -86,7 +86,7 @@ class Sandbox
                     'phone' => '07 5550 0000',
                     'status' => AgencyStatus::Active,
                 ]);
-                $agency->forceFill(['is_sandbox' => true, 'private_selling_enabled' => true])->save();
+                $agency->forceFill(['is_sandbox' => true])->save(); // no private selling for agencies (Sprint 69.4)
                 DB::table('sandbox_agencies')->insert(['developer_app_id' => $app->id, 'agency_id' => $agency->id, 'reset_at' => now(), 'created_at' => now(), 'updated_at' => now()]);
 
                 return $agency;

@@ -221,7 +221,6 @@ export const navigation: Record<AreaKey, ShellNavGroup[]> = {
             title: 'Website',
             items: [
                 { title: 'Website', href: '/agency/storefront', icon: Globe, roles: ['principal', 'admin'] },
-                { title: 'Packages and pricing', href: '/agency/packages', icon: Tag, roles: ['principal', 'admin'] },
                 // Sprint 54.1 (QA, 22 Dec 2026): the website's AI assistant had no menu item.
                 { title: 'Website assistant', href: '/agency/website-bot', icon: MessageCircle, roles: ['principal', 'admin'] },
                 { title: 'Website changes', href: '/agency/website/requests', icon: Wrench, roles: ['principal', 'admin'] },

@@ -10,7 +10,6 @@ use App\Domain\Agency\Models\AgencySubscription;
 use App\Domain\Agency\Models\AgentProfile;
 use App\Domain\Crm\Models\CrmConnection;
 use App\Domain\Leads\Models\PipelineView;
-use App\Domain\Marketing\Models\SellerPackage;
 use App\Domain\Marketplace\Models\AgencyMarketplace;
 use App\Domain\Marketplace\Models\AgencyService;
 use App\Domain\Network\AgentSites;
@@ -44,16 +43,8 @@ final class DemoFixtures
         $done = [];
         $storefront = Storefront::query()->where('agency_id', $agency->id)->first();
 
-        if (! $agency->private_selling_enabled) {
-            $agency->forceFill(['private_selling_enabled' => true])->save();
-            $done[] = 'private selling switched back on';
-        }
-
+        // Sprint 69.4: agencies no longer sell private-sale packages, so the demo agency's stay off.
         if ($storefront !== null) {
-            $added = $this->packages($storefront);
-            if ($added > 0) {
-                $done[] = "{$added} private-selling packages put back";
-            }
             $account = StorefrontPaymentAccount::query()->where('storefront_id', $storefront->id)->first();
             if ($account === null || ! $account->charges_enabled) {
                 StorefrontPaymentAccount::query()->updateOrCreate(['storefront_id' => $storefront->id], [
@@ -161,28 +152,6 @@ final class DemoFixtures
         }
 
         return $done;
-    }
-
-    /** Copies Soldly's own packages the storefront lacks, and switches its sale packages back on. */
-    private function packages(Storefront $storefront): int
-    {
-        $have = SellerPackage::query()->where('storefront_id', $storefront->id)->pluck('slug')->all();
-        $added = 0;
-        foreach (SellerPackage::query()->whereNull('storefront_id')->orderBy('sort_order')->get() as $package) {
-            if (in_array($package->slug, $have, true)) {
-                continue;
-            }
-            $copy = $package->replicate();
-            $copy->storefront_id = $storefront->id;
-            $copy->save();
-            $added++;
-        }
-        $active = SellerPackage::query()->where('storefront_id', $storefront->id)->where('is_addon', false)->where('audience', 'sale')->where('active', true)->exists();
-        if (! $active) {
-            $added += SellerPackage::query()->where('storefront_id', $storefront->id)->where('is_addon', false)->where('audience', 'sale')->update(['active' => true]);
-        }
-
-        return $added;
     }
 
     /** The principal and agents appear on the storefront's Our team page until the agency picks its own team. */

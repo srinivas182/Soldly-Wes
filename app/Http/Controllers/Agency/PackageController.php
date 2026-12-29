@@ -4,11 +4,11 @@ namespace App\Http\Controllers\Agency;
 
 use App\Domain\Billing\Models\OrderItem;
 use App\Domain\Billing\RefundPolicy;
-use App\Domain\Compliance\Contracts\ContractBundles;
 use App\Domain\Marketing\Models\SellerPackage;
 use App\Domain\Marketing\PackageRules;
 use App\Domain\Marketing\PackageServices;
 use App\Domain\Marketing\PackageStarters;
+use App\Domain\Seller\PrivateSelling;
 use App\Domain\Shared\Audit\AuditLogger;
 use App\Domain\Storefront\PackageTemplates;
 use App\Http\Controllers\Agency\Concerns\AgencyStorefront;
@@ -31,50 +31,8 @@ class PackageController extends Controller
 
     public function index(): Response
     {
-        $storefront = $this->storefront();
-        $packages = $storefront->ownPackages()->ordered()->get();
-        $templates = SellerPackage::query()->whereNull('storefront_id')->active()->where('audience', 'sale')->where('slug', '!=', ContractBundles::SLUG)->pluck('slug'); // SoldSolo's own (Sprint 17.1)
-
-        return Inertia::render('areas/agency/packages', [
-            'packages' => $packages->map(fn (SellerPackage $p) => ['id' => $p->id, 'active' => $p->active, 'sort_order' => $p->sort_order, ...$p->toPublicArray()])->values(),
-            // Sprint 30.2: the private-selling switch and where packages publish. Prices are the agency's own (15C.1).
-            'privateSelling' => (bool) $storefront->agency?->private_selling_enabled,
-            'channels' => PackageRules::CHANNELS,
-            // Sprint 15C.2: service levels and the jobs an agent can do.
-            'levels' => PackageServices::LEVELS,
-            'jobs' => array_map(fn (array $j) => $j[0], PackageServices::JOBS),
-            'missingTemplates' => $templates->diff($packages->pluck('slug'))->count(),
-            'signupUrl' => $storefront->url('/register'),
-            'refundPolicy' => $storefront->refund_policy,
-            'refundPolicies' => RefundPolicy::POLICIES,
-            'storefrontUrl' => $storefront->url(),
-            // Sprint 15C.5: what sold this month, per package (paid orders to the agency).
-            'sales' => $this->salesThisMonth(array_values(array_map('intval', $packages->pluck('id')->all()))),
-            'starters' => collect(PackageStarters::all())->map(fn (array $p, string $level) => ['level' => $level, 'name' => $p['name'], 'level_label' => PackageServices::LEVELS[$level]])->values(),
-        ]);
-    }
-
-    /**
-     * @param  list<int>  $ids
-     * @return array<int, array{count: int, cents: int}>
-     */
-    private function salesThisMonth(array $ids): array
-    {
-        if ($ids === []) {
-            return [];
-        }
-        $from = now('Australia/Sydney')->startOfMonth()->utc();
-        $rows = OrderItem::query()->join('orders', 'orders.id', '=', 'order_items.order_id')
-            ->whereIn('order_items.seller_package_id', $ids)->where('orders.kind', 'seller_package')
-            ->whereIn('orders.status', ['paid', 'partly_refunded'])->where('orders.paid_at', '>=', $from)
-            ->groupBy('order_items.seller_package_id')
-            ->selectRaw('order_items.seller_package_id as id, count(distinct orders.id) as n, sum(order_items.total_cents) as c')->get();
-        $out = [];
-        foreach ($rows as $row) {
-            $out[(int) $row->getAttribute('id')] = ['count' => (int) $row->getAttribute('n'), 'cents' => (int) $row->getAttribute('c')];
-        }
-
-        return $out;
+        // Sprint 69.4: private selling is run by Soldly. The page says so and points to seller leads.
+        return Inertia::render('areas/agency/private-selling-moved', ['note' => PrivateSelling::agencyNote()]);
     }
 
     /**
@@ -167,19 +125,22 @@ class PackageController extends Controller
         return back()->with('status', 'package-removed');
     }
 
-    /** Offer private-selling packages on the agency's website, or stop (Sprint 30.2). */
+    /** Stop offering private-selling packages (Sprint 30.2); since Sprint 69.4 they can't be switched back on. */
     public function privateSelling(Request $request, AuditLogger $audit): RedirectResponse
     {
         $data = $request->validate(['private_selling_enabled' => ['required', 'boolean']]);
         $agency = $this->storefront()->agency;
         abort_if($agency === null, 404);
         $on = (bool) $data['private_selling_enabled'];
-        if ($agency->private_selling_enabled !== $on) {
-            $agency->forceFill(['private_selling_enabled' => $on])->save();
-            $audit->log($on ? 'agency.private_selling_on' : 'agency.private_selling_off', $agency, [], [], $this->actor($request));
+        if ($on) { // Sprint 69.4: private selling is run by Soldly; agencies get the sellers who want help as leads
+            return back()->withErrors(['private_selling_enabled' => PrivateSelling::agencyNote()]);
+        }
+        if ($agency->private_selling_enabled) {
+            $agency->forceFill(['private_selling_enabled' => false])->save();
+            $audit->log('agency.private_selling_off', $agency, [], [], $this->actor($request));
         }
 
-        return back()->with('status', $on ? 'private-selling-on' : 'private-selling-off');
+        return back()->with('status', 'private-selling-off');
     }
 
     public function refundPolicy(Request $request, AuditLogger $audit): RedirectResponse

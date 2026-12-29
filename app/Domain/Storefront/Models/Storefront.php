@@ -99,10 +99,13 @@ class Storefront extends Model
         );
     }
 
-    /** Whether sellers can buy private-selling packages here: always on Soldly's own storefront (Sprint 30.2). */
+    /**
+     * Whether sellers can buy private-selling packages here: only on Soldly's own storefront. Since Sprint 69.4
+     * (owner, 29 Dec 2026) private selling is run by Soldly alone, so agencies and solo agents never compete with it.
+     */
     public function offersPrivateSelling(): bool
     {
-        return $this->is_house || $this->agency?->private_selling_enabled === true;
+        return $this->is_house;
     }
 
     /**
