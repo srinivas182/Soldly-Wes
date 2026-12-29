@@ -73,7 +73,9 @@ class BillingController extends Controller
             'agentsPayingThemselves' => AgencyMembership::query()->where('agency_id', $agency->id)->where('status', 'active')->where('paid_by', AgencyMembership::PAID_BY_AGENT)->count(), // Sprint 51.5
             'sre_feed' => $agency->sre_feed,
             'sre_feed_off_at' => $agency->sre_feed_off_at?->toIso8601String(), // Sprint 31.4
-            'plans' => AgencyPlan::query()->purchasable()->ordered()->get()->map->toPublicArray()->values(),
+            // Sprint 69.1: a solo agent sees solo plans and can move up to an agency plan; agencies see agency plans.
+            'plans' => AgencyPlan::query()->purchasable()->when($subscription?->plan->isSolo() !== true, fn ($q) => $q->forAgencies())
+                ->orderBy('audience', 'desc')->ordered()->get()->map->toPublicArray()->values(),
             'usage' => [
                 'members' => $limits->members($agency),
                 'offices' => $agency->offices()->count(),

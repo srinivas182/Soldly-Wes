@@ -35,7 +35,7 @@ class EmailDomains
     public function add(Agency $agency, string $input, string $local, User $by): void
     {
         if (! $this->domains->allowed($agency)) {
-            throw ValidationException::withMessages(['email_domain' => 'Sending from your own domain is part of the Pro and Network plans.']);
+            throw ValidationException::withMessages(['email_domain' => 'Sending from your own domain is part of the Pro, Network, Solo Pro and Solo Max plans.']);
         }
         if (! $this->ses->configured()) {
             throw ValidationException::withMessages(['email_domain' => 'Sending from your own domain isn\'t switched on yet. Please try again soon.']);

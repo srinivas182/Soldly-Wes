@@ -50,7 +50,7 @@ class AgentSeats
             return collect();
         }
 
-        return AgencyPlan::query()->purchasable()->ordered()->get()->filter(fn (AgencyPlan $p) => PlanPricing::perAgentPlans($p))->values();
+        return AgencyPlan::query()->forAgencies()->purchasable()->ordered()->get()->filter(fn (AgencyPlan $p) => PlanPricing::perAgentPlans($p))->values();
     }
 
     /** The plan an agent's tools follow: their own, or the agency's. */

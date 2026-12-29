@@ -132,7 +132,7 @@ class SellPagesController extends Controller
 
         return Inertia::render('platform/pricing', [
             'plans' => $plans,
-            'trialDays' => (int) (AgencyPlan::query()->active()->min('trial_days') ?? 14),
+            'trialDays' => (int) (AgencyPlan::query()->forAgencies()->active()->min('trial_days') ?? 14),
             'comparison' => FeatureCatalogue::comparison($slugs, (array) app(Settings::class)->get('agent_tools.off_by_plan', [])),
         ]);
     }
@@ -164,7 +164,7 @@ class SellPagesController extends Controller
             'description' => 'Compare what you keep today with what you would keep running your own business on '.Brand::name().'. Your figures, our prices, no sign-up.',
             'indexable' => true, 'canonical' => '/go-independent',
         ]);
-        $plans = AgencyPlan::query()->active()->ordered()->get();
+        $plans = AgencyPlan::query()->forSolo()->active()->ordered()->get(); // Sprint 69.1: going independent means a solo plan
 
         return Inertia::render('platform/independent', [
             'plans' => $plans->where('price_on_application', false)->map(fn (AgencyPlan $p) => ['slug' => $p->slug, 'name' => $p->name, 'monthly_price_cents' => $p->monthly_price_cents])->values(),
@@ -277,7 +277,7 @@ class SellPagesController extends Controller
     /** @return list<array<string, mixed>> */
     private function plans(): array
     {
-        return array_values(AgencyPlan::query()->active()->ordered()->get()->map->toPublicArray()->all());
+        return array_values(AgencyPlan::query()->forAgencies()->active()->ordered()->get()->map->toPublicArray()->all());
     }
 
     /**

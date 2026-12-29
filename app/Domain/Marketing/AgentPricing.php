@@ -107,8 +107,10 @@ class AgentPricing
             ])->save();
             $n++;
         }
-        if ($n > 0 && (array) $this->settings->get('agent_tools.off_by_plan', []) === []) {
-            $this->settings->set('agent_tools.off_by_plan', array_map(fn (array $p) => $p[4], self::PLANS));
+        // Only when HQ hasn't chosen for any agency plan yet; the solo plans' own defaults (Sprint 69.1) don't count.
+        $off = (array) $this->settings->get('agent_tools.off_by_plan', []);
+        if ($n > 0 && array_intersect_key($off, self::PLANS) === []) {
+            $this->settings->set('agent_tools.off_by_plan', [...$off, ...array_map(fn (array $p) => $p[4], self::PLANS)]);
         }
 
         return $n;

@@ -27,7 +27,7 @@ class AiCredits
     public const SOURCES = ['copilot' => 'Ask {brand}', 'website_bot' => 'Website bot', 'phone' => 'AI phone line', 'academy_simulator' => 'Academy practice', 'academy_builder' => 'Academy course builder', 'photo_enhance' => 'AI photo enhancement'];
 
     /** Owner defaults; HQ changes them in Admin → Pricing → AI credits. */
-    public const DEFAULT_INCLUDED = ['starter' => 300, 'pro' => 1000, 'network' => 3000];
+    public const DEFAULT_INCLUDED = ['starter' => 300, 'pro' => 1000, 'network' => 3000, 'solo-start' => 100, 'solo-pro' => 300, 'solo-max' => 600];
 
     public const DEFAULT_PACK = ['credits' => 500, 'price_cents' => 4900];
 

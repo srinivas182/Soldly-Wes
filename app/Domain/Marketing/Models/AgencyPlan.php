@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Model;
  * A subscription plan an agency buys to run its own branded private-sale service.
  * Every plan includes unlimited sellers. Checkout and trials are added in Sprint 2.
  *
+ * @property string $audience agency or solo (Sprint 69.1)
  * @property int $id
  * @property string $slug
  * @property string $name
@@ -46,7 +47,7 @@ class AgencyPlan extends Model
         'slug', 'name', 'summary', 'monthly_price_cents', 'yearly_price_cents', 'trial_days', 'price_on_application',
         'max_offices', 'max_members', 'features', 'highlighted', 'sort_order', 'active',
         'pricing_model', 'included_agents', 'extra_agent_monthly_cents', 'extra_agent_yearly_cents',
-        'sre_feed_monthly_cents', 'sre_feed_yearly_cents', 'page_limit', 'ai_allowance', 'allowed_templates', 'free_launches',
+        'sre_feed_monthly_cents', 'sre_feed_yearly_cents', 'page_limit', 'ai_allowance', 'allowed_templates', 'free_launches', 'audience',
     ];
 
     public const FLAT = 'flat';
@@ -57,8 +58,13 @@ class AgencyPlan extends Model
 
     public const MODELS = [self::FLAT, self::PER_AGENT, self::PER_AGENCY];
 
+    /** Who a plan is for (Sprint 69.1): agencies, or licensed agents who trade on their own. */
+    public const FOR_AGENCIES = 'agency';
+
+    public const FOR_SOLO = 'solo';
+
     /** @var array<string, mixed> */
-    protected $attributes = ['pricing_model' => self::FLAT, 'extra_agent_monthly_cents' => 0, 'extra_agent_yearly_cents' => 0, 'sre_feed_monthly_cents' => 0, 'sre_feed_yearly_cents' => 0];
+    protected $attributes = ['audience' => self::FOR_AGENCIES, 'pricing_model' => self::FLAT, 'extra_agent_monthly_cents' => 0, 'extra_agent_yearly_cents' => 0, 'sre_feed_monthly_cents' => 0, 'sre_feed_yearly_cents' => 0];
 
     protected function casts(): array
     {
@@ -94,6 +100,31 @@ class AgencyPlan extends Model
     }
 
     /**
+     * Plans for agencies (Sprint 69.1): every public agency list, sign-up and Billing uses this.
+     *
+     * @param  Builder<AgencyPlan>  $query
+     */
+    public function scopeForAgencies(Builder $query): void
+    {
+        $query->where('audience', self::FOR_AGENCIES);
+    }
+
+    /**
+     * Plans for solo agents (Sprint 69.1).
+     *
+     * @param  Builder<AgencyPlan>  $query
+     */
+    public function scopeForSolo(Builder $query): void
+    {
+        $query->where('audience', self::FOR_SOLO);
+    }
+
+    public function isSolo(): bool
+    {
+        return $this->audience === self::FOR_SOLO;
+    }
+
+    /**
      * Plans that can be chosen at sign-up or in Billing: not priced on application (Sprint 35.7).
      *
      * @param  Builder<AgencyPlan>  $query
@@ -112,7 +143,7 @@ class AgencyPlan extends Model
     }
 
     /**
-     * @return array{slug: string, name: string, summary: string, monthly_price_cents: int, yearly_price_cents: int, trial_days: int, max_offices: int|null, max_members: int|null, features: list<string>, highlighted: bool, pricing_model: string, included_agents: int|null, extra_agent_monthly_cents: int, extra_agent_yearly_cents: int, sre_feed_monthly_cents: int, sre_feed_yearly_cents: int, page_limit: int|null, price_on_application: bool, book_url: string|null, ai_credits: int}
+     * @return array{slug: string, name: string, summary: string, monthly_price_cents: int, yearly_price_cents: int, trial_days: int, max_offices: int|null, max_members: int|null, features: list<string>, highlighted: bool, pricing_model: string, included_agents: int|null, extra_agent_monthly_cents: int, extra_agent_yearly_cents: int, sre_feed_monthly_cents: int, sre_feed_yearly_cents: int, page_limit: int|null, price_on_application: bool, book_url: string|null, ai_credits: int, audience: string}
      */
     public function toPublicArray(): array
     {
@@ -139,6 +170,7 @@ class AgencyPlan extends Model
             // Public pages book with Soldly; the MCS calendar is only for the back office (owner, 14 Dec 2026; Sprint 39.4).
             'book_url' => $this->price_on_application ? '/demo?plan='.$this->slug : null,
             'ai_credits' => app(AiCredits::class)->includedByPlan()[$this->slug] ?? 0, // Sprint 39.4
+            'audience' => (string) ($this->audience ?? self::FOR_AGENCIES), // Sprint 69.1
         ];
     }
 }

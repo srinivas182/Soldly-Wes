@@ -63,7 +63,7 @@ class AgentPricingTest extends TestCase
     public function test_a_fresh_install_is_priced_per_agency_and_agent(): void
     {
         $this->seed(DatabaseSeeder::class);
-        $this->assertSame(0, AgencyPlan::query()->where('pricing_model', '!=', AgencyPlan::PER_AGENCY)->count());
+        $this->assertSame(0, AgencyPlan::query()->forAgencies()->where('pricing_model', '!=', AgencyPlan::PER_AGENCY)->count());
         $this->assertSame(10000, AgencyPlan::query()->where('slug', 'network')->value('monthly_price_cents'));
     }
 

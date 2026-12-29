@@ -5,6 +5,7 @@ namespace App\Domain\Voice;
 use App\Domain\Contact\Phone;
 use App\Domain\Listing\Enums\ListingStatus;
 use App\Domain\Listing\Models\Listing;
+use App\Domain\Marketing\SoloPlans;
 use App\Domain\Messaging\TwilioClient;
 use App\Domain\Shared\Audit\AuditLogger;
 use App\Domain\Voice\Models\ListingPhoneLine;
@@ -34,7 +35,7 @@ class PhoneLines
         }
         $plan = $listing->agency?->subscription?->plan->slug ?? null;
 
-        return in_array($plan, ['pro', 'network'], true) || ($listing->agency !== null && $listing->agency->subscription === null); // agencies set up by SoldSolo have no plan
+        return in_array($plan, ['pro', 'network', ...SoloPlans::WITH_PHONE_LINE], true) || ($listing->agency !== null && $listing->agency->subscription === null); // agencies set up by SoldSolo have no plan
     }
 
     public function for(Listing $listing): ?ListingPhoneLine

@@ -66,7 +66,7 @@ class AskSoldly
         $gst = Gst::charged() ? ' + GST' : '';
         $credits = $this->credits->includedByPlan();
         $lines[] = "\nPLANS (prices before GST; GST at ".Gst::percent().'% is added when paying; free trial, no lock-in):';
-        foreach (AgencyPlan::query()->purchasable()->ordered()->get() as $p) {
+        foreach (AgencyPlan::query()->forAgencies()->purchasable()->ordered()->get() as $p) {
             $lines[] = "- {$p->name}: \$".number_format($p->monthly_price_cents / 100).$gst.' a month for the agency'
                 .($p->extra_agent_monthly_cents > 0 ? ', plus $'.number_format($p->extra_agent_monthly_cents / 100).$gst.' a month per agent' : '')
                 .'. '.($credits[$p->slug] ?? 0).' AI credits a month. '.rtrim((string) $p->summary, '.').'. Includes: '.implode('; ', $p->features ?? []).'.';

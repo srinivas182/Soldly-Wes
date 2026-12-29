@@ -43,7 +43,7 @@ class AgencyFaqs
     /** @return array<string, string|null> */
     private function values(): array
     {
-        $plans = AgencyPlan::query()->active()->ordered()->get()->reject(fn (AgencyPlan $p) => $p->price_on_application);
+        $plans = AgencyPlan::query()->forAgencies()->active()->ordered()->get()->reject(fn (AgencyPlan $p) => $p->price_on_application);
         $starter = $plans->firstWhere('slug', 'starter') ?? $plans->first();
         $perAgent = $starter !== null && (int) $starter->extra_agent_monthly_cents > 0;
         $trial = $plans->min('trial_days');
