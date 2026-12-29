@@ -30,7 +30,9 @@ class AppraisalMatchAccepted extends Notification
             ->subject("{$this->agent->name} will contact you about your appraisal")
             ->greeting("Hi {$this->match->name},")
             ->line("{$this->agent->name} from {$this->agency->name} accepted your appraisal request for {$this->match->address} and will be in touch, usually within one business day.")
-            ->line("{$this->match->accepted_count} of ".AppraisalMatch::PLACES.' agents have accepted so far. Only agents who accept get your details.')
+            ->line(AppraisalMatch::places() === 1
+                ? "{$this->agent->name} is your agent for this request. Nobody else has your details."
+                : "{$this->match->accepted_count} of ".AppraisalMatch::places().' agents have accepted so far. Only agents who accept get your details.')
             ->salutation("The {$site} team");
     }
 }

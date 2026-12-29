@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Domain\Leads\AssistedLeadFees;
+use App\Domain\Leads\Models\AppraisalMatchAgent;
 use App\Domain\Listing\Enums\ListingStatus;
 use App\Domain\Listing\Models\Listing;
 use App\Domain\Seller\HqFollowUp;
@@ -27,6 +29,8 @@ class PrivateSellingController extends Controller
         Route::get('private-selling/sellers', [self::class, 'sellers'])->name('private-selling.sellers');
         Route::get('private-selling/sellers/{seller}', [self::class, 'seller'])->whereNumber('seller')->name('private-selling.seller');
         Route::get('private-selling/assisted', [self::class, 'assisted'])->name('private-selling.assisted');
+        // Sprint 70.1: money, so super admins decide on lead fee credits.
+        Route::post('private-selling/assisted/credits/{offer}', [self::class, 'decideCredit'])->whereNumber('offer')->middleware('platform:super_admin')->name('private-selling.assisted.credit');
         Route::get('private-selling/follow-up', [self::class, 'followUp'])->name('private-selling.follow-up');
         Route::post('private-selling/follow-up/{enquiry}/remind', [self::class, 'remind'])->whereNumber('enquiry')->middleware('throttle:30,1')->name('private-selling.follow-up.remind');
         Route::get('private-selling/portals', [self::class, 'portals'])->name('private-selling.portals');
@@ -85,7 +89,22 @@ class PrivateSellingController extends Controller
             'requests' => $sellers->assisted($filter, $q),
             'counts' => $sellers->assistedCounts(),
             'filters' => ['show' => $filter, 'q' => $q],
+            'credits' => $sellers->creditRequests(),
+            'canDecide' => $request->user()?->isSuperAdmin() === true,
         ]);
+    }
+
+    /** Credit an agency's lead fee (and offer the seller to other agents again), or let it stand (Sprint 70.1). */
+    public function decideCredit(Request $request, int $offer, AssistedLeadFees $fees): RedirectResponse
+    {
+        $data = $request->validate(['credit' => ['required', 'boolean']]);
+        $user = $request->user();
+        abort_if($user === null, 403);
+        $fees->decide(AppraisalMatchAgent::query()->findOrFail($offer), (bool) $data['credit'], $user);
+
+        return back()->with('status', $data['credit']
+            ? 'Fee credited. It comes off the agency’s next invoice, and the seller has been offered to other agents.'
+            : 'The fee stands. The agency can see your decision.');
     }
 
     /** Buyers waiting on private sellers for over a day (Sprint 69.7). */

@@ -6,6 +6,7 @@ use App\Domain\Agency\Enums\AgencyStatus;
 use App\Domain\Agency\Models\Agency;
 use App\Domain\Agency\Models\AgentProfile;
 use App\Domain\Geo\Models\Suburb;
+use App\Domain\Leads\AssistedLeadFees;
 use App\Domain\Leads\Models\AgentSetting;
 use App\Domain\Leads\Models\AppraisalMatch;
 use App\Domain\Leads\Models\AppraisalMatchAgent;
@@ -14,6 +15,7 @@ use App\Domain\Leads\Notifications\AppraisalMatchAccepted;
 use App\Domain\Leads\Notifications\AppraisalMatchNobodyYet;
 use App\Domain\Leads\Notifications\AppraisalMatchOffered;
 use App\Domain\Shared\Consent\Consent;
+use App\Domain\Shared\Settings\Settings;
 use App\Domain\Storefront\Models\Storefront;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -35,6 +37,7 @@ class AppraisalMatchTest extends TestCase
         parent::setUp();
         config(['inertia.ssr.enabled' => false, 'soldly.domains.house' => 'homes.soldly.test', 'soldly.domains.storefront_base' => 'stores.soldly.test', 'soldly.domains.platform' => 'localhost']);
         Notification::fake();
+        app(Settings::class)->set(AssistedLeadFees::SETTING, 0); // free leads, shared by three; paid leads: AssistedLeadFeesTest (Sprint 70.1)
         Storefront::query()->create(['is_house' => true, 'name' => 'SoldSolo Homes', 'slug' => 'house']);
         $this->manly = Suburb::query()->create(['name' => 'Manly', 'postcode' => '2095', 'state' => 'NSW']);
         Suburb::query()->create(['name' => 'Bondi', 'postcode' => '2026', 'state' => 'NSW']);

@@ -7,6 +7,7 @@ use App\Domain\Billing\Models\Order;
 use App\Domain\Enquiry\Enums\EnquiryStatus;
 use App\Domain\Enquiry\Models\Enquiry;
 use App\Domain\Leads\Models\AppraisalMatch;
+use App\Domain\Leads\Models\AppraisalMatchAgent;
 use App\Domain\Listing\Models\Listing;
 use App\Domain\Marketing\Enums\EnquiryStatus as QuestionStatus;
 use App\Domain\Marketing\Enums\EnquiryType;
@@ -51,12 +52,14 @@ class HqPrivateSelling
             'nobody_yet' => (clone $nobodyYet)->count(),
             'questions' => (clone $questions)->count(),
             'unanswered' => (clone $unanswered)->count(),
+            'credit_requests' => AppraisalMatchAgent::query()->where('credit_status', 'requested')->count(), // Sprint 70.1
             'call_seller' => (clone $unanswered)->where('received_at', '<=', $now->copy()->subHours(HqFollowUp::CALL_AFTER_HOURS))->count(),
         ];
 
         $needs = array_values(array_filter([
             $counts['awaiting'] > 0 ? ['label' => $this->plural($counts['awaiting'], 'listing waits', 'listings wait').' for HQ to check before going live', 'href' => '/admin/approvals', 'tone' => 'alert'] : null,
             $counts['nobody_yet'] > 0 ? ['label' => $this->plural($counts['nobody_yet'], 'assisted seller has', 'assisted sellers have').' no agency yet', 'href' => '/admin/private-selling/assisted?show=nobody', 'tone' => 'alert'] : null,
+            $counts['credit_requests'] > 0 ? ['label' => $this->plural($counts['credit_requests'], 'agency asks', 'agencies ask').' for a lead fee back', 'href' => '/admin/private-selling/assisted#credits-title', 'tone' => 'alert'] : null,
             $counts['questions'] > 0 ? ['label' => $this->plural($counts['questions'], 'new question', 'new questions').' from home owners', 'href' => '/admin/enquiries?type=seller', 'tone' => 'normal'] : null,
             $counts['call_seller'] > 0 ? ['label' => $this->plural($counts['call_seller'], 'buyer has', 'buyers have').' waited over '.HqFollowUp::CALL_AFTER_HOURS.' hours: call the seller', 'href' => '/admin/private-selling/follow-up?show=call', 'tone' => 'alert'] : null,
             $counts['unanswered'] > $counts['call_seller'] ? ['label' => $this->plural($counts['unanswered'] - $counts['call_seller'], 'buyer enquiry', 'buyer enquiries').' unanswered for over '.self::UNANSWERED_HOURS.' hours', 'href' => '/admin/private-selling/follow-up', 'tone' => 'normal'] : null,
@@ -99,7 +102,8 @@ class HqPrivateSelling
 
         return [
             'privateListings' => Listing::acrossAgencies()->whereNull('agency_id')->where('status', 'pending_approval')->count(),
-            'privateAssisted' => AppraisalMatch::query()->where('status', 'open')->where('accepted_count', 0)->where('due_at', '<=', $now)->count(),
+            'privateAssisted' => AppraisalMatch::query()->where('status', 'open')->where('accepted_count', 0)->where('due_at', '<=', $now)->count()
+                + AppraisalMatchAgent::query()->where('credit_status', 'requested')->count(), // Sprint 70.1: lead fee credits to decide
             'privateQuestions' => PartnerEnquiry::query()->where('type', EnquiryType::Seller)->where('status', QuestionStatus::New)->count(),
             'privateFollowUp' => Enquiry::query()->whereIn('listing_id', $hqListingIds)->where('status', EnquiryStatus::New)
                 ->whereNull('first_replied_at')->where('received_at', '<=', $now->copy()->subHours(self::UNANSWERED_HOURS))->count(),

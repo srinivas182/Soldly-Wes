@@ -53,7 +53,7 @@ class AppraisalRequestController extends Controller
             'maxPicks' => AgentDirectory::MAX_PICKS,
             'consent' => config('consent.main_appraisal_request.text'),
             'consentMatch' => config('consent.main_appraisal_match.text'),
-            'places' => AppraisalMatch::PLACES,
+            'places' => AppraisalMatch::places(),
         ]);
     }
 
@@ -140,7 +140,7 @@ class AppraisalRequestController extends Controller
         return Inertia::render('platform/appraisal-sent', [
             'sentTo' => is_array($sentTo) ? array_values(array_filter($sentTo, 'is_string')) : [],
             'matched' => is_array($matched) ? ['suburb' => (string) ($matched['suburb'] ?? ''), 'agents' => (int) ($matched['agents'] ?? 0)] : null,
-            'places' => AppraisalMatch::PLACES,
+            'places' => AppraisalMatch::places(),
         ]);
     }
 

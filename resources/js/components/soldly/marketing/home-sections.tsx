@@ -41,7 +41,7 @@ export function platformModules(
             key: 'leads',
             icon: BadgeDollarSign,
             title: 'Seller leads near you',
-            text: `Home owners selling privately with ${name} who want an expert are matched with verified agencies nearby. Accept a request and you’re connected.`,
+            text: `Home owners selling privately with ${name} who want an expert are matched with verified agencies nearby. The first agency to accept pays a small lead fee and gets the seller to itself.`,
             link: 'See seller leads',
         },
         {

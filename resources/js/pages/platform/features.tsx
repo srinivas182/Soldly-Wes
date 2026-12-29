@@ -141,7 +141,7 @@ function modules(name: string): Module[] {
             name: 'Seller leads near you',
             title: 'Home owners near you, sent to you.',
             challenge: 'Owners who sell privately to save on commission are usually lost leads, even when they would value an expert’s help.',
-            way: `Owners selling privately with ${name} who want an expert are matched with verified agencies nearby. You see the suburb, the type of home and the timing, then accept and you’re connected. Private selling stays with ${name}, so you never compete with your own platform.`,
+            way: `Owners selling privately with ${name} who want an expert are matched with verified agencies nearby. You see the suburb, the type of home and the timing, then accept and pay a small lead fee, and the seller is yours alone. Private selling stays with ${name}, so you never compete with your own platform.`,
             includes: [
                 'Requests only from home owners near your offices',
                 'The suburb, home and timing before you accept',

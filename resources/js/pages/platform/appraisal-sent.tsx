@@ -19,10 +19,15 @@ export default function AppraisalSent({ sentTo, matched, places }: AppraisalSent
                 {matched ? (
                     <>
                         <p className="mt-4">
-                            We told {matched.agents} {matched.agents === 1 ? 'agent who covers' : 'agents who cover'} {matched.suburb}. The first{' '}
-                            {places} to accept get your details and will contact you.
+                            We told {matched.agents} {matched.agents === 1 ? 'agent who covers' : 'agents who cover'} {matched.suburb}.{' '}
+                            {places === 1
+                                ? 'The first to accept becomes your agent and will contact you.'
+                                : `The first ${places} to accept get your details and will contact you.`}
                         </p>
-                        <p className="mt-2">We'll email you as each one accepts. If nobody has within four business hours, we'll let you know.</p>
+                        <p className="mt-2">
+                            {places === 1 ? "We'll email you when they accept." : "We'll email you as each one accepts."} If nobody has within four
+                            business hours, we'll let you know.
+                        </p>
                     </>
                 ) : (
                     <>
