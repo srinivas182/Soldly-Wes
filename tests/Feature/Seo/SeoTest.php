@@ -59,8 +59,8 @@ class SeoTest extends TestCase
 
         $response->assertSee('<meta name="robots" content="index, follow, max-image-preview:large">', false)
             ->assertSee('<link rel="canonical" href="http://localhost/">', false)
-            ->assertSee('<meta property="og:title" content="Build your own agency. Say yes to every seller. · SoldSolo">', false) // Sprint 65.1
-            ->assertSee('<meta name="description" content="Offer sellers the option that suits them', false)
+            ->assertSee('<meta property="og:title" content="Build your own agency. Win more sellers. · SoldSolo">', false) // Sprint 65.1
+            ->assertSee('<meta name="description" content="Your brand, website, CRM and portals in one login', false)
             ->assertSee('<html lang="en-AU">', false)
             ->assertDontSee('fonts.bunny.net');
 

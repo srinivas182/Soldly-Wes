@@ -11,7 +11,6 @@ import {
     FinalCta,
     Founding,
     type FoundingOffer,
-    IncomeCalculator,
     Integrations,
     Pains,
     PlatformMap,
@@ -197,8 +196,8 @@ export default function PlatformHome({
     return (
         <PlatformLayout
             tone="dark"
-            title="Build your own agency. Say yes to every seller."
-            description={`Offer sellers the option that suits them, from a private sale to full service, and earn at every level. List everywhere in one click and run your whole agency from one login.${fromCents ? ` Plans from ${formatCents(fromCents)} a month.` : ''}`}
+            title="Build your own agency. Win more sellers."
+            description={`Your brand, website, CRM and portals in one login, with home owners near you sent to you as leads. List everywhere in one click.${fromCents ? ` Plans from ${formatCents(fromCents)} a month.` : ''}`}
         >
             <HeroCarousel name={name} trialDays={trialDays} />
             <AudienceJourney
@@ -213,7 +212,6 @@ export default function PlatformHome({
             <PlatformMap name={name} />
             <Pains name={name} />
             <DemoBand name={name} />
-            <IncomeCalculator name={name} plans={plans} />
             <Integrations name={name} />
             <DesignsStrip />
             <AustralianRules name={name} />

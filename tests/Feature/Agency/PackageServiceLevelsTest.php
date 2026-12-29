@@ -10,7 +10,6 @@ use App\Domain\Storefront\Models\Storefront;
 use App\Domain\Storefront\PackageTemplates;
 use App\Models\User;
 use Database\Seeders\SellerPackageSeeder;
-use Inertia\Testing\AssertableInertia;
 use Tests\Feature\Billing\BillingTestCase;
 
 /** Sprint 15C.2: each package says who does the work; sellers read it on the card. */
@@ -57,7 +56,8 @@ class PackageServiceLevelsTest extends BillingTestCase
         $this->assertSame('You run the inspections and talk to buyers; we list and market your home', $diy->toPublicArray()['included'][0]);
         $this->assertFalse(PackageServices::agentRunsInspections($diy));
 
-        $this->get('/agency/packages')->assertInertia(fn (AssertableInertia $page) => $page->where('levels.full', 'Agent sells it')->where('jobs.negotiate', 'Negotiate offers'));
+        $this->assertSame('Agent sells it', PackageServices::LEVELS['full']);
+        $this->assertSame('Negotiate offers', PackageServices::JOBS['negotiate'][0]);
     }
 
     public function test_editing_without_the_service_fields_keeps_them_and_add_ons_have_no_jobs(): void

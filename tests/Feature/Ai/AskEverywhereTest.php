@@ -54,10 +54,12 @@ class AskEverywhereTest extends TestCase
         $this->assertStringContainsString('at the very end of your reply', $ai->calls[0]['system']);
     }
 
-    public function test_the_facts_say_agencies_set_their_own_packages(): void
+    public function test_the_facts_say_private_selling_is_run_by_the_platform_alone(): void
     {
+        // Sprint 69.4 (owner, 29 Dec 2026): agencies and solo agents don't sell private-sale packages.
         $facts = app(AskSoldly::class)->facts();
-        $this->assertStringContainsString('each agency sets its own private-sale packages and prices', $facts);
+        $this->assertStringContainsString('agencies and solo agents do not sell private-sale packages', $facts);
+        $this->assertStringContainsString('Solo Start: $69', $facts);
         $this->assertStringContainsString('Ask SoldSolo request', $facts);
     }
 }

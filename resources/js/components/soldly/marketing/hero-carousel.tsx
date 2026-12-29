@@ -60,68 +60,37 @@ function Live({ label, fix = false }: { label: string; fix?: boolean }) {
     );
 }
 
-/** Example packages at four levels of service (owner, 28 Dec 2026): no prices, full service first. */
-const LEVELS: [string, number, string, string, string[], string][] = [
-    [
-        'Agent does it all',
-        4,
-        'Full service',
-        'You manage the whole sale.',
-        ['Full campaign', 'All inspections', 'Negotiation to sold'],
-        'Your commission',
-    ],
-    [
-        'Agent does most',
-        3,
-        'Shared service',
-        'You handle the key stages.',
-        ['Listing and photos', 'Open homes', 'Offer negotiation'],
-        'Set fee + success fee',
-    ],
-    [
-        'Agent helps out',
-        2,
-        'Agent-assisted',
-        'The seller leads, with your help.',
-        ['Listing and portals', 'Pricing guidance', 'Help with offers'],
-        'Set fee upfront',
-    ],
-    ['Seller does it all', 1, 'Go it alone', 'The seller runs their own sale.', ['Appraisal', 'Signs', 'Phone support'], 'Support fee upfront'],
+/** Seller leads near the agency (Sprint 69.4): owners selling privately on the platform who asked for an agent's help. */
+const LEADS: [string, string, string, string][] = [
+    ['Manly NSW', 'House, 4 bedrooms', 'Selling in the next 3 months', 'Wants help with open homes and offers'],
+    ['Paddington QLD', 'Townhouse, 3 bedrooms', 'Selling as soon as possible', 'Wants a price review'],
+    ['Noosa Heads QLD', 'Unit, 2 bedrooms', 'Selling in 3 to 6 months', 'Wants you to run the whole sale'],
 ];
 
-export function PackageLevels({ wide = false }: { wide?: boolean }) {
+export function SellerLeads({ wide = false }: { wide?: boolean }) {
     return (
         <figure className="bg-brand-cream text-brand-ink rounded-2xl p-4 sm:p-5">
-            <figcaption className="text-brand-muted mb-3 text-xs font-semibold">Example packages</figcaption>
-            <ul className={cn('grid gap-3', wide ? 'grid-cols-4' : 'grid-cols-2')}>
-                {LEVELS.map(([who, level, title, text, items, paid]) => (
-                    <li key={title} className="border-brand-line text-brand-ink flex flex-col rounded-xl border bg-white p-3.5">
-                        <span className="flex gap-1" aria-hidden="true">
-                            {[1, 2, 3, 4].map((n) => (
-                                <i key={n} className={cn('h-1.5 flex-1 rounded-full', n <= level ? 'bg-brand-green' : 'bg-[#dfe4e1]')} />
-                            ))}
-                        </span>
-                        <span className="text-brand-muted mt-2.5 text-xs">{who}</span>
-                        <b className="font-display mt-0.5 text-base leading-tight">{title}</b>
-                        <span className="text-brand-muted mt-1 text-xs">{text}</span>
-                        <ul className="mt-2.5 space-y-1 text-xs">
-                            {items.map((i) => (
-                                <li key={i} className="flex gap-1.5">
-                                    <span className="text-brand-green" aria-hidden="true">
-                                        ✓
-                                    </span>
-                                    {i}
-                                </li>
-                            ))}
-                        </ul>
-                        <span className="border-brand-line mt-auto border-t pt-2.5 text-xs">
-                            <span className="text-brand-muted block">How you’re paid</span>
-                            <b>{paid}</b>
+            <figcaption className="text-brand-muted mb-3 text-xs font-semibold">New seller leads near you</figcaption>
+            <ul className={cn('grid gap-3', wide ? 'grid-cols-3' : 'grid-cols-1')}>
+                {LEADS.map(([suburb, home, timing, help], i) => (
+                    <li key={suburb} className="border-brand-line flex flex-col rounded-xl border bg-white p-4">
+                        <span className="text-brand-muted text-xs">Private seller</span>
+                        <b className="font-display mt-0.5 text-lg leading-tight">{suburb}</b>
+                        <span className="mt-1 text-sm">{home}</span>
+                        <span className="text-brand-muted text-sm">{timing}</span>
+                        <span className="bg-brand-mint text-brand-green mt-3 rounded-lg px-2.5 py-1.5 text-xs font-semibold">{help}</span>
+                        <span
+                            className={cn(
+                                'mt-3 rounded-full px-3 py-1.5 text-center text-xs font-semibold',
+                                i === 0 ? 'bg-brand-ink text-white' : 'border-brand-line border',
+                            )}
+                        >
+                            {i === 0 ? 'Accept and connect' : 'View request'}
                         </span>
                     </li>
                 ))}
             </ul>
-            <p className="mt-3 text-center text-sm font-medium">Your packages. Your inclusions. Your prices.</p>
+            <p className="mt-3 text-center text-sm font-medium">Verified local agencies only. You see the suburb and timing before you accept.</p>
         </figure>
     );
 }
@@ -147,8 +116,8 @@ export function heroSlides(name: string): Slide[] {
             tab: 'Platform',
             tabLine: 'Your whole agency, one login',
             kicker: 'The modern agency model',
-            title: 'Build your own agency. Say yes to every seller.',
-            text: 'Offer sellers the option that suits them, from a private sale to full service, and earn at every level. Win trust in your local area, list everywhere in one click, and run your whole agency from one login.',
+            title: 'Build your own agency. Win more sellers.',
+            text: 'Your brand, website, CRM and portals in one login, with home owners near you sent to you as leads. Win trust in your local area, list everywhere in one click, and run your whole agency from one place.',
             visual: (
                 <>
                     <Frame
@@ -157,9 +126,9 @@ export function heroSlides(name: string): Slide[] {
                         className="top-6 left-8 w-[590px]"
                     />
                     <Pop className="top-[300px] -left-2 w-60">
-                        <span className="text-brand-muted text-xs">Package paid to your agency</span>
-                        <p className="font-display text-brand-green text-3xl font-extrabold">$1,495</p>
-                        <span className="text-brand-muted text-xs">Plus package, 12 Ocean Pde</span>
+                        <span className="text-brand-muted text-xs">New seller lead</span>
+                        <p className="font-display text-brand-green text-2xl font-extrabold">Manly NSW</p>
+                        <span className="text-brand-muted text-xs">House, selling in the next 3 months</span>
                     </Pop>
                     <Pop className="top-60 -right-2 w-72">
                         <p className="font-semibold">12 Ocean Pde is live</p>
@@ -178,14 +147,14 @@ export function heroSlides(name: string): Slide[] {
             ),
         },
         {
-            key: 'income',
-            tab: 'New income',
-            tabLine: 'Fixed-fee packages, paid to you',
-            title: 'Say yes to every seller. Earn at every level.',
-            text: 'Not every owner wants to pay full commission, and they don’t have to be a lost lead. Offer fixed-fee packages under your own brand, with payment direct to your Stripe account and your agents on hand when sellers need them.',
+            key: 'leads',
+            tab: 'Seller leads',
+            tabLine: 'Home owners near you',
+            title: 'Home owners near you, sent to you.',
+            text: `Owners who sell privately with ${name} and want an expert are matched with verified agencies nearby. Accept a request and you’re connected, with their details in your pipeline. Private selling stays with ${name}, so you never compete with your own platform.`,
             visual: (
                 <div className="absolute top-6 left-0 w-[680px]">
-                    <PackageLevels wide />
+                    <SellerLeads wide />
                 </div>
             ),
         },

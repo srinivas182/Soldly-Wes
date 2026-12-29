@@ -27,12 +27,12 @@ const steps: [string, string, string[]][] = [
         ],
     ],
     [
-        'Go live and say yes to every seller',
-        'Launch your brand, set your packages and start listing.',
+        'Go live and win more sellers',
+        'Launch your brand and start listing.',
         [
             'Launch your agency website, agent sites and listing pages together',
-            'Create private, agent-assisted and full-service packages at your own prices',
-            'Connect Stripe so package payments go straight to your agency',
+            'Bring your team in, each with their own login and website',
+            'Accept seller leads from home owners near you',
             'Connect realestate.com.au and Domain, and publish to socialrealestate.ai',
         ],
     ],
@@ -91,7 +91,7 @@ export default function HowItWorks() {
             <FinalCta
                 name={name}
                 trialDays={14}
-                title="Ready to say yes to every seller?"
+                title="Ready to win more sellers?"
                 text={`Launch your own agency or bring your existing one across. Try ${name} free for 14 days, and we’ll move your data at no cost.`}
                 note="No card needed. No setup fee. No lock-in contract."
             />

@@ -35,7 +35,7 @@ class AgentPricingTest extends TestCase
         $this->assertSame(3, app(AgentPricing::class)->apply());
         $pro = AgencyPlan::query()->where('slug', 'pro')->firstOrFail();
         $this->assertSame([AgencyPlan::PER_AGENCY, 10000, 0, 14900, 149000], [$pro->pricing_model, $pro->monthly_price_cents, $pro->included_agents, $pro->extra_agent_monthly_cents, $pro->extra_agent_yearly_cents]);
-        $this->assertSame('Your own sales packages for every type of seller', AgencyPlan::query()->where('slug', 'starter')->firstOrFail()->features[0]);
+        $this->assertSame('Seller leads from home owners near you', AgencyPlan::query()->where('slug', 'starter')->firstOrFail()->features[0]);
         $this->assertContains('Agency and agent websites on a '.Brand::name().' web address', AgencyPlan::query()->where('slug', 'starter')->firstOrFail()->features);
 
         // An agency with 4 agents on Pro: $100 + 4 × $149 a month (agency fee $100 from Sprint 53.5).

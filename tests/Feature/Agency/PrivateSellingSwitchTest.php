@@ -42,19 +42,19 @@ class PrivateSellingSwitchTest extends BillingTestCase
         return ['name' => 'Portal Basic', 'summary' => 'Listed on the portals', 'price' => '600', 'billing_note' => 'Until sold', 'features' => ['realestate.com.au'], ...$overrides];
     }
 
-    public function test_switching_private_selling_off_hides_packages_from_sellers(): void
+    public function test_agency_storefronts_never_sell_packages_and_private_selling_cannot_be_switched_on(): void
     {
-        $this->get('http://harbour.stores.soldly.test/')->assertInertia(fn (AssertableInertia $page) => $page->has('packages', 4));
+        // Sprint 69.4 (owner, 29 Dec 2026): private selling is run by Soldly alone, even for an agency that had it on.
+        $this->assertTrue($this->agency->refresh()->private_selling_enabled);
+        $this->get('http://harbour.stores.soldly.test/')->assertInertia(fn (AssertableInertia $page) => $page->has('packages', 0));
+        $this->assertFalse($this->storefront->offersPrivateSelling());
 
+        $this->actingAs($this->principal)->put('/agency/packages/private-selling', ['private_selling_enabled' => true])
+            ->assertSessionHasErrors('private_selling_enabled');
         $this->actingAs($this->principal)->put('/agency/packages/private-selling', ['private_selling_enabled' => false])
             ->assertSessionHas('status', 'private-selling-off');
         $this->assertFalse($this->agency->refresh()->private_selling_enabled);
-        auth()->logout();
-
-        $this->get('http://harbour.stores.soldly.test/')->assertInertia(fn (AssertableInertia $page) => $page->has('packages', 0));
-        $this->actingAs($this->principal)->get('/agency/packages')->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('privateSelling', false)
-            ->missing('minimumCents'));
+        $this->actingAs($this->principal)->get('/agency/packages')->assertInertia(fn (AssertableInertia $page) => $page->component('areas/agency/private-selling-moved'));
     }
 
     public function test_new_agencies_start_with_private_selling_off(): void
@@ -82,13 +82,6 @@ class PrivateSellingSwitchTest extends BillingTestCase
 
         $this->assertSame(['website'], $this->storefront->ownPackages()->where('name', 'Website only')->sole()->channels);
         $this->assertNull($this->storefront->ownPackages()->where('name', 'Drone')->sole()->channels); // add-ons publish nowhere themselves
-    }
-
-    public function test_sellers_see_where_each_package_is_listed(): void
-    {
-        $this->get('http://harbour.stores.soldly.test/')->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('packages.0.channels', ['website'])
-            ->where('packages.1.channels', ['website', 'rea', 'domain']));
     }
 
     public function test_hq_has_no_minimum_price_setting_any_more(): void

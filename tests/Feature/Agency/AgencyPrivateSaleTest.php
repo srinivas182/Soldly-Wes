@@ -50,11 +50,9 @@ class AgencyPrivateSaleTest extends BillingTestCase
         $this->assertSame(4, $own->where('is_addon', true)->count());
         $this->assertSame(11, SellerPackage::query()->whereNull('storefront_id')->count()); // templates untouched (plus SoldSolo's own contract bundle and landlord packages, which are not copied)
 
-        // The storefront shows the agency's packages, not add-ons and not SoldSolo's.
+        // Sprint 69.4: private selling is run by Soldly alone, so an agency's storefront shows no packages.
         $this->storefront->ownPackages()->where('slug', 'plus')->update(['price_cents' => 99900]);
-        $this->get('http://harbour.stores.soldly.test/')->assertInertia(fn (AssertableInertia $page) => $page
-            ->has('packages', 4)
-            ->where('packages.2.price_cents', 99900));
+        $this->get('http://harbour.stores.soldly.test/')->assertInertia(fn (AssertableInertia $page) => $page->has('packages', 0));
     }
 
     public function test_agencies_manage_their_own_packages_and_add_ons(): void
@@ -94,11 +92,10 @@ class AgencyPrivateSaleTest extends BillingTestCase
         $this->actingAs($this->principal)->delete('/agency/packages/'.$other->id)->assertRedirect();
         $this->assertNull($other->fresh());
 
+        // Sprint 69.4: the page explains that private selling is run by Soldly and points to leads.
         $this->actingAs($this->principal)->get('/agency/packages')->assertInertia(fn (AssertableInertia $page) => $page
-            ->component('areas/agency/packages')
-            ->has('packages', 1)
-            ->where('missingTemplates', 8)
-            ->where('signupUrl', 'http://harbour.stores.soldly.test/register'));
+            ->component('areas/agency/private-selling-moved')
+            ->where('note', fn ($note) => str_contains($note, 'never compete with you')));
     }
 
     public function test_other_agencies_packages_and_soldlys_cannot_be_edited(): void

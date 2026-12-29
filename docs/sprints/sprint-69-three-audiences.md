@@ -18,13 +18,13 @@ with that. HQ lists private sellers through HQ's own accounts once Wes confirms 
 |---|---|---|
 | 69.1 | Solo agent plans: plan audience, three default plans, Admin → Pricing, Billing | Done |
 | 69.2 | Solo agent sign-up with the licence check; one-person back office | Done |
-| 69.3 | Website: home page journey, Why us for each segment, pricing tabs | This PR |
-| 69.4 | Private selling locked off on agency and solo plans | |
+| 69.3 | Website: home page journey, Why us for each segment, pricing tabs | Done |
+| 69.4 | Private selling only with Soldly; agency wording without private-sale packages (was 70.3) | This PR |
 | 69.5 | HQ switch to open private selling; Private selling desk and menu | |
 | 69.6 | Desk pages: Sellers, Assisted sellers, Buyer follow-up; send-back templates; seller reminders | |
 | 70.1 | Paid assisted leads | |
 | 70.2 | "Your agent" in the seller's back office; notifications | |
-| 70.3 | Agency wording without private-sale packages | |
+| 70.3 | (Moved into 69.4, so no page promises what agencies can no longer do) | Done in 69.4 |
 | 70.4 | Stories and retest pack | |
 
 ## Market check
@@ -114,3 +114,43 @@ answer first.
 **Tests**
 - `ThreeAudiencesTest`: the home page's journey data, the pricing tabs open and closed, the Why pages.
 - `audiences.test.tsx`, `why-audience.test.tsx`, `sell-pages.test.tsx`: the answers, the tabs and the links.
+
+## 69.4 Private selling only with Soldly
+
+**Owner decision (29 Dec 2026):** agencies and solo agents can never switch private selling on; if they could,
+Soldly would compete with its own customers. No live agency sells packages yet, so nothing needs carrying over.
+
+**Market check.** Mantis and Buymyplace both sell private-sale packages to owners and software to agents, so the
+same company competes with its own customers for the same seller. realestate.com.au and Domain avoid this only by
+selling advertising, not service. Soldly separates them: owners buy packages from Soldly; agencies get the owners who
+want help as leads.
+
+**Built**
+- `Storefront::offersPrivateSelling()` is true for Soldly's own storefront only. Agency storefronts, the website
+  plans section, the website bot and checkout never offer agency packages; checkout says
+  "<agency> doesn't sell private-sale packages. Packages are sold by Soldly."
+- The private-selling switch can be turned off but not on (with the reason shown). The Packages and pricing menu
+  item is gone; its address shows a short page explaining the change, with links to New leads and Portals.
+- Migration: every agency's switch goes off and their own packages stop selling. Nothing is deleted; orders and
+  success fees on packages sold before keep working.
+- The demo agency and developer sandboxes no longer switch private selling on.
+- Agency wording rewritten so no page promises packages (this was 70.3, brought forward so the site is never
+  wrong):
+  - Home: "Build your own agency. Win more sellers."; the second hero slide is "Home owners near you, sent to
+    you." with example seller leads; the module card is "Seller leads near you"; "Sound familiar?" now answers the
+    DIY seller with leads; the package income calculator and the "Payments" integrations are removed.
+  - How it works step 3: "Go live and win more sellers", with team and seller leads instead of packages and Stripe.
+  - Why us for agencies: journey steps 1 and 4, and the "Seller leads near you" module replacing packages.
+  - /for-agencies, page titles and descriptions, the Starter plan's first line ("Seller leads from home owners
+    near you", reworded on live plans HQ never edited), sign-up and welcome lines.
+  - FAQs: "Does my agency sell private-sale packages?", "How do seller leads work?", "I work on my own. Is there a
+    plan for me?" (price from Admin), own domain on Solo Pro and Solo Max.
+  - FeatureCatalogue: the agency package items are replaced by "Seller leads near you".
+  - Ask Soldly knows private selling is Soldly's alone and knows the solo plans.
+- Every claim about leads is true today: "match me with agents" already tells verified agencies covering the
+  suburb and connects the ones who accept. 70.1 adds HQ's lead fee.
+
+**Tests**
+- Updated: `PrivateSellingSwitchTest`, `AgencyPrivateSaleTest`, `EasierPackagesTest`, `PackageServiceLevelsTest`,
+  `SellerCheckoutTest`, `SuccessFeeTest`, `DemoFixturesTest`, `StorefrontRoutingTest`, `AskEverywhereTest`,
+  `AgentPricingTest`, `HomeWordingTest`, `SeoTest`, and the platform page tests.

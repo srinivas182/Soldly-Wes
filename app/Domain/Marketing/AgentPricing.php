@@ -19,7 +19,7 @@ class AgentPricing
     /** slug => [per-agent monthly cents, max offices, summary, card features, tools off by default] */
     public const PLANS = [
         'starter' => [9900, 1, 'Everything you need to launch and run your own agency.', [
-            'Your own sales packages for every type of seller',
+            'Seller leads from home owners near you',
             'One-click publishing to realestate.com.au, Domain and socialrealestate.ai',
             'Agency and agent websites on a :brand web address',
             'Contacts, seller pipeline and a daily call list',
@@ -48,7 +48,8 @@ class AgentPricing
         'Auto-publish to socialrealestate.ai, plus realestate.com.au and Domain' => 'One-click publishing to realestate.com.au, Domain and socialrealestate.ai',
         'A website for the agency and every agent, on a sub-domain' => 'Agency and agent websites on a :brand web address',
         'AI listing studio and online listing authority' => 'AI listing studio and online agency agreements',
-        'Your own private-sale packages, paid to you' => 'Your own sales packages for every type of seller',
+        'Your own private-sale packages, paid to you' => 'Seller leads from home owners near you', // Sprint 69.4
+        'Your own sales packages for every type of seller' => 'Seller leads from home owners near you', // Sprint 69.4
         'Paid ads for listings and agents' => 'Create and run paid ads (ad spend not included)',
         'Goals, scorecards and AI lead briefs' => 'Team goals, scorecards and AI lead summaries',
         'Your own domain and the template editor' => 'Use your own domain name',
@@ -75,7 +76,7 @@ class AgentPricing
         $n = 0;
         foreach (AgencyPlan::query()->get() as $plan) {
             $features = array_map(fn ($f) => self::line(self::RENAMED[$f] ?? (string) $f), (array) $plan->features);
-            $packages = self::line(self::RENAMED['Your own private-sale packages, paid to you']);
+            $packages = self::line(self::RENAMED['Your own sales packages for every type of seller']);
             if (in_array($packages, $features, true)) {
                 $features = [$packages, ...array_values(array_filter($features, fn ($f) => $f !== $packages))];
             }

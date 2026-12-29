@@ -90,8 +90,8 @@ class SellerCheckout
 
         $lines = []; // [description, unit cents, package, is add-on]
         if ($packageSlug !== null && $packageSlug !== $current?->slug) {
-            if (! $storefront->offersPrivateSelling()) { // the agency switched private selling off (Sprint 30.2)
-                throw ValidationException::withMessages(['package' => "{$storefront->name} isn't offering private-selling packages right now. Please contact them."]);
+            if (! $storefront->offersPrivateSelling()) { // Sprint 69.4: only Soldly sells private-sale packages
+                throw ValidationException::withMessages(['package' => "{$storefront->name} doesn't sell private-sale packages. Packages are sold by ".Brand::name().'.']);
             }
             $package = $catalog->get($packageSlug);
             if ($package === null || $package->is_addon || $package->audience !== $this->audienceFor($listing)) {

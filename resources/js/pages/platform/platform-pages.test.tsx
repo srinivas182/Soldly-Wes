@@ -55,14 +55,14 @@ describe('SoldSolo for agencies home page (Sprint 52.2)', () => {
     it('opens with the platform for agencies, six slides chosen with tabs, and a pause button', () => {
         render(<PlatformHome plans={plans} faqs={faqs} />);
 
-        expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Build your own agency. Say yes to every seller.');
+        expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Build your own agency. Win more sellers.');
         expect(screen.getByText('The modern agency model')).toBeInTheDocument();
         const tabs = screen.getAllByRole('tab');
         expect(tabs).toHaveLength(6);
         expect(tabs[0]).toHaveAttribute('aria-selected', 'true');
-        fireEvent.click(screen.getByRole('tab', { name: /New income/ }));
-        expect(screen.getByRole('tab', { name: /New income/ })).toHaveAttribute('aria-selected', 'true');
-        expect(screen.getByText('Say yes to every seller. Earn at every level.')).toBeVisible();
+        fireEvent.click(screen.getByRole('tab', { name: /Seller leads/ }));
+        expect(screen.getByRole('tab', { name: /Seller leads/ })).toHaveAttribute('aria-selected', 'true');
+        expect(screen.getByText('Home owners near you, sent to you.')).toBeVisible(); // Sprint 69.4
         fireEvent.keyDown(screen.getByRole('tablist'), { key: 'ArrowRight' });
         expect(screen.getByRole('tab', { name: /Portals/ })).toHaveAttribute('aria-selected', 'true');
         expect(screen.getByRole('button', { name: 'Pause the slides' })).toBeInTheDocument();
@@ -71,24 +71,18 @@ describe('SoldSolo for agencies home page (Sprint 52.2)', () => {
 
     it('links every module to its part of Why SoldSolo by name', () => {
         render(<PlatformHome plans={plans} faqs={faqs} />);
-        expect(screen.getByRole('link', { name: 'See sales packages' })).toHaveAttribute('href', '/features#packages');
+        expect(screen.getByRole('link', { name: 'See seller leads' })).toHaveAttribute('href', '/features#leads');
         expect(screen.getByRole('link', { name: 'See how switching works' })).toHaveAttribute('href', '/features#move');
         expect(screen.getByRole('link', { name: 'See Ask SoldSolo' })).toHaveAttribute('href', '/features#ai');
         expect(screen.getByRole('heading', { name: 'Switch in a day, with a plan to keep your listings live.' })).toBeInTheDocument();
         expect(screen.queryByText(/Nothing is lost|never see a gap/)).not.toBeInTheDocument();
     });
 
-    it('works out the income with the real plan price', () => {
+    it('no longer sells agencies on package income (Sprint 69.4)', () => {
         render(<PlatformHome plans={plans} faqs={faqs} />);
-        const form = screen.getByRole('form', { name: 'What could those lost listings be worth?' });
-        expect(within(form).getByText('$2,990')).toBeInTheDocument();
-        expect(within(form).getByText('−$149')).toBeInTheDocument();
-        expect(within(form).getByText('$2,841')).toBeInTheDocument();
-        expect(within(form).getByText('That’s $34,092 a year.')).toBeInTheDocument();
-        expect(within(form).getByText('Income if those sellers go elsewhere')).toBeInTheDocument();
-        expect(within(form).getByText(/Example only, not a guarantee of income/)).toBeInTheDocument();
-        fireEvent.change(within(form).getByLabelText('Extra sellers you could win each month'), { target: { value: '10' } });
-        expect(within(form).getByText('$14,801')).toBeInTheDocument();
+        expect(screen.queryByRole('form', { name: 'What could those lost listings be worth?' })).not.toBeInTheDocument();
+        expect(screen.queryByText(/Earn at every level|private-sale packages/)).not.toBeInTheDocument();
+        expect(screen.getByText('Meet the owners who sell privately.')).toBeInTheDocument();
     });
 
     it('shows every plan with its price and a trial link', () => {

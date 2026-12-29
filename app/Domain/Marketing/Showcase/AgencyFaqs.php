@@ -52,6 +52,8 @@ class AgencyFaqs
             'agent_from' => $perAgent ? self::money((int) $starter->extra_agent_monthly_cents) : null,
             'agency_fee' => $perAgent ? self::money((int) $starter->monthly_price_cents) : null,
             'solo_total' => $perAgent ? self::money((int) $starter->monthly_price_cents + (int) $starter->extra_agent_monthly_cents) : null,
+            // Sprint 69.4: the cheapest plan for an agent trading on their own.
+            'solo_from' => ($solo = AgencyPlan::query()->forSolo()->purchasable()->min('monthly_price_cents')) !== null ? self::money((int) $solo) : null,
             'trial_days' => is_numeric($trial) ? (string) (int) $trial : '14',
             'referral_rate' => self::number($this->partners->all()['rates']['agency']),
         ];

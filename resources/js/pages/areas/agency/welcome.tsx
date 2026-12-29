@@ -112,7 +112,7 @@ export default function Welcome({ agency, url, website, plan, trialEnds, agents,
                                 ? ['Your own web address and agent profile']
                                 : [
                                       'Your team page, which lists each agent as you invite them',
-                                      'Private-sale packages sellers can buy from you, paid to you',
+                                      'Seller leads from home owners near you, ready to accept',
                                   ]),
                             'Your back office: contacts, listings, enquiries and offers',
                         ].map((t) => (

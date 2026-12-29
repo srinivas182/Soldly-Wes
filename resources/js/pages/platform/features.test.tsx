@@ -27,7 +27,8 @@ describe('Why SoldSolo (Sprint 52.3)', () => {
         expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('From day one to sold, all in one place.');
         const journey = screen.getByRole('list', { name: /journey/ });
         expect(within(journey).getAllByRole('listitem')).toHaveLength(9);
-        expect(JOURNEY[0]).toEqual(['Set up', 'Choose your plan, design, team and seller packages.']);
+        expect(JOURNEY[0]).toEqual(['Set up', 'Choose your plan, design and team.']);
+        expect(JOURNEY[3]).toEqual(['Win more sellers', 'Accept seller leads from home owners near you.']); // Sprint 69.4
         expect(JOURNEY.map(([t]) => t)).toContain('Switch or start fresh');
         expect(
             roadPath([
@@ -40,19 +41,18 @@ describe('Why SoldSolo (Sprint 52.3)', () => {
 
     it('gives every module its challenge, the SoldSolo way and an anchor the home page links to', () => {
         const { container } = render(<Features areas={areas} count={1} />);
-        for (const key of ['packages', 'listings', 'buyers', 'pipeline', 'websites', 'marketing', 'ai', 'team', 'move']) {
+        for (const key of ['leads', 'listings', 'buyers', 'pipeline', 'websites', 'marketing', 'ai', 'team', 'move']) {
             expect(container.querySelector(`section#${key}`)).not.toBeNull();
         }
         expect(screen.getAllByText('The challenge')).toHaveLength(9);
         expect(screen.getAllByText('The SoldSolo way')).toHaveLength(9);
-        expect(screen.getByRole('heading', { name: 'Set up a package for every seller.' })).toBeInTheDocument();
-        expect(screen.getByText('Example packages')).toBeInTheDocument();
-        expect(screen.getByText('Go it alone')).toBeInTheDocument();
-        expect(screen.getByText('Your packages. Your inclusions. Your prices.')).toBeInTheDocument();
+        expect(screen.getByRole('heading', { name: 'Home owners near you, sent to you.' })).toBeInTheDocument();
+        expect(screen.getByText('New seller leads near you')).toBeInTheDocument();
+        expect(screen.queryByText('Example packages')).not.toBeInTheDocument();
         expect(screen.getByText('Use your own domain on Pro and Network.')).toBeInTheDocument();
         expect(screen.getByText(/On your website, it answers buyers’ questions and books appraisals, day and night./)).toBeInTheDocument();
         // Section labels no longer carry step numbers that clash with the journey.
-        expect(screen.getByText('Sales packages for every seller').closest('p')?.textContent).toBe('Sales packages for every seller');
+        expect(screen.getByText('Seller leads near you').closest('p')?.textContent).toBe('Seller leads near you');
     });
 
     it('opens at the section named in the address, such as #listings from the home page', async () => {

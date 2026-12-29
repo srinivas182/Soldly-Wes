@@ -624,10 +624,7 @@ export default function Join({
                                                 ...(plan?.features.slice(0, 5) ?? []),
                                                 ...(solo
                                                     ? ['Your own website with your name on it']
-                                                    : [
-                                                          'Your agency website and a page for every agent',
-                                                          'Your own private-sale packages, paid to you',
-                                                      ]),
+                                                    : ['Your agency website and a page for every agent', 'Seller leads from home owners near you']),
                                             ].map((f) => (
                                                 <li key={f} className="flex gap-2">
                                                     <Check className="text-brand-green mt-0.5 size-4 shrink-0" aria-hidden="true" />
