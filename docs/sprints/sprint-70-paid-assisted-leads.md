@@ -163,10 +163,9 @@ Owner, 30 Dec 2026: add a main-site menu item and page that shows every private 
 changing anything else on the main site; HQ gets a copy of every buyer lead on a private listing and sees how many
 leads each listing has had; add demo private listings with real photos.
 
-**Market check.** realestate.com.au and Domain mix private and agency homes, so a buyer cannot browse private sales
-on their own. Buymyplace lists private homes but its search has no open-home or "new this week" filters and does not
-show the next open home on the card. Soldly's page shows only private sellers' homes, with those filters, and each
-card opens the existing listing page where buyers book, ask and offer.
+**Approach.** The big portals show private and agency homes together. Soldly's page shows only the homes private
+sellers are selling with Soldly, with open-home and "new this week" filters and the next open home on each card, and
+each card opens the existing listing page where buyers book, ask and offer.
 
 - **Homes for sale** (`/homes-for-sale`, `HomesForSale`): the main menu shows "Homes for sale" before Contact us while
   private selling is open (`brand.sellersOpen`); the page redirects to /sell when it is closed. Search by suburb or
