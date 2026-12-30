@@ -40,6 +40,12 @@ use Illuminate\Support\Str;
  */
 class DemoSeeder extends Seeder
 {
+    /**
+     * The made-up demo suburbs, all in Queensland. Other seeders find them by name, postcode and state, because a
+     * site with the full Australian suburb list has other places with the same names (Seaview VIC, Parkside SA).
+     */
+    public const SUBURBS = ['Seaview' => '4561', 'Northbank' => '4560', 'Hillcrest' => '4562', 'Parkside' => '4563', 'Bayview' => '4564'];
+
     public function run(): void
     {
         $this->call([PortalSeeder::class, AgencyPlanSeeder::class]);

@@ -5,6 +5,7 @@ import { type FormEventHandler } from 'react';
 import InputError from '@/components/input-error';
 import { emptyTerms, field, OfferTermsFields, type OfferTermsData } from '@/components/soldly/offer-terms';
 import { SimplePage } from '@/components/soldly/simple-page';
+import { TestMobileHint } from '@/components/soldly/test-mobile-hint';
 import { type SharedData } from '@/types';
 
 interface MakeOfferProps {
@@ -111,6 +112,7 @@ export default function MakeOffer({ listing, closed, notices, conditions, prefil
                                 />
                             </label>
                             <InputError message={form.errors.phone ?? code.errors.phone ?? code.errors.email} />
+                            <TestMobileHint onUse={(m) => form.setData('phone', m)} />
                             {mobileConfirmed ? (
                                 <p className="text-brand-muted text-sm">Your mobile is confirmed on your account, so no code is needed.</p>
                             ) : (
