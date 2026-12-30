@@ -387,7 +387,8 @@ class DemoWorldSeeder extends Seeder
         foreach ($homes as $key => [$name, $email, $suburb, $attributes, $status, $days, $package]) {
             $s = $this->suburbs[$suburb];
             $seller = $this->user($name, $email);
-            $seller->forceFill(['signed_up_as' => 'seller', 'email_verified_at' => now()->subDays($days + 2)])->save();
+            // The same password as every other demo sign-in, as the test guides say (retest, 30 Dec 2026).
+            $seller->forceFill(['signed_up_as' => 'seller', 'email_verified_at' => now()->subDays($days + 2), 'password' => Hash::make('password')])->save();
             $listing = Listing::acrossAgencies()->firstOrNew(['agency_id' => null, 'reaxml_unique_id' => "demo-private-{$key}"]);
             $listing->fill([
                 'listing_type' => ListingType::Sale, 'category' => PropertyCategory::Residential, 'property_type' => 'house', 'sale_method' => SaleMethod::PrivateTreaty,

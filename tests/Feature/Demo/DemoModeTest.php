@@ -32,6 +32,7 @@ use Database\Seeders\DemoSeeder;
 use Database\Seeders\DemoWorldSeeder;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Http;
 use RuntimeException;
 use Tests\TestCase;
@@ -163,6 +164,7 @@ class DemoModeTest extends TestCase
         $this->assertSame($before + 6, Listing::acrossAgencies()->count());
         $this->assertSame(6, Listing::acrossAgencies()->whereNull('agency_id')->where('reaxml_unique_id', 'like', 'demo-private-%')->whereHas('photos')->count());
         $this->assertTrue($real->fresh() !== null);
+        $this->assertTrue(Hash::check('password', (string) User::query()->where('email', 'lucy@seller.soldly.test')->value('password')));
     }
 
     public function test_the_demo_world_fills_every_role(): void
