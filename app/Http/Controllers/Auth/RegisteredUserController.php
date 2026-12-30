@@ -81,6 +81,8 @@ class RegisteredUserController extends Controller
         if ($onStorefront) {
             $buyer = $request->input('audience') === 'buyer';
             $source = $buyer ? 'buyer_sign_up' : 'seller_sign_up';
+            // Sprint 70.7: a seller who has not listed yet still lands on My sale.
+            $user->forceFill(['signed_up_as' => $buyer ? 'buyer' : 'seller'])->save();
             $consents->record('collection_notice', $source, $request, $user->id, $user->email);
             if ($request->boolean('marketing')) {
                 // The wording the person agreed to is recorded with it, so a buyer's consent is kept as the buyer's.

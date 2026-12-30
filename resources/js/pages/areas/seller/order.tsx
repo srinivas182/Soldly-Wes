@@ -131,8 +131,14 @@ export default function OrderResult({ order, invoice }: OrderProps) {
                         <p className="text-brand-muted text-right text-sm">Includes GST of {formatCentsExact(order.gst_cents)}</p>
                     )}
                     {invoice && (
-                        <a href={`/invoices/${invoice.id}/pdf`} className="text-brand-green mt-4 inline-block font-medium underline">
+                        <a
+                            href={`/invoices/${invoice.id}/pdf`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-brand-green mt-4 inline-block font-medium underline"
+                        >
                             Download {invoice.title.toLowerCase()} {invoice.number}
+                            <span className="sr-only"> (opens in a new tab)</span>
                         </a>
                     )}
                 </SectionCard>

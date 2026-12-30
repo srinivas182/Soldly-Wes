@@ -212,12 +212,33 @@ export default function SellerHome({
 
             <SectionCard title="Your listings">
                 {listings.length === 0 ? (
+                    // Sprint 70.7: a new seller with no listing yet gets a clear way to start.
                     <EmptyState
                         icon={Sparkles}
                         title="Start your private sale"
-                        action={<span className="text-brand-muted text-sm">The Listing Studio opens in the next release.</span>}
+                        action={
+                            <div className="flex flex-wrap justify-center gap-3">
+                                {helpLinks?.estimate && (
+                                    <a
+                                        href={helpLinks.estimate}
+                                        className="bg-brand-ink inline-flex min-h-11 items-center rounded-full px-5 font-semibold text-white"
+                                    >
+                                        Get a free price estimate
+                                    </a>
+                                )}
+                                <Link
+                                    href="/packages/buy"
+                                    className="border-brand-ink inline-flex min-h-11 items-center rounded-full border px-5 font-semibold"
+                                >
+                                    Choose a package
+                                </Link>
+                                <Link href="/packages" className="text-brand-green inline-flex min-h-11 items-center font-semibold underline">
+                                    Packages you have bought
+                                </Link>
+                            </div>
+                        }
                     >
-                        Get a free price estimate and see how many buyers are already looking for a home like yours.
+                        Get a free price estimate to start your listing, or choose a package first and list your home with it.
                     </EmptyState>
                 ) : (
                     <ul className="divide-brand-line divide-y">

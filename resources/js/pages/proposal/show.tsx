@@ -278,7 +278,7 @@ export default function ProposalShow({ token, proposal }: { token: string; propo
                             </div>
                         </form>
                     )}
-                    <a href={`/proposals/${token}/pdf`} className="text-sm underline">
+                    <a target="_blank" rel="noopener noreferrer" href={`/proposals/${token}/pdf`} className="text-sm underline">
                         Download this proposal as a PDF
                     </a>
                 </section>

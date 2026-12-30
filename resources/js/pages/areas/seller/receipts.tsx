@@ -70,8 +70,10 @@ export default function Receipts({ orders }: ReceiptsProps) {
                                         <a
                                             key={d.id}
                                             href={`/invoices/${d.id}/pdf`}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
                                             className="text-brand-green text-sm font-medium underline"
-                                            aria-label={`Download ${d.title.toLowerCase()} ${d.number}`}
+                                            aria-label={`Download ${d.title.toLowerCase()} ${d.number} (opens in a new tab)`}
                                         >
                                             {d.title} {d.number}
                                         </a>

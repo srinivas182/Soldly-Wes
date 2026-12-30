@@ -147,7 +147,7 @@ describe('Agency billing', () => {
         expect(screen.getByRole('button', { name: 'Manage card' })).toBeInTheDocument();
         expect(screen.getByText(/Payment overdue\. Please update your card/)).toBeInTheDocument();
         expect(screen.getByText('$229.50')).toBeInTheDocument();
-        expect(screen.getByRole('link', { name: 'Download PDF for SOL-000001' })).toHaveAttribute('href', '/invoices/inv1/pdf');
+        expect(screen.getByRole('link', { name: 'Download PDF for SOL-000001 (opens in a new tab)' })).toHaveAttribute('href', '/invoices/inv1/pdf');
     });
 });
 

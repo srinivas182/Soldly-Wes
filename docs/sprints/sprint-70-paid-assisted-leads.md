@@ -133,3 +133,26 @@ from one site, so every "start" must ask who is signing up rather than assume an
 
 **Tests:** `StartFreeTrialTest`, `start.test.tsx`, `how-it-works.test.tsx`, `sell-pages.test.tsx`,
 `platform-pages.test.tsx`.
+
+## 70.7 Fixes from the QA retest (30 Dec 2026, set 1)
+
+The MCS QA team ran the private seller story on the live site and recorded five observations.
+
+**Approach.** Each fix keeps the person where they are working: a document opens beside the page rather than replacing
+it, a new seller always lands on their own sale, and long question lists use the width of a desktop screen.
+
+- **FAQ cards in two columns (Observation 01).** The home page "Questions agencies ask" puts the heading on top and the
+  cards in two columns on tablets and desktops; phones keep one column. `FaqList` has a `columns` option.
+- **Seller heading (Observation 02).** The private seller story starts on the home-seller site
+  (homes.soldsolo.com.au), not the main site; the story now says to type that address. No code change.
+- **Verification after choosing a package (Observation 03).** By design since Sprint 48.28: someone who chose a package
+  on Pricing goes back to buy it after confirming their email. The story now explains both starts (estimate first goes
+  to My sale; package first goes to the package).
+- **New seller landed in the buyer area (Observation 04).** Sign-up on the home site now records whether the person
+  signed up to sell or to buy (`users.signed_up_as`). A seller who has not listed yet now lands on My sale, whose empty
+  state offers "Get a free price estimate", "Choose a package" and "Packages you have bought" (it used to say the
+  Listing Studio opens in the next release).
+- **Invoices open in a new tab (Observation 05).** Tax invoices, receipts, agency invoices, proposals and authorities
+  open their PDF in a new tab, with "opens in a new tab" for screen readers.
+
+**Tests:** `RetestSetOneTest`, `faq.test.tsx`, `seller-checkout.test.tsx`, `agency-billing.test.tsx`.

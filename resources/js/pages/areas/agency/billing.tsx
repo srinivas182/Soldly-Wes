@@ -348,8 +348,10 @@ export default function Billing({
                                 <span className="flex items-center gap-4">
                                     <span className="font-semibold">{formatCentsExact(i.total_cents)}</span>
                                     <a
-                                        aria-label={`Download PDF for ${i.number}`}
+                                        aria-label={`Download PDF for ${i.number} (opens in a new tab)`}
                                         href={`/invoices/${i.id}/pdf`}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
                                         className="text-brand-green text-sm font-medium underline"
                                     >
                                         Download PDF

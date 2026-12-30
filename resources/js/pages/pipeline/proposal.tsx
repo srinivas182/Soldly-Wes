@@ -77,7 +77,7 @@ export default function ProposalEditor({ area, proposal, deal, suggestions, prob
                 <Link href={`/${area}/pipeline/${deal.id}`} className="underline">
                     Back to the prospect
                 </Link>
-                <a href={`/${area}/proposals/${proposal.id}/pdf`} className="underline">
+                <a target="_blank" rel="noopener noreferrer" href={`/${area}/proposals/${proposal.id}/pdf`} className="underline">
                     Download as a PDF
                 </a>
                 {proposal.url && (
