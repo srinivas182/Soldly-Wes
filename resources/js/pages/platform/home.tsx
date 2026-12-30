@@ -219,8 +219,8 @@ export default function PlatformHome({
             <Plans plans={plans} srePercent={srePercent} trialDays={trialDays} />
             {founding && <Founding offer={founding} />}
             {faqs.length > 0 && (
-                <section aria-labelledby="questions-title" className="mx-auto grid max-w-6xl gap-10 px-4 py-20 sm:px-6 lg:grid-cols-[.8fr_1.2fr]">
-                    <div>
+                <section aria-labelledby="questions-title" className="mx-auto max-w-6xl px-4 py-20 sm:px-6">
+                    <div className="mb-8 max-w-2xl">
                         <SectionTitle id="questions-title">Questions agencies ask</SectionTitle>
                         <p className="text-brand-muted mt-4 text-lg">
                             Short answers. More in the{' '}
@@ -230,7 +230,7 @@ export default function PlatformHome({
                             .
                         </p>
                     </div>
-                    <FaqList items={faqs} />
+                    <FaqList items={faqs} columns={2} />
                 </section>
             )}
             <RecentlyAdded items={recent} />

@@ -40,6 +40,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $mcs_ref
  * @property Carbon|null $mcs_opted_out_at
  * @property int|null $storefront_id Storefront the account signed up on
+ * @property string|null $signed_up_as seller or buyer, chosen at sign-up on a storefront (Sprint 70.7)
  * @property string|null $google_id
  * @property Carbon|null $listing_reminder_sent_at
  * @property Carbon|null $signed_out_everywhere_at sessions that began before this were ended (Sprint 62.2)

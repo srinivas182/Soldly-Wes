@@ -136,7 +136,7 @@ export default function Authority({ area, authority: a, deal, problems, types, c
                 <Link href={`/${area}/pipeline/${deal.id}`} className="underline">
                     Back to the prospect
                 </Link>
-                <a href={`/${area}/authorities/${a.id}/pdf`} className="underline">
+                <a target="_blank" rel="noopener noreferrer" href={`/${area}/authorities/${a.id}/pdf`} className="underline">
                     Download the agreement (PDF)
                 </a>
                 {a.listing_id && a.status === 'signed' && (

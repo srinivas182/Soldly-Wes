@@ -88,6 +88,19 @@ describe('After paying (Sprint 26.2)', () => {
         listing_id: 'l1',
     };
 
+    it('opens the tax invoice in a new tab so the order page stays open (Sprint 70.7)', () => {
+        render(
+            <OrderResult
+                order={{ ...order, listing_status: 'pending_approval', listing_missing: null }}
+                invoice={{ id: 'inv1', number: 'SOL-000001', title: 'Tax invoice' }}
+            />,
+        );
+        const link = screen.getByRole('link', { name: /Download tax invoice SOL-000001/ });
+        expect(link).toHaveAttribute('href', '/invoices/inv1/pdf');
+        expect(link).toHaveAttribute('target', '_blank');
+        expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+    });
+
     it('says a finished listing has gone to be checked', () => {
         render(<OrderResult order={{ ...order, listing_status: 'pending_approval', listing_missing: null }} invoice={null} />);
 

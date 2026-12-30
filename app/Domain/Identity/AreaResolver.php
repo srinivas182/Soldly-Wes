@@ -74,7 +74,9 @@ class AreaResolver
     private function isSeller(User $user): bool
     {
         // A seller who moved their listing to an agency (Sprint 10.5) still sees where it went.
-        return Listing::acrossAgencies()->where('seller_id', $user->id)->exists()
+        // Someone who signed up to sell (Sprint 70.7) sees My sale before they have a listing.
+        return $user->signed_up_as === 'seller'
+            || Listing::acrossAgencies()->where('seller_id', $user->id)->exists()
             || FullServiceMove::query()->where('seller_id', $user->id)->where('status', 'moved')->exists()
             // A seller who bought a package for their property before listing it (Sprint 30.3).
             || PackageCredit::query()->where('buyer_id', $user->id)->whereNull('agency_id')->where('status', '!=', PackageCredit::PENDING)->exists();
