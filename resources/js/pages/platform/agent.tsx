@@ -6,6 +6,7 @@ import { Turnstile } from '@/components/soldly/turnstile';
 
 import { AgentCard, type AgentCardData } from '@/components/soldly/agent-card';
 import { PropertyCard, type PropertyCardData } from '@/components/soldly/property-card';
+import { TestMobileHint } from '@/components/soldly/test-mobile-hint';
 import PlatformLayout from '@/layouts/platform-layout';
 import { type SharedData } from '@/types';
 
@@ -133,6 +134,7 @@ function Services({ url, name, services }: { url: string; name: string; services
                             onChange={(e) => details.setData('phone', e.target.value)}
                         />
                         <InputError message={details.errors.phone} />
+                        <TestMobileHint onUse={(m) => details.setData('phone', m)} />
                     </label>
                     <label className="block">
                         <span className="font-medium">Your suburb or postcode</span>

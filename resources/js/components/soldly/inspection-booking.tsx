@@ -3,6 +3,7 @@ import { CalendarCheck } from 'lucide-react';
 import { type FormEventHandler, useState } from 'react';
 
 import InputError from '@/components/input-error';
+import { TestMobileHint } from '@/components/soldly/test-mobile-hint';
 import { type SharedData } from '@/types';
 
 export interface PublicInspection {
@@ -177,6 +178,7 @@ export function InspectionBooking({ url, inspections }: { url: string; inspectio
                             autoComplete="tel"
                         />
                         <InputError message={request.errors.phone ?? code.errors.phone} />
+                        <TestMobileHint onUse={(m) => request.setData('phone', m)} />
                     </label>
                     <div>
                         <button

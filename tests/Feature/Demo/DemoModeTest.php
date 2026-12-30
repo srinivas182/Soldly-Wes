@@ -15,6 +15,7 @@ use App\Domain\Demo\Demo;
 use App\Domain\Demo\DemoAiClient;
 use App\Domain\Demo\Models\DemoMessage;
 use App\Domain\Feeds\Transports\FeedTransports;
+use App\Domain\Geo\Models\Suburb;
 use App\Domain\Inbox\Models\Conversation;
 use App\Domain\Inspection\Models\InspectionAttendance;
 use App\Domain\Leads\Models\PipelineDeal;
@@ -165,6 +166,26 @@ class DemoModeTest extends TestCase
         $this->assertSame(6, Listing::acrossAgencies()->whereNull('agency_id')->where('reaxml_unique_id', 'like', 'demo-private-%')->whereHas('photos')->count());
         $this->assertTrue($real->fresh() !== null);
         $this->assertTrue(Hash::check('password', (string) User::query()->where('email', 'lucy@seller.soldly.test')->value('password')));
+    }
+
+    public function test_the_demo_world_stays_in_the_demo_suburbs_when_other_states_have_the_same_names(): void
+    {
+        // A site with the full Australian suburb list (retest set 3, Sprint 70.11): Seaview VIC and Parkside SA come first.
+        Suburb::query()->create(['name' => 'Seaview', 'postcode' => '3821', 'state' => 'VIC', 'latitude' => '-38.4', 'longitude' => '146.0']);
+        Suburb::query()->create(['name' => 'Parkside', 'postcode' => '5063', 'state' => 'SA', 'latitude' => '-34.9', 'longitude' => '138.6']);
+        $this->world();
+
+        $this->assertSame(0, Listing::acrossAgencies()->where('reaxml_unique_id', 'like', 'demo-%')->where('state', '!=', 'QLD')->count());
+        $fig = Listing::acrossAgencies()->where('reaxml_unique_id', 'demo-fig-tree-lane')->firstOrFail();
+        $this->assertSame(['QLD', '4561'], [$fig->state, $fig->postcode]);
+
+        // A site seeded before the fix: the one-off seeder moves the demo homes back, and leaves real homes alone.
+        $vic = Suburb::query()->where('postcode', '3821')->firstOrFail();
+        $fig->forceFill(['suburb_id' => $vic->id, 'state' => 'VIC', 'postcode' => '3821'])->save();
+        $real = Listing::factory()->create(['suburb_id' => $vic->id, 'suburb_name' => 'Seaview', 'state' => 'VIC', 'postcode' => '3821', 'reaxml_unique_id' => 'R-1']);
+        $this->seed(DemoPrivateHomesSeeder::class);
+        $this->assertSame(['QLD', '4561'], [$fig->fresh()?->state, $fig->fresh()?->postcode]);
+        $this->assertSame('VIC', $real->fresh()?->state);
     }
 
     public function test_the_demo_world_fills_every_role(): void

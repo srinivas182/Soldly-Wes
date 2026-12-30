@@ -570,7 +570,7 @@ export default function Property({
                             )}
                         </div>
                         <aside className="space-y-4 px-4 pb-10 sm:px-0" aria-label="Contact and booking">
-                            <div className="space-y-4 lg:sticky lg:top-4" inert={draftPreview || undefined}>
+                            <div className="space-y-4" inert={draftPreview || undefined}>
                                 {draftPreview && (
                                     <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-950">
                                         Buyers will see these buttons once it&rsquo;s live.

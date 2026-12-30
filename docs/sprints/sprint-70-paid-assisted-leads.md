@@ -215,3 +215,26 @@ homes, with photos, open homes and buyer leads; running it again changes nothing
   site restarted; the desk opened normally in set 2 (step 18).
 
 **Tests:** `RetestSetTwoTest`, `address-combobox.test.tsx`, `photo-cropper.test.tsx`.
+
+## 70.11 Fixes from the QA retest (30 Dec 2026, set 3 and Akshay's 9 pm notes)
+
+- **Booking, questions and offers failed on the listing page (set 3, observations 01 and 03 to 07).** All six came from
+  one cause fixed in 70.10: "View the listing page" opened the listing on the main site, where the buyer is not signed
+  in (so the forms were blank) and the booking, question and offer forms do not work. Since 70.10 the link opens the
+  listing on Soldly Homes; booking, asking, the offer form and the filled-in name and email were checked there again.
+- **Listing page scroll (set 3, observation 02).** On wide screens the right-hand column (open homes, "Ask about this
+  property", private inspection) stayed fixed while the page scrolled. With all three it is taller than the window,
+  so its lower part could not be reached until the end of the page. It now scrolls with the page.
+- **Mobile codes on the demo site (Akshay).** Testers have no Australian mobile. Every mobile box that sends a code
+  (private inspection, Make an offer, Ready to buy, ask a local agent) now shows, on the demo site only: use an
+  Australian mobile such as 0412 345 678, then type the demo code, with "Use it" to fill the box. Nothing shows on a
+  live site, and the demo code itself still works only in demo mode.
+- **Demo homes in the wrong state (found while testing the live site).** On a site with the full Australian suburb
+  list, the demo world picked suburbs by name alone, so some demo homes landed in Seaview VIC and Parkside SA, and no
+  demo agent covered Seaview QLD. The demo now picks its five suburbs by name, postcode and state.
+  `DemoPrivateHomesSeeder` also moves existing demo homes (ids starting "demo-") back; real listings are never touched.
+
+**Market check:** none needed; these are fixes to agreed behaviour and to demo data.
+
+**Tests:** `DemoModeTest::test_the_demo_world_stays_in_the_demo_suburbs_when_other_states_have_the_same_names`,
+`test-mobile-hint.test.tsx`.

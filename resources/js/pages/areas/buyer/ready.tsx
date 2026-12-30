@@ -6,6 +6,7 @@ import InputError from '@/components/input-error';
 import { FlashStatus } from '@/components/soldly/flash-status';
 import { PageHeader } from '@/components/soldly/page-header';
 import { SectionCard } from '@/components/soldly/section-card';
+import { TestMobileHint } from '@/components/soldly/test-mobile-hint';
 import BackOfficeShell from '@/layouts/back-office-shell';
 
 interface Profile {
@@ -195,6 +196,7 @@ export default function BuyerReady({ profile, badges, can_delete }: { profile: P
                                     />
                                 </label>
                                 <InputError message={mobile.errors.phone} />
+                                <TestMobileHint onUse={(m) => mobile.setData('phone', m)} />
                                 <button
                                     type="button"
                                     onClick={sendCode}

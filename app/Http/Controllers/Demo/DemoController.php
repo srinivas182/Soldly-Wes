@@ -8,6 +8,7 @@ use App\Domain\Billing\Models\StripeEvent;
 use App\Domain\Billing\Stripe\StripeEventRouter;
 use App\Domain\Demo\Demo;
 use App\Domain\Demo\Models\DemoMessage;
+use App\Domain\Identity\TwoFactor\TestTwoFactorCode;
 use App\Http\Controllers\Controller;
 use App\Http\Middleware\SetCurrentAgency;
 use App\Models\User;
@@ -58,6 +59,8 @@ class DemoController extends Controller
 
         return [
             'roles' => array_map(fn (array $r) => ['label' => $r['label'], 'name' => $r['name']], self::ROLES),
+            // The fixed code for mobile checks on the demo site (Sprint 70.11, retest set 3): testers have no Australian mobile.
+            'mobile_code' => TestTwoFactorCode::code(),
             'ai_samples' => ! AiClients::real(), // Sprint 61.1 (QA v13): Claude counts as real AI too, not only Bedrock
             'resets_at' => config('soldly.demo.nightly_reset', true) ? ($reset->isPast() ? $reset->addDay() : $reset)->toIso8601String() : null, // null when the nightly reset is paused (Sprint 29.2)
         ];

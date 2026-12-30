@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('@inertiajs/react', () => ({
     router: { post: vi.fn() },
+    usePage: () => ({ props: { demo: null } }),
     useForm: (data: Record<string, unknown>) => ({
         data,
         errors: {},

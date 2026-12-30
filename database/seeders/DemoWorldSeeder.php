@@ -113,9 +113,7 @@ class DemoWorldSeeder extends Seeder
         $this->agency->memberships()->updateOrCreate(['user_id' => $this->people['ben']->id], ['role' => AgencyRole::Agent, 'status' => MembershipStatus::Active, 'joined_at' => now()->subMonths(8)]);
         AgentProfile::query()->updateOrCreate(['agency_id' => $this->agency->id, 'user_id' => $this->people['ben']->id],
             ['office_id' => $this->office->id, 'slug' => 'ben-carter', 'title' => 'Sales agent', 'licence_state' => 'QLD']);
-        foreach (Suburb::query()->whereIn('name', ['Northbank', 'Seaview', 'Hillcrest', 'Bayview', 'Parkside'])->get() as $s) {
-            $this->suburbs[$s->name] = $s;
-        }
+        $this->suburbs = self::demoSuburbs();
 
         $this->subscription();
         $listings = $this->listings() + $this->privateHomes(); // Sprint 70.8: more private sellers for Homes for sale
@@ -343,18 +341,57 @@ class DemoWorldSeeder extends Seeder
     }
 
     /**
+     * The five demo suburbs (Sprint 70.11). By name, postcode and state, not name alone: on a site with the full
+     * Australian suburb list, "Seaview" alone found Seaview VIC and "Parkside" found Parkside SA (retest set 3).
+     *
+     * @return array<string, Suburb>
+     */
+    public static function demoSuburbs(): array
+    {
+        $out = [];
+        foreach (DemoSeeder::SUBURBS as $name => $postcode) {
+            $suburb = Suburb::query()->where('name', $name)->where('postcode', $postcode)->where('state', 'QLD')->first();
+            if ($suburb !== null) {
+                $out[$name] = $suburb;
+            }
+        }
+
+        return $out;
+    }
+
+    /**
+     * Puts demo homes that were seeded into a same-named suburb elsewhere back into the demo suburb (Sprint 70.11).
+     * Only listings the demo made (their id starts "demo-"); real listings are never touched.
+     *
+     * @param  array<string, Suburb>  $suburbs
+     */
+    public static function moveDemoHomesToDemoSuburbs(array $suburbs): int
+    {
+        $moved = 0;
+        foreach ($suburbs as $name => $s) {
+            $moved += Listing::acrossAgencies()->where('reaxml_unique_id', 'like', 'demo-%')->where('suburb_name', $name)
+                ->where(fn ($q) => $q->where('suburb_id', '!=', $s->id)->orWhereNull('suburb_id'))
+                ->update(['suburb_id' => $s->id, 'state' => $s->state, 'postcode' => $s->postcode, 'latitude' => $s->latitude, 'longitude' => $s->longitude]);
+        }
+
+        return $moved;
+    }
+
+    /**
      * Only the six private sellers' homes, with their photos (Sprint 70.9), for a demo site built before 70.8. Safe to
      * run on a site with real accounts: it only adds the demo homes, and running it again changes nothing.
      */
     public function addPrivateHomes(): void
     {
-        foreach (Suburb::query()->whereIn('name', ['Northbank', 'Seaview', 'Hillcrest', 'Bayview', 'Parkside'])->get() as $s) {
-            $this->suburbs[$s->name] ??= $s;
-        }
+        $this->suburbs = self::demoSuburbs();
         if (count($this->suburbs) < 5) {
             $this->command->warn('The demo suburbs are not there yet: run the demo seeder first.');
 
             return;
+        }
+        $moved = self::moveDemoHomesToDemoSuburbs($this->suburbs);
+        if ($moved > 0) {
+            $this->command->info("Moved {$moved} demo homes back to the demo suburbs in Queensland.");
         }
         $homes = $this->privateHomes();
         $this->photosFor($homes);
