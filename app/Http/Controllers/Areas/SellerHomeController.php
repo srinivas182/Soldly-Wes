@@ -66,7 +66,8 @@ class SellerHomeController extends Controller
                 'score' => ($score = $scores->store($listing, $scores->for($listing)))['score'],
                 'coach' => CoachController::forListing($listing), // Sprint 16.1
                 'nextFix' => $listing->status === ListingStatus::Draft ? $score['next'] : null,
-                'url' => in_array($listing->status, PublicListings::VISIBLE, true) ? $public->path($listing) : null,
+                // The full address on the site that shows it (Soldly Homes for private sellers): retest 30 Dec 2026, Sprint 70.10.
+                'url' => in_array($listing->status, PublicListings::VISIBLE, true) ? $public->absoluteUrl($listing) : null,
                 'statusOptions' => $statuses->options($listing),
                 'portals' => array_map(fn (array $p) => ['name' => $p['name'], 'status' => $p['status'], 'label' => $p['label'], 'ad_url' => $p['ad_url']], $portals->for($listing)),
                 // Buyer demand and "send to matched buyers" (Sprint 9.3).

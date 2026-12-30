@@ -44,6 +44,27 @@ export async function imageSize(file: Blob): Promise<{ width: number; height: nu
     return { width: img.naturalWidth, height: img.naturalHeight, url };
 }
 
+/** Photo types the server keeps as they are; anything else the browser can open (AVIF, HEIC on Safari) is sent as JPEG. */
+export const KEPT_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+
+/**
+ * The whole photo as a JPEG (retest 30 Dec 2026, Sprint 70.10): "Keep as it is" on an AVIF photo used to be refused as
+ * an unsupported type, while the cropped copy worked.
+ */
+export async function asJpeg(file: File, url: string, width: number, height: number): Promise<File> {
+    if (KEPT_TYPES.includes(file.type)) return file;
+    const img = new Image();
+    img.src = url;
+    await img.decode().catch(() => undefined);
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    canvas.getContext('2d')?.drawImage(img, 0, 0, width, height);
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.92));
+
+    return blob ? new File([blob], file.name.replace(/\.[^.]+$/, '') + '.jpg', { type: 'image/jpeg' }) : file;
+}
+
 /** The largest 4:3 frame that fits, centred. Sizes are in the photo's own pixels. */
 export function fullFrame(width: number, height: number): { x: number; y: number; w: number; h: number } {
     const w = Math.min(width, Math.round(height * RATIO));
@@ -139,7 +160,7 @@ export function PhotoCropper({
                 <DialogDescription>{request.reason} Drag the frame to choose what shows, or keep the photo as it is.</DialogDescription>
                 <div
                     ref={box}
-                    className="relative mx-auto mt-2 max-h-[60vh] w-fit select-none"
+                    className="relative mx-auto mt-2 max-h-[60vh] w-fit overflow-hidden rounded-lg select-none"
                     onPointerMove={onMove}
                     onPointerUp={() => (drag.current = null)}
                 >

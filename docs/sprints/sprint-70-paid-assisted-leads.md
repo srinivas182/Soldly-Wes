@@ -183,3 +183,24 @@ each card opens the existing listing page where buyers book, ask and offer.
   or the free Pexels photos bundled with the app), open homes and buyer leads.
 
 **Tests:** `HomesForSaleTest`, `homes-for-sale.test.tsx`, `platform-pages.test.tsx`, `DemoModeTest`.
+
+## 70.10 Fixes from the QA retest (30 Dec 2026, set 2 and Akshay's notes)
+
+- **"View the listing page" opened a 404 (set 2, observation 01).** The seller's My sale and the Listing Studio linked
+  to the listing page's path on the main site; private listings live on Soldly Homes (and agency listings on the
+  agency's site). Both now link to the full address on the right site (`PublicListings::absoluteUrl`).
+- **Estimate address (Akshay).** The hint and the error no longer show together. When nothing matches, the box says
+  how to find the address: add the suburb after the street, or type the suburb or postcode (the suburb fallback
+  needs the suburb when no street-address service is connected).
+- **Crop tool (Akshay).** The dark mask around the crop frame stays on the photo instead of covering the pop-up.
+- **AVIF and other photo types (Akshay).** "Keep as it is" (and any photo that needs no crop) is sent as a JPEG when
+  it is not JPEG, PNG or WebP, the same as a cropped photo. The picker also offers AVIF.
+- **Make an offer: the demo code (Akshay).** On the demo site the test code confirms a mobile number too, as it does
+  at sign-in. Never on a live site.
+- **Inbox count for sellers (Akshay).** The seller's menu shows how many buyers wait for a reply on Inbox, and offers
+  waiting on Offers.
+- **Not changed:** photos under 800 × 600 are still refused before upload (realestate.com.au and Domain need that
+  size; the message says so and the crop tool never crops below it). The HQ desk 502 was a gateway error while the
+  site restarted; the desk opened normally in set 2 (step 18).
+
+**Tests:** `RetestSetTwoTest`, `address-combobox.test.tsx`, `photo-cropper.test.tsx`.

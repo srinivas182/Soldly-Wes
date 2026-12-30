@@ -93,9 +93,9 @@ export const navigation: Record<AreaKey, ShellNavGroup[]> = {
             items: [
                 { title: 'My sale', href: '/seller', icon: LayoutGrid },
                 { title: 'Listing Studio', href: '/seller/studio', icon: Sparkles },
-                { title: 'Inbox', href: '/seller/inbox', icon: Inbox },
+                { title: 'Inbox', href: '/seller/inbox', icon: Inbox, count: 'inbox' }, // buyers waiting (Sprint 70.10)
                 { title: 'Inspections', href: '/seller/inspections', icon: Calendar },
-                { title: 'Offers', href: '/seller/offers', icon: Tag },
+                { title: 'Offers', href: '/seller/offers', icon: Tag, count: 'offers' },
                 { title: 'Legal and documents', href: '/seller/documents', icon: FileText },
                 { title: 'Wanted by buyers', href: '/seller/briefs', icon: Users },
             ],
