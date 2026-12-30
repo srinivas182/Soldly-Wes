@@ -206,4 +206,11 @@ describe('Main menu (Sprint 52.2, 52.4)', () => {
         ]);
         expect(mainNav([], '', true)).toContainEqual({ label: 'Find a SoldSolo agency', href: '/agents' });
     });
+
+    it('shows Homes for sale before Contact us only while private selling is open (Sprint 70.8)', () => {
+        const labels = mainNav([], '', false, true).map((i) => i.label);
+        expect(labels.slice(-2)).toEqual(['Homes for sale', 'Contact us']);
+        expect(mainNav([], '', false, true)).toContainEqual({ label: 'Homes for sale', href: '/homes-for-sale' });
+        expect(mainNav([], '').map((i) => i.label)).not.toContain('Homes for sale');
+    });
 });

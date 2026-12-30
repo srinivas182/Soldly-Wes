@@ -29,6 +29,7 @@ use App\Domain\Geo\Models\Suburb;
 use App\Domain\Inbox\Inbox;
 use App\Domain\Inbox\Models\Conversation;
 use App\Domain\Inspection\Inspections;
+use App\Domain\Leads\BuyerScores;
 use App\Domain\Leads\Models\Appraisal;
 use App\Domain\Leads\Models\PipelineDeal;
 use App\Domain\Leads\Pipeline;
@@ -117,7 +118,7 @@ class DemoWorldSeeder extends Seeder
         }
 
         $this->subscription();
-        $listings = $this->listings();
+        $listings = $this->listings() + $this->privateHomes(); // Sprint 70.8: more private sellers for Homes for sale
         $this->step('setup', fn () => $this->setup($listings));
         $this->step('photos', fn () => $this->photosFor($listings));
         $this->step('inspections', fn () => $this->inspections($listings));
@@ -339,6 +340,100 @@ class DemoWorldSeeder extends Seeder
         }
 
         return $l;
+    }
+
+    /**
+     * Six more homes private sellers are selling on Soldly Homes (Sprint 70.8), so "Homes for sale" on the main site and
+     * HQ's Live listings have real stock to show: real photos, open homes and buyer leads.
+     *
+     * @return array<string, Listing>
+     */
+    private function privateHomes(): array
+    {
+        $homes = [
+            'jacaranda' => ['Lucy Tran', 'lucy@seller.soldly.test', 'Bayview', ['street_number' => '21', 'street_name' => 'Jacaranda Avenue', 'sale_method' => SaleMethod::OffersOver, 'price_display' => 'Offers over $1,280,000', 'price_min' => 1280000, 'price_max' => 1350000, 'bedrooms' => 4, 'bathrooms' => 2, 'car_spaces' => 2, 'land_area' => '690', 'features' => ['air_conditioning', 'outdoor_entertaining', 'solar_panels'],
+                'headline' => 'Light-filled family home under the jacarandas', 'description' => "A four-bedroom home on a 690 square metre block in one of Bayview's leafiest streets.\n\nOpen-plan living opens to a covered deck and a flat lawn. Ducted air conditioning, solar panels and a double garage."], ListingStatus::Active, 3, 'plus'],
+            'esplanade' => ['Peter Walsh', 'peter@seller.soldly.test', 'Seaview', ['unit_number' => '5', 'street_number' => '12', 'street_name' => 'The Esplanade', 'property_type' => 'apartment', 'price_display' => '$785,000', 'price_min' => 785000, 'price_max' => 785000, 'bedrooms' => 2, 'bathrooms' => 2, 'car_spaces' => 1, 'features' => ['air_conditioning', 'balcony'],
+                'headline' => 'Beachfront apartment with ocean views', 'description' => "Watch the sun rise over the ocean from this two-bedroom apartment across the road from Seaview beach.\n\nBoth bedrooms have their own bathroom, and the balcony runs the width of the living area. Secure parking and a lift."], ListingStatus::Active, 6, 'essentials'],
+            'lillypilly' => ['Anika Shah', 'anika@seller.soldly.test', 'Parkside', ['street_number' => '33', 'street_name' => 'Lilly Pilly Court', 'price_display' => '$865,000', 'price_min' => 865000, 'price_max' => 865000, 'bedrooms' => 3, 'bathrooms' => 2, 'car_spaces' => 2, 'land_area' => '560', 'features' => ['air_conditioning'],
+                'headline' => 'Quiet court, easy living, walk to the park', 'description' => "A neat three-bedroom home at the end of a quiet court, two minutes' walk from Parkside's reserve.\n\nRenovated kitchen, two bathrooms and a low-care garden with room for a vegie patch."], ListingStatus::Active, 11, 'essentials'],
+            'tallowwood' => ['Marco Rossi', 'marco@seller.soldly.test', 'Northbank', ['street_number' => '9', 'street_name' => 'Tallowwood Close', 'property_type' => 'townhouse', 'price_display' => '$735,000', 'price_min' => 735000, 'price_max' => 735000, 'bedrooms' => 3, 'bathrooms' => 2, 'car_spaces' => 1, 'features' => ['air_conditioning'],
+                'headline' => 'Modern townhouse close to the river and station', 'description' => "A three-bedroom townhouse in a small complex of eight, a short walk to the river path and Northbank station.\n\nOpen living downstairs with a private courtyard, three bedrooms upstairs and a lock-up garage."], ListingStatus::Active, 2, 'plus'],
+            'grevillea' => ['Helen Ng', 'helen@seller.soldly.test', 'Parkside', ['street_number' => '48', 'street_name' => 'Grevillea Road', 'price_display' => '$1.35m - $1.45m', 'price_min' => 1350000, 'price_max' => 1450000, 'bedrooms' => 5, 'bathrooms' => 3, 'car_spaces' => 2, 'land_area' => '820', 'features' => ['pool', 'air_conditioning', 'outdoor_entertaining'],
+                'headline' => 'Five bedrooms, a pool and room for everyone', 'description' => "Space for the whole family on an 820 square metre block: five bedrooms, three bathrooms and two living areas.\n\nThe kitchen looks over the pool and the outdoor kitchen. A rare find this close to Parkside's schools."], ListingStatus::Active, 15, 'plus'],
+            'paperbark' => ['Sean Doyle', 'sean@seller.soldly.test', 'Seaview', ['street_number' => '17', 'street_name' => 'Paperbark Street', 'sale_method' => SaleMethod::OffersOver, 'price_display' => 'Offers over $920,000', 'price_min' => 920000, 'price_max' => 980000, 'bedrooms' => 3, 'bathrooms' => 1, 'car_spaces' => 1, 'land_area' => '505',
+                'headline' => 'Classic beach cottage, three streets from the sand', 'description' => "A charming three-bedroom cottage with polished floors, high ceilings and a sunny back deck.\n\nThree streets from the beach and an easy walk to Seaview's cafes."], ListingStatus::UnderOffer, 24, 'essentials'],
+        ];
+        $out = [];
+        foreach ($homes as $key => [$name, $email, $suburb, $attributes, $status, $days, $package]) {
+            $s = $this->suburbs[$suburb];
+            $seller = $this->user($name, $email);
+            $seller->forceFill(['signed_up_as' => 'seller', 'email_verified_at' => now()->subDays($days + 2)])->save();
+            $listing = Listing::acrossAgencies()->firstOrNew(['agency_id' => null, 'reaxml_unique_id' => "demo-private-{$key}"]);
+            $listing->fill([
+                'listing_type' => ListingType::Sale, 'category' => PropertyCategory::Residential, 'property_type' => 'house', 'sale_method' => SaleMethod::PrivateTreaty,
+                'suburb_id' => $s->id, 'suburb_name' => $s->name, 'state' => $s->state, 'postcode' => $s->postcode, 'latitude' => $s->latitude, 'longitude' => $s->longitude,
+                'seller_id' => $seller->id, 'display_street_address' => true, 'seller_manages_inspections' => true,
+                'seller_package_id' => SellerPackage::query()->whereNull('storefront_id')->where('slug', $package)->value('id'),
+                'package_paid_at' => now()->subDays($days + 1), ...$attributes,
+            ]);
+            $listing->status = $status;
+            $listing->listed_at = now()->subDays($days);
+            if ($status === ListingStatus::UnderOffer) {
+                $listing->under_offer_at = now()->subDays(2);
+            }
+            $listing->save();
+            $out[$key] = $listing;
+        }
+
+        // Open homes this week, and buyer leads (as HQ sees them on Live listings).
+        $tz = 'Australia/Brisbane';
+        $saturday = now($tz)->next('Saturday');
+        foreach (['jacaranda' => [9, 0], 'lillypilly' => [10, 30], 'grevillea' => [12, 0], 'tallowwood' => [11, 15]] as $key => [$h, $m]) {
+            $start = $saturday->copy()->setTime($h, $m)->utc();
+            if (! isset($out[$key])) {
+                continue;
+            }
+            $out[$key]->inspections()->firstOrCreate(['starts_at' => $start], ['type' => InspectionType::OpenHome, 'ends_at' => $start->copy()->addMinutes(30), 'added_by_seller' => true]);
+        }
+        $leads = [
+            'jacaranda' => [['Chloe Martin', 'Is the deck covered all the way? We would love to see it Saturday.'], ['Arjun Patel', 'Has the roof been checked recently?'], ['Sophie Walker', 'Is the price negotiable for a quick settlement?'], ['Jack Nguyen', 'Can I book a private time on Sunday?']],
+            'esplanade' => [['Ella Thompson', 'What are the body corporate fees?'], ['Noah Brown', 'Is the car space on title?']],
+            'lillypilly' => [['Grace Lee', 'How old is the kitchen renovation?'], ['Liam Wilson', 'Any flooding in the area?'], ['Zoe Clarke', 'We are pre-approved. Can we come Saturday?']],
+            'tallowwood' => [['Ava Robinson', 'Are pets allowed in the complex?']],
+            'grevillea' => [['Oliver King', 'Is the pool heated?'], ['Mia Scott', 'Which school catchment is it in?'], ['Ethan Hall', 'Can we see the building report?'], ['Isla Young', 'Would the owners consider $1.3m?'], ['Lucas Green', 'Is the outdoor kitchen included?']],
+            'paperbark' => [['Ruby Adams', 'Is it still available?'], ['Henry Baker', 'Did the owners accept an offer?']],
+        ];
+        $sources = [EnquirySource::Storefront, EnquirySource::RealEstateComAu, EnquirySource::Domain, EnquirySource::Storefront];
+        Enquiry::withoutEvents(function () use ($leads, $out, $sources): void {
+            foreach ($leads as $key => $rows) {
+                if (! isset($out[$key])) {
+                    continue;
+                }
+                foreach ($rows as $n => [$name, $message]) {
+                    $replied = $n < count($rows) - 1; // the newest one is still waiting for the seller
+                    Enquiry::query()->firstOrCreate(['listing_id' => $out[$key]->id, 'email' => Str::slug($name, '.').'@example.com'], [
+                        'agency_id' => null, 'source' => $sources[$n % 4], 'status' => $replied ? EnquiryStatus::Replied : EnquiryStatus::New,
+                        'name' => $name, 'phone' => '04'.str_pad((string) (12345678 + $n * 1111), 8, '0', STR_PAD_LEFT), 'message' => $message,
+                        'received_at' => now()->subDays(count($rows) - $n)->subHours(3), 'first_replied_at' => $replied ? now()->subDays(count($rows) - $n)->subHour() : null,
+                    ]);
+                }
+            }
+        });
+        foreach ($out as $listing) {
+            foreach (Enquiry::query()->where('listing_id', $listing->id)->get() as $enquiry) {
+                app(BuyerScores::class)->rescore($enquiry);
+            }
+        }
+        foreach (Portal::query()->whereIn('key', ['rea', 'domain'])->get() as $portal) {
+            foreach ($out as $listing) {
+                ListingPortalState::query()->updateOrCreate(['listing_id' => $listing->id, 'portal_id' => $portal->id], [
+                    'status' => PortalListingStatus::Live, 'last_sent_at' => now()->subHours(5), 'last_live_at' => now()->subHours(5),
+                ]);
+            }
+        }
+
+        return $out;
     }
 
     /** @param  array<string, Listing>  $listings */

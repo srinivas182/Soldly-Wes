@@ -156,3 +156,30 @@ it, a new seller always lands on their own sale, and long question lists use the
   open their PDF in a new tab, with "opens in a new tab" for screen readers.
 
 **Tests:** `RetestSetOneTest`, `faq.test.tsx`, `seller-checkout.test.tsx`, `agency-billing.test.tsx`.
+
+## 70.8 Homes for sale on the main site, and HQ's view of private listing leads
+
+Owner, 30 Dec 2026: add a main-site menu item and page that shows every private listing with search, without
+changing anything else on the main site; HQ gets a copy of every buyer lead on a private listing and sees how many
+leads each listing has had; add demo private listings with real photos.
+
+**Approach.** The big portals show private and agency homes together. Soldly's page shows only the homes private
+sellers are selling with Soldly, with open-home and "new this week" filters and the next open home on each card, and
+each card opens the existing listing page where buyers book, ask and offer.
+
+- **Homes for sale** (`/homes-for-sale`, `HomesForSale`): the main menu shows "Homes for sale" before Contact us while
+  private selling is open (`brand.sellersOpen`); the page redirects to /sell when it is closed. Search by suburb or
+  postcode, property type, price from and to, bedrooms and bathrooms; quick filters (open this week, new this week,
+  under offer, land, units); sort by newest or price. Cards show the cover photo, price, address, type, facts, the
+  next open home in the property's time zone (or "Private inspections, book online"), and open the listing on
+  Soldly Homes. Agency listings never appear.
+- **HQ copies of leads** (`HqLeadCopies`, `PrivateListingLeadCopy`): every new enquiry on a private listing (form,
+  booking, portal) emails HQ a copy, to the support address by default. The seller still gets and answers the lead.
+  Super admins change the address or switch copies off on Live listings.
+- **Live listings** (`/admin/private-selling/live`, `HqPrivateListings`): a tab and menu item listing every private
+  listing with buyer leads, leads this week, leads waiting for the seller, inspection bookings and offers, most leads
+  first, with totals and a link to Buyer follow-up. The Sellers list shows each seller's buyer leads.
+- **Demo homes**: six more private sellers' homes (Bayview, Seaview, Parkside, Northbank) with real photos (Unsplash,
+  or the free Pexels photos bundled with the app), open homes and buyer leads.
+
+**Tests:** `HomesForSaleTest`, `homes-for-sale.test.tsx`, `platform-pages.test.tsx`, `DemoModeTest`.

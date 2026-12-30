@@ -7,6 +7,8 @@ use App\Domain\Leads\Models\AppraisalMatchAgent;
 use App\Domain\Listing\Enums\ListingStatus;
 use App\Domain\Listing\Models\Listing;
 use App\Domain\Seller\HqFollowUp;
+use App\Domain\Seller\HqLeadCopies;
+use App\Domain\Seller\HqPrivateListings;
 use App\Domain\Seller\HqPrivateSelling;
 use App\Domain\Seller\HqSellers;
 use App\Domain\Seller\PrivateSelling;
@@ -34,6 +36,9 @@ class PrivateSellingController extends Controller
         Route::get('private-selling/follow-up', [self::class, 'followUp'])->name('private-selling.follow-up');
         Route::post('private-selling/follow-up/{enquiry}/remind', [self::class, 'remind'])->whereNumber('enquiry')->middleware('throttle:30,1')->name('private-selling.follow-up.remind');
         Route::get('private-selling/portals', [self::class, 'portals'])->name('private-selling.portals');
+        // Sprint 70.8: every private listing with its buyer leads, and HQ's copy of each lead.
+        Route::get('private-selling/live', [self::class, 'live'])->name('private-selling.live');
+        Route::put('private-selling/lead-copies', [self::class, 'leadCopies'])->middleware('platform:super_admin')->name('private-selling.lead-copies');
         // The rest open the page that already does the work, filtered to private sellers.
         foreach ([
             'listings' => '/admin/approvals',
@@ -132,6 +137,32 @@ class PrivateSellingController extends Controller
     }
 
     /** HQ's portal ads that a portal rejected, with what to fix (Sprint 69.7). */
+    /** Every private listing with how many buyer leads it has had (Sprint 70.8). */
+    public function live(Request $request, HqPrivateListings $listings, HqLeadCopies $copies): Response
+    {
+        $q = mb_substr(trim((string) $request->query('q', '')), 0, 80);
+        $status = (string) $request->query('status', '');
+        $status = in_array(ListingStatus::tryFrom($status), HqPrivateListings::STATUSES, true) ? $status : '';
+
+        return Inertia::render('admin/private-listings', [
+            'listings' => $listings->list($q, $status),
+            'totals' => $listings->totals(),
+            'filters' => ['q' => $q, 'status' => $status],
+            'statuses' => array_map(fn (ListingStatus $s) => ['value' => $s->value, 'label' => $s->label()], HqPrivateListings::STATUSES),
+            'copies' => ['on' => $copies->on(), 'email' => $copies->email()],
+            'canChange' => $request->user()?->isSuperAdmin() === true,
+        ]);
+    }
+
+    /** Where HQ's copy of each private listing lead goes, or off (Sprint 70.8). Super admins only. */
+    public function leadCopies(Request $request, HqLeadCopies $copies): RedirectResponse
+    {
+        $data = $request->validate(['on' => ['required', 'boolean'], 'email' => ['required', 'email:rfc', 'max:190']], ['email.required' => 'Enter the email address for lead copies.']);
+        $copies->set((bool) $data['on'], (string) $data['email']);
+
+        return back()->with('status', $data['on'] ? 'Lead copies go to '.$data['email'].'.' : 'Lead copies are off.');
+    }
+
     public function portals(HqFollowUp $followUp): Response
     {
         return Inertia::render('admin/private-portal-failures', ['failures' => $followUp->portalFailures()]);
