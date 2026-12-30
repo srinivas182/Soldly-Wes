@@ -67,5 +67,6 @@ class RetestSetTwoTest extends TestCase
         Conversation::query()->create(['agency_id' => null, 'owner_user_id' => $kim->id, 'contact_id' => $buyer->id, 'subject' => 'Is it available?', 'status' => 'open',
             'reply_token' => str_repeat('k', 24), 'last_message_at' => now(), 'waiting_since' => now()->subHour()]);
         $this->assertSame(['inbox' => 1], app(MenuCounts::class)->for($kim, 'seller'));
+        $this->actingAs($kim)->get('/seller')->assertInertia(fn (AssertableInertia $p) => $p->where('menuCounts.inbox', 1));
     }
 }
