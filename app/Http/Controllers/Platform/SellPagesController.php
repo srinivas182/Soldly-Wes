@@ -10,6 +10,7 @@ use App\Domain\Marketing\Seo\Seo;
 use App\Domain\Marketing\Showcase\FeatureCatalogue;
 use App\Domain\Marketing\Showcase\HouseOffer;
 use App\Domain\Marketing\SoloPlans;
+use App\Domain\Seller\HomesForSale;
 use App\Domain\Seller\PrivateSelling;
 use App\Domain\Shared\Settings\Settings;
 use App\Domain\Site\Templates\SiteTemplate;
@@ -311,6 +312,33 @@ class SellPagesController extends Controller
 
         // Sprint 70.6: every "Start free trial" button lands here, so each person picks the right sign-up.
         return Inertia::render('platform/start', ['houseUrl' => $this->houseUrl(), 'sellersOpen' => app(PrivateSelling::class)->open()]);
+    }
+
+    /** Homes private sellers are selling with Soldly, with search (Sprint 70.8). Only while private selling is open. */
+    public function homesForSale(Request $request, HomesForSale $homes): Response|RedirectResponse
+    {
+        if (! app(PrivateSelling::class)->open()) {
+            return redirect('/sell');
+        }
+        $filters = [
+            'suburb' => is_string($v = $request->query('suburb')) ? mb_substr(trim($v), 0, 80) : '',
+            'property_type' => in_array($t = $request->query('property_type'), ['house', 'townhouse', 'unit', 'apartment', 'land', 'acreage', 'villa'], true) ? $t : '',
+            'min' => ($n = (int) $request->query('min')) > 0 ? $n : null,
+            'max' => ($n = (int) $request->query('max')) > 0 ? $n : null,
+            'beds' => ($n = (int) $request->query('beds')) > 0 ? min($n, 6) : null,
+            'baths' => ($n = (int) $request->query('baths')) > 0 ? min($n, 4) : null,
+            'show' => array_key_exists($s = (string) $request->query('show'), HomesForSale::SHOW) ? $s : '',
+            'sort' => array_key_exists($s = (string) $request->query('sort'), HomesForSale::SORTS) ? $s : 'newest',
+        ];
+        $this->seo->set(['title' => 'Homes for sale by their owners', 'description' => 'Homes for sale privately by their owners on '.Brand::name().'. Search by suburb, price and bedrooms, book an inspection and make an offer.', 'indexable' => true, 'canonical' => '/homes-for-sale']);
+
+        return Inertia::render('platform/homes-for-sale', [
+            ...$homes->search($filters, max(1, (int) $request->query('page', 1))),
+            'filters' => $filters,
+            'show' => collect(HomesForSale::SHOW)->map(fn ($label, $key) => ['value' => $key, 'label' => $label])->values()->all(),
+            'sorts' => collect(HomesForSale::SORTS)->map(fn ($label, $key) => ['value' => $key, 'label' => $label])->values()->all(),
+            'houseUrl' => $this->houseUrl(),
+        ]);
     }
 
     private function houseUrl(): string

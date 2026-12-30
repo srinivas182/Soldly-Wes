@@ -25,7 +25,7 @@ interface PlatformLayoutProps {
  * The main site's menu (Sprint 52.2): Soldly is sold to agencies only, so the menu is about the product. Buy, rent,
  * the agent directory and the old seller pages keep working from their own links and the footer.
  */
-export function mainNav(pages: string[], houseUrl: string, directoryOpen = false): { label: string; href: string }[] {
+export function mainNav(pages: string[], houseUrl: string, directoryOpen = false, sellersOpen = false): { label: string; href: string }[] {
     void pages;
     void houseUrl;
     const nav = [
@@ -38,7 +38,10 @@ export function mainNav(pages: string[], houseUrl: string, directoryOpen = false
         { label: 'Contact us', href: '/contact' },
     ];
     // Sprint 52.4: only once at least 10 agencies are listed (owner, 21 Dec 2026).
-    return directoryOpen ? [...nav.slice(0, 6), { label: 'Find a SoldSolo agency', href: '/agents' }, ...nav.slice(6)] : nav;
+    const extra = directoryOpen ? [{ label: 'Find a SoldSolo agency', href: '/agents' }] : [];
+    // Sprint 70.8: private sellers' homes, while HQ sells to private sellers (owner, 30 Dec 2026).
+    if (sellersOpen) extra.push({ label: 'Homes for sale', href: '/homes-for-sale' });
+    return [...nav.slice(0, 6), ...extra, ...nav.slice(6)];
 }
 
 /** @deprecated Sprint 36.1: one menu for every main-site page. */
@@ -62,7 +65,7 @@ export default function PlatformLayout({ title, audience = 'main', tone = 'light
     void audience;
     const agents = true; // every main-site page sells the software (Sprint 36.1)
     const houseUrl = brand?.houseUrl ?? '';
-    const defaults = mainNav(brand?.mainPages ?? [], houseUrl, brand?.directoryOpen === true);
+    const defaults = mainNav(brand?.mainPages ?? [], houseUrl, brand?.directoryOpen === true, brand?.sellersOpen === true);
     // The website builder's menu and theme, once published (Sprint 19.4); otherwise the defaults.
     const nav = [...(siteTheme?.header?.length ? siteTheme.header : defaults), ...(siteMenu ?? [])];
     const themed = siteTheme ? ({ '--color-brand-green': siteTheme.primary, fontFamily: siteTheme.body_css } as CSSProperties) : undefined;

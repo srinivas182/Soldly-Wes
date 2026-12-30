@@ -74,6 +74,8 @@ export interface BrandInfo {
     mainPages?: string[];
     /** "Find a Soldly agency" shows once 10 agencies are listed (Sprint 52.4). */
     directoryOpen?: boolean;
+    /** Private selling is open, so the main menu shows "Homes for sale" (Sprint 70.8). */
+    sellersOpen?: boolean;
     /** Where "Book a demo" goes: HQ's booking page or /demo (Sprint 52.4). */
     demoUrl?: string;
 }

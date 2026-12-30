@@ -14,6 +14,7 @@ use App\Domain\Identity\Area;
 use App\Domain\Identity\AreaResolver;
 use App\Domain\Marketing\Showcase\LiveDemo;
 use App\Domain\Mcs\McsPartner;
+use App\Domain\Seller\PrivateSelling;
 use App\Domain\Shared\Features\FeatureManager;
 use App\Domain\Shared\Security\Turnstile;
 use App\Domain\Shared\Tenancy\CurrentAgency;
@@ -191,6 +192,7 @@ class HandleInertiaRequests extends Middleware
             'social' => is_array($links) ? array_values(array_filter($links, 'is_string')) : [],
             'mainPages' => MainSiteNav::available(), // main-site pages built so far (Sprint 29.2)
             'directoryOpen' => app(AgentDirectory::class)->isOpen(), // "Find a Soldly agency" once 10 are listed (Sprint 52.4)
+            'sellersOpen' => app(PrivateSelling::class)->open(), // "Homes for sale" in the main menu (Sprint 70.8)
             'demoUrl' => app(LiveDemo::class)->url(), // "Book a demo": HQ's GoHighLevel or Calendly page, or /demo (Sprint 52.4)
         ];
     }

@@ -45,6 +45,8 @@ class HqSellers
                 'name' => $u->name,
                 'email' => $u->email,
                 'listings' => Listing::acrossAgencies()->whereNull('agency_id')->where('seller_id', $u->id)->count(),
+                // Sprint 70.8: buyer leads across the seller's private listings.
+                'leads' => Enquiry::query()->whereIn('listing_id', Listing::acrossAgencies()->whereNull('agency_id')->where('seller_id', $u->id)->select('id'))->count(),
                 'latest' => $latest === null ? null : [
                     'address' => $latest->displayAddress(),
                     'status' => $latest->status->label(),

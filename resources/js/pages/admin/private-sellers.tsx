@@ -12,6 +12,7 @@ export interface SellerRow {
     name: string;
     email: string;
     listings: number;
+    leads?: number;
     latest: { address: string; status: string; package: string | null } | null;
     paid_cents: number;
     agency: string | null;
@@ -89,6 +90,10 @@ export default function PrivateSellers({ sellers, filters, stages }: PrivateSell
                                                 </span>
                                             </>
                                         ) : null}
+                                    </span>
+                                    <span className="w-24 text-sm">
+                                        <span className="text-brand-muted block">Buyer leads</span>
+                                        <span className="font-semibold">{s.leads ?? 0}</span>
                                     </span>
                                     <span className="w-28 text-sm">
                                         <span className="text-brand-muted block">Paid</span>

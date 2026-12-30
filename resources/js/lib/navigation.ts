@@ -296,6 +296,7 @@ export const navigation: Record<AreaKey, ShellNavGroup[]> = {
             items: [
                 { title: 'Desk', href: '/admin/private-selling', icon: LayoutGrid },
                 { title: 'Sellers', href: '/admin/private-selling/sellers', icon: Users },
+                { title: 'Live listings', href: '/admin/private-selling/live', icon: Building2 }, // buyer leads per listing (Sprint 70.8)
                 { title: 'Listings to check', href: '/admin/private-selling/listings', icon: Home, count: 'privateListings' },
                 { title: 'Assisted sellers', href: '/admin/private-selling/assisted', icon: HandCoins, count: 'privateAssisted' },
                 { title: 'Questions', href: '/admin/private-selling/questions', icon: MessageCircle, count: 'privateQuestions' },

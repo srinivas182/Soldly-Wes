@@ -154,7 +154,7 @@ class DemoModeTest extends TestCase
     {
         $this->world();
 
-        $this->assertSame(11, Listing::acrossAgencies()->count());
+        $this->assertSame(17, Listing::acrossAgencies()->count()); // 11 plus six private sellers' homes (Sprint 70.8)
         $this->assertGreaterThanOrEqual(40, Listing::acrossAgencies()->withCount('media')->get()->sum('media_count'));
         $this->assertGreaterThanOrEqual(20, InspectionAttendance::query()->count());
         $this->assertSame(['open', 'settled', 'unconditional'], Sale::query()->orderBy('status')->pluck('status')->all());

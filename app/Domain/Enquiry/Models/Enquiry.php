@@ -6,6 +6,7 @@ use App\Domain\Enquiry\Enums\EnquirySource;
 use App\Domain\Enquiry\Enums\EnquiryStatus;
 use App\Domain\Leads\BuyerScores;
 use App\Domain\Listing\Models\Listing;
+use App\Domain\Seller\HqLeadCopies;
 use App\Domain\Shared\Tenancy\BelongsToAgency;
 use App\Models\User;
 use Database\Factories\EnquiryFactory;
@@ -50,6 +51,8 @@ class Enquiry extends Model
         static::created(function (Enquiry $enquiry): void {
             if ($enquiry->listing_id !== null) {
                 app(BuyerScores::class)->rescore($enquiry);
+                // HQ's copy of a lead on a private listing (Sprint 70.8); the seller still gets and answers it.
+                app(HqLeadCopies::class)->send($enquiry);
             }
         });
     }

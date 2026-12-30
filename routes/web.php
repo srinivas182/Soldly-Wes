@@ -383,6 +383,7 @@ Route::middleware('site:platform')->group(function () {
     Route::get('how-it-works', [SellPagesController::class, 'howItWorks'])->name('main.how'); // Sprint 52.2
     Route::get('designs', [SellPagesController::class, 'designs'])->name('main.designs'); // Sprint 52.2
     Route::get('join', [SellPagesController::class, 'join'])->name('main.join');
+    Route::get('homes-for-sale', [SellPagesController::class, 'homesForSale'])->middleware('throttle:90,1')->name('main.homes'); // Sprint 70.8
 
     // Find an agent and ask for appraisals (Sprint 29.3).
     Route::get('agents', [FindAgentController::class, 'index'])->name('main.agents');
