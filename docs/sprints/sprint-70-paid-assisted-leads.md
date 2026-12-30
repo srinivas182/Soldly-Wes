@@ -184,6 +184,14 @@ each card opens the existing listing page where buyers book, ask and offer.
 
 **Tests:** `HomesForSaleTest`, `homes-for-sale.test.tsx`, `platform-pages.test.tsx`, `DemoModeTest`.
 
+## 70.9 Add the demo private homes without a reset
+
+The live demo site was built before 70.8 and now has real testers' and agencies' accounts, so the nightly reset
+refuses to run (it never deletes real accounts). `DemoPrivateHomesSeeder` adds only the six demo private sellers'
+homes, with photos, open homes and buyer leads; running it again changes nothing:
+`php artisan db:seed --class='Database\Seeders\DemoPrivateHomesSeeder' --force`.
+
+**Tests:** `DemoModeTest::test_the_six_demo_private_homes_can_be_added_to_an_older_demo_site_without_a_reset`.
 ## 70.10 Fixes from the QA retest (30 Dec 2026, set 2 and Akshay's notes)
 
 - **"View the listing page" opened a 404 (set 2, observation 01).** The seller's My sale and the Listing Studio linked
