@@ -12,7 +12,7 @@ vi.mock('@/components/soldly/photo-cropper', async (orig) => {
 });
 
 import { MediaManager } from './media-manager';
-import { fullFrame, judgePhoto } from './photo-cropper';
+import { asJpeg, fullFrame, judgePhoto, KEPT_TYPES } from './photo-cropper';
 
 describe('Photo checks before upload (Sprint 51.3)', () => {
     it('judges photos as the server does', () => {
@@ -74,5 +74,13 @@ describe('Photo checks before upload (Sprint 51.3)', () => {
             await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
             expect(calls).toEqual(['portrait.jpg']);
         });
+    });
+});
+
+describe('Photo types (Sprint 70.10)', () => {
+    it('keeps JPEG, PNG and WebP as they are', async () => {
+        const file = new File(['x'], 'front.png', { type: 'image/png' });
+        expect(await asJpeg(file, 'blob:x', 1600, 1200)).toBe(file);
+        expect(KEPT_TYPES).not.toContain('image/avif');
     });
 });

@@ -146,7 +146,7 @@ class ListingStudio
             'photos' => $listing->media()->where('type', MediaType::Photo->value)->count(),
             'photoCoach' => $this->coach->summary($listing),
             'enhance' => ($e = app(PhotoEnhancer::class))->available() ? $e->allowance($listing) : null, // Sprint 44.1
-            'publicUrl' => in_array($listing->status, PublicListings::VISIBLE, true) ? $this->public->path($listing) : null,
+            'publicUrl' => in_array($listing->status, PublicListings::VISIBLE, true) ? $this->public->absoluteUrl($listing) : null, // Sprint 70.10
             'statusOptions' => $this->statuses->options($listing),
             'portals' => $this->portals->for($listing),
             'sre_packages' => app(SrePackages::class)->forListing($listing), // Sprint 31.2

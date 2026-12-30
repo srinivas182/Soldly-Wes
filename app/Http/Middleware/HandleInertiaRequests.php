@@ -136,7 +136,9 @@ class HandleInertiaRequests extends Middleware
                 if ($user instanceof User && $request->segment(1) === 'admin') {
                     return app(MenuCounts::class)->for($user, 'admin'); // HQ's menu (Sprint 59.1)
                 }
-                if (! $user instanceof User || $area === null) {
+                // The seller's menu has counts too (Sprint 70.10): buyers waiting on Inbox, offers waiting on Offers.
+                $menuArea = $area ?? ($request->segment(1) === 'seller' ? 'seller' : null);
+                if (! $user instanceof User || $menuArea === null) {
                     return [];
                 }
                 $counts = app(MenuCounts::class);
@@ -144,7 +146,7 @@ class HandleInertiaRequests extends Middleware
                     $counts->opened($user, $request->path());
                 }
 
-                return $counts->for($user, $area);
+                return $counts->for($user, $menuArea);
             },
             // Sprint 54.4 (owner, 23 Dec 2026): the agency's AI credits, shown at the foot of the back-office menu.
             'aiCredits' => function () use ($user, $area, $currentAgency): ?array {

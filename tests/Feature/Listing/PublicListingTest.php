@@ -284,7 +284,7 @@ class PublicListingTest extends TestCase
         $this->actingAs($this->seller)->get('/seller')->assertInertia(fn (AssertableInertia $page) => $page
             ->where('listings.0.enquiryCount', 1)
             ->where('listings.0.enquiries.0.name', 'Bea Buyer')
-            ->where('listings.0.url', $path));
+            ->where('listings.0.url', self::HOUSE.$path)); // the full address on Soldly Homes (Sprint 70.10)
     }
 
     public function test_agency_listing_enquiries_go_to_the_principals(): void

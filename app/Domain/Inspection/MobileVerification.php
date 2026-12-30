@@ -3,6 +3,7 @@
 namespace App\Domain\Inspection;
 
 use App\Domain\Contact\Phone;
+use App\Domain\Identity\TwoFactor\TestTwoFactorCode;
 use App\Domain\Messaging\TwilioClient;
 use App\Support\Brand;
 use Illuminate\Support\Facades\Cache;
@@ -49,6 +50,12 @@ class MobileVerification
         $saved = Cache::get($key);
         if ($saved === null || $saved['tries'] >= 5) {
             return false;
+        }
+        // On the demo site the test code works here too, like at sign-in (retest 30 Dec 2026, Sprint 70.10).
+        if (TestTwoFactorCode::matches($code)) {
+            Cache::forget($key);
+
+            return true;
         }
         if (! hash_equals($saved['hash'], hash('sha256', trim($code).$mobile))) {
             Cache::put($key, ['hash' => $saved['hash'], 'tries' => $saved['tries'] + 1], now()->addMinutes(10));

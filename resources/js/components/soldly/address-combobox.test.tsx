@@ -51,4 +51,20 @@ describe('AddressCombobox', () => {
         expect(screen.getByRole('combobox')).toHaveAttribute('aria-invalid', 'true');
         expect(screen.getByText("We couldn't find that address.")).toBeInTheDocument();
     });
+
+    it('says how to find an address when nothing matches, and shows one message at a time (Sprint 70.10)', async () => {
+        vi.useFakeTimers();
+        const { rerender } = render(<AddressCombobox onSelect={vi.fn()} fetchSuggestions={vi.fn().mockResolvedValue([])} />);
+        expect(screen.getByText(/Start typing your street and suburb/)).toBeInTheDocument();
+        fireEvent.change(screen.getByRole('combobox', { name: 'Property address' }), { target: { value: '12 Smith Street' } });
+        await act(async () => {
+            await vi.advanceTimersByTimeAsync(250);
+        });
+        expect(screen.getByRole('status')).toHaveTextContent('Add your suburb after the street');
+
+        rerender(<AddressCombobox onSelect={vi.fn()} fetchSuggestions={vi.fn().mockResolvedValue([])} error="Choose your address from the list." />);
+        expect(screen.queryByText(/Start typing your street and suburb/)).not.toBeInTheDocument();
+        expect(screen.getAllByText('Choose your address from the list.')).toHaveLength(1);
+        vi.useRealTimers();
+    });
 });

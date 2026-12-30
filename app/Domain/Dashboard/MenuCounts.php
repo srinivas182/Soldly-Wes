@@ -46,6 +46,16 @@ class MenuCounts
         if ($area === 'admin') {
             return $user->isPlatformStaff() ? $this->hq() : [];
         }
+        if ($area === 'seller') {
+            // A private seller sees at a glance that buyers wrote (retest 30 Dec 2026, Sprint 70.10).
+            $counts = [
+                'inbox' => $this->inbox->query($user, 'seller')->where('status', 'open')->whereNotNull('waiting_since')->count(),
+                'offers' => Offer::query()->visible()->whereIn('status', Offer::OPEN)->where('awaiting', 'seller')
+                    ->whereIn('listing_id', DB::table('listings')->whereNull('agency_id')->where('seller_id', $user->id)->select('id'))->count(),
+            ];
+
+            return array_filter($counts, fn (int $n) => $n > 0);
+        }
         $agencyId = $this->current->id();
         if ($agencyId === null || ! in_array($area, ['agency', 'agent'], true)) {
             return [];

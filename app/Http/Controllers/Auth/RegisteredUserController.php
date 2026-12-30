@@ -92,6 +92,12 @@ class RegisteredUserController extends Controller
             $funnel->record($request, 'signup_done');
         }
 
+        // Sprint 70.10 (retest 30 Dec 2026): someone who chose a package on Pricing signs up on the main site, not on
+        // Soldly Homes. They came to sell, so they land on My sale too.
+        if (! $onStorefront && str_contains((string) $request->session()->get('url.intended', ''), '/packages/buy')) {
+            $user->forceFill(['signed_up_as' => 'seller'])->save();
+        }
+
         Auth::login($user);
 
         // Someone who came to buy a package goes back to it (it asks them to confirm their email first) (Sprint 48.28).

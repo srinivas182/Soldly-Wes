@@ -1,7 +1,7 @@
 import { AlertTriangle, ArrowLeft, ArrowRight, Check, Circle, FileText, ImagePlus, Sparkles, Star, Trash2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
-import { type CropRequest, PhotoCropper, imageSize, judgePhoto } from '@/components/soldly/photo-cropper';
+import { PhotoCropper, asJpeg, imageSize, judgePhoto, type CropRequest } from '@/components/soldly/photo-cropper';
 
 export interface MediaItem {
     id: number;
@@ -102,10 +102,10 @@ export function MediaManager({ base, media, limits, docKinds, state, disabled, c
             if (verdict.kind === 'crop') {
                 const choice = await askCrop({ name: file.name, url: size.url, width: size.width, height: size.height, reason: verdict.reason });
                 if (choice === 'skip') return null;
-                if (choice === 'keep') return file;
+                if (choice === 'keep') return await asJpeg(file, size.url, size.width, size.height);
                 return new File([choice], file.name.replace(/\.[^.]+$/, '') + '.jpg', { type: 'image/jpeg' });
             }
-            return file;
+            return await asJpeg(file, size.url, size.width, size.height);
         } finally {
             URL.revokeObjectURL(size.url);
         }
@@ -277,7 +277,7 @@ export function MediaManager({ base, media, limits, docKinds, state, disabled, c
                     <input
                         ref={photoInput}
                         type="file"
-                        accept="image/jpeg,image/png,image/webp"
+                        accept="image/jpeg,image/png,image/webp,image/avif"
                         multiple
                         className="sr-only"
                         aria-label="Choose photos to upload"

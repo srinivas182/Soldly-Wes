@@ -40,6 +40,7 @@ export function AddressCombobox({ initialQuery = '', onSelect, fetchSuggestions 
     const [open, setOpen] = useState(false);
     const [active, setActive] = useState(-1);
     const [selected, setSelected] = useState<AddressOption | null>(null);
+    const [searched, setSearched] = useState('');
     const request = useRef(0);
 
     useEffect(() => {
@@ -55,6 +56,7 @@ export function AddressCombobox({ initialQuery = '', onSelect, fetchSuggestions 
         const timer = setTimeout(() => {
             fetchSuggestions(text).then((results) => {
                 if (ticket === request.current) {
+                    setSearched(text);
                     setOptions(results);
                     setActive(results.length > 0 ? 0 : -1);
                     setOpen(true);
@@ -122,9 +124,19 @@ export function AddressCombobox({ initialQuery = '', onSelect, fetchSuggestions 
                     onFocus={() => options.length > 0 && !selected && setOpen(true)}
                 />
             </div>
-            <p id={`${id}-hint`} className="text-brand-muted mt-1 text-sm">
-                Choose your address from the list.
-            </p>
+            {/* One message at a time: the hint, or the error (retest 30 Dec 2026, Sprint 70.10). */}
+            {!error && (
+                <p id={`${id}-hint`} className="text-brand-muted mt-1 text-sm">
+                    Start typing your street and suburb, then choose your address from the list.
+                </p>
+            )}
+            {/* Nothing matched: say how to find it instead of showing an empty list. */}
+            {!selected && searched !== '' && searched === query.trim() && options.length === 0 && (
+                <p role="status" className="border-brand-line mt-2 rounded-xl border bg-white px-4 py-3 text-sm">
+                    No matching address yet. Add your suburb after the street, for example <strong>12 Smith Street, Seaview</strong>, or type just the
+                    suburb or postcode.
+                </p>
+            )}
             {error && (
                 <p id={`${id}-error`} className="mt-1 text-sm text-red-700">
                     {error}
