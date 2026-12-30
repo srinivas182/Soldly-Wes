@@ -4,6 +4,8 @@ namespace Tests\Feature;
 
 use App\Domain\Contact\Models\Contact;
 use App\Domain\Dashboard\MenuCounts;
+use App\Domain\Identity\Area;
+use App\Domain\Identity\AreaResolver;
 use App\Domain\Inbox\Models\Conversation;
 use App\Domain\Inspection\MobileVerification;
 use App\Domain\Listing\Enums\ListingStatus;
@@ -33,6 +35,17 @@ class RetestSetTwoTest extends TestCase
 
         $this->actingAs($kim)->get('/seller')->assertOk()->assertInertia(fn (AssertableInertia $p) => $p
             ->where('listings.0.url', fn ($url) => str_starts_with((string) $url, 'http://homes.soldly.test/property/') && str_ends_with((string) $url, $listing->public_id)));
+    }
+
+    public function test_someone_who_chooses_a_package_on_pricing_and_signs_up_on_the_main_site_lands_on_my_sale(): void
+    {
+        config(['soldly.domains.platform' => 'localhost']);
+        $this->withSession(['url.intended' => 'http://localhost/packages/buy?package=plus'])
+            ->post('/register', ['name' => 'Priya Test', 'email' => 'priya.plus@example.com', 'password' => 'Secret-pass-2026!', 'password_confirmation' => 'Secret-pass-2026!'])
+            ->assertRedirect('http://localhost/packages/buy?package=plus');
+        $user = User::query()->where('email', 'priya.plus@example.com')->firstOrFail();
+        $this->assertSame('seller', $user->signed_up_as);
+        $this->assertSame(Area::Seller, app(AreaResolver::class)->home($user));
     }
 
     public function test_the_demo_test_code_confirms_a_mobile_on_the_demo_site_only(): void

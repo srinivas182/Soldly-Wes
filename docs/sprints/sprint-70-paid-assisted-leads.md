@@ -207,6 +207,9 @@ homes, with photos, open homes and buyer leads; running it again changes nothing
   at sign-in. Never on a live site.
 - **Inbox count for sellers (Akshay).** The seller's menu shows how many buyers wait for a reply on Inbox, and offers
   waiting on Offers.
+- **New seller from Pricing landed in the buyer area (set 1, observation 04, found again while validating).** Choosing
+  a package on Pricing signs up on the main site, not on Soldly Homes, so the 70.7 fix did not cover it. Sign-up on
+  the main site now records a seller too when the person came to buy a package.
 - **Not changed:** photos under 800 × 600 are still refused before upload (realestate.com.au and Domain need that
   size; the message says so and the crop tool never crops below it). The HQ desk 502 was a gateway error while the
   site restarted; the desk opened normally in set 2 (step 18).
