@@ -27,6 +27,7 @@ use App\Domain\Storefront\Models\StorefrontPaymentAccount;
 use App\Http\Controllers\Demo\DemoController;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Models\User;
+use Database\Seeders\DemoPrivateHomesSeeder;
 use Database\Seeders\DemoSeeder;
 use Database\Seeders\DemoWorldSeeder;
 use Illuminate\Auth\Notifications\ResetPassword;
@@ -148,6 +149,20 @@ class DemoModeTest extends TestCase
         $email = $this->get("/demo/messages/{$message->id}/email")->assertOk();
         $this->assertStringContainsString('<head><base target="_top">', (string) $email->getContent());
         $this->assertStringContainsString('allow-top-navigation-by-user-activation', (string) $email->headers->get('Content-Security-Policy'));
+    }
+
+    public function test_the_six_demo_private_homes_can_be_added_to_an_older_demo_site_without_a_reset(): void
+    {
+        Http::fake(['images.unsplash.com/*' => Http::response('not an image', 404)]);
+        $this->seed(DemoSeeder::class);
+        $real = User::factory()->create(['email' => 'wes@example.com']);
+        $before = Listing::acrossAgencies()->count();
+
+        $this->seed(DemoPrivateHomesSeeder::class);
+        $this->seed(DemoPrivateHomesSeeder::class); // twice changes nothing
+        $this->assertSame($before + 6, Listing::acrossAgencies()->count());
+        $this->assertSame(6, Listing::acrossAgencies()->whereNull('agency_id')->where('reaxml_unique_id', 'like', 'demo-private-%')->whereHas('photos')->count());
+        $this->assertTrue($real->fresh() !== null);
     }
 
     public function test_the_demo_world_fills_every_role(): void

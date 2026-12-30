@@ -343,6 +343,25 @@ class DemoWorldSeeder extends Seeder
     }
 
     /**
+     * Only the six private sellers' homes, with their photos (Sprint 70.9), for a demo site built before 70.8. Safe to
+     * run on a site with real accounts: it only adds the demo homes, and running it again changes nothing.
+     */
+    public function addPrivateHomes(): void
+    {
+        foreach (Suburb::query()->whereIn('name', ['Northbank', 'Seaview', 'Hillcrest', 'Bayview', 'Parkside'])->get() as $s) {
+            $this->suburbs[$s->name] ??= $s;
+        }
+        if (count($this->suburbs) < 5) {
+            $this->command?->warn('The demo suburbs are not there yet: run the demo seeder first.');
+
+            return;
+        }
+        $homes = $this->privateHomes();
+        $this->photosFor($homes);
+        $this->command?->info('Six demo private homes are on Homes for sale.');
+    }
+
+    /**
      * Six more homes private sellers are selling on Soldly Homes (Sprint 70.8), so "Homes for sale" on the main site and
      * HQ's Live listings have real stock to show: real photos, open homes and buyer leads.
      *
