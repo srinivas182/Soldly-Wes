@@ -352,13 +352,13 @@ class DemoWorldSeeder extends Seeder
             $this->suburbs[$s->name] ??= $s;
         }
         if (count($this->suburbs) < 5) {
-            $this->command?->warn('The demo suburbs are not there yet: run the demo seeder first.');
+            $this->command->warn('The demo suburbs are not there yet: run the demo seeder first.');
 
             return;
         }
         $homes = $this->privateHomes();
         $this->photosFor($homes);
-        $this->command?->info('Six demo private homes are on Homes for sale.');
+        $this->command->info('Six demo private homes are on Homes for sale.');
     }
 
     /**
