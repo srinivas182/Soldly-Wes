@@ -55,7 +55,7 @@ class PaymentsReport
     /** Column headings of the CSV, so an empty month still opens with them. */
     public const CSV_HEADINGS = ['date', 'receipt', 'buyer', 'buyer_email', 'for', 'listing', 'paid_to', 'method', 'total_inc_gst', 'gst', 'total_ex_gst', 'refunded', 'status'];
 
-    private const KINDS = ['seller_package' => 'Seller package', 'subscription' => 'Agency plan', 'website_work' => 'Website work', 'success_fee' => 'Success fee'];
+    private const KINDS = ['seller_package' => 'Seller package', 'subscription' => 'Agency plan', 'website_work' => 'Website work', 'success_fee' => 'Success fee', 'extra_portals' => 'Extra portals'];
 
     /**
      * Every payment taken in the month, Soldly's and agencies', with GST in its own column (PAYM-01, QA round 2).

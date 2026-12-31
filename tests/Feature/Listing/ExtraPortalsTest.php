@@ -9,6 +9,7 @@ use App\Domain\Billing\Enums\OrderKind;
 use App\Domain\Billing\Enums\OrderStatus;
 use App\Domain\Billing\Models\Order;
 use App\Domain\Billing\Payments;
+use App\Domain\Billing\PaymentsReport;
 use App\Domain\Listing\Enums\ListingStatus;
 use App\Domain\Listing\Models\Listing;
 use App\Domain\Listing\Review\ListingReview;
@@ -133,6 +134,11 @@ class ExtraPortalsTest extends BillingTestCase
         app(Payments::class)->markPaid($order, 'pi_extra', 'card');
         $this->assertSame(PortalListingStatus::Queued, $this->state($listing, 'domain'));
         $this->assertSame(PortalListingStatus::Queued, $this->state($listing, 'homely'));
+        $this->assertSame(['Domain', 'Homely'], app(PortalExtras::class)->pending($listing)['portals'] ?? null);
+
+        // HQ's payments report names the order.
+        $rows = app(PaymentsReport::class)->rows(now('Australia/Sydney')->format('Y-m'));
+        $this->assertContains('Extra portals', array_column($rows, 'for'));
     }
 
     public function test_without_extras_a_private_listing_goes_only_to_the_included_portals(): void
