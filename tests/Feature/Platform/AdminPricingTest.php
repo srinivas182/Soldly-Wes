@@ -38,7 +38,7 @@ class AdminPricingTest extends TestCase
             ->component('admin/pricing')
             ->has('plans', 6) // three agency plans and the three solo agent plans (Sprint 69.1)
             ->where('plans', fn ($plans) => collect($plans)->where('audience', 'solo')->count() === 3)
-            ->has('packages', 11) // with the two landlord packages (Sprint 30.8)
+            ->has('packages', 12) // with the two landlord packages (Sprint 30.8) and more calls and texts (Sprint 71.11)
             ->where('savings.commission_rate', 0.025)
             ->where('savings.compare_package', 'plus'));
     }
