@@ -1,6 +1,6 @@
 import { FollowUps } from '@/components/soldly/copilot';
 import { Link, router, useForm, usePage } from '@inertiajs/react';
-import { Copy, Printer, Tablet } from 'lucide-react';
+import { Check, Copy, Printer, Tablet } from 'lucide-react';
 import { type FormEventHandler, useMemo, useState } from 'react';
 
 import InputError from '@/components/input-error';
@@ -90,6 +90,7 @@ export default function InspectionShow({
     const hostForm = useForm({ name: '', email: '', phone: '', share_with_seller: true as boolean, marketing: false as boolean });
     const moveForm = useForm({ action: 'move', date: inspection.date, start: inspection.start, end: inspection.end });
     const [pin, setPin] = useState('');
+    const [copied, setCopied] = useState(false);
 
     const checkIn: FormEventHandler = (e) => {
         e.preventDefault();
@@ -295,9 +296,22 @@ export default function InspectionShow({
                                 Send this link to a friend or family member so they know when and where you are showing your home, and how many people
                                 are coming.
                             </p>
-                            <button type="button" className={`${ghost} mt-2`} onClick={() => void navigator.clipboard?.writeText(shareUrl)}>
-                                <Copy className="mr-1.5 size-4" aria-hidden /> Copy the link
+                            <button
+                                type="button"
+                                className={`${ghost} mt-2`}
+                                onClick={() => {
+                                    void navigator.clipboard?.writeText(shareUrl).then(() => {
+                                        setCopied(true); // Parul, 31 Dec set 3: say it worked (Sprint 71.9)
+                                        setTimeout(() => setCopied(false), 3000);
+                                    });
+                                }}
+                            >
+                                {copied ? <Check className="mr-1.5 size-4" aria-hidden /> : <Copy className="mr-1.5 size-4" aria-hidden />}
+                                {copied ? 'Link copied' : 'Copy the link'}
                             </button>
+                            <span role="status" className="sr-only">
+                                {copied ? 'Link copied' : ''}
+                            </span>
                         </SectionCard>
                     )}
                     {!inspection.past && !inspection.cancelled && (

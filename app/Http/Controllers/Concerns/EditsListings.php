@@ -223,6 +223,7 @@ trait EditsListings
         Route::post('listings/{listing}/ai/suggestions/{suggestion}', [$controller, 'aiAnswer'])->middleware('throttle:studio')->name('listings.ai.answer');
         Route::post('listings/{listing}/ai/write', [$controller, 'aiWrite'])->middleware('throttle:checkout')->name('listings.ai.write');
         Route::get('listings/{listing}/preview', [$controller, 'preview'])->name('listings.preview'); // Sprint 44.3
+        Route::get('listings/{listing}/preview/photos', [$controller, 'previewPhotos'])->name('listings.preview.photos'); // Sprint 71.9
         Route::post('listings/{listing}/preview-link', [$controller, 'previewLink'])->middleware('throttle:20,60')->name('listings.preview-link');
         Route::post('listings/{listing}/ai/voice', [$controller, 'aiVoice'])->middleware('throttle:10,1')->name('listings.ai.voice'); // Sprint 44.2
         Route::get('listings/{listing}/ai/voice/{job}', [$controller, 'aiVoiceResult'])->where('job', '[A-Za-z0-9_-]{1,120}')->middleware('throttle:60,1')->name('listings.ai.voice.result');
@@ -432,13 +433,30 @@ trait EditsListings
         $seo->set(['title' => 'Preview', 'indexable' => false]);
 
         return Inertia::render('storefront/property', [
-            'listing' => $preview->page($model),
+            // Parul, 31 Dec set 3 (Sprint 71.9): photos and floor plans open on their own page in a new tab, as for buyers.
+            'listing' => [...$preview->page($model), 'photos_url' => "/{$this->area()}/listings/{$model->public_id}/preview/photos"],
             // Inside the preview's phone or tablet view, the page alone (Sprint 51.4).
             'preview' => $request->boolean('frame') ? ['mode' => 'frame', 'back' => "/{$this->area()}/listings/{$model->public_id}/edit"] : [
                 'mode' => 'studio', 'back' => "/{$this->area()}/listings/{$model->public_id}/edit", 'shareUrl' => "/{$this->area()}/listings/{$model->public_id}/preview-link",
                 'card' => $preview->card($model), 'checks' => $preview->checklist($model), 'approval' => $preview->approval($model),
                 'vendorCanApprove' => $model->agency_id !== null, 'live' => in_array($model->status, PublicListings::VISIBLE, true),
             ],
+        ]);
+    }
+
+    /** The full-size photos page for the preview (Sprint 71.9): the same page buyers get, before the listing is live. */
+    public function previewPhotos(Request $request, string $listing, ListingPreview $preview, ListingAccess $access, Seo $seo): Response
+    {
+        $model = $this->find($request, $listing);
+        abort_unless($access->canView($this->editor($request), $model, $this->area()), 403);
+        $seo->set(['title' => 'Photos: '.$model->displayAddress(), 'indexable' => false]);
+        $page = $preview->page($model);
+
+        return Inertia::render('storefront/property-photos', [
+            'address' => $page['address'],
+            'listingUrl' => "/{$this->area()}/listings/{$model->public_id}/preview",
+            'photos' => $page['photos'],
+            'floorPlans' => $page['floor_plans'],
         ]);
     }
 

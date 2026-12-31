@@ -1,5 +1,5 @@
 import { router, useForm, usePage } from '@inertiajs/react';
-import { ShieldCheck } from 'lucide-react';
+import { ChevronLeft, ShieldCheck } from 'lucide-react';
 import { type FormEventHandler, useState } from 'react';
 
 import InputError from '@/components/input-error';
@@ -66,7 +66,7 @@ export default function OfferShow({
     documents_url = null,
     sale = null,
 }: OfferShowProps) {
-    const { flash } = usePage<SharedData>().props;
+    const { flash, auth } = usePage<SharedData>().props;
     const [editing, setEditing] = useState(false);
     const form = useForm(termsFrom(offer.current));
 
@@ -77,6 +77,12 @@ export default function OfferShow({
 
     return (
         <SimplePage title="Your offer">
+            {auth?.user && (
+                // Parul, 31 Dec set 3 (Sprint 71.9): a way back to the list for a signed-in buyer.
+                <a href="/buyer/offers" className="text-brand-green mb-3 inline-flex min-h-11 items-center gap-1 text-sm font-semibold underline">
+                    <ChevronLeft className="size-4" aria-hidden="true" /> Back to My offers
+                </a>
+            )}
             <h1 className="text-2xl font-bold">Your offer</h1>
             <p className="mt-1 font-semibold">{offer.address}</p>
             {sale && <SaleTracker sale={sale} />}
