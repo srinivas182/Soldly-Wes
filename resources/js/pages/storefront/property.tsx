@@ -3,7 +3,7 @@ import { ExternalLink, FileText, HandCoins, Heart, MapPin } from 'lucide-react';
 import { type FormEventHandler } from 'react';
 
 import InputError from '@/components/input-error';
-import { InspectionBooking, type PublicInspection } from '@/components/soldly/inspection-booking';
+import { bookInspection, InspectionBooking, type PublicInspection } from '@/components/soldly/inspection-booking';
 import { ListingChat } from '@/components/soldly/listing-chat';
 import {
     AddToCalendar,
@@ -335,7 +335,7 @@ export default function Property({
                     variant={topVariant}
                     photos={listing.photos}
                     hasFloorPlan={listing.floor_plans.length > 0}
-                    photosUrl={preview ? null : (listing.photos_url ?? null)}
+                    photosUrl={preview?.mode === 'frame' ? null : (listing.photos_url ?? null)}
                     hasVideo={hasVideo}
                     toolbar={toolbar}
                     overview={overview}
@@ -395,7 +395,14 @@ export default function Property({
                                         ))}
                                     </ul>
                                     {actions && (
-                                        <a href="#book" className="text-brand-green mt-2 inline-block font-semibold underline underline-offset-4">
+                                        <a
+                                            href="#book"
+                                            onClick={(e) => {
+                                                e.preventDefault();
+                                                bookInspection(); // Parul, 31 Dec set 3: opens the booking form, not just a jump (Sprint 71.9)
+                                            }}
+                                            className="text-brand-green mt-2 inline-block font-semibold underline underline-offset-4"
+                                        >
                                             Book a place
                                         </a>
                                     )}

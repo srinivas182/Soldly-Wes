@@ -127,4 +127,15 @@ class ListingPreviewTest extends TestCase
     {
         $this->get('/preview/'.str_repeat('a', 40))->assertNotFound();
     }
+
+    /** Sprint 71.9 (Parul, 31 Dec set 3): photos and floor plans open on their own page from the preview too. */
+    public function test_the_preview_has_its_own_photos_page(): void
+    {
+        $this->actingAs($this->seller)->get("/seller/listings/{$this->listing->public_id}/preview")
+            ->assertInertia(fn (AssertableInertia $p) => $p->where('listing.photos_url', "/seller/listings/{$this->listing->public_id}/preview/photos"));
+        $this->actingAs($this->seller)->get("/seller/listings/{$this->listing->public_id}/preview/photos")->assertOk()
+            ->assertInertia(fn (AssertableInertia $p) => $p->component('storefront/property-photos')
+                ->where('listingUrl', "/seller/listings/{$this->listing->public_id}/preview")->has('photos')->has('floorPlans'));
+        $this->actingAs(User::factory()->create())->get("/seller/listings/{$this->listing->public_id}/preview/photos")->assertForbidden();
+    }
 }

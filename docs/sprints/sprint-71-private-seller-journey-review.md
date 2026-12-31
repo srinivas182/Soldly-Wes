@@ -265,6 +265,22 @@ Akshay's "soldly dec31 -2" and Parul's "Observation 31-12-2026 Set 2". No market
 
 Tests: `SharedSignInTest` (2 new), `booking-dialog.test.tsx`, `navigation.test.ts`.
 
+## 71.9 Parul's set 3 (31 Dec 2026)
+
+No market check needed: fixes, plus one decision by Srini (31 Dec): photos just above the headline.
+
+| ID | Observation | Fix |
+|---|---|---|
+| S3-01 | "Book a place" under Inspections and auction did nothing | It jumped to the booking box, often already on screen. It now opens the booking form for the next time and moves to it. |
+| S3-02 | Photos and documents should sit above Headline and description | Steps: Property, Features, Price and sale method, Photos and documents, Headline and description, Review. Still before the headline, as the minutes say. |
+| S3-03 | Preview as buyers see it opened in the same tab | Opens in a new tab. |
+| S3-04 | Photos and floor plan open as an overlay in the preview, a new tab for buyers | The preview has its own photos page (`/{area}/listings/{id}/preview/photos`), opened in a new tab like buyers'. |
+| S3-05 | No confirmation after Copy the link (Inspections, Stay safe) | Shows "Link copied" for 3 seconds, and tells screen readers. |
+| S3-06 | Next jumps to the top of the page | Moves only when the step's top is out of sight, and then to the step, not the page top. |
+| S3-07 | No way back from an offer to My offers | "Back to My offers" at the top for a signed-in buyer. |
+
+Tests: `inspection-booking.test.tsx`, `studio.test.tsx`, `ListingPreviewTest`.
+
 ## Sources
 
 - socialrealestate.ai feature list: https://www.socialrealestate.ai/property/lifestyle-vic-doreen/15970534 (31 Dec 2026)

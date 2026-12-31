@@ -1,6 +1,6 @@
 import { useForm, usePage } from '@inertiajs/react';
 import { CalendarCheck } from 'lucide-react';
-import { type FormEventHandler, useState } from 'react';
+import { type FormEventHandler, useEffect, useRef, useState } from 'react';
 
 import InputError from '@/components/input-error';
 import { TestMobileHint } from '@/components/soldly/test-mobile-hint';
@@ -23,6 +23,13 @@ const field =
     'border-brand-line focus-visible:ring-brand-green mt-1 block w-full rounded-xl border bg-white px-4 py-2.5 outline-none focus-visible:ring-2';
 const button = 'bg-brand-ink inline-flex min-h-11 items-center justify-center rounded-full px-5 font-semibold text-white disabled:opacity-60';
 
+/** Fired with an inspection id to open its booking form (Sprint 71.9). */
+export const BOOK_EVENT = 'soldly:book-inspection';
+
+export function bookInspection(id: number | null = null): void {
+    window.dispatchEvent(new CustomEvent<number | null>(BOOK_EVENT, { detail: id }));
+}
+
 /** Open-home times on the listing page: book a place, or ask for a private inspection. */
 export function InspectionBooking({ url, inspections }: { url: string; inspections: PublicInspection[] }) {
     const { flash, auth } = usePage<SharedData & { flash: { code_sent?: string | null } }>().props;
@@ -32,6 +39,21 @@ export function InspectionBooking({ url, inspections }: { url: string; inspectio
     const myEmail = me?.email ?? '';
     const myPhone = typeof me?.phone === 'string' ? me.phone : '';
     const [booking, setBooking] = useState<number | null>(null);
+    // Parul, 31 Dec set 3 (Sprint 71.9): "Book a place" elsewhere on the page opens the form for that time here.
+    const box = useRef<HTMLDivElement>(null);
+    useEffect(() => {
+        const open = (e: Event) => {
+            const id = (e as CustomEvent<number | null>).detail ?? inspections.find((i) => i.places_left !== 0)?.id ?? null;
+            if (id === null) return;
+            setBooking(id);
+            requestAnimationFrame(() => {
+                box.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                box.current?.querySelector<HTMLInputElement>('form input')?.focus({ preventScroll: true });
+            });
+        };
+        window.addEventListener(BOOK_EVENT, open);
+        return () => window.removeEventListener(BOOK_EVENT, open);
+    }, [inspections]);
     const [asking, setAsking] = useState(false);
     const book = useForm({ name: myName, email: myEmail, phone: myPhone, people: '1', website: '' });
     const request = useForm({ name: myName, email: myEmail, phone: myPhone, code: '', preferred_times: '' });
@@ -53,7 +75,7 @@ export function InspectionBooking({ url, inspections }: { url: string; inspectio
     };
 
     return (
-        <section aria-labelledby="inspections-title" className="border-brand-line space-y-3 rounded-2xl border bg-white p-5">
+        <section aria-labelledby="inspections-title" className="border-brand-line space-y-3 rounded-2xl border bg-white p-5" ref={box}>
             <h2 id="inspections-title" className="flex items-center gap-2 text-xl font-bold">
                 <CalendarCheck className="size-5" aria-hidden /> Inspections
             </h2>

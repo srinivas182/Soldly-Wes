@@ -604,6 +604,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('listings/{listing}/ai/suggestions/{suggestion}', [SellerStudioController::class, 'aiAnswer'])->middleware('throttle:studio')->name('listings.ai.answer');
         Route::post('listings/{listing}/ai/write', [SellerStudioController::class, 'aiWrite'])->middleware('throttle:checkout')->name('listings.ai.write');
         Route::get('listings/{listing}/preview', [SellerStudioController::class, 'preview'])->name('listings.preview'); // Sprint 44.3
+        Route::get('listings/{listing}/preview/photos', [SellerStudioController::class, 'previewPhotos'])->name('listings.preview.photos'); // Sprint 71.9
         Route::post('listings/{listing}/preview-link', [SellerStudioController::class, 'previewLink'])->middleware('throttle:20,60')->name('listings.preview-link');
         Route::post('listings/{listing}/ai/voice', [SellerStudioController::class, 'aiVoice'])->middleware('throttle:10,1')->name('listings.ai.voice'); // Sprint 44.2
         Route::get('listings/{listing}/ai/voice/{job}', [SellerStudioController::class, 'aiVoiceResult'])->where('job', '[A-Za-z0-9_-]{1,120}')->middleware('throttle:60,1')->name('listings.ai.voice.result');
@@ -1225,6 +1226,7 @@ Route::middleware(['site:platform', 'auth', 'verified', 'platform'])->prefix('ad
     Route::post('listings/{listing}/ai/suggestions/{suggestion}', [AdminStudioController::class, 'aiAnswer'])->middleware('throttle:studio')->name('listings.ai.answer');
     Route::post('listings/{listing}/ai/write', [AdminStudioController::class, 'aiWrite'])->middleware('throttle:checkout')->name('listings.ai.write');
     Route::get('listings/{listing}/preview', [AdminStudioController::class, 'preview'])->name('listings.preview'); // Sprint 44.3
+    Route::get('listings/{listing}/preview/photos', [AdminStudioController::class, 'previewPhotos'])->name('listings.preview.photos'); // Sprint 71.9
     Route::post('listings/{listing}/preview-link', [AdminStudioController::class, 'previewLink'])->middleware('throttle:20,60')->name('listings.preview-link');
     Route::post('listings/{listing}/ai/voice', [AdminStudioController::class, 'aiVoice'])->middleware('throttle:10,1')->name('listings.ai.voice'); // Sprint 44.2
     Route::get('listings/{listing}/ai/voice/{job}', [AdminStudioController::class, 'aiVoiceResult'])->where('job', '[A-Za-z0-9_-]{1,120}')->middleware('throttle:60,1')->name('listings.ai.voice.result');

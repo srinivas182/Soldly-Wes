@@ -308,10 +308,13 @@ export default function Studio({
     const aiFields = useRef<Set<string>>(new Set());
     const timer = useRef<number | undefined>(undefined);
 
-    // Sprint 71.2 (Wes's minutes, 31 Dec 2026): photos and documents come first, so "Write it for me" can use them.
+    // Wes's minutes (31 Dec 2026): photos and documents before the headline and description, so "Write it for me" can
+    // use them. Sprint 71.9 (Srini, after Parul's set 3): just above "Headline and description", not first.
+    const sectionSteps = listing.sections.map((s) => ({ key: s.key, title: s.title }));
+    const wordsAt = sectionSteps.findIndex((s) => s.key === 'words');
+    const photosStep = { key: 'photos', title: 'Photos and documents' };
     const steps = [
-        { key: 'photos', title: 'Photos and documents' },
-        ...listing.sections.map((s) => ({ key: s.key, title: s.title })),
+        ...(wordsAt < 0 ? [...sectionSteps, photosStep] : [...sectionSteps.slice(0, wordsAt), photosStep, ...sectionSteps.slice(wordsAt)]),
         { key: 'review', title: 'Review' },
     ];
     const current = steps[Math.min(step, steps.length - 1)];
@@ -379,10 +382,19 @@ export default function Studio({
         timer.current = window.setTimeout(() => void flush(), instant ? 0 : 700);
     };
 
+    // Parul, 31 Dec set 3 (Sprint 71.9): moving on keeps your place; only if the step's top is out of sight does the
+    // page move, to the step itself rather than the top of the page.
+    const stepPanel = useRef<HTMLElement>(null);
     const go = (i: number) => {
         void flush();
         setStep(i);
-        window.scrollTo({ top: 0 });
+        requestAnimationFrame(() => {
+            const panel = stepPanel.current;
+            if (panel && panel.getBoundingClientRect().top < 0) {
+                panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+            panel?.querySelector<HTMLElement>('#step-title')?.focus({ preventScroll: true });
+        });
     };
 
     const section = listing.sections.find((s) => s.key === current.key);
@@ -411,9 +423,11 @@ export default function Studio({
                     <div className="flex flex-wrap items-center gap-2">
                         <a
                             href={`${base}/preview`}
+                            target="_blank"
+                            rel="noopener"
                             className="border-brand-line inline-flex min-h-10 items-center rounded-full border bg-white px-4 text-sm font-medium"
                         >
-                            Preview as buyers see it
+                            Preview as buyers see it<span className="sr-only"> (opens in a new tab)</span>
                         </a>
                         <StatusBadge tone={listingStatusTone[listing.status]}>{listing.status_label}</StatusBadge>
                     </div>
@@ -503,9 +517,13 @@ export default function Studio({
                     </nav>
                 </div>
 
-                <section aria-labelledby="step-title" className="border-brand-line min-w-0 rounded-2xl border bg-white p-5 sm:p-6">
+                <section
+                    ref={stepPanel}
+                    aria-labelledby="step-title"
+                    className="border-brand-line min-w-0 scroll-mt-20 rounded-2xl border bg-white p-5 sm:p-6"
+                >
                     <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
-                        <h2 id="step-title" className="text-xl font-semibold">
+                        <h2 id="step-title" tabIndex={-1} className="text-xl font-semibold outline-none">
                             {current.title}
                         </h2>
                         <p
