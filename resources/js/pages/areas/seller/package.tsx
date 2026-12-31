@@ -73,7 +73,12 @@ export default function ChoosePackage({
     const { errors } = usePage<{ errors: Record<string, string> }>().props;
     const upgrades = packages.filter((p) => !current || p.price_cents > current.price_cents);
     const [chosen, setChosen] = useState<string | null>(current ? null : (packages.find((p) => p.highlighted)?.slug ?? packages[0]?.slug ?? null));
-    const [extras, setExtras] = useState<string[]>([]);
+    // Sprint 71.11: "Add more calls and texts" links here with ?addon=… ticked.
+    const [extras, setExtras] = useState<string[]>(() => {
+        if (typeof window === 'undefined') return [];
+        const wanted = new URLSearchParams(window.location.search).get('addon');
+        return wanted && addons.some((a) => a.slug === wanted) ? [wanted] : [];
+    });
     const [promo, setPromo] = useState('');
     const [quote, setQuote] = useState<Quote | null>(null);
     const [promoError, setPromoError] = useState<string | null>(null);

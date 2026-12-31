@@ -220,6 +220,8 @@ interface PricingProps {
     gst?: { percent: number; registered: boolean; old_prices: { agency: string; plan: string; next_bill: string | null }[] };
     portalLaunches?: PortalLaunchRules;
     leadFee?: { fee_cents: number; credit_days: number; max_agents?: number; wait_hours?: number };
+    /** Sprint 71.11: Twilio's list prices, for the private number's cost per package. */
+    numberCosts?: NumberCosts;
     srePackagesEnabled?: boolean;
     templates?: { key: string; name: string }[];
     channels?: Record<string, string>;
@@ -610,7 +612,35 @@ function PlanEditor({ plan, templates = [] }: { plan: PlanRow; templates?: { key
     );
 }
 
-function PackageEditor({ pkg }: { pkg: PackageRow }) {
+export interface NumberCosts {
+    number_month: number;
+    receive_minute: number;
+    forward_minute: number;
+    text_out: number;
+    text_in: number;
+}
+
+/**
+ * Sprint 71.11 (Srini, 31 Dec 2026): what a package's private-number limits cost us a month per listing, at Twilio's list
+ * prices, if every minute is put through to the seller and every text is sent on. The top-up has no number rental.
+ */
+export function numberCostUsd(c: NumberCosts, minutes: number, texts: number, withNumber = true): number {
+    return (withNumber ? c.number_month : 0) + minutes * (c.receive_minute + c.forward_minute) + texts * (c.text_out + c.text_in);
+}
+
+function NumberCost({ costs, minutes, texts, topUp = false }: { costs: NumberCosts; minutes: number; texts: number; topUp?: boolean }) {
+    const usd = numberCostUsd(costs, minutes, texts, !topUp);
+    return (
+        <p className="text-brand-muted text-sm" aria-live="polite">
+            {topUp ? 'If all of it is used, this costs us about ' : 'This costs us up to about '}
+            <strong className="text-brand-ink">US${usd.toFixed(2)}</strong>
+            {topUp ? '' : ' a month per listing'}, at Twilio&rsquo;s list prices
+            {topUp ? '' : `, including the number (US$${costs.number_month.toFixed(2)})`}.
+        </p>
+    );
+}
+
+function PackageEditor({ pkg, costs }: { pkg: PackageRow; costs?: NumberCosts }) {
     const id = `pkg-${pkg.slug}`;
     const { data, setData, transform, put, processing, errors } = useForm({
         name: pkg.name,
@@ -722,6 +752,35 @@ function PackageEditor({ pkg }: { pkg: PackageRow }) {
                         />
                         Private number: texts a month
                     </label>
+                    {costs && <NumberCost costs={costs} minutes={data.line_minutes_month} texts={data.line_texts_month} />}
+                </fieldset>
+            )}
+            {pkg.is_addon && pkg.slug === 'number-top-up' && (
+                <fieldset>
+                    <legend className="text-sm font-medium">What the seller gets for this month</legend>
+                    <label className="mt-1 flex min-h-10 items-center gap-2 text-sm">
+                        <input
+                            type="number"
+                            min={0}
+                            max={2000}
+                            className="border-brand-line w-20 rounded-lg border px-2 py-1"
+                            value={data.line_minutes_month}
+                            onChange={(e) => setData('line_minutes_month', Number(e.target.value))}
+                        />
+                        More call minutes
+                    </label>
+                    <label className="mt-1 flex min-h-10 items-center gap-2 text-sm">
+                        <input
+                            type="number"
+                            min={0}
+                            max={5000}
+                            className="border-brand-line w-20 rounded-lg border px-2 py-1"
+                            value={data.line_texts_month}
+                            onChange={(e) => setData('line_texts_month', Number(e.target.value))}
+                        />
+                        More texts
+                    </label>
+                    {costs && <NumberCost costs={costs} minutes={data.line_minutes_month} texts={data.line_texts_month} topUp />}
                 </fieldset>
             )}
             <Toggles id={id} highlighted={data.highlighted} active={data.active} set={(k, v) => setData(k, v)} />
@@ -1454,6 +1513,7 @@ export default function Pricing({
     gst,
     portalLaunches,
     leadFee,
+    numberCosts,
     srePackagesEnabled = false,
     templates,
     sre,
@@ -1520,7 +1580,7 @@ export default function Pricing({
                         {packages
                             .filter((pkg) => pkg.audience !== 'rental')
                             .map((pkg) => (
-                                <PackageEditor key={pkg.id} pkg={pkg} />
+                                <PackageEditor key={pkg.id} pkg={pkg} costs={numberCosts} />
                             ))}
                     </div>
                 </SectionCard>
@@ -1530,7 +1590,7 @@ export default function Pricing({
                             {packages
                                 .filter((pkg) => pkg.audience === 'rental')
                                 .map((pkg) => (
-                                    <PackageEditor key={pkg.id} pkg={pkg} />
+                                    <PackageEditor key={pkg.id} pkg={pkg} costs={numberCosts} />
                                 ))}
                         </div>
                     </SectionCard>

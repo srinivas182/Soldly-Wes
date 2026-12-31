@@ -2,16 +2,19 @@
 
 namespace App\Domain\Voice;
 
+use App\Domain\Billing\Models\Order;
 use App\Domain\Contact\Phone;
 use App\Domain\Demo\Demo;
 use App\Domain\Inbox\Inbox;
 use App\Domain\Listing\Enums\ListingStatus;
 use App\Domain\Listing\Models\Listing;
+use App\Domain\Marketing\Models\SellerPackage;
 use App\Domain\Messaging\Segments;
 use App\Domain\Messaging\SmsRules;
 use App\Domain\Messaging\TwilioClient;
 use App\Domain\Shared\Audit\AuditLogger;
 use App\Domain\Voice\Models\ListingPhoneLine;
+use App\Domain\Voice\Notifications\PrivateNumberLimitReached;
 use App\Models\User;
 use App\Support\Brand;
 use Illuminate\Support\Str;
@@ -28,6 +31,9 @@ use Throwable;
  */
 class PrivateLines
 {
+    /** The add-on's slug (Sprint 71.11). */
+    public const TOP_UP = 'number-top-up';
+
     /** ACMA's mobile numbers for creative works (acma.gov.au, "Phone numbers for use in TV shows, films and creative works"), for the demo. */
     public const FICTION = [
         '+61491570006', '+61491570156', '+61491570157', '+61491570158', '+61491570159', '+61491570110', '+61491570313', '+61491570737',
@@ -90,7 +96,7 @@ class PrivateLines
     /**
      * What the seller sees about their private number (Studio and My sale).
      *
-     * @return array{consented: bool, notice_url: string, number: string|null, texts: bool, has_mobile: bool, minutes_limit: int, texts_limit: int, can_try: bool, live: bool}|null
+     * @return array{consented: bool, notice_url: string, number: string|null, texts: bool, has_mobile: bool, minutes_limit: int, texts_limit: int, can_try: bool, live: bool, minutes_used: int|null, texts_used: int|null, top_up: array{name: string, price_cents: int, minutes: int, texts: int, url: string}|null}|null
      */
     public function panel(Listing $listing): ?array
     {
@@ -106,10 +112,15 @@ class PrivateLines
             'number' => $line?->display(),
             'texts' => $line !== null && $line->kind === 'dedicated',
             'has_mobile' => Phone::isMobile(Phone::normalise(User::query()->find($listing->seller_id)?->phone)),
-            'minutes_limit' => (int) ($listing->package->line_minutes_month ?? 60),
-            'texts_limit' => (int) ($listing->package->line_texts_month ?? 100),
+            'minutes_limit' => $line !== null ? $line->minutes_limit : (int) ($listing->package->line_minutes_month ?? 60),
+            'texts_limit' => $line !== null ? (int) ($line->texts_limit ?? 0) : (int) ($listing->package->line_texts_month ?? 100),
             'can_try' => $line !== null && $line->kind === 'dedicated' && Demo::enabled(),
             'live' => in_array($listing->status, [ListingStatus::Active, ListingStatus::UnderOffer], true),
+            // Sprint 71.11: this month's use, and the add-on to buy more.
+            'minutes_used' => $line !== null ? intdiv($line->seconds_used, 60) : null,
+            'texts_used' => $line?->texts_used,
+            'top_up' => $line !== null && ($addon = $this->topUpAddon()) !== null ? ['name' => $addon->name, 'price_cents' => $addon->price_cents, 'minutes' => (int) $addon->line_minutes_month,
+                'texts' => (int) $addon->line_texts_month, 'url' => "/seller/listings/{$listing->public_id}/package?addon=".self::TOP_UP] : null,
         ];
     }
 
@@ -140,6 +151,9 @@ class PrivateLines
         $buyer = Phone::normalise($from);
         if ($buyer !== null && $buyer !== $line->transfer_to) {
             $line->forceFill(['last_buyer' => $buyer])->save();
+        }
+        if ($line->minutesLeft() <= 0) {
+            $this->tellLimit($line, 'minutes');
         }
         if ($line->minutesLeft() <= 0 || ! $line->canTransferNow()) {
             return $agent->greet($line, $callSid, $from);
@@ -213,6 +227,8 @@ class PrivateLines
         }
         if ($this->underLimit($line->refresh())) {
             $this->send($line, (string) $line->transfer_to, Brand::name().": buyer about {$street}: ".$body.' (Reply to this text to answer them.)');
+        } else {
+            $this->tellLimit($line, 'texts');
         }
     }
 
@@ -251,12 +267,57 @@ class PrivateLines
         return round($number + $received + $forwarded + $texts, 2);
     }
 
-    /** Starts a new month's allowance. */
+    /** Starts a new month's allowance: back to the package's limits, with any top-ups used up. */
     public function rollMonth(ListingPhoneLine $line): void
     {
         if ($line->period_starts_at === null || $line->period_starts_at->lt(now()->subMonth())) {
-            $line->forceFill(['seconds_used' => 0, 'forwarded_seconds' => 0, 'texts_used' => 0, 'period_starts_at' => now()])->save();
+            $package = $line->listing?->package;
+            $line->forceFill(['seconds_used' => 0, 'forwarded_seconds' => 0, 'texts_used' => 0, 'period_starts_at' => now(), 'limit_told_at' => null,
+                ...($package !== null ? ['minutes_limit' => (int) $package->line_minutes_month, 'texts_limit' => (int) $package->line_texts_month] : [])])->save();
         }
+    }
+
+    /** The add-on that buys more minutes and texts (Sprint 71.11), if HQ offers it. */
+    public function topUpAddon(): ?SellerPackage
+    {
+        return SellerPackage::query()->whereNull('storefront_id')->where('slug', self::TOP_UP)->where('active', true)->first();
+    }
+
+    /** Sprint 71.11: a paid order with the top-up adds its minutes and texts to this month's allowance. */
+    public function paid(Order $order): void
+    {
+        $order->loadMissing('items');
+        if ($order->listing_id === null) {
+            return;
+        }
+        foreach ($order->items as $item) {
+            $addon = $item->seller_package_id !== null ? SellerPackage::query()->find($item->seller_package_id) : null;
+            if ($addon?->slug !== self::TOP_UP) {
+                continue;
+            }
+            $line = ListingPhoneLine::query()->where('listing_id', $order->listing_id)->where('status', '!=', 'released')->first();
+            if ($line === null) {
+                continue;
+            }
+            $this->rollMonth($line);
+            $line->forceFill([
+                'minutes_limit' => $line->minutes_limit + (int) $addon->line_minutes_month,
+                'texts_limit' => $line->texts_limit === null ? null : $line->texts_limit + (int) $addon->line_texts_month,
+                'limit_told_at' => null,
+            ])->save();
+            $this->audit->log('phone_line.topped_up', $line->listing ?? $line, [], ['order' => $order->public_id, 'minutes' => $addon->line_minutes_month, 'texts' => $addon->line_texts_month]);
+        }
+    }
+
+    /** Tells the seller, once a month, that the minutes or texts ran out, with the add-on to buy more. */
+    private function tellLimit(ListingPhoneLine $line, string $what): void
+    {
+        $listing = $line->listing;
+        if ($line->limit_told_at !== null || $listing === null) {
+            return;
+        }
+        $line->forceFill(['limit_told_at' => now()])->save();
+        User::query()->find($listing->seller_id)?->notify(new PrivateNumberLimitReached($listing, $what, $this->topUpAddon()));
     }
 
     public static function street(?Listing $listing): string

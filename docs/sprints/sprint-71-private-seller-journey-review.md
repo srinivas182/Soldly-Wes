@@ -200,6 +200,14 @@ so buyers can't send texts to them.
 - 71.10: the listing page shows the private number in the "Sold by the owner" card ("Call 04xx", "Text 04xx" on a
   number of its own, the code on the shared number), with "Your call goes through to the owner, whose own number stays
   private". Found while making the client feedback document: it was only in a card at the bottom of the page.
+- 71.11 (Srini, 31 Dec: "add-on to buy" and "show what it costs us"): when the month's minutes or texts run out the
+  seller gets one email that month (calls go to the assistant, texts stay in the inbox) with "Add more calls and
+  texts". The add-on `number-top-up` (HQ's, A$15 for 30 minutes and 50 texts by default; HQ changes price and amounts
+  in Plans and pricing) raises this month's limits when paid; next month starts from the package's limits again. It is
+  offered only for a listing with a private number. My sale shows this month's use and the add-on link from 80% used.
+  Plans and pricing shows next to each package's limits what they cost us a month per listing at Twilio's list prices
+  (every minute put through, every text sent on, plus the number), and for the top-up what it costs if all used.
+  Tests: `PrivateNumberTest` (2 more), `private-number.test.tsx`.
 - Live needs: an Australian regulatory bundle and address in Twilio (`TWILIO_AU_BUNDLE_SID`, `TWILIO_AU_ADDRESS_SID`)
   for numbers of their own; without them, real listings get the shared number (calls only).
 

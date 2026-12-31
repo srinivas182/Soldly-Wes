@@ -29,16 +29,17 @@ use Illuminate\Support\Carbon;
  * @property int $texts_used
  * @property int|null $texts_limit
  * @property Carbon|null $period_starts_at
+ * @property Carbon|null $limit_told_at the seller was told this month's minutes or texts ran out (Sprint 71.11)
  * @property string|null $last_buyer E.164: where the seller's text replies go
  * @property-read Listing|null $listing
  */
 class ListingPhoneLine extends Model
 {
-    protected $fillable = ['listing_id', 'kind', 'number', 'code', 'twilio_sid', 'status', 'seconds_used', 'minutes_limit', 'transfer_enabled', 'transfer_to', 'transfer_hours', 'closed_at', 'mode', 'forwarded_seconds', 'texts_used', 'texts_limit', 'period_starts_at', 'last_buyer'];
+    protected $fillable = ['listing_id', 'kind', 'number', 'code', 'twilio_sid', 'status', 'seconds_used', 'minutes_limit', 'transfer_enabled', 'transfer_to', 'transfer_hours', 'closed_at', 'mode', 'forwarded_seconds', 'texts_used', 'texts_limit', 'period_starts_at', 'last_buyer', 'limit_told_at'];
 
     protected function casts(): array
     {
-        return ['transfer_enabled' => 'boolean', 'transfer_hours' => 'array', 'closed_at' => 'datetime', 'seconds_used' => 'integer', 'minutes_limit' => 'integer', 'forwarded_seconds' => 'integer', 'texts_used' => 'integer', 'texts_limit' => 'integer', 'period_starts_at' => 'datetime'];
+        return ['transfer_enabled' => 'boolean', 'transfer_hours' => 'array', 'closed_at' => 'datetime', 'seconds_used' => 'integer', 'minutes_limit' => 'integer', 'forwarded_seconds' => 'integer', 'texts_used' => 'integer', 'texts_limit' => 'integer', 'period_starts_at' => 'datetime', 'limit_told_at' => 'datetime'];
     }
 
     /** @return BelongsTo<Listing, $this> */

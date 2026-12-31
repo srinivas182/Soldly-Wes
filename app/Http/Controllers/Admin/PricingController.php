@@ -24,6 +24,7 @@ use App\Domain\Sre\SreDiscounts;
 use App\Domain\Sre\SreMembership;
 use App\Domain\Syndication\Launches\PortalLaunch;
 use App\Domain\Syndication\Launches\PortalLaunches;
+use App\Domain\Voice\PrivateLines;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
@@ -111,6 +112,7 @@ class PricingController extends Controller
             'founding' => app(FoundingOffer::class)->settings(), // Sprint 52.2
             'leadFee' => ['fee_cents' => app(AssistedLeadFees::class)->feeCents(), 'credit_days' => AssistedLeadFees::CREDIT_DAYS, // Sprint 70.1
                 'max_agents' => app(AppraisalMatches::class)->maxChoices(), 'wait_hours' => round(app(AppraisalMatches::class)->waitMinutes() / 60, 1)], // Sprint 71.6
+            'numberCosts' => (array) config('messaging.voice.costs_usd'), // Sprint 71.11
             'liveDemoUrl' => (string) $settings->get(LiveDemo::SETTING, ''), // Sprint 52.4
             'savings' => [
                 'commission_rate' => $settings->float('savings.commission_rate'),
@@ -213,7 +215,8 @@ class PricingController extends Controller
             'line_texts_month' => ['sometimes', 'integer', 'min:0', 'max:5000'],
         ]);
         foreach (['line_minutes_month', 'line_texts_month'] as $limit) {
-            if (array_key_exists($limit, $data) && ! $package->is_addon) {
+            // Packages set the month's limits; the top-up add-on what it adds (Sprint 71.11).
+            if (array_key_exists($limit, $data) && (! $package->is_addon || $package->slug === PrivateLines::TOP_UP)) {
                 $package->{$limit} = (int) $data[$limit];
             }
         }
