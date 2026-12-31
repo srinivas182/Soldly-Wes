@@ -10,6 +10,7 @@ use App\Domain\Geo\PlaceQuery;
 use App\Domain\Leads\AppraisalMatches;
 use App\Domain\Leads\Models\AppraisalMatch;
 use App\Domain\Leads\SellerLeads;
+use App\Domain\Listing\Models\Listing;
 use App\Domain\Listing\Studio\ListingSchema;
 use App\Domain\Marketing\Seo\Seo;
 use App\Domain\Shared\Consent\ConsentRecorder;
@@ -57,7 +58,30 @@ class AppraisalRequestController extends Controller
             'consentMatch' => config('consent.main_appraisal_match.text'),
             'places' => AppraisalMatch::places(),
             'maxChoices' => app(AppraisalMatches::class)->maxChoices(), // Sprint 71.6
+            'prefill' => $this->prefill($request), // Sprint 71.7: fewer fields for a signed-in seller
         ]);
+    }
+
+    /**
+     * Sprint 71.7 (Wes's minutes, point 9: fewer steps): a signed-in seller's home and mobile, from their latest listing.
+     *
+     * @return array{address: string, suburb: string, property_type: string, phone: string}|null
+     */
+    private function prefill(Request $request): ?array
+    {
+        $user = $request->user();
+        if (! $user instanceof User) {
+            return null;
+        }
+        $listing = Listing::acrossAgencies()->where('seller_id', $user->id)->latest('id')->first();
+        $street = $listing !== null ? trim(implode(' ', array_filter([$listing->unit_number !== null && $listing->unit_number !== '' ? $listing->unit_number.'/' : null, $listing->street_number, $listing->street_name]))) : '';
+
+        return [
+            'address' => str_replace('/ ', '/', $street),
+            'suburb' => $listing !== null ? trim(implode(' ', array_filter([$listing->suburb_name, $listing->state, $listing->postcode]))) : '',
+            'property_type' => $listing !== null && array_key_exists((string) $listing->property_type, ListingSchema::TYPES['residential']) ? (string) $listing->property_type : '',
+            'phone' => (string) ($user->phone ?? ''),
+        ];
     }
 
     /** Sprint 71.6: the agents who cover a suburb, for the owner to choose from. */

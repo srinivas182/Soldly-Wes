@@ -85,4 +85,18 @@ describe('Appraisal request', () => {
         expect(screen.getByRole('button', { name: 'Send my request' })).not.toBeDisabled();
         expect(screen.getByRole('link', { name: 'Or pick agents yourself' })).toHaveAttribute('href', '/agents');
     });
+
+    it("fills in a signed-in seller's home and mobile (Sprint 71.7)", () => {
+        vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(JSON.stringify({ suburb: 'Manly NSW 2095', agents: [] })));
+        render(
+            <Appraisal
+                {...props}
+                agents={[]}
+                prefill={{ address: '7 Elm Court', suburb: 'Manly NSW 2095', property_type: 'house', phone: '0412 600 700' }}
+            />,
+        );
+        expect(screen.getByLabelText('Street address')).toHaveValue('7 Elm Court');
+        expect(screen.getByLabelText('Phone (optional)')).toHaveValue('0412 600 700');
+        expect(screen.queryByText('Start typing and pick your address, or fill in the boxes below.')).not.toBeInTheDocument();
+    });
 });
