@@ -142,7 +142,7 @@ class ListingSchema
             ['key' => 'price_min', 'label' => $listing->price_mode === 'range' ? 'From ($)' : 'Price ($)', 'type' => 'money', 'required' => true, 'help' => $listing->price_mode === 'hidden' ? 'Not shown to buyers; used so the listing appears in price searches.' : null],
             $listing->price_mode === 'range' ? ['key' => 'price_max', 'label' => 'To ($)', 'type' => 'money', 'required' => true] : null,
             // Sprint 68.1 (owner): the repayments guide can be turned off for a listing.
-            ['key' => 'show_repayments', 'label' => 'Show the repayments guide on the listing page', 'type' => 'checkbox', 'help' => 'A guide to monthly loan repayments, worked out from the price. Untick to hide it.'],
+            ['key' => 'show_repayments', 'label' => 'Show the repayments guide on the listing page', 'type' => 'checkbox', 'help' => 'Buyers see your price and enter their own deposit, interest rate and loan term to get a guide to monthly repayments. On unless you untick it.'],
         ]))];
 
         $sections[] = ['key' => 'words', 'title' => 'Headline and description', 'fields' => [

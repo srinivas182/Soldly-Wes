@@ -47,10 +47,20 @@ describe('Listing page extras (Sprint 51.9)', () => {
         expect(Math.round(monthlyRepayment(800000, 6, 30))).toBe(4796);
         expect(monthlyRepayment(120000, 0, 10)).toBe(1000);
         render(<RepaymentsGuide price={1000000} />);
-        expect(screen.getByText(/on a loan of \$800,000/)).toBeInTheDocument(); // 20% deposit
+        // Sprint 71.4: only the price is filled in; no estimate until all three are entered.
+        expect(screen.getByLabelText('Price')).toHaveValue(1000000);
+        expect(screen.getByLabelText('Deposit (%)')).toHaveValue(null);
+        expect(screen.getByLabelText('Interest rate (%)')).toHaveValue(null);
+        expect(screen.getByLabelText('Loan term (years)')).toHaveValue('');
+        expect(screen.queryByText(/a month/)).not.toBeInTheDocument();
+        expect(screen.getByText('Enter your deposit, interest rate and loan term to see an estimate.')).toBeInTheDocument();
         fireEvent.change(screen.getByLabelText('Deposit (%)'), { target: { value: '10' } });
+        fireEvent.change(screen.getByLabelText('Interest rate (%)'), { target: { value: '6' } });
+        expect(screen.queryByText(/a month/)).not.toBeInTheDocument();
+        fireEvent.change(screen.getByLabelText('Loan term (years)'), { target: { value: '30' } });
         expect(screen.getByText(/on a loan of \$900,000/)).toBeInTheDocument();
-        expect(screen.getByText(/isn’t financial advice/)).toBeInTheDocument();
+        expect(screen.getByText('$5,396')).toBeInTheDocument();
+        expect(screen.getByText(/This is a guide only, not a loan offer/)).toBeInTheDocument();
     });
 
     it('adds an open home to a calendar', () => {

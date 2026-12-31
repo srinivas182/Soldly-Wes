@@ -132,6 +132,14 @@ Portal prices themselves vary by location and price.
 listing photo, where it is live (with links as each portal confirms), and the next three things to do (share it,
 set an open home, print the QR sign). The same message by email and text.
 
+**Built (71.4).** `app/Domain/Listing/Live/LiveNotice.php`, `components/soldly/listing-live.tsx` on the seller's home
+(My sale), above everything else. It shows for 14 days after approval, until the seller closes it (`live_seen_at`).
+It has the front photo, a link to the listing page, each portal's status with a link once the portal confirms, and
+three buttons: Share it (the phone's share sheet, or copy the link), Set an open home, Print the QR sign. The approval
+email now lists the same three steps. The text goes from `SendLiveText`, queued at approval and held until 8 am
+Sydney time if approved at night; it is skipped if the seller has no mobile or the listing is no longer live.
+Tests: `ListingLiveTest`, `listing-live.test.tsx`.
+
 ## 6. Repayments guide
 
 **Today.** A Studio switch, on by default; the guide on the listing page starts with a 20% deposit, 6.2% and 30 years.
@@ -140,6 +148,11 @@ set an open home, print the QR sign). The same message by email and text.
 - The switch stays in the Studio, labelled plainly, on by default (seller can turn it off).
 - The price is filled in. Deposit, interest rate and loan term start empty; the estimate shows only once the buyer
   has entered all three, with "This is a guide only, not a loan offer."
+
+**Built (71.4).** `RepaymentsGuide` in `components/soldly/listing-extras.tsx`: price filled in; deposit, interest rate
+and loan term (10 to 30 years) empty, with "Enter your deposit, interest rate and loan term to see an estimate." until
+all three are filled. The Studio switch keeps its plain label and is on by default; its help text now says buyers
+enter their own figures. Test: `listing-extras.test.tsx`.
 
 ## 7. Private seller contact and privacy
 

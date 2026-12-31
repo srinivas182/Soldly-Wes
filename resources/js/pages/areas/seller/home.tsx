@@ -5,6 +5,7 @@ import { CalendarCheck, ExternalLink, Home, Mail, MessageSquareQuote, Sparkles }
 import { type DashboardAction, TodayActions, type WeekNumbers, WeekTiles } from '@/components/soldly/action-dashboard';
 import { BuyerDemandPanel, type BuyerPanel } from '@/components/soldly/buyer-demand-panel';
 import { EmptyState } from '@/components/soldly/empty-state';
+import { ListingLive, type LiveNoticeData } from '@/components/soldly/listing-live';
 import { ScoreRing } from '@/components/soldly/listing-score';
 import { ListingStatusControls } from '@/components/soldly/listing-status';
 import { PageHeader } from '@/components/soldly/page-header';
@@ -36,6 +37,8 @@ interface SellerListing {
     enquiryCount?: number;
     enquiries?: SellerEnquiry[];
     portals?: PortalRow[];
+    /** Sprint 71.4: "Your listing is live", until the seller closes it. */
+    live?: LiveNoticeData | null;
     buyers?: BuyerPanel | null;
     report?: WeeklyReport | null;
     coach?: CoachCheck | null;
@@ -145,6 +148,7 @@ export default function SellerHome({
                     </Link>
                 }
             />
+            {listings.map((l) => (l.live ? <ListingLive key={`live-${l.id}`} id={l.id} live={l.live} /> : null))}
             <SetupChecklist checklist={checklist} title="Get ready to sell" />
             {moved.length === 0 && <YourAgent agent={agent} helpLinks={helpLinks} />}
             {moved.map((m) => (

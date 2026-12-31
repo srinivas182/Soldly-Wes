@@ -11,6 +11,7 @@ use App\Domain\Billing\Models\Order;
 use App\Domain\Billing\Payments;
 use App\Domain\Billing\PaymentsReport;
 use App\Domain\Listing\Enums\ListingStatus;
+use App\Domain\Listing\Live\SendLiveText;
 use App\Domain\Listing\Models\Listing;
 use App\Domain\Listing\Review\ListingReview;
 use App\Domain\Marketing\Models\SellerPackage;
@@ -118,6 +119,7 @@ class ExtraPortalsTest extends BillingTestCase
 
         $this->actingAs($admin)->post("/admin/approvals/{$review->id}/approve", ['extra_prices' => ['domain' => null, 'homely' => 15000]])->assertRedirect()->assertSessionHasNoErrors();
         $this->assertSame(ListingStatus::Active, $listing->refresh()->status);
+        Queue::assertPushed(SendLiveText::class, fn (SendLiveText $job) => $job->listingId === $listing->id); // Sprint 71.4
         $this->assertSame(PortalListingStatus::Queued, $this->state($listing, 'rea'));
         $this->assertSame(PortalListingStatus::OnHold, $this->state($listing, 'domain'));
         $this->assertSame(PortalListingStatus::OnHold, $this->state($listing, 'homely'));

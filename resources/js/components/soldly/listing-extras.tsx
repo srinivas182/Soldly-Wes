@@ -221,13 +221,18 @@ export function monthlyRepayment(loan: number, ratePercent: number, years: numbe
     return r === 0 ? loan / n : (loan * r) / (1 - Math.pow(1 + r, -n));
 }
 
+/**
+ * Sprint 71.4 (Wes's minutes): the price is filled in; deposit, interest rate and loan term start empty, and the
+ * estimate shows only once the buyer has entered all three, so no figure looks like ours.
+ */
 export function RepaymentsGuide({ price }: { price: number }) {
     const [amount, setAmount] = useState(price);
-    const [deposit, setDeposit] = useState(20);
-    const [rate, setRate] = useState(6.2);
-    const [years, setYears] = useState(30);
-    const loan = Math.max(0, amount * (1 - deposit / 100));
-    const monthly = monthlyRepayment(loan, rate, years);
+    const [deposit, setDeposit] = useState('');
+    const [rate, setRate] = useState('');
+    const [years, setYears] = useState('');
+    const ready = deposit !== '' && rate !== '' && years !== '' && amount > 0;
+    const loan = Math.max(0, amount * (1 - Math.min(100, Number(deposit)) / 100));
+    const monthly = ready ? monthlyRepayment(loan, Number(rate), Number(years)) : 0;
     const input = 'border-brand-line mt-1 block min-h-11 w-full rounded-xl border bg-white px-3';
     return (
         <div className="border-brand-line rounded-[var(--look-radius,1rem)] border bg-white p-5">
@@ -248,29 +253,34 @@ export function RepaymentsGuide({ price }: { price: number }) {
                     Deposit (%)
                     <input
                         type="number"
+                        inputMode="decimal"
                         min={0}
                         max={100}
+                        placeholder="For example 20"
                         className={input}
                         value={deposit}
-                        onChange={(e) => setDeposit(Math.min(100, Math.max(0, Number(e.target.value) || 0)))}
+                        onChange={(e) => setDeposit(e.target.value === '' ? '' : String(Math.min(100, Math.max(0, Number(e.target.value) || 0))))}
                     />
                 </label>
                 <label className="text-sm font-medium">
                     Interest rate (%)
                     <input
                         type="number"
+                        inputMode="decimal"
                         min={0}
                         max={20}
                         step={0.05}
+                        placeholder="Your lender's rate"
                         className={input}
                         value={rate}
-                        onChange={(e) => setRate(Math.max(0, Number(e.target.value) || 0))}
+                        onChange={(e) => setRate(e.target.value === '' ? '' : String(Math.max(0, Number(e.target.value) || 0)))}
                     />
                 </label>
                 <label className="text-sm font-medium">
-                    Years
-                    <select className={input} value={years} onChange={(e) => setYears(Number(e.target.value))}>
-                        {[15, 20, 25, 30].map((y) => (
+                    Loan term (years)
+                    <select className={input} value={years} onChange={(e) => setYears(e.target.value)}>
+                        <option value="">Choose</option>
+                        {[10, 15, 20, 25, 30].map((y) => (
                             <option key={y} value={y}>
                                 {y}
                             </option>
@@ -279,12 +289,18 @@ export function RepaymentsGuide({ price }: { price: number }) {
                 </label>
             </div>
             <p className="mt-4 text-lg" aria-live="polite">
-                About <strong className="text-2xl">{formatCents(Math.round(monthly) * 100)}</strong> a month, on a loan of{' '}
-                {formatCents(Math.round(loan) * 100)}.
+                {ready ? (
+                    <>
+                        About <strong className="text-2xl">{formatCents(Math.round(monthly) * 100)}</strong> a month, on a loan of{' '}
+                        {formatCents(Math.round(loan) * 100)}.
+                    </>
+                ) : (
+                    <span className="text-brand-muted text-base">Enter your deposit, interest rate and loan term to see an estimate.</span>
+                )}
             </p>
             <p className="text-brand-muted mt-1 text-xs">
-                A guide only, for principal and interest. It isn’t financial advice or a loan offer; talk to a lender or broker. Stamp duty and fees
-                are extra.
+                This is a guide only, not a loan offer. It is for principal and interest and isn’t financial advice; talk to a lender or broker. Stamp
+                duty and fees are extra.
             </p>
         </div>
     );

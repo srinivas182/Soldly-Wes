@@ -586,6 +586,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('listings/{listing}/media', [SellerStudioController::class, 'mediaStore'])->middleware('throttle:studio')->name('listings.media.store');
         Route::post('listings/{listing}/media/links', [SellerStudioController::class, 'mediaLink'])->middleware('throttle:studio')->name('listings.media.link');
         Route::put('listings/{listing}/media/order', [SellerStudioController::class, 'mediaOrder'])->middleware('throttle:studio')->name('listings.media.order');
+        Route::post('listings/{listing}/live-seen', [SellerHomeController::class, 'liveSeen'])->where('listing', '[0-9a-z]{26}')->middleware('throttle:30,1')->name('listings.live-seen'); // Sprint 71.4
         Route::put('listings/{listing}/extra-portals', [SellerStudioController::class, 'extraPortals'])->middleware('throttle:studio')->name('listings.extra-portals'); // Sprint 71.3
         Route::get('listings/{listing}/media', [SellerStudioController::class, 'mediaIndex'])->name('listings.media.index');
         Route::post('listings/{listing}/media/recommended-order', [SellerStudioController::class, 'mediaRecommendedOrder'])->middleware('throttle:studio')->name('listings.media.recommended');
