@@ -10,6 +10,7 @@ import { MarketingPieces } from '@/components/soldly/marketing-pieces';
 import { type EnhanceAllowance, type MediaItem, MediaManager, type PhotoCoachSummary } from '@/components/soldly/media-manager';
 import { PackageJobsChecklist, type PackageJobsData } from '@/components/soldly/package-jobs';
 import { PageHeader } from '@/components/soldly/page-header';
+import { PortalChoice, type PortalExtras } from '@/components/soldly/portal-choice';
 import { type PortalRow, PortalStatusPanel } from '@/components/soldly/portal-status';
 import { SreAccountConsent, type SreAccountPanel } from '@/components/soldly/sre-account-consent';
 import { type SreListingPackages, SrePackagePicker } from '@/components/soldly/sre-package-picker';
@@ -55,6 +56,8 @@ export interface StudioListing {
     missing: string | null;
     /** What is still needed before it can be sent for approval, with the step to fix it (Sprint 51.2). */
     still_needed?: { key: string; label: string; fix: string; step: string }[];
+    /** Sprint 71.3: a private seller's portals and the price of each extra one. */
+    portal_extras?: PortalExtras | null;
     photos: number;
     has_package: boolean;
     wording?: { key: string; message: string; found: string }[];
@@ -637,6 +640,13 @@ export default function Studio({
                             )}
                             {listing.sre_packages && (area === 'agency' || area === 'agent') && (
                                 <SrePackagePicker sre={listing.sre_packages} base={base} />
+                            )}
+                            {area === 'seller' && listing.portal_extras && (
+                                <PortalChoice
+                                    base={base}
+                                    extras={listing.portal_extras}
+                                    disabled={!canEdit || !(listing.status === 'draft' || listing.status === 'withdrawn')}
+                                />
                             )}
                             {(listing.still_needed ?? []).length > 0 ? (
                                 <div className="bg-tone-orange-bg text-tone-orange-fg rounded-xl p-4" role="status">

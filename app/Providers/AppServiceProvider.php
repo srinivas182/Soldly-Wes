@@ -47,6 +47,7 @@ use App\Domain\Network\Stripe\NetworkStripeEvents;
 use App\Domain\Partners\PartnerStripeEvents;
 use App\Domain\Seller\Checkout\ApplyPaidPackage;
 use App\Domain\Seller\Credits\PackageCredits;
+use App\Domain\Seller\Portals\PortalExtras;
 use App\Domain\Shared\Audit\AuditLogger;
 use App\Domain\Shared\Features\FeatureManager;
 use App\Domain\Shared\Files\SpacesAdapter;
@@ -286,6 +287,7 @@ class AppServiceProvider extends ServiceProvider
         Event::listen(OrderPaid::class, fn (OrderPaid $event) => app(PackageCredits::class)->paid($event->order)); // Sprint 30.3
         Event::listen(OrderRefunded::class, fn (OrderRefunded $event) => app(PackageCredits::class)->refunded($event->refund)); // Sprint 30.3
         Event::listen(OrderPaid::class, fn (OrderPaid $event) => app(WebsiteRequests::class)->paid($event->order)); // Sprint 30.4
+        Event::listen(OrderPaid::class, fn (OrderPaid $event) => app(PortalExtras::class)->paid($event->order)); // Sprint 71.3
         Event::listen(OrderRefunded::class, fn (OrderRefunded $event) => app(WebsiteRequests::class)->refunded($event->refund)); // Sprint 30.4
 
         Event::listen(function (Login $event): void {

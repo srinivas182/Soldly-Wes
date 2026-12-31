@@ -10,7 +10,7 @@ import { formatCentsExact } from '@/lib/money';
 interface OrderProps {
     order: {
         id: string;
-        /** Sprint 15C.4: 'success_fee' when the home sold and the package's fee is due. */
+        /** Sprint 15C.4: 'success_fee' when the home sold and the package's fee is due; 'extra_portals' (Sprint 71.3). */
         kind?: string;
         status: string;
         settled: boolean;
@@ -59,18 +59,31 @@ export default function OrderResult({ order, invoice }: OrderProps) {
     // Sprint 15C.4: a success fee waits for the seller to pay it, not for Stripe.
     const feeDue = order.kind === 'success_fee' && order.status === 'pending';
     const feeWaived = order.kind === 'success_fee' && order.status === 'cancelled';
+    // Sprint 71.3: extra portals HQ priced at approval wait for the seller, not for Stripe.
+    const portalsDue = order.kind === 'extra_portals' && order.status === 'pending';
     useEffect(() => {
-        if (order.settled || waitingForPartner || feeDue || feeWaived) {
+        if (order.settled || waitingForPartner || feeDue || feeWaived || portalsDue) {
             return;
         }
         const timer = window.setTimeout(() => router.reload({ only: ['order', 'invoice'] }), 3000);
         return () => window.clearTimeout(timer);
-    }, [order.settled, order.status, waitingForPartner, feeDue, feeWaived]);
+    }, [order.settled, order.status, waitingForPartner, feeDue, feeWaived, portalsDue]);
 
     return (
-        <BackOfficeShell area="seller" title={feeDue ? 'Success fee' : order.settled ? 'Thank you' : 'Confirming your payment'}>
+        <BackOfficeShell
+            area="seller"
+            title={feeDue ? 'Success fee' : portalsDue ? 'More portals' : order.settled ? 'Thank you' : 'Confirming your payment'}
+        >
             <PageHeader
-                title={feeDue || feeWaived ? 'Your success fee' : order.settled ? 'Thank you, you are all set' : 'Confirming your payment'}
+                title={
+                    feeDue || feeWaived
+                        ? 'Your success fee'
+                        : portalsDue
+                          ? 'Add more portals'
+                          : order.settled
+                            ? 'Thank you, you are all set'
+                            : 'Confirming your payment'
+                }
                 description={order.listing ?? undefined}
             />
             {waitingForPartner && (
@@ -87,6 +100,18 @@ export default function OrderResult({ order, invoice }: OrderProps) {
             {feeDue && (
                 <div role="status" className="bg-tone-blue-bg text-tone-blue-fg mb-5 rounded-2xl px-5 py-4">
                     <p>Congratulations on your sale. Your package includes a success fee, now due.</p>
+                    <button
+                        type="button"
+                        className="bg-brand-ink mt-3 inline-flex min-h-11 items-center rounded-full px-5 text-sm font-semibold text-white"
+                        onClick={() => router.post(`/seller/orders/${order.id}/pay`)}
+                    >
+                        Pay {formatCentsExact(order.total_cents)}
+                    </button>
+                </div>
+            )}
+            {portalsDue && (
+                <div role="status" className="bg-tone-blue-bg text-tone-blue-fg mb-5 rounded-2xl px-5 py-4">
+                    <p>Your listing is live. We confirmed the price of the extra portals you chose; your home goes there as soon as you pay.</p>
                     <button
                         type="button"
                         className="bg-brand-ink mt-3 inline-flex min-h-11 items-center rounded-full px-5 text-sm font-semibold text-white"
@@ -144,12 +169,18 @@ export default function OrderResult({ order, invoice }: OrderProps) {
                 </SectionCard>
                 <SectionCard title="What happens next">
                     <ol className="space-y-3">
-                        {(order.kind === 'success_fee'
+                        {(order.kind === 'extra_portals'
                             ? [
-                                  'Pay the fee by card here, or talk to your agency if you agreed to pay at settlement.',
+                                  'Pay by card here. Nothing else on your listing changes.',
+                                  'Your home is sent to each portal straight away, usually live within a day.',
                                   'We email your receipt and tax invoice once it is paid.',
                               ]
-                            : nextSteps(order.listing_status, order.listing_missing)
+                            : order.kind === 'success_fee'
+                              ? [
+                                    'Pay the fee by card here, or talk to your agency if you agreed to pay at settlement.',
+                                    'We email your receipt and tax invoice once it is paid.',
+                                ]
+                              : nextSteps(order.listing_status, order.listing_missing)
                         ).map((step, i) => (
                             <li key={step} className="flex gap-3">
                                 <span className="bg-brand-mint text-brand-green inline-flex size-7 shrink-0 items-center justify-center rounded-full text-sm font-bold">

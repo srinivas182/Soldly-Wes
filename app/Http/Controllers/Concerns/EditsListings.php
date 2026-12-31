@@ -38,6 +38,7 @@ use App\Domain\Marketing\Templates\Layout;
 use App\Domain\Marketing\Templates\MarketingAssets;
 use App\Domain\Marketing\Templates\MarketingData;
 use App\Domain\Marketing\Templates\Templates;
+use App\Domain\Seller\Portals\PortalExtras;
 use App\Domain\Sre\SreAgentAccounts;
 use App\Domain\Sre\SrePackages;
 use App\Domain\Sre\SreStripe;
@@ -334,6 +335,17 @@ trait EditsListings
         }
 
         return $this->mediaResponse($model, $library, $studio);
+    }
+
+    /** Sprint 71.3: the extra portals a private seller wants, priced from HQ's table. */
+    public function extraPortals(Request $request, string $listing, ListingAccess $access, PortalExtras $extras): JsonResponse
+    {
+        $model = $this->editable($request, $listing, $access);
+        abort_unless($extras->applies($model), 404);
+        $data = $request->validate(['portals' => ['present', 'array', 'max:10'], 'portals.*' => ['string', 'max:40']]);
+        $extras->choose($model, array_values($data['portals']));
+
+        return response()->json(['portal_extras' => [...$extras->choices($model->refresh()), 'pending' => $extras->pending($model)]]);
     }
 
     public function mediaUpdate(Request $request, string $listing, int $media, MediaLibrary $library, ListingAccess $access, ListingStudio $studio): JsonResponse

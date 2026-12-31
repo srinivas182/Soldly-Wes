@@ -14,6 +14,7 @@ use App\Domain\Listing\Public\ListingStatusChanges;
 use App\Domain\Listing\Public\PublicListings;
 use App\Domain\Listing\Review\ListingChecks;
 use App\Domain\Listing\Score\ListingScore;
+use App\Domain\Seller\Portals\PortalExtras;
 use App\Domain\Shared\Audit\AuditLogger;
 use App\Domain\Sre\SrePackages;
 use App\Domain\Syndication\PortalStatus;
@@ -143,6 +144,8 @@ class ListingStudio
             // Everything still needed before it can be sent for approval (Sprint 51.2), with the step to fix it.
             'missing' => $this->checks->stillNeededText($listing),
             'still_needed' => $this->checks->stillNeeded($listing),
+            // Sprint 71.3: where a private seller's home is listed, and what each extra portal costs.
+            'portal_extras' => ($extras = app(PortalExtras::class))->applies($listing) ? [...$extras->choices($listing), 'pending' => $extras->pending($listing)] : null,
             'photos' => $listing->media()->where('type', MediaType::Photo->value)->count(),
             'photoCoach' => $this->coach->summary($listing),
             'enhance' => ($e = app(PhotoEnhancer::class))->available() ? $e->allowance($listing) : null, // Sprint 44.1

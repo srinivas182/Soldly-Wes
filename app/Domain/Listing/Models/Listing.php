@@ -86,6 +86,7 @@ use Illuminate\Support\Carbon;
  * @property list<string>|null $features
  * @property string|null $accessibility_details
  * @property bool $photos_arranged
+ * @property list<string>|null $extra_portals
  * @property Carbon|null $auction_at
  * @property Carbon|null $available_from
  * @property Carbon|null $listed_at
@@ -168,6 +169,7 @@ class Listing extends Model
             'show_seller_phone' => 'boolean',
             'show_repayments' => 'boolean',
             'photos_arranged' => 'boolean',
+            'extra_portals' => 'array',
             'seller_manages_inspections' => 'boolean',
             'show_buyer_names_to_seller' => 'boolean',
             'sold_price_disclosed' => 'boolean',

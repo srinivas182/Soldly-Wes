@@ -104,8 +104,14 @@ export default function PrivateSeller({ seller, listings, orders, assisted, ques
                                 <span>
                                     <span className="block font-semibold">{formatPrice(o.total_cents)}</span>
                                     <span className="text-brand-muted text-sm">
-                                        {o.kind === 'seller_package' ? 'Package' : o.kind === 'success_fee' ? 'Pay at settlement' : 'Other'},{' '}
-                                        {when(o.created)}
+                                        {o.kind === 'seller_package'
+                                            ? 'Package'
+                                            : o.kind === 'success_fee'
+                                              ? 'Pay at settlement'
+                                              : o.kind === 'extra_portals'
+                                                ? 'Extra portals'
+                                                : 'Other'}
+                                        , {when(o.created)}
                                     </span>
                                 </span>
                                 <span className="text-sm">

@@ -29,7 +29,7 @@ class PartnerStatements
     public const SETTINGS = ['partner_a_name' => 'Mayura Consultancy Services', 'partner_a_email' => '', 'partner_b_name' => 'Australian partner',
         'partner_b_email' => '', 'split_a_percent' => 50];
 
-    private const KIND_LABELS = ['subscription' => 'Agency plans', 'seller_package' => 'Private-seller packages', 'website_work' => 'Website work'];
+    private const KIND_LABELS = ['subscription' => 'Agency plans', 'seller_package' => 'Private-seller packages', 'website_work' => 'Website work', 'extra_portals' => 'Private-seller extra portals'];
 
     public function __construct(private readonly StripeClient $stripe, private readonly Settings $settings, private readonly AuditLogger $audit) {}
 

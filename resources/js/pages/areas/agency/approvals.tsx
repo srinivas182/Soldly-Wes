@@ -48,6 +48,8 @@ interface PendingReview {
         ai?: Record<string, 'ai' | 'edited'>;
         score?: number;
         portal_defaults?: string[];
+        /** Sprint 71.3: a private seller's included portals and the extras they chose, with the price shown to them. */
+        private_portals?: { included: string[]; extras: { key: string; name: string; quoted_cents: number | null }[] } | null;
     };
 }
 
@@ -162,8 +164,12 @@ function Review({
         description: l.description ?? '',
         price_display: l.price_display ?? '',
         contact_agent_id: '' as string,
-        portals: l.portal_defaults ?? portals.map((p) => p.key),
+        portals: l.private_portals?.included ?? l.portal_defaults ?? portals.map((p) => p.key),
         compliance_override: '',
+        // Sprint 71.3: HQ's price for each extra portal, in dollars before GST (sent as cents).
+        extra_prices: Object.fromEntries(
+            (l.private_portals?.extras ?? []).map((x) => [x.key, x.quoted_cents === null ? '' : String(x.quoted_cents / 100)]),
+        ) as Record<string, string>,
     });
     const blocking = review.compliance?.blocking ?? [];
     const back = useForm({ reason: '' });
@@ -171,6 +177,12 @@ function Review({
 
     const submitApprove: FormEventHandler = (e) => {
         e.preventDefault();
+        approve.transform((d) => ({
+            ...d,
+            extra_prices: Object.fromEntries(
+                Object.entries(d.extra_prices).map(([k, v]) => [k, v.trim() === '' ? null : Math.round(Number(v) * 100)]),
+            ),
+        }));
         approve.post(`${base}/${review.id}/approve`, { preserveScroll: true });
     };
     const submitBack: FormEventHandler = (e) => {
@@ -355,6 +367,44 @@ function Review({
                             </div>
                         )}
                     </div>
+                    {l.private_portals && l.private_portals.extras.length > 0 && (
+                        <fieldset>
+                            <legend className="font-medium">Extra portals the seller chose</legend>
+                            <p className="text-brand-muted text-sm">
+                                Confirm each price before GST. The listing goes live on the included portals now; these wait until the seller pays.
+                            </p>
+                            <div className="mt-2 space-y-2">
+                                {l.private_portals.extras.map((x) => (
+                                    <label key={x.key} className="flex flex-wrap items-center gap-3 text-sm">
+                                        <span className="w-48 font-medium">{x.name}</span>
+                                        <span className="flex items-center gap-1">
+                                            $
+                                            <input
+                                                type="number"
+                                                inputMode="decimal"
+                                                min={0}
+                                                step="0.01"
+                                                aria-label={`Price for ${x.name}, before GST`}
+                                                className="border-brand-line w-28 rounded-lg border px-2 py-1"
+                                                value={approve.data.extra_prices[x.key] ?? ''}
+                                                onChange={(e) =>
+                                                    approve.setData('extra_prices', { ...approve.data.extra_prices, [x.key]: e.target.value })
+                                                }
+                                            />
+                                        </span>
+                                        <span className="text-brand-muted">
+                                            {x.quoted_cents === null ? 'No price in the table: set one' : 'From the price table'}
+                                        </span>
+                                        {(approve.errors as Record<string, string>)[`extra_prices.${x.key}`] && (
+                                            <span className="text-tone-red-fg w-full" role="alert">
+                                                {(approve.errors as Record<string, string>)[`extra_prices.${x.key}`]}
+                                            </span>
+                                        )}
+                                    </label>
+                                ))}
+                            </div>
+                        </fieldset>
+                    )}
                     {portals.length > 0 && (
                         <fieldset>
                             <legend className="font-medium">Portals</legend>

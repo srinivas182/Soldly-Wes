@@ -14,6 +14,7 @@ use App\Domain\Listing\Review\Notifications\ListingHeldForContract;
 use App\Domain\Listing\Review\Notifications\ListingReviewed;
 use App\Domain\Listing\Review\Notifications\ListingSubmitted;
 use App\Domain\Network\NetworkMembers;
+use App\Domain\Seller\Portals\PortalExtras;
 use App\Domain\Shared\Audit\AuditLogger;
 use App\Domain\Syndication\PortalSelection;
 use App\Domain\Trust\DuplicateListings;
@@ -68,6 +69,8 @@ class ListingApprovals
                 'submitted_by' => $by?->id,
                 'submitted_at' => now(),
                 'due_at' => self::dueFrom(now()),
+                // Sprint 71.3: the extra portals the seller chose and the prices they were shown, for HQ to confirm.
+                'extra_portals' => app(PortalExtras::class)->applies($listing) ? app(PortalExtras::class)->snapshot($listing) : null,
             ]);
             $this->audit->log('listing.submitted', $listing, [], ['review' => $review->id], $by);
 
@@ -83,9 +86,18 @@ class ListingApprovals
     /**
      * @param  array{headline?: string|null, description?: string|null, price_display?: string|null}  $edits
      * @param  list<string>  $portals  ticked by the approver; empty means the default portals
+     * @param  array<string, int|string|null>  $extraPrices  HQ's price in cents for each extra portal a private seller chose (Sprint 71.3)
      */
-    public function approve(ListingReview $review, User $by, array $edits = [], ?int $contactAgentId = null, array $portals = [], ?string $complianceOverride = null): void
+    public function approve(ListingReview $review, User $by, array $edits = [], ?int $contactAgentId = null, array $portals = [], ?string $complianceOverride = null, array $extraPrices = []): void
     {
+        // Sprint 71.3: a private seller's listing goes live on the included portals; the extras wait for HQ's price
+        // (checked here, before anything changes) and the seller's payment.
+        $extras = app(PortalExtras::class);
+        $privateListing = $extras->applies($review->listing);
+        $confirmed = $privateListing ? $extras->confirm($review, $extraPrices) : [];
+        if ($privateListing && $portals === []) {
+            $portals = array_map(fn ($p) => $p->key, $extras->included($review->listing));
+        }
         $this->assertPending($review);
         $listing = $review->listing;
         app(NetworkMembers::class)->assertCanPublish($listing); // paused network agents (Sprint 18.1)
@@ -102,6 +114,9 @@ class ListingApprovals
         // Waiting only for a contract bundle that's been ordered (Sprint 17.1): approved now, live when it arrives.
         if ($blocking !== [] && blank($complianceOverride) && app(ContractBundles::class)->coversBlocking($listing, $blocking)) {
             $this->holdForContract($review, $by, $edits, $contactAgentId, $portals);
+            if ($privateListing && $confirmed !== []) {
+                $extras->raise($review->refresh(), $confirmed, $by); // priced now; sent once paid and live
+            }
 
             return;
         }
@@ -133,6 +148,10 @@ class ListingApprovals
             ])->save();
             $this->audit->log('listing.approved', $listing, [], ['review' => $review->id, 'edited' => array_keys(array_filter($edits, fn ($v) => $v !== null))], $by);
         });
+
+        if ($privateListing && $confirmed !== []) {
+            $extras->raise($review->refresh(), $confirmed, $by);
+        }
 
         $this->notifySeller($review);
     }

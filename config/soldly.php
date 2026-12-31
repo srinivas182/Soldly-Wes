@@ -190,6 +190,13 @@ return [
     // Sprint 70.13: one sign-in across the platform's subdomains (Soldly Homes and agency websites). Off: one per site.
     'shared_sign_in' => (bool) env('SOLDLY_SHARED_SIGN_IN', true),
 
+    // Sprint 71.3 (Wes's minutes, 31 Dec 2026): portals in every private seller's package, and the extra portals they
+    // can add at a price from HQ's table (Admin, Private selling, Packages and lead fee).
+    'private_portals' => [
+        'included' => ['socialrealestate', 'rea', 'realcommercial'],
+        'optional' => ['domain', 'homely', 'allhomes', 'view', 'commercialrealestate'],
+    ],
+
     'hq_private_sales' => (bool) env('SOLDLY_HQ_PRIVATE_SALES', true),
 
     'house' => [

@@ -29,6 +29,8 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $reviewed_at
  * @property Carbon|null $held_for_contract_at approved, waiting only for the contract bundle (Sprint 17.1)
  * @property int|null $held_by
+ * @property list<array{key: string, name: string, quoted_cents: int|null, cents?: int}>|null $extra_portals the seller's extra portals (Sprint 71.3); cents once HQ confirms
+ * @property int|null $extra_portals_order_id
  * @property-read Listing $listing
  * @property-read Agency|null $agency
  * @property-read User|null $reviewer
@@ -36,7 +38,7 @@ use Illuminate\Support\Carbon;
  */
 class ListingReview extends Model
 {
-    protected $fillable = ['listing_id', 'agency_id', 'status', 'checks', 'reason', 'portals', 'contact_agent_id', 'submitted_by', 'submitted_at', 'due_at', 'reminded_at', 'reviewed_by', 'reviewed_at'];
+    protected $fillable = ['listing_id', 'agency_id', 'status', 'checks', 'reason', 'portals', 'extra_portals', 'extra_portals_order_id', 'contact_agent_id', 'submitted_by', 'submitted_at', 'due_at', 'reminded_at', 'reviewed_by', 'reviewed_at'];
 
     protected function casts(): array
     {
@@ -44,6 +46,7 @@ class ListingReview extends Model
             'status' => ReviewStatus::class,
             'checks' => 'array',
             'portals' => 'array',
+            'extra_portals' => 'array',
             'submitted_at' => 'datetime',
             'due_at' => 'datetime',
             'reminded_at' => 'datetime',

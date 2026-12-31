@@ -12,6 +12,7 @@ use App\Domain\Listing\Review\ListingReview;
 use App\Domain\Listing\Review\ReviewStatus;
 use App\Domain\Listing\Score\ListingScore;
 use App\Domain\Listing\Studio\ListingStudio;
+use App\Domain\Seller\Portals\PortalExtras;
 use App\Domain\Syndication\Models\Portal;
 use App\Domain\Syndication\PortalStatus;
 use App\Models\User;
@@ -76,6 +77,11 @@ trait ReviewsListings
                     'ai' => ListingStudio::assisted($r->listing),
                     'score' => app(ListingScore::class)->refresh($r->listing),
                     'portal_defaults' => array_map(fn (Portal $p) => $p->key, app(PortalStatus::class)->defaults($r->listing)),
+                    // Sprint 71.3: a private seller's included portals and the extras they chose, with the price shown.
+                    'private_portals' => app(PortalExtras::class)->applies($r->listing) ? [
+                        'included' => array_map(fn (Portal $p) => $p->key, app(PortalExtras::class)->included($r->listing)),
+                        'extras' => $r->extra_portals ?? [],
+                    ] : null,
                 ],
                 // Sprint 51.1: who approves it and why, and the buyer page exactly as it will look.
                 'approver' => $this->approver($r),
@@ -107,6 +113,8 @@ trait ReviewsListings
             'portals' => ['array'],
             'portals.*' => ['string', 'exists:portals,key'],
             'compliance_override' => ['nullable', 'string', 'max:500'],
+            'extra_prices' => ['array'],
+            'extra_prices.*' => ['nullable', 'integer', 'min:0', 'max:10000000'],
         ]);
 
         $approvals->approve(
@@ -116,6 +124,7 @@ trait ReviewsListings
             isset($data['contact_agent_id']) ? (int) $data['contact_agent_id'] : null,
             array_values($data['portals'] ?? []),
             $data['compliance_override'] ?? null,
+            (array) ($data['extra_prices'] ?? []),
         );
 
         return back()->with('status', 'listing-approved');

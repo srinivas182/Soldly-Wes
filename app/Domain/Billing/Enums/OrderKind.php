@@ -13,4 +13,7 @@ enum OrderKind: string
 
     /** A fee on sale from an agency package, payable to the agency (Sprint 15C.4). */
     case SuccessFee = 'success_fee';
+
+    /** A private seller paying for extra portals HQ priced at approval (Sprint 71.3). */
+    case ExtraPortals = 'extra_portals';
 }

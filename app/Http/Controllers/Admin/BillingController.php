@@ -59,7 +59,7 @@ class BillingController extends Controller
                 ->whereNotIn('status', [OrderStatus::Pending, OrderStatus::Cancelled])
                 ->when($filter === 'soldly', fn ($q) => $q->whereNull('stripe_account'))
                 ->when($filter === 'agencies', fn ($q) => $q->whereNotNull('stripe_account'))
-                ->when($filter === 'private', fn ($q) => $q->whereNull('agency_id')->whereIn('kind', [OrderKind::SellerPackage, OrderKind::SuccessFee])) // Sprint 69.7
+                ->when($filter === 'private', fn ($q) => $q->whereNull('agency_id')->whereIn('kind', [OrderKind::SellerPackage, OrderKind::SuccessFee, OrderKind::ExtraPortals])) // Sprint 69.7; extra portals 71.3
                 ->when($filter === 'subscriptions', fn ($q) => $q->where('kind', OrderKind::Subscription))
                 ->when($filter === 'refunded', fn ($q) => $q->where('refunded_cents', '>', 0))
                 ->when($search !== '', fn ($q) => $q->where(fn ($w) => $w->whereRaw('lower(buyer_name) like ? escape \'!\'', [$like])->orWhereRaw('lower(buyer_email) like ? escape \'!\'', [$like])))
