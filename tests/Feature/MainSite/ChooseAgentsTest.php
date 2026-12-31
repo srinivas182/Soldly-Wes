@@ -17,6 +17,7 @@ use App\Domain\Leads\Notifications\AppraisalMatchChooseMore;
 use App\Domain\Leads\Notifications\AppraisalMatchNobodyYet;
 use App\Domain\Leads\Notifications\AppraisalMatchOffered;
 use App\Domain\Leads\Notifications\AppraisalMatchTaken;
+use App\Domain\Listing\Models\Listing;
 use App\Domain\Shared\Settings\Settings;
 use App\Domain\Storefront\Models\Storefront;
 use App\Models\User;
@@ -136,5 +137,18 @@ class ChooseAgentsTest extends TestCase
         Notification::assertSentTo($profiles[1]->user, AppraisalMatchOffered::class);
         $this->assertNull($match->refresh()->owner_told_at);
         $this->assertTrue($match->due_at->isFuture());
+    }
+
+    /** Sprint 71.7 (Wes's minutes, point 9): a signed-in seller's home and mobile are filled in, so the agents show at once. */
+    public function test_a_signed_in_sellers_home_is_filled_in(): void
+    {
+        $seller = User::factory()->create(['phone' => '0412 600 700', 'signed_up_as' => 'seller']);
+        Listing::factory()->create(['agency_id' => null, 'seller_id' => $seller->id, 'street_number' => '7', 'street_name' => 'Elm Court',
+            'suburb_name' => 'Manly', 'state' => 'NSW', 'postcode' => '2095', 'property_type' => 'house', 'unit_number' => null]);
+
+        $this->actingAs($seller)->get(self::MAIN.'/appraisal')->assertInertia(fn (AssertableInertia $p) => $p
+            ->where('prefill', ['address' => '7 Elm Court', 'suburb' => 'Manly NSW 2095', 'property_type' => 'house', 'phone' => '0412 600 700']));
+        auth()->logout();
+        $this->get(self::MAIN.'/appraisal')->assertInertia(fn (AssertableInertia $p) => $p->where('prefill', null));
     }
 }

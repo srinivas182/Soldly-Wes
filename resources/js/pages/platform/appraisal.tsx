@@ -22,6 +22,8 @@ interface AppraisalProps {
     places: number;
     /** Sprint 71.6: how many covering agents the owner may choose (HQ sets 3 to 5). */
     maxChoices?: number;
+    /** Sprint 71.7: a signed-in seller's home and mobile, filled in. */
+    prefill?: { address: string; suburb: string; property_type: string; phone: string } | null;
 }
 
 /** Address suggestions on the main site (Addressfinder when connected, else suburbs and street parsing). */
@@ -48,6 +50,7 @@ export default function Appraisal({
     consentMatch,
     places,
     maxChoices = 3,
+    prefill = null,
 }: AppraisalProps) {
     const { auth } = usePage<SharedData>().props;
     const form = useForm({
@@ -55,10 +58,10 @@ export default function Appraisal({
         agency: agency?.slug ?? '',
         name: auth.user?.name ?? '',
         email: auth.user?.email ?? '',
-        phone: '',
-        address: '',
-        suburb: '',
-        property_type: '',
+        phone: prefill?.phone ?? '',
+        address: prefill?.address ?? '',
+        suburb: prefill?.suburb ?? '',
+        property_type: prefill?.property_type ?? '',
         timing: '',
         message: '',
         consent: false as boolean,
@@ -177,7 +180,6 @@ export default function Appraisal({
                                     }));
                                 }}
                             />
-                            <p className="text-brand-muted mt-1 font-normal">Start typing and pick your address, or fill in the boxes below.</p>
                         </div>
                         <label className="block text-sm font-medium">
                             Street address

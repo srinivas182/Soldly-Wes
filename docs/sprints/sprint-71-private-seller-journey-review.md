@@ -242,10 +242,20 @@ pays the lead fee and gets the seller.
 screens or fewer); one main button per screen; plain words; help text on every field; tested by someone who has
 never seen the Studio.
 
+**Built so far (71.2 to 71.9, and 71.7).**
+- Tips never block a step (71.2); Next keeps your place (71.9); the preview opens in its own tab (71.9).
+- 71.7: asking for a local agent while signed in fills in the seller's street, suburb, type of home and mobile from their
+  listing, so the agents who cover the suburb show straight away (5 fields fewer); the repeated hint under the address
+  box is gone.
+- The step counts from the live story run are in the client feedback document (point 9).
+
 ## 10. Logins for Wes
 
 **We do (71.7).** A one-page PDF with Wes's private seller and buyer sign-ins on the demo site, what to try in each,
 and how to send feedback. Wes's feedback goes into the next sprint.
+
+**Done (71.7).** "Soldly - Sign-ins for Wes.pdf": seven demo accounts (two private sellers, buyer, agency principal,
+agent, agency admin, HQ support), each checked on soldsolo.com.au on 31 Dec, with what to try. No super admin sign-in.
 
 ## Sub-sprints
 
