@@ -17,6 +17,7 @@ use App\Domain\Seller\Portals\PortalPrice;
 use App\Domain\Seller\PrivateSelling;
 use App\Domain\Shared\Audit\AuditLogger;
 use App\Domain\Syndication\Models\Portal;
+use App\Domain\Voice\PrivateLines;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
@@ -43,6 +44,7 @@ class PrivateSellingController extends Controller
         Route::get('private-selling/follow-up', [self::class, 'followUp'])->name('private-selling.follow-up');
         Route::post('private-selling/follow-up/{enquiry}/remind', [self::class, 'remind'])->whereNumber('enquiry')->middleware('throttle:30,1')->name('private-selling.follow-up.remind');
         Route::get('private-selling/portals', [self::class, 'portals'])->name('private-selling.portals');
+        Route::get('private-selling/numbers', [self::class, 'numbers'])->name('private-selling.numbers'); // Sprint 71.5
         // Sprint 71.3: what an extra portal costs a private seller; money, so super admins change it.
         Route::put('private-selling/portal-prices', [self::class, 'portalPrices'])->middleware('platform:super_admin')->name('private-selling.portal-prices');
         // Sprint 70.8: every private listing with its buyer leads, and HQ's copy of each lead.
@@ -57,6 +59,20 @@ class PrivateSellingController extends Controller
         ] as $page => $to) {
             Route::redirect("private-selling/{$page}", $to)->name("private-selling.{$page}");
         }
+    }
+
+    /** Every private seller's number with this month's minutes, texts and cost (Sprint 71.5). */
+    public function numbers(PrivateLines $lines): Response
+    {
+        $rows = $lines->costs();
+
+        return Inertia::render('admin/private-numbers', [
+            'numbers' => $rows,
+            'total_usd' => round(array_sum(array_column($rows, 'cost_usd')), 2),
+            'prices' => (array) config('messaging.voice.costs_usd'),
+            'packages' => SellerPackage::query()->whereNull('storefront_id')->where('is_addon', false)->ordered()->get(['name', 'line_minutes_month', 'line_texts_month'])
+                ->map(fn (SellerPackage $p) => ['name' => $p->name, 'minutes' => $p->line_minutes_month, 'texts' => $p->line_texts_month])->values(),
+        ]);
     }
 
     public function index(Request $request, HqPrivateSelling $desk, PrivateSelling $selling): Response

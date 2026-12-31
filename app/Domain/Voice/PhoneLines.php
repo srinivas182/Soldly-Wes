@@ -70,13 +70,7 @@ class PhoneLines
                 report($e); // fall back to the shared number below
             }
         }
-        if ($attributes === null) {
-            $shared = Phone::normalise((string) config('messaging.voice.shared_number'));
-            if ($shared === null) {
-                throw ValidationException::withMessages(['line' => 'A phone number couldn\'t be set up. Try again later.']);
-            }
-            $attributes = ['kind' => 'shared', 'number' => $shared, 'code' => $this->nextCode($shared), 'twilio_sid' => null];
-        }
+        $attributes ??= $this->shared();
         $owner = $listing->seller_id !== null ? User::query()->find($listing->seller_id) : User::query()->find($listing->lead_agent_id);
         $line = ListingPhoneLine::query()->updateOrCreate(['listing_id' => $listing->id], [...$attributes, 'status' => 'active', 'seconds_used' => 0, 'closed_at' => null,
             'minutes_limit' => (int) config('messaging.voice.minutes_included', 300), 'transfer_to' => Phone::normalise($owner?->phone), 'transfer_enabled' => false,
@@ -132,6 +126,9 @@ class PhoneLines
     {
         $n = 0;
         ListingPhoneLine::query()->with('listing')->where('status', '!=', 'released')->each(function (ListingPhoneLine $line) use (&$n): void {
+            if ($line->mode === 'private') {
+                app(PrivateLines::class)->rollMonth($line); // Sprint 71.5: each month's allowance
+            }
             $live = $line->listing !== null && in_array($line->listing->status, [ListingStatus::Active, ListingStatus::UnderOffer], true);
             if (! $live && $line->closed_at === null) {
                 $line->forceFill(['closed_at' => now()])->save();
@@ -152,6 +149,21 @@ class PhoneLines
         });
 
         return $n;
+    }
+
+    /**
+     * The shared number with a new 4-digit code.
+     *
+     * @return array{kind: string, number: string, code: string, twilio_sid: null}
+     */
+    public function shared(): array
+    {
+        $shared = Phone::normalise((string) config('messaging.voice.shared_number'));
+        if ($shared === null) {
+            throw ValidationException::withMessages(['line' => 'A phone number couldn\'t be set up. Try again later.']);
+        }
+
+        return ['kind' => 'shared', 'number' => $shared, 'code' => $this->nextCode($shared), 'twilio_sid' => null];
     }
 
     private function nextCode(string $shared): string

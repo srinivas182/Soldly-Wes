@@ -18,6 +18,7 @@ export function PrivateSellingTabs({ current }: { current: string }) {
                 { label: 'Assisted sellers', href: '/admin/private-selling/assisted' },
                 { label: 'Buyer follow-up', href: '/admin/private-selling/follow-up' },
                 { label: 'Portal publishing', href: '/admin/private-selling/portals' },
+                { label: 'Private numbers', href: '/admin/private-selling/numbers' },
             ]}
         />
     );

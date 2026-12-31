@@ -242,7 +242,7 @@ class PublicListings
             'private_seller' => $listing->seller_id !== null,
             'offers_open' => Offers::closedReason($listing) === null,
             'assistant' => BuyerAssistant::enabledFor($listing) && app(AiClient::class)->available(),
-            'seller_phone' => $listing->show_seller_phone && $listing->seller_id !== null ? $listing->seller?->phone : null,
+            'seller_phone' => null, // Sprint 71.5: a private seller's own mobile is never shown; buyers use the private number
             // The listing's AI phone line (Sprint 16.2): answers any time, and keeps the owner's number private.
             'phone_line' => ($line = ListingPhoneLine::query()->where('listing_id', $listing->id)->where('status', 'active')->first()) !== null
                 ? ['number' => Phone::display($line->number), 'tel' => $line->number.($line->code !== null ? ',,,'.$line->code : ''), 'code' => $line->code] : null,
@@ -272,7 +272,7 @@ class PublicListings
     {
         if ($listing->seller_id !== null) {
             return ['kind' => 'seller', 'name' => 'The owner', 'title' => 'Selling privately', 'agency' => null, 'photo' => null,
-                'phone' => $listing->show_seller_phone ? $listing->seller?->phone : null];
+                'phone' => null]; // Sprint 71.5: never the seller's own mobile
         }
         $agent = $listing->leadAgent;
         if ($agent === null) {

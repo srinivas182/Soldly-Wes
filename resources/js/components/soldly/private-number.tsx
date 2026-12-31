@@ -1,0 +1,109 @@
+import { Link, router, useForm } from '@inertiajs/react';
+import { Phone } from 'lucide-react';
+
+export interface PrivateNumberData {
+    consented: boolean;
+    notice_url: string;
+    number: string | null;
+    texts: boolean;
+    has_mobile: boolean;
+    minutes_limit: number;
+    texts_limit: number;
+    can_try?: boolean;
+}
+
+/**
+ * Sprint 71.5 (Wes's minutes, point 7): the seller's private number. Their own mobile is never shown to buyers;
+ * calls and texts come through this number once they agree to the Privacy Notice.
+ */
+export function PrivateNumber({ listingId, data }: { listingId: string; data: PrivateNumberData }) {
+    const form = useForm<{ agree: boolean }>({ agree: false });
+    const errors = form.errors as Partial<Record<'agree' | 'phone', string>>;
+    const included = `Included in your package: ${data.minutes_limit} minutes and ${data.texts_limit} texts a month.`;
+
+    return (
+        <section aria-labelledby={`private-number-${listingId}`} className="border-brand-line rounded-xl border bg-white p-4">
+            <h3 id={`private-number-${listingId}`} className="flex items-center gap-2 font-semibold">
+                <Phone className="size-4" aria-hidden="true" /> Your private number
+            </h3>
+            <p className="mt-1 text-sm">Your own mobile is never shown to buyers. They call and text your private number instead.</p>
+
+            {data.number ? (
+                <>
+                    <p className="mt-3 text-lg font-semibold">{data.number}</p>
+                    <ul className="mt-2 list-disc space-y-1 pl-5 text-sm">
+                        <li>
+                            Calls come to your mobile from this number. You hear the address first; press 1 to take the call. If you don’t, our
+                            assistant answers.
+                        </li>
+                        {data.texts ? (
+                            <li>Texts come to your mobile with the address in front. Reply to the text to answer the buyer from this number.</li>
+                        ) : (
+                            <li>Buyers can call this number. Texts come through once your listing has a number of its own.</li>
+                        )}
+                        <li>Every call and text is also in your inbox.</li>
+                    </ul>
+                    <p className="text-brand-muted mt-2 text-xs">{included}</p>
+                    {data.can_try && (
+                        <button
+                            type="button"
+                            onClick={() => router.post(`/seller/listings/${listingId}/private-number/try`, {}, { preserveScroll: true })}
+                            className="border-brand-ink mt-3 inline-flex min-h-11 items-center rounded-full border px-4 text-sm font-semibold"
+                        >
+                            Try it: a test buyer texts this number
+                        </button>
+                    )}
+                </>
+            ) : data.consented ? (
+                <p className="mt-3 text-sm">You have agreed. Your private number is set up when your listing goes live. {included}</p>
+            ) : (
+                <form
+                    className="mt-3"
+                    onSubmit={(e) => {
+                        e.preventDefault();
+                        form.post(`/seller/listings/${listingId}/privacy-consent`, { preserveScroll: true });
+                    }}
+                >
+                    {!data.has_mobile && (
+                        <p className="bg-tone-orange-bg text-tone-orange-fg mb-3 rounded-lg p-3 text-sm">
+                            Add your mobile number in{' '}
+                            <Link href="/settings/profile" className="font-semibold underline">
+                                Settings
+                            </Link>{' '}
+                            so we can put buyers through to you.
+                        </p>
+                    )}
+                    <label className="flex items-start gap-2 text-sm">
+                        <input
+                            type="checkbox"
+                            className="mt-0.5 size-5 shrink-0"
+                            checked={form.data.agree}
+                            onChange={(e) => form.setData('agree', e.target.checked)}
+                            aria-describedby={errors.agree || errors.phone ? `agree-error-${listingId}` : undefined}
+                        />
+                        <span>
+                            I agree to the{' '}
+                            <a href={data.notice_url} target="_blank" rel="noreferrer" className="font-semibold underline">
+                                Privacy Notice<span className="sr-only"> (opens in a new tab)</span>
+                            </a>{' '}
+                            and to SoldSolo putting buyers’ calls and texts through to my mobile from a private number.
+                        </span>
+                    </label>
+                    {(errors.agree || errors.phone) && (
+                        <p id={`agree-error-${listingId}`} className="text-tone-red-fg mt-1 text-sm" role="alert">
+                            {errors.agree ?? errors.phone}
+                        </p>
+                    )}
+                    <button
+                        type="submit"
+                        disabled={form.processing}
+                        className="bg-brand-ink mt-3 inline-flex min-h-11 items-center rounded-full px-5 text-sm font-semibold text-white disabled:opacity-60"
+                    >
+                        Agree and set up my number
+                    </button>
+                    <p className="text-brand-muted mt-2 text-xs">{included}</p>
+                </form>
+            )}
+        </section>
+    );
+}

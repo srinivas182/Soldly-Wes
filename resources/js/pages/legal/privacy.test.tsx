@@ -34,10 +34,10 @@ describe('Privacy policy (Sprint 50.13)', () => {
         expect(screen.queryByText(/Amazon Bedrock in Australia/)).not.toBeInTheDocument();
     });
 
-    it('says when AI is off and nothing goes overseas but email and bot protection', () => {
+    it('says when AI is off and nothing goes overseas but email, bot protection, calls and texts', () => {
         render(<Privacy legal={legal} contact={contact} processing={{ ai: null, voice: [], countries: [] }} />);
         expect(screen.getByText(/The AI features are switched off at the moment\./)).toBeInTheDocument();
         expect(screen.queryByText(/Speaking instead of typing/)).not.toBeInTheDocument();
-        expect(screen.getByText(/limited to email delivery and bot protection/)).toBeInTheDocument();
+        expect(screen.getByText(/limited to email delivery, bot protection, and phone calls and texts/)).toBeInTheDocument();
     });
 });

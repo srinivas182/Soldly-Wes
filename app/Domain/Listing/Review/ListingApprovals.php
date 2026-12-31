@@ -20,11 +20,13 @@ use App\Domain\Seller\Portals\PortalExtras;
 use App\Domain\Shared\Audit\AuditLogger;
 use App\Domain\Syndication\PortalSelection;
 use App\Domain\Trust\DuplicateListings;
+use App\Domain\Voice\PrivateLines;
 use App\Models\User;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Validation\ValidationException;
+use Throwable;
 
 /**
  * The approval queue. A paid listing is submitted (automatically after payment, or by the
@@ -158,6 +160,11 @@ class ListingApprovals
         $this->notifySeller($review);
         if ($listing->seller_id !== null && $listing->status === ListingStatus::Active) {
             SendLiveText::dispatch($listing->id)->delay(SmsRules::nextSendTime()); // Sprint 71.4: the text that goes with the email
+            try {
+                app(PrivateLines::class)->setUp($listing, $by); // Sprint 71.5: the private number, if the seller agreed
+            } catch (Throwable $e) {
+                report($e); // the listing is live either way; the seller can turn the number on from the phone line page
+            }
         }
     }
 

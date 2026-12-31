@@ -81,7 +81,6 @@ class ListingSchema
                 ['key' => 'street_number', 'label' => 'Street number', 'type' => 'text', 'required' => true],
                 ['key' => 'street_name', 'label' => 'Street name', 'type' => 'text', 'required' => true, 'help' => 'For example: Gull Street. Buyers see it only if you tick the box below.'],
                 ['key' => 'display_street_address', 'label' => 'Show the street address to buyers', 'type' => 'checkbox', 'help' => 'Untick to show only the suburb until a buyer enquires.'],
-                $listing->seller_id !== null ? ['key' => 'show_seller_phone', 'label' => 'Show my phone number on the listing page', 'type' => 'checkbox', 'help' => 'Off by default: buyers enquire through the page and you reply by email.'] : null,
                 $home ? ['key' => 'bedrooms', 'label' => 'Bedrooms', 'type' => 'number', 'required' => $category === PropertyCategory::Residential] : null,
                 $home ? ['key' => 'bathrooms', 'label' => 'Bathrooms', 'type' => 'number', 'required' => $category === PropertyCategory::Residential] : null,
                 $home ? ['key' => 'ensuites', 'label' => 'Ensuites', 'type' => 'number'] : null,
