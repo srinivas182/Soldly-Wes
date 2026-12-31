@@ -1,6 +1,7 @@
 import { Link, usePage } from '@inertiajs/react';
 import { ArrowRight, Bell, CalendarPlus, CheckCircle2, Circle, FileText, Heart, Home, Search, Sparkles, Tag } from 'lucide-react';
 
+import { BookingLink } from '@/components/soldly/booking-dialog';
 import { EmptyState } from '@/components/soldly/empty-state';
 import { PageHeader } from '@/components/soldly/page-header';
 import { SectionCard } from '@/components/soldly/section-card';
@@ -86,9 +87,10 @@ export default function BuyerHome(props: BuyerHomeProps) {
                 <section aria-label="Your next step" className="mb-5 grid gap-2">
                     <h2 className="sr-only">Your next step</h2>
                     {next.map((step, i) => (
-                        <a
+                        <BookingLink
                             key={i}
-                            href={step.url}
+                            url={step.url}
+                            title={step.text}
                             className={`flex min-h-12 items-center justify-between gap-3 rounded-2xl px-4 py-3 font-medium ${toneClass[step.tone]}`}
                         >
                             <span>
@@ -96,7 +98,7 @@ export default function BuyerHome(props: BuyerHomeProps) {
                                 {step.text}
                             </span>
                             <ArrowRight className="size-5 shrink-0" aria-hidden />
-                        </a>
+                        </BookingLink>
                     ))}
                 </section>
             )}
@@ -238,9 +240,9 @@ export default function BuyerHome(props: BuyerHomeProps) {
                             <ul className="grid gap-3">
                                 {inspections.map((b, i) => (
                                     <li key={i} className="text-sm">
-                                        <a href={b.url} className="font-semibold">
+                                        <BookingLink url={b.url} title={`${b.address}, ${b.when}`} className="font-semibold">
                                             {b.when}
-                                        </a>
+                                        </BookingLink>
                                         <p>{b.address}</p>
                                         <a
                                             href={b.calendar}

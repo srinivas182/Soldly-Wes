@@ -1,5 +1,6 @@
 import { Calendar, MessageSquare } from 'lucide-react';
 
+import { BookingLink } from '@/components/soldly/booking-dialog';
 import { EmptyState } from '@/components/soldly/empty-state';
 import { PageHeader } from '@/components/soldly/page-header';
 import { SectionCard } from '@/components/soldly/section-card';
@@ -43,9 +44,15 @@ export default function BuyerInspections({ bookings, enquiries }: { bookings: Bo
                                 Add to calendar<span className="sr-only"> for {b.address}</span>
                             </a>
                         )}
-                        <a href={b.url} className="text-brand-green min-h-11 content-center text-sm font-medium underline">
+                        <BookingLink
+                            url={b.url}
+                            title={`${b.address ?? 'Inspection'}${b.when ? `, ${b.when}` : ''}`}
+                            detail={b.status}
+                            upcoming={b.upcoming}
+                            className="text-brand-green min-h-11 content-center text-sm font-medium underline"
+                        >
                             Details<span className="sr-only"> for {b.address}</span>
-                        </a>
+                        </BookingLink>
                     </div>
                 </li>
             ))}

@@ -141,4 +141,12 @@ describe('The lit menu item (retest 31 Dec 2026)', () => {
             expect(currentHref(agency, href), href).not.toBeNull();
         }
     });
+
+    it('lights Listing Studio for a listing open in the Studio, and Legal for its documents (Sprint 71.8)', () => {
+        const items = navigation.seller.flatMap((g) => g.items);
+        expect(currentHref(items, '/seller/listings/01mb3f4ep7dend64x3651pnccy/edit')).toBe('/seller/studio');
+        expect(currentHref(items, '/seller/listings/01mb3f4ep7dend64x3651pnccy/legal')).toBe('/seller/documents');
+        expect(currentHref(items, '/seller')).toBe('/seller');
+        expect(isCurrent('/seller/listings/*/edit', '/seller/listings/abc/editor')).toBe(false);
+    });
 });

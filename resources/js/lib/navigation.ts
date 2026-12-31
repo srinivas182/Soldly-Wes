@@ -97,11 +97,28 @@ export const navigation: Record<AreaKey, ShellNavGroup[]> = {
         {
             items: [
                 { title: 'My sale', href: '/seller', icon: LayoutGrid },
-                { title: 'Listing Studio', href: '/seller/studio', icon: Sparkles },
+                {
+                    title: 'Listing Studio',
+                    href: '/seller/studio',
+                    icon: Sparkles,
+                    // Akshay, 31 Dec: a listing open in the Studio lights the Studio (Sprint 71.8).
+                    also: [
+                        '/seller/listings/*/edit',
+                        '/seller/listings/*/preview',
+                        '/seller/listings/*/marketing',
+                        '/seller/listings/*/package',
+                        '/seller/listings/*/phone-line',
+                    ],
+                },
                 { title: 'Inbox', href: '/seller/inbox', icon: Inbox, count: 'inbox' }, // buyers waiting (Sprint 70.10)
                 { title: 'Inspections', href: '/seller/inspections', icon: Calendar },
                 { title: 'Offers', href: '/seller/offers', icon: Tag, count: 'offers' },
-                { title: 'Legal and documents', href: '/seller/documents', icon: FileText },
+                {
+                    title: 'Legal and documents',
+                    href: '/seller/documents',
+                    icon: FileText,
+                    also: ['/seller/listings/*/legal', '/seller/listings/*/contract'],
+                },
                 { title: 'Wanted by buyers', href: '/seller/briefs', icon: Users },
             ],
         },
@@ -418,6 +435,14 @@ export const collapsibleAreas: AreaKey[] = ['agency', 'agent', 'admin'];
 /** True when the nav item is the current page (exact match for area homes). */
 export function isCurrent(href: string, path: string): boolean {
     const clean = path.split('?')[0].replace(/\/$/, '') || '/';
+    if (href.includes('*')) {
+        // Sprint 71.8: "*" stands for one part of the address, such as a listing's id.
+        const pattern = href
+            .split('*')
+            .map((part) => part.replace(/[.+?^${}()|[\]\\]/g, '\\$&'))
+            .join('[^/]+');
+        return new RegExp(`^${pattern}(/.*)?$`).test(clean);
+    }
 
     return clean === href || (href.split('/').length > 2 && clean.startsWith(`${href}/`));
 }

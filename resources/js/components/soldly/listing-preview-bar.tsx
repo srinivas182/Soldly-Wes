@@ -3,6 +3,8 @@ import { useForm } from '@inertiajs/react';
 import { AlertTriangle, CheckCircle2, Eye, Link2, Monitor, Smartphone, Tablet, X } from 'lucide-react';
 import { useState } from 'react';
 
+import { useLockBodyScroll } from '@/hooks/use-lock-body-scroll';
+
 import { PropertyCard, type PropertyCardData } from '@/components/soldly/property-card';
 
 export interface PreviewCheck {
@@ -66,6 +68,7 @@ const DEVICES = [
 /** See the page as it looks on a phone or a tablet (Sprint 51.4); this window is the desktop view. */
 export function DeviceViews() {
     const [device, setDevice] = useState<(typeof DEVICES)[number] | null>(null);
+    useLockBodyScroll(device !== null); // Parul, 31 Dec: the page behind stays still while the preview is open (Sprint 71.8)
     const src = typeof window === 'undefined' ? '' : `${window.location.pathname}?frame=1`;
     return (
         <div className="flex flex-wrap items-center gap-2" role="group" aria-label="See it on">
@@ -88,7 +91,7 @@ export function DeviceViews() {
                     role="dialog"
                     aria-modal="true"
                     aria-label={`${device.label} view`}
-                    className="fixed inset-0 z-[160] flex flex-col items-center overflow-auto bg-black/70 p-4"
+                    className="fixed inset-0 z-[160] flex flex-col items-center overflow-auto overscroll-contain bg-black/70 p-4"
                 >
                     <div className="mb-3 flex w-full max-w-[860px] items-center justify-between text-white">
                         <p className="font-semibold">
