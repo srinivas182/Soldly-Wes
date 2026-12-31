@@ -16,8 +16,9 @@ class AgenciesPanelTest extends TestCase
 
     public function test_agencies_show_health_filters_search_and_the_panel(): void
     {
-        $agency = Agency::factory()->create(['name' => 'Harbour Homes', 'licence_number' => 'NSW-12345', 'licence_verified_at' => null]);
-        Agency::factory()->create(['name' => 'Bay Realty', 'licence_verified_at' => now()]);
+        // Fixed slugs and emails: random ones could contain "bay" and match the search below.
+        $agency = Agency::factory()->create(['name' => 'Harbour Homes', 'slug' => 'harbour-homes', 'email' => 'office@harbour.example', 'licence_number' => 'NSW-12345', 'licence_verified_at' => null]);
+        Agency::factory()->create(['name' => 'Bay Realty', 'slug' => 'bay-realty', 'email' => 'office@bayrealty.example', 'licence_verified_at' => now()]);
         User::factory()->memberOf($agency, AgencyRole::Principal)->create(['name' => 'Priya Shah', 'email' => 'priya@harbour.example', 'last_login_at' => now()->subDay()]);
         $admin = User::factory()->superAdmin()->withTwoFactor()->create();
 

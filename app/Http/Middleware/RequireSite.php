@@ -29,6 +29,16 @@ class RequireSite
         if ($site === 'platform' && $onStorefront && $request->isMethod('GET') && isset(self::STOREFRONT_EQUIVALENTS[trim($request->path(), '/')])) {
             return redirect(self::STOREFRONT_EQUIVALENTS[trim($request->path(), '/')], 301);
         }
+        // Sprint 71.8 (Akshay, 31 Dec): with one sign-in across subdomains, HQ staff can land on homes.soldsolo.com.au/admin;
+        // HQ lives on the platform's own address, so they are sent there instead of a 404 whose buttons loop back.
+        $path = trim($request->path(), '/');
+        if ($site === 'platform' && $onStorefront && $request->isMethod('GET') && ($path === 'admin' || str_starts_with($path, 'admin/'))) {
+            $platform = (string) config('soldly.domains.platform');
+            // Only from the platform's own subdomains: an agency on its own domain keeps a plain 404 (no sign of SoldSolo).
+            if ($platform !== '' && str_ends_with(strtolower($request->getHost()), '.'.strtolower($platform))) {
+                return redirect()->away($request->getScheme().'://'.$platform.$request->getRequestUri());
+            }
+        }
         abort_if($site === 'platform' && ($onStorefront || $onDevelopers), 404);
         abort_if($site === 'storefront' && ! $onStorefront, 404);
         abort_if($site === 'developers' && ! $onDevelopers, 404);

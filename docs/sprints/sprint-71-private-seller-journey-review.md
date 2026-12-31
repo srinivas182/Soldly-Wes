@@ -248,6 +248,23 @@ and how to send feedback. Wes's feedback goes into the next sprint.
 | 71.6 | Seller picks 3 to 5 agents, first to accept | M |
 | 71.7 | Fewer steps review, Wes's sign-ins PDF, story 1 re-run | S |
 
+## 71.8 Retest fixes (31 Dec 2026, set 2)
+
+Akshay's "soldly dec31 -2" and Parul's "Observation 31-12-2026 Set 2". No market check needed: these are fixes.
+
+| ID | Observation | Fix |
+|---|---|---|
+| A-12, A-13 | Inspection alerts and Details open a separate bare page | `BookingLink`: the booking opens in a pop-up on the buyer's page (Add to calendar, Cancel my booking with a confirm step). Links in emails and texts still open the booking page. |
+| A-14 | 404 on homes.soldsolo.com.au/admin; its buttons loop | `RequireSite`: HQ pages on a storefront address redirect to the platform address. |
+| A-15 | Sign-out from HQ: "This page was open too long", even after refreshing | Since one sign-in (70.13), browsers that signed in before it held the old one-host XSRF-TOKEN and sent it first. `ShareSignInAcrossSubdomains` expires the one-host cookies once (marker cookie). |
+| A-16 | Listing Studio not lit with a listing open | Menu addresses may use `*` for a listing id; Studio and Legal and documents claim their listing pages. |
+| A-17 | Settings tabs show a scrollbar | Tab bar hides its scrollbar and doesn't scroll up and down. |
+| A-18 | Error on /buyer/alerts at 16:28 IST | The 71.2 deploy was finishing (10:54 to 10:58 UTC); the page works. No change. |
+| P2-01 | Page behind the phone or tablet preview scrolls | The preview locks the page behind it. |
+| P2-02 | "Your home" and "Your details" headings sit on the card border | Inside their cards, like "Sending to". |
+
+Tests: `SharedSignInTest` (2 new), `booking-dialog.test.tsx`, `navigation.test.ts`.
+
 ## Sources
 
 - socialrealestate.ai feature list: https://www.socialrealestate.ai/property/lifestyle-vic-doreen/15970534 (31 Dec 2026)

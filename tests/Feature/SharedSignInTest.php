@@ -4,12 +4,16 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\Domain\Storefront\Models\Storefront;
 use App\Http\Middleware\ShareSignInAcrossSubdomains;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 /** Sprint 70.13: one sign-in across the platform's subdomains (Parul's retest, 31 Dec 2026). */
 final class SharedSignInTest extends TestCase
 {
+    use RefreshDatabase;
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -51,5 +55,29 @@ final class SharedSignInTest extends TestCase
             ->first(fn ($c) => $c->getName() === $base.'_all');
         $this->assertNotNull($cookie, 'no shared session cookie');
         $this->assertSame('.soldsolo.com.au', $cookie->getDomain());
+    }
+
+    /** Sprint 71.8 (Akshay, 31 Dec): the old one-host XSRF-TOKEN broke sign-out until it is expired, once. */
+    public function test_the_old_one_host_cookies_are_expired_once(): void
+    {
+        $base = (string) config('session.cookie');
+        $cookies = collect($this->withUnencryptedCookies(['XSRF-TOKEN' => 'old'])->get('http://homes.soldsolo.com.au/login')->headers->getCookies());
+        $expired = $cookies->filter(fn ($c) => $c->getDomain() === null && $c->getExpiresTime() > 0 && $c->getExpiresTime() < time());
+        $this->assertEqualsCanonicalizing(['XSRF-TOKEN', $base], $expired->map(fn ($c) => $c->getName())->values()->all());
+        $this->assertSame('.soldsolo.com.au', $cookies->first(fn ($c) => $c->getName() === 'XSRF-TOKEN' && $c->getExpiresTime() > time())?->getDomain()); // the shared one stays
+        $marker = $cookies->first(fn ($c) => $c->getName() === ShareSignInAcrossSubdomains::CLEANED);
+        $this->assertSame('.soldsolo.com.au', $marker?->getDomain());
+
+        // Once cleared, nothing is expired again.
+        $again = collect($this->withUnencryptedCookies(['XSRF-TOKEN' => 'x', ShareSignInAcrossSubdomains::CLEANED => '1'])->get('http://homes.soldsolo.com.au/login')->headers->getCookies());
+        $this->assertNull($again->first(fn ($c) => $c->getDomain() === null && $c->getExpiresTime() > 0 && $c->getExpiresTime() < time()));
+    }
+
+    /** Sprint 71.8 (Akshay, 31 Dec): HQ on homes.soldsolo.com.au/admin goes to the platform, not a 404. */
+    public function test_hq_pages_on_a_storefront_address_go_to_the_platform(): void
+    {
+        config(['soldly.domains.house' => 'homes.soldsolo.com.au']);
+        Storefront::query()->create(['is_house' => true, 'name' => 'SoldSolo Homes', 'slug' => 'house']);
+        $this->get('http://homes.soldsolo.com.au/admin/approvals?x=1')->assertRedirect('http://soldsolo.com.au/admin/approvals?x=1');
     }
 }

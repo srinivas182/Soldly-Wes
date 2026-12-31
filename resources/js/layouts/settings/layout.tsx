@@ -27,7 +27,7 @@ export default function SettingsLayout({ title, children }: { title: string; chi
     return (
         <BackOfficeShell area={area} title={title}>
             <PageHeader title="Settings" description="Your name, email, password and sign-in." />
-            <nav aria-label="Settings" className="border-brand-line mb-6 flex gap-1 overflow-x-auto border-b">
+            <nav aria-label="Settings" className="border-brand-line no-scrollbar mb-6 flex gap-1 overflow-x-auto overflow-y-hidden border-b">
                 {tabs.map((tab) => {
                     const current = path === tab.url;
                     return (

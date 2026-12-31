@@ -162,8 +162,9 @@ export default function Appraisal({
                 </div>
 
                 <form onSubmit={submit} className="mt-6 space-y-4" noValidate>
-                    <fieldset className="border-brand-line space-y-4 rounded-2xl border bg-white p-5">
-                        <legend className="px-1 font-semibold">Your home</legend>
+                    <fieldset className="border-brand-line space-y-4 rounded-2xl border bg-white p-5 [&>legend+*]:clear-both">
+                        {/* Parul, 31 Dec: the heading sits inside its card, like "Sending to" (Sprint 71.8). */}
+                        <legend className="float-left mb-1 w-full font-semibold">Your home</legend>
                         <div className="text-sm font-medium">
                             <AddressCombobox
                                 fetchSuggestions={fetchMainAddresses}
@@ -244,8 +245,9 @@ export default function Appraisal({
                         </div>
                     </fieldset>
 
-                    <fieldset className="border-brand-line space-y-4 rounded-2xl border bg-white p-5">
-                        <legend className="px-1 font-semibold">Your details</legend>
+                    <fieldset className="border-brand-line space-y-4 rounded-2xl border bg-white p-5 [&>legend+*]:clear-both">
+                        {/* Parul, 31 Dec: the heading sits inside its card, like "Sending to" (Sprint 71.8). */}
+                        <legend className="float-left mb-1 w-full font-semibold">Your details</legend>
                         <label className="block text-sm font-medium">
                             Name
                             <input

@@ -52,7 +52,7 @@ return Application::configure(basePath: dirname(__DIR__))
         // Sprint 49.3: requests that belong to another cell go there first (off until CELL_ROUTER=true).
         $middleware->prepend(RouteToCell::class);
         $middleware->append(RecordRequestHealth::class); // Sprint 49.6: the release health gate
-        $middleware->encryptCookies(except: ['soldly_cell']); // read by the edge as plain text
+        $middleware->encryptCookies(except: ['soldly_cell', ShareSignInAcrossSubdomains::CLEANED]); // read by the edge, and before decryption (Sprint 71.8), as plain text
         $middleware->prepend(RedirectLegacyHosts::class);
         $middleware->prepend(ShareSignInAcrossSubdomains::class); // Sprint 70.13: one sign-in across the platform's subdomains
         $middleware->web(append: [
