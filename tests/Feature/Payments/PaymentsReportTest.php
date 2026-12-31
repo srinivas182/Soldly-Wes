@@ -48,7 +48,7 @@ class PaymentsReportTest extends BillingTestCase
     public function test_hq_downloads_every_payment_of_a_month_with_gst_shown_separately(): void
     {
         $agency = Agency::factory()->create(['name' => 'Northbank Property']);
-        $this->paidOrder('card', 76450, ['gst_cents' => 6950, 'buyer_name' => 'Kate Wilson', 'paid_at' => now()->setTimezone('Australia/Sydney')->startOfMonth()->addDays(2)]);
+        $this->paidOrder('card', 76450, ['gst_cents' => 6950, 'buyer_name' => 'Kate Wilson', 'paid_at' => now()->setTimezone('Australia/Sydney')->startOfMonth()->utc()]); // the start of the Sydney month, saved in UTC (failed in a month's first 2 days)
         $this->paidOrder('card', 69500, ['gst_cents' => 6318, 'agency_id' => $agency->id, 'stripe_account' => 'acct_1', 'refunded_cents' => 1000, 'status' => OrderStatus::PartlyRefunded]);
         $this->paidOrder('card', 50000, ['buyer_name' => '=HYPERLINK("x")']); // a formula in a name is not run by a spreadsheet
         $this->paidOrder('card', 12300, ['paid_at' => now()->subMonths(2)]); // another month

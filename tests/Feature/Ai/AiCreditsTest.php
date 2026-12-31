@@ -64,7 +64,7 @@ class AiCreditsTest extends TestCase
         $this->assertTrue($this->credits->spend($this->agency->id, 'copilot', $this->principal->id));
         $this->assertSame(['included' => 2, 'used' => 3, 'included_left' => 0, 'bought' => 499, 'left' => 499, 'percent_used' => 1], $this->credits->summary($this->agency->id));
 
-        Carbon::setTestNow(now()->addMonthNoOverflow()->startOfMonth()->addDays(2));
+        Carbon::setTestNow(now('Australia/Sydney')->addMonthNoOverflow()->startOfMonth()->addDays(2)); // next month in Sydney, where credits renew (failed in the first hours of a month)
         $this->assertSame(2 + 499, $this->credits->left($this->agency->id));
         Carbon::setTestNow();
     }
