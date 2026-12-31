@@ -8,6 +8,7 @@ use App\Domain\Enquiry\Models\Enquiry;
 use App\Domain\Leads\SellerAgent;
 use App\Domain\Listing\Enums\ListingStatus;
 use App\Domain\Listing\Enums\ListingType;
+use App\Domain\Listing\Live\LiveNotice;
 use App\Domain\Listing\Models\Listing;
 use App\Domain\Listing\Public\ListingStatusChanges;
 use App\Domain\Listing\Public\PublicListings;
@@ -22,6 +23,7 @@ use App\Domain\Storefront\Models\Storefront;
 use App\Domain\Syndication\PortalStatus;
 use App\Http\Controllers\Coach\CoachController;
 use App\Http\Controllers\Controller;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -32,6 +34,15 @@ use Inertia\Response;
  */
 class SellerHomeController extends Controller
 {
+    /** The seller closed "Your listing is live" (Sprint 71.4). */
+    public function liveSeen(Request $request, string $listing, LiveNotice $notice): RedirectResponse
+    {
+        $model = Listing::acrossAgencies()->where('public_id', $listing)->where('seller_id', $this->authUser($request)->id)->firstOrFail();
+        $notice->seen($model);
+
+        return back();
+    }
+
     public function __invoke(Request $request, ActionDashboard $dashboard, ChecklistRegistry $checklists, ListingScore $scores, PublicListings $public, ListingStatusChanges $statuses, PortalStatus $portals): Response
     {
         $user = $this->authUser($request);
@@ -69,6 +80,7 @@ class SellerHomeController extends Controller
                 // The full address on the site that shows it (Soldly Homes for private sellers): retest 30 Dec 2026, Sprint 70.10.
                 'url' => in_array($listing->status, PublicListings::VISIBLE, true) ? $public->absoluteUrl($listing) : null,
                 'statusOptions' => $statuses->options($listing),
+                'live' => app(LiveNotice::class)->panel($listing, $reviews->get($listing->id)), // Sprint 71.4
                 'portals' => array_map(fn (array $p) => ['name' => $p['name'], 'status' => $p['status'], 'label' => $p['label'], 'ad_url' => $p['ad_url']], $portals->for($listing)),
                 // Buyer demand and "send to matched buyers" (Sprint 9.3).
                 'buyers' => $listing->listing_type === ListingType::Sale ? app(Invitations::class)->panel($listing) : null,

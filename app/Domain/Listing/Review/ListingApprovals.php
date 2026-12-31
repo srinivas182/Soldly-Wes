@@ -9,10 +9,12 @@ use App\Domain\Authorities\Models\ListingAuthority;
 use App\Domain\Compliance\ComplianceChecklist;
 use App\Domain\Compliance\Contracts\ContractBundles;
 use App\Domain\Listing\Enums\ListingStatus;
+use App\Domain\Listing\Live\SendLiveText;
 use App\Domain\Listing\Models\Listing;
 use App\Domain\Listing\Review\Notifications\ListingHeldForContract;
 use App\Domain\Listing\Review\Notifications\ListingReviewed;
 use App\Domain\Listing\Review\Notifications\ListingSubmitted;
+use App\Domain\Messaging\SmsRules;
 use App\Domain\Network\NetworkMembers;
 use App\Domain\Seller\Portals\PortalExtras;
 use App\Domain\Shared\Audit\AuditLogger;
@@ -154,6 +156,9 @@ class ListingApprovals
         }
 
         $this->notifySeller($review);
+        if ($listing->seller_id !== null && $listing->status === ListingStatus::Active) {
+            SendLiveText::dispatch($listing->id)->delay(SmsRules::nextSendTime()); // Sprint 71.4: the text that goes with the email
+        }
     }
 
     /**
