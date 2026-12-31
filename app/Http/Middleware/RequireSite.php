@@ -34,7 +34,8 @@ class RequireSite
         $path = trim($request->path(), '/');
         if ($site === 'platform' && $onStorefront && $request->isMethod('GET') && ($path === 'admin' || str_starts_with($path, 'admin/'))) {
             $platform = (string) config('soldly.domains.platform');
-            if ($platform !== '' && strtolower($request->getHost()) !== strtolower($platform)) {
+            // Only from the platform's own subdomains: an agency on its own domain keeps a plain 404 (no sign of SoldSolo).
+            if ($platform !== '' && str_ends_with(strtolower($request->getHost()), '.'.strtolower($platform))) {
                 return redirect()->away($request->getScheme().'://'.$platform.$request->getRequestUri());
             }
         }
