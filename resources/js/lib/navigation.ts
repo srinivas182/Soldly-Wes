@@ -66,6 +66,8 @@ export interface ShellNavItem {
     tool?: string;
     /** Agency roles that see this item (Sprint 48.12); everyone when left out. */
     roles?: string[];
+    /** Other pages this item covers, such as its tabs at other addresses (retest 31 Dec 2026), so it stays highlighted there. */
+    also?: string[];
     /** Hidden for a solo agent, who has no team (Sprint 69.2). */
     teamOnly?: boolean;
     /** Shows the number waiting from the shared `menuCounts` (Sprint 53.4). */
@@ -87,6 +89,9 @@ export const areaBadge: Record<AreaKey, string | null> = {
     partner: 'Partner',
 };
 
+/** Every settings page, so Settings stays lit on all of them (retest 31 Dec 2026). */
+const SETTINGS_PAGES = ['/settings/password', '/settings/two-factor', '/settings/appearance', '/settings/saved-card'];
+
 export const navigation: Record<AreaKey, ShellNavGroup[]> = {
     seller: [
         {
@@ -105,7 +110,7 @@ export const navigation: Record<AreaKey, ShellNavGroup[]> = {
             items: [
                 { title: 'Receipts', href: '/seller/receipts', icon: Receipt },
                 { title: 'Get help from an agent', href: '/get-help', icon: Users },
-                { title: 'Settings', href: '/settings/profile', icon: Settings },
+                { title: 'Settings', href: '/settings/profile', icon: Settings, also: SETTINGS_PAGES },
             ],
         },
     ],
@@ -125,7 +130,7 @@ export const navigation: Record<AreaKey, ShellNavGroup[]> = {
             title: 'Get ready',
             items: [
                 { title: 'Ready to buy', href: '/buyer/ready', icon: Shield },
-                { title: 'Settings', href: '/settings/profile', icon: Settings },
+                { title: 'Settings', href: '/settings/profile', icon: Settings, also: SETTINGS_PAGES },
             ],
         },
     ],
@@ -168,7 +173,7 @@ export const navigation: Record<AreaKey, ShellNavGroup[]> = {
             items: [
                 { title: 'Scorecard', href: '/agent/scorecard', icon: BarChart3 },
                 { title: 'My plan', href: '/agent/my-plan', icon: CreditCard }, // Sprint 51.5
-                { title: 'Settings', href: '/settings/profile', icon: Settings },
+                { title: 'Settings', href: '/settings/profile', icon: Settings, also: SETTINGS_PAGES },
             ],
         },
         {
@@ -203,7 +208,13 @@ export const navigation: Record<AreaKey, ShellNavGroup[]> = {
         {
             title: 'Sales',
             items: [
-                { title: 'Pipeline and listings', href: '/agency/pipeline', icon: Home, count: 'pipeline' },
+                {
+                    title: 'Pipeline and listings',
+                    href: '/agency/pipeline',
+                    icon: Home,
+                    count: 'pipeline',
+                    also: ['/agency/listings', '/agency/demand'],
+                },
                 { title: 'Contacts', href: '/agency/contacts', icon: Users, roles: ['principal', 'admin'] },
                 { title: 'Inspections', href: '/agency/inspections', icon: Calendar },
                 { title: 'Offers', href: '/agency/offers', icon: HandCoins, count: 'offers' },
@@ -212,15 +223,40 @@ export const navigation: Record<AreaKey, ShellNavGroup[]> = {
         {
             title: 'Marketing',
             items: [
-                { title: 'Brand and marketing', href: '/agency/marketing', icon: Layers, roles: ['principal', 'admin'] },
+                {
+                    title: 'Brand and marketing',
+                    href: '/agency/marketing',
+                    icon: Layers,
+                    roles: ['principal', 'admin'],
+                    also: ['/agency/newsletters', '/agency/ads', '/agency/appraisal-qr'],
+                },
                 { title: 'Newsletters', href: '/agency/newsletters', icon: Layers, roles: ['assistant'] },
-                { title: 'Portals and integrations', href: '/agency/portals', icon: Send, roles: ['principal', 'admin'] },
+                {
+                    title: 'Portals and integrations',
+                    href: '/agency/portals',
+                    icon: Send,
+                    roles: ['principal', 'admin'],
+                    also: [
+                        '/agency/connect-socialrealestate',
+                        '/agency/portal-health',
+                        '/agency/feeds',
+                        '/agency/crm',
+                        '/agency/api',
+                        '/agency/import',
+                    ],
+                },
             ],
         },
         {
             title: 'Website',
             items: [
-                { title: 'Website', href: '/agency/storefront', icon: Globe, roles: ['principal', 'admin'] },
+                {
+                    title: 'Website',
+                    href: '/agency/storefront',
+                    icon: Globe,
+                    roles: ['principal', 'admin'],
+                    also: ['/agency/website-builder', '/agency/website', '/agency/agent-websites'],
+                },
                 // Sprint 54.1 (QA, 22 Dec 2026): the website's AI assistant had no menu item.
                 { title: 'Website assistant', href: '/agency/website-bot', icon: MessageCircle, roles: ['principal', 'admin'] },
                 { title: 'Website changes', href: '/agency/website/requests', icon: Wrench, roles: ['principal', 'admin'] },
@@ -229,8 +265,15 @@ export const navigation: Record<AreaKey, ShellNavGroup[]> = {
         {
             title: 'Team',
             items: [
-                { title: 'Team', href: '/agency/team', icon: Users, roles: ['principal', 'admin'], teamOnly: true },
-                { title: 'Get Help', href: '/agency/help', icon: Briefcase },
+                {
+                    title: 'Team',
+                    href: '/agency/team',
+                    icon: Users,
+                    roles: ['principal', 'admin'],
+                    teamOnly: true,
+                    also: ['/agency/earnings', '/agency/agent-numbers', '/agency/network', '/agency/ai-credits'],
+                },
+                { title: 'Get Help', href: '/agency/help', icon: Briefcase, also: ['/agency/reviews'] },
                 { title: 'Move to SoldSolo', href: '/agency/move', icon: Truck, roles: ['principal', 'admin'] },
             ],
         },
@@ -239,7 +282,7 @@ export const navigation: Record<AreaKey, ShellNavGroup[]> = {
             items: [
                 { title: 'Billing', href: '/agency/billing', icon: CreditCard, roles: ['principal'] },
                 { title: 'Payments', href: '/agency/payments', icon: Wallet, roles: ['principal'] },
-                { title: 'Settings', href: '/settings/profile', icon: Settings },
+                { title: 'Settings', href: '/settings/profile', icon: Settings, also: SETTINGS_PAGES },
             ],
         },
         {
@@ -258,7 +301,7 @@ export const navigation: Record<AreaKey, ShellNavGroup[]> = {
         },
         {
             title: 'Me',
-            items: [{ title: 'Settings', href: '/settings/profile', icon: Settings }],
+            items: [{ title: 'Settings', href: '/settings/profile', icon: Settings, also: SETTINGS_PAGES }],
         },
     ],
     // Outside referral partners (Sprint 40.4).
@@ -268,7 +311,7 @@ export const navigation: Record<AreaKey, ShellNavGroup[]> = {
         },
         {
             title: 'Me',
-            items: [{ title: 'Settings', href: '/settings/profile', icon: Settings }],
+            items: [{ title: 'Settings', href: '/settings/profile', icon: Settings, also: SETTINGS_PAGES }],
         },
     ],
     admin: [
@@ -310,7 +353,20 @@ export const navigation: Record<AreaKey, ShellNavGroup[]> = {
         {
             title: 'Money',
             items: [
-                { title: 'Billing and payments', href: '/admin/billing', icon: CreditCard, count: 'payments' },
+                {
+                    title: 'Billing and payments',
+                    href: '/admin/billing',
+                    icon: CreditCard,
+                    count: 'payments',
+                    also: [
+                        '/admin/payments-report',
+                        '/admin/pay-later',
+                        '/admin/sre-statement',
+                        '/admin/partners',
+                        '/admin/partner-statements',
+                        '/admin/ads',
+                    ],
+                },
                 { title: 'Revenue and growth', href: '/admin/revenue', icon: BarChart3, superAdminOnly: true },
                 { title: 'Plans and pricing', href: '/admin/pricing', icon: Tags },
                 { title: 'Promo codes', href: '/admin/promo-codes', icon: Ticket },
@@ -350,7 +406,7 @@ export const navigation: Record<AreaKey, ShellNavGroup[]> = {
                 { title: 'Phone apps', href: '/admin/phone-apps', icon: Smartphone, superAdminOnly: true },
                 { title: 'Cells', href: '/admin/cells', icon: Server, superAdminOnly: true },
                 { title: 'Design and templates', href: '/admin/templates', icon: Palette, count: 'templates' },
-                { title: 'Settings', href: '/settings/profile', icon: Settings },
+                { title: 'Settings', href: '/settings/profile', icon: Settings, also: SETTINGS_PAGES },
             ],
         },
     ],
@@ -364,4 +420,28 @@ export function isCurrent(href: string, path: string): boolean {
     const clean = path.split('?')[0].replace(/\/$/, '') || '/';
 
     return clean === href || (href.split('/').length > 2 && clean.startsWith(`${href}/`));
+}
+
+/** How closely an item matches the page: the length of its longest matching address, or 0 when none matches. */
+export function matchLength(item: Pick<ShellNavItem, 'href' | 'also'>, path: string): number {
+    return [item.href, ...(item.also ?? [])].reduce((best, href) => (isCurrent(href, path) ? Math.max(best, href.length) : best), 0);
+}
+
+/**
+ * The one item to highlight (retest 31 Dec 2026): the closest match, so a tab at another address keeps its menu item
+ * lit (Appraisal QR under Brand and marketing), and a page two items could claim lights only the nearer one
+ * (Website changes, not Website, on /agency/website/requests).
+ */
+export function currentHref(items: Pick<ShellNavItem, 'href' | 'also'>[], path: string): string | null {
+    let best: string | null = null;
+    let length = 0;
+    for (const item of items) {
+        const l = matchLength(item, path);
+        if (l > length) {
+            best = item.href;
+            length = l;
+        }
+    }
+
+    return best;
 }

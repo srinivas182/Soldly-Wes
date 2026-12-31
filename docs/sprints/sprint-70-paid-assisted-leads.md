@@ -270,3 +270,19 @@ while they filled in on Soldly Homes. Sign-in belonged to one site: Mia was sign
 **Market check:** none needed; this fixes agreed behaviour (a signed-in buyer's details fill in on listings).
 
 **Tests:** `SharedSignInTest` (4 tests).
+
+## 70.14 Fixes from Akshay's notes (31 Dec 2026, agency back office)
+
+- **Inbox filter reset when a conversation was opened.** With "Waiting on the buyer" chosen, opening Mia Lopez
+  brought back "Needs a reply". Opening a conversation (and the phone's back link) now keeps the filter and the search.
+- **Two scroll bars on the pipeline panel.** With a prospect's panel open, the board behind it scrolled too. While a
+  panel or pop-up is open (prospect panel, Lost reason, call outcome, quick add, photo viewer) only it scrolls now,
+  and the page stays where it was.
+- **The menu lost its highlight on tab pages.** Appraisal QR, Newsletters and Ads (Brand and marketing), Portal
+  health, Feeds, Your CRM and the others (Portals and integrations), the Website, Team and Get Help tabs, every
+  Settings page and HQ's money tabs now keep their menu item lit. The closest match wins, so Website changes, not
+  Website, is lit on its own page. A test fails if a tab is added without its menu item covering it.
+
+**Market check:** none needed; these are fixes to agreed behaviour.
+
+**Tests:** `inbox.test.tsx` (keeps the filter), `use-lock-body-scroll.test.tsx`, `navigation.test.ts` (the lit menu item).

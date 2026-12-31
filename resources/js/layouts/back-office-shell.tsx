@@ -15,7 +15,7 @@ import { InitialsAvatar } from '@/components/soldly/initials-avatar';
 import { Logo } from '@/components/soldly/logo';
 import { McsCardSlot } from '@/components/soldly/mcs-card';
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
-import { areaBadge, type AreaKey, collapsibleAreas, isCurrent, navigation, type ShellNavItem } from '@/lib/navigation';
+import { areaBadge, type AreaKey, collapsibleAreas, currentHref, navigation, type ShellNavItem } from '@/lib/navigation';
 import { cn } from '@/lib/utils';
 import { type SharedData } from '@/types';
 
@@ -141,6 +141,16 @@ function SidebarContent({ area, path, onNavigate }: { area: AreaKey; path: strin
     const { auth, currentAgency, areas } = usePage<SharedData>().props;
     const superAdmin = auth.isSuperAdmin === true;
     const toolsOff: string[] = Array.isArray(auth.toolsOff) ? auth.toolsOff : [];
+    // Which menu item is lit (retest 31 Dec 2026): the closest match among the items this person can see.
+    const shown = (item: ShellNavItem) =>
+        (!item.superAdminOnly || superAdmin) &&
+        (!item.tool || !toolsOff.includes(item.tool)) &&
+        (!item.roles || (area === 'agency' && item.roles.includes(String(currentAgency?.role ?? '')))) &&
+        !(item.teamOnly && currentAgency?.solo === true);
+    const lit = currentHref(
+        navigation[area].flatMap((g) => g.items.filter(shown)),
+        path,
+    );
     const badge = areaBadge[area];
     const otherAreas = areas.filter((a) => a.key !== area);
     const collapsible = collapsibleAreas.includes(area);
@@ -171,13 +181,7 @@ function SidebarContent({ area, path, onNavigate }: { area: AreaKey; path: strin
                 className="scrollbar-menu -mr-2 min-h-0 flex-1 overflow-y-auto pr-1"
             >
                 {navigation[area].map((group, index) => {
-                    const items = group.items.filter(
-                        (item) =>
-                            (!item.superAdminOnly || superAdmin) &&
-                            (!item.tool || !toolsOff.includes(item.tool)) &&
-                            (!item.roles || (area === 'agency' && item.roles.includes(String(currentAgency?.role ?? '')))) &&
-                            !(item.teamOnly && currentAgency?.solo === true),
-                    );
+                    const items = group.items.filter(shown);
                     if (items.length === 0) return null;
                     const list = (
                         <ul className="flex flex-col gap-0.5">
@@ -185,7 +189,7 @@ function SidebarContent({ area, path, onNavigate }: { area: AreaKey; path: strin
                                 <NavLink
                                     key={item.href}
                                     item={item}
-                                    current={isCurrent(item.href, path)}
+                                    current={item.href === lit}
                                     count={counts[item.count ?? '']}
                                     onNavigate={onNavigate}
                                 />
@@ -195,7 +199,7 @@ function SidebarContent({ area, path, onNavigate }: { area: AreaKey; path: strin
 
                     if (collapsible && group.title) {
                         const title = group.title;
-                        const holdsCurrent = items.some((item) => isCurrent(item.href, path));
+                        const holdsCurrent = items.some((item) => item.href === lit);
                         const isOpen = holdsCurrent || (openGroups[title] ?? index === 0);
                         const waiting = items.reduce((sum, item) => sum + (counts[item.count ?? ''] ?? 0), 0);
                         const id = `menu-${area}-${index}`;

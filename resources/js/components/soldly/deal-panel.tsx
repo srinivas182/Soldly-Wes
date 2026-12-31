@@ -3,6 +3,7 @@ import { CalendarPlus, FileText, Mail, MessageSquare, Phone, X } from 'lucide-re
 import { useEffect, useRef, useState } from 'react';
 
 import { CallOutcome } from '@/components/soldly/call-outcome';
+import { useLockBodyScroll } from '@/hooks/use-lock-body-scroll';
 
 export interface PanelDeal {
     id: number;
@@ -52,6 +53,8 @@ export function DealPanel({ panel, area, stages, onClose }: { panel: Panel; area
         return () => window.removeEventListener('keydown', esc);
     }, [onClose]);
 
+    useLockBodyScroll();
+
     const keep = { preserveScroll: true, preserveState: true };
 
     return (
@@ -67,7 +70,7 @@ export function DealPanel({ panel, area, stages, onClose }: { panel: Panel; area
                 role="dialog"
                 aria-modal="true"
                 aria-labelledby="panel-title"
-                className="relative flex h-full w-full flex-col overflow-y-auto bg-white shadow-2xl sm:w-[480px]"
+                className="relative flex h-full w-full flex-col overflow-y-auto overscroll-contain bg-white shadow-2xl sm:w-[480px]"
             >
                 <header className="border-brand-line sticky top-0 z-10 border-b bg-white p-4">
                     <div className="flex items-start justify-between gap-3">

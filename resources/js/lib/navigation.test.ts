@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { collapsibleAreas, isCurrent, navigation } from './navigation';
+import { collapsibleAreas, currentHref, isCurrent, navigation } from './navigation';
 
 describe('navigation', () => {
     it('marks the area home as current only on an exact match', () => {
@@ -89,5 +89,56 @@ describe('Solo agents (Sprint 69.2)', () => {
     it('marks the team pages so a solo agent, who has no team, does not see them', () => {
         const items = navigation.agency.flatMap((g) => g.items);
         expect(items.filter((i) => i.teamOnly).map((i) => i.href)).toEqual(['/agency/approvals', '/agency/team']);
+    });
+});
+
+describe('The lit menu item (retest 31 Dec 2026)', () => {
+    const agency = navigation.agency.flatMap((g) => g.items);
+    const lit = (path: string) => agency.find((i) => i.href === currentHref(agency, path))?.title;
+
+    it('keeps Brand and marketing lit on its tabs at other addresses', () => {
+        expect(lit('/agency/appraisal-qr')).toBe('Brand and marketing');
+        expect(lit('/agency/newsletters')).toBe('Brand and marketing');
+        expect(lit('/agency/ads')).toBe('Brand and marketing');
+        expect(lit('/agency/marketing/social')).toBe('Brand and marketing');
+    });
+
+    it('does the same for Portals, Website, Team, Get Help, Pipeline and Settings', () => {
+        expect(lit('/agency/portal-health')).toBe('Portals and integrations');
+        expect(lit('/agency/import')).toBe('Portals and integrations');
+        expect(lit('/agency/website-builder')).toBe('Website');
+        expect(lit('/agency/earnings')).toBe('Team');
+        expect(lit('/agency/reviews')).toBe('Get Help');
+        expect(lit('/agency/listings')).toBe('Pipeline and listings');
+        expect(lit('/settings/password')).toBe('Settings');
+    });
+
+    it('lights only the nearer item when two could claim a page', () => {
+        expect(lit('/agency/website/requests')).toBe('Website changes');
+        expect(lit('/agency/website')).toBe('Website');
+        expect(currentHref(agency, '/agency/nothing-here')).toBeNull();
+    });
+
+    it('covers every tab of every tab bar, so a new tab cannot lose its menu item', async () => {
+        const { marketingTabs } = await import('@/components/soldly/marketing-tabs');
+        const { TEAM_TABS } = await import('@/components/soldly/team-tabs');
+        const { helpTabs } = await import('@/components/soldly/link-tabs');
+        const integration = [
+            '/agency/connect-socialrealestate',
+            '/agency/portals',
+            '/agency/portal-health',
+            '/agency/feeds',
+            '/agency/crm',
+            '/agency/api',
+            '/agency/import',
+        ];
+        for (const href of [
+            ...marketingTabs.map((t) => t.href),
+            ...TEAM_TABS.map((t) => t.href),
+            ...helpTabs(true).map((t) => t.href),
+            ...integration,
+        ]) {
+            expect(currentHref(agency, href), href).not.toBeNull();
+        }
     });
 });
