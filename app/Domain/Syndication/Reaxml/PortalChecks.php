@@ -45,7 +45,9 @@ class PortalChecks
         }
 
         if ($agency !== null && $agency->canPublishToPortals() && app(PortalAccounts::class)->for($listing, $portal) === null) {
-            $add('not_connected', "{$name} is not connected yet. Connect it on the Portals page (the agency's {$name} ID).", null);
+            $add('not_connected', $listing->agency_id === null
+                ? 'The '.Brand::name()." team is connecting {$name}. Your listing goes there as soon as it is; you don't need to do anything." // Sprint 71.12
+                : "{$name} is not connected yet. Connect it on the Portals page (the agency's {$name} ID).", null);
         } elseif (! $portal->isReady()) {
             $add('not_ready', "{$name} has not confirmed ".Brand::name()."'s feed yet. The listing goes as soon as it does.", null);
         }

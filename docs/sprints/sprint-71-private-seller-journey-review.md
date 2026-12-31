@@ -249,6 +249,15 @@ never seen the Studio.
   box is gone.
 - The step counts from the live story run are in the client feedback document (point 9).
 
+## 71.12 Portal status a private seller can act on (found in the live run for the client feedback document)
+
+Right after approval, "Your listing is live" showed both portals as "Needs a fix" in red, because the demo's partner
+agency licence and portal connections are not finished. A private seller cannot fix that. Now, for a private sale,
+when every blocking problem is on HQ's side (partner agency, licence check, portal connection, portal not ready) the
+portal reads "Being set up" in amber, and the message says the team is connecting it and the seller needn't do
+anything. Problems the seller can fix (photos, headline, price) still read "Needs a fix". Agencies keep "Needs a fix",
+since they connect their own portals. Test: PrivatePortalWaitingTest.
+
 ## 10. Logins for Wes
 
 **We do (71.7).** A one-page PDF with Wes's private seller and buyer sign-ins on the demo site, what to try in each,

@@ -32,6 +32,9 @@ class PortalStatus
         'removed' => 'Removed',
     ];
 
+    /** Sprint 71.12: problems only HQ can clear (partner agency, licence, portal connection). */
+    public const HQ_SIDE = ['agency', 'licence', 'not_connected', 'not_ready'];
+
     public function __construct(private readonly PortalChecks $checks) {}
 
     /**
@@ -88,14 +91,20 @@ class PortalStatus
                 $problems[] = ['key' => 'soldly_launch', 'message' => ('Listed through '.Brand::name().'\'s realestate.com.au and Domain accounts: a $').number_format($fee / 100, $fee % 100 === 0 ? 0 : 2).' launch fee goes on your next invoice when it first goes live. If a portal refuses it, there is no charge.', 'fix' => null, 'blocks' => false];
             }
             $status = $state !== null ? $state->status->value : ($draft ? 'queued' : PortalListingStatus::Queued->value);
+            $hqSide = false;
             if ($status !== 'not_selected' && $status !== 'removed' && PortalChecks::blocks($problems)) {
                 $status = 'rejected';
+                // Sprint 71.12 (client feedback): a private seller can't fix our side, so it reads "Being set up", not "Needs a fix".
+                $hqSide = $listing->agency_id === null && collect($problems)->where('blocks', true)->every(fn (array $p) => in_array($p['key'], self::HQ_SIDE, true));
+                if ($hqSide) {
+                    $status = 'on_hold';
+                }
             }
             $rows[] = [
                 'key' => $portal->key,
                 'name' => $portal->name,
                 'status' => $status,
-                'label' => $draft && $state === null && $status === 'queued' ? 'Goes live after approval' : self::LABELS[$status],
+                'label' => $draft && $state === null && $status === 'queued' ? 'Goes live after approval' : ($hqSide ? 'Being set up' : self::LABELS[$status]),
                 'ad_url' => $state?->ad_url,
                 'last_sent_at' => $state?->last_sent_at?->toIso8601String(),
                 'problems' => $problems,
