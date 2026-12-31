@@ -11,6 +11,9 @@ use App\Domain\Inbox\Models\Message;
 use App\Domain\Messaging\AgentNumbers;
 use App\Domain\Messaging\SmsRules;
 use App\Domain\Messaging\TwilioClient;
+use App\Domain\Voice\PhoneLines;
+use App\Domain\Voice\PrivateLines;
+use App\Domain\Voice\VoiceAgent;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -46,6 +49,14 @@ class TwilioController extends Controller
         }
         if ($channel === 'whatsapp') {
             (clone $contacts)->update(['whatsapp_last_inbound_at' => now(), 'updated_at' => now()]);
+        }
+
+        // Sprint 71.5: a text to a private seller's number goes on to the seller (or, from the seller, to the buyer).
+        $line = $channel === 'sms' ? app(PhoneLines::class)->findByNumber((string) $request->post('To', '')) : null;
+        if ($line !== null && $line->mode === 'private') {
+            app(PrivateLines::class)->text($line, $mobile, $body, app(VoiceAgent::class));
+
+            return $this->twiml();
         }
 
         // A text to an agent's own number (Sprint 33.6): their agency's thread with this person, or a new one.

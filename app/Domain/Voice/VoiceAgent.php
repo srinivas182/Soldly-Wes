@@ -258,7 +258,7 @@ class VoiceAgent
         }
     }
 
-    private function conversation(ListingPhoneLine $line, string $from): ?Conversation
+    public function conversation(ListingPhoneLine $line, string $from): ?Conversation
     {
         $listing = $line->listing;
         if ($listing === null || Phone::normalise($from) === null) {

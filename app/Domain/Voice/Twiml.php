@@ -32,6 +32,33 @@ class Twiml
         return self::wrap(self::speak($before).'<Dial callerId="'.self::e($callerId).'" timeout="20" answerOnBridge="true"><Number>'.self::e($to).'</Number></Dial>'.self::speak($noAnswer).'<Hangup/>');
     }
 
+    /**
+     * Sprint 71.5: tries the seller's mobile, showing the private number. The seller hears the whisper first and
+     * presses 1; if they don't, Twilio asks $after what to do (the AI answers).
+     */
+    public static function forward(string $to, string $callerId, string $whisperUrl, string $after): string
+    {
+        return self::wrap('<Dial callerId="'.self::e($callerId).'" timeout="20" answerOnBridge="true" action="'.self::e($after).'" method="POST">'
+            .'<Number url="'.self::e($whisperUrl).'" method="POST">'.self::e($to).'</Number></Dial>');
+    }
+
+    /** What the seller hears when they answer: press 1 to take the call. Anything else ends their leg. */
+    public static function whisper(string $text, string $action): string
+    {
+        return self::wrap('<Gather input="dtmf" numDigits="1" timeout="6" action="'.self::e($action).'" method="POST">'.self::speak($text).'</Gather><Hangup/>');
+    }
+
+    /** Lets the call carry on (the seller pressed 1). */
+    public static function empty(): string
+    {
+        return self::wrap('');
+    }
+
+    public static function hangup(): string
+    {
+        return self::wrap('<Hangup/>');
+    }
+
     private static function speak(string $text): string
     {
         return '<Say voice="'.self::e((string) config('messaging.voice.voice', 'Polly.Olivia-Neural')).'" language="'.self::e((string) config('messaging.voice.language', 'en-AU')).'">'.self::e($text).'</Say>';

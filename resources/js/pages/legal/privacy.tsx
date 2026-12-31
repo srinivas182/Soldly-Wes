@@ -108,6 +108,24 @@ export default function Privacy({ legal, contact, processing }: Props) {
                 unsubscribe in either place, the other is updated within a minute.
             </p>
 
+            <h2 id="private-numbers">Private numbers for private sellers</h2>
+            <p>
+                If you sell privately, your own mobile number is never shown to buyers. Once you agree to this notice, your listing gets a private
+                number. Buyers call and text that number, and we put the calls and texts through to your mobile. To do this we use:
+            </p>
+            <ul>
+                <li>your mobile number, to put calls and texts through to you;</li>
+                <li>
+                    the buyer’s number, the time and length of each call, and the words of each text, so you can see them in your inbox and reply;
+                </li>
+                <li>how many minutes and texts your number uses each month, to apply your package’s limit.</li>
+            </ul>
+            <p>
+                Calls are not recorded. When you don’t take a call, our automated assistant answers and writes what the buyer asked in your inbox.
+                Buyers don’t see your mobile number, and you see theirs only when they call or text. We stop using the number when your listing closes
+                and give it back 30 days later.
+            </p>
+
             <h2>Who we share it with</h2>
             <ul>
                 <li>The agency that runs the storefront you use, or that you ask for help.</li>
@@ -142,6 +160,10 @@ export default function Privacy({ legal, contact, processing }: Props) {
                     </li>
                 )}
                 <li>
+                    <strong>Phone calls and texts</strong> (private numbers, the phone line and text messages) are carried by Twilio, our phone
+                    provider, which may process them in the United States.
+                </li>
+                <li>
                     <strong>Email delivery and bot protection</strong> may process limited information, such as an email address or the device a form
                     is sent from, overseas.
                 </li>
@@ -149,7 +171,7 @@ export default function Privacy({ legal, contact, processing }: Props) {
             <p>
                 {countries.length > 0
                     ? `The overseas providers are most likely to be in ${countries.join(', ')}. `
-                    : 'At the moment, the overseas processing above is limited to email delivery and bot protection. '}
+                    : 'At the moment, the overseas processing above is limited to email delivery, bot protection, and phone calls and texts. '}
                 Before we use a provider, we check that it is bound by contract to protect personal information and to use it only to provide its
                 service to us. You can ask us for the list of providers at any time.
             </p>

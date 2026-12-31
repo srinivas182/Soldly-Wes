@@ -1,0 +1,63 @@
+import { fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+
+const post = vi.fn();
+const routerPost = vi.fn();
+let data = { agree: false };
+vi.mock('@inertiajs/react', () => ({
+    Link: ({ href, children }: { href: string; children: React.ReactNode }) => <a href={href}>{children}</a>,
+    router: { post: (...args: unknown[]) => routerPost(...args) },
+    useForm: () => ({
+        data,
+        setData: (k: string, v: boolean) => {
+            data = { ...data, [k]: v };
+        },
+        post: (...args: unknown[]) => post(...args),
+        processing: false,
+        errors: {},
+    }),
+}));
+
+import { PrivateNumber, type PrivateNumberData } from './private-number';
+
+const base: PrivateNumberData = {
+    consented: false,
+    notice_url: 'https://soldsolo.test/privacy#private-numbers',
+    number: null,
+    texts: false,
+    has_mobile: true,
+    minutes_limit: 60,
+    texts_limit: 100,
+};
+
+describe('PrivateNumber (Sprint 71.5)', () => {
+    it('asks for agreement to the Privacy Notice first', () => {
+        render(<PrivateNumber listingId="l1" data={base} />);
+        expect(screen.getByText('Your own mobile is never shown to buyers. They call and text your private number instead.')).toBeInTheDocument();
+        expect(screen.getByRole('link', { name: /Privacy Notice/ })).toHaveAttribute('href', base.notice_url);
+        expect(screen.getByText(/60 minutes and 100 texts a month/)).toBeInTheDocument();
+        fireEvent.click(screen.getByRole('checkbox'));
+        fireEvent.click(screen.getByRole('button', { name: 'Agree and set up my number' }));
+        expect(post).toHaveBeenCalledWith('/seller/listings/l1/privacy-consent', { preserveScroll: true });
+    });
+
+    it('asks for a mobile number when there is none', () => {
+        render(<PrivateNumber listingId="l1" data={{ ...base, has_mobile: false }} />);
+        expect(screen.getByRole('link', { name: 'Settings' })).toHaveAttribute('href', '/settings/profile');
+    });
+
+    it('shows the number, how calls and texts work, and the demo try button', () => {
+        render(<PrivateNumber listingId="l1" data={{ ...base, consented: true, number: '0491 570 156', texts: true, can_try: true }} />);
+        expect(screen.getByText('0491 570 156')).toBeInTheDocument();
+        expect(screen.getByText(/press 1 to take the call/)).toBeInTheDocument();
+        expect(screen.getByText(/Reply to the text to answer the buyer from this number/)).toBeInTheDocument();
+        fireEvent.click(screen.getByRole('button', { name: 'Try it: a test buyer texts this number' }));
+        expect(routerPost).toHaveBeenCalledWith('/seller/listings/l1/private-number/try', {}, { preserveScroll: true });
+    });
+
+    it('says calls only on the shared number', () => {
+        render(<PrivateNumber listingId="l1" data={{ ...base, consented: true, number: '02 9123 4567, code 1234', texts: false }} />);
+        expect(screen.getByText('Buyers can call this number. Texts come through once your listing has a number of its own.')).toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: /Try it/ })).not.toBeInTheDocument();
+    });
+});

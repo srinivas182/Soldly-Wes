@@ -51,6 +51,8 @@ interface PackageRow {
     channels?: string[];
     includes_sre?: boolean;
     photo_enhancements?: number;
+    line_minutes_month?: number;
+    line_texts_month?: number;
     audience?: string;
 }
 
@@ -591,6 +593,8 @@ function PackageEditor({ pkg }: { pkg: PackageRow }) {
         channels: pkg.channels ?? [],
         includes_sre: pkg.includes_sre ?? false,
         photo_enhancements: pkg.photo_enhancements ?? 0,
+        line_minutes_month: pkg.line_minutes_month ?? 60,
+        line_texts_month: pkg.line_texts_month ?? 100,
     });
 
     transform((d) => ({ ...d, features: lines(d.features) }));
@@ -665,6 +669,28 @@ function PackageEditor({ pkg }: { pkg: PackageRow }) {
                             onChange={(e) => setData('photo_enhancements', Number(e.target.value))}
                         />
                         AI-enhanced photos included per listing
+                    </label>
+                    <label className="mt-1 flex min-h-10 items-center gap-2 text-sm">
+                        <input
+                            type="number"
+                            min={0}
+                            max={2000}
+                            className="border-brand-line w-20 rounded-lg border px-2 py-1"
+                            value={data.line_minutes_month}
+                            onChange={(e) => setData('line_minutes_month', Number(e.target.value))}
+                        />
+                        Private number: call minutes a month
+                    </label>
+                    <label className="mt-1 flex min-h-10 items-center gap-2 text-sm">
+                        <input
+                            type="number"
+                            min={0}
+                            max={5000}
+                            className="border-brand-line w-20 rounded-lg border px-2 py-1"
+                            value={data.line_texts_month}
+                            onChange={(e) => setData('line_texts_month', Number(e.target.value))}
+                        />
+                        Private number: texts a month
                     </label>
                 </fieldset>
             )}

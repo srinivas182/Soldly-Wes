@@ -21,10 +21,13 @@ use App\Domain\Shared\Checklist\ChecklistRegistry;
 use App\Domain\Sre\SreMemberships;
 use App\Domain\Storefront\Models\Storefront;
 use App\Domain\Syndication\PortalStatus;
+use App\Domain\Voice\PrivateLines;
+use App\Domain\Voice\VoiceAgent;
 use App\Http\Controllers\Coach\CoachController;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -41,6 +44,35 @@ class SellerHomeController extends Controller
         $notice->seen($model);
 
         return back();
+    }
+
+    /** The seller agreed to the Privacy Notice; a live listing gets its private number straight away (Sprint 71.5). */
+    public function privacyConsent(Request $request, string $listing, PrivateLines $lines): RedirectResponse
+    {
+        $request->validate(['agree' => ['accepted']], ['agree.accepted' => 'Tick the box to agree to the Privacy Notice.']);
+        $user = $this->authUser($request);
+        $model = Listing::acrossAgencies()->where('public_id', $listing)->where('seller_id', $user->id)->firstOrFail();
+        $lines->consent($model, $user);
+        try {
+            $line = $lines->setUp($model->refresh(), $user);
+        } catch (ValidationException $e) {
+            return back()->withErrors($e->errors());
+        }
+
+        return back()->with('status', $line !== null ? 'Your private number is ready: '.$line->display().'.' : 'Thanks. Your private number is set up when your listing goes live.');
+    }
+
+    /** Demo only: a made-up buyer texts the private number (Sprint 71.5). */
+    public function tryPrivateText(Request $request, string $listing, PrivateLines $lines, VoiceAgent $agent): RedirectResponse
+    {
+        $model = Listing::acrossAgencies()->where('public_id', $listing)->where('seller_id', $this->authUser($request)->id)->firstOrFail();
+        try {
+            $lines->tryText($model, $agent);
+        } catch (ValidationException $e) {
+            return back()->withErrors($e->errors());
+        }
+
+        return back()->with('status', 'A test buyer texted your private number. See it in your inbox, and the text to your mobile in Messages sent.');
     }
 
     public function __invoke(Request $request, ActionDashboard $dashboard, ChecklistRegistry $checklists, ListingScore $scores, PublicListings $public, ListingStatusChanges $statuses, PortalStatus $portals): Response
@@ -81,6 +113,7 @@ class SellerHomeController extends Controller
                 'url' => in_array($listing->status, PublicListings::VISIBLE, true) ? $public->absoluteUrl($listing) : null,
                 'statusOptions' => $statuses->options($listing),
                 'live' => app(LiveNotice::class)->panel($listing, $reviews->get($listing->id)), // Sprint 71.4
+                'private_number' => app(PrivateLines::class)->panel($listing), // Sprint 71.5
                 'portals' => array_map(fn (array $p) => ['name' => $p['name'], 'status' => $p['status'], 'label' => $p['label'], 'ad_url' => $p['ad_url']], $portals->for($listing)),
                 // Buyer demand and "send to matched buyers" (Sprint 9.3).
                 'buyers' => $listing->listing_type === ListingType::Sale ? app(Invitations::class)->panel($listing) : null,

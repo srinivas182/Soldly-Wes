@@ -18,6 +18,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  *
  * @property int $id
  * @property bool $includes_phone_line
+ * @property int $line_minutes_month the private number's monthly minutes (Sprint 71.5)
+ * @property int $line_texts_month the private number's monthly texts
  * @property string $slug
  * @property string $name
  * @property string $summary
@@ -45,7 +47,7 @@ class SellerPackage extends Model
 {
     use Auditable;
 
-    protected $fillable = ['storefront_id', 'slug', 'name', 'summary', 'price_cents', 'is_addon', 'billing_note', 'features', 'highlighted', 'sort_order', 'active', 'includes_phone_line', 'channels', 'includes_sre', 'audience', 'photo_enhancements', 'service_level', 'agent_jobs', 'success_fee_kind', 'success_fee_cents', 'success_fee_percent', 'success_fee_cap_cents'];
+    protected $fillable = ['storefront_id', 'slug', 'name', 'summary', 'price_cents', 'is_addon', 'billing_note', 'features', 'highlighted', 'sort_order', 'active', 'includes_phone_line', 'channels', 'includes_sre', 'audience', 'photo_enhancements', 'service_level', 'agent_jobs', 'success_fee_kind', 'success_fee_cents', 'success_fee_percent', 'success_fee_cap_cents', 'line_minutes_month', 'line_texts_month'];
 
     protected function casts(): array
     {
@@ -56,6 +58,8 @@ class SellerPackage extends Model
             'success_fee_percent' => 'float',
             'success_fee_cap_cents' => 'integer',
             'includes_phone_line' => 'boolean',
+            'line_minutes_month' => 'integer',
+            'line_texts_month' => 'integer',
             'features' => 'array',
             'highlighted' => 'boolean',
             'is_addon' => 'boolean',

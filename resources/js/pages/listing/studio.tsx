@@ -12,6 +12,7 @@ import { PackageJobsChecklist, type PackageJobsData } from '@/components/soldly/
 import { PageHeader } from '@/components/soldly/page-header';
 import { PortalChoice, type PortalExtras } from '@/components/soldly/portal-choice';
 import { type PortalRow, PortalStatusPanel } from '@/components/soldly/portal-status';
+import { PrivateNumber, type PrivateNumberData } from '@/components/soldly/private-number';
 import { SreAccountConsent, type SreAccountPanel } from '@/components/soldly/sre-account-consent';
 import { type SreListingPackages, SrePackagePicker } from '@/components/soldly/sre-package-picker';
 import { listingStatusTone, StatusBadge } from '@/components/soldly/status-badge';
@@ -58,6 +59,7 @@ export interface StudioListing {
     still_needed?: { key: string; label: string; fix: string; step: string }[];
     /** Sprint 71.3: a private seller's portals and the price of each extra one. */
     portal_extras?: PortalExtras | null;
+    private_number?: PrivateNumberData | null;
     photos: number;
     has_package: boolean;
     wording?: { key: string; message: string; found: string }[];
@@ -648,6 +650,7 @@ export default function Studio({
                                     disabled={!canEdit || !(listing.status === 'draft' || listing.status === 'withdrawn')}
                                 />
                             )}
+                            {area === 'seller' && listing.private_number && <PrivateNumber listingId={listing.id} data={listing.private_number} />}
                             {(listing.still_needed ?? []).length > 0 ? (
                                 <div className="bg-tone-orange-bg text-tone-orange-fg rounded-xl p-4" role="status">
                                     <p className="flex gap-2 font-semibold">

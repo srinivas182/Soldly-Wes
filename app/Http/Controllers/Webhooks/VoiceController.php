@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Webhooks;
 use App\Domain\Messaging\TwilioClient;
 use App\Domain\Voice\Models\ListingPhoneLine;
 use App\Domain\Voice\PhoneLines;
+use App\Domain\Voice\PrivateLines;
 use App\Domain\Voice\Twiml;
 use App\Domain\Voice\VoiceAgent;
 use App\Http\Controllers\Controller;
@@ -16,7 +17,7 @@ use Illuminate\Support\Facades\Route;
 /** Calls to listings' AI phone lines, from Twilio (Sprint 16.2). Every request is signature-checked. */
 class VoiceController extends Controller
 {
-    public function __construct(private readonly TwilioClient $twilio, private readonly PhoneLines $lines, private readonly VoiceAgent $agent) {}
+    public function __construct(private readonly TwilioClient $twilio, private readonly PhoneLines $lines, private readonly VoiceAgent $agent, private readonly PrivateLines $private) {}
 
     public static function routes(): void
     {
@@ -24,6 +25,10 @@ class VoiceController extends Controller
             Route::post('/', [self::class, 'incoming']);
             Route::post('code', [self::class, 'code'])->name('.code');
             Route::post('lines/{line}/turn', [self::class, 'turn'])->whereNumber('line')->name('.turn');
+            // Sprint 71.5: private sellers' numbers, put through to the seller first.
+            Route::post('lines/{line}/whisper', [self::class, 'whisper'])->whereNumber('line')->name('.whisper');
+            Route::post('lines/{line}/whisper/answer', [self::class, 'whisperAnswer'])->whereNumber('line')->name('.whisper.answer');
+            Route::post('lines/{line}/after', [self::class, 'after'])->whereNumber('line')->name('.after');
             Route::post('status', [self::class, 'status'])->name('.status');
         });
     }
@@ -39,7 +44,45 @@ class VoiceController extends Controller
         }
         $line = $this->lines->findByNumber($to);
 
-        return $this->xml($line === null ? Twiml::say('Sorry, this number isn\'t in use. Goodbye.', hangup: true) : $this->agent->greet($line, $this->sid($request), (string) $request->post('From', '')));
+        return $this->xml($line === null ? Twiml::say('Sorry, this number isn\'t in use. Goodbye.', hangup: true) : $this->answer($line, $request));
+    }
+
+    public function whisper(Request $request, int $line): Response
+    {
+        if (! $this->valid($request)) {
+            return response('', 403);
+        }
+
+        return $this->xml($this->private->whisper(ListingPhoneLine::query()->with('listing')->findOrFail($line)));
+    }
+
+    public function whisperAnswer(Request $request, int $line): Response
+    {
+        if (! $this->valid($request)) {
+            return response('', 403);
+        }
+        ListingPhoneLine::query()->findOrFail($line);
+
+        return $this->xml($this->private->whisperAnswer((string) $request->post('Digits', '')));
+    }
+
+    /** After trying the seller's mobile: Twilio says whether they took the call. */
+    public function after(Request $request, int $line): Response
+    {
+        if (! $this->valid($request)) {
+            return response('', 403);
+        }
+
+        return $this->xml($this->private->after(ListingPhoneLine::query()->with('listing')->findOrFail($line), (string) $request->post('DialCallStatus', ''),
+            (int) $request->post('DialCallDuration', 0), (string) $request->post('From', ''), $this->sid($request), $this->agent));
+    }
+
+    /** A private seller's number tries the seller first (Sprint 71.5); every other line goes to the AI. */
+    private function answer(ListingPhoneLine $line, Request $request): string
+    {
+        $from = (string) $request->post('From', '');
+
+        return $this->private->isPrivate($line) ? $this->private->call($line, $from, $this->sid($request), $this->agent) : $this->agent->greet($line, $this->sid($request), $from);
     }
 
     public function code(Request $request): Response
@@ -51,7 +94,7 @@ class VoiceController extends Controller
 
         return $this->xml($line === null
             ? Twiml::code('Sorry, that code didn\'t match a listing. Please try again.', route('webhooks.twilio.voice.code'))
-            : $this->agent->greet($line, $this->sid($request), (string) $request->post('From', '')));
+            : $this->answer($line, $request));
     }
 
     public function turn(Request $request, int $line): Response

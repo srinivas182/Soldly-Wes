@@ -24,6 +24,7 @@ final class PackageIncludes
         'agent_jobs' => 'line',
         'success_fee_kind' => 'line', 'success_fee_cents' => 'line', 'success_fee_percent' => 'line', 'success_fee_cap_cents' => 'line', // Sprint 15C.4
         'includes_phone_line' => 'line',
+        'line_minutes_month' => 'line', 'line_texts_month' => 'line', // Sprint 71.5: the private number's monthly limits
         'channels' => 'card',
         'includes_sre' => 'card',
         'storefront_id' => 'not_a_feature', 'slug' => 'not_a_feature', 'name' => 'not_a_feature', 'summary' => 'not_a_feature',
@@ -40,7 +41,12 @@ final class PackageIncludes
         if ($n > 0) {
             $lines[] = $n === 1 ? '1 AI photo enhancement, honestly labelled' : "{$n} AI photo enhancements, honestly labelled";
         }
-        if ($package->includes_phone_line) {
+        $minutes = (int) $package->line_minutes_month;
+        $texts = (int) $package->line_texts_month;
+        if (! $package->is_addon && ($minutes > 0 || $texts > 0)) {
+            // Sprint 71.5: every private package has a private number for buyers' calls and texts.
+            $lines[] = "A private number for buyers' calls and texts ({$minutes} minutes and {$texts} texts a month), so your mobile stays private";
+        } elseif ($package->includes_phone_line) {
             $lines[] = 'Your own enquiry phone number, so yours stays private';
         }
         // The fee on sale is always shown, so the seller knows before buying (Sprint 15C.4).

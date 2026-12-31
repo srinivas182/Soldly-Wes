@@ -18,6 +18,7 @@ use App\Domain\Seller\Portals\PortalExtras;
 use App\Domain\Shared\Audit\AuditLogger;
 use App\Domain\Sre\SrePackages;
 use App\Domain\Syndication\PortalStatus;
+use App\Domain\Voice\PrivateLines;
 use App\Models\User;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Validator;
@@ -145,6 +146,7 @@ class ListingStudio
             'missing' => $this->checks->stillNeededText($listing),
             'still_needed' => $this->checks->stillNeeded($listing),
             // Sprint 71.3: where a private seller's home is listed, and what each extra portal costs.
+            'private_number' => app(PrivateLines::class)->panel($listing), // Sprint 71.5
             'portal_extras' => ($extras = app(PortalExtras::class))->applies($listing) ? [...$extras->choices($listing), 'pending' => $extras->pending($listing)] : null,
             'photos' => $listing->media()->where('type', MediaType::Photo->value)->count(),
             'photoCoach' => $this->coach->summary($listing),

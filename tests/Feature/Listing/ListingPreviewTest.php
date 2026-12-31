@@ -65,7 +65,7 @@ class ListingPreviewTest extends TestCase
         $this->actingAs($this->seller)->get("/seller/listings/{$this->listing->public_id}/preview")
             ->assertInertia(fn (AssertableInertia $p) => $p
                 ->where('listing.contact.kind', 'seller')
-                ->where('listing.contact.phone', '0400 111 222')
+                ->where('listing.contact.phone', null) // Sprint 71.5: never the seller's own mobile, even with the old switch on
                 ->where('listing.similar.0.id', $similar->public_id)
                 ->where('preview.mode', 'studio'));
         $this->actingAs($this->seller)->get("/seller/listings/{$this->listing->public_id}/preview?frame=1")

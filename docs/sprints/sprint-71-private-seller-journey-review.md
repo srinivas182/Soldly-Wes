@@ -177,6 +177,29 @@ so buyers can't send texts to them.
   mobile $0.075 a minute; texts $0.0515 out and $0.0075 in. A listing with 60 forwarded minutes and about 100 texts a
   month costs about US$17 (roughly A$26). Included in every package, with a monthly limit HQ sets per package.
 
+**Built (71.5).** `app/Domain/Voice/PrivateLines.php`, on top of the AI phone line (Sprint 16.2).
+- Seller's mobile: never on the listing page or in the contact panel (`PublicListings`), whatever the old switch says;
+  the Studio switch is gone and a migration turns it off for every private listing.
+- Consent: "Your private number" on the Studio's last step and on My sale. One tick, linking to the new "Private
+  numbers for private sellers" section of the Privacy Notice (what we use, calls not recorded, Twilio may process
+  calls and texts in the United States, number given back 30 days after the listing closes). Logged in the audit log.
+  Without it no number is set up; the listing still goes live with enquiries through the page.
+- Set up: when HQ approves the listing (or straight away if it is already live when the seller agrees). Its own
+  Australian mobile number with calls and texts where the Twilio bundle is set (`TWILIO_AU_BUNDLE_SID`); until then
+  the shared number with a 4-digit code, calls only. The demo uses ACMA's numbers for fiction, and "Try it: a test
+  buyer texts this number" shows a text going through.
+- Calls: in the seller's hours (8 am to 8 pm in the listing's state) the seller's mobile rings showing the private
+  number; they hear "A buyer is calling about 7 Elm Court. Press 1 to take the call." If they don't take it, or
+  outside those hours, or when the month's minutes are used, the AI assistant answers and writes the call in the inbox.
+- Texts: a buyer's text goes to the seller as "Soldly: buyer about 7 Elm Court: ... (Reply to this text to answer
+  them.)"; the seller's reply goes to the last buyer who called or texted, from the private number. Every text is in
+  the inbox. Over the month's texts, they stay in the inbox only.
+- HQ: monthly minutes and texts per package in Admin → Pricing; Admin → Private selling → Private numbers lists each
+  number's minutes, texts and cost this month at Twilio's list prices (`messaging.voice.costs_usd`).
+- Tests: `tests/Feature/Voice/PrivateNumberTest.php` (7), `private-number.test.tsx` (4).
+- Live needs: an Australian regulatory bundle and address in Twilio (`TWILIO_AU_BUNDLE_SID`, `TWILIO_AU_ADDRESS_SID`)
+  for numbers of their own; without them, real listings get the shared number (calls only).
+
 ## 8. Agent selection for private sellers
 
 **Today.** "Ask a local agent" sends the request to every verified agency covering the suburb; the first to accept

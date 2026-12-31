@@ -10,6 +10,7 @@ import { ScoreRing } from '@/components/soldly/listing-score';
 import { ListingStatusControls } from '@/components/soldly/listing-status';
 import { PageHeader } from '@/components/soldly/page-header';
 import { type PortalRow } from '@/components/soldly/portal-status';
+import { PrivateNumber, type PrivateNumberData } from '@/components/soldly/private-number';
 import { SectionCard } from '@/components/soldly/section-card';
 import { type Checklist, SetupChecklist } from '@/components/soldly/setup-checklist';
 import { SrePanel, type SrePanelData } from '@/components/soldly/sre-panel';
@@ -39,6 +40,8 @@ interface SellerListing {
     portals?: PortalRow[];
     /** Sprint 71.4: "Your listing is live", until the seller closes it. */
     live?: LiveNoticeData | null;
+    /** Sprint 71.5: the private number buyers call and text. */
+    private_number?: PrivateNumberData | null;
     buyers?: BuyerPanel | null;
     report?: WeeklyReport | null;
     coach?: CoachCheck | null;
@@ -362,6 +365,11 @@ export default function SellerHome({
                                             Brochure, sign and social images
                                         </Link>
                                     </p>
+                                )}
+                                {listing.private_number && ['active', 'under_offer'].includes(listing.status) && (
+                                    <div className="mt-3">
+                                        <PrivateNumber listingId={listing.id} data={listing.private_number} />
+                                    </div>
                                 )}
                                 {listing.statusOptions && (
                                     <ListingStatusControls

@@ -36,17 +36,18 @@ class TwilioClient
      *
      * @return array{sid: string, number: string}
      */
-    public function buyVoiceNumber(string $voiceUrl, string $statusUrl): array
+    public function buyVoiceNumber(string $voiceUrl, string $statusUrl, ?string $smsUrl = null): array
     {
         $sid = (string) config('messaging.twilio.account_sid');
         $base = rtrim((string) config('messaging.twilio.base_url'), '/')."/2010-04-01/Accounts/{$sid}";
         $auth = [$sid, (string) config('messaging.twilio.auth_token')];
-        $available = Http::timeout(20)->withBasicAuth(...$auth)->get("{$base}/AvailablePhoneNumbers/AU/Mobile.json", ['VoiceEnabled' => 'true', 'PageSize' => 1])->json('available_phone_numbers.0.phone_number');
+        $available = Http::timeout(20)->withBasicAuth(...$auth)->get("{$base}/AvailablePhoneNumbers/AU/Mobile.json", array_filter(['VoiceEnabled' => 'true', 'SmsEnabled' => $smsUrl !== null ? 'true' : null, 'PageSize' => 1]))->json('available_phone_numbers.0.phone_number');
         if (! is_string($available)) {
             throw new RuntimeException('No Australian numbers are available to buy right now.');
         }
         $bought = Http::asForm()->timeout(20)->withBasicAuth(...$auth)->post("{$base}/IncomingPhoneNumbers.json", array_filter([
             'PhoneNumber' => $available, 'VoiceUrl' => Cell::tagUrl($voiceUrl), 'VoiceMethod' => 'POST', 'StatusCallback' => Cell::tagUrl($statusUrl),
+            'SmsUrl' => $smsUrl !== null ? Cell::tagUrl($smsUrl) : null, 'SmsMethod' => $smsUrl !== null ? 'POST' : null, // Sprint 71.5: private sellers' texts
             'BundleSid' => config('messaging.voice.bundle_sid'), 'AddressSid' => config('messaging.voice.address_sid'),
         ]));
         if (! $bought->successful() || ! is_string($bought->json('sid'))) {

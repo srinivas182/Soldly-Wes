@@ -53,6 +53,8 @@ class PricingController extends Controller
                 'active' => $package->active,
                 ...$package->toPublicArray(),
                 'photo_enhancements' => $package->photo_enhancements, // Sprint 44.1
+                'line_minutes_month' => $package->line_minutes_month, // Sprint 71.5
+                'line_texts_month' => $package->line_texts_month,
             ]),
             'sre' => $this->sreReport($settings),
             'messaging' => [
@@ -205,7 +207,14 @@ class PricingController extends Controller
             'channels.*' => ['string', Rule::in(array_keys(PackageRules::CHANNELS))],
             'includes_sre' => ['sometimes', 'boolean'],
             'photo_enhancements' => ['sometimes', 'integer', 'min:0', 'max:200'], // Sprint 44.1
+            'line_minutes_month' => ['sometimes', 'integer', 'min:0', 'max:2000'], // Sprint 71.5: the private number's monthly limit
+            'line_texts_month' => ['sometimes', 'integer', 'min:0', 'max:5000'],
         ]);
+        foreach (['line_minutes_month', 'line_texts_month'] as $limit) {
+            if (array_key_exists($limit, $data) && ! $package->is_addon) {
+                $package->{$limit} = (int) $data[$limit];
+            }
+        }
         if (array_key_exists('photo_enhancements', $data) && ! $package->is_addon) {
             $package->photo_enhancements = (int) $data['photo_enhancements'];
         }

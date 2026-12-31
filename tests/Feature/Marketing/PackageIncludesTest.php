@@ -30,6 +30,9 @@ class PackageIncludesTest extends TestCase
         $this->assertSame([], PackageIncludes::lines(new SellerPackage(['photo_enhancements' => 0, 'includes_phone_line' => false])));
         $this->assertSame(['Floor plan'], PackageIncludes::withoutRepeats(['20 ai photo enhancements, honestly labelled ', 'Floor plan'], PackageIncludes::lines($package)));
         $this->assertSame(PackageIncludes::lines($package), $package->toPublicArray()['included']);
+        // Sprint 71.5: the private number with the package's monthly limits.
+        $this->assertSame(["A private number for buyers' calls and texts (60 minutes and 100 texts a month), so your mobile stays private"],
+            PackageIncludes::lines(new SellerPackage(['photo_enhancements' => 0, 'includes_phone_line' => true, 'line_minutes_month' => 60, 'line_texts_month' => 100])));
     }
 
     public function test_every_package_tools_are_private_seller_items_only(): void

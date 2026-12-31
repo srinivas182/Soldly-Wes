@@ -30,6 +30,11 @@ return [
         'minutes_included' => (int) env('VOICE_MINUTES_PER_LISTING', 300),
         'max_turns' => 10,
         'release_after_days' => 30, // keep a closed listing's number this long, saying it has sold
+        // Sprint 71.5: private sellers' numbers. Calls are put through to the seller in these hours (their listing's
+        // time zone); outside them, or when the seller doesn't take the call, the AI answers.
+        'private_hours' => ['from' => '08:00', 'to' => '20:00'],
+        // Twilio's Australian list prices in US$ (checked 31 Dec 2026), for HQ's monthly cost per number.
+        'costs_usd' => ['number_month' => 8.25, 'receive_minute' => 0.01, 'forward_minute' => 0.075, 'text_out' => 0.0515, 'text_in' => 0.0075],
     ],
 
     /*
