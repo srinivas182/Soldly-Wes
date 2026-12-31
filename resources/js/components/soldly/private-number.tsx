@@ -10,6 +10,7 @@ export interface PrivateNumberData {
     minutes_limit: number;
     texts_limit: number;
     can_try?: boolean;
+    live?: boolean;
 }
 
 /**
@@ -54,8 +55,37 @@ export function PrivateNumber({ listingId, data }: { listingId: string; data: Pr
                         </button>
                     )}
                 </>
-            ) : data.consented ? (
+            ) : data.consented && !data.live ? (
                 <p className="mt-3 text-sm">You have agreed. Your private number is set up when your listing goes live. {included}</p>
+            ) : data.consented ? (
+                // Sprint 71.8: agreed and live, but no number yet (usually no mobile saved): say what to do and try again.
+                <div className="mt-3 text-sm">
+                    {data.has_mobile ? (
+                        <p>You have agreed. Your listing is live, so your number can be set up now.</p>
+                    ) : (
+                        <p className="bg-tone-orange-bg text-tone-orange-fg rounded-lg p-3">
+                            Add your mobile number in{' '}
+                            <Link href="/settings/profile" className="font-semibold underline">
+                                Settings
+                            </Link>{' '}
+                            so we can put buyers through to you, then set up your number here.
+                        </p>
+                    )}
+                    {(errors.agree || errors.phone) && (
+                        <p className="text-tone-red-fg mt-2" role="alert">
+                            {errors.agree ?? errors.phone}
+                        </p>
+                    )}
+                    <button
+                        type="button"
+                        disabled={form.processing}
+                        onClick={() => router.post(`/seller/listings/${listingId}/privacy-consent`, { agree: true }, { preserveScroll: true })}
+                        className="bg-brand-ink mt-3 inline-flex min-h-11 items-center rounded-full px-5 font-semibold text-white disabled:opacity-60"
+                    >
+                        Set up my number now
+                    </button>
+                    <p className="text-brand-muted mt-2 text-xs">{included}</p>
+                </div>
             ) : (
                 <form
                     className="mt-3"

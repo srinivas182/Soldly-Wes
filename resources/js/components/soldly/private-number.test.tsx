@@ -60,4 +60,11 @@ describe('PrivateNumber (Sprint 71.5)', () => {
         expect(screen.getByText('Buyers can call this number. Texts come through once your listing has a number of its own.')).toBeInTheDocument();
         expect(screen.queryByRole('button', { name: /Try it/ })).not.toBeInTheDocument();
     });
+
+    it('when agreed and live without a number, asks for a mobile and offers to set it up now (Sprint 71.8)', () => {
+        render(<PrivateNumber listingId="l1" data={{ ...base, consented: true, live: true, has_mobile: false }} />);
+        expect(screen.getByRole('link', { name: 'Settings' })).toHaveAttribute('href', '/settings/profile');
+        fireEvent.click(screen.getByRole('button', { name: 'Set up my number now' }));
+        expect(routerPost).toHaveBeenCalledWith('/seller/listings/l1/privacy-consent', { agree: true }, { preserveScroll: true });
+    });
 });

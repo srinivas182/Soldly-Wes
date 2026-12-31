@@ -90,7 +90,7 @@ class PrivateLines
     /**
      * What the seller sees about their private number (Studio and My sale).
      *
-     * @return array{consented: bool, notice_url: string, number: string|null, texts: bool, has_mobile: bool, minutes_limit: int, texts_limit: int, can_try: bool}|null
+     * @return array{consented: bool, notice_url: string, number: string|null, texts: bool, has_mobile: bool, minutes_limit: int, texts_limit: int, can_try: bool, live: bool}|null
      */
     public function panel(Listing $listing): ?array
     {
@@ -109,6 +109,7 @@ class PrivateLines
             'minutes_limit' => (int) ($listing->package->line_minutes_month ?? 60),
             'texts_limit' => (int) ($listing->package->line_texts_month ?? 100),
             'can_try' => $line !== null && $line->kind === 'dedicated' && Demo::enabled(),
+            'live' => in_array($listing->status, [ListingStatus::Active, ListingStatus::UnderOffer], true),
         ];
     }
 
