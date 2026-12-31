@@ -60,6 +60,18 @@ class RetestSetTwoTest extends TestCase
         $this->assertFalse($verify->check('0412 345 678', '123456'));
     }
 
+    public function test_the_demo_code_works_even_before_a_code_was_asked_for_on_the_demo_site_only(): void
+    {
+        // Retest 31 Dec 2026 (Sprint 70.12): the page shows 123456 up front, so testers type it before "Text me a code".
+        $verify = app(MobileVerification::class);
+        config(['soldly.demo.enabled' => true, 'soldly.demo.test_two_factor_code' => '123456']);
+        $this->assertTrue($verify->check('0412 345 678', '123456'));
+        $this->assertFalse($verify->check('0412 345 678', '654321'));
+
+        config(['soldly.demo.enabled' => false]);
+        $this->assertFalse($verify->check('0412 345 678', '123456'));
+    }
+
     public function test_a_seller_sees_how_many_buyers_wait_for_a_reply_on_the_menu(): void
     {
         $kim = User::factory()->create(['signed_up_as' => 'seller']);

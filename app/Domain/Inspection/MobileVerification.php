@@ -48,14 +48,15 @@ class MobileVerification
         $key = $this->key($mobile);
         /** @var array{hash: string, tries: int}|null $saved */
         $saved = Cache::get($key);
-        if ($saved === null || $saved['tries'] >= 5) {
-            return false;
-        }
-        // On the demo site the test code works here too, like at sign-in (retest 30 Dec 2026, Sprint 70.10).
-        if (TestTwoFactorCode::matches($code)) {
+        // On the demo site the test code works here too, like at sign-in (Sprint 70.10), and also when it is typed
+        // before "Text me a code" was pressed: the page shows it up front (retest 31 Dec 2026, Sprint 70.12).
+        if (TestTwoFactorCode::matches($code) && ($saved === null || $saved['tries'] < 5)) {
             Cache::forget($key);
 
             return true;
+        }
+        if ($saved === null || $saved['tries'] >= 5) {
+            return false;
         }
         if (! hash_equals($saved['hash'], hash('sha256', trim($code).$mobile))) {
             Cache::put($key, ['hash' => $saved['hash'], 'tries' => $saved['tries'] + 1], now()->addMinutes(10));

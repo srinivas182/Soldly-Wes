@@ -86,8 +86,9 @@ export default function PackageBuy({ packages, chosen, rent = false, agencies, c
 
                 <form onSubmit={submit} className="mt-8 space-y-6" noValidate>
                     <fieldset className="border-brand-line space-y-4 rounded-2xl border bg-white p-5">
-                        <legend className="px-1 font-semibold">1. The property</legend>
-                        <div className="text-sm font-medium">
+                        {/* Floated so it sits inside the card, not on its top border (retest 31 Dec 2026). */}
+                        <legend className="float-left mb-1 w-full font-semibold">1. The property</legend>
+                        <div className="clear-both text-sm font-medium">
                             <AddressCombobox
                                 fetchSuggestions={fetchMainAddresses}
                                 onSelect={(option) => {

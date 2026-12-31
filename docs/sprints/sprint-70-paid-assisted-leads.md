@@ -238,3 +238,18 @@ homes, with photos, open homes and buyer leads; running it again changes nothing
 
 **Tests:** `DemoModeTest::test_the_demo_world_stays_in_the_demo_suburbs_when_other_states_have_the_same_names`,
 `test-mobile-hint.test.tsx`.
+
+## 70.12 Fixes from Parul's retest (31 Dec 2026)
+
+Retest R-01 to R-07 all passed. Two of the three new observations are fixed here:
+
+- **The demo code was refused on the first try (Make an offer).** The page shows 123456 up front, so it was typed
+  before "Text me a code" was pressed, when no code had been sent yet. On the demo site the test code is now accepted
+  in that case too. Outside demo mode nothing changes: a code must be sent first, and the test code never works.
+- **"1. The property" sat on the card's top border (Buy a package).** The heading is now inside the card.
+
+The third, blank buyer forms on an agency listing (Bayview, on northbank.soldsolo.com.au), comes from signing in per
+site: Mia is signed in on Soldly Homes, not on the agency's own website. It is left for the owner's decision on
+one sign-in across soldsolo.com.au.
+
+**Tests:** `RetestSetTwoTest::test_the_demo_code_works_even_before_a_code_was_asked_for_on_the_demo_site_only`.
