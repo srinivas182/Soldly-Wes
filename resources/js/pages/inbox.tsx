@@ -133,6 +133,8 @@ export default function InboxPage(props: InboxProps) {
         ['all', 'All', null],
     ];
     const go = (params: Record<string, string>) => router.get(base, { ...filters, ...params }, { preserveState: true, preserveScroll: true });
+    // Opening a conversation keeps the list as it is: the filter and the search stay (retest 31 Dec 2026).
+    const keep = listQuery(filters);
 
     return (
         <BackOfficeShell area={area} title="Inbox">
@@ -201,7 +203,7 @@ export default function InboxPage(props: InboxProps) {
                                 return (
                                     <li key={c.id}>
                                         <Link
-                                            href={`${base}/${c.id}`}
+                                            href={`${base}/${c.id}${keep}`}
                                             preserveState
                                             className={`hover:border-brand-green flex gap-3 rounded-2xl border bg-white p-3.5 ${on ? 'border-brand-green ring-brand-green bg-brand-mint/40 ring-1' : late ? 'border-red-300' : 'border-brand-line'}`}
                                             aria-current={on ? 'page' : undefined}
@@ -262,6 +264,7 @@ function ConversationPane({
     channels,
     statuses,
     base,
+    filters,
 }: InboxProps & { current: CurrentConversation; base: string }) {
     const usable = [
         ...(current.channel === 'chat' ? ['chat'] : []),
@@ -289,7 +292,7 @@ function ConversationPane({
             >
                 <header className="border-brand-line flex flex-wrap items-center justify-between gap-3 border-b p-4">
                     <div className="flex min-w-0 items-center gap-3">
-                        <Link href={base} className="text-brand-muted inline-flex items-center gap-1 text-sm lg:hidden">
+                        <Link href={`${base}${listQuery(filters)}`} className="text-brand-muted inline-flex items-center gap-1 text-sm lg:hidden">
                             <ArrowLeft className="size-4" aria-hidden /> <span className="sr-only">All conversations</span>
                         </Link>
                         <Initials name={current.contact?.name ?? 'Buyer'} />
@@ -640,4 +643,18 @@ function AssistantSettingsPanel({ area, settings }: { area: InboxArea; settings:
             </ul>
         </details>
     );
+}
+
+/** The list's filter and search as a query string, so they survive opening a conversation. Empty for the default list. */
+export function listQuery(filters: { status: string; q: string }): string {
+    const params = new URLSearchParams();
+    if (filters.status && filters.status !== 'open') {
+        params.set('status', filters.status);
+    }
+    if (filters.q) {
+        params.set('q', filters.q);
+    }
+    const qs = params.toString();
+
+    return qs ? `?${qs}` : '';
 }

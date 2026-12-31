@@ -11,6 +11,7 @@ import { PipelineViews, type SavedView } from '@/components/soldly/pipeline-view
 import { ScrollBoard } from '@/components/soldly/scroll-board';
 import { SectionCard } from '@/components/soldly/section-card';
 import { buttonPrimary, button as outline, PageNote, StatStrip } from '@/components/soldly/workspace';
+import { useLockBodyScroll } from '@/hooks/use-lock-body-scroll';
 import BackOfficeShell from '@/layouts/back-office-shell';
 
 interface DealRow {
@@ -397,6 +398,7 @@ function Card({
 function LostDialog({ d, area, onClose }: { d: DealRow; area: string; onClose: () => void }) {
     const [reason, setReason] = useState('');
     const [error, setError] = useState<string | null>(null);
+    useLockBodyScroll();
 
     return (
         <div

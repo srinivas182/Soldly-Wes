@@ -3,6 +3,7 @@ import { Mic, Plus, Square, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
+import { useLockBodyScroll } from '@/hooks/use-lock-body-scroll';
 import { copilot } from '@/lib/copilot';
 
 interface Match {
@@ -58,6 +59,7 @@ export function QuickAdd({ area, compact = false, floating = false }: { area: 'a
 
 export function QuickAddDialog({ area, onClose }: { area: 'agent' | 'agency'; onClose: () => void }) {
     const form = useForm({ type: 'seller' as 'seller' | 'buyer', name: '', phone: '', email: '', address: '', note: '', follow_up: '', due: '' });
+    useLockBodyScroll();
     const [matches, setMatches] = useState<Match[]>([]);
     const [words, setWords] = useState('');
     const [busy, setBusy] = useState<string | null>(null);

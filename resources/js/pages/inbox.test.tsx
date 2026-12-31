@@ -40,7 +40,7 @@ vi.mock('@inertiajs/react', async () => {
     };
 });
 
-import InboxPage, { waitingText } from './inbox';
+import InboxPage, { listQuery, waitingText } from './inbox';
 
 const base = {
     area: 'seller' as const,
@@ -92,6 +92,14 @@ const current = {
 };
 
 describe('Inbox', () => {
+    it('keeps the filter when a conversation is opened (retest 31 Dec 2026)', () => {
+        render(<InboxPage {...base} filters={{ status: 'waiting', q: '' }} current={null} savedReplies={[]} />);
+        const link = screen.getAllByRole('link').find((a) => /\/inbox\/\d+/.test(a.getAttribute('href') ?? ''));
+        expect(link?.getAttribute('href')).toMatch(/\?status=waiting$/);
+        expect(listQuery({ status: 'open', q: '' })).toBe('');
+        expect(listQuery({ status: 'done', q: 'Mia Lopez' })).toBe('?status=done&q=Mia+Lopez');
+    });
+
     it('lists conversations with how long the buyer has waited', () => {
         render(<InboxPage {...base} current={null} savedReplies={[]} />);
         expect(screen.getByText('waiting 1 h')).toHaveClass('text-tone-red-fg');

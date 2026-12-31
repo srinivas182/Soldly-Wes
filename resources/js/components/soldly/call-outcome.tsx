@@ -1,3 +1,4 @@
+import { useLockBodyScroll } from '@/hooks/use-lock-body-scroll';
 import { router } from '@inertiajs/react';
 
 const OUTCOMES: [string, string][] = [
@@ -14,6 +15,7 @@ const OUTCOMES: [string, string][] = [
 export function CallOutcome({ base, name, onDone }: { base: string; name: string; onDone: () => void }) {
     const send = (outcome: string) =>
         router.post(`${base}/call-outcome`, { outcome }, { preserveScroll: true, preserveState: true, onFinish: onDone });
+    useLockBodyScroll();
 
     return (
         <div

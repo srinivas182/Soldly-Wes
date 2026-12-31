@@ -8,6 +8,7 @@ import { type CSSProperties, type KeyboardEvent, type ReactNode, useEffect, useR
 
 import { LOOKS, lookStyle } from '@/components/site/looks';
 import { BrandFontFaces } from '@/components/soldly/brand-fonts';
+import { useLockBodyScroll } from '@/hooks/use-lock-body-scroll';
 import { readableTextOn } from '@/lib/brand';
 
 export interface PagePhoto {
@@ -23,13 +24,9 @@ export function PhotoViewer({ photos, start, onClose }: { photos: PagePhoto[]; s
     const [index, setIndex] = useState(start);
     const ref = useRef<HTMLDivElement>(null);
     const startX = useRef<number | null>(null);
+    useLockBodyScroll();
     useEffect(() => {
         ref.current?.focus();
-        const previous = document.body.style.overflow;
-        document.body.style.overflow = 'hidden';
-        return () => {
-            document.body.style.overflow = previous;
-        };
     }, []);
     const go = (step: number) => setIndex((i) => (i + step + photos.length) % photos.length);
     const onKey = (e: KeyboardEvent) => {
