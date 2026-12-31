@@ -393,6 +393,10 @@ Route::middleware('site:platform')->group(function () {
     Route::get('appraisal', [MainAppraisalController::class, 'create'])->name('main.appraisal');
     Route::post('appraisal', [MainAppraisalController::class, 'store'])->middleware('throttle:public-forms')->name('main.appraisal.store');
     Route::get('appraisal/sent', [MainAppraisalController::class, 'sent'])->name('main.appraisal.sent');
+    // Sprint 71.6: the agents covering a suburb, for the owner to choose from; and choosing more later (signed link).
+    Route::get('appraisal/agents', [MainAppraisalController::class, 'agents'])->middleware('throttle:60,1')->name('main.appraisal.agents');
+    Route::get('appraisal/more/{match}', [MainAppraisalController::class, 'more'])->whereNumber('match')->middleware('signed')->name('main.appraisal.more');
+    Route::post('appraisal/more/{match}', [MainAppraisalController::class, 'addMore'])->whereNumber('match')->middleware(['signed', 'throttle:public-forms'])->name('main.appraisal.more.store');
     Route::post('enquiries', [PlatformEnquiryController::class, 'store'])->middleware('throttle:public-forms')->name('enquiries.store');
 
     // Agency sign-up: free trial, no card.

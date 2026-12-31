@@ -17,8 +17,10 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Rules\HumanVerified;
 use App\Support\Brand;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
@@ -54,14 +56,55 @@ class AppraisalRequestController extends Controller
             'consent' => config('consent.main_appraisal_request.text'),
             'consentMatch' => config('consent.main_appraisal_match.text'),
             'places' => AppraisalMatch::places(),
+            'maxChoices' => app(AppraisalMatches::class)->maxChoices(), // Sprint 71.6
         ]);
+    }
+
+    /** Sprint 71.6: the agents who cover a suburb, for the owner to choose from. */
+    public function agents(Request $request, AppraisalMatches $matches): JsonResponse
+    {
+        $suburb = $this->suburb((string) $request->query('suburb', ''));
+
+        return response()->json($suburb === null ? ['suburb' => null, 'agents' => [], 'max' => $matches->maxChoices()]
+            : ['suburb' => $suburb->label(), 'agents' => array_slice($matches->choices($suburb), 0, 30), 'max' => $matches->maxChoices()]);
+    }
+
+    /** Sprint 71.6: the owner's signed link to choose more agents when the first ones didn't accept. */
+    public function more(int $match, AppraisalMatches $matches, Seo $seo): Response
+    {
+        $model = AppraisalMatch::query()->with('suburb')->findOrFail($match);
+        $seo->set(['title' => 'Choose more agents', 'indexable' => false]);
+
+        return Inertia::render('platform/appraisal-more', [
+            'suburb' => $model->suburb->label(),
+            'open' => $model->status === 'open',
+            'agents' => $model->status === 'open' ? array_slice($matches->moreChoices($model), 0, 30) : [],
+            'max' => $matches->maxChoices(),
+            'action' => URL::temporarySignedRoute('main.appraisal.more.store', $model->closes_at, ['match' => $model->id]),
+        ]);
+    }
+
+    public function addMore(Request $request, int $match, AppraisalMatches $matches): RedirectResponse
+    {
+        $model = AppraisalMatch::query()->with('suburb')->findOrFail($match);
+        $data = $request->validate(['agents' => ['required', 'array', 'min:1', 'max:'.$matches->maxChoices()], 'agents.*' => ['integer', 'distinct']],
+            ['agents.required' => 'Choose at least one agent.', 'agents.min' => 'Choose at least one agent.', 'agents.max' => 'Choose up to '.$matches->maxChoices().' agents.']);
+        $added = $matches->addAgents($model, array_values(array_map('intval', (array) $data['agents'])));
+        if ($added === 0) {
+            return back()->withErrors(['agents' => $model->status === 'open' ? 'Choose agents from the list.' : 'This request has closed. You can make a new one.']);
+        }
+
+        return redirect()->route('main.appraisal.sent')->with('appraisal_matched', ['suburb' => $model->suburb->label(), 'agents' => $added, 'chosen' => true]);
     }
 
     public function store(Request $request, SellerLeads $leads, ConsentRecorder $consents, AppraisalMatches $matches): RedirectResponse
     {
+        $max = app(AppraisalMatches::class)->maxChoices();
         $data = $request->validate([
             'agents' => ['array', 'max:'.AgentDirectory::MAX_PICKS],
             'agents.*' => ['integer', 'distinct'],
+            'match_agents' => ['array', 'max:'.$max], // Sprint 71.6: the covering agents the owner chose
+            'match_agents.*' => ['integer', 'distinct'],
             'agency' => ['nullable', 'string', 'max:80'],
             'name' => ['required', 'string', 'max:120'],
             'email' => ['required', 'string', 'email:rfc', 'max:190'],
@@ -75,6 +118,7 @@ class AppraisalRequestController extends Controller
             'cf-turnstile-response' => [new HumanVerified($request->ip())],
         ], [
             'agents.max' => 'Pick up to '.AgentDirectory::MAX_PICKS.' agents.',
+            'match_agents.max' => "Choose up to {$max} agents.",
             'phone.regex' => 'Enter a phone number, or leave it empty.',
             'consent.accepted' => 'Tick the box so the agents you picked can contact you.',
         ]);
@@ -102,14 +146,14 @@ class AppraisalRequestController extends Controller
             'message' => isset($data['message']) ? (string) $data['message'] : null,
         ];
 
-        // "Match me with agents" (Sprint 29.5): every agent who covers the suburb; the first three to accept.
+        // "Match me with agents" (Sprint 29.5): every agent who covers the suburb, or only those the owner chose (Sprint 71.6).
         if ($matchMe) {
-            $match = $matches->open($suburb, $lead, $user);
+            $match = $matches->open($suburb, $lead, $user, array_values(array_map('intval', (array) ($data['match_agents'] ?? []))));
             if ($match === null) {
                 return back()->withErrors(['suburb' => "No agents on {$this->siteName()} cover {$suburb->label()} yet. Try a nearby suburb, or pick agents yourself."])->withInput();
             }
 
-            return redirect()->route('main.appraisal.sent')->with('appraisal_matched', ['suburb' => $suburb->label(), 'agents' => $match->agents()->count()]);
+            return redirect()->route('main.appraisal.sent')->with('appraisal_matched', ['suburb' => $suburb->label(), 'agents' => $match->agents()->count(), 'chosen' => $match->chosen_by_owner]);
         }
 
         $sentTo = [];
@@ -139,7 +183,7 @@ class AppraisalRequestController extends Controller
 
         return Inertia::render('platform/appraisal-sent', [
             'sentTo' => is_array($sentTo) ? array_values(array_filter($sentTo, 'is_string')) : [],
-            'matched' => is_array($matched) ? ['suburb' => (string) ($matched['suburb'] ?? ''), 'agents' => (int) ($matched['agents'] ?? 0)] : null,
+            'matched' => is_array($matched) ? ['suburb' => (string) ($matched['suburb'] ?? ''), 'agents' => (int) ($matched['agents'] ?? 0), 'chosen' => (bool) ($matched['chosen'] ?? false)] : null,
             'places' => AppraisalMatch::places(),
         ]);
     }

@@ -5,7 +5,7 @@ import PlatformLayout from '@/layouts/platform-layout';
 interface AppraisalSentProps {
     sentTo: string[];
     /** "Match me with agents" (Sprint 29.5): the suburb and how many agents were told. */
-    matched: { suburb: string; agents: number } | null;
+    matched: { suburb: string; agents: number; chosen?: boolean } | null;
     places: number;
 }
 
@@ -19,14 +19,18 @@ export default function AppraisalSent({ sentTo, matched, places }: AppraisalSent
                 {matched ? (
                     <>
                         <p className="mt-4">
-                            We told {matched.agents} {matched.agents === 1 ? 'agent who covers' : 'agents who cover'} {matched.suburb}.{' '}
+                            {matched.chosen
+                                ? `We sent it to the ${matched.agents === 1 ? 'agent' : `${matched.agents} agents`} you chose in ${matched.suburb}. Nobody else sees it. `
+                                : `We told ${matched.agents} ${matched.agents === 1 ? 'agent who covers' : 'agents who cover'} ${matched.suburb}. `}
                             {places === 1
                                 ? 'The first to accept becomes your agent and will contact you.'
                                 : `The first ${places} to accept get your details and will contact you.`}
                         </p>
                         <p className="mt-2">
-                            {places === 1 ? "We'll email you when they accept." : "We'll email you as each one accepts."} If nobody has within four
-                            business hours, we'll let you know.
+                            {places === 1 ? "We'll email you when they accept." : "We'll email you as each one accepts."}{' '}
+                            {matched.chosen
+                                ? "If none of them accepts in time, we'll email you a link to choose more."
+                                : "If nobody has within four business hours, we'll let you know."}
                         </p>
                     </>
                 ) : (

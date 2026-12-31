@@ -1,9 +1,10 @@
 import { useForm, usePage } from '@inertiajs/react';
-import { type FormEventHandler, useCallback } from 'react';
+import { type FormEventHandler, useCallback, useEffect, useState } from 'react';
 
 import InputError from '@/components/input-error';
 import { AddressCombobox, type AddressOption } from '@/components/soldly/address-combobox';
 import { type AgentCardData } from '@/components/soldly/agent-card';
+import { ChooseAgents } from '@/components/soldly/choose-agents';
 import { SuburbInput } from '@/components/soldly/suburb-input';
 import { Turnstile } from '@/components/soldly/turnstile';
 import PlatformLayout from '@/layouts/platform-layout';
@@ -19,6 +20,8 @@ interface AppraisalProps {
     /** Consent wording for "match me with agents" (Sprint 29.5). */
     consentMatch: string;
     places: number;
+    /** Sprint 71.6: how many covering agents the owner may choose (HQ sets 3 to 5). */
+    maxChoices?: number;
 }
 
 /** Address suggestions on the main site (Addressfinder when connected, else suburbs and street parsing). */
@@ -35,7 +38,17 @@ const field =
     'border-brand-line focus-visible:ring-brand-green mt-1 block w-full rounded-xl border bg-white px-3 py-2.5 outline-none focus-visible:ring-2';
 
 /** Ask for appraisals from the agents (or agency) picked in Find an agent (Sprint 29.3). */
-export default function Appraisal({ agents, agency, timings, propertyTypes, maxPicks, consent, consentMatch, places }: AppraisalProps) {
+export default function Appraisal({
+    agents,
+    agency,
+    timings,
+    propertyTypes,
+    maxPicks,
+    consent,
+    consentMatch,
+    places,
+    maxChoices = 3,
+}: AppraisalProps) {
     const { auth } = usePage<SharedData>().props;
     const form = useForm({
         agents: agents.map((a) => a.id),
@@ -49,6 +62,7 @@ export default function Appraisal({ agents, agency, timings, propertyTypes, maxP
         timing: '',
         message: '',
         consent: false as boolean,
+        match_agents: [] as number[],
         'cf-turnstile-response': '',
     });
     const errors = form.errors as Record<string, string | undefined>;
@@ -58,13 +72,44 @@ export default function Appraisal({ agents, agency, timings, propertyTypes, maxP
     // Nobody picked: "match me with agents" who cover the suburb (Sprint 29.5).
     const matchMe = chosen.length === 0 && !agency;
 
+    // Sprint 71.6: the agents who cover the suburb, for the owner to choose from.
+    const [covering, setCovering] = useState<{ suburb: string | null; agents: AgentCardData[] } | null>(null);
+    const suburb = form.data.suburb;
+    useEffect(() => {
+        if (!matchMe || suburb.trim().length < 3) {
+            setCovering(null);
+            return;
+        }
+        const ctrl = new AbortController();
+        const t = setTimeout(() => {
+            fetch(`/appraisal/agents?suburb=${encodeURIComponent(suburb)}`, { headers: { Accept: 'application/json' }, signal: ctrl.signal })
+                .then((r) => (r.ok ? r.json() : null))
+                .then((json: { suburb: string | null; agents: AgentCardData[] } | null) => {
+                    setCovering(json);
+                    setData('match_agents', []);
+                })
+                .catch(() => undefined);
+        }, 400);
+        return () => {
+            clearTimeout(t);
+            ctrl.abort();
+        };
+    }, [matchMe, suburb, setData]);
+    const mustChoose = matchMe && (covering?.agents.length ?? 0) > 0;
+
     const remove = (id: number) =>
         form.setData(
             'agents',
             form.data.agents.filter((a) => a !== id),
         );
+    const [chooseError, setChooseError] = useState<string | null>(null);
     const submit: FormEventHandler = (e) => {
         e.preventDefault();
+        if (mustChoose && form.data.match_agents.length === 0) {
+            setChooseError('Choose at least one agent.');
+            return;
+        }
+        setChooseError(null);
         form.post('/appraisal');
     };
     // Back to the directory with these agents still picked.
@@ -98,9 +143,9 @@ export default function Appraisal({ agents, agency, timings, propertyTypes, maxP
                     )}
                     {matchMe && (
                         <div className="mt-2 space-y-1">
-                            <p className="font-medium">Match me with agents who cover my suburb</p>
+                            <p className="font-medium">Choose local agents who cover your suburb</p>
                             <p className="text-brand-muted text-sm">
-                                We tell every agent who covers your suburb.{' '}
+                                Enter your suburb below and choose up to {maxChoices} agents. Only the agents you choose are told.{' '}
                                 {places === 1
                                     ? 'The first to accept becomes your agent and contacts you. Nobody else gets your details.'
                                     : `The first ${places} to accept get your details and contact you.`}{' '}
@@ -156,6 +201,19 @@ export default function Appraisal({ agents, agency, timings, propertyTypes, maxP
                             />
                             <InputError message={errors.suburb} />
                         </div>
+                        {matchMe && covering && covering.agents.length > 0 && (
+                            <ChooseAgents
+                                agents={covering.agents}
+                                max={maxChoices}
+                                chosen={form.data.match_agents}
+                                onChange={(ids) => form.setData('match_agents', ids)}
+                                legend={`Agents who cover ${covering.suburb}`}
+                            />
+                        )}
+                        {matchMe && covering && covering.suburb && covering.agents.length === 0 && (
+                            <p className="text-sm">No agents cover {covering.suburb} yet. Try a nearby suburb, or pick agents yourself.</p>
+                        )}
+                        <InputError message={chooseError ?? errors.match_agents} />
                         <div className="grid gap-4 sm:grid-cols-2">
                             <label className="block text-sm font-medium">
                                 Type of home (optional)
