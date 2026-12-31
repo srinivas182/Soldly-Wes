@@ -253,6 +253,7 @@ site: Mia is signed in on Soldly Homes, not on the agency's own website. It is l
 one sign-in across soldsolo.com.au.
 
 **Tests:** `RetestSetTwoTest::test_the_demo_code_works_even_before_a_code_was_asked_for_on_the_demo_site_only`.
+
 ## 70.13 One sign-in across soldsolo.com.au (owner decision, 31 Dec 2026)
 
 Parul's retest found blank buyer forms on an agency listing (31 Ocean Parade, Bayview, on northbank.soldsolo.com.au)
