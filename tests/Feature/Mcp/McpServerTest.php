@@ -115,7 +115,7 @@ class McpServerTest extends TestCase
 
         $data = $this->tool('get_home', ['home_id' => 'https://soldly.test/property/seaview-nsw-2999-'.strtolower($home->public_id).'?x=1'])->assertJsonPath('result.isError', false)->json('result.structuredContent');
         $this->assertSame($home->public_id, $data['home_id']);
-        $this->assertSame(['Swimming pool', 'Solar panels'], $data['features']);
+        $this->assertSame(['Solar panels', 'Swimming pool'], $data['features']);
         $this->assertCount(1, $data['open_homes']);
         $this->assertStringContainsString('utm_source=chatgpt.com', $data['url']);
 

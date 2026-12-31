@@ -137,6 +137,7 @@ final class FeatureCatalogue
                     ['title' => 'Packages instead of commission', 'body' => 'Choose a package and pay once. Nothing is taken from your sale price.', 'sprint' => '2', 'top' => true],
                     ['title' => 'Listed on the big portals', 'body' => 'Your home on socialrealestate.ai, realestate.com.au and Domain, with the package you choose.', 'sprint' => '5', 'top' => true],
                     ['title' => 'Help when you want it', 'body' => 'Book a local agent or professional for one job, such as photos or an open home.', 'sprint' => '10', 'top' => true],
+                    ['title' => 'Features buyers search for', 'body' => 'Pick what your home has under General, Indoor, Outdoor, Heating and cooling, Accessibility, Nearby and Services. Each accessibility item says what it means, and the ones you choose are written into your description for the portals, so your home shows up when buyers filter for accessible homes.', 'sprint' => '71'],
                     ['title' => 'Coach for price and speed', 'body' => 'Advice on your price and what to change if the home isn\'t moving.', 'sprint' => '16'],
                     ['title' => 'Protection from scams', 'body' => 'Fake buyers and suspicious messages are flagged before they reach you.', 'sprint' => '17'],
                     ['title' => 'Speak or type your listing', 'body' => 'Describe your home in your own words, typed or spoken. AI turns them into a listing and shows anything you should check.', 'sprint' => '44', 'every_package' => true],

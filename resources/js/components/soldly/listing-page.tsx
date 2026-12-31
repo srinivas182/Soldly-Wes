@@ -181,29 +181,60 @@ export function Description({ text, lang }: { text: string; lang?: string }) {
     );
 }
 
-const GROUPS: Record<string, string> = { indoor: 'Inside', outdoor: 'Outside', eco: 'Energy and comfort', accessibility: 'Accessibility' };
+/** Headings for listings saved before Sprint 71.1 sent them. */
+const GROUPS: Record<string, string> = { indoor: 'Indoor', outdoor: 'Outdoor', eco: 'Energy and water', accessibility: 'Accessibility' };
 
-/** Features under plain group names, with the seller's own highlights first. */
-export function FeatureGroups({ features, highlights }: { features: { key: string; label: string; group: string }[]; highlights: string[] }) {
-    const groups = new Map<string, string[]>();
-    if (highlights.length > 0) groups.set('Highlights', highlights);
+export interface PageFeature {
+    key: string;
+    label: string;
+    group: string;
+    group_label?: string;
+    meaning?: string | null;
+}
+
+/**
+ * Features under socialrealestate.ai's headings (Sprint 71.1), with the seller's own highlights first. Accessibility
+ * items say what they mean, and the seller's accessibility details follow them.
+ */
+export function FeatureGroups({
+    features,
+    highlights,
+    accessibility,
+}: {
+    features: PageFeature[];
+    highlights: string[];
+    accessibility?: string | null;
+}) {
+    const groups = new Map<string, { label: string; meaning?: string | null }[]>();
+    if (highlights.length > 0)
+        groups.set(
+            'Highlights',
+            highlights.map((label) => ({ label })),
+        );
     for (const f of features) {
-        const name = GROUPS[f.group] ?? 'Other features';
-        groups.set(name, [...(groups.get(name) ?? []), f.label]);
+        const name = f.group_label ?? GROUPS[f.group] ?? 'Other features';
+        groups.set(name, [...(groups.get(name) ?? []), { label: f.label, meaning: f.meaning }]);
     }
+    if (accessibility && !groups.has('Accessibility')) groups.set('Accessibility', []);
     return (
         <div className="grid gap-5 sm:grid-cols-2">
-            {[...groups.entries()].map(([name, labels]) => (
+            {[...groups.entries()].map(([name, items]) => (
                 <div key={name}>
                     <h3 className="font-semibold">{name}</h3>
                     <ul className="mt-2 space-y-1.5 text-sm">
-                        {labels.map((l) => (
-                            <li key={l} className="flex gap-2 first-letter:uppercase">
+                        {items.map((i) => (
+                            <li key={i.label} className="flex gap-2">
                                 <span className="bg-brand-green mt-2 size-1.5 shrink-0 rounded-full" aria-hidden="true" />
-                                {l}
+                                <span>
+                                    <span className="block first-letter:uppercase">{i.label}</span>
+                                    {i.meaning && <span className="text-brand-muted block text-xs">{i.meaning}</span>}
+                                </span>
                             </li>
                         ))}
                     </ul>
+                    {name === 'Accessibility' && accessibility && (
+                        <p className="text-brand-muted mt-2 text-sm whitespace-pre-line">{accessibility}</p>
+                    )}
                 </div>
             ))}
         </div>

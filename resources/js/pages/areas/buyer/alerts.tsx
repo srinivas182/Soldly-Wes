@@ -127,6 +127,27 @@ function Checks({ legend, options, value, onChange }: { legend: string; options:
     );
 }
 
+/**
+ * "Must have" in groups (Sprint 71.1): the features under socialrealestate.ai's headings, folded away until opened,
+ * with what is already chosen named in the summary.
+ */
+function MustHave({ options, value, onChange }: { options: (Option & { group?: string })[]; value: string[]; onChange: (v: string[]) => void }) {
+    const groups = new Map<string, Option[]>();
+    for (const o of options) groups.set(o.group ?? 'Features', [...(groups.get(o.group ?? 'Features') ?? []), o]);
+    const chosen = options.filter((o) => value.includes(o.value)).map((o) => o.label);
+
+    return (
+        <details className="border-brand-line rounded-xl border p-3" open={chosen.length > 0}>
+            <summary className="cursor-pointer text-sm font-medium">Must have{chosen.length > 0 ? `: ${chosen.join(', ')}` : ' (optional)'}</summary>
+            <div className="mt-3 space-y-4">
+                {[...groups.entries()].map(([group, list]) => (
+                    <Checks key={group} legend={group} options={list} value={value} onChange={onChange} />
+                ))}
+            </div>
+        </details>
+    );
+}
+
 const csrf = () => decodeURIComponent(document.cookie.match(/XSRF-TOKEN=([^;]+)/)?.[1] ?? '');
 
 function SearchEditor({
@@ -303,7 +324,7 @@ function SearchEditor({
                 {number('min_car_spaces', 'Car spaces, at least', 10)}
                 {number('min_land_m2', 'Land, at least (m²)')}
             </div>
-            <Checks legend="Must have" options={options.features} value={form.data.features} onChange={(v) => form.setData('features', v)} />
+            <MustHave options={options.features} value={form.data.features} onChange={(v) => form.setData('features', v)} />
             <label className="text-sm font-medium">
                 Words to look for (comma between each)
                 <input

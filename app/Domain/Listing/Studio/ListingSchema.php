@@ -119,7 +119,15 @@ class ListingSchema
 
         if ($category !== PropertyCategory::Business && $category !== PropertyCategory::Land) {
             $sections[] = ['key' => 'features', 'title' => 'Features', 'fields' => [
-                ['key' => 'features', 'label' => 'What the property has', 'type' => 'features', 'groups' => (array) config('listing.features')],
+                [
+                    'key' => 'features', 'label' => 'What the property has', 'type' => 'features', 'groups' => (array) config('listing.features'),
+                    // Sprint 71.1: socialrealestate.ai's headings, and what each accessibility item means.
+                    'group_labels' => (array) config('listing.feature_groups'), 'meanings' => (array) config('listing.accessibility_meanings'),
+                ],
+                [
+                    'key' => 'accessibility_details', 'label' => 'Accessibility details (optional)', 'type' => 'textarea',
+                    'help' => 'Anything else that helps someone with a disability decide, such as door widths or the ramp\'s slope. Shown under Accessibility on your listing.',
+                ],
             ]];
         }
 
@@ -213,6 +221,7 @@ class ListingSchema
             'business_details.includes_freehold' => ['boolean'],
             'features' => ['nullable', 'array', 'max:60'],
             'features.*' => ['string', Rule::in($features)],
+            'accessibility_details' => ['nullable', 'string', 'max:1000'],
             'sale_method' => ['nullable', Rule::enum(SaleMethod::class)],
             'auction_at' => ['nullable', 'date', 'after:now'],
             'price_mode' => ['nullable', Rule::in(array_keys(self::PRICE_MODES))],

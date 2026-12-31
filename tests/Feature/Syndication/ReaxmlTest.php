@@ -104,6 +104,24 @@ class ReaxmlTest extends TestCase
         $this->assertStringNotContainsString('0412', $xml);
     }
 
+    public function test_the_accessibility_sentence_goes_to_the_portals_sprint_71_1(): void
+    {
+        // realestate.com.au's accessibility filters search the description, so the chosen items are written into it.
+        $exporter = app(ReaxmlExporter::class);
+        $x = $this->xpath($exporter->document([$this->listing([
+            'features' => ['dishwasher', 'one_storey', 'step_free_entry', 'wide_doorways', 'ramped_access', 'split_system'],
+            'accessibility_details' => 'Doorways 900 mm; the ramp is 1 in 14',
+        ])], null));
+        $description = $x->evaluate('string(//residential/description)');
+        $this->assertStringStartsWith('Three bedrooms close to the beach', $description);
+        $this->assertStringContainsString('Accessibility: single storey, step-free entry, wide doorways and ramp access. Doorways 900 mm; the ramp is 1 in 14.', $description);
+        $this->assertSame('yes', $x->evaluate('string(//residential/features/splitSystemAirCon)'));
+
+        // No accessibility items: the description is the seller's text alone.
+        $plain = $this->xpath($exporter->document([$this->listing()], null));
+        $this->assertSame('Three bedrooms close to the beach, with a north-facing deck.', $plain->evaluate('string(//residential/description)'));
+    }
+
     public function test_hidden_details_rentals_land_commercial_and_status(): void
     {
         $exporter = app(ReaxmlExporter::class);

@@ -84,6 +84,7 @@ use Illuminate\Support\Carbon;
  * @property int|null $year_built
  * @property string|null $energy_rating
  * @property list<string>|null $features
+ * @property string|null $accessibility_details
  * @property Carbon|null $auction_at
  * @property Carbon|null $available_from
  * @property Carbon|null $listed_at
@@ -132,7 +133,7 @@ class Listing extends Model
         'agency_id', 'seller_id', 'lead_agent_id', 'office_id', 'listing_type', 'category', 'property_type',
         'sale_method', 'unit_number', 'street_number', 'street_name', 'suburb_id', 'suburb_name', 'state',
         'postcode', 'display_street_address', 'latitude', 'longitude', 'headline', 'description',
-        'price_display', 'price_min', 'price_max', 'show_price', 'show_seller_phone', 'show_repayments', 'seller_manages_inspections', 'show_buyer_names_to_seller', 'rent_per_week', 'bond', 'bedrooms',
+        'price_display', 'price_min', 'price_max', 'show_price', 'show_seller_phone', 'show_repayments', 'accessibility_details', 'seller_manages_inspections', 'show_buyer_names_to_seller', 'rent_per_week', 'bond', 'bedrooms',
         'bathrooms', 'ensuites', 'toilets', 'car_spaces', 'garages', 'carports', 'land_area',
         'land_area_unit', 'building_area', 'building_area_unit', 'year_built', 'energy_rating', 'features', 'new_dwelling', 'country', 'currency',
         'auction_at', 'available_from', 'sold_price', 'sold_price_disclosed', 'source', 'reaxml_unique_id',
