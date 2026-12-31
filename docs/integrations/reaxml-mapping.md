@@ -53,7 +53,7 @@ Reference: reaxml.realestate.com.au (format documentation and DTD).
 | --- | --- | --- |
 | `property_type` | `category name="…"` | e.g. `House`, `Unit`, `Townhouse`, `Villa`, `Apartment`, `Acreage`; land and rural use their own category lists |
 | `headline` | `headline` | |
-| `description` | `description` | Plain text with line breaks |
+| `description` | `description` | Plain text with line breaks. Since Sprint 71.1 the chosen accessibility items (and the seller's accessibility details) are added as a last sentence, because realestate.com.au's accessibility filters search the description |
 | `bedrooms` | `features/bedrooms` | |
 | `bathrooms` | `features/bathrooms` | |
 | `ensuites` | `features/ensuite` | |

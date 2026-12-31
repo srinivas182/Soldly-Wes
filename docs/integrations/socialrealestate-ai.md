@@ -90,6 +90,10 @@ Soldly links the account through step 1 if it is not linked yet.
   plan allows 10 live listings; you have 10"), `removed` when taken down.
 - Use Soldly's listing `id` as the external key, so re-sends update the same SRE listing and an
   agency that also feeds SRE from another CRM is not duplicated (match on agency plus address).
+- Features (Sprint 71.1): `features` stays a list of codes. `feature_details` gives each one as
+  `{code, label, group, group_label}`, with SRE's own groups (`general`, `indoor`, `outdoor`, `heating_cooling`,
+  `accessibility`, `nearby`, `services`) and its wording, so SRE can show them without a mapping table.
+  `accessibility_details` is the seller's own text about access, or null.
 
 ### 5. Sending back to Soldly
 

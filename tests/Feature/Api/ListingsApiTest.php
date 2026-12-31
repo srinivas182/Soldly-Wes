@@ -106,6 +106,18 @@ class ListingsApiTest extends TestCase
         $this->withToken($token)->getJson('/api/v1/listings/'.$mine->public_id)->assertOk()->assertJsonPath('data.id', $mine->public_id);
     }
 
+    public function test_features_come_with_their_words_and_socialrealestate_ai_headings_sprint_71_1(): void
+    {
+        $listing = $this->listing(['features' => ['dishwasher', 'step_free_entry', 'cafes'], 'accessibility_details' => 'Doorways 900 mm']);
+        ['token' => $token] = $this->partner();
+
+        $data = $this->withToken($token)->getJson('/api/v1/listings/'.$listing->public_id)->assertOk()->json('data');
+        $this->assertSame(['dishwasher', 'step_free_entry', 'cafes'], $data['features']);
+        $this->assertSame(['code' => 'step_free_entry', 'label' => 'Step-free entry', 'group' => 'accessibility', 'group_label' => 'Accessibility'], $data['feature_details'][1]);
+        $this->assertSame('Nearby', $data['feature_details'][2]['group_label']);
+        $this->assertSame('Doorways 900 mm', $data['accessibility_details']);
+    }
+
     public function test_listings_page_with_a_cursor(): void
     {
         foreach (range(1, 3) as $i) {

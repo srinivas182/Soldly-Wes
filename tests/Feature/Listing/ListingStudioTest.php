@@ -99,6 +99,29 @@ class ListingStudioTest extends TestCase
             ->assertJsonValidationErrors(['bedrooms', 'features.0', 'headline']);
     }
 
+    public function test_features_match_socialrealestate_ai_and_accessibility_is_explained_sprint_71_1(): void
+    {
+        $features = collect(app(ListingSchema::class)->sections($this->listing))->firstWhere('key', 'features');
+        $field = $features['fields'][0];
+        $this->assertSame(['general', 'indoor', 'outdoor', 'heating_cooling', 'accessibility', 'nearby', 'services'], array_keys($field['groups']));
+        $this->assertSame('Heating and cooling', $field['group_labels']['heating_cooling']);
+        $this->assertCount(11, $field['groups']['accessibility']);
+        $this->assertStringContainsString('no step or lip', $field['meanings']['roll_in_shower']);
+        $this->assertSame('accessibility_details', $features['fields'][1]['key']);
+
+        // Every code from before still means something, so no listing loses a feature.
+        $all = array_merge(...array_values($field['groups']));
+        foreach (['air_conditioning', 'built_in_wardrobes', 'outdoor_entertaining', 'garden', 'water_tank', 'heat_pump', 'wide_doorways', 'accessible_bathroom', 'lift'] as $old) {
+            $this->assertArrayHasKey($old, $all, $old);
+        }
+
+        $this->save(['features' => ['roll_in_shower', 'cafes', 'nbn'], 'accessibility_details' => 'Doorways 900 mm'])->assertOk();
+        $this->listing->refresh();
+        $this->assertSame(['roll_in_shower', 'cafes', 'nbn'], $this->listing->features);
+        $this->assertSame('Doorways 900 mm', $this->listing->accessibility_details);
+        $this->save(['accessibility_details' => str_repeat('x', 1001)])->assertStatus(422)->assertJsonValidationErrors(['accessibility_details']);
+    }
+
     public function test_changing_the_property_type_changes_the_category_and_the_form(): void
     {
         $this->save(['property_type' => 'rural_land'])->assertOk()->assertJsonPath('form_changed', true)->assertJsonPath('listing.category', 'rural');

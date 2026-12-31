@@ -167,10 +167,14 @@ class PublicListings
         $photos = $media->where('type', MediaType::Photo)->filter(fn (ListingMedia $m) => isset($m->variant_paths['large']))->values();
         $plans = $media->where('type', MediaType::FloorPlan)->values();
         $features = [];
+        $headings = (array) config('listing.feature_groups');
+        $meanings = (array) config('listing.accessibility_meanings');
         foreach ((array) config('listing.features') as $group => $items) {
             foreach ((array) $items as $key => $label) {
                 if (in_array($key, $listing->features ?? [], true)) {
-                    $features[] = ['key' => (string) $key, 'label' => (string) $label, 'group' => (string) $group];
+                    // Sprint 71.1: socialrealestate.ai's headings, and what an accessibility item means.
+                    $features[] = ['key' => (string) $key, 'label' => (string) $label, 'group' => (string) $group,
+                        'group_label' => (string) ($headings[$group] ?? $group), 'meaning' => $meanings[$key] ?? null];
                 }
             }
         }
@@ -191,6 +195,7 @@ class PublicListings
             'year_built' => $listing->year_built,
             'energy_rating' => $listing->energy_rating !== null ? (float) $listing->energy_rating : null,
             'features' => $features,
+            'accessibility_details' => $listing->accessibility_details,
             'highlights' => $listing->highlights ?? [],
             'photos' => array_values($photos->map(fn (ListingMedia $m) => [
                 'id' => $m->id,

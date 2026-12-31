@@ -92,7 +92,7 @@ describe('Listing page', () => {
         expect(screen.getByText('3 beds')).toBeInTheDocument();
         expect(screen.getByText('Second paragraph.')).toBeInTheDocument();
         expect(screen.getByText('stone benchtops')).toBeInTheDocument();
-        expect(screen.getByRole('heading', { name: 'Inside' })).toBeInTheDocument();
+        expect(screen.getByRole('heading', { name: 'Indoor' })).toBeInTheDocument();
         expect(screen.getAllByRole('img', { name: 'Front of the property' }).length).toBeGreaterThan(0);
         expect(screen.getByText('1 of 2')).toBeInTheDocument();
         const menu = screen.getByRole('navigation', { name: 'On this page' });

@@ -21,6 +21,7 @@ import {
     FeatureGroups,
     type ListingContact,
     ListingLook,
+    type PageFeature,
     PageSection,
     SectionMenu,
     ShareButton,
@@ -65,7 +66,8 @@ export interface PropertyPageData extends PropertyCardData {
     ensuites: number | null;
     year_built: number | null;
     energy_rating: number | null;
-    features: { key: string; label: string; group: string }[];
+    features: PageFeature[];
+    accessibility_details?: string | null;
     highlights: string[];
     photos: Photo[];
     floor_plans: { id: number; src: string; pdf: boolean }[];
@@ -267,7 +269,7 @@ export default function Property({
         { id: 'overview', label: 'Overview' },
         (listing.inspections ?? []).length > 0 || listing.auction_at ? { id: 'inspections', label: 'Inspections' } : null,
         facts.length > 0 ? { id: 'details', label: 'Property details' } : null,
-        listing.features.length + listing.highlights.length > 0 ? { id: 'features', label: 'Features' } : null,
+        listing.features.length + listing.highlights.length > 0 || listing.accessibility_details ? { id: 'features', label: 'Features' } : null,
         listing.floor_plans.length > 0 ? { id: 'floor-plan', label: 'Floor plan' } : null,
         hasVideo ? { id: 'video', label: 'Video and tour' } : null,
         { id: 'location', label: 'Location' },
@@ -411,9 +413,13 @@ export default function Property({
                                     </dl>
                                 </PageSection>
                             )}
-                            {listing.features.length + listing.highlights.length > 0 && (
+                            {(listing.features.length + listing.highlights.length > 0 || Boolean(listing.accessibility_details)) && (
                                 <PageSection id="features" title="Features">
-                                    <FeatureGroups features={listing.features} highlights={listing.highlights} />
+                                    <FeatureGroups
+                                        features={listing.features}
+                                        highlights={listing.highlights}
+                                        accessibility={listing.accessibility_details}
+                                    />
                                 </PageSection>
                             )}
                             {listing.floor_plans.length > 0 && (

@@ -160,13 +160,18 @@ class AlertsController extends Controller
         return back()->with('status', 'Phone notifications are off.');
     }
 
-    /** @return list<array{value: string, label: string}> */
+    /**
+     * Sprint 71.1: grouped under socialrealestate.ai's headings, so the long list reads in parts.
+     *
+     * @return list<array{value: string, label: string, group: string}>
+     */
     private function featureOptions(): array
     {
         $options = [];
-        foreach ((array) config('listing.features') as $group) {
-            foreach ((array) $group as $key => $label) {
-                $options[] = ['value' => (string) $key, 'label' => (string) $label];
+        $headings = (array) config('listing.feature_groups');
+        foreach ((array) config('listing.features') as $group => $items) {
+            foreach ((array) $items as $key => $label) {
+                $options[] = ['value' => (string) $key, 'label' => (string) $label, 'group' => (string) ($headings[$group] ?? $group)];
             }
         }
 

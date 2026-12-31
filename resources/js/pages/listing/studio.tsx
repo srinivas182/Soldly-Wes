@@ -24,6 +24,9 @@ export interface StudioField {
     type: 'select' | 'number' | 'decimal' | 'money' | 'text' | 'textarea' | 'checkbox' | 'date' | 'datetime' | 'features';
     options?: Record<string, string>;
     groups?: Record<string, Record<string, string>>;
+    /** Sprint 71.1: each group's heading, and what each accessibility item means. */
+    group_labels?: Record<string, string>;
+    meanings?: Record<string, string>;
     help?: string;
     suffix?: string;
     required?: boolean;
@@ -87,7 +90,6 @@ interface StudioProps {
 
 const field =
     'border-brand-line focus-visible:ring-brand-green mt-1.5 block w-full rounded-xl border bg-white px-4 py-3 outline-none focus-visible:ring-2 disabled:bg-gray-50';
-const groupLabels: Record<string, string> = { indoor: 'Indoor', outdoor: 'Outdoor', eco: 'Energy and water', accessibility: 'Accessibility' };
 
 function csrf(): string {
     return decodeURIComponent(document.cookie.match(/XSRF-TOKEN=([^;]+)/)?.[1] ?? '');
@@ -154,12 +156,12 @@ function FieldInput({
                 <div className="space-y-5">
                     {Object.entries(f.groups ?? {}).map(([group, items]) => (
                         <div key={group}>
-                            <p className="mb-2 font-semibold">{groupLabels[group] ?? group}</p>
+                            <p className="mb-2 font-semibold">{f.group_labels?.[group] ?? group}</p>
                             <div className="grid gap-2 sm:grid-cols-2">
                                 {Object.entries(items).map(([slug, name]) => (
                                     <label
                                         key={slug}
-                                        className={`flex min-h-11 cursor-pointer items-center gap-3 rounded-xl border px-3 ${chosen.includes(slug) ? 'border-brand-green bg-brand-mint/40' : 'border-brand-line bg-white'}`}
+                                        className={`flex min-h-11 cursor-pointer items-center gap-3 rounded-xl border px-3 py-2 ${chosen.includes(slug) ? 'border-brand-green bg-brand-mint/40' : 'border-brand-line bg-white'}`}
                                     >
                                         <input
                                             type="checkbox"
@@ -168,7 +170,10 @@ function FieldInput({
                                             checked={chosen.includes(slug)}
                                             onChange={(e) => onChange(e.target.checked ? [...chosen, slug] : chosen.filter((s) => s !== slug))}
                                         />
-                                        {name}
+                                        <span>
+                                            {name}
+                                            {f.meanings?.[slug] && <span className="text-brand-muted block text-xs">{f.meanings[slug]}</span>}
+                                        </span>
                                     </label>
                                 ))}
                             </div>

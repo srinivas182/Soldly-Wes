@@ -1,0 +1,185 @@
+# Sprint 71: Private seller journey review (Wes's minutes, 31 Dec 2026)
+
+Source: "Social Real Estate | Minutes of Meeting: Private Seller Journey & Listing Studio" (31 Dec 2026), 10 topics.
+Next meeting: Monday, next project demo. Status: **approved by Srini, 31 Dec 2026** (decisions below).
+
+## Decisions (Srini, 31 Dec 2026)
+1. Photo tips never block moving between steps; the 4 photos + floor plan check applies only at "Send for approval".
+2. Extra portals are priced from an HQ price table (portal × postcode group × price band × package); HQ confirms the
+   final price before the seller pays.
+3. The private number is included in every package (cost in the package price), with a monthly calls and texts limit
+   HQ sets per package. Provider: Twilio (already used for the AI phone lines), behind one connector.
+4. The seller picks agents covering the suburb, up to a limit HQ sets (3 to 5, default 3); first to accept wins.
+
+Mantis: its private-sale studio sits behind an agency sign-up, so we did not check it for this sprint.
+
+For each topic: what Soldly does today (checked in the code on 31 Dec), what the market does, where it falls short,
+and what we build. Only facts we checked are stated about other companies; sources at the end.
+
+## 1. Property categories and fields
+
+**Today.** Four groups in `config/listing.php`: Indoor (14), Outdoor (12), Eco (6), Accessibility (4). No Nearby,
+General, Heating/Cooling or Services groups.
+
+**Market.** socialrealestate.ai (the portal the minutes ask us to match) uses General, Indoor, Outdoor,
+Heating / Cooling, Accessibility (11 items: step-free entry, elevator, bathroom rails, wider doors, roll-in shower,
+accessible parking, disability access, disabled bathroom, lower cabinets, non-slip floor, ramped access), Nearby
+(16 items) and Services (14 items: power, water, sewerage, gas, NBN, mobile coverage, tanks, bore, dam, septic,
+off-grid, solar). realestate.com.au added accessibility filters in April 2024, but they work by finding words in the
+description, so a home only shows up if the words are in the listing text.
+
+**Falls short.** realestate.com.au misses accessible homes whose description doesn't use its words. SRE has no
+plain explanation of what each accessibility item means.
+
+**We build (71.1).**
+- The same groups, headings and items as socialrealestate.ai, in the same order, so a listing moves to SRE with
+  nothing lost. Energy (energy rated, solar panels, solar battery, double glazing, heat pump) and water (water tanks,
+  grey water, mains water, bore, dam) sit in General and Services as on SRE.
+- Existing listings keep every feature they have: each old item maps to its SRE item; anything without a match stays
+  under "Other features" and shows on the page.
+- **Addition:** each accessibility item has a one-line meaning shown on tap ("Roll-in shower: no step or lip into
+  the shower"), and the chosen accessibility items are added as a plain sentence at the end of the description sent
+  to the portals, so the home appears in realestate.com.au's accessibility filter.
+- **Addition:** an optional "Accessibility details" box (door widths, ramp gradient) that shows on the listing page.
+
+**Built (71.1).** 132 items in SRE's seven groups (`config/listing.php`), SRE's abbreviations written out ("Broadband
+Int" → "Broadband internet", "DLG - Large" → "Large double lock-up garage"). Left out on purpose: SRE's test item
+"TEST_AMENITY", the rental and commercial deal terms "Price Altered", "Lease Incentives", "Fit-out Funding" and
+"Smokers", which are not features of a home for sale, and "Fertile, arable land", which belongs to rural listings.
+Every code from before is kept. The listing page, the Studio, buyer alerts (grouped and folded) and the API
+(`feature_details`, `accessibility_details`) use the same headings; REAXML gains split system, reverse cycle,
+evaporative and ducted cooling, hydronic and gas heating, and workshop; the accessibility sentence goes to
+realestate.com.au, Domain and every REAXML feed.
+
+## 2. AI-based listing content
+
+**Today.** The Listing Studio asks for the headline and description before photos. "Write it for me" writes from
+the facts; the AI looks at photos only to suggest features.
+
+**Market.** Portals and private-sale services ask the seller to write the text or pay for a copywriter; we found no
+private-sale service that writes from the seller's photos and documents.
+
+**We build (71.2).**
+- Photos and documents (floor plan, building report, strata report, rates notice) come first in the Studio.
+- "Write it for me" uses the photos, the documents' text, the features and the seller's own notes ("tell us in your
+  own words what you love about it") to suggest three headlines and a description. The seller edits and approves
+  every word, as today.
+- It never states what it cannot see or read; anything uncertain becomes a question to the seller.
+
+## 3. Photo upload and validation
+
+**Today.** Near-identical photos give a warning but are kept. Photo tips (size, light, order) are shown; at "Send for
+approval" a home for sale needs 4 photos and a floor plan (Wes, 21 Dec). The cover is the first photo.
+
+**We build (71.2).**
+- Tips never stop the seller moving between steps; nothing is required until "Send for approval".
+- The same photo twice in the same room group is refused with "You already have this photo in Kitchen". A
+  near-duplicate in another group still gets the warning.
+- The photo the AI labels "Front of the property" becomes the cover automatically unless the seller chose one; the
+  seller can change it with one tap.
+- Every photo gets a room label from the AI (Kitchen, Living, Bedroom…), which the seller can change; the gallery
+  orders photos the way buyers expect.
+
+## 4. Listing portals and pricing
+
+**Today.** Every package lists on realestate.com.au, Domain and our website at one price. HQ checks the listing after
+payment.
+
+**Market.** Buymyplace includes a standard listing on realestate.com.au and Domain until sold in every package
+(from $745), lists on Homely, Allhomes and others, and sells portal upgrades as add-ons for 30 or 45 days.
+Portal prices themselves vary by location and price.
+
+**Falls short.** Buymyplace's upgrade prices are only shown inside the listing account, after joining.
+
+**We build (71.3).**
+- socialrealestate.ai and realestate.com.au are on by default. Domain, Homely, Allhomes and View.com.au are off by
+  default; the seller can turn any of them on.
+- The extra cost shows next to each portal before the seller confirms, worked out from the suburb (postcode), the
+  asking price and the package. HQ keeps the price table in Admin (portal × postcode group × price band × package).
+- New order: the seller sends the listing and portal choice for approval; HQ checks the listing and confirms the
+  final price (or changes it with a reason); the seller sees the final price and pays; the listing goes live.
+  Nothing is charged before HQ confirms.
+
+## 5. "Your listing is live"
+
+**Today.** One line of text in the Studio.
+
+**We build (71.4).** A full-width confirmation the moment it goes live: a large tick, "Your listing is live", the
+listing photo, where it is live (with links as each portal confirms), and the next three things to do (share it,
+set an open home, print the QR sign). The same message by email and text.
+
+## 6. Repayments guide
+
+**Today.** A Studio switch, on by default; the guide on the listing page starts with a 20% deposit, 6.2% and 30 years.
+
+**We build (71.4).**
+- The switch stays in the Studio, labelled plainly, on by default (seller can turn it off).
+- The price is filled in. Deposit, interest rate and loan term start empty; the estimate shows only once the buyer
+  has entered all three, with "This is a guide only, not a loan offer."
+
+## 7. Private seller contact and privacy
+
+**Today.** Plus and Assisted include a private enquiry number (calls forwarded); the seller's own mobile can be shown
+with a switch (`show_seller_phone`).
+
+**Market.** carsales hides private sellers' numbers and offers a virtual number as an add-on or in its top ad;
+buyers call it and are put through without seeing the seller's number. carsales' virtual numbers are landline-style,
+so buyers can't send texts to them.
+
+**Falls short.** No texts on carsales' virtual numbers; buyers who prefer texting can't.
+
+**We build (71.5).**
+- The seller's own mobile is never shown to buyers, on any package; the switch is removed.
+- Every package gets a private number. Calls and texts are forwarded to the seller, with "Soldly: buyer about
+  12 Smith St" before each one; the seller can reply by text from the same number. Numbers are released 30 days after
+  the sale.
+- A Privacy Notice and the seller's consent (one tick, with a link) before the number is set up and before their
+  details are used.
+- HQ sees each number's monthly cost (number rental, minutes, texts). Twilio's Australian list prices (US$): mobile
+  number with voice and texts $8.25 a month; receiving calls $0.01 a minute; calls put through to the seller's
+  mobile $0.075 a minute; texts $0.0515 out and $0.0075 in. A listing with 60 forwarded minutes and about 100 texts a
+  month costs about US$17 (roughly A$26). Included in every package, with a monthly limit HQ sets per package.
+
+## 8. Agent selection for private sellers
+
+**Today.** "Ask a local agent" sends the request to every verified agency covering the suburb; the first to accept
+pays the lead fee and gets the seller.
+
+**We build (71.6).**
+- The seller sees the agents who cover the suburb (photo, agency, sales in the area, rating) and picks the ones they
+  want, up to a limit HQ sets (3 to 5; default 3).
+- Only the chosen agents get the request; the first to accept wins, the others are told it was taken.
+- If none of the chosen agents accepts within the time HQ sets, the seller is asked to choose more.
+
+## 9. Simple journey
+
+**We build (71.7).** A count of steps and clicks for each seller task, before and after (target: list a home in 7
+screens or fewer); one main button per screen; plain words; help text on every field; tested by someone who has
+never seen the Studio.
+
+## 10. Logins for Wes
+
+**We do (71.7).** A one-page PDF with Wes's private seller and buyer sign-ins on the demo site, what to try in each,
+and how to send feedback. Wes's feedback goes into the next sprint.
+
+## Sub-sprints
+
+| Sub-sprint | What | Size |
+|---|---|---|
+| 71.1 | Feature groups matching socialrealestate.ai, mapping old items, accessibility meanings and portal sentence | M |
+| 71.2 | Photos and documents first, AI writing from photos and documents, duplicates refused, front photo as cover, tips never block | L |
+| 71.3 | Portal choice per listing, HQ price table, approval before payment | L |
+| 71.4 | "Your listing is live" and repayments guide | S |
+| 71.5 | Number hidden always, private number with texts, privacy notice and consent, cost tracking | L |
+| 71.6 | Seller picks 3 to 5 agents, first to accept | M |
+| 71.7 | Fewer steps review, Wes's sign-ins PDF, story 1 re-run | S |
+
+## Sources
+
+- socialrealestate.ai feature list: https://www.socialrealestate.ai/property/lifestyle-vic-doreen/15970534 (31 Dec 2026)
+- Buymyplace packages: https://www.buymyplace.com.au/sell ; upgrades: https://buymyplace.com.au/help
+- realestate.com.au accessibility filters: https://www.qld.gov.au/housing/renting/help-to-find-a-rental-home/finding-an-accessible-property-to-buy-or-rent ;
+  https://www.realestatebusiness.com.au/tech/27639-accessibility-filters-on-listings-an-industry-game-changer
+- carsales virtual number: https://help.carsales.com.au/hc/en-gb/articles/203859809
+- Twilio Australia prices: https://www.twilio.com/en-us/sms/pricing/au ; https://www.twilio.com/en-us/sip-trunking/pricing/au ;
+  https://www.twilio.com/voice/pricing/au

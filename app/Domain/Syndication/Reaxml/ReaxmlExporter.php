@@ -5,6 +5,7 @@ namespace App\Domain\Syndication\Reaxml;
 use App\Domain\Agency\Models\Agency;
 use App\Domain\Agency\Models\AgentProfile;
 use App\Domain\Contact\Phone;
+use App\Domain\Listing\AccessibilityText;
 use App\Domain\Listing\Enums\ListingStatus;
 use App\Domain\Listing\Enums\ListingType;
 use App\Domain\Listing\Enums\MediaType;
@@ -58,6 +59,14 @@ class ReaxmlExporter
         'secure_parking' => ['features', 'secureParking'],
         'shed' => ['features', 'shed'],
         'tennis_court' => ['features', 'tennisCourt'],
+        // Sprint 71.1: heating and cooling items and the workshop, matching socialrealestate.ai's list.
+        'split_system' => ['features', 'splitSystemAirCon'],
+        'reverse_cycle' => ['features', 'reverseCycleAirCon'],
+        'evaporative_cooling' => ['features', 'evaporativeCooling'],
+        'ducted_cooling' => ['features', 'ductedCooling'],
+        'hydronic_heating' => ['features', 'hydronicHeating'],
+        'gas_heating' => ['features', 'gasHeating'],
+        'workshop' => ['features', 'workshop'],
         'solar_panels' => ['ecoFriendly', 'solarPanels'],
         'solar_hot_water' => ['ecoFriendly', 'solarHotWater'],
         'water_tank' => ['ecoFriendly', 'waterTank'],
@@ -137,7 +146,8 @@ class ReaxmlExporter
         $this->text($doc, $el, 'headline', (string) $listing->headline);
         // Under Soldly's account the ad names the listing's agency, its licence and the agent (Sprint 31.1).
         $credit = $throughSoldly ? SoldlyRoute::credit($listing) : null;
-        $this->text($doc, $el, 'description', (string) $listing->description.($credit !== null ? "\n\n".$credit : ''));
+        // Sprint 71.1: the accessibility sentence, so the home shows in realestate.com.au's accessibility filters.
+        $this->text($doc, $el, 'description', AccessibilityText::withDescription($listing).($credit !== null ? "\n\n".$credit : ''));
 
         if (! in_array($listing->category, [PropertyCategory::Land, PropertyCategory::Business], true)) {
             $this->features($doc, $el, $listing);

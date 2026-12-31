@@ -2,6 +2,7 @@
 
 namespace App\Domain\Syndication\Connectors;
 
+use App\Domain\Listing\AccessibilityText;
 use App\Domain\Listing\Enums\InspectionType;
 use App\Domain\Listing\Enums\ListingStatus;
 use App\Domain\Listing\Enums\ListingType;
@@ -125,9 +126,10 @@ class DomainConnector implements PortalConnector
             'auctionDetails' => $listing->sale_method === SaleMethod::Auction && $listing->auction_at !== null ? ['dateTime' => $listing->auction_at->toIso8601String()] : null,
             'headline' => $listing->headline,
             // Under Soldly's account the ad names the listing's agency, its licence and the agent (Sprint 31.1).
+            // Sprint 71.1: with the accessibility sentence, as on realestate.com.au.
             'description' => $listing->agency_id !== null && $listing->agency_id !== $account->agency_id && ($credit = SoldlyRoute::credit($listing)) !== null
-                ? $listing->description."\n\n".$credit
-                : $listing->description,
+                ? AccessibilityText::withDescription($listing)."\n\n".$credit
+                : AccessibilityText::withDescription($listing),
             'media' => $photos,
             'dateAvailable' => $listing->available_from?->toDateString(),
             'inspectionDetails' => $this->inspections($listing),

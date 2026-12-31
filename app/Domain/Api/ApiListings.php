@@ -108,6 +108,9 @@ class ApiListings
             'land_area' => $listing->land_area !== null ? ['value' => (float) $listing->land_area, 'unit' => $listing->land_area_unit ?? 'm2'] : null,
             'building_area' => $listing->building_area !== null ? ['value' => (float) $listing->building_area, 'unit' => $listing->building_area_unit ?? 'm2'] : null,
             'features' => array_column($page['features'], 'key'),
+            // Sprint 71.1: each feature with its words and its heading, the same as socialrealestate.ai's groups.
+            'feature_details' => array_map(fn (array $f) => ['code' => $f['key'], 'label' => $f['label'], 'group' => $f['group'], 'group_label' => $f['group_label']], $page['features']),
+            'accessibility_details' => $page['accessibility_details'],
             'highlights' => $page['highlights'],
             'photos' => array_map(fn (array $p) => ['url' => $absolute($p['src']), 'alt' => $p['alt'], 'digitally_altered' => $p['altered']], $page['photos']),
             'floor_plans' => array_map(fn (array $p) => ['url' => $absolute($p['src']), 'pdf' => $p['pdf']], $page['floor_plans']),
